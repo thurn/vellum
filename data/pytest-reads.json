@@ -168,7 +168,7 @@
       "tools/src/vellum_tools/phase_draft/bridge"
     ],
     "tools/src/vellum_tools/publish/pack_linux.py": [
-      "client/crates/vellum_client/macos/icon.icns"
+      "client/crates/vellum_linux_launcher/icon.png"
     ],
     "tools/src/vellum_tools/publish/pack_macos.py": [
       "client/crates/vellum_client/macos/icon.icns",
@@ -645,7 +645,7 @@
       "tools/tests/fixtures/sigv4"
     ],
     "tools/tests/test_release_build.py": [
-      "client/crates/vellum_client/macos/icon.icns",
+      "client/crates/vellum_linux_launcher/icon.png",
       "tools/src/vellum_tools/client/release_images.json"
     ],
     "tools/tests/test_set_plan.py": [

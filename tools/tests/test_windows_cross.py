@@ -143,7 +143,7 @@ def test_versioned_only_tools_are_linked_under_plain_names(
 ) -> None:
     system_bin = tmp_path / "bin"
     system_bin.mkdir()
-    for name in ("clang", "lld-link-18", "llvm-lib-18"):
+    for name in ("clang", "lld-link-18", "llvm-lib-18", "llvm-rc-18"):
         tool = system_bin / name
         tool.write_text("")
         tool.chmod(0o755)
@@ -154,6 +154,7 @@ def test_versioned_only_tools_are_linked_under_plain_names(
 
     links = tmp_path / "links"
     assert (links / "clang-cl").resolve() == (system_bin / "clang").resolve()
+    assert (links / "llvm-rc").resolve() == (system_bin / "llvm-rc-18").resolve()
     assert (links / "lld-link").resolve() == (system_bin / "lld-link-18").resolve()
 
 

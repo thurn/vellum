@@ -18,7 +18,7 @@ fn main() {
     println!("cargo:rerun-if-changed=tests/stubs");
     println!("cargo:rerun-if-changed=../vellum_client/include/vellum_client.h");
     let target = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
-    embed_windows_manifest(&target);
+    embed_windows_resources(&target);
     if target == "ios" || target == "android" {
         return;
     }
@@ -99,19 +99,33 @@ fn compile_shared(
     );
 }
 
-/// Embeds `app.manifest` (execution level, Windows 10 support, long paths, UTF-8, Common Controls 6) in the Windows executable
-/// through the linker's own manifest support, which `link.exe` and the `lld-link` of the Linux
-/// cross build both have, so no resource compiler is needed.
-fn embed_windows_manifest(target_os: &str) {
+/// The installer and the installed host share the same executable. Compile the
+/// icon and manifest together so a cross build needs no separate manifest tool.
+fn embed_windows_resources(target_os: &str) {
     println!("cargo:rerun-if-changed=app.manifest");
     let env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     if target_os != "windows" || env != "msvc" {
         return;
     }
-    let manifest = std::fs::canonicalize("app.manifest").expect("app.manifest");
-    let manifest = manifest.display().to_string();
-    let manifest = manifest.strip_prefix(r"\\?\").unwrap_or(&manifest);
-    println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
-    println!("cargo:rustc-link-arg-bins=/MANIFESTINPUT:{manifest}");
-    println!("cargo:rustc-link-arg-bins=/MANIFESTUAC:NO");
+    println!("cargo:rerun-if-changed=app.rc");
+    println!("cargo:rerun-if-changed=app.ico");
+    let resource = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("app.res");
+    let mut rc = if cfg!(windows) {
+        let target = std::env::var("TARGET").expect("TARGET");
+        cc::windows_registry::find(&target, "rc.exe")
+            .unwrap_or_else(|| std::process::Command::new("rc.exe"))
+    } else {
+        let mut llvm = std::process::Command::new("llvm-rc");
+        llvm.arg("/no-preprocess");
+        llvm
+    };
+    let status = rc
+        .arg("/fo")
+        .arg(&resource)
+        .arg("app.rc")
+        .status()
+        .expect("compile app.rc");
+    assert!(status.success(), "could not compile the Windows app icon");
+    println!("cargo:rustc-link-arg-bins={}", resource.display());
+    println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
 }

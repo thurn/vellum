@@ -23,6 +23,7 @@ use winit::window::{Window, WindowId};
 
 use crate::install::Progress;
 use crate::preflight;
+pub use draw::window_icon;
 use draw::{Assets, Canvas};
 use screen::{Action, HEIGHT, Location, Screen, Status, WIDTH};
 

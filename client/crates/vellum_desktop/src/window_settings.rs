@@ -21,10 +21,27 @@ pub fn initial_size(
 }
 
 pub fn attributes(size: (f64, f64)) -> WindowAttributes {
-    Window::default_attributes()
+    let attributes = Window::default_attributes()
         .with_title("Vellum")
         .with_inner_size(LogicalSize::new(size.0, size.1))
-        .with_min_inner_size(LogicalSize::new(MIN_SIZE.0, MIN_SIZE.1))
+        .with_min_inner_size(LogicalSize::new(MIN_SIZE.0, MIN_SIZE.1));
+    #[cfg(windows)]
+    let attributes = {
+        use winit::platform::windows::{IconExtWindows, WindowAttributesExtWindows};
+        // The executable's first icon group is the one in app.rc.
+        let icon = winit::window::Icon::from_resource(1, None).ok();
+        attributes
+            .with_window_icon(icon.clone())
+            .with_taskbar_icon(icon)
+    };
+    #[cfg(target_os = "linux")]
+    let attributes = {
+        use winit::platform::wayland::WindowAttributesExtWayland;
+        attributes
+            .with_name("com.playvellum", "vellum")
+            .with_window_icon(Some(vellum_linux_launcher::window_icon()))
+    };
+    attributes
 }
 
 /// How long the window's size must stay the same, in nanoseconds of the host's clock, before it

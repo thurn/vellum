@@ -7,7 +7,7 @@
     },
     {
       "name": "icon.png",
-      "reason": "The Linux launcher icon, the macOS app icon scaled to 256 pixels."
+      "reason": "The 256-pixel icon shared by the Linux launcher and the desktop entry."
     }
   ]
 }

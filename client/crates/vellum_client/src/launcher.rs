@@ -47,7 +47,7 @@ fn entry_text(host: &Path) -> String {
 }
 
 /// Writes the entry and the icon under `data_home` when the entry is missing or names another
-/// host, or the icon is missing, and leaves up-to-date files untouched. `icon` is the version's
+/// host, or the icon has changed, and leaves up-to-date files untouched. `icon` is the version's
 /// `icon.png`; without it only the entry is written. Returns whether anything was written.
 ///
 /// # Errors
@@ -62,8 +62,8 @@ pub fn install(data_home: &Path, host: &Path, icon: Option<&Path>) -> std::io::R
         wrote = true;
     }
     if let Some(icon) = icon
-        && !icon_target.is_file()
         && let Ok(bytes) = std::fs::read(icon)
+        && std::fs::read(&icon_target).ok().as_deref() != Some(bytes.as_slice())
     {
         write_file(&icon_target, &bytes)?;
         wrote = true;
@@ -130,10 +130,13 @@ mod tests {
         let png = data.join("icons/hicolor/256x256/apps/com.playvellum.png");
         assert_eq!(std::fs::read(&png).unwrap(), b"png");
 
-        // Up to date: nothing is written, even when the files carry a marker we can detect.
-        std::fs::write(&png, b"kept").unwrap();
         assert!(!install(&data, host, Some(&icon)).unwrap());
-        assert_eq!(std::fs::read(&png).unwrap(), b"kept");
+
+        // A new version can change the icon without moving the host.
+        std::fs::write(&icon, b"new icon").unwrap();
+        assert!(install(&data, host, Some(&icon)).unwrap());
+        assert_eq!(std::fs::read(&png).unwrap(), b"new icon");
+        assert!(!install(&data, host, Some(&icon)).unwrap());
 
         // A moved host rewrites the entry.
         let moved = Path::new("/home/p/vellum/vellum_desktop");

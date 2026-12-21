@@ -22,35 +22,28 @@ pub struct Assets {
     icon: Vec<u8>,
 }
 
+fn icon_pixels() -> Vec<u8> {
+    let png = include_bytes!("../../icon.png");
+    let mut reader = png::Decoder::new(Cursor::new(png)).read_info().unwrap();
+    let mut rgba = vec![0; 256 * 256 * 4];
+    let info = reader.next_frame(&mut rgba).unwrap();
+    assert_eq!(
+        (info.width, info.height, info.color_type),
+        (256, 256, png::ColorType::Rgba)
+    );
+    rgba
+}
+
+/// The game window uses the same artwork as the installer and the desktop entry.
+pub fn window_icon() -> Icon {
+    Icon::from_rgba(icon_pixels(), 256, 256).unwrap()
+}
+
 impl Assets {
     pub fn new() -> Self {
         let font = FontRef::try_from_slice(include_bytes!("../../../kit_base/fonts/OpenSans.ttf"))
             .unwrap();
-        // The app icon's ic09 entry is a 512 px RGBA PNG. Average each 2x2 block
-        // as the Linux package builder does for the desktop's 256 px icon.
-        let icns = include_bytes!("../../../vellum_client/macos/icon.icns");
-        let mut reader = png::Decoder::new(Cursor::new(&icns[16..]))
-            .read_info()
-            .unwrap();
-        let mut rgba = vec![0; 512 * 512 * 4];
-        let info = reader.next_frame(&mut rgba).unwrap();
-        assert_eq!(
-            (info.width, info.height, info.color_type),
-            (512, 512, png::ColorType::Rgba)
-        );
-        let mut icon = Vec::with_capacity(256 * 256 * 4);
-        for y in 0..256 {
-            for x in 0..256 {
-                for c in 0..4 {
-                    let i = (y * 512 + x) * 8 + c;
-                    let sum: u32 = [0, 4, 2048, 2052]
-                        .iter()
-                        .map(|offset| u32::from(rgba[i + offset]))
-                        .sum();
-                    icon.push((sum / 4) as u8);
-                }
-            }
-        }
+        let icon = icon_pixels();
         Self { font, icon }
     }
 

@@ -198,7 +198,12 @@ def build(
             info_path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
         out.mkdir(parents=True, exist_ok=True)
         icon = out / ICON_KEY
-        src = tree / "client" / "crates" / "vellum_client" / "macos" / "icon.icns"
+        crate = tree / "client" / "crates" / "vellum_client"
+        assets = crate / "ios" / "Vellum" / "Assets.xcassets"
+        src = assets / "AppIcon.appiconset" / "AppIcon.png"
+        if not src.is_file():
+            # Older releases only carried the Mac icon.
+            src = crate / "macos" / "icon.icns"
         subprocess.run(
             ["sips", "-s", "format", "png", "-Z", "256", str(src), "--out", str(icon)],
             check=True,

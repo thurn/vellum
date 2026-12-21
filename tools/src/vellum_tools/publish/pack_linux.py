@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import linux_cross
-from ..client import linux_icon, release_build
+from ..client import release_build
 from . import manifest
 
 PLATFORM: str = "linux-x64"
@@ -505,7 +505,7 @@ def pack_deb(
     launcher_bytes = launcher_src.read_bytes()
     check_glibc("linux launcher", launcher_bytes)
 
-    icon_bytes = linux_icon.make(release_build.MACOS_ICON.read_bytes())
+    icon_bytes = release_build.LINUX_ICON.read_bytes()
 
     data_entries: list[tuple[str, bytes, int]] = sorted(
         [

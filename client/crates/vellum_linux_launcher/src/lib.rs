@@ -12,7 +12,7 @@ mod preflight;
 #[cfg(target_os = "linux")]
 mod ui;
 #[cfg(target_os = "linux")]
-pub use ui::bootstrap;
+pub use ui::{bootstrap, window_icon};
 
 #[cfg(all(unix, test))]
 mod tests;

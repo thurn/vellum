@@ -32,8 +32,8 @@ SETUP_COMMAND = "just windows-setup"
 XWIN_VERSION = "0.24.2"
 
 # The tools `cargo-xwin` runs: the C and C++ compiler for MSVC targets, the linker and the
-# archiver. `clang` itself is for the build scripts that ask for it by that name.
-LLVM_TOOLS = ("clang", "clang-cl", "lld-link", "llvm-lib")
+# archiver. The desktop host also uses llvm-rc to compile its icon and manifest.
+LLVM_TOOLS = ("clang", "clang-cl", "lld-link", "llvm-lib", "llvm-rc")
 
 # Where Linux, which has no Homebrew, gets LLVM when its apt packages (`clang lld llvm`) are not
 # installed: the official release, checked against the SHA-256 that GitHub shows for the asset.
