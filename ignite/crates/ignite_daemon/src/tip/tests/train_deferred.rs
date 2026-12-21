@@ -6,6 +6,7 @@
 use super::selection::{fleet as selecting, scored, verify};
 use super::*;
 use ignite_core::protocol::hub::OpenRegression;
+use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
 
 const LATER: &str = "cccc006";
 const HELPER: &str = "helper";
@@ -470,4 +471,60 @@ fn a_canonical_host_that_owns_no_portable_family_sweeps_them_as_a_helper() {
         }
     );
     assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+}
+
+/// After a train promotes `master`, it may wait in `Phase::Reconciling` for a worker to land a
+/// staging adaptation. No verifier operation is needed meanwhile, so the canonical host sweeps
+/// the deferred checks at the promoted `master` instead of sitting idle.
+#[test]
+fn a_canonical_host_sweeps_master_while_a_promoted_train_awaits_reconciliation() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(CUT));
+    let active = fleet.active();
+    assert_eq!(active.phase, Phase::Reconciling);
+
+    // Record a pending staging adaptation so reconciliation waits on a worker (`recovery = None`).
+    let adaptation = TicketId::new("ADAPT").unwrap();
+    let disposition = Disposition {
+        pin: active.pin.clone(),
+        source: commit(CUT),
+        train: BranchDisposition::Applied(commit(CUT)),
+        staging: BranchDisposition::Adaptation(adaptation.clone()),
+        owner: TicketId::new("OWNER").unwrap(),
+        evidence: Vec::new(),
+        verified_replacement: None,
+    };
+    {
+        let db = fleet.db.lock().unwrap();
+        db.execute(
+            "INSERT INTO tickets(id, title, body, acceptance, design, notes, status, type,
+               priority, version, created_at, updated_at, created_by)
+             VALUES (?1, 'Adapt staging', '', '', '', '', 'open', 'task', 1, 1, ?2, ?2, 'ignite')",
+            rusqlite::params![adaptation.as_str(), NOW.to_string()],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO train_dispositions(train, source, excluded, disposition_json)
+             VALUES (?1, ?2, 0, ?3)",
+            rusqlite::params![
+                active.pin.train.0 as i64,
+                CUT,
+                serde_json::to_string(&disposition).unwrap()
+            ],
+        )
+        .unwrap();
+    }
+
+    let before = fleet.world.work.runs().len();
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
 }

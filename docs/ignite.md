@@ -4948,7 +4948,8 @@ the stall is added to that ticket instead.
 
 With `[train] sweep_deferred = true`, each canonical verifier sweeps the shipped
 `master` whenever no train needs its platform: after a promotion, while a repair
-is being written, and while other platforms finish a generation it has passed.
+or staging adaptation is being written, and while other platforms finish a
+generation it has passed.
 
 - The sweep lists the checks at `master` as a train would and runs each of its
   platform's checks that has no verdict at its exact key there. After a
@@ -5025,19 +5026,20 @@ No check should go more than a day without a verdict at some `master`. Once an
 hour upkeep measures it over the checks the newest promoted train listed at its
 head: every key its last generation required or deferred. A check with a stored
 result at its exact key there has a verdict at that `master`, dated from the
-later of the result and the promotion. A check without one is dated from its
-newest result at any input hash. A check whose cached results were all pruned is
-not counted. For each family the figure names the check with the oldest verdict.
-`GET /fleet` carries it as `train.verdict_ages`, `ignite fleet` and
-`ignite train show` print the families past 24 hours (or the oldest family when
-none is), and the Trains page lists every family with its state. Upkeep files
-one P1 ticket for each family past 24 hours, naming its oldest check, and closes
-it once the family's oldest verdict is within the bound again. Before December
-17 the figure counted every check that was on. That included names `master` no
-longer lists, such as renamed tests, nightly families that no train lists, and
-checks whose results `master` reused from days earlier. As a result it showed 17
-families over a day, up to 72 hours, while every listed check had a verdict
-within 19 hours.
+later of the result and the promotion. A check without one is dated from the
+later of its verdict at an earlier retained promoted train (where its exact key
+had a stored result) and its newest result at any input hash. A check whose
+cached results were all pruned is not counted. For each family the figure names
+the check with the oldest verdict. `GET /fleet` carries it as
+`train.verdict_ages`, `ignite fleet` and `ignite train show` print the families
+past 24 hours (or the oldest family when none is), and the Trains page lists
+every family with its state. Upkeep files one P1 ticket for each family past 24
+hours, naming its oldest check, and closes it once the family's oldest verdict
+is within the bound again. Before December 17 the figure counted every check
+that was on. That included names `master` no longer lists, such as renamed
+tests, nightly families that no train lists, and checks whose results `master`
+reused from days earlier. As a result it showed 17 families over a day, up to 72
+hours, while every listed check had a verdict within 19 hours.
 
 ### Repairs, deferral and reverts
 

@@ -308,10 +308,13 @@ impl TipVerifier {
         if let Some(operation) = response.recovery {
             return Ok(Some(Selected::train(record.pin.clone(), Some(operation))));
         }
-        // A repair is written by a worker, not a verifier, so the sweep may use the time.
+        // A repair or staging adaptation is written by a worker, not a verifier, so the sweep
+        // may use the time.
         match (record.phase, &response.status.rollback) {
             (Phase::Verifying, None) => {}
-            (Phase::Repairing, None) => return Ok(self.sweep_target(ctx, &master)),
+            (Phase::Repairing | Phase::Reconciling, None) => {
+                return Ok(self.sweep_target(ctx, &master));
+            }
             _ => return Ok(None),
         }
         // An exclusion that conflicted at this head holds verification until its owner resolves

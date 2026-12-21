@@ -9,15 +9,17 @@
 //!
 //! - verification, repairs, deferrals and switch-offs read the open train's generations, and
 //!   `earlier_obligations` and `earlier_failures` read its earlier generations;
-//! - `verdict_ages` reads the last generation of the newest train that promoted and was not
-//!   rolled back (the shipped `master`);
+//! - `verdict_ages` reads the last generation of the newest promoted train (the shipped `master`)
+//!   and the previous promoted train so a newly promoted train that changes a deferred check's
+//!   inputs still knows when that check last had a verdict at `master`;
 //! - upkeep's finished-train alert reads the open train's current generation.
 //!
 //! The history of older trains (the Trains page and `ignite train show`) reads the small
 //! summaries in `train_evidence_counts` and `train_family_verdicts`, which are kept.
 //!
 //! So [`prune`] keeps every generation of the newest [`KEEP_TRAINS`] trains and of any train
-//! that is not complete, plus the shipped generation, and deletes the rest.
+//! that is not complete, plus the newest [`KEEP_SHIPPED`] promoted generations, and deletes the
+//! rest.
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -26,6 +28,11 @@ use crate::Result;
 /// How many of the newest trains keep every generation's evidence: the open train and the one
 /// before it, so a rollback or a reader that looks one train back still finds it.
 pub const KEEP_TRAINS: i64 = 2;
+
+/// How many of the newest promoted generations keep their evidence: the shipped `master` and
+/// the one before it, so `verdict_ages` still sees a deferred check's verdict at the previous
+/// `master` even after a new train cuts.
+pub const KEEP_SHIPPED: i64 = 2;
 
 /// Deletes one row of `train_evidence` outside the retention above and returns how many it
 /// deleted (zero or one). A row can be over 100 MB, and freeing its pages holds the write lock
@@ -43,13 +50,13 @@ pub fn prune(conn: &Connection) -> Result<u64> {
                SELECT p.train, p.generation FROM train_phases p
                JOIN train_records r ON r.id = p.train
                WHERE p.phase = 'promoting' AND r.rollback_json IS NULL
-               ORDER BY p.at DESC LIMIT 1)
+               ORDER BY p.at DESC LIMIT ?2)
              SELECT e.train, e.generation, e.platform FROM train_evidence e
              WHERE e.train NOT IN (SELECT train FROM kept)
                AND NOT EXISTS (SELECT 1 FROM shipped s
                                WHERE s.train = e.train AND s.generation = e.generation)
              ORDER BY e.train, e.generation, e.platform LIMIT 1",
-            [KEEP_TRAINS],
+            params![KEEP_TRAINS, KEEP_SHIPPED],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?;
@@ -83,11 +90,13 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_newest_trains_the_open_train_and_the_shipped_generation() {
+    fn keeps_the_newest_trains_the_open_train_and_the_shipped_generations() {
         let conn = hub::open_in_memory().unwrap();
-        // Trains 1 to 4: train 2 shipped generation 2, train 3 promoted but was rolled back,
-        // and train 4 is open.
+        // Trains 0 to 4: trains 0, 1 and 2 shipped, train 3 promoted but was rolled back, and
+        // train 4 is open. Trains 1 and 2 are the newest two shipped generations, so train 0
+        // is pruned.
         for (id, phase, rollback) in [
+            (0, "complete", None),
             (1, "complete", None),
             (2, "complete", None),
             (3, "complete", Some("{}")),
@@ -100,6 +109,7 @@ mod tests {
             .unwrap();
         }
         for (train, generation, at) in [
+            (0, 1, "2026-11-30T00:00:00Z"),
             (1, 1, "2026-12-01T00:00:00Z"),
             (2, 2, "2026-12-02T00:00:00Z"),
             (3, 1, "2026-12-03T00:00:00Z"),
@@ -111,7 +121,7 @@ mod tests {
             )
             .unwrap();
         }
-        for train in 1..=4 {
+        for train in 0..=4 {
             for generation in 1..=2 {
                 for platform in ["linux", "macos"] {
                     conn.execute(
@@ -132,7 +142,7 @@ mod tests {
             }
             deleted += once;
         }
-        assert_eq!(deleted, 6);
+        assert_eq!(deleted, 8);
         let kept: Vec<_> = rows(&conn)
             .into_iter()
             .map(|(train, generation, platform)| format!("{train}.{generation}.{platform}"))
@@ -140,6 +150,8 @@ mod tests {
         assert_eq!(
             kept,
             [
+                "1.1.linux",
+                "1.1.macos",
                 "2.2.linux",
                 "2.2.macos",
                 "3.1.linux",
