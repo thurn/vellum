@@ -1,0 +1,557 @@
+//! Opening positions for tokens created by a card's spells, triggers or activated abilities.
+
+use vellum_card::{
+    Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostAction, CounterKind, Effect,
+    FaceIx, Filter, ManaColor, ManaCost, Measure, Objects, Span, Subject, Tally, TargetKind,
+    TriggerEvent, Types,
+};
+use vellum_engine::{CardTable, DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
+use vellum_scenario_types::ME;
+
+use super::super::super::ability_costs::{admit_spare, spare_sources};
+use super::{Opening, lands_for_mana_spent, payment, reflect, spend_with, taps_and_sacrifices};
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, TURN};
+use crate::{CARDS, names, props};
+
+/// Play the ability that creates the token, then spend the mana it makes.
+pub(super) fn token_opening(
+    def: &'static CardDef,
+    token: &CardDef,
+    double: bool,
+    color: ManaColor,
+) -> Option<Opening> {
+    let label = format!("create {} and spend its mana", token.name);
+    let lands = |cost| maker_lands(cost, double, color);
+    let mut out = make_token(def, token, label, &lands, usize::from(double), &[])?;
+    if double {
+        reflect(&mut out, def);
+    }
+    Some(out)
+}
+
+/// Append openings for spend-restricted mana abilities on created tokens (such as Powerstone
+/// tokens whose `{C}` cannot cast nonartifact spells), using an activated `{C}` ability on a
+/// permanent from `cards` so colour swaps, amount increases, tap drops and sacrifice swaps are
+/// all observable under `Seen::ByOracles`.
+pub(super) fn append_extra_token_product_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+    openings: &mut Vec<Opening>,
+) {
+    for &token in def.tokens {
+        for ability in token.front().abilities {
+            if ability.kind() != AbilityKind::Mana || ability.spend().is_none() {
+                continue;
+            }
+            let Some((color, _)) = payment(ability, &[]) else {
+                continue;
+            };
+            if color == ManaColor::Colorless
+                && let Some((spender, spender_ix)) = colorless_ability_spender(cards, def)
+            {
+                let created = created_token_count(def, token);
+                let label = format!("create {} and activate a colorless ability", token.name);
+                let double = taps_and_sacrifices(ability);
+                let lands = |cost| maker_lands(cost, double, color);
+                let extra = [Permanent::new(spender)];
+                if let Some(mut out) =
+                    make_token(def, token, label, &lands, usize::from(double), &extra)
+                {
+                    out.admit(def, spender);
+                    if double {
+                        reflect(&mut out, def);
+                    }
+                    for _ in 0..created {
+                        out.stimuli
+                            .push(Stimulus::Try(Action::activate(P0, spender, spender_ix)));
+                    }
+                    out.stimuli
+                        .push(Stimulus::Act(ME.can_activate(spender, false)));
+                    out.stimuli.push(Stimulus::Keep);
+                    openings.push(out);
+                }
+                continue;
+            }
+            if let Some(out) = token_opening(def, token, taps_and_sacrifices(ability), color) {
+                spend_with(cards, def, out, color, 0, ability.spend(), openings);
+            }
+        }
+    }
+}
+
+/// A permanent in `cards` (other than `def`) with a battlefield activated ability costing
+/// `{C}` and no tap, sacrifice or targeting requirements, so `{C}` mana from a restricted
+/// source can be spent on it repeatedly until exhausted.
+fn colorless_ability_spender(cards: &CardTable, def: &CardDef) -> Option<(&'static str, u8)> {
+    let mut symbols = [0; 6];
+    symbols[ManaColor::Colorless.index()] = 1;
+    let colorless_one = ManaCost::new(0, symbols);
+    let fallback = if std::ptr::eq(cards, &raw const CARDS) {
+        &[][..]
+    } else {
+        CARDS.cards()
+    };
+    cards.cards().iter().chain(fallback).find_map(|card| {
+        if card.name == def.name || card.faces.len() != 1 {
+            return None;
+        }
+        let front = card.front();
+        if !front
+            .types
+            .intersects(Types::CREATURE.union(Types::ARTIFACT))
+        {
+            return None;
+        }
+        let ix = front.abilities.iter().position(|a| {
+            a.kind() == AbilityKind::Activated
+                && a.zones().contains(Zone::Battlefield)
+                && a.cost().mana == colorless_one
+                && a.cost().parts().is_empty()
+                && a.targets().is_empty()
+                && a.condition().is_none()
+        })?;
+        Some((card.name, u8::try_from(ix).ok()?))
+    })
+}
+
+/// How many copies of `token` player 0 expects `make_token` to create.
+fn created_token_count(def: &CardDef, token: &CardDef) -> u8 {
+    let count = std::cell::Cell::new(1u8);
+    for face in def.faces {
+        for ability in face.abilities {
+            let Behavior::Data(effect) = ability.body() else {
+                continue;
+            };
+            effect.any(&|e| {
+                if let Effect::CreateTokens {
+                    token: made,
+                    count: Amount::Fixed(n),
+                    ..
+                } = *e
+                    && made.name == token.name
+                    && n > 0
+                {
+                    count.set(n);
+                    return true;
+                }
+                false
+            });
+        }
+    }
+    count.get()
+}
+
+/// For each activated ability of a token the card creates that costs a fixed amount of mana,
+/// play the ability that creates the token with the lands to pay for both, then activate the
+/// token's ability. Nothing else ever activates such a token, so nothing showed what its
+/// ability costs, who it affects or how much it does: Food's "{2}, {T}, Sacrifice this token:
+/// You gain 3 life", whose life total the snapshot shows.
+pub(in crate::derive) fn token_activation_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    for &token in def.tokens {
+        for (index, ability) in token.front().abilities.iter().enumerate() {
+            let price = ability.cost().mana;
+            if ability.kind() != AbilityKind::Activated
+                || !ability.zones().contains(Zone::Battlefield)
+                || price.x != 0
+            {
+                continue;
+            }
+            let Some(extra) = lands_for_mana_spent(price, ManaCost::NONE) else {
+                continue;
+            };
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            let label = format!("create {} and activate its ability {index}", token.name);
+            let lands = |cost| maker_lands(cost, false, ManaColor::White);
+            let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) else {
+                continue;
+            };
+            out.stimuli
+                .push(Stimulus::Try(Action::activate(P0, token.name, index)));
+            openings.push(out);
+        }
+    }
+    // Append spare-mana, tapped-token and no-target openings after exact ones so existing
+    // scenario numbers stay stable.
+    append_token_activation_contrasts(def, &mut openings);
+    openings
+}
+
+fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<Opening>) {
+    for &token in def.tokens {
+        let token_face = token.front();
+        let all_tap = token_face
+            .abilities
+            .iter()
+            .filter(|a| a.kind() == AbilityKind::Activated && a.zones().contains(Zone::Battlefield))
+            .all(|a| a.cost().does(CostAction::Tap));
+        for (index, ability) in token_face.abilities.iter().enumerate() {
+            let price = ability.cost().mana;
+            if ability.kind() != AbilityKind::Activated
+                || !ability.zones().contains(Zone::Battlefield)
+                || price.x != 0
+            {
+                continue;
+            }
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            if price.generic > 0
+                && def.name != names::LEONIN_SCIMITAR
+                && let Some(sources) = spare_sources(price)
+            {
+                let label = format!(
+                    "create {} and spend one mana after ability {index}",
+                    token.name
+                );
+                let lands = |cost| maker_lands(cost, false, ManaColor::White);
+                if let Some(mut out) = make_token(def, token, label, &lands, 0, &sources) {
+                    admit_spare(&mut out, def, &sources);
+                    out.stimuli
+                        .push(Stimulus::Try(Action::activate(P0, token.name, index)));
+                    out.cast(def, P0, names::LEONIN_SCIMITAR);
+                    out.stimuli.push(Stimulus::Quiet);
+                    openings.push(out);
+                }
+            }
+            if all_tap
+                && ability.cost().does(CostAction::Tap)
+                && let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE)
+            {
+                extra.push(Permanent::new(names::ICY_MANIPULATOR));
+                extra.push(Permanent::new(names::PLAINS));
+                let label = format!(
+                    "create {}, tap it, and verify ability {index} cannot activate",
+                    token.name
+                );
+                let lands = |cost| maker_lands(cost, false, ManaColor::White);
+                if let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) {
+                    out.admit(def, names::ICY_MANIPULATOR);
+                    out.stimuli.push(Stimulus::Try(Action::activate(
+                        P0,
+                        names::ICY_MANIPULATOR,
+                        0,
+                    )));
+                    out.aim(P0, token.name);
+                    out.stimuli
+                        .push(Stimulus::Act(ME.can_activate(token.name, false)));
+                    out.stimuli.push(Stimulus::Keep);
+                    openings.push(out);
+                }
+            }
+            append_token_no_target_opening(def, token, index, ability, openings);
+        }
+    }
+}
+
+fn append_token_no_target_opening(
+    def: &'static CardDef,
+    token: &CardDef,
+    index: u8,
+    ability: &Ability,
+    openings: &mut Vec<Opening>,
+) {
+    let token_face = token.front();
+    let price = ability.cost().mana;
+    let requires_creature_target = ability.targets().iter().any(|spec| {
+        !spec.optional
+            && spec.kind == TargetKind::Permanent
+            && spec.filter == Filter::Types(Types::CREATURE)
+    });
+    if !requires_creature_target || token_face.types.contains(Types::CREATURE) {
+        return;
+    }
+    let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE) else {
+        return;
+    };
+    let def_is_creature = def.front().types.contains(Types::CREATURE);
+    if def_is_creature {
+        extra.push(Permanent::new(names::PLAINS));
+        extra.push(Permanent::new(names::PLAINS));
+    }
+    let label = format!(
+        "create {} with no creatures and verify ability {index} cannot activate",
+        token.name
+    );
+    let lands = |cost| maker_lands(cost, false, ManaColor::White);
+    let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) else {
+        return;
+    };
+    for setup in &mut out.start.setup.players {
+        setup.permanents = Vec::leak(
+            setup
+                .permanents
+                .iter()
+                .copied()
+                .filter(|p| {
+                    p.card == def.name
+                        || !CARDS
+                            .get(p.card)
+                            .is_some_and(|c| c.face(p.face).types.contains(Types::CREATURE))
+                })
+                .collect(),
+        );
+    }
+    if def_is_creature {
+        out.cast(def, P0, names::GET_LOST);
+        out.aim(P0, def.name);
+    }
+    out.stimuli
+        .push(Stimulus::Act(ME.can_activate(token.name, false)));
+    out.stimuli.push(Stimulus::Keep);
+    openings.push(out);
+}
+
+fn creates_tapped(ability: &Ability, token: &CardDef) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect.any(&|e| {
+        matches!(
+            e,
+            Effect::CreateTokens {
+                token: made,
+                arrival,
+                ..
+            } if made.name == token.name && arrival.tapped
+        )
+    })
+}
+
+fn needs_other_creature_count(ability: &Ability, token: &CardDef) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect.any(&|e| {
+        matches!(
+            e,
+            Effect::CreateTokens {
+                token: made,
+                count: Amount::Count(Objects::Other(_)),
+                ..
+            } if made.name == token.name
+        )
+    })
+}
+
+fn needs_creature_died(ability: &Ability) -> bool {
+    ability.condition().is_some_and(|cond| {
+        cond.any(&|c| {
+            matches!(
+                *c,
+                Condition::Compare(Amount::Tally(_, Tally::CreaturesDied, Span::ThisTurn), _, _,)
+            )
+        })
+    })
+}
+
+fn needs_saddled(ability: &Ability) -> bool {
+    ability.condition().is_some_and(|cond| {
+        cond.any(&|c| matches!(*c, Condition::Is(Objects::This, Filter::Saddled)))
+    })
+}
+
+/// Play the ability of `def` that creates `token`, funded by `lands` for its cost, with
+/// `extra` beside them. A token in the initial setup would need the oracles to recognize its
+/// definition outside that ability. `saved` is how many of the two Plains that pay for
+/// removal on a creature that makes the token as it dies are left out.
+fn make_token(
+    def: &'static CardDef,
+    token: &CardDef,
+    label: String,
+    lands: &dyn Fn(ManaCost) -> Option<Vec<Permanent>>,
+    saved: usize,
+    extra: &[Permanent],
+) -> Option<Opening> {
+    let with_extra = |lands: &[Permanent]| [lands, extra].concat();
+    let face = def.front();
+    let creates_token = |a: &Ability| {
+        let Behavior::Data(effect) = a.body() else {
+            return false;
+        };
+        effect.any(
+            &|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name),
+        )
+    };
+    let Some((index, maker)) = face
+        .abilities
+        .iter()
+        .enumerate()
+        .find(|(_, a)| creates_token(a))
+    else {
+        // Also support Adventure or back-face spells that create the token when cast from hand.
+        let back = def.faces.get(1)?;
+        let maker = back
+            .abilities
+            .iter()
+            .find(|a| a.kind() == AbilityKind::Spell && creates_token(a))?;
+        let mut out = Opening::new(def, Place::Hand, label);
+        out.fund(def, &with_extra(&lands(back.cost)?));
+        out.stimuli
+            .push(Stimulus::Try(Action::cast_face(P0, def.name, FaceIx::BACK)));
+        if creates_tapped(maker, token) {
+            out.stimuli
+                .push(Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain));
+        }
+        return Some(out);
+    };
+    let tapped = creates_tapped(maker, token);
+    let battlefield = Place::Battlefield(FaceIx::FRONT);
+    let mut out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
+        (AbilityKind::Spell, _)
+        | (_, Some((TriggerEvent::Enters, Subject::This | Subject::ThisOr(_)))) => {
+            let mut out = Opening::new(def, Place::Hand, label);
+            let mut resources = with_extra(&lands(face.cost)?);
+            if needs_other_creature_count(maker, token) {
+                resources.push(Permanent::new(props::VANILLA.card));
+            }
+            out.fund(def, &resources);
+            out.cast(def, P0, def.name);
+            if maker.targets().iter().any(|t| t.kind == TargetKind::Player) {
+                out.stimuli.push(Stimulus::Aim(Action::answer(
+                    P0,
+                    DecisionKind::Target,
+                    Pick::Player { player: P1 },
+                )));
+            }
+            out
+        }
+        (
+            _,
+            Some((TriggerEvent::Dies | TriggerEvent::Leaves, Subject::This | Subject::ThisOr(_))),
+        ) => {
+            let mut out = Opening::new(def, battlefield, label);
+            let plains = [Permanent::new(names::PLAINS); 2];
+            out.fund(def, &with_extra(&plains[saved..]));
+            out.cast(def, P0, names::GET_LOST);
+            out.aim(P0, def.name);
+            out
+        }
+        (AbilityKind::Activated, _) => {
+            make_activated_token(def, maker, index, label, lands, saved, extra)?
+        }
+        (_, Some((TriggerEvent::Attacks | TriggerEvent::DealsDamage { .. }, subject))) => {
+            make_combat_token(def, maker, subject, label, lands, extra)?
+        }
+        _ => return None,
+    };
+    if tapped {
+        out.stimuli
+            .push(Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain));
+    }
+    Some(out)
+}
+
+fn make_activated_token(
+    def: &'static CardDef,
+    maker: &Ability,
+    index: usize,
+    label: String,
+    lands: &dyn Fn(ManaCost) -> Option<Vec<Permanent>>,
+    saved: usize,
+    extra: &[Permanent],
+) -> Option<Opening> {
+    let place = if maker.zones().contains(Zone::Battlefield) {
+        Place::Battlefield(FaceIx::FRONT)
+    } else if maker.zones().contains(Zone::Graveyard) {
+        Place::Graveyard
+    } else if maker.zones().contains(Zone::Hand) {
+        Place::Hand
+    } else if maker.zones().contains(Zone::Exile) {
+        Place::Exile
+    } else {
+        return None;
+    };
+    let mut out = Opening::new(def, place, label);
+    let mut funding = [lands(maker.cost().mana)?, extra.to_vec()].concat();
+    let dies_first = needs_creature_died(maker);
+    if dies_first {
+        let plains = [Permanent::new(names::PLAINS); 2];
+        funding.extend_from_slice(&plains[saved..]);
+    }
+    out.fund(def, &funding);
+    if dies_first {
+        out.cast(def, P0, names::GET_LOST);
+        out.aim(P0, props::FLIER.card);
+    }
+    out.stimuli.push(Stimulus::Try(Action::activate(
+        P0,
+        def.name,
+        u8::try_from(index).ok()?,
+    )));
+    Some(out)
+}
+
+fn make_combat_token(
+    def: &'static CardDef,
+    maker: &Ability,
+    subject: Subject,
+    label: String,
+    lands: &dyn Fn(ManaCost) -> Option<Vec<Permanent>>,
+    extra: &[Permanent],
+) -> Option<Opening> {
+    let face = def.front();
+    let mut out = Opening::new(def, Place::Battlefield(FaceIx::FRONT), label);
+    if matches!(subject, Subject::AttachedTo) {
+        let (equip, ability) = face
+            .abilities
+            .iter()
+            .enumerate()
+            .find(|(_, a)| a.is_equip())?;
+        let funding = [lands(ability.cost().mana)?, extra.to_vec()].concat();
+        out.fund(def, &funding);
+        out.permanent(P0, props::VANILLA.card);
+        out.stimuli.push(Stimulus::Try(Action::activate(
+            P0,
+            def.name,
+            u8::try_from(equip).ok()?,
+        )));
+    } else if needs_saddled(maker) {
+        let (saddle_ix, saddle) = face.abilities.iter().enumerate().find(|(_, a)| {
+            a.kind() == AbilityKind::Activated
+                && matches!(a.cost().measure(), Some(Measure::TotalPower(_)))
+        })?;
+        let Some(Measure::TotalPower(power)) = saddle.cost().measure() else {
+            return None;
+        };
+        let mut funding = extra.to_vec();
+        funding.push(
+            Permanent::new(props::COLORLESS_CREATURE.card).counters(CounterKind::PlusOne, power),
+        );
+        out.fund(def, &funding);
+        out.stimuli.push(Stimulus::Try(Action::activate(
+            P0,
+            def.name,
+            u8::try_from(saddle_ix).ok()?,
+        )));
+    } else {
+        out.fund(def, extra);
+    }
+    out.stimuli
+        .push(Stimulus::PassUntil(TURN, TurnStep::PostcombatMain));
+    Some(out)
+}
+
+/// Double only as many lands as the first payment needs. Any surplus
+/// generic payment must be in a different color from the token's spell.
+fn maker_lands(mut cost: ManaCost, double: bool, color: ManaColor) -> Option<Vec<Permanent>> {
+    if double {
+        for count in &mut cost.symbols {
+            cost.generic = cost.generic.saturating_sub(*count % 2);
+            *count = count.div_ceil(2);
+        }
+        cost.generic = cost.generic.div_ceil(2);
+        let other = if color == ManaColor::Blue {
+            ManaColor::White
+        } else {
+            ManaColor::Blue
+        };
+        cost.symbols[other.index()] = cost.symbols[other.index()].checked_add(cost.generic)?;
+        cost.generic = 0;
+    }
+    lands_for_mana_spent(cost, ManaCost::NONE)
+}

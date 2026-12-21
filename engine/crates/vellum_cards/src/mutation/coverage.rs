@@ -682,3 +682,49 @@ fn generated_cost_part_activated_generic_and_mana_product_regressions() {
         assert_eq!(checked, expected_count, "{card}: {node}");
     }
 }
+
+/// Generated scenarios kill token mana/activation mutants (Powerstone and Mutagen tokens),
+/// crew/saddle `CostPart` bounds, mentor `TargetFilter`, storm `CopyTargets`, hidden-choice
+/// `ChoiceVisibility`, required-choice `ChoiceOptional`, and `SearchFilter` under
+/// `Seen::ByOracles`.
+#[test]
+fn generated_token_mana_crew_target_choice_search_and_copy_regressions() {
+    for (card, kind, node) in [
+        (
+            "Argothian Opportunist",
+            Kind::ManaProduct,
+            "Powerstone Token",
+        ),
+        ("Argothian Opportunist", Kind::CostPart, "Powerstone Token"),
+        ("Zoo Escapees", Kind::CostPart, "Mutagen Token"),
+        ("Zoo Escapees", Kind::ActivatedGeneric, "Mutagen Token"),
+        ("Zoo Escapees", Kind::TargetFilter, "Mutagen Token"),
+        ("Zoo Escapees", Kind::TargetOptional, "Mutagen Token"),
+        ("Bomat Bazaar Barge", Kind::CostPart, "ability 1, cost"),
+        ("Caustic Bronco", Kind::CostPart, "ability 1, cost"),
+        ("Blade Instructor", Kind::TargetFilter, "ability 0"),
+        ("Brain Freeze", Kind::CopyTargets, "ability 1"),
+        ("Stoneforge Mystic", Kind::SearchFilter, "ability 0"),
+        ("Stoneforge Mystic", Kind::ChoiceVisibility, "ability 1"),
+        ("Elite Spellbinder", Kind::ChoiceOptional, "ability 0"),
+    ] {
+        let def = CARDS.get(card).expect("the witness card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let mut checked = 0;
+        for m in mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && m.node.contains(node))
+        {
+            assert!(
+                killed_as(m.def, &baseline, Seen::ByOracles),
+                "{card}: {kind:?} survived: {}: {}",
+                m.node,
+                m.neighbour
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
+    }
+}

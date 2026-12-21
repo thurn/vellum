@@ -15,6 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, players, source_name};
 use crate::{CARDS, names, props};
 
+mod choices;
 mod modes;
 mod recipients;
 
@@ -35,6 +36,7 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     subtype_search_openings(def, &mut out);
     modes::openings(def, &mut out);
     super::modification::modification_openings(def, &mut out);
+    choices::openings(def, &mut out);
     out
 }
 

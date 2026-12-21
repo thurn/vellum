@@ -14,6 +14,8 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::{names, props};
 
+mod contrasts;
+
 /// Mana sources that pay `price` with one colorless mana left over, where omitting any
 /// colorless source leaves the player at least one mana short (no choice of payment plan).
 pub(in crate::derive::recipe) fn spare_sources(price: ManaCost) -> Option<Vec<Permanent>> {
@@ -238,6 +240,8 @@ fn append_extra_activation_openings(def: &'static CardDef, openings: &mut Vec<Op
         }
     }
     append_aura_activation_openings(def, openings);
+    contrasts::append_power_and_condition_openings(def, openings);
+    contrasts::append_sacrifice_cost_openings(def, openings);
 }
 
 /// Auras cannot stay on the battlefield unattached, so cast them onto a creature from hand

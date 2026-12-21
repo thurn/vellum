@@ -2,18 +2,22 @@
 //! conditions.
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, CostAction, Effect, FaceIx, Filter,
-    Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet, Subject, Term, TriggerEvent, Types,
+    Ability, AbilityKind, CardDef, Condition, Cost, CostAction, Filter, Kinds, ManaColor, ManaCost,
+    ManaRestriction, ManaSet, Rewrite, Term, Types,
 };
 use vellum_engine::{CardTable, TurnStep, Zone};
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
 
-use super::super::ability_costs::{admit_spare, spare_sources};
 use super::{Opening, matches};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
+
+mod tokens;
+
+pub(in crate::derive) use tokens::token_activation_openings;
+use tokens::{append_extra_token_product_openings, token_opening};
 
 /// For each kind of mana a free mana ability of the card makes, a card whose mana cost is one
 /// symbol of that kind, cast with the card as player 0's only mana source and left on the
@@ -119,6 +123,65 @@ pub(in crate::derive) fn spent_kind_openings(
         }
     }
     openings
+}
+
+/// Append openings for modal double-faced cards whose back face is a land with free mana
+/// abilities so existing scenario numbers stay stable.
+fn append_modal_back_land_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+    openings: &mut Vec<Opening>,
+) {
+    if def.shape != vellum_card::definition::Shape::Modal {
+        return;
+    }
+    let Some(back) = def.faces.get(1) else {
+        return;
+    };
+    if !back.types.contains(Types::LAND) {
+        return;
+    }
+    let mut back_kinds = 0u8;
+    for ability in back.abilities {
+        if ability.kind() != AbilityKind::Mana || !ability.cost().mana.is_zero() {
+            continue;
+        }
+        for term in ability.product() {
+            if let Kinds::Fixed(colors) = term.kinds {
+                back_kinds |= colors;
+            }
+        }
+    }
+    let enters_tapped = back.abilities.iter().any(|a| {
+        a.replacement()
+            .is_some_and(|r| matches!(r.rewrite, Rewrite::EntersTapped))
+    });
+    for color in ManaColor::ALL {
+        if back_kinds & ManaSet::one(color).colors == 0 {
+            continue;
+        }
+        let Some(spell) = spell_for(cards, def, color, 0) else {
+            continue;
+        };
+        let mut opening = Opening::new(
+            def,
+            Place::Hand,
+            format!("play back face and spend {color:?} mana"),
+        );
+        opening.fund(def, &[]);
+        opening.stimuli.push(Stimulus::Try(Action::PlayLand {
+            player: P0,
+            card: def.name,
+        }));
+        if enters_tapped {
+            opening
+                .stimuli
+                .push(Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain));
+        }
+        opening.cast(def, P0, spell);
+        opening.stimuli.push(Stimulus::Hold);
+        openings.push(opening);
+    }
 }
 
 /// A card in `cards`, other than `def`, costing `generic` plus one symbol of `color`. A
@@ -463,6 +526,8 @@ fn append_extra_product_openings(
             spend_with(cards, def, out, color, generic, restriction, openings);
         }
     }
+    append_extra_token_product_openings(cards, def, openings);
+    append_modal_back_land_openings(cards, def, openings);
 }
 
 /// When doubling mana from a source that sacrifices itself, ask for a color
@@ -489,238 +554,6 @@ fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
             (color, other)
         })
         .min_by_key(|&(_, amount)| amount)
-}
-
-/// Play the ability that creates the token, then spend the mana it makes.
-fn token_opening(
-    def: &'static CardDef,
-    token: &CardDef,
-    double: bool,
-    color: ManaColor,
-) -> Option<Opening> {
-    let label = format!("create {} and spend its mana", token.name);
-    let lands = |cost| maker_lands(cost, double, color);
-    let mut out = make_token(def, token, label, &lands, usize::from(double), &[])?;
-    if double {
-        reflect(&mut out, def);
-    }
-    Some(out)
-}
-
-/// For each activated ability of a token the card creates that costs a fixed amount of mana,
-/// play the ability that creates the token with the lands to pay for both, then activate the
-/// token's ability. Nothing else ever activates such a token, so nothing showed what its
-/// ability costs, who it affects or how much it does: Food's "{2}, {T}, Sacrifice this token:
-/// You gain 3 life", whose life total the snapshot shows.
-pub(in crate::derive) fn token_activation_openings(def: &'static CardDef) -> Vec<Opening> {
-    let mut openings = Vec::new();
-    for &token in def.tokens {
-        for (index, ability) in token.front().abilities.iter().enumerate() {
-            let price = ability.cost().mana;
-            if ability.kind() != AbilityKind::Activated
-                || !ability.zones().contains(Zone::Battlefield)
-                || price.x != 0
-            {
-                continue;
-            }
-            let Some(extra) = lands_for_mana_spent(price, ManaCost::NONE) else {
-                continue;
-            };
-            let Ok(index) = u8::try_from(index) else {
-                continue;
-            };
-            let label = format!("create {} and activate its ability {index}", token.name);
-            let lands = |cost| maker_lands(cost, false, ManaColor::White);
-            let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) else {
-                continue;
-            };
-            out.stimuli
-                .push(Stimulus::Try(Action::activate(P0, token.name, index)));
-            openings.push(out);
-        }
-    }
-    // Append spare-mana and tapped-token openings after exact ones so existing scenario
-    // numbers stay stable.
-    for &token in def.tokens {
-        let token_face = token.front();
-        let all_tap = token_face
-            .abilities
-            .iter()
-            .filter(|a| a.kind() == AbilityKind::Activated && a.zones().contains(Zone::Battlefield))
-            .all(|a| a.cost().does(CostAction::Tap));
-        for (index, ability) in token_face.abilities.iter().enumerate() {
-            let price = ability.cost().mana;
-            if ability.kind() != AbilityKind::Activated
-                || !ability.zones().contains(Zone::Battlefield)
-                || price.x != 0
-            {
-                continue;
-            }
-            let Ok(index) = u8::try_from(index) else {
-                continue;
-            };
-            if price.generic > 0
-                && def.name != names::LEONIN_SCIMITAR
-                && let Some(sources) = spare_sources(price)
-            {
-                let label = format!(
-                    "create {} and spend one mana after ability {index}",
-                    token.name
-                );
-                let lands = |cost| maker_lands(cost, false, ManaColor::White);
-                if let Some(mut out) = make_token(def, token, label, &lands, 0, &sources) {
-                    admit_spare(&mut out, def, &sources);
-                    out.stimuli
-                        .push(Stimulus::Try(Action::activate(P0, token.name, index)));
-                    out.cast(def, P0, names::LEONIN_SCIMITAR);
-                    out.stimuli.push(Stimulus::Quiet);
-                    openings.push(out);
-                }
-            }
-            if all_tap
-                && ability.cost().does(CostAction::Tap)
-                && let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE)
-            {
-                extra.push(Permanent::new(names::ICY_MANIPULATOR));
-                extra.push(Permanent::new(names::PLAINS));
-                let label = format!(
-                    "create {}, tap it, and verify ability {index} cannot activate",
-                    token.name
-                );
-                let lands = |cost| maker_lands(cost, false, ManaColor::White);
-                if let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) {
-                    out.admit(def, names::ICY_MANIPULATOR);
-                    out.stimuli.push(Stimulus::Try(Action::activate(
-                        P0,
-                        names::ICY_MANIPULATOR,
-                        0,
-                    )));
-                    out.aim(P0, token.name);
-                    out.stimuli
-                        .push(Stimulus::Act(ME.can_activate(token.name, false)));
-                    out.stimuli.push(Stimulus::Keep);
-                    openings.push(out);
-                }
-            }
-        }
-    }
-    openings
-}
-
-/// Play the ability of `def` that creates `token`, funded by `lands` for its cost, with
-/// `extra` beside them. A token in the initial setup would need the oracles to recognize its
-/// definition outside that ability. `saved` is how many of the two Plains that pay for
-/// removal on a creature that makes the token as it dies are left out.
-fn make_token(
-    def: &'static CardDef,
-    token: &CardDef,
-    label: String,
-    lands: &dyn Fn(ManaCost) -> Option<Vec<Permanent>>,
-    saved: usize,
-    extra: &[Permanent],
-) -> Option<Opening> {
-    let with_extra = |lands: &[Permanent]| [lands, extra].concat();
-    let face = def.front();
-    let creates_token = |a: &Ability| {
-        let Behavior::Data(effect) = a.body() else {
-            return false;
-        };
-        effect.any(
-            &|e| matches!(e, Effect::CreateTokens { token: made, .. } if made.name == token.name),
-        )
-    };
-    let Some((index, maker)) = face
-        .abilities
-        .iter()
-        .enumerate()
-        .find(|(_, a)| creates_token(a))
-    else {
-        // Also support Adventure or back-face spells that create the token when cast from hand.
-        let back = def.faces.get(1)?;
-        let has_spell = back
-            .abilities
-            .iter()
-            .any(|a| a.kind() == AbilityKind::Spell && creates_token(a));
-        if !has_spell {
-            return None;
-        }
-        let mut out = Opening::new(def, Place::Hand, label);
-        out.fund(def, &with_extra(&lands(back.cost)?));
-        out.stimuli
-            .push(Stimulus::Try(Action::cast_face(P0, def.name, FaceIx::BACK)));
-        return Some(out);
-    };
-    let battlefield = Place::Battlefield(FaceIx::FRONT);
-    let out = match (maker.kind(), maker.trigger().map(|t| (t.event, t.subject))) {
-        (AbilityKind::Spell, _) | (_, Some((TriggerEvent::Enters, Subject::This))) => {
-            let mut out = Opening::new(def, Place::Hand, label);
-            out.fund(def, &with_extra(&lands(face.cost)?));
-            out.cast(def, P0, def.name);
-            out
-        }
-        (_, Some((TriggerEvent::Dies | TriggerEvent::Leaves, Subject::This))) => {
-            let mut out = Opening::new(def, battlefield, label);
-            let plains = [Permanent::new(names::PLAINS); 2];
-            out.fund(def, &with_extra(&plains[saved..]));
-            out.cast(def, P0, names::GET_LOST);
-            out.aim(P0, def.name);
-            out
-        }
-        (AbilityKind::Activated, _) => {
-            let mut out = Opening::new(def, battlefield, label);
-            out.fund(def, &with_extra(&lands(maker.cost().mana)?));
-            out.stimuli.push(Stimulus::Try(Action::activate(
-                P0,
-                def.name,
-                u8::try_from(index).ok()?,
-            )));
-            out
-        }
-        (_, Some((TriggerEvent::Attacks | TriggerEvent::DealsDamage { .. }, subject))) => {
-            let mut out = Opening::new(def, battlefield, label);
-            if matches!(subject, Subject::AttachedTo) {
-                let (equip, ability) = face
-                    .abilities
-                    .iter()
-                    .enumerate()
-                    .find(|(_, a)| a.is_equip())?;
-                out.fund(def, &with_extra(&lands(ability.cost().mana)?));
-                out.permanent(P0, props::VANILLA.card);
-                out.stimuli.push(Stimulus::Try(Action::activate(
-                    P0,
-                    def.name,
-                    u8::try_from(equip).ok()?,
-                )));
-            } else {
-                out.fund(def, extra);
-            }
-            out.stimuli
-                .push(Stimulus::PassUntil(TURN, TurnStep::PostcombatMain));
-            out
-        }
-        _ => return None,
-    };
-    Some(out)
-}
-
-/// Double only as many lands as the first payment needs. Any surplus
-/// generic payment must be in a different color from the token's spell.
-fn maker_lands(mut cost: ManaCost, double: bool, color: ManaColor) -> Option<Vec<Permanent>> {
-    if double {
-        for count in &mut cost.symbols {
-            cost.generic = cost.generic.saturating_sub(*count % 2);
-            *count = count.div_ceil(2);
-        }
-        cost.generic = cost.generic.div_ceil(2);
-        let other = if color == ManaColor::Blue {
-            ManaColor::White
-        } else {
-            ManaColor::Blue
-        };
-        cost.symbols[other.index()] = cost.symbols[other.index()].checked_add(cost.generic)?;
-        cost.generic = 0;
-    }
-    lands_for_mana_spent(cost, ManaCost::NONE)
 }
 
 fn taps_and_sacrifices(ability: &Ability) -> bool {
@@ -764,7 +597,7 @@ fn spend_with(
 impl Opening {
     /// Replace the usual lands with just the resources for this payment.
     /// Keep the source's face, counters and tapped state, and any non-mana permanents.
-    pub(in crate::derive::recipe) fn fund(&mut self, def: &CardDef, resources: &[Permanent]) {
+    pub(in crate::derive) fn fund(&mut self, def: &CardDef, resources: &[Permanent]) {
         let mine = &mut self.start.setup.players[P0.index()];
         let keep = |p: &Permanent| {
             p.card == def.name

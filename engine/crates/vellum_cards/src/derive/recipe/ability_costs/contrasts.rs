@@ -1,0 +1,514 @@
+//! Contrasting activation-cost openings for total-power bounds, `AbilityCondition` gates,
+//! and sacrifice-cost fodder counts and filters.
+
+use vellum_card::words::Words;
+use vellum_card::{
+    Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart,
+    CounterKind, Filter, ManaCost, Measure, Node, Objects, Players, Span, Supertypes, Tally, Types,
+    Zone,
+};
+use vellum_engine::TurnStep;
+use vellum_scenario::{Action, P0, Permanent};
+use vellum_scenario_types::ME;
+
+use super::super::Opening;
+use super::super::opening::{lands_for_mana_spent, source_name};
+use super::{admit_spare, spare_sources};
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, TURN};
+use crate::{CARDS, names, props};
+
+/// Contrasting openings for crew/saddle total-power costs (one short of the required power,
+/// and a non-artifact creature of sufficient power) and for activated abilities gated by an
+/// `AbilityCondition` (empty hand, snow permanent count, or creature-died tally).
+pub(super) fn append_power_and_condition_openings(
+    def: &'static CardDef,
+    openings: &mut Vec<Opening>,
+) {
+    for place in Place::of(def) {
+        let (face, zone) = match place {
+            Place::Hand => (def.front(), Zone::Hand),
+            Place::Graveyard => (def.front(), Zone::Graveyard),
+            Place::Exile => (def.front(), Zone::Exile),
+            Place::Battlefield(f) => (def.face(f), Zone::Battlefield),
+            Place::Mana(..) => continue,
+        };
+        let all_battlefield_tap = matches!(place, Place::Battlefield(_))
+            && face
+                .abilities
+                .iter()
+                .filter(|a| {
+                    a.kind() == AbilityKind::Activated && a.zones().contains(Zone::Battlefield)
+                })
+                .all(|a| a.cost().does(CostAction::Tap));
+        let source = source_name(def, place);
+        for (index, ability) in face.abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Activated || !ability.zones().contains(zone) {
+                continue;
+            }
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            let price = ability.cost().mana;
+            let fixed = ManaCost { x: 0, ..price };
+            let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
+                continue;
+            };
+
+            // Crew / saddle total-power bounds and creature-vs-artifact filter contrast.
+            if let Some(Measure::TotalPower(power)) = ability.cost().measure()
+                && power > 0
+                && matches!(place, Place::Battlefield(_))
+            {
+                // A non-artifact creature of sufficient power kills `Creature -> Artifact` on
+                // the materials filter, which Ornithopter (an artifact creature) cannot kill.
+                let mut non_artifact = Opening::new(
+                    def,
+                    place,
+                    format!("pay ability {index} with a non-artifact creature"),
+                );
+                let mut res = lands.clone();
+                let extra_counters = power.saturating_sub(2);
+                res.push(
+                    Permanent::new(props::VANILLA.card)
+                        .counters(CounterKind::PlusOne, extra_counters),
+                );
+                clear_other_creatures(&mut non_artifact, def);
+                non_artifact.fund(def, &res);
+                non_artifact
+                    .stimuli
+                    .push(Stimulus::Try(Action::activate(P0, source, index)));
+                openings.push(non_artifact);
+
+                // When `power >= 2`, a single creature with `power - 1` cannot pay the cost,
+                // killing `TotalPower(n)` -> `TotalPower(n - 1)`.
+                if power >= 2 {
+                    let mut short = Opening::new(
+                        def,
+                        place,
+                        format!("cannot pay ability {index} with power {}", power - 1),
+                    );
+                    let mut res = lands.clone();
+                    res.push(
+                        Permanent::new(props::COLORLESS_CREATURE.card)
+                            .counters(CounterKind::PlusOne, power - 1),
+                    );
+                    clear_other_creatures(&mut short, def);
+                    short.fund(def, &res);
+                    short.stimuli = vec![
+                        Stimulus::Act(ME.can_activate(face.name, false)),
+                        Stimulus::Keep,
+                    ];
+                    openings.push(short);
+                }
+            }
+
+            // Activated abilities gated by an `AbilityCondition`.
+            if let Some(cond) = ability.condition()
+                && let Some(kind) = classify_condition(cond)
+            {
+                emit_condition_openings(
+                    def,
+                    place,
+                    face.name,
+                    source,
+                    index,
+                    ability,
+                    fixed,
+                    &lands,
+                    all_battlefield_tap,
+                    kind,
+                    openings,
+                );
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum ActivatedCondition {
+    EmptyHand,
+    SnowAtLeast(u8),
+    CreaturesDied,
+}
+
+fn classify_condition(cond: &Condition) -> Option<ActivatedCondition> {
+    if let Condition::Compare(
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: Players::You,
+            ..
+        }),
+        Comparison::Equal,
+        Amount::Fixed(0),
+    ) = cond
+    {
+        return Some(ActivatedCondition::EmptyHand);
+    }
+    if let Condition::Compare(
+        Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(n),
+    ) = cond
+        && *n > 0
+    {
+        let (mut snow, mut yours) = (false, false);
+        filter.walk(&mut |node| match node {
+            Node::Filter(Filter::Supertypes(s)) if s.contains(Supertypes::SNOW) => snow = true,
+            Node::Filter(Filter::Whose(Players::You)) => yours = true,
+            _ => {}
+        });
+        if snow && yours {
+            return Some(ActivatedCondition::SnowAtLeast(*n));
+        }
+    }
+    if cond.any(&|c| {
+        matches!(
+            *c,
+            Condition::Compare(Amount::Tally(_, Tally::CreaturesDied, Span::ThisTurn), _, _,)
+        )
+    }) {
+        return Some(ActivatedCondition::CreaturesDied);
+    }
+    None
+}
+
+fn snow_land_name(def: &CardDef) -> Option<&'static str> {
+    CARDS
+        .cards()
+        .iter()
+        .copied()
+        .find(|c| {
+            c.name != def.name
+                && c.front().types.contains(Types::LAND)
+                && c.front().supertypes.contains(Supertypes::SNOW)
+        })
+        .map(|c| c.name)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_condition_openings(
+    def: &'static CardDef,
+    place: Place,
+    face_name: &'static str,
+    source: &'static str,
+    index: u8,
+    ability: &Ability,
+    fixed: ManaCost,
+    lands: &[Permanent],
+    all_battlefield_tap: bool,
+    kind: ActivatedCondition,
+    openings: &mut Vec<Opening>,
+) {
+    let apply = |out: &mut Opening, satisfied: bool, base_lands: &[Permanent]| -> bool {
+        let mut res = base_lands.to_vec();
+        match kind {
+            ActivatedCondition::EmptyHand => {
+                out.start.setup.players[P0.index()].hand = if satisfied {
+                    &[]
+                } else {
+                    &[props::VANILLA.card]
+                };
+                out.fund(def, &res);
+            }
+            ActivatedCondition::SnowAtLeast(n) => {
+                let Some(snow) = snow_land_name(def) else {
+                    return false;
+                };
+                let count = if satisfied { n } else { n.saturating_sub(1) };
+                for _ in 0..count {
+                    res.push(Permanent::new(snow).tapped());
+                }
+                out.fund(def, &res);
+                out.admit(def, snow);
+            }
+            ActivatedCondition::CreaturesDied => {
+                if satisfied {
+                    res.push(Permanent::new(props::GREEN_CREATURE.card));
+                    res.push(Permanent::new(names::PLAINS));
+                    res.push(Permanent::new(names::PLAINS));
+                }
+                out.fund(def, &res);
+                if satisfied {
+                    out.cast(def, P0, names::GET_LOST);
+                    out.aim(P0, props::GREEN_CREATURE.card);
+                }
+            }
+        }
+        true
+    };
+
+    let activate = Stimulus::Try(Action::activate(P0, source, index));
+    // 1. Exact mana with condition satisfied.
+    let mut exact = Opening::new(
+        def,
+        place,
+        format!("satisfy condition and pay exactly for ability {index}"),
+    );
+    if apply(&mut exact, true, lands) {
+        exact.stimuli.push(activate);
+        openings.push(exact);
+    }
+
+    // 2. Spare mana with condition satisfied.
+    if fixed.generic > 0
+        && def.name != names::LEONIN_SCIMITAR
+        && let Some(sources) = spare_sources(fixed)
+    {
+        let mut spare = Opening::new(
+            def,
+            place,
+            format!("satisfy condition and spend one mana after ability {index}"),
+        );
+        if apply(&mut spare, true, &sources) {
+            admit_spare(&mut spare, def, &sources);
+            spare.stimuli.push(activate);
+            spare.cast(def, P0, names::LEONIN_SCIMITAR);
+            spare.stimuli.push(Stimulus::Quiet);
+            openings.push(spare);
+        }
+    }
+
+    // 3. Tapped source check with condition satisfied.
+    if all_battlefield_tap && ability.cost().does(CostAction::Tap) {
+        let mut tapped = Opening::new(
+            def,
+            place,
+            format!("satisfy condition and verify tapped ability {index} cannot activate"),
+        );
+        tapped.start = tapped.start.at(TURN, P0, TurnStep::PrecombatMain);
+        if apply(&mut tapped, true, lands) {
+            let mine = &mut tapped.start.setup.players[P0.index()];
+            let mut board = mine.permanents.to_vec();
+            for perm in board.iter_mut().filter(|p| p.card == def.name) {
+                perm.tapped = true;
+            }
+            mine.permanents = Vec::leak(board);
+            tapped
+                .stimuli
+                .push(Stimulus::Act(ME.can_activate(face_name, false)));
+            tapped.stimuli.push(Stimulus::Keep);
+            openings.push(tapped);
+        }
+    }
+
+    // 4. Condition violated: cannot activate.
+    let mut violated = Opening::new(
+        def,
+        place,
+        format!("cannot activate ability {index} when condition fails"),
+    );
+    violated.start = violated.start.at(TURN, P0, TurnStep::PrecombatMain);
+    if apply(&mut violated, false, lands) {
+        violated
+            .stimuli
+            .push(Stimulus::Act(ME.can_activate(face_name, false)));
+        violated.stimuli.push(Stimulus::Keep);
+        openings.push(violated);
+    }
+}
+
+/// Openings for activated abilities that sacrifice tokens, typed permanents, or subtyped
+/// permanents: exact count with exact mana, `count - 1` contrast, and artifact/creature
+/// filter contrast so `CostPart` and `ActivatedGeneric` mutants are killed.
+pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let (face, zone) = match place {
+            Place::Hand => (def.front(), Zone::Hand),
+            Place::Graveyard => (def.front(), Zone::Graveyard),
+            Place::Exile => (def.front(), Zone::Exile),
+            Place::Battlefield(f) => (def.face(f), Zone::Battlefield),
+            Place::Mana(..) => continue,
+        };
+        let source = source_name(def, place);
+        for (index, ability) in face.abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Activated || !ability.zones().contains(zone) {
+                continue;
+            }
+            let Ok(index) = u8::try_from(index) else {
+                continue;
+            };
+            let Some((chosen_filter, count)) = ability.cost().parts().iter().find_map(|part| {
+                if let CostPart::Chosen(CostAction::Sacrifice, chosen) = *part {
+                    let n = match chosen.measure {
+                        Measure::Count(n) if n > 0 => n,
+                        _ => 1,
+                    };
+                    Some((chosen.filter, n))
+                } else {
+                    None
+                }
+            }) else {
+                continue;
+            };
+            let fixed = ManaCost {
+                x: 0,
+                ..ability.cost().mana
+            };
+            let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
+                continue;
+            };
+            let Some((fodder, admit_card)) = sacrifice_fodder(def, chosen_filter) else {
+                continue;
+            };
+
+            // Exact count + exact mana, clearing other non-source permanents of P0 so the
+            // sacrificed permanent is unambiguously the fodder we supplied.
+            let mut exact = Opening::new(
+                def,
+                place,
+                format!("sacrifice exact fodder for ability {index}"),
+            );
+            clear_p0_non_source(&mut exact, def);
+            let mut res = lands.clone();
+            for _ in 0..count {
+                res.push(fodder);
+            }
+            exact.fund(def, &res);
+            if let Some(card) = admit_card {
+                exact.admit(def, card);
+            }
+            exact
+                .stimuli
+                .push(Stimulus::Try(Action::activate(P0, source, index)));
+            openings.push(exact);
+
+            // When `count >= 2`, supplying `count - 1` fodder cannot activate.
+            if count >= 2 {
+                let mut short = Opening::new(
+                    def,
+                    place,
+                    format!("cannot sacrifice {} fodder for ability {index}", count - 1),
+                );
+                clear_p0_non_source(&mut short, def);
+                let mut res = lands.clone();
+                for _ in 0..(count - 1) {
+                    res.push(fodder);
+                }
+                short.fund(def, &res);
+                if let Some(card) = admit_card {
+                    short.admit(def, card);
+                }
+                short.stimuli = vec![
+                    Stimulus::Act(ME.can_activate(face.name, false)),
+                    Stimulus::Keep,
+                ];
+                openings.push(short);
+            }
+
+            // For `AnyOf([Artifact, Creature])` or similar, also supply a pure creature
+            // fodder when `fodder` was a pure artifact so dropping either alternative fails.
+            if let Filter::AnyOf(parts) = chosen_filter
+                && parts.contains(&Filter::Types(Types::ARTIFACT))
+                && parts.contains(&Filter::Types(Types::CREATURE))
+            {
+                let mut creature_only = Opening::new(
+                    def,
+                    place,
+                    format!("sacrifice pure creature for ability {index}"),
+                );
+                clear_p0_non_source(&mut creature_only, def);
+                let mut res = lands.clone();
+                for _ in 0..count {
+                    res.push(Permanent::new(props::VANILLA.card));
+                }
+                creature_only.fund(def, &res);
+                creature_only
+                    .stimuli
+                    .push(Stimulus::Try(Action::activate(P0, source, index)));
+                openings.push(creature_only);
+            }
+        }
+    }
+}
+
+fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<&'static str>)> {
+    match filter {
+        Filter::Token => {
+            let (maker, token) = CARDS.cards().iter().copied().find_map(|c| {
+                if c.name == def.name {
+                    return None;
+                }
+                c.tokens
+                    .iter()
+                    .copied()
+                    .find(|t| {
+                        t.front()
+                            .abilities
+                            .iter()
+                            .all(|a| a.kind() != AbilityKind::Mana)
+                    })
+                    .map(|t| (c.name, t.name))
+            })?;
+            Some((Permanent::token(token), Some(maker)))
+        }
+        Filter::SubtypeWord(word) => {
+            let subtype = word.read(&Words::NONE);
+            if let Some(card) = CARDS.cards().iter().copied().find(|c| {
+                c.name != def.name
+                    && c.front().subtypes.read(&Words::NONE).contains(subtype)
+                    && c.front()
+                        .abilities
+                        .iter()
+                        .all(|a| a.kind() != AbilityKind::Mana)
+            }) {
+                return Some((Permanent::new(card.name), Some(card.name)));
+            }
+            // Subtypes that appear only on tokens (such as Treasure).
+            let (maker, token) = CARDS.cards().iter().copied().find_map(|c| {
+                if c.name == def.name {
+                    return None;
+                }
+                c.tokens
+                    .iter()
+                    .copied()
+                    .find(|t| t.front().subtypes.read(&Words::NONE).contains(subtype))
+                    .map(|t| (c.name, t.name))
+            })?;
+            Some((Permanent::token(token), Some(maker)))
+        }
+        Filter::Types(types) if types == Types::ARTIFACT => {
+            Some((Permanent::new(props::ARTIFACT.card), None))
+        }
+        Filter::Types(types) if types == Types::CREATURE => {
+            Some((Permanent::new(props::VANILLA.card), None))
+        }
+        Filter::AnyOf(parts)
+            if parts.contains(&Filter::Types(Types::ARTIFACT))
+                && parts.contains(&Filter::Types(Types::CREATURE)) =>
+        {
+            Some((Permanent::new(props::ARTIFACT.card), None))
+        }
+        _ => None,
+    }
+}
+
+fn clear_other_creatures(out: &mut Opening, def: &CardDef) {
+    let mine = &mut out.start.setup.players[P0.index()];
+    mine.permanents = Vec::leak(
+        mine.permanents
+            .iter()
+            .copied()
+            .filter(|p| {
+                p.card == def.name
+                    || !CARDS
+                        .get(p.card)
+                        .is_some_and(|c| c.face(p.face).types.contains(Types::CREATURE))
+            })
+            .collect(),
+    );
+}
+
+fn clear_p0_non_source(out: &mut Opening, def: &CardDef) {
+    let mine = &mut out.start.setup.players[P0.index()];
+    mine.permanents = Vec::leak(
+        mine.permanents
+            .iter()
+            .copied()
+            .filter(|p| p.card == def.name)
+            .collect(),
+    );
+}
