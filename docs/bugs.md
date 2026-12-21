@@ -273,9 +273,9 @@ fixed in the same session. Newest first.
   an `ObjectRef` in `State::carried_objects` after one carried token ceased to
   exist and its pool slot was freed. When a new stack of tokens reused that
   slot, `check_stacks` inserted `row.object.slot` without checking
-  `self.is_current(row.object)`, even though `carried_group` already filters
-  by `self.is_current(row.object)`. The invariant now counts only
-  `carried_objects` rows that name the current incarnation. Guard:
+  `self.is_current(row.object)`, even though `carried_group` already filters by
+  `self.is_current(row.object)`. The invariant now counts only `carried_objects`
+  rows that name the current incarnation. Guard:
   `a_stale_carried_object_does_not_name_a_stack_made_in_its_slot` in
   `vellum_kernel/src/stacks/tests.rs`.
 
