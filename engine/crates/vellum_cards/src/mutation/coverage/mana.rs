@@ -204,3 +204,34 @@ fn counted_mana_leaves_the_unspent_amount_in_the_snapshot() {
     remaining.sort_unstable();
     assert_eq!(remaining, [0, 1]);
 }
+
+#[test]
+fn counted_mana_includes_each_copy_and_excludes_other_artifacts() {
+    use vellum_card::Types;
+    use vellum_scenario::{Assertion, outcome};
+
+    let def = CARDS.get(names::POWERSTONE_SHARD).unwrap();
+    let mut results = Vec::new();
+    for scenario in crate::derive::of_card(def) {
+        let board = scenario.setup.players[P0.index()].permanents;
+        if !board.iter().any(|p| {
+            p.card != def.name
+                && p.tapped
+                && CARDS
+                    .get(p.card)
+                    .is_some_and(|card| card.face(p.face).types.contains(Types::ARTIFACT))
+        }) {
+            continue;
+        }
+        let copies = board.iter().filter(|p| p.card == def.name).count();
+        for fact in outcome(&CARDS, scenario).unwrap() {
+            if let Assertion::ManaPool { player, amounts } = fact
+                && player == P0
+            {
+                results.push((copies, amounts[ManaColor::Colorless.index()]));
+            }
+        }
+    }
+    assert!(results.contains(&(1, 1)), "{results:?}");
+    assert!(results.contains(&(2, 2)), "{results:?}");
+}

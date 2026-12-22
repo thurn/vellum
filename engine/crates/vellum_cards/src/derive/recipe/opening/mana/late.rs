@@ -123,21 +123,23 @@ fn counted(
             zone: Zone::Battlefield,
             filter,
         } => {
-            let partner = if let Some(partner) = counted_permanent(def, filter) {
-                partner
+            if let Some(partner) = counted_permanent(def, filter) {
+                funding.extend(std::iter::repeat_n(partner, usize::from(count)));
+                out.admit(def, partner.card);
             } else if let Filter::All(parts) = filter
                 && parts.contains(&Filter::Named(def.name))
                 && let Some(types) = parts.iter().find(|f| matches!(f, Filter::Types(_)))
                 && let Some(other) = counted_permanent(def, *types)
             {
-                // A permanent of the right type with a different name exposes
-                // an omitted name check. The source itself still counts.
-                other
+                // Keep one differently named permanent to expose an omitted name
+                // check. Vary the count with tapped copies so only the original
+                // can pay the tap cost.
+                funding.push(other);
+                out.admit(def, other.card);
+                funding.extend((1..count).map(|_| Permanent::new(def.name).tapped()));
             } else {
                 return false;
-            };
-            funding.extend(std::iter::repeat_n(partner, usize::from(count)));
-            out.admit(def, partner.card);
+            }
         }
         Objects::InZoneOf {
             zone: Zone::Graveyard,
