@@ -197,7 +197,7 @@ impl Drawn {
         let [from, to] = self.ends;
         let aiming = matches!(self.targets[1], Endpoint::Pointer(_));
         let way = if aiming {
-            aim_way(light, self.arrow, from, to.middle)
+            aim_way(light, self.arrow, from, to.middle, table.camera().window)
         } else {
             way_of(light, self.arrow, from, to, Some(sag))
         };

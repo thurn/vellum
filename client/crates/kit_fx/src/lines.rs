@@ -69,31 +69,47 @@ pub fn way_of(
     }
 }
 
+/// The path of a preview from a source to the pointer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AimShape {
+    Straight,
+    /// Bend perpendicular to the line between the ends, scaling the configured bow.
+    Bowed(f32),
+    /// Rise above the ends, keeping the crest below the given screen coordinate.
+    Arched {
+        top: f32,
+    },
+}
+
 /// A preview ends at the pointer and begins outside the source bounds.
 #[must_use]
-pub fn aim_way(
-    light: &Light,
-    bow_scale: Option<f32>,
-    from: End,
-    pointer: Vec2,
-) -> Option<[Vec2; 3]> {
+pub fn aim_way(light: &Light, shape: AimShape, from: End, pointer: Vec2) -> Option<[Vec2; 3]> {
     let start = edge(from, pointer)?;
-    let Some(bow_scale) = bow_scale else {
-        return Some([start, start.lerp(pointer, 0.5), pointer]);
-    };
     let way = pointer - from.middle;
-    let far = way.length();
-    if far <= 0.0 {
-        return None;
-    }
-    let unit = from.half.y.max(1.0);
-    let side = if way.x >= 0.0 { 1.0 } else { -1.0 };
-    let up = Vec2::new(side * way.y, -side * way.x) / far;
-    let bow_share = light.bow.share * bow_scale;
-    let bowed = (bow_share * far)
-        .max(light.bow.least * unit)
-        .min(light.bow.most * unit);
-    let control = from.middle.lerp(pointer, 0.5) + up * bowed;
+    let middle = from.middle.lerp(pointer, 0.5);
+    let control = match shape {
+        AimShape::Straight => return Some([start, start.lerp(pointer, 0.5), pointer]),
+        AimShape::Bowed(scale) => {
+            let far = way.length();
+            let unit = from.half.y.max(1.0);
+            let side = if way.x >= 0.0 { 1.0 } else { -1.0 };
+            let up = Vec2::new(side * way.y, -side * way.x) / far;
+            let bowed = (light.bow.share * scale * far)
+                .max(light.bow.least * unit)
+                .min(light.bow.most * unit);
+            middle + up * bowed
+        }
+        AimShape::Arched { top } => {
+            // A quadratic rises half the control point's offset at its midpoint. Aim for
+            // a rise of two fifths of the span. With endpoint distances a and b below the
+            // top, a control point sqrt(a*b) above it makes the curve tangent to it.
+            // Use the highest possible start, since the curve leaves the source at its edge.
+            let a = (from.middle.y - from.half.y - top).max(0.0);
+            let b = (pointer.y - top).max(0.0);
+            let y = (middle.y - 0.8 * way.x.abs()).max(top - (a * b).sqrt());
+            Vec2::new(middle.x, y)
+        }
+    };
     let a = edge(from, control).unwrap_or(start);
     let at = |t| a.lerp(control, t).lerp(control.lerp(pointer, t), t);
     let inside = |p| edge(from, p).is_none();
@@ -317,15 +333,20 @@ mod tests {
             round: false,
             toward: -1.0,
         };
-        let aim = |pointer| aim_way(&light, Some(1.25), source, pointer);
+        let aim = |pointer| aim_way(&light, AimShape::Arched { top: 24.0 }, source, pointer);
         assert!(aim(source.middle).is_none());
-        for pointer in [Vec2::new(1310.0, 536.0), Vec2::new(900.0, 812.0)] {
+        for pointer in [
+            Vec2::new(1310.0, 536.0),
+            Vec2::new(900.0, 812.0),
+            Vec2::new(30.0, 100.0),
+        ] {
             let curve = aim(pointer).expect("the pointer is outside the source");
             assert_eq!(curve[2], pointer);
             let start = (curve[0] - source.middle).abs() / source.half;
             assert!((start.max_element() - 1.0).abs() < 0.01);
             for step in 1_u16..32 {
                 let point = along(&cubic(curve), f32::from(step) / 32.0);
+                assert!(point.y >= 24.0);
                 assert!(((point - source.middle).abs() / source.half).max_element() > 1.0);
             }
         }

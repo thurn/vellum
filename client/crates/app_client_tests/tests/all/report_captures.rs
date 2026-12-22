@@ -223,3 +223,36 @@ fn control_magic_shares_a_touch_target_with_its_own_dandan() {
     assert!(listed("Control Magic #275"));
     assert!(!listed("Dandân #261"));
 }
+
+/// The overlap check allows arrows to cross the open table. It cannot tell whether the live
+/// arrow clears the inspector when the two creatures put the preview on opposite sides.
+#[test]
+fn the_targeting_arc_clears_the_hovered_creatures_preview() {
+    use glam::Vec2;
+    use kit_fx::lines::along;
+
+    let mut page = captured("target-hover-preview");
+    for card in ["card #313", "card #283"] {
+        page.hover(card);
+        page.step(Duration::from_millis(900));
+        let target = page.find(card).rect;
+        let preview = page.find("region \"Thundertrap Trainer, inspected\"").rect;
+        let arrow = page.find("arrow \"hostile-target\"");
+        let curve = page.frame().resolved[arrow.index as usize].corners;
+        assert!(target.contains(curve[3]));
+        assert!(preview.right() <= target.x || preview.x >= target.right());
+        for step in 0..=64_u16 {
+            let point = along(&curve, f32::from(step) / 64.0);
+            assert!(
+                point.y >= 0.0 && !preview.contains(point),
+                "{card} at {point}"
+            );
+        }
+        let away = Vec2::new(1000.0, 800.0);
+        page.move_to(away);
+        page.step(Duration::from_millis(300));
+        assert!(inspected(page.frame()).is_none());
+        let arrow = page.find("arrow \"hostile-target\"");
+        assert_eq!(page.frame().resolved[arrow.index as usize].corners[3], away);
+    }
+}
