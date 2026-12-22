@@ -222,6 +222,61 @@ def test_list_and_plan_partition_a_sets_first_printings(
     assert "absent.json" in capsys.readouterr().err
 
 
+def test_a_blocker_that_a_written_card_has_does_not_block(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bend: Json = {"keywords": ["Earthbend"]}
+    records: list[Json] = [
+        spell("Written", "Earthbend 4.", **bend),
+        spell("Known keyword", "Earthbend 2.", **bend),
+        spell("Inside a sentence", "Earthbend 1, then draw a card.", **bend),
+        spell("Unknown keyword", "Airbend target creature.", keywords=["Airbend"]),
+    ]
+    store = tmp_path / "store"
+    card_store.write(
+        store, [card_store.line("card", str(row["name"]), row) for row in records]
+    )
+    folder = tmp_path / "cards" / "group" / "ths"
+    folder.mkdir(parents=True)
+    (folder / "written.rs").touch()
+    sources = card.Sources(
+        store=store,
+        cards=tmp_path / "cards",
+        escalations=tmp_path / "escalations.json",
+    )
+    bulk = tmp_path / "default_cards.jsonl.gz"
+    with gzip.open(bulk, "wt", encoding="utf-8") as out:
+        out.write("")
+    monkeypatch.setattr(scryfall, "bulk_file", lambda kind: bulk)
+    monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
+    monkeypatch.setattr(phase_data, "read_gaps", lambda: set[str]())
+    monkeypatch.setattr(
+        phase_data,
+        "read",
+        lambda: {
+            "written": translation("Earthbend 4.", {"type": "SampleEffect"}),
+            "inside a sentence": translation(
+                "Earthbend 1, then draw a card.", {"type": "SampleEffect"}
+            ),
+            "known keyword": translation("Earthbend 2.", {"type": "SampleEffect"}),
+            "unknown keyword": translation(
+                "Airbend target creature.", {"type": "SampleEffect"}
+            ),
+        },
+    )
+
+    asked = argparse.Namespace(code="ths", beads=False, measured=[])
+    assert set_plan.run_plan(asked, sources) == 0
+
+    result = json.loads((tmp_path / "set-plan-ths.json").read_text())
+    assert result["tiers"]["composed"] == ["Inside a sentence", "Known keyword"]
+    assert result["tiers"]["vocabulary"] == ["Unknown keyword"]
+    assert result["written_examples"] == {"effect:SampleEffect": "Written"}
+    output = capsys.readouterr().out
+    assert "effect:SampleEffect: Written" in output
+    assert "can still lack vocabulary" in output
+
+
 def test_keyword_abilities_are_checked_without_a_cached_census(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

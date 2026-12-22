@@ -4,13 +4,18 @@ included, and what its unwritten cards need.
 The card store keeps one printing of a card, so a reprint is found in Scryfall's list of every
 printing (`printed`). A card file lives with its first printing's set, so a reprint's file is in
 another set's directory. Commander decks, bonus sheets and special guests have codes of their
-own and are not part of the set."""
+own and are not part of the set.
+
+A tier says how far Phase's translator gets on a card, not what Vellum's card vocabulary can
+say: a card in any tier can still lack vocabulary. A blocker label stops counting against a
+card when a card that someone wrote or read already has the same keyword or clause."""
 
 from __future__ import annotations
 
 import argparse
 import gzip
 import json
+import re
 import shlex
 import sys
 import tempfile
@@ -76,6 +81,8 @@ class Plan:
     )
     vocabulary: dict[Group, dict[str, list[str]]] = field(default_factory=dict)
     mechanisms: dict[str, list[str]] = field(default_factory=dict)
+    # Each blocker label that a written card already has, with one such card.
+    examples: dict[str, str] = field(default_factory=dict)
     # The `drafted` tier by what a measuring run found, when the plan was given one.
     drafts: set_drafts.Drafts | None = None
 
@@ -101,6 +108,7 @@ class Plan:
                 for group, sentences in self.groups()
             ],
             "mechanisms": self.mechanisms,
+            "written_examples": self.examples,
             "drafts": None if self.drafts is None else self.drafts.packet(),
             "draft_audit": audit,
         }
@@ -189,6 +197,103 @@ def missing_keywords(cache: Path, sources: card.Sources) -> set[str]:
     return missing - known
 
 
+def sentences_of(text: str, context: render_diff.Context) -> Iterator[str]:
+    """The sentences of rules text, normalised, with numbers and mana costs made alike."""
+    for part in draft.SENTENCE.split(render_diff.normalize(text, context)):
+        if part:
+            yield re.sub(r"\d+|(?:\{[^}]+\})+", "#", part.casefold())
+
+
+def context_for(record: Json) -> render_diff.Context:
+    faces = render_diff.oracle_faces(record)
+    spell = any(face.spell for face in faces)
+    names = [face.name for face in faces]
+    return render_diff.context_of(str(record["name"]), names, spell)
+
+
+def tags(node: object, under: str = "") -> Iterator[str]:
+    """The `<field>:<Tag>` of every tagged node in Phase's translation of a card."""
+    if isinstance(node, list):
+        for item in cast(list[object], node):
+            yield from tags(item, under)
+    elif isinstance(node, dict):
+        fields = cast(Json, node)
+        if under and isinstance(tag := fields.get("type"), str):
+            yield f"{under}:{tag}"
+        for key, value in fields.items():
+            yield from tags(value, key)
+
+
+@dataclass
+class Written:
+    """The keywords and rules sentences of the written cards, each with one card that has it."""
+
+    keywords: dict[str, str] = field(default_factory=dict)
+    sentences: dict[str, str] = field(default_factory=dict)
+    # By keyword and Phase tag: a card with the keyword whose translation has the tag.
+    tagged: dict[tuple[str, str], str] = field(default_factory=dict)
+
+    def add(self, record: Json, translation: object) -> None:
+        name = str(record["name"])
+        for keyword in cast(list[str], record.get("keywords", [])):
+            self.keywords.setdefault(keyword_key(keyword), name)
+            for tag in tags(translation):
+                self.tagged.setdefault((keyword_key(keyword), tag), name)
+        context = context_for(record)
+        for face in render_diff.oracle_faces(record):
+            for sentence in sentences_of(face.text, context):
+                self.sentences.setdefault(sentence, name)
+
+    def keyword_use(self, sentence: str) -> str | None:
+        """The example for a sentence whose whole instruction, after any cost or trigger
+        condition, is one written keyword, such as "When ~ enters, earthbend #."."""
+        instruction = re.sub(r'^[^:"]*: |^(?:when|whenever|at) [^,]*, ', "", sentence)
+        use = re.fullmatch(
+            r"(?:you may )?([a-z' -]+?)(?: #| x| target [^,.]+)?\.?", instruction
+        )
+        return self.keywords.get(keyword_key(use.group(1))) if use else None
+
+    def tagged_use(self, sentence: str, label: str) -> str | None:
+        """The example for a sentence that gives a keyword an amount or a target, as in
+        "earthbend #, then draw a card.", when a written card with that keyword gets the same
+        Phase tag `label`."""
+        for (keyword, tag), card in self.tagged.items():
+            if tag == label and re.search(
+                rf"\b{re.escape(keyword)} (?:#|x\b|target\b)", sentence
+            ):
+                return card
+        return None
+
+    def example(self, group: Group, record: Json, clauses: Iterable[str]) -> str | None:
+        """A written card that has what `group` blocks on this card, if there is one."""
+        kind, _, tag = group.label.partition(":")
+        if group.kind == "phase":
+            if card := self.keywords.get(keyword_key(tag)):
+                return card
+        context = context_for(record)
+        found: list[str] = []
+        for clause in clauses:
+            sentences = tuple(sentences_of(clause, context))
+            if group.kind == "phase" and (
+                uses := [
+                    card
+                    for sentence in sentences
+                    if (card := self.tagged_use(sentence, group.label))
+                ]
+            ):
+                found.extend(uses)
+                continue
+            for sentence in sentences:
+                card = self.sentences.get(sentence)
+                # A keyword instruction says nothing about an unknown cost or condition.
+                if card is None and (group.kind == "sentence" or kind == "effect"):
+                    card = self.keyword_use(sentence)
+                if card is None:
+                    return None
+                found.append(card)
+        return found[0] if found else None
+
+
 def blockers(record: Json, escalation: Json, missing: set[str]) -> list[str]:
     reasons: list[str] = []
     if mechanic := escalation.get("mechanic"):
@@ -243,18 +348,29 @@ def classify(
     phase_gaps: set[str],
 ) -> Plan:
     result = Plan()
+    written = Written()
+    examples: list[set[str]] = []
+    translations = {} if isinstance(drafter.phase, str) else drafter.phase
     with card_store.Store(drafter.sources.store) as store:
-        examples = [
-            nearest.words(sentence, stemmed=True)
-            for implemented in store.cards(drafter.files)
-            for sentence in rules_clauses(implemented)
-        ]
+        for implemented in store.cards(drafter.files):
+            name = str(implemented["name"]).casefold()
+            written.add(implemented, translations.get(name))
+            examples.extend(
+                nearest.words(sentence, stemmed=True)
+                for sentence in rules_clauses(implemented)
+            )
     for record in records:
         name = str(record["name"])
         if has_file(record, drafter.files):
             result.implemented.append(name)
             continue
         reasons = blockers(record, escalations.get(name, {}), missing)
+        for keyword in cast(list[str], record.get("keywords", [])):
+            label = f"Keyword or action {keyword}"
+            example = written.keywords.get(keyword_key(keyword))
+            if label in reasons and example:
+                reasons.remove(label)
+                result.examples[label] = example
         if reasons:
             result.tiers["mechanism"].append(name)
             result.mechanisms[name] = reasons
@@ -270,6 +386,10 @@ def classify(
         if record.get("layout") not in draft.DRAFTED_LAYOUTS:
             unresolved = tuple(draft.Clause(text, "") for text in rules_clauses(record))
         groups = vocabulary_groups(unresolved, examples)
+        for group, sentences in list(groups.items()):
+            if example := written.example(group, record, sentences):
+                result.examples.setdefault(group.label, example)
+                del groups[group]
         if groups:
             result.tiers["vocabulary"].append(name)
             for group, sentences in groups.items():
@@ -463,6 +583,17 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
         print("\nLargest vocabulary groups", file=summary)
         for group, cards in plan.groups()[:5]:
             print(f"{len(cards):5}  {group.label}", file=summary)
+    if plan.examples:
+        print(
+            "\nBlockers that a written card already has, with an example", file=summary
+        )
+        for label, example in sorted(plan.examples.items()):
+            print(f"  {label}: {example}", file=summary)
+    print(
+        "\nA tier says how far Phase's translator gets on a card. A card in any tier can "
+        "still lack vocabulary.",
+        file=summary,
+    )
     print(f"\nWrote {destination}", file=summary)
     if unmeasured:
         print(f"Drafts to measure: {manifest}", file=summary)
