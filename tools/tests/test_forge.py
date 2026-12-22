@@ -1911,3 +1911,45 @@ def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None
         == "Return target legendary"
     )
     assert forge.ability_selector(cards, "Made-Up Land", "Own", 0) == "{T}: Add {W}"
+
+
+def test_a_three_color_lands_tap_names_the_color_vellum_made() -> None:
+    # Left to the harness, Mystic Monastery makes the first color the cost could use, and
+    # Forge's AI then taps a further source for Pit Fight and leaves mana floating.
+    monastery = "Mystic Monastery"
+    cards = Cards(
+        {
+            monastery: {
+                "faces": [
+                    {
+                        "name": monastery,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+                                "produces": {
+                                    "colors": ["White", "Blue", "Red"],
+                                    "amount": 1,
+                                },
+                            }
+                        ],
+                    }
+                ]
+            }
+        },
+        {monastery: "{T}: Add {U}, {R}, or {W}."},
+    )
+    action: Json = {"action": "Cast", "player": 0, "card": "Pit Fight"}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": [monastery],
+            "mana": [
+                {"source": monastery, "color": "Red", "amount": 1, "restricted": False}
+            ],
+        },
+    ]
+
+    assert taps(action, [action], trace, 0, cards, {monastery}) == [
+        {"card": monastery, "color": "R", "restricted": False}
+    ]

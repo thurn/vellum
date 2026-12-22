@@ -3196,3 +3196,40 @@ def test_soulshift_yes_skips_unasked_choice_but_keeps_no_and_other_may(
         pos,
     )
     assert export.body == expected
+
+
+def test_a_three_color_lands_tap_is_replayed_beside_an_any_color_land() -> None:
+    # Vellum pays with Mystic Monastery's {R}. Left to XMage, the payment could tap
+    # Gateway Plaza instead, whose color the script has no choice queued to answer.
+    monastery = "Mystic Monastery"
+    cards = card_facts.Cards(
+        {
+            monastery: {
+                "faces": [
+                    {
+                        "name": monastery,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+                                "produces": {
+                                    "colors": ["White", "Blue", "Red"],
+                                    "amount": 1,
+                                },
+                            }
+                        ],
+                    }
+                ]
+            }
+        },
+        {monastery: "{T}: Add {U}, {R}, or {W}."},
+    )
+    mana: list[card_facts.Json] = [
+        {"source": monastery, "color": "Red", "amount": 1, "restricted": False}
+    ]
+
+    assert xmage_payment.Payments(cards).pay(
+        "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, [monastery], mana, None
+    ) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Mystic Monastery", "{T}: Add {R}");'
+    ]
