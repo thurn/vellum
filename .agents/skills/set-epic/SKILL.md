@@ -158,26 +158,32 @@ wreck the game, such as paying life to death.
 > 6. Land the batch as one commit. Do not write scenarios to kill mutants, fill the
 >    rulings ledger or add to the interface corpus: the Proven epic does.
 >
-> When a clause needs new vocabulary, decide before you write any code. The
-> comments of the leftovers ticket are the list of clauses that someone has taken:
-> read them first (`ignite ticket show <id> --comments`).
+> When a clause needs new vocabulary, check the epic's open tickets
+> (`ignite ticket list --ancestor <epic>`) and the leftovers ticket's comments
+> (`ignite ticket show <leftovers> --comments`) before you write any code. The
+> comments also record clauses that sessions are building in their own batches.
 >
-> - The list has the clause: comment there with your card's name, and on the
->   clause's own ticket if it has one. The card leaves the batch.
+> - Another ticket or batch covers the clause. Comment on the leftovers ticket
+>   with the clause and your card's name, and on the vocabulary ticket if there
+>   is one. The card leaves the batch.
 > - The clause needs a change to an existing function signature or type, or to
 >   `engine/crates/vellum_kernel/`: file a `tier:high` vocabulary ticket at once,
 >   with `--parent <this epic> --independent` so that it does not wait for your
 >   batch. It names the clause, the function or type, and the waiting cards, which
->   it also writes. Add the clause and the ticket's ID to the list. The card leaves
->   the batch. A new entry in an existing enum is not such a change.
-> - Otherwise, add the clause to the list as yours, then add the vocabulary in this
->   ticket, with its rendering and a test.
+>   it also writes. The card leaves the batch. A new entry in an existing enum
+>   is not such a change.
+> - Otherwise, comment on the leftovers ticket that you are taking the clause,
+>   then add the vocabulary in this ticket, with its rendering and a test.
 >
 > Never throw away vocabulary that works. If `just set check` and
 > `just count-gate` pass, land it with the batch, even if it changed more than you
 > expected. If the card still fails after two attempts, file the vocabulary ticket
 > with the diff and the failing output, so that the next session continues from
 > there, and only then remove that work from the batch.
+>
+> Whenever you file a vocabulary ticket, comment on the leftovers ticket with
+> the clause and the new ticket's ID. Make the leftovers ticket depend on it
+> with `ignite ticket dep add <leftovers> <vocab-ticket>`.
 >
 > To find how a clause is written, search the `//!` headers of the card files.
 > They wrap at 100 columns, so a plain `grep` misses most clauses. This joins the
@@ -268,9 +274,12 @@ Children of the Playable epic, in the order they can start:
   its comments are the list of clauses taken. Its own text says to start by writing
   any card that waited for a clause that has landed, and to make itself depend on
   each vocabulary ticket on the list that is still open.
-- **Never name `ignite ticket list`, `dep`, `close`, `update` or `batch` in a card
-  ticket.** A cloud session is refused them, so dispatch keeps a ticket that names
-  one off the cloud.
+- **Keep card tickets eligible for the cloud.** A card ticket may name
+  `ignite ticket list --ancestor <epic>` and `ignite ticket dep add <id> <on>`
+  for a regular blocking dependency within its epic without needing `fleet`.
+  Bare `ignite ticket list`, `ignite ticket dep remove`, `ignite ticket close`,
+  `ignite ticket update` and `ignite ticket batch` still keep ordinary card
+  tickets off the cloud.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
 - **Keep the critical path at four**: foundation, mechanic, its cards, sweep. Land the
