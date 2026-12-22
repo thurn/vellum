@@ -118,12 +118,15 @@ impl<L: Layout> State<L> {
         let Some(source) = of.source.filter(|&source| self.is_current(source)) else {
             return 0;
         };
-        (self.memos(source.slot).iter()).fold(0, |chosen, memo| match memo {
-            Memo::ModeChosen { ability, mode } if ability == of.ability.number() => {
-                chosen | 1 << mode.get()
+        let mut chosen = 0;
+        for memo in self.memos(source.slot).iter() {
+            if let Memo::ModeChosen { ability, mode } = memo
+                && ability == of.ability.number()
+            {
+                chosen |= 1 << mode.get();
             }
-            _ => chosen,
-        })
+        }
+        chosen
     }
 
     /// Has the source of the triggered ability `of` remember that `picks` were chosen for it.

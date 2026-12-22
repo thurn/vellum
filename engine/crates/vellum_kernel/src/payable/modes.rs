@@ -18,17 +18,15 @@ fn modal_kind_supported(
     modal: &vellum_card::Modal,
 ) -> bool {
     let plain = modal.choose.up_to.is_none() && !modal.choose.unchosen;
+    let uncosted = !modal.tiered
+        && !modal.spree
+        && !modal.has_mode_costs()
+        && modal.extra.is_none()
+        && ability.cost().mana.x == 0;
     match ability.kind() {
         AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
-        AbilityKind::Activated | AbilityKind::Triggered => {
-            (plain || ability.kind() == AbilityKind::Triggered)
-                && !(modal.repeat && ability.kind() == AbilityKind::Triggered)
-                && !modal.tiered
-                && !modal.spree
-                && !modal.has_mode_costs()
-                && modal.extra.is_none()
-                && ability.cost().mana.x == 0
-        }
+        AbilityKind::Activated => plain && uncosted,
+        AbilityKind::Triggered => uncosted && !modal.repeat,
         AbilityKind::Mana
         | AbilityKind::Static
         | AbilityKind::Replacement
