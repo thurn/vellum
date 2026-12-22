@@ -506,7 +506,7 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::CountersPut(wanted) = classified else {
                 return Ok(None);
             };
-            counters::put(&subject, wanted, object, kind, count, by, whose, words)
+            counters::put(&subject, wanted, (object, kind, count, by), whose, words)
         }
         // The player who acted, and for a crew or saddle the Vehicle or Mount. An act of the
         // trigger's set by a player it is for, or an expend whose threshold was crossed

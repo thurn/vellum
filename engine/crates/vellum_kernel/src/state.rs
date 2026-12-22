@@ -28,7 +28,7 @@ pub use crate::player::{ManaPool, MulliganStatus, Player};
 pub use crate::stack::{
     AS_PRINTED, AbilityController, AbilityRef, AbilityTarget, DelayedTrigger, ManaAmounts,
     PendingTrigger, READ_NOW, Shares, Spent, SpentMana, StackEntry, StackItem, TARGETS, Target,
-    TargetPlace, TargetPlaces, TriggerInfo, TriggeredAbility, placed,
+    TargetPlace, TargetPlaces, TriggerInfo, TriggerModes, TriggeredAbility, placed,
 };
 pub use crate::store::{Duration, Stored};
 pub use crate::trackers::{Count, GameFlag, Tracked, Tracker, Trackers, TurnFlag};
