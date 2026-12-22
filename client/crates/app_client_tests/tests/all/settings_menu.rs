@@ -79,14 +79,40 @@ fn a_touch_pins_the_info_card_until_a_second_tap_or_a_tap_elsewhere() {
 
 // The "text overlaps nothing" check leaves out a control with no fill or rim that holds no
 // element, and the (i) button of a reporting row is one: it draws only its glyph. So no frame
-// check sees its 40-point target lie over the end of the row's caption, and this test does.
-// The target used to start a little before the caption's last word ended.
+// check sees its 40-point target lie over the end of the row's caption, or its glyph drift away
+// from the last line's text and cap-height center, and this test does.
 #[test]
 fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
     use super::flat_layer::edges;
+    use kit_base::tokens::type_style;
+    use kit_frame::frame::Material;
     use kit_ui::input::{Size, Window};
-    for (width, height) in [(1440.0, 900.0), (1600.0, 900.0), (1180.0, 820.0)] {
+    let cap_ratio = {
+        let style = type_style::CAPTION;
+        let face = usize::from(style.font.face(style.weight, style.italic));
+        kit_text::text::cap_height(kit_text::text::fonts::ALL[face].data)
+            .expect("CAPTION font cap height")
+    };
+    for (width, height) in [
+        (1440.0, 900.0),
+        (1600.0, 900.0),
+        (1180.0, 820.0),
+        (780.0, 360.0),
+    ] {
         let mut page = page();
+        page.client_mut().set_looking(true);
+        page.client_mut()
+            .handle(app_client::Input::Device(kit_ui::input::Input::Assets(
+                kit_ui::input::AssetReady::Icons {
+                    page: 1,
+                    cells: vec![kit_ui::input::IconCell {
+                        icon: kit_ui::widgets::icons::INFO,
+                        size: kit_ui::widgets::icons::BUTTON_SIDE,
+                        rect: [0, 0, 44, 44],
+                        shadow: 0,
+                    }],
+                },
+            )));
         page.resize(Window {
             size: Size { width, height },
             ..Window::default()
@@ -95,15 +121,55 @@ fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
         let frame = page.frame();
         for row in ["Send crash reports", "Send gameplay logs"] {
             let caption = find(frame, Role::Text, row);
-            let end = (frame.lines.iter())
-                .filter(|line| line.element as usize == caption)
-                .map(|line| line.rect.right())
-                .next_back()
+            let line = (frame.lines.iter())
+                .rfind(|line| line.element as usize == caption)
                 .unwrap_or_else(|| panic!("{row}'s caption is drawn at {width}x{height}"));
-            let (left, ..) = edges(frame, find(frame, Role::Button, &format!("{row} info")));
+            let end = line.rect.right();
+            let button = find(frame, Role::Button, &format!("{row} info"));
+            let (left, top, right, bottom) = edges(frame, button);
             assert!(
                 left >= end - 0.5,
                 "{row} info starts at {left}, before its caption ends at {end}, at {width}x{height}"
+            );
+            let (icon, _) = frame
+                .draws
+                .iter()
+                .zip(&frame.owners)
+                .find(|(draw, owner)| {
+                    **owner as usize == button && draw.material == Material::Icon as u8
+                })
+                .unwrap_or_else(|| panic!("{row} info icon is drawn at {width}x{height}"));
+            let project = |corner: glam::Vec3| {
+                let m = &icon.model;
+                let world = glam::Vec3::new(
+                    m[0] * corner.x + m[1] * corner.y + m[2] * corner.z + m[3],
+                    m[4] * corner.x + m[5] * corner.y + m[6] * corner.z + m[7],
+                    m[8] * corner.x + m[9] * corner.y + m[10] * corner.z + m[11],
+                );
+                let clip = frame.view_projection * world.extend(1.0);
+                let ndc = clip.truncate() / clip.w;
+                glam::Vec2::new(
+                    f32::midpoint(ndc.x, 1.0) * width,
+                    f32::midpoint(1.0, -ndc.y) * height,
+                )
+            };
+            let a = project(glam::Vec3::new(-0.5, -0.5, 0.0));
+            let b = project(glam::Vec3::new(0.5, 0.5, 0.0));
+            let icon_left = a.x.min(b.x);
+            let icon_right = a.x.max(b.x);
+            let icon_center_y = f32::midpoint(a.y, b.y);
+            assert!(
+                icon_left >= left - 0.5 && icon_right <= right + 0.5,
+                "{row} info glyph [{icon_left}, {icon_right}] leaves target [{left}, {right}] at {width}x{height}"
+            );
+            assert!(
+                icon_left <= end + 3.0,
+                "{row} info glyph starts at {icon_left}, too far past caption end {end}, at {width}x{height}"
+            );
+            let cap_center_y = line.baseline - (cap_ratio * line.size) / 2.0;
+            assert!(
+                (icon_center_y - cap_center_y).abs() <= 1.0,
+                "{row} info glyph center y {icon_center_y} differs from cap center y {cap_center_y} (target [{top}, {bottom}]) at {width}x{height}"
             );
         }
     }
