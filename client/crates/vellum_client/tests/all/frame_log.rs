@@ -99,9 +99,9 @@ fn what_the_writer_writes_the_reader_reads() {
     let gaps: Vec<f64> = read.late.iter().map(|late| late.since_last_ms).collect();
     assert_eq!(gaps, [17.0, 40.0, 17.0]);
     let previous = read.late[0].previous_work.as_ref().unwrap();
-    assert_eq!(previous.encode_submit_ms, 0.5);
-    assert_eq!(previous.present_ms, 12.0);
-    assert_eq!(read.late[0].encoded_ms, 0.5);
+    assert!((previous.encode_submit_ms - 0.5).abs() < f64::EPSILON);
+    assert!((previous.present_ms - 12.0).abs() < f64::EPSILON);
+    assert!((read.late[0].encoded_ms - 0.5).abs() < f64::EPSILON);
     assert!(read.late[2].previous_work.is_none(), "skipped drawable");
     assert_eq!(read.late[0].verbs, ["fly", "set"]);
     assert!(read.late[0].searching && read.late[0].held_to_60);

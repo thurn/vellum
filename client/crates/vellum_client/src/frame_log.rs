@@ -108,6 +108,17 @@ pub struct PreviousWork {
     pub present_ms: f64,
 }
 
+impl PreviousWork {
+    fn new(client: u64, shown: Shown) -> Self {
+        Self {
+            client_ms: ms(client),
+            waited_ms: ms(shown.waited),
+            encode_submit_ms: ms(shown.encoded),
+            present_ms: ms(shown.presented),
+        }
+    }
+}
+
 /// A late frame. Times are in milliseconds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Late {
@@ -528,12 +539,7 @@ impl FrameLog {
             hz: ticked.hz,
             frame: None,
             previous: None,
-            previous_work: previous.map(|(client, shown)| PreviousWork {
-                client_ms: ms(client),
-                waited_ms: ms(shown.waited),
-                encode_submit_ms: ms(shown.encoded),
-                present_ms: ms(shown.presented),
-            }),
+            previous_work: previous.map(|(client, shown)| PreviousWork::new(client, shown)),
         });
         self.late(late, ticked.gpu_sequence);
     }

@@ -747,6 +747,11 @@ fn unchanged_controls_reuse_their_blur_until_its_inputs_or_target_change() {
     let mut target = Target::offscreen(&renderer, SIDE, SIDE);
     let first = renderer.render(&frame, &mut target).draw_calls;
     let original = renderer.read(&target);
+    // Compare consecutive menu frames so the table shadow pass does the same work
+    // in both. Emission and the horizontal and vertical blur each take one draw.
+    let warm = renderer.render(&frame, &mut target).draw_calls;
+    assert_eq!(warm + 3, first);
+
     // A table effect uses both blur passes between identical sets of controls.
     let glow = Draw::glow(
         over(Vec2::ZERO, Vec2::splat(60.0)),
@@ -761,10 +766,8 @@ fn unchanged_controls_reuse_their_blur_until_its_inputs_or_target_change() {
         (SIDE, SIDE),
         &[(Band::Glows, glow)],
     );
-    let warm = renderer.render(&frame, &mut target).draw_calls;
-    // Emission and the horizontal and vertical blur each take one draw.
-    assert_eq!(warm + 3, first);
-    assert!(renderer.read(&target) == original);
+    renderer.render(&frame, &mut target);
+    assert_eq!(renderer.read(&target), original);
 
     frame.menu_light = Some(MenuLight {
         position: Vec2::new(48.0, 65.0),
@@ -772,10 +775,10 @@ fn unchanged_controls_reuse_their_blur_until_its_inputs_or_target_change() {
     });
     assert_eq!(renderer.render(&frame, &mut target).draw_calls, first);
     let lit = renderer.read(&target);
-    assert!(lit != original);
+    assert_ne!(lit, original);
     assert_eq!(renderer.render(&frame, &mut target).draw_calls, warm);
 
     renderer.low_memory();
     assert_eq!(renderer.render(&frame, &mut target).draw_calls, first);
-    assert!(renderer.read(&target) == lit);
+    assert_eq!(renderer.read(&target), lit);
 }
