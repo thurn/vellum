@@ -120,7 +120,7 @@ impl View {
     fn paint(
         &mut self,
         screen: &Screen,
-        hover: Option<Action>,
+        hover: Option<(Action, u32)>,
         notice: &str,
         bar: f32,
         phase: f32,
@@ -340,9 +340,12 @@ impl<T: 'static, R: Send + 'static> ApplicationHandler<T> for App<R> {
                 let scale = (f64::from(size.width) / f64::from(WIDTH))
                     .min(f64::from(size.height) / f64::from(HEIGHT));
                 let point = ((position.x / scale) as u32, (position.y / scale) as u32);
-                self.pointer = Some(point);
+                let previous = self.pointer.replace(point);
                 let hover = self.screen.hit(point);
-                if self.hover == hover {
+                // The reflection follows the pointer along the button's rim.
+                if self.hover == hover
+                    && (hover.is_none() || previous.map(|p| p.0) == Some(point.0))
+                {
                     return;
                 }
                 self.hover = hover;
@@ -371,8 +374,8 @@ impl<T: 'static, R: Send + 'static> ApplicationHandler<T> for App<R> {
             }
             WindowEvent::RedrawRequested => {
                 let phase = 0.5 - 0.5 * (self.start.elapsed().as_secs_f32() * 3.0).cos();
-                if let Err(err) = view.paint(&self.screen, self.hover, self.notice, self.bar, phase)
-                {
+                let hover = self.hover.zip(self.pointer.map(|p| p.0));
+                if let Err(err) = view.paint(&self.screen, hover, self.notice, self.bar, phase) {
                     self.fail(events, err);
                 }
                 return;

@@ -34,7 +34,9 @@ sha2 = "0.11.1"
 # Load X11 and Wayland at runtime and omit the direct DRM/KMS backend.
 winit = "0.30.13"
 softbuffer = { version = "0.4.8", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
-# Draw the bundled Open Sans and app icon without a system font or image toolkit.
+# Use the same Amethyst colors, type weights and control geometry as the game.
+kit_base.workspace = true
+# Draw the bundled fonts and app icon without a system font or image toolkit.
 ab_glyph = "0.2.32"
 png = "0.18.1"
 # Copy package commands and paste install paths without shelling out to clipboard tools.

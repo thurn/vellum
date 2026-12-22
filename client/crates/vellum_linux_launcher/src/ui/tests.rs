@@ -168,3 +168,28 @@ fn software_frames_show_the_icon_and_download_fraction() {
         }
     }
 }
+
+#[test]
+fn only_an_enabled_install_button_lights_up_on_hover() {
+    let folder = Folder::new("hover");
+    let assets = Assets::new();
+    let mut screen = welcome(&folder);
+    let render = |screen: &Screen, hover| {
+        let mut pixels = vec![0; (WIDTH * HEIGHT) as usize];
+        Canvas::new(&mut pixels, WIDTH, HEIGHT, &assets).paint(screen, hover, "", 0.0, 0.0);
+        // Compare the two points on the top rim where the pointer moves.
+        let rim = &pixels[(288 * WIDTH) as usize..];
+        (rim[410], rim[460])
+    };
+    let install = Some((Action::Install, 410));
+    let hovered = render(&screen, install);
+    assert_ne!(hovered, render(&screen, None));
+    assert_ne!(hovered, render(&screen, Some((Action::Install, 460))));
+    let Screen::Welcome(loc) = &mut screen else {
+        unreachable!()
+    };
+    loc.selected = true;
+    loc.edit("~/../tmp", false, false);
+    assert!(loc.status.is_err());
+    assert_eq!(render(&screen, None), render(&screen, install));
+}

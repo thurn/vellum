@@ -7907,6 +7907,7 @@ dependencies = [
  "ab_glyph",
  "arboard",
  "client_workspace_hack",
+ "kit_base",
  "libloading",
  "png",
  "serde",
