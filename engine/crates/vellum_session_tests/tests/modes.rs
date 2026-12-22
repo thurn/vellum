@@ -749,3 +749,46 @@ fn a_tokens_quoted_ability_in_a_mode_label_names_the_token() {
         "{first}"
     );
 }
+
+/// An ability that chooses "up to" two of its three modes holds the modes picked until Done,
+/// takes no third, and lets its controller choose none.
+#[test]
+fn choosing_up_to_a_number_of_modes_stops_at_the_number() {
+    use vellum_cards::names::{BUMI_KING_OF_THREE_TRIALS, EARTHBENDING_LESSON, FOREST};
+
+    let scenario = Scenario::new("Bumi chooses up to two modes")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[FOREST; 6])
+        .hand(P0, &[BUMI_KING_OF_THREE_TRIALS])
+        .graveyard(P0, &[EARTHBENDING_LESSON; 2])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&scenario);
+    let bumi = play.named(BUMI_KING_OF_THREE_TRIALS, ZoneName::Hand, Side::YOU)[0];
+    play.on(bumi);
+    let prompt = &play.decision().prompt;
+    let ShapeBody::Mode {
+        selection: Some(selection),
+        ..
+    } = &prompt.body
+    else {
+        panic!("Bumi should ask for its modes: {}", play.prompt());
+    };
+    assert!(selection.optional && selection.range);
+    let modes: Vec<_> = (selection.options.iter())
+        .map(|o| o.candidate.expect("every mode is legal"))
+        .collect();
+    let none = play.prompt();
+    let one = play.press(option(modes[0])).unwrap();
+    assert_ne!(one, none);
+    let two = play.press(option(modes[1])).unwrap();
+    assert_ne!(two, one);
+    // A third is one more than the ability may choose.
+    assert_eq!(play.press(option(modes[2])).as_deref(), Some(two.as_str()));
+    assert_eq!(play.press(option(modes[1])).as_deref(), Some(one.as_str()));
+    assert_eq!(play.press(option(modes[0])).as_deref(), Some(none.as_str()));
+    // Done with no mode picked removes the ability from the stack (see CR 603.3c).
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert!(!play.decision().prompt.is(Purpose::Modes));
+    assert!(play.view.stack.is_empty());
+}
