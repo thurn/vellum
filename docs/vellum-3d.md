@@ -350,8 +350,8 @@ catches panics at the boundary and marks the client as failed.
 ### Versions on disk
 
 The per-user data folder holds `update/` except on new Linux launcher installs,
-where it lives beside the executable. Each `versions/<sha>/` directory holds
-a library, its assets, `manifest.json` and `manifest.sig`. The updater assembles
+where it lives beside the executable. Each `versions/<sha>/` directory holds a
+library, its assets, `manifest.json` and `manifest.sig`. The updater assembles
 it from files in `store/<sha256>` and can resume partial downloads in
 `staging/<sha256>.part`. The host and library share `vellum_update` for the disk
 format, verification, and first-launch bootstrap downloads.
@@ -389,10 +389,10 @@ saves the chosen absolute path as `install_dir` in
 
 The installer sets `local_updates` in `host-version.json`. The host and library
 then find game versions, assets and subsequent downloads under `update/` beside
-the executable, even when the player launches it directly. Player data stays
-in the per-user data directory. Older installs and unpacked archives without
-this flag still use the per-user update folder. Running `vellum --reinstall`
-offers the saved location and installs the game there or in a new location.
+the executable, even when the player launches it directly. Player data stays in
+the per-user data directory. Older installs and unpacked archives without this
+flag still use the per-user update folder. Running `vellum --reinstall` offers
+the saved location and installs the game there or in a new location.
 
 ### Signed manifests
 
