@@ -60,6 +60,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -119,6 +120,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -175,6 +177,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -219,6 +222,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -240,12 +244,13 @@ impl Filter {
         }
     }
 
-    /// Whether this compares names with other objects ([`Filter::SameNameAs`]) or with a
+    /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],
+    /// [`Filter::OneOf`]) or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
     /// it is made of.
     pub const fn compares_names(&self) -> bool {
         match self {
-            Filter::SameNameAs(_) | Filter::Chosen(ChosenKind::CardName) => true,
+            Filter::SameNameAs(_) | Filter::OneOf(_) | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -336,7 +341,7 @@ impl Filter {
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
-            Filter::SameNameAs(objects) => objects.needs_a_resolution(),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) => objects.needs_a_resolution(),
             Filter::Stat { value, .. } => match value {
                 StatValue::X => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
@@ -400,6 +405,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -456,6 +462,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -515,6 +522,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -574,6 +582,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -632,6 +641,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -687,6 +697,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

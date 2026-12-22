@@ -9,7 +9,8 @@
 //!
 //! The instruction and the condition apply rules that other modules own: choosing a card
 //! name (`vellum_kernel`'s table of names) and mill. A filter that compares names with an
-//! object the resolution names ([`Filter::SameNameAs`]) is read here too.
+//! object the resolution names ([`Filter::SameNameAs`]), or asks for such an object itself
+//! ([`Filter::OneOf`]), is read here too.
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
@@ -119,7 +120,8 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The members of `objects` that pass `filter`, which compares names with objects the
-    /// resolution names ([`Filter::SameNameAs`]), reads a chosen value ([`Filter::Chosen`]) or
+    /// resolution names ([`Filter::SameNameAs`]), asks for one of those objects
+    /// ([`Filter::OneOf`]), reads a chosen value ([`Filter::Chosen`]) or
     /// compares with an amount; its other parts are read as [`Scene::passing`] reads any
     /// filter. Out of line: only a game with a card that reads one of these comes here.
     #[cold]
@@ -136,6 +138,7 @@ impl<L: Layout> Scene<'_, L> {
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
+            Filter::OneOf(objects) => self.objects(*objects).contains(slot),
             Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.

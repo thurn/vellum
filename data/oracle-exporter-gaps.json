@@ -1589,5 +1589,29 @@
     "card": "Afflicted Deserter",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Forge's game never reaches the end of turn 3 when two creatures with regeneration shields block the attacking Dryad Arbor: the harness gets no result in 300 seconds, with a different Forge stack each time it is sampled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fanatic of the Harrowing",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The exporter queues the discard of an \"each player discards\" card as a target, but XMage's class for this card asks each player for it as a choice, which the exporter does not script."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Saw",
+    "scenario": "generated 18: attack with the attached creature on the battlefield",
+    "gap": "XMage asks once for zero or one permanents to sacrifice. Vellum first asks whether to sacrifice, and the exporter queues that yes, which XMage reads as an invalid permanent."
+  },
+  {
+    "oracle": "forge",
+    "card": "Saw",
+    "scenario": "generated 18: attack with the attached creature on the battlefield",
+    "gap": "Forge pays the optional sacrifice of the trigger without asking the harness controller, so the exporter cannot script which permanent is sacrificed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Saw",
+    "scenario": "Saw sacrifices neither the attacker nor itself, and draws a card",
+    "gap": "XMage asks once for zero or one permanents to sacrifice. Vellum first asks whether to sacrifice, and the exporter queues that yes, which XMage reads as an invalid permanent."
   }
 ]

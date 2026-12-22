@@ -36,6 +36,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
@@ -90,6 +91,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Not(_)

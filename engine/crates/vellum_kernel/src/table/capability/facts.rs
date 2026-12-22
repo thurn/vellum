@@ -165,6 +165,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
+        Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
         Node::Filter(Filter::Stat {
             value: StatValue::SourcePower,
             ..
@@ -179,9 +180,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             }
             | Filter::Targets { .. },
         ) => Capability::ManaValueAmount.bit(),
-        Node::Filter(Filter::SameNameAs(_) | Filter::Chosen(vellum_card::ChosenKind::CardName)) => {
-            Capability::SameName.bit()
-        }
+        Node::Filter(
+            Filter::SameNameAs(_)
+            | Filter::OneOf(_)
+            | Filter::Chosen(vellum_card::ChosenKind::CardName),
+        ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),

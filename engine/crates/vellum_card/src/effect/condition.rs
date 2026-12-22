@@ -101,6 +101,14 @@ pub enum Condition {
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     Cast(Objects),
+    /// "If you cast it from your hand": [`Condition::Cast`], and the spell was cast from this
+    /// zone ([CR 601.2a]): "a player first moves that card (or that copy of a card) from
+    /// where it is to the stack." Read of a spell on the stack too, so a replacement of how the
+    /// permanent enters may ask it (Patched Plaything). Kept only in a game with a card that
+    /// asks (`vellum_kernel`'s `Memo::CastFrom`).
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    CastFrom(Objects, crate::Zone),
     /// "As long as this is monstrous", "if it isn't monstrous" with [`Condition::Not`]: there
     /// is such an object, and every one is a monstrous permanent ([CR 701.37b]): "Once a
     /// permanent becomes monstrous, it stays monstrous until it leaves the battlefield."
@@ -263,6 +271,7 @@ impl Condition {
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
+            | Condition::CastFrom(objects, _)
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
@@ -315,6 +324,7 @@ impl Condition {
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
+            | Condition::CastFrom(objects, _)
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
@@ -357,6 +367,7 @@ impl Condition {
                 | Condition::OnBattlefield(_)
                 | Condition::Token(_)
                 | Condition::Cast(_)
+                | Condition::CastFrom(..)
                 | Condition::Monstrous(_)
                 | Condition::Renowned(_)
                 | Condition::Paired(_)

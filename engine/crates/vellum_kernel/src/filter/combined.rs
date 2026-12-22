@@ -136,6 +136,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
     }
 }
@@ -350,6 +351,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::SharesColorWithThis
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),

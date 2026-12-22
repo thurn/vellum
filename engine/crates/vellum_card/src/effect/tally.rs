@@ -38,6 +38,9 @@ pub enum Tally {
     /// [`Span::ThisTurn`] only. Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you
     /// expend 4" read it.
     ManaSpentOnSpells,
+    /// The permanents the player sacrificed, wherever a replacement effect sent them: Sawblade
+    /// Skinripper's "if you sacrificed one or more permanents this turn".
+    PermanentsSacrificed,
 }
 
 /// When a [`Tally`] is counted over.

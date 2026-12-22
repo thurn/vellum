@@ -644,5 +644,33 @@
     "diff": [
       "Insidious Fungus: • Draw a card . [-then-] you may [-put-] {+choose+} a land card [-from-] {+in+} your hand [-onto-] {+. return it to+} the battlefield tapped {+under its owner's control+} ."
     ]
+  },
+  "Fanatic of the Harrowing": {
+    "reason": "wording",
+    "note": "Oracle says \"if you discarded a card this way\"; the renderer counts the cards discarded this way that you own. A player discards only from their own hand, whose cards they own, so there is one exactly when you discarded a card.",
+    "diff": [
+      "Fanatic of the Harrowing: when ~ enters , each player discards a card . if {+there are one or more the cards+} you [-discarded a card this way-] {+own among it+} , draw a card ."
+    ]
+  },
+  "Patched Plaything": {
+    "reason": "wording",
+    "note": "The renderer puts the condition of a replacement effect before it, where Oracle puts it after. Same condition and same counters.",
+    "diff": [
+      "Patched Plaything: {+if you cast it from your hand ,+} ~ enters with two -1/-1 counters on it [-if you cast it from your hand-] ."
+    ]
+  },
+  "Sawblade Skinripper": {
+    "reason": "wording",
+    "note": "\"That much damage\" refers to the number of permanents you sacrificed this turn, which the condition just named and the renderer says again.",
+    "diff": [
+      "Sawblade Skinripper: at the beginning of your end step , if you sacrificed one or more permanents this turn , ~ deals [-that much-] damage {+equal to the number of permanents you sacrificed this turn+} to any target ."
+    ]
+  },
+  "Splitskin Doll": {
+    "reason": "wording",
+    "note": "Oracle says \"then discard a card unless you control\" such a creature; the renderer says \"if you don't control\" one, \"discard a card\". Same check at the same point, after the draw.",
+    "diff": [
+      "Splitskin Doll: when ~ enters , draw a card . [-then discard a card unless-] {+if+} you {+don't+} control another creature with power 2 or less {+, discard a card+} ."
+    ]
   }
 }

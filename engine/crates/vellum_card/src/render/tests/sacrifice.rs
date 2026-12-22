@@ -165,3 +165,67 @@ fn keep_by_type_renders_separate_categories_and_a_union_category() {
         "Each player chooses a creature or planeswalker they control, then sacrifices the rest."
     );
 }
+
+#[test]
+fn a_filter_of_named_objects_reads_other_than() {
+    use crate::prelude::{Objects, Trigger, may, this};
+    use crate::render::render_ability;
+
+    static THEM: Filter = Filter::AnyOf(&[
+        Filter::OneOf(&Objects::TriggeredOn),
+        Filter::OneOf(&Objects::This),
+    ]);
+    static OTHER: Effect = may(you(), &sacrifice_chosen(you(), Filter::Not(&THEM), 1));
+    static ALONE: Effect = sacrifice_chosen(you(), Filter::Not(&Filter::OneOf(&this())), 1);
+    assert_eq!(
+        render_ability(&Ability::triggered(&Trigger::ATTACKS).effect(&OTHER)),
+        "Whenever this permanent attacks, you may sacrifice a permanent other than that creature \
+         or this permanent."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&Trigger::ATTACKS).effect(&ALONE)),
+        "Whenever this permanent attacks, sacrifice a permanent other than this permanent."
+    );
+}
+
+#[test]
+fn an_unlimited_optional_discard_reads_any_number() {
+    use crate::prelude::discard_up_to;
+    use crate::render::render_ability;
+
+    static ANY: Effect = discard_up_to(you(), u8::MAX);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&ANY)),
+        "You may discard any number of cards."
+    );
+}
+
+#[test]
+fn conditions_name_the_permanents_sacrificed_and_the_zone_cast_from() {
+    use crate::prelude::{
+        Amount, Comparison, Condition, Objects, Span, Tally, Trigger, TurnStep, Zone,
+    };
+    use crate::render::render_ability;
+
+    static SACRIFICED: Condition = Condition::Compare(
+        Amount::Tally(Players::You, Tally::PermanentsSacrificed, Span::ThisTurn),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    );
+    static FROM_HAND: Condition = Condition::CastFrom(Objects::This, Zone::Hand);
+    static DRAW: Effect = draw(you(), 1);
+    static YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
+    assert_eq!(
+        render_ability(
+            &Ability::triggered(&YOUR_END_STEP)
+                .only_if(&SACRIFICED)
+                .effect(&DRAW)
+        ),
+        "At the beginning of your end step, if you sacrificed one or more permanents this turn, \
+         draw a card."
+    );
+    assert_eq!(
+        render_ability(&when_enters(&DRAW).only_if(&FROM_HAND)),
+        "When this permanent enters, if you cast it from your hand, draw a card."
+    );
+}

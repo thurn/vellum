@@ -12,6 +12,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         // What a spell targets is no permanent's.
         Filter::Chosen(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::SharesCreatureTypeWithThis => false,
@@ -99,6 +100,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,

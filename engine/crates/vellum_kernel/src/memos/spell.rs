@@ -23,8 +23,10 @@ impl<L: Layout> State<L> {
             .unwrap_or_default()
     }
 
-    /// The zone the spell in `slot` was cast from ([`Memo::CastFrom`]; see CR 601.2a), kept only
-    /// for a spell whose face asks, as rebound's "if this spell was cast from your hand" does.
+    /// The zone the spell in `slot`, or the spell that became the permanent in `slot`, was cast
+    /// from ([`Memo::CastFrom`]; see CR 601.2a), kept only for a spell whose face asks, as
+    /// rebound's "if this spell was cast from your hand" does, or in a game with a card that
+    /// asks it of a permanent ([`crate::Capability::RemembersCastZone`]).
     /// None for a copy, which was not cast (see CR 707.10), and for a spell that keeps none.
     pub fn cast_from(&self, slot: L::Slot) -> Option<Zone> {
         let zone = |memo| {

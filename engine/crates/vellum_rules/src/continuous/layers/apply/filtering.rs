@@ -99,6 +99,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
@@ -179,6 +180,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(
             ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,
         )

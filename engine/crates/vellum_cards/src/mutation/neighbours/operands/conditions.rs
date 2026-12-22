@@ -50,6 +50,9 @@ fn parts_with(
             object_condition(which, Condition::OnBattlefield, rebuild, valid)
         }
         Condition::Cast(which) => object_condition(which, Condition::Cast, rebuild, valid),
+        Condition::CastFrom(which, zone) => {
+            object_condition(which, |o| Condition::CastFrom(o, zone), rebuild, valid)
+        }
         Condition::Monstrous(which) => {
             object_condition(which, Condition::Monstrous, rebuild, valid)
         }

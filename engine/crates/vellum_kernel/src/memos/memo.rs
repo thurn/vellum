@@ -233,7 +233,9 @@ pub enum Memo<L: Layout = Small> {
     Manifested,
     /// The zone this spell was cast from, kept by the spell only where its face reads it:
     /// rebound's "if this spell was cast from your hand". Aftermath needs none, since its half
-    /// is cast only from a graveyard.
+    /// is cast only from a graveyard. In a game with a card that asks it of a permanent
+    /// ([`vellum_card::Condition::CastFrom`]), every spell keeps it, and so does the permanent
+    /// the spell becomes ([`crate::Capability::RemembersCastZone`]).
     CastFrom(Zone),
     /// One card spliced onto this spell: the spell has that card's effects after its own.
     /// One memo for each spliced card, in the order they were spliced.

@@ -6,7 +6,7 @@
 use vellum_card::{Span, Types};
 use vellum_kernel::{Number as _, PlayerSet};
 
-use super::PreparedMove;
+use super::{MoveReasons, PreparedMove, Reason};
 use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 use crate::state::{Count, State, TurnFlag, Zone};
@@ -108,6 +108,45 @@ pub(super) fn note_put_into_graveyards<L: Layout>(
         let n = descended[player.index()];
         if !n.is_zero() {
             s.count_by(t, Count::Descended, player, n)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether a card of the game reads the permanents a player sacrificed this turn: one load of
+/// the table.
+#[inline]
+pub(super) fn counts_sacrifices(t: &GameTable) -> bool {
+    t.tally_place(Count::PermanentsSacrificed, Span::ThisTurn)
+        .is_some()
+}
+
+/// Counts each permanent of the batch that is sacrificed for the player who controls it, before
+/// any of them moves (see [CR 701.21a]): "To sacrifice a permanent, its controller moves it
+/// from the battlefield directly to its owner's graveyard." One that a replacement effect sends
+/// elsewhere was sacrificed all the same. As [`note_put_into_graveyards`] does, it reads every
+/// controller before it writes a count.
+///
+/// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+#[cold]
+#[inline(never)]
+pub(super) fn note_sacrificed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    reasons: MoveReasons<'_, L::Slot>,
+) -> Result<(), Full> {
+    let mut sacrificed: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    for &(slot, from, _, _, _) in moves {
+        if from == Zone::Battlefield && reasons.for_slot(slot) == Reason::Sacrifice {
+            let n = &mut sacrificed[s.controller(slot).index()];
+            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+        }
+    }
+    for player in s.players().in_seat_order() {
+        let n = sacrificed[player.index()];
+        if !n.is_zero() {
+            s.count_by(t, Count::PermanentsSacrificed, player, n)?;
         }
     }
     Ok(())

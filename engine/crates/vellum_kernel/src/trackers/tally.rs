@@ -27,6 +27,7 @@ impl Count {
             Tally::Descended => Some(Count::Descended),
             Tally::Crimes => Some(Count::Crimes),
             Tally::ManaSpentOnSpells => Some(Count::ManaSpentOnSpells),
+            Tally::PermanentsSacrificed => Some(Count::PermanentsSacrificed),
             Tally::PermanentsLeft | Tally::DealtDamage => None,
         }
     }
@@ -48,7 +49,8 @@ impl TurnFlag {
             | Tally::CreaturesDied
             | Tally::Descended
             | Tally::Crimes
-            | Tally::ManaSpentOnSpells => None,
+            | Tally::ManaSpentOnSpells
+            | Tally::PermanentsSacrificed => None,
         }
     }
 }

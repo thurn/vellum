@@ -666,3 +666,30 @@ fn large_life_gain_with_flag_only_does_not_overflow_small_count() {
     cast_from_library(&mut g, me, "Test Any Gained", None);
     assert_eq!(hand(&g, me), before_hand + 1);
 }
+
+#[test]
+fn a_sacrifice_counts_for_the_player_who_controlled_the_permanent() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.t.read_tallies(&[(Count::PermanentsSacrificed, Span::ThisTurn)]);
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(them, "Test Bear", Zone::Battlefield);
+    cast_from_library(&mut g, me, "Test Steal", Some(Opt::Object(bear)));
+    to_graveyard(&mut g, bear, Reason::Sacrifice);
+    // A token and a land count as well, and neither a destroyed creature nor a milled card does.
+    cast_from_library(&mut g, me, "Test Summon", None);
+    let token = *(g.s.battlefield().iter())
+        .find(|&&slot| g.s.object(slot).is_token())
+        .expect("the Spirit token");
+    to_graveyard(&mut g, token, Reason::Sacrifice);
+    let land = g.give(me, "Test Land", Zone::Battlefield);
+    to_graveyard(&mut g, land, Reason::Sacrifice);
+    let destroyed = g.give(me, "Test Bear", Zone::Battlefield);
+    to_graveyard(&mut g, destroyed, Reason::Destroy);
+    let milled = g.give(me, "Test Bear", Zone::Library);
+    to_graveyard(&mut g, milled, Reason::Mill);
+    assert_eq!(tally(&g, Count::PermanentsSacrificed, me), 3);
+    assert_eq!(tally(&g, Count::PermanentsSacrificed, them), 0);
+    // The turn clears it.
+    g.s.begin_turn(&g.t).unwrap();
+    assert_eq!(tally(&g, Count::PermanentsSacrificed, me), 0);
+}
