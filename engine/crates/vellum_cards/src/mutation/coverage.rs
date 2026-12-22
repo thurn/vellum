@@ -695,7 +695,6 @@ fn generated_cost_part_activated_generic_and_mana_product_regressions() {
         assert_eq!(checked, expected_count, "{card}: {node}");
     }
 }
-
 /// Generated scenarios kill token mana/activation mutants (Powerstone and Mutagen tokens),
 /// crew/saddle `CostPart` bounds, mentor `TargetFilter`, storm `CopyTargets`, hidden-choice
 /// `ChoiceVisibility`, required-choice `ChoiceOptional`, and `SearchFilter` under
@@ -729,6 +728,54 @@ fn generated_token_mana_crew_target_choice_search_and_copy_regressions() {
         for m in mutants(def)
             .into_iter()
             .filter(|m| m.kind == kind && m.node.contains(node))
+        {
+            assert!(
+                killed_as(m.def, &baseline, Seen::ByOracles),
+                "{card}: {kind:?} survived: {}: {}",
+                m.node,
+                m.neighbour
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
+    }
+}
+
+/// Generated scenarios kill `RulePlayers`, `RuleGoverned`, `StaticAffected`, `StaticCondition`,
+/// `ReplacementEvent`, `Keyword` (Devoid, Convoke, Improvise) and `FreeCast` (Suspend) mutants
+/// under `Seen::ByOracles`.
+#[test]
+fn generated_rules_conditions_replacements_keywords_and_suspend_regressions() {
+    for (card, kind, node) in [
+        ("Rampaging Ferocidon", Kind::RulePlayers, "ability 0, rule"),
+        ("Thought Devourer", Kind::RulePlayers, "ability 0, rule"),
+        ("Thought Devourer", Kind::RuleGoverned, "ability 0, rule"),
+        ("Psionic Gift", Kind::StaticAffected, "ability 1, affected"),
+        (
+            "Elvish Reclaimer",
+            Kind::StaticCondition,
+            "ability 0, condition",
+        ),
+        (
+            "Scrapwork Mutt",
+            Kind::ReplacementEvent,
+            "ability 1, step 2",
+        ),
+        ("Living End", Kind::FreeCast, "ability 2, step 0"),
+        ("Culling Drone", Kind::Keyword, "keyword"),
+        ("Loxodon Restorer", Kind::Keyword, "keyword"),
+        ("Barricade Breaker", Kind::Keyword, "keyword"),
+    ] {
+        let def = CARDS
+            .get(card)
+            .expect("the regression card has a definition");
+        let scenarios: Vec<_> = generated_for(card).collect();
+        let baseline = expected(scenarios.clone());
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let mut checked = 0;
+        for m in mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && m.node == node)
         {
             assert!(
                 killed_as(m.def, &baseline, Seen::ByOracles),

@@ -36,19 +36,21 @@ use attackers::attacker_target_recipes;
 pub(super) use delayed::next_delayed_step;
 pub(super) use graveyard::with_trigger_graveyard_targets;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
-use opening::open_recipe;
 pub(super) use opening::{
     Opening, cast_partner, priced_mana_openings, product_openings, source_name,
     spent_kind_openings, spent_mana_openings, token_activation_openings, unblocked_return_openings,
 };
+pub(in crate::derive) use opening::{matches, open_recipe};
 pub(super) use permanents::add as add_permanent_openings;
 use permits::casting_permission;
+pub(in crate::derive) use replacement::exiled_instead_openings;
 use replacement::replacement;
 pub(super) use rules::rule_openings;
+pub(in crate::derive) use rules::{counted, plain_cards};
 pub(super) use stack::openings as stack_openings;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Recipe {
+pub(in crate::derive) enum Recipe {
     PlaySource,
     PayWithLinkedMana,
     Attack(Seat),
@@ -147,7 +149,7 @@ enum Recipe {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum CombatAction {
+pub(in crate::derive) enum CombatAction {
     Cast,
     Activate(u8),
     /// Cast for the face's casting option at this index, as sneak's, which is offered only in

@@ -8,7 +8,7 @@ use vellum_card::{
 };
 use vellum_engine::card::{Behavior, CardDef, Effect};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 
 use super::Witness;
 use crate::derive::play::Stimulus;
@@ -408,6 +408,8 @@ fn static_grant_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         let mut opening = Opening::new(def, Place::Hand, "enchant own creature and activate grant");
         opening.permanent(P0, props::VANILLA.card);
         opening.admit(def, props::VANILLA.card);
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+        opening.admit(def, props::GREEN_CREATURE.card);
         opening
             .stimuli
             .push(Stimulus::Try(Action::cast(P0, def.name)));
@@ -416,6 +418,13 @@ fn static_grant_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             P0,
             props::VANILLA.card,
             0,
+        )));
+        opening.stimuli.push(Stimulus::Act(Action::assert(
+            Assertion::ActivationAvailable {
+                player: P0,
+                card: props::GREEN_CREATURE.card,
+                available: false,
+            },
         )));
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);

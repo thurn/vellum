@@ -18,10 +18,11 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Effect,
-    Filter, Governed, Objects, Seat, SpellCost, Subject, Subtype, TriggerEvent, Types,
+    Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CostAction,
+    CounterKind, Effect, Filter, Governed, HandSize, Objects, PlayerRules, Players, Seat,
+    SpellCost, Subject, Subtype, TriggerEvent, Types,
 };
-use vellum_engine::Zone;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 
 use super::opening::{cast_partner, matches, source_name};
@@ -66,6 +67,34 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     Governed::BeBlocked(_) => {
                         out.extend(unblockable_attack(def, place, None, None));
                     }
+                    Governed::Player(rules) => {
+                        if rules.contains(PlayerRules::CANT_GAIN_LIFE) {
+                            for player in [P0, P1] {
+                                if let Some(mut opening) =
+                                    open_recipe(def, place, Recipe::GainLifeBeside(player))
+                                {
+                                    opening.stimuli.push(Stimulus::Keep);
+                                    out.push(opening);
+                                }
+                            }
+                        }
+                        if rules.contains(PlayerRules::NO_MAXIMUM_HAND_SIZE) {
+                            out.extend(hand_size_openings(def, place, 7));
+                        }
+                    }
+                    Governed::MaximumHandSize(hand_size) => {
+                        let target = match hand_size {
+                            HandSize::Plus(n) => (7 + i32::from(n)).max(0),
+                            HandSize::Set(n) => i32::from(n),
+                        };
+                        out.extend(hand_size_openings(def, place, target));
+                    }
+                    Governed::BlockedBy {
+                        attackers: Objects::This,
+                        by,
+                    } => {
+                        out.extend(blocked_by_openings(def, place, by));
+                    }
                     _ => {}
                 }
                 if let Some(condition) = ability.condition() {
@@ -95,7 +124,7 @@ fn hand_rule_openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
             out.extend(open_recipe(def, place, Recipe::EnchantThenAttack(P0)));
         }
         if ability.kind() == AbilityKind::Spell && grants_unblockable(ability) {
-            let attacker = unblockable_attacker(def, ability);
+            let attacker = unblockable_attacker(def, ability, false);
             let mut setup_stimuli = vec![Stimulus::Try(Action::cast(P0, def.name))];
             if let Some(card) = attacker {
                 setup_stimuli.push(Stimulus::Aim(Action::choose(
@@ -129,8 +158,13 @@ fn grants_unblockable(ability: &Ability) -> bool {
 }
 
 /// A creature for player 0 that matches the first target filter of `ability`, if it targets a
-/// permanent.
-fn unblockable_attacker(def: &CardDef, ability: &Ability) -> Option<&'static str> {
+/// permanent. When `exclude_self` is true (an ability that taps its own source), pick another
+/// creature so the chosen attacker can still attack.
+fn unblockable_attacker(
+    def: &CardDef,
+    ability: &Ability,
+    exclude_self: bool,
+) -> Option<&'static str> {
     let spec = ability.targets().first()?;
     if !matches!(
         spec.kind,
@@ -140,7 +174,8 @@ fn unblockable_attacker(def: &CardDef, ability: &Ability) -> Option<&'static str
     ) {
         return None;
     }
-    if def.front().types.contains(Types::CREATURE)
+    if !exclude_self
+        && def.front().types.contains(Types::CREATURE)
         && !spec.other
         && matches(spec.filter, def, P0, Zone::Battlefield)
     {
@@ -192,7 +227,8 @@ fn activated_unblockable(
     ability: &Ability,
     index: u8,
 ) -> Option<Opening> {
-    let attacker = unblockable_attacker(def, ability);
+    let taps_self = ability.cost().does(CostAction::Tap);
+    let attacker = unblockable_attacker(def, ability, taps_self);
     let mut stimuli = vec![Stimulus::Try(Action::activate(
         P0,
         source_name(def, place),
@@ -406,22 +442,108 @@ fn cost_partner(
 /// without. A filter of modified creatures (CR 700.9) matches the first and not the second, so a
 /// mutant that drops the waiver, or turns it into a restriction on blocking ("can't be blocked
 /// except by two or more creatures"), leaves the matching Wall unable to attack.
-fn defender_openings(def: &'static CardDef, place: Place) -> Option<Opening> {
-    let mut out = open_recipe(def, place, Recipe::Attack(P0))?;
-    let setup = &mut out.start.setup.players[P0.index()];
-    let walls = [
-        Permanent::new(names::WALL_OF_STONE).counters(CounterKind::PlusOne, 1),
-        Permanent::new(names::WALL_OF_STONE),
-    ];
-    setup.permanents = Vec::leak([setup.permanents, &walls].concat());
-    out.admit(def, names::WALL_OF_STONE);
-    out.label = format!("{} with a modified and an unmodified defender", out.label);
-    Some(out)
+fn defender_openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
+    let mut out = Vec::new();
+    if let Some(mut opening) = open_recipe(def, place, Recipe::Attack(P0)) {
+        let setup = &mut opening.start.setup.players[P0.index()];
+        let walls = [
+            Permanent::new(names::WALL_OF_STONE).counters(CounterKind::PlusOne, 1),
+            Permanent::new(names::WALL_OF_STONE),
+        ];
+        setup.permanents = Vec::leak([setup.permanents, &walls].concat());
+        opening.admit(def, names::WALL_OF_STONE);
+        opening.label = format!(
+            "{} with a modified and an unmodified defender",
+            opening.label
+        );
+        out.push(opening);
+    }
+    // An Aura-modified Wall of Stone with no counters distinguishes `Filter::Modified` from
+    // `Filter::WithCounter(None)`.
+    if let Some(mut opening) = open_recipe(def, place, Recipe::Attack(P0)) {
+        opening.permanent(P0, names::WALL_OF_STONE);
+        opening.admit(def, names::WALL_OF_STONE);
+        let mut stimuli = vec![
+            Stimulus::Try(Action::cast(P0, names::HOLY_STRENGTH)),
+            Stimulus::Aim(Action::choose(
+                P0,
+                vellum_engine::DecisionKind::Target,
+                names::WALL_OF_STONE,
+            )),
+        ];
+        opening.hand(P0, names::HOLY_STRENGTH);
+        opening.admit(def, names::HOLY_STRENGTH);
+        stimuli.extend(opening.stimuli);
+        opening.stimuli = stimuli;
+        opening.label = format!("{} with an enchanted defender", opening.label);
+        out.push(opening);
+    }
+    out
 }
 
-/// The permanents a condition counts, how it compares their number, and with what: "you
-/// control seven or more lands", or its negation, "unless you control seven or more lands".
-fn counted(condition: &Condition) -> Option<(Filter, Comparison, i32)> {
+/// Exercise `Governed::MaximumHandSize` and `PlayerRules::NO_MAXIMUM_HAND_SIZE` for both
+/// players by passing through each player's cleanup step with more cards than `target` and 7.
+fn hand_size_openings(def: &'static CardDef, place: Place, target: i32) -> Vec<Opening> {
+    let cards = usize::try_from(target.max(7) + 2).unwrap_or(9);
+    [P0, P1]
+        .into_iter()
+        .map(|player| {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("discard to maximum hand size at {player} cleanup"),
+            );
+            let turn = opening.start.setup.turn;
+            opening.start = opening.start.at(turn, player, TurnStep::End);
+            opening.start.setup.players[player.index()].hand =
+                Vec::leak(vec![names::ISLAND; cards]);
+            opening
+                .stimuli
+                .push(Stimulus::PassUntil(turn + 1, TurnStep::Upkeep));
+            opening.stimuli.push(Stimulus::Keep);
+            opening
+        })
+        .collect()
+}
+
+/// Exercise `Governed::BlockedBy` against blockers matching a filter (such as artifact
+/// creatures) or against `n + 1` blockers for `AtMost(n)`.
+fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Option<Opening> {
+    match by {
+        BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
+            let blocker = plain_cards()
+                .chain(CARDS.cards().iter().map(|c| c.name))
+                .filter(|&name| name != def.name)
+                .find(|&name| {
+                    CARDS.get(name).is_some_and(|card| {
+                        card.front().types.contains(Types::CREATURE)
+                            && matches(*filter, card, P1, Zone::Battlefield)
+                    })
+                })?;
+            let mut opening = open_recipe(def, place, Recipe::Attack(P0))?;
+            opening.permanent(P1, blocker);
+            opening.admit(def, blocker);
+            opening.permanent(P1, names::BALDUVIAN_BEARS);
+            opening.admit(def, names::BALDUVIAN_BEARS);
+            opening.label = format!("{} into matching and nonmatching blockers", opening.label);
+            Some(opening)
+        }
+        BlockedBy::AtMost(n) => {
+            let mut opening = open_recipe(def, place, Recipe::Attack(P0))?;
+            for _ in 0..=usize::from(n) {
+                opening.permanent(P1, names::BALDUVIAN_BEARS);
+            }
+            opening.admit(def, names::BALDUVIAN_BEARS);
+            opening.label = format!("{} into {} blockers", opening.label, n + 1);
+            Some(opening)
+        }
+        _ => None,
+    }
+}
+
+/// The permanents or graveyard cards a condition counts, how it compares their number, and
+/// with what.
+pub(in crate::derive) fn counted(condition: &Condition) -> Option<(Zone, Filter, Comparison, i32)> {
     match *condition {
         Condition::Not(inner) => counted(inner),
         Condition::Compare(
@@ -431,14 +553,23 @@ fn counted(condition: &Condition) -> Option<(Filter, Comparison, i32)> {
             }),
             comparison,
             Amount::Fixed(n),
-        ) => Some((*filter, comparison, i32::from(n))),
+        ) => Some((Zone::Battlefield, *filter, comparison, i32::from(n))),
+        Condition::Compare(
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter,
+            }),
+            comparison,
+            Amount::Fixed(n),
+        ) => Some((Zone::Graveyard, *filter, comparison, i32::from(n))),
         _ => None,
     }
 }
 
 /// The cards a padded position adds, tried before the rest of the pool: plain permanents
 /// whose own abilities change nothing about combat or costs.
-fn plain_cards() -> impl Iterator<Item = &'static str> {
+pub(in crate::derive) fn plain_cards() -> impl Iterator<Item = &'static str> {
     let named = [
         names::CRAW_WURM,
         names::HILL_GIANT,
@@ -458,7 +589,7 @@ fn condition_openings(
     ability: &Ability,
     condition: &Condition,
 ) -> Vec<Opening> {
-    let Some((filter, comparison, threshold)) = counted(condition) else {
+    let Some((Zone::Battlefield, filter, comparison, threshold)) = counted(condition) else {
         return Vec::new();
     };
     let mut recipes = Vec::new();

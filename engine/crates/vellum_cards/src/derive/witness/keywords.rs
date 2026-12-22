@@ -1,10 +1,15 @@
 //! Witnesses of the instructions that keywords define ([`KeywordEffect`]).
 
-use vellum_scenario::Permanent;
+use vellum_card::definition::Shape;
+use vellum_card::{AbilityKind, CardDef, FaceIx, Keywords, Types};
+use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
 use super::Witness;
-use crate::{names, props};
+use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
+use crate::derive::recipe::{Opening, Recipe, open_recipe};
+use crate::{CARDS, names, props};
 
 /// `KeywordEffect::Bolster`: two creatures of player 0's tied for the least toughness, a 3/1
 /// and a 2/1, so that the player chooses which gets the counters (CR 701.39a).
@@ -147,3 +152,188 @@ const WALKER_CHOICE: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
+
+/// Late openings for face keywords (`DEVOID`, `CONVOKE`, `IMPROVISE`, and back-face `MENACE`
+/// / `TRAMPLE`) whose `drop <KEYWORD>` mutants are not killed by the standard positions.
+pub(super) fn keyword_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let front = def.front();
+    let has_colored_mana =
+        front.cost.symbols[..5].iter().any(|&n| n > 0) || !front.cost.hybrid.is_empty();
+    // `Keywords::DEVOID`: Kozilek's Sentinel triggers on any colorless spell, so dropping
+    // devoid from a spell with colored mana symbols stops the +1/+0 trigger.
+    if front.keywords.contains(Keywords::DEVOID)
+        && has_colored_mana
+        && def.name != names::KOZILEKS_SENTINEL
+    {
+        let mut opening = Opening::new(
+            def,
+            Place::Hand,
+            "cast devoid spell beside colorless trigger",
+        );
+        opening.permanent(P0, names::KOZILEKS_SENTINEL);
+        opening.admit(def, names::KOZILEKS_SENTINEL);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::cast(P0, def.name)));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+    // `Keywords::CONVOKE` (normal convoke spells that can spend mana): strip mana-producing
+    // permanents and supply creatures matching the spell's cost so dropping convoke makes the
+    // spell uncastable.
+    if front.keywords.contains(Keywords::CONVOKE)
+        && !front.cant_spend_mana()
+        && (front.cost.generic > 0 || has_colored_mana)
+        && let Some(opening) = convoke_opening(def)
+    {
+        out.push(opening);
+    }
+    // `Keywords::IMPROVISE`: keep only the basic lands for colored symbols and supply
+    // artifacts for the generic cost so dropping improvise makes the spell uncastable.
+    if front.keywords.contains(Keywords::IMPROVISE) && front.cost.generic > 0 {
+        out.push(improvise_opening(def));
+    }
+    // Back-face `MENACE` / `TRAMPLE` on transforming or flip creatures: attack on the back
+    // face into two distinct blockers so dropping either keyword changes combat.
+    if matches!(def.shape, Shape::Transforming | Shape::Flip)
+        && def.faces.get(1).is_some_and(|back| {
+            back.types.contains(Types::CREATURE)
+                && back
+                    .keywords
+                    .intersects(Keywords::MENACE.union(Keywords::TRAMPLE))
+        })
+        && let Some(mut opening) =
+            open_recipe(def, Place::Battlefield(FaceIx::BACK), Recipe::Attack(P0))
+    {
+        opening.permanent(P1, props::VANILLA.card);
+        opening.admit(def, props::VANILLA.card);
+        opening.permanent(P1, names::BALDUVIAN_BEARS);
+        opening.admit(def, names::BALDUVIAN_BEARS);
+        opening.label = format!("{} on back face into two blockers", opening.label);
+        out.push(opening);
+    }
+}
+
+fn non_mana_permanents(opening: &Opening) -> Vec<Permanent> {
+    opening.start.setup.players[P0.index()]
+        .permanents
+        .iter()
+        .copied()
+        .filter(|permanent| {
+            CARDS.get(permanent.card).is_none_or(|card| {
+                !card
+                    .face(permanent.face)
+                    .abilities
+                    .iter()
+                    .any(|a| a.kind() == AbilityKind::Mana)
+            })
+        })
+        .collect()
+}
+
+fn convoke_opening(def: &'static CardDef) -> Option<Opening> {
+    let front = def.front();
+    let mut opening = Opening::new(def, Place::Hand, "cast with one convoke creature");
+    let mut permanents = non_mana_permanents(&opening);
+    let lands = [
+        names::PLAINS,
+        names::ISLAND,
+        names::SWAMP,
+        names::MOUNTAIN,
+        names::FOREST,
+        names::WASTES,
+    ];
+    if front.cost.generic > 0 {
+        // Leave P0 one generic mana short in lands and supply a single colorless creature so
+        // convoke is required and the ManaPayment choice is unambiguous.
+        for (land, symbols) in lands.into_iter().zip(front.cost.symbols) {
+            for _ in 0..symbols {
+                permanents.push(Permanent::new(land));
+            }
+        }
+        for (colors, count) in front.cost.hybrid.pairs() {
+            let land = (0..5)
+                .find(|&i| colors & (1u8 << i) != 0)
+                .map(|i| lands[i])?;
+            for _ in 0..count {
+                permanents.push(Permanent::new(land));
+            }
+        }
+        for _ in 1..front.cost.generic {
+            permanents.push(Permanent::new(names::ISLAND));
+        }
+        permanents.push(Permanent::new(props::COLORLESS_CREATURE.card));
+        opening.admit(def, props::COLORLESS_CREATURE.card);
+    } else {
+        // Zero generic mana: replace one colored pip with a single creature of that color.
+        let color_creatures = [
+            props::FLIER.card,
+            props::VANILLA.card,
+            names::DROSS_PROWLER,
+            names::HILL_GIANT,
+            props::GREEN_CREATURE.card,
+            props::GREEN_WHITE_CREATURE.card,
+        ];
+        let mut replaced = false;
+        for (i, (land, symbols)) in lands.into_iter().zip(front.cost.symbols).enumerate() {
+            let mut count = symbols;
+            if !replaced && i < 5 && count > 0 {
+                let color = 1u8 << i;
+                let creature = color_creatures
+                    .into_iter()
+                    .filter(|&name| name != def.name)
+                    .find(|name| {
+                        CARDS
+                            .get(name)
+                            .is_some_and(|card| card.front().colors.0 & color != 0)
+                    })?;
+                permanents.push(Permanent::new(creature));
+                opening.admit(def, creature);
+                count -= 1;
+                replaced = true;
+            }
+            for _ in 0..count {
+                permanents.push(Permanent::new(land));
+            }
+        }
+        if !replaced {
+            return None;
+        }
+    }
+    opening.start.setup.players[P0.index()].permanents = Vec::leak(permanents);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
+    opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
+}
+
+fn improvise_opening(def: &'static CardDef) -> Opening {
+    let front = def.front();
+    let mut opening = Opening::new(def, Place::Hand, "cast with one improvise artifact");
+    let mut permanents = non_mana_permanents(&opening);
+    let lands = [
+        names::PLAINS,
+        names::ISLAND,
+        names::SWAMP,
+        names::MOUNTAIN,
+        names::FOREST,
+        names::WASTES,
+    ];
+    for (land, symbols) in lands.into_iter().zip(front.cost.symbols) {
+        for _ in 0..symbols {
+            permanents.push(Permanent::new(land));
+        }
+    }
+    for _ in 1..front.cost.generic {
+        permanents.push(Permanent::new(names::ISLAND));
+    }
+    permanents.push(Permanent::new(props::ARTIFACT.card));
+    opening.admit(def, props::ARTIFACT.card);
+    opening.start.setup.players[P0.index()].permanents = Vec::leak(permanents);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
+    opening.stimuli.push(Stimulus::Keep);
+    opening
+}

@@ -5,7 +5,7 @@ use vellum_card::{
     Ability, Amount, CardDef, Castings, Comparison, Condition, Designation, FaceIx, Rewrite,
 };
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0};
+use vellum_scenario::{Action, P0, P1, Permanent};
 
 use super::opening::{Opening, open_recipe, source_name};
 use super::{Recipe, trigger};
@@ -162,21 +162,70 @@ fn solve_with_empty_hand(
 /// Plot or foretell the card from its owner's hand in their main phase, then cast it from
 /// exile in their main phase two turns later, plotted or foretold: the starting positions of a
 /// plotted and a foretold card in exile (see CR 702.170d and CR 702.143a). A suspended card
-/// is not cast from exile at priority: its owner's next upkeep removes a time counter, and the
-/// last one's trigger offers the cast (see CR 702.62a), which the play answers as it comes.
+/// is not cast from exile at priority: each of its owner's upkeeps removes a time counter, and
+/// the last one's trigger offers the cast without paying its mana cost (see CR 702.62a), which
+/// the play answers as it comes. Keeping only the lands that pay the suspend cost leaves the
+/// player unable to pay the card's full mana cost if a mutant drops `free: true`.
 fn special_action_then_cast(def: &'static CardDef, place: Place) -> Option<Opening> {
     let abilities = def.front().abilities;
     let index = abilities.iter().position(Ability::is_special_action)?;
     let mut opening = Opening::new(def, place, "take its special action, then cast it later");
+    if let Some(time) = abilities[index].suspend_time() {
+        let start_turn = TURN;
+        let end_turn = start_turn + 2 * u16::from(time);
+        opening.start = opening.start.at(start_turn, P0, TurnStep::PrecombatMain);
+        let cost = abilities[index].cost().mana;
+        let lands = [
+            names::PLAINS,
+            names::ISLAND,
+            names::SWAMP,
+            names::MOUNTAIN,
+            names::FOREST,
+            names::WASTES,
+        ];
+        let mut permanents: Vec<Permanent> = opening.start.setup.players[P0.index()]
+            .permanents
+            .iter()
+            .copied()
+            .filter(|permanent| {
+                crate::CARDS.get(permanent.card).is_none_or(|card| {
+                    !card
+                        .face(permanent.face)
+                        .abilities
+                        .iter()
+                        .any(|a| a.kind() == vellum_card::AbilityKind::Mana)
+                })
+            })
+            .collect();
+        for (land, symbols) in lands.into_iter().zip(cost.symbols) {
+            for _ in 0..symbols {
+                permanents.push(Permanent::new(land));
+            }
+        }
+        for _ in 0..cost.generic {
+            permanents.push(Permanent::new(names::ISLAND));
+        }
+        opening.start.setup.players[P0.index()].permanents = Vec::leak(permanents);
+        let draw_depth = usize::from(time) + 3;
+        for seat in [P0, P1] {
+            let lib = &mut opening.start.setup.players[seat.index()].library;
+            if lib.len() < draw_depth {
+                let mut padded = lib.to_vec();
+                padded.resize(draw_depth, names::ISLAND);
+                *lib = Vec::leak(padded);
+            }
+        }
+        opening.stimuli = vec![
+            Stimulus::Try(Action::activate(P0, def.name, u8::try_from(index).ok()?)),
+            Stimulus::PassUntil(end_turn, TurnStep::PrecombatMain),
+        ];
+        return Some(opening);
+    }
     opening.start = opening.start.at(TURN - 2, P0, TurnStep::PrecombatMain);
     opening.stimuli = vec![
         Stimulus::Try(Action::activate(P0, def.name, u8::try_from(index).ok()?)),
         Stimulus::PassUntil(TURN, TurnStep::PrecombatMain),
+        Stimulus::CastFrom(P0, def.name, Zone::Exile),
     ];
-    if abilities[index].suspend_time().is_none() {
-        opening
-            .stimuli
-            .push(Stimulus::CastFrom(P0, def.name, Zone::Exile));
-    }
     Some(opening)
 }

@@ -122,7 +122,7 @@ impl Opening {
 
 /// Match printed characteristics in the zone where the planned event will happen. The engine
 /// still makes the real trigger and replacement checks after continuous effects.
-pub(super) fn matches(filter: Filter, def: &CardDef, owner: Seat, zone: Zone) -> bool {
+pub(in crate::derive) fn matches(filter: Filter, def: &CardDef, owner: Seat, zone: Zone) -> bool {
     match filter {
         Filter::Whose(whose) | Filter::Owned(whose) => players(*whose).contains(&owner),
         Filter::Not(inner) => !matches(*inner, def, owner, zone),
@@ -240,7 +240,11 @@ fn chapter_opening(def: &'static CardDef, place: Place, chapter: u8) -> Option<O
 }
 
 #[allow(clippy::too_many_lines)]
-pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -> Option<Opening> {
+pub(in crate::derive) fn open_recipe(
+    def: &'static CardDef,
+    place: Place,
+    recipe: Recipe,
+) -> Option<Opening> {
     let new = |label: &str| Opening::new(def, place, label);
     let source = source_name(def, place);
     let out = match recipe {

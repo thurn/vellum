@@ -2,14 +2,14 @@
 //! the creatures its controller controls, or a casting option that sacrifices one.
 
 use crate::derive::play::{Stimulus, direct_action};
-use crate::derive::recipe::Opening;
-use crate::{derive::Place, props};
-use vellum_card::{Node, Subject, TriggerEvent};
+use crate::derive::recipe::{Opening, Recipe, counted, matches, open_recipe, plain_cards};
+use crate::{CARDS, derive::Place, names, props};
+use vellum_card::{Condition, Keywords, LayerSpec, Modification, Node, Subject, TriggerEvent};
 use vellum_engine::Zone;
 use vellum_engine::card::{
     Ability, Behavior, CardDef, CostAction, CostPart, Effect, Filter, Objects, Players, Types,
 };
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 
 /// Whether a casting option of a face sacrifices a creature, as Vicious Offering's "Kicker—
 /// Sacrifice a creature" and casualty do: a creature of the caster's lets the option be
@@ -140,7 +140,6 @@ pub(super) fn hand_choices(def: &'static CardDef, out: &mut Vec<Opening>) {
         }
     }
 }
-
 /// A creature returning under its owner's control must change sides if it
 /// was stolen. Take the opposing creature before it dies or is exiled.
 pub(super) fn stolen_return(def: &'static CardDef, i: usize, out: &mut Vec<Opening>) {
@@ -342,4 +341,218 @@ pub(super) fn graveyard_branch(
         opening.stimuli.push(Stimulus::Try(action));
         out.push(opening);
     }
+}
+
+fn has_whose_you(filter: Filter) -> bool {
+    let mut found = false;
+    filter.walk(&mut |node| {
+        if matches!(node, Node::Filter(Filter::Whose(Players::You))) {
+            found = true;
+        }
+    });
+    found
+}
+
+fn matching_card(def: &CardDef, filter: Filter, zone: Zone) -> Option<&'static str> {
+    plain_cards()
+        .chain(CARDS.cards().iter().map(|card| card.name))
+        .filter(|&name| name != def.name)
+        .find(|&name| {
+            CARDS
+                .get(name)
+                .is_some_and(|card| matches(filter, card, P0, zone))
+        })
+}
+
+/// Late openings for static `LayerSpec` abilities: both sides of a counted condition (battlefield
+/// or graveyard) and matching/nonmatching permanents for a filtered `affected` set.
+pub(super) fn static_layer_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let Place::Battlefield(face) = place else {
+            continue;
+        };
+        for ability in def.face(face).abilities {
+            let Some(layer) = ability.layer() else {
+                continue;
+            };
+            if let Some(condition) = layer.condition {
+                layer_condition_openings(def, place, layer, &condition, out);
+            }
+            if let Some(opening) = layer_affected_openings(def, place, layer) {
+                out.push(opening);
+            }
+        }
+    }
+}
+
+fn set_battlefield_count(
+    def: &CardDef,
+    opening: &mut Opening,
+    filter: Filter,
+    addition: Option<&'static str>,
+    target: i32,
+    holds: bool,
+) -> bool {
+    let count_in = |perms: &[Permanent], seat| {
+        perms
+            .iter()
+            .filter(|p| {
+                CARDS
+                    .get(p.card)
+                    .is_some_and(|c| matches(filter, c, seat, Zone::Battlefield))
+            })
+            .count()
+    };
+    let base = count_in(opening.start.setup.players[0].permanents, P0)
+        + count_in(opening.start.setup.players[1].permanents, P1);
+    let base = i32::try_from(base).unwrap_or(i32::MAX);
+    let mut permanents = opening.start.setup.players[0].permanents.to_vec();
+    if target < base {
+        let mut extra = base - target;
+        for index in (0..permanents.len()).rev() {
+            let card = permanents[index].card;
+            if extra > 0
+                && card != def.name
+                && CARDS
+                    .get(card)
+                    .is_some_and(|c| matches(filter, c, P0, Zone::Battlefield))
+            {
+                permanents.remove(index);
+                extra -= 1;
+            }
+        }
+        if extra > 0 {
+            return false;
+        }
+    } else if target > base {
+        let Some(card) = addition else {
+            return false;
+        };
+        for _ in base..target {
+            permanents.push(Permanent::new(card));
+        }
+        opening.admit(def, card);
+    }
+    opening.start.setup.players[0].permanents = Vec::leak(permanents);
+    if !holds
+        && has_whose_you(filter)
+        && let Some(card) = addition
+    {
+        opening.permanent(P1, card);
+        opening.admit(def, card);
+    }
+    true
+}
+
+fn layer_condition_openings(
+    def: &'static CardDef,
+    place: Place,
+    layer: &LayerSpec,
+    condition: &Condition,
+    out: &mut Vec<Opening>,
+) {
+    let Some((zone, filter, comparison, threshold)) = counted(condition) else {
+        return;
+    };
+    let addition = matching_card(def, filter, zone);
+    let wants_attack = layer.modifications.iter().any(|m| {
+        matches!(
+            m,
+            Modification::AddKeywords(k)
+                if k.intersects(
+                    Keywords::VIGILANCE
+                        .union(Keywords::TRAMPLE)
+                        .union(Keywords::FLYING)
+                        .union(Keywords::MENACE)
+                        .union(Keywords::FIRST_STRIKE)
+                        .union(Keywords::LIFELINK)
+                        .union(Keywords::DEATHTOUCH)
+                )
+        )
+    });
+    for target in [threshold - 1, threshold].into_iter().filter(|&n| n >= 0) {
+        let holds = comparison.holds(target, threshold);
+        let mut opening = if holds && wants_attack {
+            let Some(o) = open_recipe(def, place, Recipe::Attack(P0)) else {
+                continue;
+            };
+            o
+        } else {
+            let mut o = Opening::new(def, place, format!("static condition at {target}"));
+            o.stimuli.push(Stimulus::Keep);
+            o
+        };
+        match zone {
+            Zone::Battlefield => {
+                if !set_battlefield_count(def, &mut opening, filter, addition, target, holds) {
+                    continue;
+                }
+            }
+            Zone::Graveyard => {
+                let Some(card) = addition else {
+                    continue;
+                };
+                let mut gy: Vec<_> = opening.start.setup.players[0]
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|&c| {
+                        CARDS
+                            .get(c)
+                            .is_none_or(|d| !matches(filter, d, P0, Zone::Graveyard))
+                    })
+                    .collect();
+                gy.extend(std::iter::repeat_n(
+                    card,
+                    usize::try_from(target).unwrap_or(0),
+                ));
+                opening.start.setup.players[0].graveyard = Vec::leak(gy);
+                opening.admit(def, card);
+            }
+            _ => continue,
+        }
+        opening.label = format!("static condition with {target} counted");
+        out.push(opening);
+    }
+}
+
+fn layer_affected_openings(
+    def: &'static CardDef,
+    place: Place,
+    layer: &LayerSpec,
+) -> Option<Opening> {
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = layer.affected
+    else {
+        return None;
+    };
+    if matches!(filter, Filter::Any) {
+        return None;
+    }
+    let mut opening = Opening::new(
+        def,
+        place,
+        "static layer with matching and contrasting permanents",
+    );
+    let already_has = opening.start.setup.players[0].permanents.iter().any(|p| {
+        p.card != def.name
+            && CARDS
+                .get(p.card)
+                .is_some_and(|c| matches(filter, c, P0, Zone::Battlefield))
+    });
+    if already_has {
+        return None;
+    }
+    let card = matching_card(def, filter, Zone::Battlefield)?;
+    opening.permanent(P0, card);
+    opening.admit(def, card);
+    opening.permanent(P0, names::BALDUVIAN_BEARS);
+    opening.admit(def, names::BALDUVIAN_BEARS);
+    if has_whose_you(filter) {
+        opening.permanent(P1, card);
+    }
+    opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
 }

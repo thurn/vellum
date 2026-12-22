@@ -37,6 +37,9 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     modes::openings(def, &mut out);
     super::modification::modification_openings(def, &mut out);
     choices::openings(def, &mut out);
+    super::keywords::keyword_openings(def, &mut out);
+    super::own::static_layer_openings(def, &mut out);
+    out.extend(crate::derive::recipe::exiled_instead_openings(def));
     out
 }
 
