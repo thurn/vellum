@@ -306,7 +306,8 @@ pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 /// and another effect states that it can't happen, the "can't" effect takes precedence."
 /// Made by a static ability of its own about itself, or of an Aura or Equipment attached to
 /// it about the creature it is attached to ([`super::combat_rules::attached_ban`]), whose
-/// condition holds.
+/// condition holds; or started on the creature by a resolved effect, "Target creature can't
+/// block this turn." ([`restricted_by_an_effect`]).
 ///
 /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
@@ -321,6 +322,7 @@ pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
         t.rule(id).what.about() == Some(vellum_card::Objects::This)
             && own_condition_holds(s, t, slot, id)
     }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
+        || restricted_by_an_effect(s, slot, of_kind)
 }
 
 /// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).
@@ -355,7 +357,7 @@ pub(crate) fn can_block_any_number<L: Layout>(s: &State<L>, t: &GameTable, slot:
 #[inline(never)]
 pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantAttack);
-    cant_attack_until_effect_ends(s, slot, of_kind)
+    restricted_by_an_effect(s, slot, of_kind)
         || !(s.defending_players())
             .any(|defending| !attack_forbidden(s, t, slot, defending, of_kind))
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)
@@ -424,7 +426,7 @@ pub(crate) fn attack_refusal<L: Layout>(
     if of_kind.is_empty() {
         return None;
     }
-    if cant_attack_until_effect_ends(s, slot, of_kind)
+    if restricted_by_an_effect(s, slot, of_kind)
         || super::combat_rules::attached_ban(s, t, slot, of_kind)
     {
         return Some(crate::decision::Refusal::CantAttack);
@@ -490,8 +492,10 @@ fn defender_condition(what: Governed) -> Option<Filter> {
     }
 }
 
-/// A resolving effect can restrict the creature it targeted (see CR 508.1c).
-fn cant_attack_until_effect_ends<L: Layout>(s: &State<L>, slot: L::Slot, rules: Rules) -> bool {
+/// Whether an effect of a resolved spell or ability in force on the creature in `slot` makes one
+/// of `rules` of it: a restriction on attacking (see CR 508.1c) or on blocking (see CR 509.1b).
+/// The effect names the creature it targeted, so it follows that creature to a new controller.
+fn restricted_by_an_effect<L: Layout>(s: &State<L>, slot: L::Slot, rules: Rules) -> bool {
     !rules.is_empty()
         && !s
             .effect_rules_on(s.object_ref(slot))

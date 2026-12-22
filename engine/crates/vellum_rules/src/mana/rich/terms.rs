@@ -13,8 +13,8 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, removed_counter,
+    Capability, FaceFacts, GameTable, is_limited_mana_price, is_sacrificed, is_tap_for_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
@@ -346,7 +346,15 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         if counters == Some(0) {
             continue;
         }
-        if let Some(n) = counters.filter(|_| !a.cost().does(CostAction::Tap)) {
+        // One whose whole cost is mana is an extra of its own too, once for each permanent of
+        // the slot: tapping the permanent for another ability leaves it (see CR 602.5b for its
+        // limit).
+        let repeats = if is_limited_mana_price(a) {
+            Some(s.multiplicity(slot))
+        } else {
+            counters.filter(|_| !a.cost().does(CostAction::Tap))
+        };
+        if let Some(n) = repeats {
             let mut own = Vec::new();
             eval_activation(
                 s,
@@ -426,7 +434,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
 
 /// Adds an extra of the one permanent in `slot` whose `activations` it may make `count` times:
 /// a mana ability without {T} whose cost removes a counter from the permanent, once for each
-/// counter. It is never merged with another permanent's, whose counters differ.
+/// counter, or one whose whole cost is mana, once ([`is_limited_mana_price`]). It is never merged with another permanent's, whose counters differ.
 fn push_repeated<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
@@ -471,6 +479,7 @@ fn eval_activation<L: Layout>(
         && !is_tap_for_mana(a)
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
+        && !is_limited_mana_price(a)
         && removed_counter(a).is_none()
     {
         return Ok(());
@@ -526,7 +535,7 @@ fn eval_activation<L: Layout>(
         restricted,
         rider,
         conditional: a.condition().is_some(),
-        limited: a.limit() != crate::card::Limit::None,
+        limited: a.limit().is_once(),
         removes: removed_counter(a),
     };
     let no_changes = MatchingChanges::default();

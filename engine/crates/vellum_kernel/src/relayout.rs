@@ -327,6 +327,19 @@ impl<L: Layout> Relayout for Object<L> {
     }
 }
 
+impl<L: Layout> Relayout for RememberedMana<L> {
+    type In<M: Layout> = RememberedMana<M>;
+
+    fn relayout<M: Layout>(&self) -> RememberedMana<M> {
+        RememberedMana {
+            color: self.color,
+            restriction: self.restriction,
+            chosen_type: self.chosen_type,
+            source: card(self.source),
+        }
+    }
+}
+
 impl<L: Layout> Relayout for Player<L> {
     type In<M: Layout> = Player<M>;
 
@@ -334,12 +347,7 @@ impl<L: Layout> Relayout for Player<L> {
         Player {
             life: number(self.life),
             mana: self.mana.relayout(),
-            remembered: queue(self.remembered.as_slice(), |m| RememberedMana {
-                color: m.color,
-                restriction: m.restriction,
-                chosen_type: m.chosen_type,
-                source: card(m.source),
-            }),
+            remembered: queue(self.remembered.as_slice(), Relayout::relayout),
             lands_played: self.lands_played,
             drew_from_empty: self.drew_from_empty,
             mulligans: self.mulligans,

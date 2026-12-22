@@ -77,6 +77,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     any_color: number(p.any_color),
                     produced: p.produced,
                     tapped: p.tapped,
+                    restricted: p.restricted.map(|mana| mana.relayout()),
                 }),
             }),
             &Pending::ManaPrice {

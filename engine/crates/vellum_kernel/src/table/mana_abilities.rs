@@ -148,7 +148,7 @@ pub(super) fn chooses_one_kind(a: &Ability) -> bool {
 /// [`vellum_card::ManaSet`] says and whose kinds are not read from the game
 /// ([`has_dynamic_kinds`]), one that makes several mana of a single chosen kind,
 /// or one with a condition ("Activate only if you control three or
-/// more artifacts") or an activation limit (exhaust), which the plan reads before it activates
+/// more artifacts") or an activation limit (exhaust, once each turn), which the plan reads before it activates
 /// the ability.
 pub fn is_planned(a: &Ability) -> bool {
     is_priced(a)
@@ -167,6 +167,23 @@ pub fn is_tap_with_mana_price(a: &Ability) -> bool {
         && a.cost().mana.x == 0
         && (matches!(a.cost().parts(), [CostPart::TAP])
             || (a.cost().does(CostAction::Tap) && has_self_sacrifice_parts(a)))
+}
+
+/// Whether a mana ability's whole cost is a fixed mana price, with a limit on how often it is
+/// activated, as "{1}: Add one mana of any color. Activate only once each turn." says. Its
+/// source need not be untapped, nor free of summoning sickness, which only {T} and {Q} ask
+/// (see [CR 302.6]): "A creature's activated ability with the tap symbol or the untap symbol in
+/// its activation cost can't be activated unless the creature has been under its controller's
+/// control continuously since their most recent turn began." The limit bounds how many times a
+/// payment may activate it, so one with no limit is not among these.
+///
+/// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
+pub fn is_limited_mana_price(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && !a.cost().mana.is_zero()
+        && a.cost().mana.x == 0
+        && a.cost().parts().is_empty()
+        && a.limit() != Limit::None
 }
 
 /// Whether a mana ability costs a fixed mana price and {Q}, as Pili-Pala's "{2}, {Q}: Add one

@@ -16,7 +16,7 @@ use vellum_card::{
 mod modes;
 
 use crate::table::{
-    is_hand_mana, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    is_hand_mana, is_limited_mana_price, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
     removed_counter,
 };
 use modes::check_modes;
@@ -212,7 +212,8 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
 /// solver, which taps its source, sacrifices it with optional {T}, pays a mana price
 /// without {X} and taps it, optionally sacrificing it too, removes a counter from it with
 /// optional {T} ([`removed_counter`]), pays a mana price and untaps it
-/// ([`is_untap_with_mana_price`]), or exiles its card from its owner's hand
+/// ([`is_untap_with_mana_price`]), pays a mana price alone as often as its limit allows
+/// ([`is_limited_mana_price`]), or exiles its card from its owner's hand
 /// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
@@ -231,6 +232,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         && !is_sacrificed(a)
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
+        && !is_limited_mana_price(a)
         && removed_counter(a).is_none()
     {
         return Err(Unpayable::ManaAbility);

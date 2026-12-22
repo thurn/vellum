@@ -7,6 +7,7 @@ use vellum_card::{Cost, ManaCost, ObjectAbility};
 use crate::decision::Opt;
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
+use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
 use crate::pending::{Casting, FaceUpPayment, Pending};
 
@@ -124,6 +125,10 @@ pub struct ManaProduction<L: Layout = Small> {
     pub any_color: L::Mana,
     pub produced: u8,
     pub tapped: bool,
+    /// What each unit the ability's own terms add remembers, but its color, for an ability
+    /// whose mana is restricted (see CR 106.6). None once only the additions of other effects
+    /// are left, which are not restricted.
+    pub restricted: Option<RememberedMana<L>>,
 }
 
 /// A choice among the mana kinds an activated or triggered mana ability can add.

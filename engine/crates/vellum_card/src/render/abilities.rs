@@ -553,6 +553,11 @@ impl Ctx {
             Modification::Lend(lent) => format!("{has} {}", self.lent(lent)),
             // "Creatures you control are every creature type", as Maskwood Nexus says.
             Modification::AddEveryCreatureType => format!("{is} every creature type"),
+            // "Lands you control are every basic land type in addition to their other types."
+            Modification::AddEveryBasicLandType => {
+                let whose = if plural { "their" } else { "its" };
+                format!("{is} every basic land type in addition to {whose} other types")
+            }
             Modification::ModifyPt(power, toughness) => {
                 format!("{} {}", verb("gets", "get"), pt_change(power, toughness))
             }

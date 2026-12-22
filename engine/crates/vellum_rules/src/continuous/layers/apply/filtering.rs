@@ -87,11 +87,13 @@ pub(super) fn passes<L: Layout>(
         }
         Filter::Equipped => attached(s, t, i, Subtype::Equipment, false),
         Filter::Enchanted { ours } => attached(s, t, i, Subtype::Aura, ours),
+        // The card table admits it only in an effect that begins in layer 7, once layer 6 has
+        // given and taken every keyword (see CR 613.1f).
+        Filter::Keywords(keywords) => d.keywords.matches(keywords),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
@@ -174,7 +176,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
@@ -187,6 +188,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,
         )
         | Filter::InZone(_) => Characteristics::NONE,
+        // Layer 6 gives and takes keywords.
+        Filter::Keywords(_) => {
+            Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
+        }
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
         Filter::SubtypeWord(_)

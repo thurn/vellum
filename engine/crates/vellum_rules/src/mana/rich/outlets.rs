@@ -692,7 +692,8 @@ impl<L: Layout> Search<'_, L> {
     }
 
     /// Applies any counter-removing mana ability without {T} on `slot` up to its counter count
-    /// before `slot` is sacrificed.
+    /// before `slot` is sacrificed. One with a mana price may also be left out, as its price
+    /// may be needed elsewhere.
     fn own_repeated_mana(
         &self,
         slot: L::Slot,
@@ -710,6 +711,20 @@ impl<L: Layout> Search<'_, L> {
             let mut next = Vec::new();
             for &(p, r) in starts.iter() {
                 for act in extra.activations.iter().filter(|a| !a.consumed) {
+                    if !act.price.is_zero() {
+                        if !next.contains(&(p, r)) {
+                            next.push((p, r));
+                        }
+                        each_units_payment(&p, act.price, &mut |left| {
+                            act.each_units_split(&left, &r, &mut |np, nr| {
+                                if !next.contains(&(np, nr)) {
+                                    next.push((np, nr));
+                                }
+                                Ok(true)
+                            })
+                        })?;
+                        continue;
+                    }
                     if act
                         .terms()
                         .iter()

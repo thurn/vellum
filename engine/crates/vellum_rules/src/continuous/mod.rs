@@ -282,6 +282,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)) => {
                 // The definition check refuses `Modification::Chosen` in a resolving effect.

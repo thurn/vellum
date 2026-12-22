@@ -521,6 +521,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         LayerChange::AddKeywords(keys) => so_far.keywords = so_far.keywords.union(keys),
         LayerChange::Control(_)
         | LayerChange::SetLandTypes(_)
+        | LayerChange::AddEveryBasicLandType
         | LayerChange::Grant(..)
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)

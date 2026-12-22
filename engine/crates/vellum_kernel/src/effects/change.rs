@@ -130,6 +130,10 @@ pub enum LayerChange<L: Layout = Small> {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     ForbidKeywords(Keywords),
+    /// Layer 4: "gains all basic land types" ([`Modification::AddEveryBasicLandType`]), the
+    /// five together, in addition to a land's own types. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    AddEveryBasicLandType,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -252,6 +256,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
+            Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
         }))
     }
 
@@ -269,6 +274,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
             | LayerChange::SetLandTypes(_)
+            | LayerChange::AddEveryBasicLandType
             | LayerChange::AddEveryCreatureType => Layer::Type,
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Layer::Color,
             LayerChange::AddKeywords(_)
@@ -327,6 +333,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddProtection(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::AddEveryBasicLandType
             | LayerChange::AddEveryCreatureType
             | LayerChange::Lend { .. } => Ok(()),
         }
@@ -372,6 +379,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
             LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
+            LayerChange::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
             LayerChange::Lend {
                 face,
                 ability,
@@ -417,6 +425,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::Grant(..)
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
+                    | LayerChange::AddEveryBasicLandType
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
                     | LayerChange::AddColors(_)
@@ -445,7 +454,7 @@ impl<L: Layout> LayerChange<L> {
             }
             LayerChange::AddSupertypes(_) => Characteristics::SUPERTYPES,
             // A land that becomes a basic land type gains its mana ability (see CR 305.6).
-            LayerChange::AddSubtype(_) => {
+            LayerChange::AddSubtype(_) | LayerChange::AddEveryBasicLandType => {
                 Characteristics::SUBTYPES.union(Characteristics::ADDS_ABILITIES)
             }
             LayerChange::SetSubtype(_) | LayerChange::AddEveryCreatureType => {
@@ -466,7 +475,7 @@ impl<L: Layout> LayerChange<L> {
             }
             // A keyword has no effect in the layers, so losing one ends no static ability:
             // like a grant, it changes only which keywords the permanent has, which no filter
-            // reads.
+            // of an effect in the same layer reads.
             LayerChange::LoseKeywords(_) | LayerChange::ForbidKeywords(_) => {
                 Characteristics::ADDS_ABILITIES
             }
@@ -512,6 +521,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::AddEveryBasicLandType
         | Modification::AddEveryCreatureType
         | Modification::Lend(_) => Layer::PtSetting,
     }
@@ -521,8 +531,8 @@ pub fn read_layer(modification: Modification) -> Layer {
 /// effect may change ([`LayerChange::writes`]) and what finding its set, its existence or
 /// its amount reads, which the layers compare to find the effects that may depend on
 /// others (see [CR 613.8a]). Gaining and losing abilities are apart: what a face's static
-/// ability rests on is that its permanent has not lost it, which only a removal changes,
-/// and no filter reads abilities.
+/// ability rests on is that its permanent has not lost it, which only a removal changes.
+/// Only the filter of an effect that begins in layer 7 reads keywords.
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -538,9 +548,10 @@ impl Characteristics {
     pub const PT: Characteristics = Characteristics(1 << 5);
     pub const ADDS_ABILITIES: Characteristics = Characteristics(1 << 6);
     pub const REMOVES_ABILITIES: Characteristics = Characteristics(1 << 7);
-    /// What a filter may read of a permanent's layer results, and so what any static
-    /// ability's set, "as long as" or counted amount may: never its power and toughness or
-    /// the abilities it has.
+    /// What a filter may read of a permanent's layer results while a layer may still change it,
+    /// and so what any static ability's set, "as long as" or counted amount may: never its
+    /// power and toughness. The set of an effect that only changes power and toughness may read
+    /// keywords too, which no effect of its layer writes.
     pub const FILTERED: Characteristics = Characteristics(
         Characteristics::TYPES.0
             | Characteristics::SUBTYPES.0
