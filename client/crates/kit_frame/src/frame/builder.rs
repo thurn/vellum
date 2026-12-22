@@ -387,6 +387,11 @@ impl<'a> FrameBuilder<'a> {
         }
     }
 
+    /// Records the elements the layer matched or created since the last frame.
+    pub fn reconciliation_work(&mut self, elements: u32) {
+        self.frame.work.reconciled += elements;
+    }
+
     /// Records the layout work `Client::handle` did since the last frame: layout nodes
     /// computed and runs of text shaped.
     pub fn layout_work(&mut self, layout_nodes: u32, text_runs: u32) {

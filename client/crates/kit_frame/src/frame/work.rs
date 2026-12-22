@@ -35,6 +35,8 @@ pub struct Work {
     pub elements: u32,
     /// Animation segments evaluated: one for each object whose pose comes from a track.
     pub segments: u32,
+    /// Elements created or compared with the previous tree, even when layout was reused.
+    pub reconciled: u32,
     /// Layout nodes computed, in `handle`.
     pub layout_nodes: u32,
     /// Runs of text shaped, in `handle`.

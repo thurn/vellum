@@ -55,6 +55,16 @@ fn label(opacity: f32) -> Element {
 }
 
 #[test]
+fn matching_an_unchanged_label_counts_work_without_layout() {
+    let mut layer = started(label(1.0));
+    assert_eq!(layer.take_reconciled(), 1);
+    layer.show(Some(label(1.0)));
+    assert_eq!(layer.take_work(), (0, 0));
+    assert_eq!(layer.take_reconciled(), 1);
+    assert_eq!(layer.take_reconciled(), 0);
+}
+
+#[test]
 fn opacity_changes_after_its_delay_without_laying_out_text() {
     let mut layer = started(label(1.0));
     layer.show(Some(label(0.0)));

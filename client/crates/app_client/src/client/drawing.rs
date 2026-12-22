@@ -109,6 +109,7 @@ impl Client {
         Tree::solve_float_anchors(&mut self.layer, &builder);
         let (layout_nodes, text_runs) = self.layer.take_work();
         builder.layout_work(layout_nodes, text_runs);
+        builder.reconciliation_work(self.layer.take_reconciled());
         builder.placement_work(table.take_placed(), self.show.take_compiled());
         builder.focus_work(self.features.navigation.take_probes());
         // The bug report is drawn whether or not the table has settled (`bug`). Hold back prompts

@@ -1,8 +1,52 @@
 //! Which record of a card gives the face the table draws it with.
 
-use vellum_protocol::protocol::ObjectView;
+use vellum_protocol::protocol::{ObjectView, ZoneName};
 
-use crate::faces::Faces;
+use crate::faces::{Faces, ListedFace};
+
+pub(super) struct CardLayers<'a> {
+    pub listed: Option<&'a ListedFace>,
+    pub board: Option<u16>,
+    pub full: Option<[u16; 2]>,
+}
+
+/// The hand and stack can show the full face. Look up the card only once when both
+/// sizes use its ordinary face. Changed faces and specific printings have their own
+/// fallback rules while the board layer loads.
+pub(super) fn card_layers<'a>(
+    faces: &'a Faces,
+    shown: &ObjectView,
+    stack_x: Option<u64>,
+    full_size: bool,
+) -> CardLayers<'a> {
+    let full_size = full_size && matches!(shown.zone, ZoneName::Hand | ZoneName::Stack);
+    if full_size
+        && shown.printing.is_none()
+        && shown.token_printing.is_none()
+        && shown.cost.is_none()
+        && shown.type_line.is_none()
+        && shown.text.is_none()
+        && stack_x.is_none()
+        && let Some(name) = shown.name.as_deref()
+    {
+        let id = faces.list().find(name);
+        return CardLayers {
+            listed: id.and_then(|id| faces.list().get(id)),
+            board: id.and_then(|id| faces.board_layer_of(id)),
+            full: faces.full_layers(id),
+        };
+    }
+    let (listed, board) =
+        faces.listed_board_of_with_x(shown, shown.name.as_deref().unwrap_or(""), stack_x);
+    let full = full_size
+        .then(|| faces.full_layers_of_object_with_x(shown, stack_x))
+        .flatten();
+    CardLayers {
+        listed,
+        board,
+        full,
+    }
+}
 
 /// The board-size layer of the face of the card `shown` records, if it has one. A card's
 /// printing, or a token's, which tells apart tokens that share a name, is found first.

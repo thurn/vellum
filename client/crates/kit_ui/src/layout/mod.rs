@@ -154,7 +154,7 @@ pub struct Layer {
     window: Window,
     glyphs: Glyphs,
     icons: Icons,
-    /// Layout nodes computed and texts shaped since `take_work` was last called.
+    reconciled: u32,
     layout_nodes: u32,
     text_runs: u32,
     /// The element that takes the keys (`focus`).
@@ -231,6 +231,7 @@ impl Layer {
             window,
             glyphs: Glyphs::default(),
             icons: Icons::default(),
+            reconciled: 0,
             layout_nodes: 0,
             text_runs: 0,
             focused: None,

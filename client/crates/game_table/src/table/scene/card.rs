@@ -10,7 +10,7 @@ use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Subject;
 
-use super::face::{face_of, kept_face};
+use super::face::{CardLayers, card_layers, face_of, kept_face};
 use super::{SceneObject, Table};
 use crate::faces::Faces;
 use crate::table::labels::{COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
@@ -75,21 +75,20 @@ impl Table {
         let resting = self.objects.cards.get(slot).copied().flatten();
         let earlier = resting.map(|r| &shown_view.objects[r.view_index as usize]);
         let face_record = kept_face(shown, earlier).unwrap_or(shown);
-        let (listed, face) = faces.listed_board_of_with_x(
+        let CardLayers {
+            listed,
+            board: face,
+            full,
+        } = card_layers(
+            faces,
             face_record,
-            face_record.name.as_deref().unwrap_or(""),
             stack_x,
+            self.layout.style.full_card_faces,
         );
         state |= card_flags(object, shown);
         // A card the seat can see whose scan has not arrived is drawn from layer 0.
         let loading = face.is_none() && listed.is_some() && state & StateBits::FACE_DOWN == 0;
         state |= u32::from(loading) * LOADING;
-        // The desktop hand and stack show the full frame. The phone uses the board frame
-        // (`scanOrFrame` in `ui/src/mobile/faces.tsx`).
-        let full = (matches!(face_record.zone, ZoneName::Hand | ZoneName::Stack)
-            && self.layout.style.full_card_faces)
-            .then(|| faces.full_layers_of_object_with_x(face_record, stack_x))
-            .flatten();
         // A copy beneath the top card peeks out too little to be pressed by itself.
         // A pile is pressed through its top card. The tray makes only its own cards pressable.
         let interactive = state & StateBits::FACE_DOWN == 0

@@ -117,6 +117,7 @@ fn measure(name: &str) -> Option<Value> {
             "elements": work.elements,
             "segments": work.segments,
             "records": work.records,
+            "reconciled": work.reconciled,
             "layout_nodes": work.layout_nodes,
             "text_runs": work.text_runs,
             "placed": work.placed,

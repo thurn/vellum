@@ -32,6 +32,11 @@ fn set_text(taffy: &mut TaffyTree<TextLeaf>, node: &mut Node, leaf: Option<TextL
 }
 
 impl Layer {
+    /// Elements created or compared against a retained node since the last call.
+    pub fn take_reconciled(&mut self) -> u32 {
+        std::mem::take(&mut self.reconciled)
+    }
+
     /// Matches `element` against `old`, the node matched to it before: a node of the same role
     /// and name is kept, and updated where it differs; anything else is replaced by a new node.
     pub(super) fn reconcile(&mut self, old: Option<Node>, element: Element) -> Node {
@@ -108,6 +113,7 @@ impl Layer {
     /// Installs the incoming element directly, avoiding a copy of its name, text and style
     /// when the screen first lays it out.
     fn new_node(&mut self, mut element: Element) -> Node {
+        self.reconciled += 1;
         let children = std::mem::take(&mut element.children);
         let deferred_tip = matches!(element.anchor, Some(Anchor::Tip(Some(_))));
         let pending_tip_text = deferred_tip && element.text.is_some();
@@ -153,6 +159,7 @@ impl Layer {
     /// Makes `node`, whose role and name equal `element`'s, show `element`, changing in taffy
     /// only what differs.
     fn update(&mut self, node: &mut Node, mut element: Element) {
+        self.reconciled += 1;
         let children = std::mem::take(&mut element.children);
         let style_changed = node.element.style != element.style;
         // The step row changes its look inside a frame, so comparing layout must avoid

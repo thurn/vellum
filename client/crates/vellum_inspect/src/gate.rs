@@ -363,16 +363,20 @@ pub fn rank(name: &str) -> Option<[usize; RANKED]> {
 
 /// A frame's work counters, each weighted by roughly how many instructions one of it costs.
 /// Unweighted, a frame that lays out the whole HUD and shapes its text ranked below frames that
-/// only draw a thousand stack records, though it cost more. The weights are a fit of every
+/// only draw a thousand stack records, though it cost more. The original weights are a fit of every
 /// frame's Callgrind count to its counters over the gated boards, rounded. A layout node and a
 /// text run always come together in `handle`, so the fit cannot tell them apart and they share
 /// its weight. A focus listing's tests for a press, which cost 1,500 to 1,950 instructions each in
 /// the frames that list, are counted apart from the rest.
+/// A batch of views can rebuild the HUD repeatedly while reusing almost all of its layout.
+/// At the peak of `verbs-zones`, about 10 million instructions beyond the other counters' estimate
+/// went into processing views that created or matched about 1,000 elements.
 pub fn total(work: Work) -> u64 {
     [
         (work.elements, 200),
         (work.segments, 3_000),
         (work.records, 750),
+        (work.reconciled, 10_000),
         (work.layout_nodes, 30_000),
         (work.text_runs, 30_000),
         (work.placed, 700),
