@@ -46,6 +46,7 @@ impl Checks {
         let before = run.build_failures.len();
         let result = self.list(ctx, tree, name, family, options, run, key, kept, None);
         let outcome = match &result {
+            Err(ListError::Deadline) => return result,
             Ok(listing) => Foreign::Listed(listing.clone()),
             Err(failure) => Foreign::Failed(failure.clone(), run.build_failures[before..].to_vec()),
         };

@@ -18,7 +18,9 @@ use super::listings::{Kept, Listing, Origin};
 use super::prepare::on_threads;
 use super::{CheckRun, Checks, LISTING_BUILD_FAILED, OpenTree, Prepared, RunOptions, UNRESOLVED};
 use crate::server::Context;
-use crate::tip::{CachedTipSet, ListingPhase, TipCheck, TipCheckKind, TipSet, Unlisted};
+use crate::tip::{
+    CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipCheckKind, TipSet, Unlisted,
+};
 
 impl Checks {
     /// The regression checks for this phase, keyed in `tree`. Checks switched off as flaky are
@@ -51,7 +53,7 @@ impl Checks {
             false,
             class,
             &std::collections::BTreeSet::new(),
-            None,
+            FamilyFilter::All,
         ))
     }
 
@@ -66,12 +68,17 @@ impl Checks {
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<Os>,
     ) -> Result<TipSet> {
-        self.regression_with_witnesses_in(ctx, tree, phase, witnesses, off_platforms, None)
+        self.regression_with_witnesses_in(
+            ctx,
+            tree,
+            phase,
+            witnesses,
+            off_platforms,
+            FamilyFilter::All,
+        )
     }
 
-    /// Like [`Self::regression_with_witnesses`], restricted when `only_families` is `Some` to
-    /// build families and the named families so minimal/deadline train rounds skip building and
-    /// listing families that cannot contribute a required check.
+    /// Partition the candidate's own families before preparing any listing products.
     pub(crate) fn regression_with_witnesses_in(
         &self,
         ctx: &Context,
@@ -79,9 +86,15 @@ impl Checks {
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<Os>,
-        only_families: Option<&std::collections::BTreeSet<String>>,
+        filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
+        if let FamilyFilter::Optional { deadline, .. } = filter {
+            tree.list_until = Some(deadline);
+            if tree.listing_expired(ctx) {
+                return Ok(TipSet::default());
+            }
+        }
         tree.signals.required.extend(witnesses.iter().cloned());
         if ctx.config.effective_train().is_some() {
             for regression in ctx.hub.open_regressions()? {
@@ -98,7 +111,7 @@ impl Checks {
                 false,
                 Class::Tip,
                 &BTreeSet::new(),
-                only_families,
+                filter,
             ));
         }
         if ctx.config.family_shares() {
@@ -117,15 +130,8 @@ impl Checks {
                 declaration.family.native_tier = ignite_core::manifest::NativeTier::Candidate;
             }
         }
-        let mut set = checks.regression_in(
-            ctx,
-            &tree,
-            phase,
-            false,
-            Class::Tip,
-            off_platforms,
-            only_families,
-        );
+        let mut set =
+            checks.regression_in(ctx, &tree, phase, false, Class::Tip, off_platforms, filter);
         let required = |check: &TipCheck| {
             !scheduled.contains(check.family.as_str()) || witnesses.contains(&check.check)
         };
@@ -160,7 +166,7 @@ impl Checks {
                 true,
                 Class::Tip,
                 &std::collections::BTreeSet::new(),
-                None,
+                FamilyFilter::All,
             ),
             covered_by: checks.covered_by().clone(),
         })
@@ -187,7 +193,7 @@ impl Checks {
         cached_only: bool,
         class: Class,
         off_platforms: &std::collections::BTreeSet<Os>,
-        only_families: Option<&std::collections::BTreeSet<String>>,
+        filter: FamilyFilter<'_>,
     ) -> TipSet {
         let train = (class == Class::Tip && ctx.config.effective_train().is_some())
             .then_some((ctx, &tree.signals.required));
@@ -200,8 +206,7 @@ impl Checks {
                 let family = &declared.family;
                 family.kind == Kind::Regression
                     && phase.includes(family.builds)
-                    && only_families
-                        .is_none_or(|allowed| family.builds || allowed.contains(name.as_str()))
+                    && filter.includes(name, family.builds)
                     && if train.is_some() {
                         family.train_required()
                             || witnesses_for(&tree.signals.required, name).next().is_some()
@@ -267,9 +272,12 @@ impl Checks {
             } else {
                 self.prepare_among(ctx, tree, &local, &options, &mut run)
             };
+            if tree.listing_expired(ctx) {
+                return TipSet::default();
+            }
             self.add_regression_checks(&local, prepared, Some(&run), &mut set, train);
         }
-        if phase != ListingPhase::Build {
+        if phase != ListingPhase::Build && !tree.listing_expired(ctx) {
             self.add_foreign_listings(ctx, tree, &among, &local, class, &mut set);
         }
         set
@@ -290,6 +298,9 @@ impl Checks {
             (ctx.config.effective_candidate().is_some() && class == Class::Tip)
                 .then_some(Os::Linux),
         ) {
+            if tree.listing_expired(ctx) {
+                return;
+            }
             let remote: Vec<_> = among
                 .iter()
                 .copied()

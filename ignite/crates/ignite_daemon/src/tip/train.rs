@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use super::candidate::{self, Selected};
 use super::coverage::Scope;
 use super::round::require_running;
-use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, cache, meter};
+use super::{TipCheck, TipOutcome, TipVerifier, cache, meter};
 use crate::server::Context;
 
 mod after;
@@ -743,8 +743,7 @@ impl TipVerifier {
     ) -> Result<Vec<CheckName>> {
         let tip = &evidence.pin.head.clone();
         let started = ctx.clock.now();
-        let only = self.deadline_families(ctx, base, evidence);
-        let mut listing = self.candidate_checks_for(ctx, tip, ListingPhase::All, only.as_ref())?;
+        let mut listing = self.discover_train(ctx, base, evidence)?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
         let waited = self.drop_witnesses(evidence, &mut listing.dropped_witnesses);

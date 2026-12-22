@@ -503,11 +503,18 @@ impl Checks {
             needs,
             self.product_access(&ctx.config.checks, family, needs),
             || {
+                if tree.listing_expired(ctx) {
+                    return Err(ListError::Deadline);
+                }
                 self.build_products(ctx, tree, needs, &packages, &who, run)
                     .map_err(|(product, _)| ListError::Build(product))
             },
             |error| ListError::Build(format!("cannot prepare build outputs: {error}")),
         )?;
+        // A shared build can finish after the train stops needing this list.
+        if tree.listing_expired(ctx) {
+            return Err(ListError::Deadline);
+        }
         let (args, cwd) = match family.adapter {
             Adapter::Jsonl => (
                 adapters::words(family.list.as_deref().unwrap_or_default()),
@@ -550,6 +557,9 @@ impl Checks {
                 // the listing went to compiling.
                 if family.adapter == Adapter::Nextest {
                     env.extend(self.unit_recording_env());
+                }
+                if tree.listing_expired(ctx) {
+                    return Err(ListError::Deadline);
                 }
                 let (result, span) = self.launch(
                     ctx,

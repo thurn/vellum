@@ -43,6 +43,8 @@ mod covered;
 mod culprit;
 mod cut;
 mod decisions;
+mod discovery;
+pub use discovery::{FamilyFilter, ListingPhase};
 mod defer;
 mod dependents;
 mod families;
@@ -208,27 +210,6 @@ pub struct TipSet {
     pub dropped_witnesses: Vec<CheckName>,
 }
 
-/// The regression families a round lists in one phase.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ListingPhase {
-    All,
-    /// Build families that can be listed here, including checks keyed for other platforms.
-    Build,
-    /// Build families that need a listing published by a peer.
-    PeerBuild,
-    Other,
-}
-
-impl ListingPhase {
-    pub(crate) fn includes(self, builds: bool) -> bool {
-        match self {
-            Self::All => true,
-            Self::Build | Self::PeerBuild => builds,
-            Self::Other => !builds,
-        }
-    }
-}
-
 /// A check that batches are cut over: every check this machine can run that the family
 /// listed at the tip, whether the tip needs it or not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -294,7 +275,7 @@ pub trait TipWork: Send + Sync {
         phase: ListingPhase,
         _witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
-        _only_families: Option<&BTreeSet<String>>,
+        _filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         self.checks(ctx, commit, phase)
     }

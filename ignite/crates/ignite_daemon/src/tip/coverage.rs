@@ -22,7 +22,7 @@ impl TipVerifier {
         tip: &Commit,
         phase: super::ListingPhase,
     ) -> Result<super::TipSet> {
-        self.candidate_checks_for(ctx, tip, phase, None)
+        self.candidate_checks_for(ctx, tip, phase, super::FamilyFilter::All)
     }
 }
 

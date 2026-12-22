@@ -421,7 +421,7 @@ fn deadline_family_filter_skips_building_and_listing_other_families() {
             ListingPhase::All,
             &std::collections::BTreeSet::new(),
             &std::collections::BTreeSet::new(),
-            Some(&allowed),
+            crate::tip::FamilyFilter::Required(&allowed),
         )
         .unwrap();
 
@@ -462,10 +462,57 @@ fn deadline_family_filter_skips_building_and_listing_other_families() {
             ListingPhase::Other,
             &std::collections::BTreeSet::new(),
             &std::collections::BTreeSet::new(),
-            Some(&allowed),
+            crate::tip::FamilyFilter::Required(&allowed),
         )
         .unwrap();
     let other_families: std::collections::BTreeSet<_> =
         other.checks.iter().map(|c| c.family.as_str()).collect();
     assert_eq!(other_families, ["prot"].into());
+}
+
+/// When an optional family waits for a product, let the build finish but
+/// don't start its list command after the deadline.
+#[test]
+fn an_optional_build_can_outlast_the_listing_deadline() {
+    struct BuildClock(Arc<FakeBuilds>);
+    impl ignite_core::traits::Clock for BuildClock {
+        fn now(&self) -> Timestamp {
+            if self.0.requests().is_empty() {
+                Timestamp::EPOCH
+            } else {
+                Timestamp::EPOCH.plus_seconds(60.0)
+            }
+        }
+    }
+
+    let mut world = world(DEADLINE_MANIFEST, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    world.ctx.clock = Arc::new(BuildClock(world.builds.clone()));
+    let tree = TreeId::new("tree-01").unwrap();
+    let optional = world
+        .checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::Other,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            crate::tip::FamilyFilter::Optional {
+                required: &["prot".to_owned()].into(),
+                deadline: Timestamp::EPOCH.plus_seconds(60.0),
+            },
+        )
+        .unwrap();
+    let products: Vec<_> = world
+        .builds
+        .requests()
+        .into_iter()
+        .map(|(_, product, _)| product)
+        .collect();
+    assert_eq!(products, ["slow-bin"]);
+    assert!(world.launcher.commands("lister").is_empty());
+    assert!(optional.unlisted.is_empty());
 }

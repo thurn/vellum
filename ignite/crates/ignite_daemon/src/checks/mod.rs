@@ -324,6 +324,8 @@ type Final = (
 /// Why a family's `list` gave no checks.
 #[derive(Clone)]
 enum ListError {
+    /// The train no longer needs this optional listing.
+    Deadline,
     /// A product it needs failed to build. Holds the product's name.
     Build(String),
     /// The command failed every try; holds the last output.
@@ -360,6 +362,15 @@ pub(crate) struct OpenTree {
     pub graph: CrateGraph,
     gate_paths: listings::GatePaths,
     signals: listings::Signals,
+    /// Only optional train discovery stops at the deadline.
+    list_until: Option<ignite_core::time::Timestamp>,
+}
+
+impl OpenTree {
+    fn listing_expired(&self, ctx: &Context) -> bool {
+        self.list_until
+            .is_some_and(|until| ctx.clock.now() >= until)
+    }
 }
 
 /// The message of a check that a build it needs kept from running.
@@ -594,6 +605,7 @@ impl Checks {
             graph,
             gate_paths: listings::GatePaths::default(),
             signals: listings::Signals::new(stage),
+            list_until: None,
         };
         Ok((self.with_settings(settings), tree))
     }

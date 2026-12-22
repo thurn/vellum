@@ -28,7 +28,7 @@ use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::admission::Scores;
 use super::super::families::FamilyBatches;
-use super::super::{ListingPhase, TipCheck, TipSet, TipVerifier};
+use super::super::{FamilyFilter, ListingPhase, TipCheck, TipSet, TipVerifier};
 use super::spent;
 use crate::checks::plan::class_rates;
 use crate::server::Context;
@@ -188,38 +188,76 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         phase: ListingPhase,
-        only_families: Option<&BTreeSet<String>>,
+        filter: FamilyFilter<'_>,
     ) -> ignite_core::traits::Result<TipSet> {
         let off = self
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
-        self.work.candidate_checks(
-            ctx,
-            tip,
-            phase,
-            &self.displaced_catches,
-            &off,
-            only_families,
-        )
+        self.work
+            .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off, filter)
     }
 
-    /// In minimal/deadline train mode (past `[train] deadline_minutes` with `verify_minutes > 0`),
-    /// returns the non-build families that can still produce a required check or displaced catch
-    /// for this generation. Returns `None` outside deadline mode, when any family may be selected
-    /// by value.
-    pub(in crate::tip) fn deadline_families(
+    /// List every family that can still matter at the deadline before launching
+    /// work that only contributes to value selection. Sweeps use the full listing.
+    pub(super) fn discover_train(
         &self,
         ctx: &Context,
         base: &Commit,
         evidence: &Evidence,
-    ) -> Option<BTreeSet<String>> {
-        if ctx.config.train.verify_minutes == 0 {
-            return None;
+    ) -> ignite_core::traits::Result<TipSet> {
+        let tip = &evidence.pin.head;
+        let attempt = self.train.as_ref().expect("claimed train");
+        let Some(deadline) = attempt
+            .deadline
+            .filter(|_| ctx.config.train.verify_minutes > 0)
+        else {
+            return self.candidate_checks(ctx, tip, ListingPhase::All);
+        };
+        let required = self.deadline_families(ctx, base, evidence);
+        let mut listing = self.candidate_checks_for(
+            ctx,
+            tip,
+            ListingPhase::All,
+            FamilyFilter::Required(&required),
+        )?;
+        if ctx.clock.now() < deadline {
+            let optional = self.candidate_checks_for(
+                ctx,
+                tip,
+                ListingPhase::Other,
+                FamilyFilter::Optional {
+                    required: &required,
+                    deadline,
+                },
+            )?;
+            if ctx.clock.now() < deadline {
+                listing.extend_families(optional);
+                return Ok(listing);
+            }
         }
-        let attempt = self.train.as_ref()?;
-        if !past_deadline(attempt.deadline, ctx.clock.now()) {
-            return None;
+        // Discovery can reveal another edited family. A partial optional listing
+        // cannot prove it passed. List it without a cutoff, as in a fresh round.
+        let mut missing = self.deadline_families(ctx, base, evidence);
+        missing.retain(|name| !required.contains(name));
+        if !missing.is_empty() {
+            listing.extend_families(self.candidate_checks_for(
+                ctx,
+                tip,
+                ListingPhase::Other,
+                FamilyFilter::Required(&missing),
+            )?);
         }
+        Ok(listing)
+    }
+
+    /// Build families are included separately by the candidate manifest.
+    fn deadline_families(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        evidence: &Evidence,
+    ) -> BTreeSet<String> {
+        let attempt = self.train.as_ref().expect("claimed train");
         let mut families: BTreeSet<String> = attempt
             .forced_failures(evidence, true)
             .into_iter()
@@ -244,7 +282,7 @@ impl TipVerifier {
                 .map(|check| check.family().to_owned()),
         );
         families.extend(self.work.edited_families(ctx, base, &evidence.pin.head));
-        Some(families)
+        families
     }
 
     /// Returns the generation's obligations and records the other listed keys in

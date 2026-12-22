@@ -15,8 +15,8 @@ use ignite_git::changed::CommitPaths;
 use super::{commit, ticket};
 use crate::server::Context;
 use crate::tip::{
-    CachedTipSet, ListingPhase, TipCheck, TipLanding, TipRun, TipSet, TipWork, Unlisted,
-    ticketed_landings,
+    CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipLanding, TipRun, TipSet, TipWork,
+    Unlisted, ticketed_landings,
 };
 
 /// Checks, run outcomes and landings scripted by commit. A run stores its results at the hub
@@ -220,12 +220,7 @@ impl FakeWork {
 }
 
 impl FakeWork {
-    fn listing(
-        &self,
-        at: &Commit,
-        phase: ListingPhase,
-        only_families: Option<&BTreeSet<String>>,
-    ) -> TipSet {
+    fn listing(&self, at: &Commit, phase: ListingPhase, filter: FamilyFilter<'_>) -> TipSet {
         let listed = self.listed(at);
         let off = self.off.lock().unwrap();
         let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
@@ -236,10 +231,7 @@ impl FakeWork {
             .map(|check| check.family.clone())
             .collect();
         let is_build_family = |family: &str| build_families.contains(family);
-        let allowed = |family: &str| {
-            only_families
-                .is_none_or(|families| is_build_family(family) || families.contains(family))
-        };
+        let allowed = |family: &str| filter.includes(family, is_build_family(family));
         let matches = |check: &TipCheck| {
             phase.includes(check.is_build())
                 && allowed(&check.family)
@@ -288,7 +280,14 @@ impl FakeWork {
             checks,
             authoritative_listings,
             declared_families: self.declared_families.lock().unwrap().clone(),
-            dropped_witnesses: self.dropped_witnesses.lock().unwrap().clone(),
+            dropped_witnesses: self
+                .dropped_witnesses
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|c| allowed(c.family()))
+                .cloned()
+                .collect(),
         }
     }
 }
@@ -319,7 +318,14 @@ impl TipWork for FakeWork {
     }
 
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {
-        self.candidate_checks(ctx, at, phase, &BTreeSet::new(), &BTreeSet::new(), None)
+        self.candidate_checks(
+            ctx,
+            at,
+            phase,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            FamilyFilter::All,
+        )
     }
 
     fn candidate_checks(
@@ -329,7 +335,7 @@ impl TipWork for FakeWork {
         phase: ListingPhase,
         _witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
-        only_families: Option<&BTreeSet<String>>,
+        filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         if let Some(before) = self.before_listing.lock().unwrap().as_ref() {
             before(phase);
@@ -337,7 +343,7 @@ impl TipWork for FakeWork {
         if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {
             return Err(error.clone());
         }
-        let listing = self.listing(at, phase, only_families);
+        let listing = self.listing(at, phase, filter);
         let families: BTreeSet<String> = listing
             .checks
             .iter()
@@ -407,7 +413,7 @@ impl TipWork for FakeWork {
         let known = self.checks.lock().unwrap().contains_key(at)
             && !self.cold_listings.lock().unwrap().contains(at);
         Ok(known.then(|| CachedTipSet {
-            listing: self.listing(at, ListingPhase::All, None),
+            listing: self.listing(at, ListingPhase::All, FamilyFilter::All),
             covered_by: self.covered_by(),
         }))
     }

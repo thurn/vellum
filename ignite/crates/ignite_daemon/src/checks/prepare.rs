@@ -352,8 +352,14 @@ impl Checks {
         run: &mut CheckRun,
         only: Option<&HashSet<CheckName>>,
     ) -> Vec<Prepared> {
+        if tree.listing_expired(ctx) {
+            return Vec::new();
+        }
         let _pending = self.stage_listing_builds(ctx, tree, &work, options);
         let found = on_threads(work, |one, own| {
+            if tree.listing_expired(ctx) {
+                return None;
+            }
             self.prepare_family(ctx, tree, one, options, own, only)
         });
         let mut prepared = Vec::new();
@@ -707,6 +713,7 @@ impl Checks {
     ) -> Option<Listing> {
         match listed {
             Ok(listing) => Some(listing),
+            Err(ListError::Deadline) => None,
             Err(ListError::Build(product)) => {
                 run.listing_build_failures.push((name.to_owned(), product));
                 None

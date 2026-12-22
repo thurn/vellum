@@ -13,7 +13,8 @@ use ignite_core::traits::{Clock, Error, Reserve, Result};
 use ignite_git::changed::CommitPaths;
 
 use super::{
-    BatchTarget, CachedTipSet, ListingPhase, TipCheck, TipLanding, TipRun, TipSet, TipWork,
+    BatchTarget, CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipLanding, TipRun, TipSet,
+    TipWork,
 };
 use crate::checks::{BUILD_FAILED, CheckRun, Checks, RunOptions, Scoring};
 use crate::land::env::{GateTree, LandTrees};
@@ -287,20 +288,19 @@ impl TipWork for CheckTipWork {
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<ignite_core::config::Os>,
-        only_families: Option<&std::collections::BTreeSet<String>>,
+        filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         if ctx.config.effective_train().is_none()
             && witnesses.is_empty()
             && off_platforms.is_empty()
-            && only_families.is_none()
+            && matches!(filter, FamilyFilter::All)
         {
             return self.checks(ctx, commit, phase);
         }
         let builds = self.build_families();
         let products = self.products_for(|family| {
             let is_build = builds.contains(family);
-            phase.includes(is_build)
-                && only_families.is_none_or(|allowed| is_build || allowed.contains(family))
+            phase.includes(is_build) && filter.includes(family, is_build)
         });
         self.at(ctx, commit, &products, |tree| {
             self.checks.regression_with_witnesses_in(
@@ -309,7 +309,7 @@ impl TipWork for CheckTipWork {
                 phase,
                 witnesses,
                 off_platforms,
-                only_families,
+                filter,
             )
         })?
     }
