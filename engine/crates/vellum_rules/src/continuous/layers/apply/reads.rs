@@ -66,9 +66,15 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Counters(Objects::This, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => of(amount),
-            Amount::Count(&Objects::All { filter, .. }) => filter_reads(filter),
+            Amount::Count(&Objects::All { filter, .. })
+            | Amount::Counters(Objects::All { filter, .. }, _) => filter_reads(filter),
+            Amount::Distinct(vellum_card::Quality::Color, &Objects::All { filter, .. }) => {
+                filter_reads(filter).union(Characteristics::COLORS)
+            }
+            Amount::CreatureTypesOf(Objects::Those) => Characteristics::SUBTYPES,
             // Whose life "your life total" is: a change of control changes it. A devotion
             // reads who controls each permanent, and their mana costs, which only copy effects
             // change, and those apply before every layer. Whose tally "the life you've lost this
@@ -81,8 +87,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Tally(..) => Characteristics::CONTROLLER,
             Amount::Count(objects)
                 if matches!(
-                    GraveyardScope::of(objects),
-                    Some(GraveyardScope::Controller)
+                    static_ability::graveyard_cards(objects),
+                    Some((GraveyardScope::Controller, _))
                 ) =>
             {
                 Characteristics::CONTROLLER
@@ -99,6 +105,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

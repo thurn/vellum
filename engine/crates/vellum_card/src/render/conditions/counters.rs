@@ -1,0 +1,50 @@
+//! Conditions that compare a counter total with a number ([`crate::Amount::Counters`]).
+
+use super::super::words::how_many;
+use super::Ctx;
+use crate::CounterKind;
+use crate::effect::{Comparison, Objects};
+
+impl Ctx {
+    /// "There are four or more chorus counters on this creature": a counter total compared with
+    /// `n`. A set of objects is said "among" them.
+    pub(super) fn counter_condition(
+        &mut self,
+        objects: Objects,
+        kind: CounterKind,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let many = how_many(comparison, n);
+        // A set of objects is a total across all of them, so "on all creatures you
+        // control" would read as a counter on each one. Say "among" instead.
+        let on = if matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. }) {
+            format!("among {}", self.counted_objects(objects))
+        } else {
+            format!("on {}", self.objects(objects))
+        };
+        let set = matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. });
+        if n == 1 && comparison == Comparison::AtLeast && !set {
+            // "If Gemstone Caverns has a luck counter on it".
+            format!(
+                "{} has a {} counter on it",
+                self.objects(objects),
+                kind.name()
+            )
+        } else if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) {
+            format!("there are no {} counters {on}", kind.name())
+        } else {
+            let counters = if n == 1 && comparison == Comparison::AtLeast {
+                format!("a {} counter", kind.name())
+            } else {
+                format!("{many} {} counters", kind.name())
+            };
+            let be = if n == 1 && comparison == Comparison::AtLeast {
+                "is"
+            } else {
+                "are"
+            };
+            format!("there {be} {counters} {on}")
+        }
+    }
+}

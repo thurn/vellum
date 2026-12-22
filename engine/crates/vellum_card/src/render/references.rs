@@ -564,6 +564,20 @@ impl Ctx {
             Amount::ColorsOf(objects) => {
                 format!("the number of colors of {}", self.objects(objects))
             }
+            Amount::CreatureTypesOf(objects) => {
+                format!("the number of creature types of {}", self.objects(objects))
+            }
+            Amount::AtMost(most, of) => {
+                format!("{}, to a maximum of {most}", self.amount(*of))
+            }
+            // Of several permanents, "the number of +1/+1 counters on lands you control".
+            Amount::Counters(objects @ (Objects::All { .. } | Objects::InZoneOf { .. }), kind) => {
+                format!(
+                    "the number of {} counters on {}",
+                    kind.name(),
+                    self.counted_objects(objects)
+                )
+            }
             Amount::Counters(objects, kind) => format!(
                 "the number of {} counters on {}",
                 kind.name(),
@@ -707,6 +721,8 @@ impl Ctx {
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

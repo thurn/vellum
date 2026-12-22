@@ -112,6 +112,12 @@ impl Scope<'_> {
             // and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.multikicked() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
+            // Of each permanent a static ability affects. Of an object that may have left its
+            // zone, nothing keeps the creature types yet.
+            Amount::CreatureTypesOf(Objects::Those) => Ok(()),
+            Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(
+                "Amount::CreatureTypesOf of anything but the permanents a static ability affects",
+            )),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
             Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),
             Amount::Carried => match self.ability.trigger() {
@@ -148,6 +154,7 @@ impl Scope<'_> {
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::Half { of: amount, .. } => self.amount(amount),
             Amount::Life(players)
             | Amount::Devotion { players, .. }

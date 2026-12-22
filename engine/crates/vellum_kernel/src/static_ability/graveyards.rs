@@ -5,7 +5,7 @@
 use vellum_card::{Filter, Objects, Players, Zone};
 
 /// The graveyards a static ability can count cards or card types in.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GraveyardScope {
     All,
     Controller,
@@ -49,5 +49,75 @@ impl GraveyardScope {
             | Objects::Paid(_)
             | Objects::Other(_) => None,
         }
+    }
+}
+
+/// The graveyards and the filter of "the number of [cards] in your graveyard" or "in all
+/// graveyards", if the layers can count those cards: a filter built only from what is
+/// printed on a card ([`reads_printed`]).
+pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
+    let (scope, filter) = if let Objects::All {
+        zone: Zone::Graveyard,
+        filter,
+    } = objects
+    {
+        (GraveyardScope::All, *filter)
+    } else if let Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::You,
+        filter,
+    } = objects
+    {
+        (GraveyardScope::Controller, *filter)
+    } else {
+        return None;
+    };
+    reads_printed(filter).then_some((scope, filter))
+}
+
+/// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read
+/// of a card in a graveyard from its own type line, where it has no layer results.
+pub fn reads_printed(filter: Filter) -> bool {
+    match filter {
+        Filter::Any | Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_) => true,
+        Filter::Not(filter) => reads_printed(*filter),
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            filters.iter().all(|&filter| reads_printed(filter))
+        }
+        Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::Multicolored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_)
+        | Filter::Targets { .. }
+        | Filter::InZone(_) => false,
     }
 }

@@ -178,6 +178,18 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }));
             out
         }
+        Amount::AtMost(most, of) => {
+            let mut out: Neighbours<Amount> = costs::unsigned(most)
+                .map(|n| (format!("at most {n}"), Amount::AtMost(n, of)))
+                .collect();
+            out.push(("no maximum".to_owned(), *of));
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::AtMost(most, leak(of)))),
+            );
+            out
+        }
         Amount::DividedBy { of, by } => {
             let mut out: Neighbours<Amount> = costs::unsigned(by)
                 .filter(|&v| v > 0)
@@ -252,6 +264,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::ColorsOf(which)))
             .collect(),
+        Amount::CreatureTypesOf(which) => {
+            let mut out: Neighbours<Amount> = objects(which)
+                .into_iter()
+                .map(|(name, which)| (name, Amount::CreatureTypesOf(which)))
+                .collect();
+            out.push(("one, not creature types".to_owned(), Amount::Fixed(1)));
+            out
+        }
         Amount::Devoured(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))

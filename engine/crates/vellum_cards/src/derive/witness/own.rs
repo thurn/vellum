@@ -507,7 +507,9 @@ fn layer_condition_openings(
                     usize::try_from(target).unwrap_or(0),
                 ));
                 opening.start.setup.players[0].graveyard = Vec::leak(gy);
-                opening.admit(def, card);
+                if target > 0 {
+                    opening.admit(def, card);
+                }
             }
             _ => continue,
         }

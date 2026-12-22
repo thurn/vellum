@@ -13,7 +13,7 @@ use crate::player_set::PlayerSet;
 use crate::state::State;
 
 use super::mentions::{mentions_counter, mentions_tapped};
-use super::{GraveyardScope, Inputs, LayerResults, read_by_the_layers};
+use super::{GraveyardScope, Inputs, LayerResults, read_by_the_layers, reads_printed};
 
 /// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
 pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condition> {
@@ -456,8 +456,8 @@ fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,
             players: Players::You,
-            filter: filter @ (Filter::Any | Filter::Types(_)),
-        }) => Some(Counted::GraveyardCards(*filter)),
+            filter,
+        }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
         Amount::Life(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::Life(*players))
         }
@@ -488,6 +488,8 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::AtMost(..)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

@@ -241,6 +241,21 @@ impl GameSubtypes {
         self.has_bit(EVERY_CREATURE_TYPE)
     }
 
+    /// The number of creature types in the set (see CR 205.3m): every one there is for an
+    /// object that is every creature type ([CR 702.73a]): "'Changeling' means 'This object is
+    /// every creature type.'"
+    ///
+    /// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+    pub fn creature_type_count(self, numbers: &SubtypeNumbers) -> usize {
+        if self.every_creature_type() {
+            return (Subtype::ALL.iter())
+                .filter(|subtype| subtype.card_type().intersects(CREATURE_TYPES))
+                .count();
+        }
+        let of = self.of_types(numbers, CREATURE_TYPES);
+        (of.0[0].count_ones() + of.0[1].count_ones()) as usize
+    }
+
     /// The subtypes present in either set.
     #[must_use]
     pub const fn union(self, other: Self) -> Self {

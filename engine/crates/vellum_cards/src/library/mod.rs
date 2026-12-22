@@ -38,6 +38,7 @@ pub mod keywords;
     clippy::module_inception,
     reason = "the rules library's module for a library, CR 401"
 )]
+pub mod layer_amounts;
 pub mod library;
 pub mod library_acts;
 pub mod life;
@@ -107,6 +108,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     expend::BY_CARD,
     first_time::BY_CARD,
     interactions::BY_CARD,
+    layer_amounts::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,
     life::BY_CARD,

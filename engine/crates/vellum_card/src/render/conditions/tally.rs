@@ -77,6 +77,13 @@ impl Ctx {
             (Tally::CreaturesDied, Some(false)) if players == Players::EachPlayer => {
                 return Some(format!("no creatures died {when}"));
             }
+            // "No land entered the battlefield under your control this turn".
+            (Tally::LandsEntered, Some(false)) => {
+                let whose = self.possessive(players);
+                return Some(format!(
+                    "no land entered the battlefield under {whose} control {when}"
+                ));
+            }
             _ => {}
         }
         let you = players == Players::You;
@@ -155,6 +162,10 @@ impl Ctx {
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
+            Tally::LandsEntered => format!(
+                "{many} lands entered the battlefield under {} control {when}",
+                whose(who, you)
+            ),
             Tally::PermanentsLeft | Tally::DealtDamage => return None,
         })
     }
@@ -216,12 +227,12 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::PermanentsLeft => {
-            let whose = if you {
-                "your".to_owned()
-            } else {
-                format!("{who}'s")
-            };
+            let whose = whose(who, you);
             format!("a permanent left the battlefield under {whose} control {when}")
+        }
+        Tally::LandsEntered => {
+            let whose = whose(who, you);
+            format!("a land entered the battlefield under {whose} control {when}")
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
@@ -241,6 +252,17 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Crimes => "commit a crime",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
         Tally::PermanentsSacrificed => "sacrifice a permanent",
-        Tally::CreaturesDied | Tally::PermanentsLeft | Tally::DealtDamage => return None,
+        Tally::CreaturesDied | Tally::PermanentsLeft | Tally::DealtDamage | Tally::LandsEntered => {
+            return None;
+        }
     })
+}
+
+/// "Your", or "[who]'s", before "control".
+fn whose(who: &str, you: bool) -> String {
+    if you {
+        "your".to_owned()
+    } else {
+        format!("{who}'s")
+    }
 }

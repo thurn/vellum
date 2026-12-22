@@ -25,7 +25,7 @@ use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::{State, ZoneKey};
-use crate::static_ability::GraveyardScope;
+use crate::static_ability::{GraveyardScope, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
@@ -72,7 +72,7 @@ impl<L: Layout> State<L> {
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
-            L::Pt::saturating_from_usize(self.defined(t, amount, you, &words))
+            L::Pt::saturating_from_usize(self.defined(t, slot, amount, you, &words))
         };
         for ability in values.face(t).abilities {
             let Some(spec) = ability.layer() else {
@@ -128,19 +128,9 @@ impl<L: Layout> State<L> {
         if self_static {
             // See CR 613.4b: "Layer 7b: Effects that set power and/or toughness to a specific
             // number or value are applied." Base values apply after layer 7a.
-            let base = |amount: &Amount| {
-                if matches!(*amount, Amount::ManaValue(Objects::Those)) {
-                    use crate::layout::Number as _;
-                    L::Pt::saturating_from_usize(
-                        usize::try_from(self.mana_value(t, slot)).unwrap_or(usize::MAX),
-                    )
-                } else {
-                    number(amount)
-                }
-            };
             for modification in super::zone_characteristics::self_static_parts(values, t) {
                 if let Modification::SetBasePt(p, tough) = modification {
-                    (power, toughness) = (base(p), base(tough));
+                    (power, toughness) = (number(p), number(tough));
                     record(vellum_card::Layer::PtSetting, power, toughness);
                 }
             }
@@ -148,41 +138,78 @@ impl<L: Layout> State<L> {
         (power, toughness)
     }
 
-    /// The value of `amount`, which a characteristic-defining ability of an object off the
-    /// battlefield reads for `you`, its owner (or `None` in a shared library or graveyard),
+    /// The value of `amount`, which a static ability of the object in `slot`, off the
+    /// battlefield, reads of that object for `you`, its owner (or `None` in a shared library or graveyard),
     /// through `words`, its text changes: the amounts `static_ability::read_amounts` admits.
     /// A count of permanents reads their layer results, as they stand.
-    fn defined(&self, t: &GameTable, amount: &Amount, you: Option<Seat>, words: &Words) -> usize {
+    fn defined(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        amount: &Amount,
+        you: Option<Seat>,
+        words: &Words,
+    ) -> usize {
         match *amount {
             Amount::Fixed(n) => usize::from(n),
             // Card factors are `u8` and battlefield counts fit in `u16`, so `usize` cannot overflow.
-            Amount::Times(n, amount) => usize::from(n) * self.defined(t, amount, you, words),
-            Amount::Plus(n, amount) => self.defined(t, amount, you, words) + usize::from(n),
-            Amount::DividedBy { of, by } => self.defined(t, of, you, words) / usize::from(by),
+            Amount::Times(n, amount) => usize::from(n) * self.defined(t, slot, amount, you, words),
+            Amount::Plus(n, amount) => self.defined(t, slot, amount, you, words) + usize::from(n),
+            Amount::DividedBy { of, by } => self.defined(t, slot, of, you, words) / usize::from(by),
             Amount::Half { of, round_up } => {
-                let whole = self.defined(t, of, you, words);
+                let whole = self.defined(t, slot, of, you, words);
                 if round_up {
                     whole.div_ceil(2)
                 } else {
                     whole / 2
                 }
             }
+            Amount::AtMost(most, amount) => {
+                (self.defined(t, slot, amount, you, words)).min(usize::from(most))
+            }
+            // "Its mana value" and "its creature types", of the object with the ability.
+            Amount::ManaValue(Objects::Those) => {
+                usize::try_from(self.mana_value(t, slot)).unwrap_or(usize::MAX)
+            }
+            Amount::CreatureTypesOf(Objects::Those) => {
+                (self.copiable(slot).subtypes(t)).creature_type_count(t.subtypes())
+            }
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            }) => {
-                let Some(you) = you.or_else(|| (!depends_on_you(filter)).then_some(Seat::P0))
-                else {
-                    return 0;
-                };
-                (self.battlefield().iter())
-                    .filter(|&&slot| filter.matches(self, t, slot, you, words))
-                    .count()
+            }) => self
+                .permanents_passing(t, filter, you, words)
+                .map(|slot| usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
+                .fold(0, usize::saturating_add),
+            Amount::Distinct(
+                vellum_card::Quality::Color,
+                &Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+            ) => {
+                let colors = self
+                    .permanents_passing(t, filter, you, words)
+                    .fold(vellum_card::Colors::NONE, |colors, permanent| {
+                        colors.union(self.colors(t, permanent))
+                    });
+                colors.0.count_ones() as usize
             }
-            Amount::Count(objects) => self.cards_in_graveyard_scope(
-                GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
-                you,
-            ),
+            Amount::Counters(
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+                kind,
+            ) => self
+                .permanents_passing(t, filter, you, words)
+                .map(|permanent| self.counters_on_each(permanent, kind))
+                .fold(0, usize::saturating_add),
+            Amount::Count(objects) => {
+                let (scope, filter) =
+                    graveyard_cards(objects).expect("card table checks graveyard amounts");
+                self.graveyard_cards_passing(t, scope, you, filter, words)
+            }
             Amount::Distinct(vellum_card::Quality::CardType, objects) => self
                 .card_types_in_graveyard_scope(
                     t,
@@ -225,6 +252,7 @@ impl<L: Layout> State<L> {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -245,6 +273,29 @@ impl<L: Layout> State<L> {
                 "the card table refuses an amount a characteristic-defining ability cannot read"
             ),
         }
+    }
+
+    /// The permanents that pass `filter`, read for `you` through `words`, by their layer
+    /// results as they stand: none for a filter that asks about "you" when a card in a shared
+    /// zone, which has no owner, asks.
+    fn permanents_passing<'a>(
+        &'a self,
+        t: &'a GameTable,
+        filter: Filter,
+        you: Option<Seat>,
+        words: &'a Words,
+    ) -> impl Iterator<Item = L::Slot> + 'a {
+        let you = you.or_else(|| (!depends_on_you(filter)).then_some(Seat::P0));
+        (self.battlefield().iter().copied())
+            .filter(move |&slot| you.is_some_and(|you| filter.matches(self, t, slot, you, words)))
+    }
+
+    /// The counters of `kind` on the permanent in `slot`, those of each token of a stack
+    /// counted.
+    pub fn counters_on_each(&self, slot: L::Slot, kind: vellum_card::CounterKind) -> usize {
+        use crate::layout::Number as _;
+        let counters = usize::try_from(self.counters_of(slot, kind).to_i64()).unwrap_or(0);
+        counters.saturating_mul(usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
     }
 
     /// The devotion of `you` to `colors` (see CR 700.5): the symbols of those colors in the
@@ -302,23 +353,66 @@ impl<L: Layout> State<L> {
         self.card_types_in_graveyard_scope(t, GraveyardScope::All, None)
     }
 
-    /// The cards of the given types in one player's graveyard. See [CR 111.6]: "A token isn't
-    /// a card". Like the distinct-type count, this uses the
-    /// cards' own type lines and abilities while the layers are being recomputed.
+    /// The cards in the named graveyards that pass `filter`, one built only from card types,
+    /// supertypes and subtypes ([`crate::static_ability::reads_printed`]), its subtype words
+    /// read through `words`. See [CR 111.6]: "A token isn't a card". Like the distinct-type
+    /// count, this uses the cards' own type lines and abilities while the layers are being
+    /// recomputed.
     ///
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
     #[cold]
     #[inline(never)]
-    pub fn graveyard_cards_of_types(&self, t: &GameTable, player: Seat, types: Types) -> usize {
-        self.graveyard(player)
-            .iter()
-            .filter(|&&slot| {
-                let object = self.object(slot);
-                !object.is_token()
-                    && !object.flags().has(Flag::Copy)
-                    && self.types_without_reach(t, slot).intersects(types)
+    pub fn graveyard_cards_passing(
+        &self,
+        t: &GameTable,
+        scope: GraveyardScope,
+        you: Option<Seat>,
+        filter: Filter,
+        words: &Words,
+    ) -> usize {
+        if matches!(filter, Filter::Any) {
+            return self.cards_in_graveyard_scope(scope, you);
+        }
+        let piles = match scope {
+            GraveyardScope::All => self.zone_owners(Zone::Graveyard),
+            GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
+        };
+        piles
+            .in_seat_order()
+            .map(|seat| {
+                let cards = self.graveyard(seat).iter().filter(|&&slot| {
+                    let object = self.object(slot);
+                    !object.is_token()
+                        && !object.flags().has(Flag::Copy)
+                        && self.passes_printed(t, slot, filter, words)
+                });
+                cards.count()
             })
-            .count()
+            .sum()
+    }
+
+    /// Whether the card in `slot`, in a graveyard, passes `filter`, one that asks only for
+    /// card types, supertypes and subtypes, by its own type line.
+    fn passes_printed(&self, t: &GameTable, slot: L::Slot, filter: Filter, words: &Words) -> bool {
+        if let Filter::Types(types) = filter {
+            self.types_without_reach(t, slot).intersects(types)
+        } else if let Filter::Supertypes(supertypes) = filter {
+            self.copiable(slot).supertypes(t).intersects(supertypes)
+        } else if let Filter::SubtypeWord(word) = filter {
+            self.has_subtype_without_reach(t, slot, word.read(words))
+        } else if let Filter::Not(filter) = filter {
+            !self.passes_printed(t, slot, *filter, words)
+        } else if let Filter::All(filters) = filter {
+            (filters.iter()).all(|&filter| self.passes_printed(t, slot, filter, words))
+        } else if let Filter::AnyOf(filters) = filter {
+            (filters.iter()).any(|&filter| self.passes_printed(t, slot, filter, words))
+        } else {
+            debug_assert!(
+                matches!(filter, Filter::Any),
+                "the card table refuses a graveyard filter of anything but a type line"
+            );
+            true
+        }
     }
 
     /// The number of card types among the cards in the named graveyards (see [CR 300.1]): "The card

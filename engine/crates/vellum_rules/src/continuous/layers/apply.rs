@@ -46,7 +46,7 @@ pub(super) struct Reader {
 /// each member commutes with the others, so the order is nothing to the results.
 ///
 /// `by` reads the static ability the change is part of, for an amount the change reads ([`LayerChange::Read`]):
-/// read once, unless it is the mana value of each permanent it changes
+/// read once, unless it is the mana value or the creature types of each permanent it changes
 /// ([`static_ability::reads_each`]). `granter` is where the effect comes from, which a
 /// change that grants an ability records in its row of the table of grants ([`grant`]).
 ///
@@ -215,7 +215,7 @@ pub(super) fn settle<L: Layout>(
 ) -> Result<LayerChange<L>, Full> {
     match change {
         // One that reads each permanent is read as it changes each: what it does depends on
-        // nothing the layers change, a permanent's mana value.
+        // nothing that layer 7 changes, a permanent's mana value or its creature types.
         LayerChange::Read { .. } if reads_each::<L>(t, source, change) => Ok(change),
         LayerChange::Read { .. } => read(s, t, source, change, by, None),
         // A static ability's "you control" names its permanent's controller as layer 2 has
@@ -556,7 +556,8 @@ fn modify<L: Layout>(
 
 /// An amount from the perspective of `by` reads the types and controllers left by layers 2 to 6.
 /// "Its mana value" reads `member` (see [CR 202.3]): "The mana value of an object is a number equal
-/// to the total amount of mana in its mana cost, regardless of color." No layer changes it.
+/// to the total amount of mana in its mana cost, regardless of color." No layer changes it. "Its
+/// creature types" reads `member` too.
 /// The card table admits only amounts supported by `static_ability::read_amounts`.
 ///
 /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
@@ -574,11 +575,15 @@ fn defined<L: Layout>(
             .checked_mul(defined(s, t, amount, by, member)?)
             .ok_or(Full::here())?,
         Amount::ManaValue(Objects::Those) => {
-            let Some(member) = member else {
-                unreachable!("a part that reads each permanent is read for each");
-            };
-            usize::try_from(s.mana_value(t, member)).map_err(|_| Full::here())?
+            usize::try_from(s.mana_value(t, read_member(member))).map_err(|_| Full::here())?
         }
+        // "Its creature types", as layer 4 left the permanent (see CR 205.3m).
+        Amount::CreatureTypesOf(Objects::Those) => {
+            let at = (s.battlefield_position(read_member(member)))
+                .expect("a layer changes a permanent on the battlefield");
+            s.rows()[at].subtypes.creature_type_count(t.subtypes())
+        }
+        Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
         Amount::Plus(n, amount) => defined(s, t, amount, by, member)?
             .checked_add(usize::from(n))
             .ok_or(Full::here())?,
@@ -627,10 +632,39 @@ fn defined<L: Layout>(
             .map_or(Ok(0), |seat| {
                 usize::try_from(s.hand_size(seat)).map_err(|_| Full::here())
             })?,
-        Amount::Count(objects) => s.cards_in_graveyard_scope(
-            GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
-            Some(by.you),
-        ),
+        // "The number of +1/+1 counters on lands you control": layers 2 to 6 settled which
+        // permanents those are.
+        Amount::Counters(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+            kind,
+        ) => (0..s.battlefield().len())
+            .filter(|&i| passes(s, t, filter, i, by))
+            .map(|i| s.counters_on_each(s.battlefield()[i], kind))
+            .fold(0, usize::saturating_add),
+        // "Each color among Allies you control", as layer 5 left them ([CR 105.2]): "An object
+        // can be one or more of the five colors, or it can be no color at all."
+        //
+        // [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+        Amount::Distinct(
+            vellum_card::Quality::Color,
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            let colors = (0..s.battlefield().len())
+                .filter(|&i| passes(s, t, filter, i, by))
+                .fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
+            colors.0.count_ones() as usize
+        }
+        Amount::Count(objects) => {
+            let (scope, filter) = static_ability::graveyard_cards(objects)
+                .expect("card table checks graveyard amounts");
+            s.graveyard_cards_passing(t, scope, Some(by.you), filter, &by.words)
+        }
         Amount::Distinct(vellum_card::Quality::CardType, objects) => s
             .card_types_in_graveyard_scope(
                 t,
@@ -686,6 +720,7 @@ fn defined<L: Layout>(
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
@@ -706,6 +741,12 @@ fn defined<L: Layout>(
             unreachable!("the card table refuses an amount the layers cannot read")
         }
     })
+}
+
+/// The permanent an amount that reads each permanent its part changes is read of
+/// ([`static_ability::reads_each`]).
+fn read_member<Slot>(member: Option<Slot>) -> Slot {
+    member.expect("a part that reads each permanent is read for each")
 }
 
 /// The devotion to `colors` of `you`, the controller after layer 2 of the permanent whose

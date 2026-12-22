@@ -653,6 +653,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     } else if s.is_derived_stale() {
         refresh_before_triggers(s, t, sink)?;
     }
+    if !arrived.is_empty() && left::counts_lands(t) {
+        left::note_lands_entered(s, t, arrived.as_slice())?;
+        // The count may turn on an "as long as", which the triggers matched below read.
+        if s.is_derived_stale() {
+            refresh_before_triggers(s, t, sink)?;
+        }
+    }
     if !piles.is_empty() {
         piles::open(s, piles);
     }

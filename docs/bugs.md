@@ -6,6 +6,22 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A creature that gets a bonus for each tapped permanent kept its old size
+  when one was tapped.** The engine recomputes characteristics only when
+  something that a static ability reads has changed. It looked for "tapped" and
+  for counters in the permanents an ability affects and in its "as long as", but
+  not in the amounts it adds. It now looks there too. The rules test
+  `an_amount_that_counts_tapped_permanents_changes_as_one_taps` taps and untaps
+  a land that such an amount counts.
+
+- **A card in a hand or graveyard whose power counts permanents counted a stack
+  of identical tokens as one.** Large games keep identical tokens in one record
+  with a count. The reading for cards off the battlefield counted the records.
+  Every amount over permanents there now goes through one function that finds
+  the permanents, and multiplies by the count. The rules test
+  `a_power_off_the_battlefield_counts_each_token_of_a_stack` reads such a card
+  in a library.
+
 - **Slimefoot's controller gained only one life when Deafening Clarion killed
   Slimefoot and a Saproling together.** The engine could forget Slimefoot's
   granted lifelink and ignored it once Slimefoot left the battlefield. Damage

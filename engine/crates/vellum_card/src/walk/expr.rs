@@ -152,6 +152,7 @@ impl Amount {
             | Amount::Distinct(_, objects) => objects.walk(visit),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.walk(visit),
             Amount::Life(players)
@@ -184,6 +185,7 @@ impl Amount {
             | Amount::Blockers { of: objects, .. }
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
+            | Amount::CreatureTypesOf(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => objects.walk(visit),
         }
