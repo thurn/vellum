@@ -98,6 +98,19 @@ def test_join_tap_and_counters_says_one_sentence_for_one_target() -> None:
         assert render_diff.join_tap_and_counters(apart, PLAIN) == apart
 
 
+def test_count_one_card_in_graveyard_reads_a_card_as_one_or_more() -> None:
+    more = "~ gets +1/+1 as long as there are one or more Lesson cards in your graveyard."
+    for one in ("there's a", "there is a"):
+        text = f"~ gets +1/+1 as long as {one} Lesson card in your graveyard."
+        assert render_diff.count_one_card_in_graveyard(text, PLAIN) == more
+    # Two kinds of card, or another zone, is another condition.
+    for apart in (
+        "If there's a creature card and a land card in your graveyard, draw a card.",
+        "If there's a Lesson card in exile, draw a card.",
+    ):
+        assert render_diff.count_one_card_in_graveyard(apart, PLAIN) == apart
+
+
 def test_sort_mana_choices_puts_a_choice_in_color_order() -> None:
     assert render_diff.sort_mana_choices("{T}: Add {G}, {W}, or {U}.", PLAIN) == (
         "{T}: Add {W}, {U}, or {G}."

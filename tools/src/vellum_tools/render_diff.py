@@ -359,6 +359,21 @@ def join_tap_and_counters(text: str, context: Context) -> str:
     return TAP_THEN_COUNTERS.sub(r"\1 and put \2 on it", text)
 
 
+# "there's a Lesson card in your graveyard"
+ONE_CARD_IN_GRAVEYARD: re.Pattern[str] = re.compile(
+    r"\bthere(?:'s| is) an? ((?:(?!\bcard\b)[^.,\n])*)card in your graveyard\b"
+)
+
+
+def count_one_card_in_graveyard(text: str, context: Context) -> str:
+    """Oracle says "there's a Lesson card in your graveyard" on some cards and "there are one
+    or more" cards on others, for the same count of at least one. The renderer says the
+    second."""
+    return ONE_CARD_IN_GRAVEYARD.sub(
+        r"there are one or more \1cards in your graveyard", text
+    )
+
+
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -374,6 +389,7 @@ NORMALIZATIONS: list[Normalization] = [
     share_spell_noun,
     trail_duration,
     join_tap_and_counters,
+    count_one_card_in_graveyard,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,
