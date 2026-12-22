@@ -1,4 +1,6 @@
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, UNIX_EPOCH};
 
 mod complete;
 mod families;
@@ -6,6 +8,7 @@ mod shortcuts;
 
 use crate::complete::Group;
 use crate::files::{card_files, set_crates};
+use crate::generate::{write_if_changed, write_out};
 use crate::names::{camel, card_module, constant, constant_of_camel, set_module};
 use crate::printed::{Subtypes, face_source, shape_source};
 use crate::store::Store;
@@ -194,6 +197,55 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+#[test]
+fn unchanged_card_output() {
+    let scratch = Scratch::new("unchanged-card-output");
+    let path = scratch.0.join("cards.rs");
+    let original = b"const NUMBER: u8 = 1;\n";
+    let changed = b"const NUMBER: u8 = 2;\n";
+
+    write_if_changed(&path, original).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), original);
+    let old = UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+
+    write_if_changed(&path, original).unwrap();
+    assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), old);
+    assert_eq!(fs::read(&path).unwrap(), original);
+
+    assert_eq!(original.len(), changed.len());
+    write_if_changed(&path, changed).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), changed);
+
+    fs::remove_file(&path).unwrap();
+    write_if_changed(&path, original).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), original);
+}
+
+#[test]
+fn unchanged_card_output_surfaces_io_errors() {
+    let scratch = Scratch::new("card-output-errors");
+    assert!(write_if_changed(&scratch.0, b"source").is_err());
+    let missing_parent = scratch.0.join("missing/cards.rs");
+    assert_eq!(
+        write_if_changed(&missing_parent, b"source")
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::NotFound,
+    );
+}
+
+#[test]
+#[should_panic(expected = "card generation failed")]
+fn unchanged_card_output_surfaces_generation_errors() {
+    write_out("cards.rs", Err("card generation failed".into()));
 }
 
 /// The same spellings `tools/tests/test_set_groups.py` holds Python's rules to.

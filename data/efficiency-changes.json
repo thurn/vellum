@@ -1,5 +1,10 @@
 [
   {
+    "label": "Card build scripts preserve generated Rust files when their bytes match, avoiding writes of unchanged output.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite reports when a requested check family is unavailable before building unrelated products to search for the repair check.",
     "metric": "bead.core-minutes",
     "expect": "down"
