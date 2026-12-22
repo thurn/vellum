@@ -3090,5 +3090,10 @@
     "label": "Sharing the replay driver's JSON readers cut `vellum_inspect` CPU after a protocol edit from 58.98 to 6.41 seconds in a warm `client-headless` rebuild and from 38.35 to 6.14 in `client-tests`, with identical results across 810 interface tests and median replay CPU of 26.14 seconds before and 25.86 after.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Reusing the compiled registry in `vellum_cards` unit tests cut mean CPU from 9.20 to 8.36 seconds (9.1%) across four warm Swamp scenario edits on arm64 macOS, including dependencies, both test binaries and the four `library_lists` and `agree` tests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
