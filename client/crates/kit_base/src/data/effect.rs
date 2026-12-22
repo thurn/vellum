@@ -417,6 +417,10 @@ primitives! {
         /// The look the shader draws, for a kind with several (`Draw::uv[3]`).
         #[serde(default)]
         style: u8,
+        /// Whether the quad keeps the table's own up when its subject is turned, as a tapped
+        /// permanent is.
+        #[serde(default)]
+        upright: bool,
     },
 }
 

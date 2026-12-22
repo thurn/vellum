@@ -1,6 +1,6 @@
 //! Samples effect layers on the frame's clock and sends each primitive to its drawing surface.
 
-use glam::{Quat, Vec2, Vec3};
+use glam::{Mat3, Quat, Vec2, Vec3};
 use kit_base::data::effect::{
     Clock, DirectedSprite, Direction, EffectPalette, Layer, LightRecord, NumberOrigin, Primitive,
     Quad, Scalar, Shape, SubjectColors, Surface, Tint, Vfx,
@@ -206,12 +206,13 @@ fn write_light_primitive(
             offset,
             aspect,
             style,
+            upright,
         } => {
             if builder.tier() != Tier::Enhanced {
                 return;
             }
             write_vfx(
-                (*vfx, size, *tint, fade, *offset, *aspect, *style),
+                (*vfx, size, *tint, fade, *offset, *aspect, *style, *upright),
                 (p, lift, palette),
                 run,
                 reach,
@@ -223,7 +224,7 @@ fn write_light_primitive(
 }
 
 fn write_vfx(
-    (kind, size, tint, fade, offset, aspect, style): (
+    (kind, size, tint, fade, offset, aspect, style, upright): (
         Vfx,
         &Scalar,
         Tint,
@@ -231,6 +232,7 @@ fn write_vfx(
         Option<Vec2>,
         f32,
         u8,
+        bool,
     ),
     (progress, lift, palette): (f32, f32, &EffectPalette),
     run: &EffectRun,
@@ -257,10 +259,15 @@ fn write_vfx(
     }
     let height = width * aspect;
     let shift = (offset.unwrap_or(Vec2::ZERO) * card_width).extend(0.0);
-    let position = light::above(&reach.pose, lift) + reach.pose.rotation * shift;
+    let rotation = if upright {
+        upright_on(reach.pose.rotation)
+    } else {
+        reach.pose.rotation
+    };
+    let position = light::above(&reach.pose, lift) + rotation * shift;
     let transform = glam::Affine3A::from_scale_rotation_translation(
         Vec3::new(width, height, 1.0),
-        reach.pose.rotation,
+        rotation,
         position,
     );
     let seed = super::vfx::unit_hash(run.particle_seed.unwrap_or(0) as usize, 0);
@@ -280,6 +287,14 @@ fn write_vfx(
             [progress, opacity, seed, aspect],
         ),
     );
+}
+
+/// `turned` without its turn in its own plane: the same tilt, with its right side along the
+/// table's right.
+fn upright_on(turned: Quat) -> Quat {
+    let normal = turned * Vec3::Z;
+    let right = (Vec3::X - normal * normal.x).normalize_or(Vec3::X);
+    Quat::from_mat3(&Mat3::from_cols(right, normal.cross(right), normal))
 }
 
 /// The band a VFX layer draws in: `Band::Glows`, tested against the table's depth and bloomed,
