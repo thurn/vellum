@@ -277,6 +277,12 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_ART_LOADING: {
             return shade_art_loading(uv, time_s, aspect, tint);
         }
+        case VFX_WATER_RING: {
+            return shade_water_ring(uv, time_s, seed, aspect, tint);
+        }
+        case VFX_WATER_WAVE: {
+            return shade_water_wave(uv, time_s, seed, aspect, tint);
+        }
         default: {
             return vec4<f32>(0.0);
         }

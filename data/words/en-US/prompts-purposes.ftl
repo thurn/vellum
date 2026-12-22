@@ -109,6 +109,8 @@ prompt-explore =
 # Arena: G-0349Izc0U 12:04.5 ("Pay {1}.") and 0VsYGs88NXA 56:48.5, 3sEoP_s4DQE 25:15.0,
 # SswBO8aOOgc 23:48.5 ("Pay {2}{U}."). Decline and Auto Pay are shown in both cases.
 # Composed: `.yes`, and `.unnamed`, the title of a cost with no mana.
+# Arena: Z7v8MeRXmR0 5:40.5, 6:40.0, 7:25.5 (a waterbend cost, "Pay {3}.", with Cancel and Auto
+# Pay, which names what is left as permanents are picked).
 # Counter payment is composed: 3SEgIYXJgdQ 10:57.0 shows the opponent's ability.
 # Arena: r7GGmxMFc50 8:02.5 (Leaf-Crowned Visionary, "Pay {G}.", with Decline and Auto Pay).
 # Composed: `.and-life`, mana and life paid together so that an effect does not happen, as
@@ -322,15 +324,12 @@ prompt-tap-two =
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
 
-# Composed: no waterbend is in the recordings (UI Conventions, "Paying with permanents").
-prompt-waterbend =
-    .title = Tap permanents to Waterbend
-
-# Composed: as `prompt-waterbend`: the recordings show no convoke or improvise payment.
+# Composed: the recordings show no convoke or improvise payment (UI Conventions, "Paying with
+# permanents").
 prompt-convoke =
     .title = Tap creatures to Convoke
 
-# Composed: as `prompt-waterbend`.
+# Composed: as `prompt-convoke`.
 prompt-improvise =
     .title = Tap artifacts to Improvise
 

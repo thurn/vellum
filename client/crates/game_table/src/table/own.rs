@@ -305,12 +305,13 @@ fn mythic_stack(
     builder.draw(glows, draw);
 }
 
-/// Writes the Baseline tier's aura round a mythic rare spell on the stack: two `OUTLINE` glows
+/// Writes the Baseline tier's aura round a mythic rare spell or a waterbend ability
+/// (`super::water`) on the stack: two `OUTLINE` glows
 /// hugging the card's edge, the outer in the spell's `tint` and the inner paler, breathing in
 /// brightness out of step with each other. The `HALO` sprite this aura once used spreads its
 /// light about 0.4 card widths past the edge, which round the large card the stack shows was a
 /// cloud of light a third of the card wide on every side.
-fn stack_rim(
+pub(super) fn stack_rim(
     tint: [u8; 4],
     (look, own): (&Look, &Own),
     (now, band, opacity): (u64, Band, f32),

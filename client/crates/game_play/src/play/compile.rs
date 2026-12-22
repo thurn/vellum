@@ -600,6 +600,7 @@ fn effects_of(
             colors: carried_colors(&step.act),
             tinted_by: effect.tint.map(game_table::effect::target),
             amount: carried_amount(&step.act, played),
+            left_from: None,
             start,
             duration: end - start,
             curve: named_curve(effect.curve),

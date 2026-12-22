@@ -367,13 +367,14 @@ fn permanents_are_tapped_in_place_of_mana_and_auto_pay_pays_the_rest() {
     let staff = permanent(&play, STAFF_OF_THE_STORYTELLER);
     let jace = permanent(&play, JACE_VRYNS_PRODIGY);
     let plains = permanent(&play, PLAINS);
-    let title = "pay waterbend: Tap permanents to Waterbend";
+    // The title names what is left to pay.
+    let title = "pay waterbend: Pay";
     // One Plains cannot pay {3}: Auto Pay has nothing to offer.
     let open = format!(
-        "{title}\n\
+        "{title} {{3}}.\n\
          pay {{3}}, {{3}} left\n\
          eligible {}\n\
-         auto(Auto Pay)\n",
+         auto(Auto Pay) cancel[Cancel]\n",
         cards(&[staff, jace, plains]),
     );
     assert_eq!(play.prompt(), open);
@@ -382,11 +383,11 @@ fn permanents_are_tapped_in_place_of_mana_and_auto_pay_pays_the_rest() {
         play.on(jace).as_deref(),
         Some(
             format!(
-                "{title}\n\
+                "{title} {{2}}.\n\
                  pay {{3}}, {{2}} left\n\
                  eligible {}\n\
                  paying #{jace}\n\
-                 auto(Auto Pay)\n",
+                 auto(Auto Pay) cancel[Cancel]\n",
                 cards(&[staff, plains]),
             )
             .as_str()
@@ -394,11 +395,11 @@ fn permanents_are_tapped_in_place_of_mana_and_auto_pay_pays_the_rest() {
     );
     // With the Staff too, the Plains pays what is left.
     let ready = format!(
-        "{title}\n\
+        "{title} {{1}}.\n\
          pay {{3}}, {{1}} left\n\
          suggested #{plains}\n\
          paying {}\n\
-         auto[Auto Pay]*\n",
+         auto[Auto Pay]* cancel[Cancel]\n",
         cards(&[staff, jace]),
     );
     assert_eq!(play.on(staff).as_deref(), Some(ready.as_str()));

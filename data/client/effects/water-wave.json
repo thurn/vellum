@@ -1,0 +1,24 @@
+{
+  "name": "water-wave",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "ring",
+      "baseline_only": true,
+      "quad": {
+        "scale": { "from": 0.9, "by": 0.5 },
+        "tint": [120, 180, 235, 220],
+        "fade": { "from": 0, "by": 1 }
+      }
+    },
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "water_wave",
+      "size": 2.5,
+      "aspect": 1.2,
+      "tint": [88, 138, 204, 255],
+      "fade": { "from": 0, "by": 0 }
+    }
+  ]
+}

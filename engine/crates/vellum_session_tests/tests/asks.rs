@@ -275,14 +275,14 @@ fn aangs_iceberg_waterbends_its_cost_then_scries_two() {
             &[Purpose::Waterbend, Purpose::Scry]
         ),
         [
-            "manaPayment pay waterbend pick: \"Tap permanents to Waterbend\" 0/0 {3} \
+            "manaPayment pay waterbend pick: \"Pay {3}.\" 0/0 {3} \
              you's battlefield",
             // A card for the bottom, of the two and then of the one left; then the top's order.
             "chooseUpTo split scry first: \"Scry\" 2/2 >bottom >top you's library",
             "chooseUpTo split scry first: \"Scry\" 2/1 >bottom >top you's library",
             "chooseObject split scry second: \"Scry\" 2/0 >bottom >top you's library",
             // The mana-source scenario can continue after its first bender.
-            "manaPayment pay waterbend pick: \"Tap permanents to Waterbend\" 0/0 {2} \
+            "manaPayment pay waterbend pick: \"Pay {2}.\" 0/0 {2} \
              you's battlefield",
         ]
     );

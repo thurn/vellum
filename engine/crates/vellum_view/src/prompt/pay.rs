@@ -134,7 +134,8 @@ impl Pay {
             } else {
                 prompt.words.auto.clone()
             },
-            cancel: ((pays_power(purpose) || manual_convoke) && decision.cancellable)
+            cancel: ((pays_power(purpose) || purpose == Purpose::Waterbend || manual_convoke)
+                && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             base: (**prompt).clone(),
             choosing: None,
@@ -318,6 +319,11 @@ impl Pay {
             .as_ref()
             .map(|label| labelled(ButtonId::Cancel, label.clone(), true, false));
         view.buttons = auto.into_iter().chain(cancel).chain(confirm).collect();
+        // Arena's title for a waterbend cost names what is left of it, so it counts down as
+        // permanents are picked (`Z7v8MeRXmR0` 6:40.0 "Pay {3}." and 6:40.5 "Pay {1}.").
+        if view.is(Purpose::Waterbend) {
+            view.title = Msg::prompt_pay_cost_title(self.now.left.as_str());
+        }
         view.body = ShapeBody::Pay {
             cost: Msg::literal(self.cost.clone()),
             left: Msg::literal(self.now.left.clone()),

@@ -38,6 +38,7 @@ mod shown;
 mod stack;
 mod tray;
 mod tray_layout;
+mod water;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{ObjectView, PlayerView, RowName, Side, ZoneName};

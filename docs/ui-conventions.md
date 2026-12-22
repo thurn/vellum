@@ -609,6 +609,22 @@ restore the old behavior.
   seconds from the ward controller's seat, and the opponent's life drops from 18
   to 16 when they pay (kQSea5k5YQs 9:53.5, kQSea5k5YQs 9:56.0, FGsR_FGChOU
   28:46.5, wF9V0THz2Ms 23:40.5).
+- **A waterbend ability on the stack.** From the moment its cost is asked for
+  until it resolves, an ability with a waterbend cost is ringed with water. Two
+  clear blue bands take turns behind its plate: one enters at the right and
+  sweeps over the top to the left side, then the other enters at the right and
+  sweeps under the bottom to the left side, and the pair comes round every 1.6
+  s. As the ability resolves its plate goes at once, and a thick wave with white
+  foam curls round the left of where the plate stood and breaks into drops at
+  the upper right, over 0.85 s, while play goes on. An ability that is countered
+  leaves no wave. The Baseline tier rings the plate in two breathing blue
+  outlines, and one blue ring expands from it as it resolves. Two translucent
+  bands of water sweep behind the plates of Giant Koi and Katara, Bending
+  Prodigy from right to left, one above and one below, about 1.6 s apart. The
+  plate vanishes and a cartoon wave with white foam curls round the left of its
+  place, from the lower right to the upper right, for about 0.8 s (Z7v8MeRXmR0
+  5:43.7, Z7v8MeRXmR0 6:41.6, Z7v8MeRXmR0 6:44.0, Z7v8MeRXmR0 7:29.5,
+  Z7v8MeRXmR0 7:31.2).
 - **Additional costs.** A chooser that lowers the mana to pay (Delve) opens
   before mana taps, over every card of the graveyard, titled "Delve" with "Each
   card you exile from your graveyard pays for {1}" under it, and with "Submit"
@@ -2258,29 +2274,35 @@ recordings do not show them.
   existing mill motion after the other costs are paid.
 - **Paying with permanents.** For crew, the question is "Tap any number of other
   creatures you control with total power {count} or more." Cancel takes back the
-  activation. Submit counts the selected creatures' power. Waterbend, convoke
-  and crew share the rest of the payment controls. Start with no payment
-  highlights. Hover over Auto Pay on desktop or long-press it on mobile to see
-  which permanents Vellum would use. Click or tap the button to accept. To pay
-  manually, click or tap each permanent you want to contribute. For a
-  three-creature Convoke, pick A, B and D directly even if Auto Pay would use A,
-  B and C. After each manual pick, recalculate the proposal for the remaining
-  cost and keep the player's picks. Let the player finish manually or accept
-  Auto Pay for the remainder, and stop taking picks once the cost is covered. A
-  question whose yes pays a cost at once (pay {1}, or the spell is countered)
-  shows what that button would tap the same way, on hover or a long press, and
-  nothing before. Arena documents the preview and acceptance gestures in its
+  activation. Submit counts the selected creatures' power. For waterbend, the
+  title is "Pay {3}." with what is left to pay, so it counts down as permanents
+  are picked. Cancel sits above Auto Pay and takes back the activation.
+  Waterbend, convoke and crew share the rest of the payment controls. Start with
+  no payment highlights. Hover over Auto Pay on desktop or long-press it on
+  mobile to see which permanents Vellum would use. Click or tap the button to
+  accept. To pay manually, click or tap each permanent you want to contribute.
+  For a three-creature Convoke, pick A, B and D directly even if Auto Pay would
+  use A, B and C. After each manual pick, recalculate the proposal for the
+  remaining cost and keep the player's picks. Let the player finish manually or
+  accept Auto Pay for the remainder, and stop taking picks once the cost is
+  covered. A question whose yes pays a cost at once (pay {1}, or the spell is
+  countered) shows what that button would tap the same way, on hover or a long
+  press, and nothing before. Arena documents the preview and acceptance gestures
+  in its
   [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes).
   A selected permanent turns and carries a tap mark, and an outline means one
   thing at a time: at rest every permanent that can pay wears the outline of
   what may be picked, and while Auto Pay shows its proposal those it would tap
-  alone show, in their ring. Once a pick has paid part of the cost, the prompt
-  says after what it asks how much is still to pay (by-1y4, by-uld, by-4hjm,
-  by-z973, by-szrn, by-uq8, by-x45, by-hmfq, by-tyf). Crew shows Cancel and
-  Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second
+  alone show, in their ring. Once a pick has paid part of any other cost, the
+  prompt says after what it asks how much is still to pay (by-1y4, by-uld,
+  by-4hjm, by-z973, by-szrn, by-uq8, by-x45, by-hmfq, by-tyf). Crew shows Cancel
+  and Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second
   changes it to Submit 4. The heading stays fixed. The chosen creature gains an
-  outline and taps when submitted (bJQDi6NIrZA 54:40.0, RwKoGGUmw2k 23:09.0,
-  RwKoGGUmw2k 23:09.5).
+  outline and taps when submitted. A waterbend cost of {3} is asked as "Pay
+  {3}." with Cancel above Auto Pay. Each permanent picked taps at once and the
+  title counts down, to "Pay {2}." and "Pay {1}." (bJQDi6NIrZA 54:40.0,
+  RwKoGGUmw2k 23:09.0, RwKoGGUmw2k 23:09.5, Z7v8MeRXmR0 5:40.5, Z7v8MeRXmR0
+  6:40.0, Z7v8MeRXmR0 6:40.5, Z7v8MeRXmR0 7:25.5).
 - **Permanents entering together.** When permanents a player controls enter the
   battlefield at the same time and the order of their timestamps could change
   what their abilities do, the player picks them one at a time, earliest first,
@@ -2728,29 +2750,28 @@ recordings do not show them.
   Draw, and "Keep or mulligan?" over Arena's own buttons. Catalogs: "Choose
   Creature Type", "Choose Word to Replace", "Choose New Word". A defeated
   Siege's offer to cast its back face: "Cast it transformed without paying its
-  mana cost?". Waterbend: "Tap permanents to Waterbend". Convoke: "Tap creatures
-  to Convoke". Improvise: "Tap artifacts to Improvise". An artifact sacrificed
-  for its mana while improvising: "Sacrifice: Add {mana}.". An exile cost
-  counted by card types: "Choose Cards" over "Card types {have}/{need}". A
-  sacrifice whose filter has no name: "Sacrifice a permanent.", "Sacrifice
-  {most} permanents.", and, where it may be declined, "Sacrifice a permanent?"
-  Exploit's pick of at most one creature: "Sacrifice a creature?", and devour's
-  picks: "Sacrifice any number of creatures", "Sacrifice any number of
-  artifacts", "Sacrifice any number of permanents", each ended by Submit 0.
-  Fabricate's answers under Arena's "Fabricate {most}": "+1/+1 Counter" or
-  "Servo", and for more than one, "+1/+1 Counters" or "Servos". What a declared
-  creature is aimed at: "Choose attack target", "Choose what to block". Piles of
-  a split: "Hand", "Exile", "Battlefield". The pass button's captions for where
-  Arena shows none: "To Untap", "To Upkeep", "To Main 1", "To Main 2", "To
-  Cleanup", "Nothing to play" under a halt "To Opponent's Turn" under the
-  player's own End Turn, "To My Turn" under their own End Turn before an extra
-  turn of theirs, and "Pass" over "To Opponent's Turn" before an opponent's
-  extra turn. The own-target warning (exception 7) asks Arena's question less
-  its end, "Do you want to target {name}?", and a spell picked on the stack
-  reads "Target {name}", or the warning's question where it is the player's own.
-  Only the opponent's manifest dread, fateseal and put-back are seen, and games
-  begin with the first player chosen (pE4XSNi-nZc 28:43.5, pE4XSNi-nZc 34:55.0,
-  pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
+  mana cost?". Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to
+  Improvise". An artifact sacrificed for its mana while improvising: "Sacrifice:
+  Add {mana}.". An exile cost counted by card types: "Choose Cards" over "Card
+  types {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
+  permanent.", "Sacrifice {most} permanents.", and, where it may be declined,
+  "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
+  creature?", and devour's picks: "Sacrifice any number of creatures",
+  "Sacrifice any number of artifacts", "Sacrifice any number of permanents",
+  each ended by Submit 0. Fabricate's answers under Arena's "Fabricate {most}":
+  "+1/+1 Counter" or "Servo", and for more than one, "+1/+1 Counters" or
+  "Servos". What a declared creature is aimed at: "Choose attack target",
+  "Choose what to block". Piles of a split: "Hand", "Exile", "Battlefield". The
+  pass button's captions for where Arena shows none: "To Untap", "To Upkeep",
+  "To Main 1", "To Main 2", "To Cleanup", "Nothing to play" under a halt "To
+  Opponent's Turn" under the player's own End Turn, "To My Turn" under their own
+  End Turn before an extra turn of theirs, and "Pass" over "To Opponent's Turn"
+  before an opponent's extra turn. The own-target warning (exception 7) asks
+  Arena's question less its end, "Do you want to target {name}?", and a spell
+  picked on the stack reads "Target {name}", or the warning's question where it
+  is the player's own. Only the opponent's manifest dread, fateseal and put-back
+  are seen, and games begin with the first player chosen (pE4XSNi-nZc 28:43.5,
+  pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
   place of several: "Discard a basic land card or {most:words} cards." A look
@@ -2917,11 +2938,11 @@ plays that timing. `just client check` checks the motion in a recording, and
   instant or sorcery), blanch as it begins (exiled), warp as it begins (warped),
   glow as it begins (bounced), bounce as it begins (bounced), stack-exit as it
   begins (countered), stack-exit as it begins (resolved instant or sorcery),
-  crew as it begins (crew resolves), bolt-birth as it begins (destroyed by
-  spell) (on the spell or ability it comes from), bolt-hit as its bolt lands
-  (destroyed by spell) (in the colors of the spell or ability it comes from),
-  dissolve as its bolt lands (destroyed by spell), death as its bolt lands
-  (destroyed by spell).
+  crew as it begins (crew resolves), water-wave as it begins (waterbend
+  resolves), bolt-birth as it begins (destroyed by spell) (on the spell or
+  ability it comes from), bolt-hit as its bolt lands (destroyed by spell) (in
+  the colors of the spell or ability it comes from), dissolve as its bolt lands
+  (destroyed by spell), death as its bolt lands (destroyed by spell).
 - **emerge.** An ability lifts out of its source and goes on the stack: a small
   copy appears in the middle of its source and travels all but straight to the
   stack, sagging a little toward the middle of the table, and grows as it goes.
@@ -3321,6 +3342,11 @@ says what a player may do; an effect says what just happened, and is gone.
   row when crew resolves (UrGalw_f35w 57:14.0, 5UHzpVvUkfI 17:53.0). Enhanced
   adds a brief pale flash after the slide. Baseline draws an expanding ring.
   Drawn over its card. Vellum: 790 ms, linear.
+- **water-wave.** As an ability with a waterbend cost resolves and its plate
+  goes, a thick blue wave with white foam enters at the lower right of where the
+  plate was, curls round its left and breaks into drops at the upper right
+  (Z7v8MeRXmR0 5:43.6-5:44.3, 6:44.0, 7:31.2-7:32.0). Baseline draws an
+  expanding blue ring. Drawn over its card. Vellum: 850 ms, linear.
 - **storm-pulse.** A brief golden flare pulses on the original spell's storm
   count as each copy arrives (3SEgIYXJgdQ 44:51.7-44:52.0, 44:54.5-44:55.5;
   G-0349Izc0U 10:59.5-10:59.7; vfx_stormcount_pulse). Enhanced draws a

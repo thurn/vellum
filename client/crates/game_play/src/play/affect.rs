@@ -3,12 +3,14 @@
 use std::sync::Arc;
 
 use kit_base::data::effect::SubjectColors;
+use kit_base::pose::Pose;
 use vellum_protocol::protocol::Mana;
-use vellum_protocol::script::{Act, Stream};
+use vellum_protocol::script::{Act, Stream, Subject};
 
 use super::relay::settle;
 use super::{LIGHTS, Playing};
 use crate::verbs::Interval;
+use game_table::table::ability_track;
 use kit_fx::effects::EffectRun;
 
 impl Playing {
@@ -30,15 +32,31 @@ impl Playing {
                 from: run.start,
                 to: run.start + run.duration,
             });
+            let left_from = self.left_from(run);
             begin(
                 effects,
                 EffectRun {
                     start: over.from,
                     duration: over.duration(),
+                    left_from,
                     ..run.clone()
                 },
             );
         }
+    }
+
+    /// Where the ability `run` plays on stood, if it leaves the stack as the run begins. A
+    /// finished ability is cut at once and its pose goes with the script, so a run that lasts
+    /// longer has to carry the place.
+    fn left_from(&self, run: &EffectRun) -> Option<Pose> {
+        let Some(Subject::Ability { id }) = game_table::effect::subject(run.on) else {
+            return None;
+        };
+        let pose = ability_track(&self.compiled.ability_tracks, id)?.pose_at(run.start);
+        (pose.opacity <= 0.0).then_some(Pose {
+            opacity: 1.0,
+            ..pose
+        })
     }
 }
 

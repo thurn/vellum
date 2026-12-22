@@ -31,11 +31,13 @@ pub fn write(
         let colors = run
             .colors
             .or_else(|| Some(reach_at(run.tinted_by?, 0)?.colors));
+        let half = builder.card() * 0.5;
+        let left_from = (run.left_from).map(|pose| Reach::plain(pose, half * pose.scale));
         player::write_light(
             run,
             colors,
             now,
-            |ago| reach_at(run.on, ago),
+            |ago| left_from.or_else(|| reach_at(run.on, ago)),
             (eye, effects.lift(), effects.palette()),
             builder,
         );

@@ -9,6 +9,7 @@ use vellum_protocol::script::{Act, Subject};
 use super::{Motion, Place, SceneObject, Table, ability_track};
 use crate::faces::Faces;
 use crate::table::look::{Dress, Look};
+use crate::table::water;
 use kit_frame::frame::{FrameBuilder, StateBits, ability_element};
 use kit_fx::effects;
 
@@ -137,6 +138,7 @@ impl Table {
             chapter,
             nth,
             text,
+            taps_to_pay,
             ..
         } = item
         else {
@@ -181,6 +183,14 @@ impl Table {
         );
         effects::card::write(effects, dress.effects, target, dress.now, &look, builder);
         self.write_shadow((None, object.place), &look.pose, under_way, builder);
+        if *taps_to_pay == Some(true) {
+            water::ring(
+                usize::try_from(id).unwrap_or(usize::MAX),
+                (&look, &self.data.own),
+                (dress.now, builder.node_band(at)),
+                builder,
+            );
+        }
         if let Some(number) = chapter {
             let on = self.badges_on(&look, builder.node_band(at));
             dress.badges.write_chapter_trigger(*number, &on, builder);

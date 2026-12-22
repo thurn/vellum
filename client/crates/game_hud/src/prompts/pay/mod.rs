@@ -37,11 +37,13 @@ mod view;
 prompt_feature!(Pay, view::view, own);
 
 /// Mana and crew name the full cost in the title. Append what remains once a
-/// selection changes the amount. Other payments always show the amount.
+/// selection changes the amount. A waterbend title names what remains itself, as Arena's does
+/// (`Z7v8MeRXmR0` 6:40.0). Other payments always show the amount.
 pub(super) fn shows_remaining(
     prompt: &vellum_protocol::prompt::PromptView,
     cost: &vellum_messages::Msg,
     left: &vellum_messages::Msg,
 ) -> bool {
-    left != cost || !(prompt.is(Purpose::Mana) || prompt.is(Purpose::Crew))
+    !prompt.is(Purpose::Waterbend)
+        && (left != cost || !(prompt.is(Purpose::Mana) || prompt.is(Purpose::Crew)))
 }

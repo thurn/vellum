@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::conventions::DATA;
-use super::{case_of, time_script, timing_of};
+use super::{case_of, effects_of, time_script, timing_of};
 use crate::protocol::{
     CardHandling, Counter, Mana, ObjectId, ObjectView, PaidCost, Side, StackItem, Step as TurnStep,
     TargetRef, Why, ZoneName,
@@ -216,6 +216,36 @@ fn crew_resolution(found: &mut BTreeSet<String>) {
     );
 }
 
+/// An ability with a waterbend cost leaves the stack as a wave.
+fn waterbend_resolution(found: &mut BTreeSet<String>) {
+    let mut table = Table::empty(20);
+    let mut item = ability(false);
+    let StackItem::Ability { taps_to_pay, .. } = &mut item else {
+        unreachable!()
+    };
+    *taps_to_pay = Some(true);
+    table.stack.push(Entry { item, id: Some(7) });
+    let leaves = |why| Act::Vanish {
+        subject: Subject::Ability { id: 7 },
+        from: ZoneName::Stack,
+        why,
+        object: None,
+        at: None,
+    };
+    let names = |act: &Act| -> Vec<String> {
+        (effects_of(act, &table, None).into_iter())
+            .map(|effect| effect.name)
+            .collect()
+    };
+    assert_eq!(names(&leaves(Why::Resolve)), ["water-wave"]);
+    assert!(!names(&leaves(Why::Counter)).contains(&"water-wave".to_owned()));
+    record_sequence(
+        found,
+        &table,
+        [("waterbend resolves", leaves(Why::Resolve))],
+    );
+}
+
 fn record_sequence<const N: usize>(
     found: &mut BTreeSet<String>,
     table: &Table,
@@ -245,6 +275,7 @@ fn each_case_of_the_data_is_found_on_one_act() {
     let mut found = examples::individual_acts();
     attachment_flights(&mut found);
     crew_resolution(&mut found);
+    waterbend_resolution(&mut found);
     let wanted: BTreeSet<String> = data_cases()
         .into_iter()
         .filter(|case| case != "lift/tray" && case != "lift/sort")

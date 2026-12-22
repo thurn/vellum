@@ -96,6 +96,9 @@ pub struct EffectRun {
     /// The number the step carries, which chooses among layers with a `for_amount` range: the
     /// damage a blow or a streak deals. `None` plays only the layers with no range.
     pub amount: Option<u32>,
+    /// Where the run plays when what it is on leaves the table as the run begins, as a finished
+    /// ability does: the pose it left from. `None` follows what it is on.
+    pub left_from: Option<Pose>,
     pub start: u64,
     pub duration: u64,
     pub curve: Curve,
@@ -128,6 +131,7 @@ impl EffectRun {
             colors: None,
             tinted_by: None,
             amount: None,
+            left_from: None,
             start: 0,
             duration,
             curve: Curve::LINEAR,

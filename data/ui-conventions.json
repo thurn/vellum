@@ -1371,6 +1371,36 @@
     },
     {
       "kind": "settled",
+      "name": "A waterbend ability on the stack",
+      "rule": "From the moment its cost is asked for until it resolves, an ability with a waterbend cost is ringed with water. Two clear blue bands take turns behind its plate: one enters at the right and sweeps over the top to the left side, then the other enters at the right and sweeps under the bottom to the left side, and the pair comes round every 1.6 s. As the ability resolves its plate goes at once, and a thick wave with white foam curls round the left of where the plate stood and breaks into drops at the upper right, over 0.85 s, while play goes on. An ability that is countered leaves no wave. The Baseline tier rings the plate in two breathing blue outlines, and one blue ring expands from it as it resolves.",
+      "arena": {
+        "does": "Two translucent bands of water sweep behind the plates of Giant Koi and Katara, Bending Prodigy from right to left, one above and one below, about 1.6 s apart. The plate vanishes and a cartoon wave with white foam curls round the left of its place, from the lower right to the upper right, for about 0.8 s.",
+        "evidence": [
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "5:43.7"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:41.6"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:44.0"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "7:29.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "7:31.2"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Additional costs",
       "rule": "A chooser that lowers the mana to pay (Delve) opens before mana taps, over every card of the graveyard, titled \"Delve\" with \"Each card you exile from your graveyard pays for {1}\" under it, and with \"Submit\" and \"Cancel\"; a sacrifice cost is chosen after the lands tap, as \"Sacrifice a land.\" over Cancel and Submit 0 (Crop Rotation).",
       "reports": [
@@ -4474,9 +4504,9 @@
     {
       "kind": "not-seen",
       "name": "Paying with permanents",
-      "rule": "For crew, the question is \"Tap any number of other creatures you control with total power {count} or more.\" Cancel takes back the activation. Submit counts the selected creatures' power. Waterbend, convoke and crew share the rest of the payment controls. Start with no payment highlights. Hover over Auto Pay on desktop or long-press it on mobile to see which permanents Vellum would use. Click or tap the button to accept. To pay manually, click or tap each permanent you want to contribute. For a three-creature Convoke, pick A, B and D directly even if Auto Pay would use A, B and C. After each manual pick, recalculate the proposal for the remaining cost and keep the player's picks. Let the player finish manually or accept Auto Pay for the remainder, and stop taking picks once the cost is covered. A question whose yes pays a cost at once (pay {1}, or the spell is countered) shows what that button would tap the same way, on hover or a long press, and nothing before. Arena documents the preview and acceptance gestures in its [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes). A selected permanent turns and carries a tap mark, and an outline means one thing at a time: at rest every permanent that can pay wears the outline of what may be picked, and while Auto Pay shows its proposal those it would tap alone show, in their ring. Once a pick has paid part of the cost, the prompt says after what it asks how much is still to pay.",
+      "rule": "For crew, the question is \"Tap any number of other creatures you control with total power {count} or more.\" Cancel takes back the activation. Submit counts the selected creatures' power. For waterbend, the title is \"Pay {3}.\" with what is left to pay, so it counts down as permanents are picked. Cancel sits above Auto Pay and takes back the activation. Waterbend, convoke and crew share the rest of the payment controls. Start with no payment highlights. Hover over Auto Pay on desktop or long-press it on mobile to see which permanents Vellum would use. Click or tap the button to accept. To pay manually, click or tap each permanent you want to contribute. For a three-creature Convoke, pick A, B and D directly even if Auto Pay would use A, B and C. After each manual pick, recalculate the proposal for the remaining cost and keep the player's picks. Let the player finish manually or accept Auto Pay for the remainder, and stop taking picks once the cost is covered. A question whose yes pays a cost at once (pay {1}, or the spell is countered) shows what that button would tap the same way, on hover or a long press, and nothing before. Arena documents the preview and acceptance gestures in its [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes). A selected permanent turns and carries a tap mark, and an outline means one thing at a time: at rest every permanent that can pay wears the outline of what may be picked, and while Auto Pay shows its proposal those it would tap alone show, in their ring. Once a pick has paid part of any other cost, the prompt says after what it asks how much is still to pay.",
       "arena": {
-        "does": "Crew shows Cancel and Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second changes it to Submit 4. The heading stays fixed. The chosen creature gains an outline and taps when submitted.",
+        "does": "Crew shows Cancel and Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second changes it to Submit 4. The heading stays fixed. The chosen creature gains an outline and taps when submitted. A waterbend cost of {3} is asked as \"Pay {3}.\" with Cancel above Auto Pay. Each permanent picked taps at once and the title counts down, to \"Pay {2}.\" and \"Pay {1}.\".",
         "evidence": [
           {
             "recording": "bJQDi6NIrZA",
@@ -4489,6 +4519,22 @@
           {
             "recording": "RwKoGGUmw2k",
             "time": "23:09.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "5:40.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:40.0"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:40.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "7:25.5"
           }
         ]
       },
@@ -4745,7 +4791,7 @@
     {
       "kind": "not-seen",
       "name": "The Multiplayer page and the room",
-      "rule": "The recordings show no Direct Challenge screen. Every page is built from Amethyst cards, buttons, text fields, dropdowns and icon buttons, and wording follows the rest of the menu. The Multiplayer page has a Host game button above a row with the Join: label, an invite field and a Play button. Rejoin and Resume follow when there is a game to go back to. When a past opponent is hosting, Open games appears below these actions. Each open room shows its host and format, the number of open seats for a room of more than two players, and a Join button. Host game opens a format picker laid out as Single player's, one button each for Dand\u00e2n, Constructed and Commander, and picking one opens the room at once, with no Create button. The room is the setup page: its format over one row per seat. Commander opens with four seats and the others with two. The player's own row holds their name in a text field, which the other players see as they type it, and their deck dropdown (outside Dand\u00e2n); other players' names are labels, and other players' decks are not shown. A ready guest's row is ticked, a guest not yet ready has no mark, and a disconnected guest's name is dimmed, with no words for either. The host gets an X icon button on each seat it may remove, which removes the seat, or empties it when the room is at its fewest seats. The first open seat shows Copy invite link (Share on a phone, whose label says Copied until the next press in the room, disabled and reading Connecting\u2026 until the room's connection has opened) and Add AI, which has the AI play that open seat. Once every seat is filled by a guest or an AI, neither Copy invite link nor Add AI is shown for the host; removing a guest or AI reopens the seat and restores both. Formats that can grow (outside Dand\u00e2n's two fixed seats) show Add seat under the seats, enabled while the room has fewer than its most seats; adding a seat opens a new vacant seat. A guest has a Ready toggle in its own row and an invite button under the seats. For the host, Start stays in the card footer and is enabled once every guest is connected and ready; Play again appears after the game. The card's close button leaves the room for a guest. A join the host refuses for another version offers Update in its notice while a newer version is downloaded."
+      "rule": "The recordings show no Direct Challenge screen. Every page is built from Amethyst cards, buttons, text fields, dropdowns and icon buttons, and wording follows the rest of the menu. The Multiplayer page has a Host game button above a row with the Join: label, an invite field and a Play button. Rejoin and Resume follow when there is a game to go back to. When a past opponent is hosting, Open games appears below these actions. Each open room shows its host and format, the number of open seats for a room of more than two players, and a Join button. Host game opens a format picker laid out as Single player's, one button each for Dandân, Constructed and Commander, and picking one opens the room at once, with no Create button. The room is the setup page: its format over one row per seat. Commander opens with four seats and the others with two. The player's own row holds their name in a text field, which the other players see as they type it, and their deck dropdown (outside Dandân); other players' names are labels, and other players' decks are not shown. A ready guest's row is ticked, a guest not yet ready has no mark, and a disconnected guest's name is dimmed, with no words for either. The host gets an X icon button on each seat it may remove, which removes the seat, or empties it when the room is at its fewest seats. The first open seat shows Copy invite link (Share on a phone, whose label says Copied until the next press in the room, disabled and reading Connecting… until the room's connection has opened) and Add AI, which has the AI play that open seat. Once every seat is filled by a guest or an AI, neither Copy invite link nor Add AI is shown for the host; removing a guest or AI reopens the seat and restores both. Formats that can grow (outside Dandân's two fixed seats) show Add seat under the seats, enabled while the room has fewer than its most seats; adding a seat opens a new vacant seat. A guest has a Ready toggle in its own row and an invite button under the seats. For the host, Start stays in the card footer and is enabled once every guest is connected and ready; Play again appears after the game. The card's close button leaves the room for a guest. A join the host refuses for another version offers Update in its notice while a newer version is downloaded."
     },
     {
       "kind": "not-seen",
@@ -4842,7 +4888,7 @@
     {
       "kind": "not-seen",
       "name": "Words: prompts the recordings lack",
-      "rule": "Each is composed from the nearest prompt Arena shows. One other card to exile as a cost: \"Exile another card.\" For a return-to-hand cost, \"Return a permanent you control to its owner's hand.\", \"Return {what} you control to their owners' hands.\", and \"Return {most:words} permanents you control to their owners' hands.\" use the Island prompt's wording. The subtitle for several distinct modes: \"{most} options remaining\". A discard to hand size: \"Discard {most} cards.\" A mulligan of more than one card: \"Return {most} Cards\". Manifest dread: \"Manifest one of them.\" Looked-at cards put on top of or on the bottom of a library, where Arena says the cards go into your library whichever end they go to: \"Put {most:words} of them on top of your library.\", \"Put {most:words} of them on the bottom of your library.\" A wish's choice from outside the game: \"Choose a Card\". A venture into a room that leads to more than one: \"Choose a room\", each option a room's name and text. Soulbond's pairing: \"Pair with a creature?\", answered by a creature or Decline. A gift offered as kicker is, under the caption \"Gift\". Learn's actions, in the chooser a modal spell's modes use: \"Learn\" over \"Lesson\", \"Discard, draw\" and \"Nothing\". Prompts that entries of their own describe: \"Choose which enters first.\", \"Choose the bottom card.\", \"Choose an effect to apply.\", \"Choose Companion\", \"Put cards on the bottom.\", and \"Over or Under?\" answered \"OVER\" or \"UNDER\". Cards put back from a hand: \"Put a card on top.\", \"Put {most:words} cards on top.\" A card with miracle, the first its owner drew this turn: \"Reveal for miracle?\", and the caption over its cast, \"Miracle\". The caption over a flashback cast: \"Flashback\". A process its player may repeat: \"Repeat?\", answered \"Repeat\" or \"Stop\". A fateseal: \"Top of Library\", answered \"BOTTOM\" or \"TOP\" as a scry's piles are named. A card that goes on top or bottom with no asker to name: \"Top or Bottom?\". Looked-at cards sent to a graveyard or the battlefield: \"Put {most:words} of them into your graveyard.\", \"Put {most:words} of them onto the battlefield.\" One card a filter names, looked at and sent somewhere Arena's recordings do not show: \"Put {what} into your hand.\", \"Put {what} into your hand?\", \"Exile {what}.\", \"Put {what} on top of your library.\", \"Put {what} on the bottom of your library.\", \"Put {what} on top of your library?\", \"Put {what} on the bottom of your library?\", \"Put {what} into your graveyard.\", \"Put {what} into your graveyard?\", \"Put {what} onto the battlefield.\" A look at a graveyard that may return a card, where the filter has no words: \"Return a card to your hand?\" An optional move of a card anywhere but to exile: \"Put that card into your hand{from}?\", \"Put that card into your graveyard{from}?\", \"Put that card onto the battlefield{from}?\", \"Put that card on top of your library{from}?\", \"Put that card on the bottom of your library{from}?\", \"Move that card{from}?\". A cost of no mana: \"Pay {0}.\" A companion: \"Put {name} into your hand\". Optional energy: \"Pay {cost}.\" with \"Pay {cost}\" and \"Decline\". Mana and life paid together so that an effect does not happen, as a ward of both asks: \"Pay {cost} and {count} life?\" answered Auto Pay or Decline. Life paid so that an effect does not happen, as cumulative upkeep asks: the land's question with Decline for its no, \"Pay {count} life?\" answered \"Pay {count} Life\". Where the no puts the card the question is about on an end of its library, as Sylvan Library's does, the no says so as the land's \"Enters Tapped\" does: \"Put on Top\", \"Put on Bottom\". The opening choices: \"Play or draw?\", answered Play or Draw, and \"Keep or mulligan?\" over Arena's own buttons. Catalogs: \"Choose Creature Type\", \"Choose Word to Replace\", \"Choose New Word\". A defeated Siege's offer to cast its back face: \"Cast it transformed without paying its mana cost?\". Waterbend: \"Tap permanents to Waterbend\". Convoke: \"Tap creatures to Convoke\". Improvise: \"Tap artifacts to Improvise\". An artifact sacrificed for its mana while improvising: \"Sacrifice: Add {mana}.\". An exile cost counted by card types: \"Choose Cards\" over \"Card types {have}/{need}\". A sacrifice whose filter has no name: \"Sacrifice a permanent.\", \"Sacrifice {most} permanents.\", and, where it may be declined, \"Sacrifice a permanent?\" Exploit's pick of at most one creature: \"Sacrifice a creature?\", and devour's picks: \"Sacrifice any number of creatures\", \"Sacrifice any number of artifacts\", \"Sacrifice any number of permanents\", each ended by Submit 0. Fabricate's answers under Arena's \"Fabricate {most}\": \"+1/+1 Counter\" or \"Servo\", and for more than one, \"+1/+1 Counters\" or \"Servos\". What a declared creature is aimed at: \"Choose attack target\", \"Choose what to block\". Piles of a split: \"Hand\", \"Exile\", \"Battlefield\". The pass button's captions for where Arena shows none: \"To Untap\", \"To Upkeep\", \"To Main 1\", \"To Main 2\", \"To Cleanup\", \"Nothing to play\" under a halt \"To Opponent's Turn\" under the player's own End Turn, \"To My Turn\" under their own End Turn before an extra turn of theirs, and \"Pass\" over \"To Opponent's Turn\" before an opponent's extra turn. The own-target warning (exception 7) asks Arena's question less its end, \"Do you want to target {name}?\", and a spell picked on the stack reads \"Target {name}\", or the warning's question where it is the player's own.",
+      "rule": "Each is composed from the nearest prompt Arena shows. One other card to exile as a cost: \"Exile another card.\" For a return-to-hand cost, \"Return a permanent you control to its owner's hand.\", \"Return {what} you control to their owners' hands.\", and \"Return {most:words} permanents you control to their owners' hands.\" use the Island prompt's wording. The subtitle for several distinct modes: \"{most} options remaining\". A discard to hand size: \"Discard {most} cards.\" A mulligan of more than one card: \"Return {most} Cards\". Manifest dread: \"Manifest one of them.\" Looked-at cards put on top of or on the bottom of a library, where Arena says the cards go into your library whichever end they go to: \"Put {most:words} of them on top of your library.\", \"Put {most:words} of them on the bottom of your library.\" A wish's choice from outside the game: \"Choose a Card\". A venture into a room that leads to more than one: \"Choose a room\", each option a room's name and text. Soulbond's pairing: \"Pair with a creature?\", answered by a creature or Decline. A gift offered as kicker is, under the caption \"Gift\". Learn's actions, in the chooser a modal spell's modes use: \"Learn\" over \"Lesson\", \"Discard, draw\" and \"Nothing\". Prompts that entries of their own describe: \"Choose which enters first.\", \"Choose the bottom card.\", \"Choose an effect to apply.\", \"Choose Companion\", \"Put cards on the bottom.\", and \"Over or Under?\" answered \"OVER\" or \"UNDER\". Cards put back from a hand: \"Put a card on top.\", \"Put {most:words} cards on top.\" A card with miracle, the first its owner drew this turn: \"Reveal for miracle?\", and the caption over its cast, \"Miracle\". The caption over a flashback cast: \"Flashback\". A process its player may repeat: \"Repeat?\", answered \"Repeat\" or \"Stop\". A fateseal: \"Top of Library\", answered \"BOTTOM\" or \"TOP\" as a scry's piles are named. A card that goes on top or bottom with no asker to name: \"Top or Bottom?\". Looked-at cards sent to a graveyard or the battlefield: \"Put {most:words} of them into your graveyard.\", \"Put {most:words} of them onto the battlefield.\" One card a filter names, looked at and sent somewhere Arena's recordings do not show: \"Put {what} into your hand.\", \"Put {what} into your hand?\", \"Exile {what}.\", \"Put {what} on top of your library.\", \"Put {what} on the bottom of your library.\", \"Put {what} on top of your library?\", \"Put {what} on the bottom of your library?\", \"Put {what} into your graveyard.\", \"Put {what} into your graveyard?\", \"Put {what} onto the battlefield.\" A look at a graveyard that may return a card, where the filter has no words: \"Return a card to your hand?\" An optional move of a card anywhere but to exile: \"Put that card into your hand{from}?\", \"Put that card into your graveyard{from}?\", \"Put that card onto the battlefield{from}?\", \"Put that card on top of your library{from}?\", \"Put that card on the bottom of your library{from}?\", \"Move that card{from}?\". A cost of no mana: \"Pay {0}.\" A companion: \"Put {name} into your hand\". Optional energy: \"Pay {cost}.\" with \"Pay {cost}\" and \"Decline\". Mana and life paid together so that an effect does not happen, as a ward of both asks: \"Pay {cost} and {count} life?\" answered Auto Pay or Decline. Life paid so that an effect does not happen, as cumulative upkeep asks: the land's question with Decline for its no, \"Pay {count} life?\" answered \"Pay {count} Life\". Where the no puts the card the question is about on an end of its library, as Sylvan Library's does, the no says so as the land's \"Enters Tapped\" does: \"Put on Top\", \"Put on Bottom\". The opening choices: \"Play or draw?\", answered Play or Draw, and \"Keep or mulligan?\" over Arena's own buttons. Catalogs: \"Choose Creature Type\", \"Choose Word to Replace\", \"Choose New Word\". A defeated Siege's offer to cast its back face: \"Cast it transformed without paying its mana cost?\". Convoke: \"Tap creatures to Convoke\". Improvise: \"Tap artifacts to Improvise\". An artifact sacrificed for its mana while improvising: \"Sacrifice: Add {mana}.\". An exile cost counted by card types: \"Choose Cards\" over \"Card types {have}/{need}\". A sacrifice whose filter has no name: \"Sacrifice a permanent.\", \"Sacrifice {most} permanents.\", and, where it may be declined, \"Sacrifice a permanent?\" Exploit's pick of at most one creature: \"Sacrifice a creature?\", and devour's picks: \"Sacrifice any number of creatures\", \"Sacrifice any number of artifacts\", \"Sacrifice any number of permanents\", each ended by Submit 0. Fabricate's answers under Arena's \"Fabricate {most}\": \"+1/+1 Counter\" or \"Servo\", and for more than one, \"+1/+1 Counters\" or \"Servos\". What a declared creature is aimed at: \"Choose attack target\", \"Choose what to block\". Piles of a split: \"Hand\", \"Exile\", \"Battlefield\". The pass button's captions for where Arena shows none: \"To Untap\", \"To Upkeep\", \"To Main 1\", \"To Main 2\", \"To Cleanup\", \"Nothing to play\" under a halt \"To Opponent's Turn\" under the player's own End Turn, \"To My Turn\" under their own End Turn before an extra turn of theirs, and \"Pass\" over \"To Opponent's Turn\" before an opponent's extra turn. The own-target warning (exception 7) asks Arena's question less its end, \"Do you want to target {name}?\", and a spell picked on the stack reads \"Target {name}\", or the warning's question where it is the player's own.",
       "arena": {
         "does": "Only the opponent's manifest dread, fateseal and put-back are seen, and games begin with the first player chosen.",
         "evidence": [
@@ -5436,6 +5482,12 @@
           "stagger": null,
           "curve": "none"
         },
+        "waterbend resolves": {
+          "duration": 0,
+          "delay": 0,
+          "stagger": null,
+          "curve": "none"
+        },
         "ability finished": {
           "duration": 0,
           "delay": 0,
@@ -5526,6 +5578,11 @@
           "effect": "crew",
           "when": "start",
           "case": "crew resolves"
+        },
+        {
+          "effect": "water-wave",
+          "when": "start",
+          "case": "waterbend resolves"
         },
         {
           "effect": "bolt-birth",
@@ -6939,6 +6996,16 @@
       "layer": "over",
       "values": {
         "duration": 790,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "water-wave",
+      "shows": "As an ability with a waterbend cost resolves and its plate goes, a thick blue wave with white foam enters at the lower right of where the plate was, curls round its left and breaks into drops at the upper right (Z7v8MeRXmR0 5:43.6-5:44.3, 6:44.0, 7:31.2-7:32.0). Baseline draws an expanding blue ring.",
+      "layer": "over",
+      "values": {
+        "duration": 850,
         "delay": null,
         "curve": "linear"
       }

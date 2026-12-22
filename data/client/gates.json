@@ -98,11 +98,11 @@
     },
     "vfx_dashed_line_ribbon": {
       "samples": 0,
-      "expressions": 574
+      "expressions": 580
     },
     "vfx_double_chevron_head": {
       "samples": 0,
-      "expressions": 303
+      "expressions": 309
     },
     "vfx_probe": {
       "samples": 0,
@@ -311,6 +311,14 @@
     "vfx_escape": {
       "samples": 0,
       "expressions": 300
+    },
+    "vfx_water_ring": {
+      "samples": 0,
+      "expressions": 440
+    },
+    "vfx_water_wave": {
+      "samples": 0,
+      "expressions": 440
     }
   },
   "tests": {

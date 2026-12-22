@@ -64,6 +64,8 @@ pub const SICKNESS_SMOKE_PAD: f32 = 0.15;
 pub const DARK_WISPS_PAD: f32 = 0.30;
 /// Padding around a stack copy, in card widths. Matches `fx/stack_copy.wgsl`.
 pub const STACK_COPY_PAD: f32 = 0.14;
+/// Padding for the water round a stack item, in card widths. Matches `fx/water.wgsl`.
+pub const WATER_RING_PAD: f32 = 0.55;
 /// Duration of a picked card's burst, in nanoseconds (1.1 s).
 pub const SELECT_BURST_NS: u64 = 1_100_000_000;
 /// Duration of the one-shot highlight appear pop, in nanoseconds (400 ms).

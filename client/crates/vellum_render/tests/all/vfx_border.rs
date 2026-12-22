@@ -274,6 +274,11 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
             let pad = 2.0 * vfx::STACK_COPY_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
         }
+        Vfx::WaterRing => {
+            let pad = 2.0 * vfx::WATER_RING_PAD * 63.0;
+            Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
+        }
+        Vfx::WaterWave => Sweep::once(1, 1.2),
         Vfx::DarkWisps => {
             let pad = 2.0 * vfx::DARK_WISPS_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))

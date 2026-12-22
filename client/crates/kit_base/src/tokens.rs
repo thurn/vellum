@@ -97,6 +97,8 @@ pub mod color {
     /// than over its art. Arena's smoke is dark on a light table; on Vellum's dark table it is
     /// a pale cool slate so that it stands out.
     pub const SICKNESS_SMOKE: [u8; 4] = [170, 184, 204, 255];
+    /// The water round a stack item with a waterbend cost.
+    pub const WATER: [u8; 4] = [104, 168, 226, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.
     pub const COIN: [u8; 4] = [214, 210, 204, 255];
     /// The outer halo round a card shown away from the zone it is in: a cool violet, apart from

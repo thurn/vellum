@@ -244,6 +244,8 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             if matches!(subject, Subject::Ability { .. }) {
                 return Some(if crew_source(act, found).is_some() {
                     "crew resolves"
+                } else if waterbend_resolves(act, found) {
+                    "waterbend resolves"
                 } else {
                     "ability finished"
                 });
@@ -387,6 +389,29 @@ pub(super) fn crew_source(act: &Act, found: &Table) -> Option<Subject> {
         .get(&slot)
         .filter(|object| object.zone == ZoneName::Battlefield)
         .map(|_| Subject::Object { slot })
+}
+
+/// Whether `act` takes an ability with a waterbend cost off the stack as it resolves.
+fn waterbend_resolves(act: &Act, found: &Table) -> bool {
+    let Act::Vanish {
+        subject: Subject::Ability { id },
+        why: Why::Resolve,
+        ..
+    } = act
+    else {
+        return false;
+    };
+    // `Table::of` leaves engine abilities unnumbered, as in `crew_source`.
+    found.stack.iter().any(|entry| {
+        entry.id == Some(*id)
+            && matches!(
+                entry.item,
+                StackItem::Ability {
+                    taps_to_pay: Some(true),
+                    ..
+                }
+            )
+    })
 }
 
 /// The original spell on the stack whose triggered ability produced a spell copy.

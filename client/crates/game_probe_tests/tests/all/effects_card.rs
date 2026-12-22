@@ -32,6 +32,7 @@ fn run(effect: &str) -> EffectRun {
         colors: None,
         tinted_by: None,
         amount: None,
+        left_from: None,
         start: 1_000 * MS,
         duration: 1_000 * MS,
         curve: Curve::LINEAR,

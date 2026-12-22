@@ -158,6 +158,10 @@ vfx_kinds! {
     Cycle = 57,
     /// A slow pale shimmer over a card's art box while its scan is still loading.
     ArtLoading = 58,
+    /// Two clear bands of water sweeping round a surface, one over it and one under it.
+    WaterRing = 59,
+    /// A foaming wave that curls round where a surface was and breaks into drops.
+    WaterWave = 60,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

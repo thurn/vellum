@@ -271,7 +271,7 @@ impl Holes<'_> {
                 confirm: Msg::prompt_submit_alone(),
                 ..Said::default()
             },
-            Purpose::Mana => Said {
+            Purpose::Mana | Purpose::Waterbend => Said {
                 title: pay_title(),
                 auto: Msg::prompt_auto_pay(),
                 ..Said::default()
@@ -286,11 +286,6 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_saddle_title(count))
             },
             Purpose::Station => Said::picks(Msg::prompt_station_title()),
-            Purpose::Waterbend => Said {
-                title: Msg::prompt_waterbend_title(),
-                auto: Msg::prompt_auto_pay(),
-                ..Said::default()
-            },
             Purpose::Convoke => Said {
                 title: Msg::prompt_convoke_title(),
                 auto: Msg::prompt_auto_pay(),
