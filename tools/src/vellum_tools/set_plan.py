@@ -350,7 +350,8 @@ def classify(
     result = Plan()
     written = Written()
     examples: list[set[str]] = []
-    translations = {} if isinstance(drafter.phase, str) else drafter.phase
+    phase = drafter.phase
+    translations = {} if isinstance(phase, str) else phase
     with card_store.Store(drafter.sources.store) as store:
         for implemented in store.cards(drafter.files):
             name = str(implemented["name"]).casefold()
