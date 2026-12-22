@@ -73,6 +73,7 @@ impl Show {
             builder,
         );
         let dress = Dress {
+            attacks: self.lit.attacks(),
             effects: &self.card_effects,
             badges: &self.badges,
             marks: &|on, look| {

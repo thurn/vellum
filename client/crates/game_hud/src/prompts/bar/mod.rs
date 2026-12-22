@@ -88,6 +88,7 @@ impl Feature for PromptBar {
         let view = inputs.hud.view;
         let (candidates, cancellable) = super::candidates::bar_details(&inputs.hud);
         let details = Details::Bar {
+            attack_target: title::attack_target(&inputs.hud),
             browser_hidden: inputs.hud.browser_hidden,
             acting_for: view.is_some_and(acting_for),
             opponent_acts: view.is_some_and(|view| opponent_acts(view) || awaiting(view)),

@@ -1,5 +1,6 @@
 //! How one card is drawn in a frame (`Look`), and what changes it beside its pose (`Dress`).
 
+use vellum_protocol::protocol::ObjectId;
 use vellum_protocol::script::Subject;
 
 use super::{Camera, PILE_SLOTS, badges::Badges};
@@ -7,11 +8,20 @@ use kit_fx::effects::EffectRun;
 pub use kit_fx::effects::card::Look;
 use kit_fx::effects::shake::Jostle;
 
+/// The defender choice for a selected attacker before the declaration is submitted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AttackChoice {
+    Pending,
+    Assigned,
+}
+
 /// What changes how the cards are drawn in a frame, beside their poses: the effects playing,
 /// the marks shown, the pointer, a shake's jolt, and the time.
 #[derive(Clone, Copy)]
 pub struct Dress<'a> {
     pub effects: &'a [EffectRun],
+    /// Choices in the open attack prompt, including creatures entering attacking.
+    pub attacks: &'a [(ObjectId, AttackChoice)],
     /// The numbers the badges on permanents are made of.
     pub badges: &'a Badges,
     /// Applies the marks on the card or ability at the frame's time.

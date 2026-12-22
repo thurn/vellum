@@ -342,11 +342,13 @@ prompt-delve =
 
 # Arena: 0VsYGs88NXA 27:29.0, 3sEoP_s4DQE 23:41.5 ("Choose attackers.", with "No Attacks" and "All
 # Attack"); 0VsYGs88NXA 27:29.5, 37:14.0, IEXcjBn3BXk 38:13.0 ("1 Attacker", "2 Attackers").
-# Arena aims an attacker with an arrow and no words (SswBO8aOOgc 33:30.5); `.aim` is composed.
+# Arena aims an attacker with an arrow and no words (SswBO8aOOgc 33:30.5).
+# The target headings are composed. `$card` is the creature awaiting a defender.
 # client: picked
 prompt-attack =
     .title = Choose attackers.
     .aim = Choose attack target
+    .aim-for = Choose attack target for { $card }
     .picked =
         { $picked ->
             [1] 1 Attacker

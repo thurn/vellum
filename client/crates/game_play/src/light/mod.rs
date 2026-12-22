@@ -16,6 +16,7 @@ use vellum_protocol::protocol::{CardHandling, ObjectId};
 use vellum_protocol::script::{self, Arrow, Mark, Stream, Subject};
 
 use crate::verbs::Interval;
+use game_table::table::AttackChoice;
 use kit_base::pose::Curve;
 
 /// An arrow or line from one thing to another.
@@ -131,6 +132,8 @@ pub struct Lit {
     streaks: Vec<StreakRun>,
     /// The arrows to the pointer drawn now (`Aim`).
     aims: Vec<Aim>,
+    /// The open declaration, before the player submits it.
+    attacks: Vec<(ObjectId, AttackChoice)>,
     /// How many nanoseconds the script clock is ahead of real time between scripts: the sum,
     /// over every script played so far, of how much shorter it took in real time than on its
     /// own clock.
@@ -148,6 +151,7 @@ impl Lit {
             open: Vec::with_capacity(capacity),
             streaks: Vec::with_capacity(capacity),
             aims: Vec::with_capacity(capacity),
+            attacks: Vec::with_capacity(capacity),
             ahead: 0,
             changes: 0,
         }
@@ -158,6 +162,17 @@ impl Lit {
     #[must_use]
     pub fn changes(&self) -> u64 {
         self.changes
+    }
+
+    /// Replaces the attack preview when the prompt changes, including a cancellation.
+    pub fn set_attacks(&mut self, choices: impl Iterator<Item = (ObjectId, AttackChoice)>) {
+        self.attacks.clear();
+        self.attacks.extend(choices);
+    }
+
+    #[must_use]
+    pub(crate) fn attacks(&self) -> &[(ObjectId, AttackChoice)] {
+        &self.attacks
     }
 
     /// The arrows to the pointer drawn now.
@@ -278,6 +293,7 @@ impl Lit {
     pub fn clear(&mut self) {
         self.changes += 1;
         self.open.clear();
+        self.attacks.clear();
         self.streaks.clear();
     }
 

@@ -147,15 +147,14 @@ restore the old behavior.
 - **A battle on the table.** A battle lies landscape, a quarter turn from
   upright, among its protector's noncreature permanents, so a Siege lies on the
   side of the opponent its caster chose to protect it. Its defense is on a badge
-  in the middle of its long foot, where a planeswalker's loyalty would be.
-  Attacking it is attacking a planeswalker: the attacker defaults to the player,
-  the battle glows with the player as a target, and the attack line ends on it.
-  Invasion of Mercadia, cast by the player, lies at the right end of the
-  opponent's back row with the opponent's artifacts, landscape with its name bar
-  along the top and its defense of 4 on a dark badge centred on its foot. When
-  the player picks an attacker, the battle glows cyan beside the opponent's life
-  total (2VW6ZzmS8U4 24:21.0, 2VW6ZzmS8U4 24:26.0, 2VW6ZzmS8U4 33:47.0,
-  f3lG55afpgI 13:57.5).
+  in the middle of its long foot, where a planeswalker's loyalty would be. As
+  with a planeswalker, the battle glows with the player as a target. Choosing it
+  ends the attack line on it. Invasion of Mercadia, cast by the player, lies at
+  the right end of the opponent's back row with the opponent's artifacts,
+  landscape with its name bar along the top and its defense of 4 on a dark badge
+  centred on its foot. When the player picks an attacker, the battle glows cyan
+  beside the opponent's life total (2VW6ZzmS8U4 24:21.0, 2VW6ZzmS8U4 24:26.0,
+  2VW6ZzmS8U4 33:47.0, f3lG55afpgI 13:57.5).
 - **A card a look puts in the graveyard.** It appears on the graveyard at pile
   size once the chooser closes; it is not shown large first (by-2ma). A
   surveilled card lands on the graveyard as the overlay closes; kept cards close
@@ -692,11 +691,13 @@ restore the old behavior.
   hand with Decline and Submit 0. Formidable Speaker's enters trigger shows
   Submit 1 once a card is picked (XYkigNjhINU 33:11.0, IEXcjBn3BXk 45:46.0,
   3sEoP_s4DQE 35:54.2).
-- **Attacking a planeswalker.** No prompt: an attacker defaults to the player,
-  and the player pulls an arrow to the planeswalker (by-p00u). Attackers that
-  can attack get a cyan outline; a clicked attacker turns gold, the opponent's
-  life total and the planeswalker glow, and an arrow follows the cursor to the
-  planeswalker (SswBO8aOOgc 33:30.5).
+- **Attacking a planeswalker.** When an attacker has several legal defenders,
+  the player chooses one explicitly. The heading names a single attacker
+  awaiting a target. A gold outline marks the selection and a chevron appears
+  once the player assigns a defender. An attack on a planeswalker also has a
+  line to it (by-p00u). Attackers that can attack get a cyan outline; a clicked
+  attacker turns gold, the opponent's life total and the planeswalker glow, and
+  an arrow follows the cursor to the planeswalker (SswBO8aOOgc 33:30.5).
 - **Button order.** It follows Arena prompt by prompt; there is no blanket
   "default on the right" (by-ceo3).
 - **Cards discarded at random.** Cards discarded at random fly in the order they

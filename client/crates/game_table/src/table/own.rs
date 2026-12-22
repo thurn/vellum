@@ -36,9 +36,9 @@ use std::cell::Cell;
 use std::f32::consts::{PI, TAU};
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
-use vellum_protocol::protocol::{Combat, ObjectView, Side, ZoneName};
+use vellum_protocol::protocol::{Combat, ObjectId, ObjectView, Side, ZoneName};
 
-use super::Look;
+use super::{AttackChoice, Look};
 use kit_base::atlas::Tier;
 use kit_base::data::light::Own;
 use kit_base::tokens::color;
@@ -49,7 +49,7 @@ use kit_fx::effects::vfx::{
     FighterKind, FighterVfx, StateLoop, loop_time_s, unit_hash, write_fighter, write_state_loop,
 };
 
-/// How a creature fights, as its record says.
+/// How a creature fights in combat or in the current attack declaration.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Fighting {
     #[default]
@@ -61,7 +61,15 @@ enum Fighting {
 }
 
 impl Fighting {
-    fn of(record: &ObjectView) -> Self {
+    fn of(record: &ObjectView, attacks: &[(ObjectId, AttackChoice)]) -> Self {
+        // A creature entering attacking already has a combat record while the player
+        // chooses its defender. Its chevron would imply that choice had been made.
+        if let Some((_, choice)) = attacks.iter().find(|(slot, _)| *slot == record.slot) {
+            return match choice {
+                AttackChoice::Pending => Self::No,
+                AttackChoice::Assigned => Self::Attacks { blocked: false },
+            };
+        }
         match record.combat {
             Some(Combat::Attacking { blocked, .. }) => Self::Attacks { blocked },
             Some(Combat::Blocking { .. }) => Self::Blocks,
@@ -145,13 +153,13 @@ pub(super) struct StackAura {
 pub(super) fn write_any(
     (slot, record, show_sickness, mythic): (usize, &ObjectView, bool, StackAura),
     (look, own): (&Look, &Own),
-    fights: &Fights,
+    (fights, attacks): (&Fights, &[(ObjectId, AttackChoice)]),
     (now, band): (u64, PaintBand),
     builder: &mut FrameBuilder,
 ) {
     if record.zone == ZoneName::Battlefield {
         write(
-            (slot, record, show_sickness),
+            (slot, record, show_sickness, Fighting::of(record, attacks)),
             (look, own),
             fights,
             (now, band),
@@ -349,13 +357,12 @@ fn mix_white(tint: [u8; 4], by: f32) -> [u8; 4] {
 
 /// Writes the marks of `record`, the permanent in `slot` drawn as `look`, at `now`.
 fn write(
-    (slot, record, show_sickness): (usize, &ObjectView, bool),
+    (slot, record, show_sickness, fighting): (usize, &ObjectView, bool, Fighting),
     (look, own): (&Look, &Own),
     fights: &Fights,
     (now, band): (u64, PaintBand),
     builder: &mut FrameBuilder,
 ) {
-    let fighting = Fighting::of(record);
     let since = fights.since(slot, fighting, now);
     if look.pose.opacity <= 0.0 {
         return;

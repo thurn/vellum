@@ -48,7 +48,7 @@ use kit_base::data::profiles::Play;
 pub use kit_base::data::profiles::TableStyle;
 use kit_base::geometry::Rect;
 pub use kit_space::camera::{Camera, CameraData};
-pub use look::{Dress, Look};
+pub use look::{AttackChoice, Dress, Look};
 pub use pile::{PILE_IDS, PILE_SLOTS, PileShown};
 pub use pile_names::{pile_name, pile_names};
 pub use place::{

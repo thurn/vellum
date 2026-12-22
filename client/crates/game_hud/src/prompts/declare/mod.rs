@@ -15,15 +15,30 @@
 //! declares none.
 
 use vellum_protocol::prompt::ShapeBody;
-use vellum_protocol::script::Subject;
+use vellum_protocol::script::{Arrow, Subject};
 
 use super::{Shown, Steps, begin_spans, end_spans, mark_spans};
 use game_play::light::{ArrowSpan, Span};
+use game_table::table::AttackChoice;
 
 /// Makes what the table shows for the declaration `shown` replace what it showed for `was`, as
 /// one beat: the marks and lines `was` drew and `shown` does not end, then those new in `shown`
 /// begin. Allocates nothing.
 pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
+    // A selected creature may still need a defender. Only completed attack pairs get
+    // chevrons, including attacks at a player for which no line is drawn.
+    let (pairs, awaiting) = match shown.map(|shown| &shown.prompt.body) {
+        Some(ShapeBody::Declare {
+            arrow: Arrow::Attack,
+            pairs,
+            aiming,
+            ..
+        }) => (pairs.as_slice(), aiming.as_slice()),
+        _ => (&[][..], &[][..]),
+    };
+    let pending = awaiting.iter().map(|&slot| (slot, AttackChoice::Pending));
+    let assigned = pairs.iter().map(|pair| (pair.from, AttackChoice::Assigned));
+    steps.lit.set_attacks(pending.chain(assigned));
     end_spans(spans, shown, was, steps);
     begin_spans(spans, shown, was, steps);
 }

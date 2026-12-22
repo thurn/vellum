@@ -156,7 +156,7 @@ impl Table {
         own::write_any(
             (slot, shown, landed, mythic),
             (&look, &self.data.own),
-            &self.fights,
+            (&self.fights, dress.attacks),
             (dress.now, band),
             builder,
         );

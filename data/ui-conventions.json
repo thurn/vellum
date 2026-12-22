@@ -350,7 +350,7 @@
     {
       "kind": "settled",
       "name": "A battle on the table",
-      "rule": "A battle lies landscape, a quarter turn from upright, among its protector's noncreature permanents, so a Siege lies on the side of the opponent its caster chose to protect it. Its defense is on a badge in the middle of its long foot, where a planeswalker's loyalty would be. Attacking it is attacking a planeswalker: the attacker defaults to the player, the battle glows with the player as a target, and the attack line ends on it.",
+      "rule": "A battle lies landscape, a quarter turn from upright, among its protector's noncreature permanents, so a Siege lies on the side of the opponent its caster chose to protect it. Its defense is on a badge in the middle of its long foot, where a planeswalker's loyalty would be. As with a planeswalker, the battle glows with the player as a target. Choosing it ends the attack line on it.",
       "arena": {
         "does": "Invasion of Mercadia, cast by the player, lies at the right end of the opponent's back row with the opponent's artifacts, landscape with its name bar along the top and its defense of 4 on a dark badge centred on its foot. When the player picks an attacker, the battle glows cyan beside the opponent's life total.",
         "evidence": [
@@ -1615,7 +1615,7 @@
     {
       "kind": "settled",
       "name": "Attacking a planeswalker",
-      "rule": "No prompt: an attacker defaults to the player, and the player pulls an arrow to the planeswalker.",
+      "rule": "When an attacker has several legal defenders, the player chooses one explicitly. The heading names a single attacker awaiting a target. A gold outline marks the selection and a chevron appears once the player assigns a defender. An attack on a planeswalker also has a line to it.",
       "reports": [
         "by-p00u"
       ],

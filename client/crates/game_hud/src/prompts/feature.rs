@@ -54,6 +54,7 @@ pub(super) enum Details {
     #[default]
     None,
     Bar {
+        attack_target: Option<vellum_messages::Msg>,
         browser_hidden: bool,
         acting_for: bool,
         opponent_acts: bool,

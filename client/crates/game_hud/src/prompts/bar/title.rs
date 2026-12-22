@@ -3,6 +3,38 @@
 use game_table::words::Words;
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{PromptView, ShapeBody};
+use vellum_protocol::script::Arrow;
+
+use crate::hud::HudIn;
+
+/// A touch has no aiming arrow to follow. Name the attacker while the player chooses
+/// its defender, including a creature that enters attacking. Several can aim together.
+pub(super) fn attack_target(input: &HudIn) -> Option<Msg> {
+    let ShapeBody::Declare {
+        arrow: Arrow::Attack,
+        aiming,
+        ..
+    } = &input.prompt?.body
+    else {
+        return None;
+    };
+    if aiming.is_empty() {
+        return None;
+    }
+    if let [slot] = aiming.as_slice()
+        && let Some(view) = input.view
+        && let Some(card) = view.objects.iter().find(|card| card.slot == *slot)
+        && let Some(name) = card.name.as_deref()
+    {
+        let name = if card.token {
+            name.strip_suffix(" Token").unwrap_or(name)
+        } else {
+            name
+        };
+        return Some(Msg::prompt_attack_aim_for(name));
+    }
+    Some(Msg::prompt_attack_aim())
+}
 
 /// The prompt title with the side and any remaining amount the bar displays.
 #[must_use]

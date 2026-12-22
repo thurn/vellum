@@ -78,8 +78,10 @@ fn an_attacker_then_a_planeswalker_draws_the_line_the_reply_sends() {
     // fails the test on any other click.
     page.press("card #5");
     page.step(Duration::from_millis(300));
+    assert_eq!(chevrons(&mut page), 0);
     page.press("card #260");
     page.step(Duration::from_millis(600));
+    assert_eq!(chevrons(&mut page), 1);
     assert_eq!(
         attack_lines(&mut page),
         1,
@@ -136,4 +138,121 @@ fn lines_hold_while_the_pointer_rests() {
         page.step(Duration::from_millis(16));
         assert!(page.check_since(&mut kept, lines), "the line is compared");
     }
+}
+
+// Layout checks cannot tell whether a chevron is warranted by the player's current choices.
+// Check the actual Baseline draw, including attacks on a player that have no line.
+fn chevrons(page: &mut Page) -> usize {
+    use kit_frame::frame::{Material, sprites};
+
+    page.frame()
+        .draws
+        .iter()
+        .filter(|draw| draw.material != Material::Card as u8 && draw.uv == sprites::WEDGE.rect)
+        .count()
+}
+
+fn report(name: &str, size: Size, scale: f32) -> Box<Page> {
+    use vellum_inspect::scene::Scene;
+
+    let scene = Scene::open(
+        &format!("story/game_table/attack-choice-{name}"),
+        Side::YOU,
+        Some(SizeClass::Regular),
+        size,
+        scale,
+    )
+    .expect("the attack declaration replays");
+    let Scene::Recording(page) = scene else {
+        panic!("the capture has a recording");
+    };
+    page
+}
+
+const TABLET: Size = Size {
+    width: 1180.0,
+    height: 820.0,
+};
+
+#[test]
+fn tapping_an_attacker_names_it_until_it_has_a_defender() {
+    use kit_frame::frame::StateBits;
+
+    for name in ["pending", "repeat"] {
+        let mut page = report(name, TABLET, 2.0);
+        page.find("text \"Choose attack target for Thundertrap Trainer\"");
+        assert!(page.find("player \"Opponent 14\"").interactive);
+        assert!(page.find("card #39").state.has(StateBits::ELIGIBLE));
+        assert!(
+            page.find("button \"1 Attacker\"")
+                .state
+                .has(StateBits::DISABLED)
+        );
+        assert_eq!(chevrons(&mut page), 0);
+        assert_eq!(attack_lines(&mut page), 0);
+    }
+    let mut page = report("player", TABLET, 2.0);
+    page.find("text \"Choose attackers.\"");
+    assert!(
+        !page
+            .find("button \"1 Attacker\"")
+            .state
+            .has(StateBits::DISABLED)
+    );
+    assert_eq!(chevrons(&mut page), 1);
+    assert_eq!(attack_lines(&mut page), 0);
+    page.press("card #283");
+    page.step(Duration::from_millis(350));
+    assert_eq!(chevrons(&mut page), 0);
+}
+
+#[test]
+fn each_assignment_gets_one_chevron_until_cancelled() {
+    let mut page = report(
+        "desktop",
+        Size {
+            width: 2560.0,
+            height: 1440.0,
+        },
+        1.5,
+    );
+    assert_eq!(chevrons(&mut page), 1);
+    for (locator, count, lines) in [
+        ("card #22", 0, 0),
+        ("card #22", 0, 0),
+        ("card #301", 1, 1),
+        ("card #512", 1, 1),
+        ("player \"Opponent 5\"", 2, 1),
+        ("button \"Cancel Attacks\"", 0, 0),
+    ] {
+        page.press(locator);
+        page.step(Duration::from_millis(500));
+        assert_eq!(chevrons(&mut page), count, "{locator}");
+        assert_eq!(attack_lines(&mut page), lines, "{locator}");
+    }
+}
+
+#[test]
+fn assigning_a_block_does_not_give_the_blocker_an_attack_chevron() {
+    let mut page = page("shape-declare", Side::YOU, SizeClass::Regular, SIZE).unwrap();
+    page.set_reply_delay(9, Duration::from_millis(60_000));
+    page.seek(&"prompt:2".parse().unwrap()).unwrap();
+    page.step(Duration::from_millis(300));
+    assert_eq!(chevrons(&mut page), 2, "the two opposing attackers");
+    page.press("card #8");
+    page.step(Duration::from_millis(300));
+    page.press("card #257");
+    page.step(Duration::from_millis(300));
+    page.find("button \"1 Blocker\"");
+    assert_eq!(chevrons(&mut page), 2);
+}
+
+#[test]
+fn a_token_entering_attacking_names_the_creature_awaiting_a_defender() {
+    let mut page = page("attack-token", Side::YOU, SizeClass::Regular, SIZE).unwrap();
+    page.seek(&"prompt:3".parse().unwrap()).unwrap();
+    page.step(Duration::from_millis(300));
+    page.find("text \"Choose attack target for Human\"");
+    assert_eq!(chevrons(&mut page), 1, "only Adeline has a defender");
+    assert_eq!(attack_lines(&mut page), 0, "Adeline attacks the player");
 }
