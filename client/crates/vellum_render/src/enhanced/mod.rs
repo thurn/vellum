@@ -192,7 +192,6 @@ pub(crate) struct Enhanced {
     shadow: Shadow,
     bloom: Bloom,
     menu: Option<menu::Passes>,
-    menu_bloomed: bool,
     comparison: wgpu::Sampler,
     /// Bind group 1 for each of the renderer's slots, by `Slot::index`: each names the `Lit`
     /// in that slot's uniform buffer.
@@ -262,7 +261,6 @@ impl Enhanced {
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
             bloom: Bloom::new(device, format, layout, tuning.enhanced.bloom),
             menu: None,
-            menu_bloomed: false,
             comparison,
             groups: Vec::new(),
             targets: None,
@@ -332,8 +330,9 @@ impl Enhanced {
     }
 
     /// Records the frame `draws` describes into `encoder`, ending in `view`, and returns how
-    /// many draw calls every pass took. `layer` is the Baseline tier's pipelines, of which the
-    /// flat layer's are used, and `layer_depth` a one-sample depth buffer the size of `view`.
+    /// many draw calls every pass took and the menu lighting for any records above a backdrop.
+    /// The flat layer uses the Baseline pipelines from `layer` and a single-sample depth buffer
+    /// `layer_depth` the size of `view`.
     /// When `split` is `Some`, the 3D main pass and bloom render at `draws.width` by
     /// `draws.height` into `split.scene`, upscale (with bloom) into `view`, and the flat layer
     /// renders at `draws.display` resolution onto `view`. `counter`, when present, counts the
@@ -352,7 +351,7 @@ impl Enhanced {
         layer: &Pipelines,
         layer_depth: &wgpu::TextureView,
         counter: Option<&FragmentCounter>,
-    ) -> u32 {
+    ) -> (u32, Option<menu::Lighting<'_>>) {
         let mut draw_calls = self.shadow.draw(encoder, draws, counter);
         // Bloom's targets are made with the main pass's, on the first frame of a size, so that
         // the first frame with a glow, often the first of a script, makes none.
@@ -382,7 +381,7 @@ impl Enhanced {
             });
             let Some(group) = self.groups.get(draws.slot.index) else {
                 debug_assert!(false, "no bind group for slot {}", draws.slot.index);
-                return draw_calls;
+                return (draw_calls, None);
             };
             pass.set_bind_group(1, group, &[]);
             count::begin(counter, &mut pass);
@@ -420,7 +419,8 @@ impl Enhanced {
         {
             draw_calls += calls;
         }
-        draw_calls += self.prepare_menu(device, encoder, draws, counter);
+        let (calls, prepared) = self.prepare_menu(device, encoder, draws, counter);
+        draw_calls += calls;
         if draws.frame.layer < draws.kept {
             let layer_draws = if split.is_some() {
                 Draws {
@@ -431,13 +431,15 @@ impl Enhanced {
             } else {
                 *draws
             };
-            draw_calls += self.flat_layer(encoder, &layer_draws, view, layer, layer_depth, counter);
+            draw_calls += prepared.draw(encoder, &layer_draws, view, layer, layer_depth, counter);
         }
-        draw_calls
+        (draw_calls, prepared.lighting())
     }
+}
 
-    fn flat_layer(
-        &self,
+impl menu::FlatLayer<'_> {
+    fn draw(
+        self,
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
         view: &wgpu::TextureView,
@@ -462,28 +464,31 @@ impl Enhanced {
             multiview_mask: None,
         });
         count::begin(counter, &mut pass);
-        let calls = if let Some(lighting) = self.menu_lighting(draws) {
-            draws.record_menu(
+        let calls = match self {
+            Self::Menu(lighting) => draws.record_menu(
                 &mut pass,
                 layer,
                 draws.frame.layer..draws.kept,
                 Some(lighting),
-            )
-        } else {
-            draws.record_with(&mut pass, draws.frame.layer..draws.kept, |run| {
-                run.pass.is_layer().then(|| {
-                    if run.vfx {
-                        self.vfx.layer()
-                    } else {
-                        &layer[run.pass as usize]
-                    }
+            ),
+            Self::Plain(vfx) => {
+                draws.record_with(&mut pass, draws.frame.layer..draws.kept, |run| {
+                    run.pass.is_layer().then(|| {
+                        if run.vfx {
+                            vfx
+                        } else {
+                            &layer[run.pass as usize]
+                        }
+                    })
                 })
-            })
+            }
         };
         count::end(counter, &mut pass);
         calls
     }
+}
 
+impl Enhanced {
     /// The main pass's targets for a target `width` by `height`, made again only when the size
     /// changes.
     fn targets(&mut self, device: &wgpu::Device, width: u32, height: u32) -> &Targets {

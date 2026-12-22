@@ -77,7 +77,6 @@ impl Renderer {
         last: FinalPass<'_>,
     ) -> u32 {
         let [width, height] = size.raster;
-        let enhanced = frame.tier == Tier::Enhanced && self.enhanced.is_some();
         let depth = self.depth_view(width, height);
         let work = timing
             .as_ref()
@@ -100,18 +99,16 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        // The menu shadow map and emission still hold the held frame's faces, which `under`
-        // just drew. Shaded with them, the overlay's faces took the shadows of the controls
-        // beneath, such as a dark rounded rectangle from the main menu's Single Player button
-        // across the Report bug window's text field. Cast the overlay's own faces first.
-        let mut draw_calls = 0;
-        if let Some(tier) = self.enhanced.as_mut().filter(|_| enhanced) {
-            draw_calls +=
-                tier.prepare_menu(&self.device, &mut encoder, &draws, self.counter.as_ref());
-        }
-        let lighting = (self.enhanced.as_ref())
-            .filter(|_| enhanced)
-            .and_then(|tier| tier.menu_lighting(&draws));
+        // The held frame just used the same shadow map and bloom targets. Prepare the
+        // overlay's own faces so the controls below cannot cast shadows onto them.
+        let (mut draw_calls, lighting) = match &mut self.enhanced {
+            Some(tier) if frame.tier == Tier::Enhanced => {
+                let (calls, prepared) =
+                    tier.prepare_menu(&self.device, &mut encoder, &draws, self.counter.as_ref());
+                (calls, prepared.lighting())
+            }
+            _ => (0, None),
+        };
         draw_calls += over_pass(
             &mut encoder,
             &draws,

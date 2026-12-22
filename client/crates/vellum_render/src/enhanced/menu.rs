@@ -128,19 +128,36 @@ impl Lighting<'_> {
     }
 }
 
+/// A flat layer borrows the resources prepared for its frame. Both sides of a backdrop
+/// share that lighting. Drawing a new frame over a held one requires a fresh preparation.
+#[derive(Clone, Copy)]
+pub(crate) enum FlatLayer<'a> {
+    Plain(&'a wgpu::RenderPipeline),
+    Menu(Lighting<'a>),
+}
+
+impl<'a> FlatLayer<'a> {
+    pub(crate) fn lighting(self) -> Option<Lighting<'a>> {
+        match self {
+            Self::Plain(_) => None,
+            Self::Menu(lighting) => Some(lighting),
+        }
+    }
+}
+
 impl Enhanced {
-    /// Casts `menu`'s faces into the shadow map when any face is on a panel or popup, and their
-    /// emission into the bloom targets when any face emits light, which `menu_lighting` then binds.
+    /// Cast the faces into the shadow map and filter their emission before handing out the
+    /// bindings that sample them. Return the draw count even if the slot has no bind group.
     pub(crate) fn prepare_menu(
         &mut self,
         device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
         counter: Option<&FragmentCounter>,
-    ) -> u32 {
+    ) -> (u32, FlatLayer<'_>) {
+        let vfx = self.vfx.layer();
         let Some(menu) = draws.menu else {
-            self.menu_bloomed = false;
-            return 0;
+            return (0, FlatLayer::Plain(vfx));
         };
         let passes = self
             .menu
@@ -158,25 +175,21 @@ impl Enhanced {
             );
             draw_calls += 1;
         }
-        self.menu_bloomed = menu.has_emission();
-        if self.menu_bloomed {
+        let bloom = if menu.has_emission() {
             draw_calls += self.bloom.menu(encoder, menu, &passes.emit, counter, draws);
-        }
-        draw_calls
-    }
-
-    pub(crate) fn menu_lighting(&self, draws: &Draws) -> Option<Lighting<'_>> {
-        draws.menu?;
-        let passes = self.menu.as_ref()?;
-        Some(Lighting {
+            self.bloom.menu_light()
+        } else {
+            &passes.empty_bloom
+        };
+        let Some(key) = self.groups.get(draws.slot.index) else {
+            return (draw_calls, FlatLayer::Plain(vfx));
+        };
+        let lighting = Lighting {
             shade: &passes.shade,
-            bloom: if self.menu_bloomed {
-                self.bloom.menu_light()
-            } else {
-                &passes.empty_bloom
-            },
-            key: self.groups.get(draws.slot.index)?,
-            vfx: self.vfx.layer(),
-        })
+            bloom,
+            key,
+            vfx,
+        };
+        (draw_calls, FlatLayer::Menu(lighting))
     }
 }

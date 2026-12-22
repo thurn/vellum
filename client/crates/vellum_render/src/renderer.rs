@@ -594,7 +594,7 @@ impl Renderer {
         };
         let into = offscreen.as_ref().unwrap_or(view);
         let counter = self.counter.as_ref();
-        let mut draw_calls = match &mut self.enhanced {
+        let (mut draw_calls, lighting) = match &mut self.enhanced {
             Some(tier) if enhanced => tier.render(
                 &self.device,
                 &mut encoder,
@@ -608,7 +608,10 @@ impl Renderer {
                 &depth,
                 counter,
             ),
-            _ => baseline_pass(&mut encoder, &under, into, &depth, &self.pipelines, counter),
+            _ => (
+                baseline_pass(&mut encoder, &under, into, &depth, &self.pipelines, counter),
+                None,
+            ),
         };
         if let Some(backdrop) = backdrop {
             if let (Some(panel), Some(blur)) = (backdrop.panel, &mut self.panel_blur) {
@@ -644,11 +647,6 @@ impl Renderer {
                 height: output_size[1],
                 ..draws
             };
-            let lighting = self
-                .enhanced
-                .as_ref()
-                .filter(|_| enhanced)
-                .and_then(|tier| tier.menu_lighting(&over_draws));
             draw_calls += over_pass(
                 &mut encoder,
                 &over_draws,
