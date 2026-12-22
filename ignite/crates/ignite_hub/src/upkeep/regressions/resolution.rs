@@ -438,7 +438,7 @@ pub fn close_refusal(
 /// Covers both commit-linked runs (such as `ignite test` on a newer landed commit recorded in
 /// `candidate_receipts` or `tickets.landed`) and landing-gate runs (`verb = 'land'`, whose
 /// `records.commit_sha` is null) for a ticket that landed after `tip_seen`.
-fn passed_on_newer_landing(
+pub(in crate::upkeep) fn passed_on_newer_landing(
     conn: &Connection,
     check: &str,
     platform: &str,

@@ -28,7 +28,7 @@ use super::filing::UPKEEP;
 use crate::routes::dispatch::{Routing, finding_route};
 
 /// The only platform a container runs.
-const CLOUD_OS: Os = Os::Linux;
+pub(super) const CLOUD_OS: Os = Os::Linux;
 
 /// Files a rescue ticket for `row` when the cloud can take its overdue sweep, and returns the
 /// open rescue ticket of the sweep's current deadline, if there is one. Once a deadline's rescue

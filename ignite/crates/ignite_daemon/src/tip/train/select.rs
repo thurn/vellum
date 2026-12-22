@@ -14,9 +14,9 @@
 //! other check.
 //!
 //! Past the deadline, the train ships what it has proved. Only builds, protected checks, checks
-//! whose own file the train edits, failures at the current head and rechecks of replacements
-//! for excluded landings are forced. Unanswered checks from earlier rounds, earlier
-//! generations' failures, witnesses and displaced catches are deferred. No check is selected by value.
+//! whose own file the train edits, failures of this train in any generation and rechecks of
+//! replacements for excluded landings are forced. Unanswered checks from earlier rounds,
+//! witnesses and displaced catches are deferred. No check is selected by value.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -259,7 +259,7 @@ impl TipVerifier {
     ) -> BTreeSet<String> {
         let attempt = self.train.as_ref().expect("claimed train");
         let mut families: BTreeSet<String> = attempt
-            .forced_failures(evidence, true)
+            .forced_failures(evidence)
             .into_iter()
             .map(|check| check.family().to_owned())
             .collect();
@@ -331,7 +331,7 @@ impl TipVerifier {
         let now = ctx.clock.now();
         let past = past_deadline(attempt.deadline, now);
         let earlier = self.earlier_rounds(&evidence.pin, evidence.platform);
-        let failed = attempt.forced_failures(evidence, past);
+        let failed = attempt.forced_failures(evidence);
         let verdicts: HashSet<&ResultKey> =
             evidence.passed.iter().chain(&evidence.failed).collect();
         // Any other check that was an obligation earlier in this train stays one, charged to the

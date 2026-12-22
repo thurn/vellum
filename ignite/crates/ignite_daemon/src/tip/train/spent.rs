@@ -224,24 +224,27 @@ impl TipVerifier {
 }
 
 impl super::Attempt {
-    /// The hub needs a pass for the original failure before it can credit a replacement for
-    /// an excluded landing. Deferring that check after the deadline would prevent promotion.
-    /// Other failures from earlier generations of this train may be deferred then.
+    /// The checks required because they failed, before the deadline and past it: failures at
+    /// this head, failures of the train's earlier generations, and the original failures of
+    /// replacements for excluded landings, whose pass the hub needs before it credits them.
+    ///
+    /// Past the deadline, failures of earlier generations used to be deferred. A repair moves
+    /// the train to a new head, where none of them has failed yet, so a repair of one failure
+    /// let the train ship with all the others. On December 22 release train 27 failed an oracle
+    /// check and two Rust checks. Its second generation carried the repair of the Rust checks,
+    /// passed its deadline and shipped without running the oracle check, and train 28 then
+    /// failed it.
     pub(in crate::tip) fn forced_failures<'a>(
         &'a self,
         evidence: &'a ignite_core::tipround::shared::train::Evidence,
-        past: bool,
     ) -> std::collections::HashSet<&'a ignite_core::ids::CheckName> {
-        let mut required: std::collections::HashSet<_> = evidence
+        evidence
             .failed
             .iter()
             .chain(&self.rechecks)
             .map(|key| &key.check)
-            .collect();
-        if !past {
-            required.extend(&self.earlier_failures);
-        }
-        required
+            .chain(&self.earlier_failures)
+            .collect()
     }
 
     /// Records the roster wall seconds the selection estimated for `ran`, the checks this round

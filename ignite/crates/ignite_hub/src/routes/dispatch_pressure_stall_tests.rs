@@ -670,6 +670,7 @@ fn train_repair(conn: &mut Connection) -> TicketId {
                 infrastructure: None,
                 no_verdict: false,
             }],
+            staging_since: None,
         },
     )
     .unwrap();
