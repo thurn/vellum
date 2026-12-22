@@ -6,6 +6,16 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Two copies of The One Ring with one burden counter each cost only one
+  life when one phased in beside the other.** The legend rule put one Ring
+  into the graveyard while its upkeep trigger was waiting. Reading counters
+  did not cause the engine to save the source, and the snapshot omitted
+  counters stored in the table. The engine now saves a source's counters for
+  waiting and stacked abilities that read them. A rules scenario checks that
+  the controller goes from 20 life to 19 and then to 18. Kernel tests check
+  that both field and table counts survive zone and layout changes.
+  [Fix](https://github.com/thurn/vellum/commit/7258c6b462e14935f99974c75451dbd0700ecb6a).
+
 - **A spell offered with several mana of any one color could fail during
   payment.** The solver grouped the source with ones whose colors could be
   chosen separately for each mana. It now plans one color for the entire
