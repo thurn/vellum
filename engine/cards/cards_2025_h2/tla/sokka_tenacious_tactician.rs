@@ -13,24 +13,25 @@ use crate::prelude::*;
 // Token printings as made by: Sokka, Tenacious Tactician
 static ALLY: CardDef = Token::AllyToken.card();
 
-pub static CARD: CardDef = Printed::SokkaTenaciousTactician
-    .keywords(Keywords::MENACE)
-    .abilities(&[
-        Ability::prowess(),
-        Ability::static_ability(&LayerSpec {
-            affected: Objects::Other(&permanents(Filter::All(&[
-                Filter::Subtype(Subtype::Ally),
-                Filter::Whose(&Players::You),
-            ]))),
-            condition: None,
-            modifications: &[
-                Modification::AddKeywords(Keywords::MENACE),
-                Modification::grant(0),
-            ],
-        }),
-        Ability::triggered(&Trigger::casts(Players::You, noncreature()))
-            .effect(&create_tokens(you(), &ALLY, 1)),
-    ])
-    .grants(&[Ability::prowess()])
-    .card()
-    .creating(&[&ALLY]);
+pub static CARD: CardDef =
+    Printed::SokkaTenaciousTactician
+        .keywords(Keywords::MENACE)
+        .abilities(&[
+            Ability::prowess(),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::Other(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Ally),
+                    Filter::Whose(&Players::You),
+                ]))),
+                condition: None,
+                modifications: &[
+                    Modification::AddKeywords(Keywords::MENACE),
+                    Modification::grant(0),
+                ],
+            }),
+            Ability::triggered(&Trigger::casts(Players::You, noncreature()))
+                .effect(&create_tokens(you(), &ALLY, 1)),
+        ])
+        .grants(&[Ability::prowess()])
+        .card()
+        .creating(&[&ALLY]);

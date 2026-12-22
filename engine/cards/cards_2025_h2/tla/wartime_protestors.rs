@@ -21,14 +21,14 @@ const ANOTHER_ALLY_ENTERS: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::WartimeProtestors
     .keywords(Keywords::HASTE)
-    .abilities(&[
-        Ability::triggered(&ANOTHER_ALLY_ENTERS).effect(&sequence(&[
+    .abilities(
+        &[Ability::triggered(&ANOTHER_ALLY_ENTERS).effect(&sequence(&[
             add_counters(that_card(), CounterKind::PlusOne, 1),
             modify(
                 that_card(),
                 &[Modification::AddKeywords(Keywords::HASTE)],
                 Duration::EndOfTurn,
             ),
-        ])),
-    ])
+        ]))],
+    )
     .card();
