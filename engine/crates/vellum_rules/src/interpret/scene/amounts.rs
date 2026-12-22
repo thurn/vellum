@@ -351,6 +351,9 @@ impl<L: Layout> Scene<'_, L> {
                 0 if objects == Objects::This => {
                     self.departed_this(|row| row.counters.get(kind).to_i64())
                 }
+                0 if objects == Objects::TriggeredOn => {
+                    self.departed_triggered_on(|row| row.counters.get(kind).to_i64())
+                }
                 n => n,
             },
         })
@@ -363,6 +366,15 @@ impl<L: Layout> Scene<'_, L> {
         (self.subject.of.source)
             .and_then(|object| self.s.last_known(object))
             .map_or(0, read)
+    }
+
+    /// The last known information of the object the ability triggered on, once it has left its
+    /// zone and is a new object (see CR 400.7).
+    pub(super) fn departed_triggered_on_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {
+        let object = self.subject.info.object?;
+        (!self.s.is_current(object))
+            .then(|| self.s.last_known(object))
+            .flatten()
     }
 
     fn departed_triggered_on(

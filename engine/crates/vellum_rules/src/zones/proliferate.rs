@@ -42,8 +42,9 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     let (game, resolution) = run.resolving();
     let (permanents, players) = choose(game, resolution)?;
     let mut left = game.state.permanents_in(permanents);
+    let by = counters::Putter::effect(resolution.controller());
     // One proliferation puts all its counters at once.
-    let mut together = counters::listened(game.table).then(counters::Together::new);
+    let mut together = counters::listened(game.table).then(|| counters::Together::new(by));
     while let Some(object) = game.state.next_permanent(&mut left) {
         // The kinds it has as it is given them: a replacement effect on an earlier kind
         // may have added another, which "already has" does not count.
@@ -59,7 +60,7 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
                 Some(together) => {
                     together.add(game, object, kind, L::Count::ONE, CounterAction::Plain)?;
                 }
-                None => counters::add(game, object, kind, L::Count::ONE, true)?,
+                None => counters::add(game, object, kind, L::Count::ONE, by)?,
             }
         }
     }

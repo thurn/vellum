@@ -1,7 +1,7 @@
 //! Counters one instruction puts on several permanents, in a game with an ability that
 //! listens for counters put. Each placement is matched as it happens, except by the "one or
-//! more counters are put on [permanents]" abilities, which see all of them once the
-//! instruction is done and trigger once (see CR 603.2c).
+//! more counters are put on [a permanent]" abilities, which see all of them once the
+//! instruction is done and trigger once for each permanent (see CR 603.2c).
 //!
 //! Implements: none. Puts counters as its parent module does (CR 122.6).
 
@@ -31,12 +31,15 @@ pub(crate) fn listened(t: &GameTable) -> bool {
 
 /// The placements of one instruction so far.
 pub(crate) struct Together<L: Layout> {
+    by: super::Putter,
     placed: L::Queue<Option<Placement<L>>, MOST>,
 }
 
 impl<L: Layout> Together<L> {
-    pub(crate) fn new() -> Self {
+    /// No placement yet of an instruction that has `by` put counters.
+    pub(crate) fn new(by: super::Putter) -> Self {
         Self {
+            by,
             placed: Default::default(),
         }
     }
@@ -51,7 +54,7 @@ impl<L: Layout> Together<L> {
         amount: L::Count,
         action: CounterAction,
     ) -> Result<(), Full> {
-        let Some(e) = super::place(game, object, kind, amount, true, action)? else {
+        let Some(e) = super::place(game, object, kind, amount, self.by, action)? else {
             return Ok(());
         };
         if game.state.is_derived_stale() {
@@ -75,15 +78,16 @@ impl<L: Layout> Together<L> {
             object,
             kind,
             amount,
+            by,
             ..
         } = e
         {
-            self.placed.push(Some((object, kind, amount)))?;
+            self.placed.push(Some((object, kind, amount, by)))?;
         }
         trigger::match_apart(s, t, e)
     }
 
-    /// Matches the "one or more" abilities about several permanents against every placement.
+    /// Matches the "one or more" abilities against every placement.
     pub(crate) fn finish(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
         trigger::match_batched_counters(s, t, self.placed.as_slice())
     }
@@ -99,7 +103,7 @@ pub(super) fn add_instruction<L: Layout>(
     count: Amount,
     action: CounterAction,
 ) -> Result<Outcome<L>, Full> {
-    let mut together = Together::new();
+    let mut together = Together::new(super::Putter::effect(run.you()));
     let outcome = super::change(run, objects, kind, count, |game, object, kind, n| {
         together.add(game, object, kind, n, action)
     })?;
@@ -116,7 +120,7 @@ pub(super) fn double<L: Layout>(
     objects: Objects,
     kind: CounterKind,
 ) -> Result<Outcome<L>, Full> {
-    let mut together = Together::new();
+    let mut together = Together::new(super::Putter::effect(run.you()));
     let outcome = super::double_with(run, objects, kind, |game, object, kind, n| {
         together.add(game, object, kind, n, CounterAction::Plain)
     })?;

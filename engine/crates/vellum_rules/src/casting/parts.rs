@@ -403,7 +403,8 @@ pub(super) fn pay<L: Layout>(
                 if n > 0 {
                     // A cost puts these counters, not an effect, so a replacement of only
                     // the counters an effect puts does not apply.
-                    counters::add(game, source, CounterKind::Loyalty, amount.into(), false)?;
+                    let by = counters::Putter::other(game.state.controller(source.slot()));
+                    counters::add(game, source, CounterKind::Loyalty, amount.into(), by)?;
                 } else if n < 0 {
                     counters::remove(game, source, CounterKind::Loyalty, amount.into())?;
                 }

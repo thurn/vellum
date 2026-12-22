@@ -466,7 +466,8 @@ pub(crate) fn pay_with_all<L: Layout>(
                 .and_then(|slot| game.state().permanent_at(slot));
             match creature {
                 Some(creature) => {
-                    crate::zones::counters::add(&mut game, creature, kind, n.into(), false)
+                    let by = crate::zones::counters::Putter::other(player);
+                    crate::zones::counters::add(&mut game, creature, kind, n.into(), by)
                 }
                 None => Ok(()),
             }

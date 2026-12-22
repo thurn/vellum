@@ -374,6 +374,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
+            Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
             Effect::Monstrosity(count) => crate::actions::monstrosity::instruction(self, count)?,
             Effect::Adapt(n) => crate::actions::adapt::instruction(self, n)?,
             Effect::MarkAbilityUsed => self.mark_ability_used()?,
@@ -569,6 +570,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::ChangeSpeed { .. }

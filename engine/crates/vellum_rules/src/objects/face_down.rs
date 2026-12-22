@@ -561,7 +561,9 @@ fn pay_other_parts<L: Layout>(
             // The keyword's static ability puts it, so an effect does.
             let mut game = Game::new(s, t, sink);
             let plus_one = crate::state::CounterKind::PlusOne;
-            crate::zones::counters::add(&mut game, permanent, plus_one, 1u8.into(), true)?;
+            let by =
+                crate::zones::counters::Putter::effect(game.state.controller(permanent.slot()));
+            crate::zones::counters::add(&mut game, permanent, plus_one, 1u8.into(), by)?;
         }
         s.turn_face_up(t, permanent);
         layers::refresh(s, t, sink)?;

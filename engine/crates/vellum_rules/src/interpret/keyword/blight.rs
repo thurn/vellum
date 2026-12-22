@@ -8,7 +8,7 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::CounterKind;
-use crate::zones::counters;
+use crate::zones::counters::{self, Putter};
 
 /// [`KeywordEffect::Blight`](vellum_card::KeywordEffect::Blight) ([CR 701.68a]): "To 'blight
 /// N' means to put N -1/-1 counters on a creature you control."
@@ -52,7 +52,13 @@ pub(super) fn instruction<L: Layout>(
             .permanent_at(slot)
             .expect("a creature on the battlefield");
         // Blighting is an effect's instruction, so an effect puts the counters.
-        counters::add(game, creature, CounterKind::MinusOne, count, true)?;
+        counters::add(
+            game,
+            creature,
+            CounterKind::MinusOne,
+            count,
+            Putter::effect(player),
+        )?;
         blighted.insert(slot);
     }
     Ok(Outcome::acted_on(run.state(), blighted))

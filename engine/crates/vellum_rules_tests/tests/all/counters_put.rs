@@ -167,7 +167,14 @@ fn gained(g: &Game) -> i64 {
 fn put(g: &mut Game, slot: Slot, kind: CounterKind, n: u8) {
     let permanent = g.s.permanent_at(slot).expect("a permanent");
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    crate::facade::zones::counters::add(&mut game, permanent, kind, n, true).unwrap();
+    crate::facade::zones::counters::add(
+        &mut game,
+        permanent,
+        kind,
+        n,
+        crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+    )
+    .unwrap();
     resolve_all(&g.t, &mut g.s, &mut g.x);
 }
 
@@ -175,7 +182,7 @@ fn put(g: &mut Game, slot: Slot, kind: CounterKind, n: u8) {
 fn adapt(g: &mut Game, slot: Slot, n: u8) -> bool {
     let permanent = g.s.permanent_at(slot).expect("a permanent");
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    let adapted = crate::facade::actions::adapt::adapt(&mut game, permanent, n).unwrap();
+    let adapted = crate::facade::actions::adapt::adapt(&mut game, permanent, n, Seat::P0).unwrap();
     resolve_all(&g.t, &mut g.s, &mut g.x);
     adapted
 }
@@ -259,7 +266,10 @@ fn counters_a_permanent_enters_with_are_put_on_it() {
 }
 
 #[test]
-fn one_instruction_putting_counters_on_several_creatures_triggers_one_or_more_once() {
+fn one_or_more_triggers_once_for_each_creature_one_instruction_puts_counters_on() {
+    // A ruling of Enduring Scalelord: "If +1/+1 counters are put on multiple creatures you
+    // control (other than Enduring Scalelord) at the same time, Enduring Scalelord's ability
+    // will trigger once for each of those creatures."
     let mut g = game();
     mine(&mut g, WATCHER.name);
     mine(&mut g, ADAPTER.name);
@@ -272,13 +282,13 @@ fn one_instruction_putting_counters_on_several_creatures_triggers_one_or_more_on
     resolve_all(&g.t, &mut g.s, &mut g.x);
     assert_eq!(
         gained(&g),
-        100 + 10 + 1 + 1,
-        "the watcher once for all three creatures, each creature's own once"
+        3 * 100 + 10 + 1 + 1,
+        "the watcher once for each of the three creatures, each creature's own once"
     );
 }
 
 #[test]
-fn a_one_or_more_ability_on_several_creatures_triggers_only_once_each_turn() {
+fn a_once_each_turn_ability_triggers_once_for_counters_on_several_creatures() {
     let mut g = game();
     mine(&mut g, ONCE_WATCHER.name);
     mine(&mut g, TALLY.name);
@@ -335,8 +345,14 @@ fn a_once_each_turn_stack_triggers_once_for_each_token_for_three_counters() {
         .expect("the creature");
     let permanent = large.permanent_at(adapter).expect("a permanent");
     let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
-    crate::facade::zones::counters::add(&mut game, permanent, CounterKind::PlusOne, 3, true)
-        .unwrap();
+    crate::facade::zones::counters::add(
+        &mut game,
+        permanent,
+        CounterKind::PlusOne,
+        3,
+        crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+    )
+    .unwrap();
     loop {
         match next(&mut large, &g.t, &mut x, &mut Replay) {
             Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {

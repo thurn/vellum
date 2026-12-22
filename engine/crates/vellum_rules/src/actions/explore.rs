@@ -14,7 +14,8 @@ use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
 use crate::state::{CounterKind, Zone};
-use crate::{zones, zones::counters};
+use crate::zones;
+use crate::zones::counters::{self, Putter};
 use vellum_kernel::reference::Permanent;
 
 /// A permanent explores ([CR 701.44a](https://yawgatog.com/resources/magic-rules/#R70144a)):
@@ -58,7 +59,13 @@ pub fn explore<L: Layout>(
     }
     if let Some(permanent) = game.state().permanent(permanent.into()) {
         // Exploring is an effect's instruction, so an effect puts the counter.
-        counters::add(game, permanent, CounterKind::PlusOne, 1.into(), true)?;
+        counters::add(
+            game,
+            permanent,
+            CounterKind::PlusOne,
+            1.into(),
+            Putter::effect(player),
+        )?;
     }
     // The card is revealed, on top of the library: a yes puts it into the graveyard.
     let prompt = Prompt::new(Purpose::Explore)

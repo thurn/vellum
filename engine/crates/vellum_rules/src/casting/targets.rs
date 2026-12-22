@@ -656,6 +656,15 @@ pub(crate) fn target_trigger<L: Layout>(
     let Some(ability) = entry.ability_in(t) else {
         return Ok(());
     };
+    if let Some(modal) = ability.modes() {
+        // Its modes are chosen before their targets (see CR 700.2b).
+        let Some(step) = super::modal::of_trigger(s, t, modal) else {
+            remove_unannounced(s, sink);
+            return Ok(());
+        };
+        let c = Casting::new(entry.controller(), CastKind::Trigger, step);
+        return advance(s, t, sink, c);
+    }
     if ability.targets().is_empty() {
         // The trigger is already on the stack, with no choices to announce first
         // (see [CR 603.3](https://yawgatog.com/resources/magic-rules/#R6033)):
@@ -674,13 +683,20 @@ pub(crate) fn target_trigger<L: Layout>(
         entry.source(),
         || s.entry_words(entry),
     ) {
-        s.take_top_of_stack();
-        s.settle_captured_words();
-        sink.departed(|| s.stack().len());
+        remove_unannounced(s, sink);
         return Ok(());
     }
     let c = Casting::new(entry.controller(), CastKind::Trigger, CastStep::TargetCount);
     advance(s, t, sink, c)
+}
+
+/// Removes from the stack the triggered ability on top of it, for which no legal mode or target
+/// was chosen as it was put there (see CR 603.3c and CR 603.3d).
+#[cold]
+pub(super) fn remove_unannounced<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) {
+    s.take_top_of_stack();
+    s.settle_captured_words();
+    sink.departed(|| s.stack().len());
 }
 
 /// The targets a stack entry can choose through its captured wording.

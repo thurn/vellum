@@ -59,6 +59,12 @@ pub const fn move_counter(kind: CounterKind, from: Objects, to: Objects) -> Effe
     Effect::MoveCounter { kind, from, to }
 }
 
+/// [`Effect::PutCountersOf`]: "put [from]'s counters on [to]", every counter of every kind that
+/// `from` has, or had as it last existed.
+pub const fn put_counters_of(from: Objects, to: Objects) -> Effect {
+    Effect::PutCountersOf { from, to }
+}
+
 /// [`Effect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::RemoveCounters {

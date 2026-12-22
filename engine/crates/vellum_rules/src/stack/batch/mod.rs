@@ -475,8 +475,9 @@ fn resolve_linear<L: Layout>(
                 let total = a.saturating_mul(count).min(MAX_MULTIPLICITY);
                 let total_count = L::Count::try_from_u64(total).ok_or(Full::here())?;
                 let mut game = Game::new(s, t, sink);
+                let by = counters::Putter::effect(entry.controller());
                 while let Some(perm) = game.state.next_permanent(&mut perms) {
-                    counters::add(&mut game, perm, kind, total_count, true)?;
+                    counters::add(&mut game, perm, kind, total_count, by)?;
                 }
             }
             finish_batch(s, t, sink, entry, true)?;

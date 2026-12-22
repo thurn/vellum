@@ -70,6 +70,22 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "Put its counters on target creature you control".
+    pub(in crate::render) fn put_counters_of(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+    ) -> Vec<String> {
+        // The object an ability has just spoken of, its own or the one it triggered on, is "it".
+        let whose = if matches!(from, crate::Objects::This | crate::Objects::TriggeredOn) {
+            "its".to_owned()
+        } else {
+            format!("{}'s", self.objects(from))
+        };
+        let rest = format!("{whose} counters on {}", self.objects(to));
+        vec![self.clause(crate::Players::You, ("put", "puts"), |_| rest.clone())]
+    }
+
     /// "Remove all counters from it".
     pub(in crate::render) fn remove_all_counters(
         &mut self,

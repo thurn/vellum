@@ -28,6 +28,17 @@ fixed in the same session. Newest first.
   object with the permanent just before it leaves. A Fatal Fissure scenario
   kills a different creature first and checks that only the chosen creature's
   death lets the player earthbend.
+- **Enduring Scalelord triggered only once when one spell put +1/+1 counters on
+  several creatures.** Its ruling says that it triggers once for each of those
+  creatures. A "whenever one or more counters are put on a creature" trigger was
+  matched once against everything an instruction did, so it stopped at the first
+  creature. `match_batched_counters` in
+  `engine/crates/vellum_rules/src/stack/trigger/counters.rs` now triggers once
+  for each permanent (CR 603.2c), with the number of counters put on that
+  permanent as the amount. An existing rules test had asserted the wrong count,
+  so the guard is a scenario the oracles also play, "Enduring Scalelord triggers
+  once for each creature a spell puts counters on" in
+  `engine/crates/vellum_cards/src/library/counters_of.rs`.
 
 - **A spell that costs less for some targets could not be cast when the player
   could pay only the lower cost, and could be aimed at a target whose cost they

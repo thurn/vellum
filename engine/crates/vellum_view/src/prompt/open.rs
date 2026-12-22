@@ -275,6 +275,7 @@ fn show_modes<L: Layout>(
                 .collect(),
             spree,
             range: range && !single,
+            optional: modal.choose.up_to.is_some(),
         }),
         displays: Vec::new(),
     };
@@ -340,6 +341,7 @@ fn show_choices<L: Layout>(
             options,
             spree: None,
             range: false,
+            optional: false,
         }),
         displays: Vec::new(),
     };

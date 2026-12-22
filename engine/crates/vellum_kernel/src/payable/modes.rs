@@ -1,4 +1,4 @@
-//! The modal spells and activated abilities whose modes the casting steps can choose.
+//! The modal spells and abilities whose modes the casting steps can choose.
 //!
 //! Implements: none. Checks whether the engine supports a card definition's modes.
 
@@ -7,24 +7,29 @@ use vellum_card::{Ability, AbilityKind};
 use super::Unpayable;
 
 /// Whether the ability is a kind the casting steps choose modes for: an instant's or a
-/// sorcery's spell ability, or an activated ability with neither mode costs nor more modes on
-/// a condition, nor an X to announce (see CR 700.2a).
+/// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
+/// more modes on a condition, nor an X to announce (see CR 700.2a and CR 700.2b). Only a
+/// triggered ability may choose "up to" an amount or a mode that hasn't been chosen, and none
+/// may repeat a mode, since its stack entry keeps a bit for each
+/// ([`crate::stack::TriggerModes`]).
 fn modal_kind_supported(
     face: &vellum_card::Face,
     ability: &Ability,
     modal: &vellum_card::Modal,
 ) -> bool {
+    let plain = modal.choose.up_to.is_none() && !modal.choose.unchosen;
     match ability.kind() {
-        AbilityKind::Spell => face.is_instant_or_sorcery(),
-        AbilityKind::Activated => {
-            !modal.tiered
+        AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
+        AbilityKind::Activated | AbilityKind::Triggered => {
+            (plain || ability.kind() == AbilityKind::Triggered)
+                && !(modal.repeat && ability.kind() == AbilityKind::Triggered)
+                && !modal.tiered
                 && !modal.spree
                 && !modal.has_mode_costs()
                 && modal.extra.is_none()
                 && ability.cost().mana.x == 0
         }
         AbilityKind::Mana
-        | AbilityKind::Triggered
         | AbilityKind::Static
         | AbilityKind::Replacement
         | AbilityKind::ManaChange => false,
@@ -72,11 +77,14 @@ pub(super) fn check_modes(
     for (mode, count) in modal.modes.iter().zip(&mut counts) {
         // A target spec must have room for its choices. Forbidding empty specs also
         // bounds the number of specs by the number of targets.
-        // A mode that starts a rule change starts the ability's own, which only an activated
-        // ability's one such mode can be (`Ability::activated_modal`).
+        // A mode that starts a rule change starts the ability's own, which only the one such
+        // mode of an activated or triggered ability can be (`Ability::activated_modal`,
+        // `Ability::choosing`).
         let foreign_rule = mode.effect.starts().is_some_and(|rule| {
-            ability.kind() != AbilityKind::Activated
-                || !ability.rule().is_some_and(|own| std::ptr::eq(own, rule))
+            !matches!(
+                ability.kind(),
+                AbilityKind::Activated | AbilityKind::Triggered
+            ) || !ability.rule().is_some_and(|own| std::ptr::eq(own, rule))
                 || modal
                     .modes
                     .iter()

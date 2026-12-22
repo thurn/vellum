@@ -517,6 +517,19 @@ pub(crate) fn amount_for<L: Layout>(
     without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
 }
 
+/// The value of `amount`, never below zero, read for the triggered ability `subject` as it is
+/// put on the stack: how many modes "choose up to X" allows (see CR 700.2b).
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_of_trigger<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    subject: &PendingTrigger<L>,
+    amount: Amount,
+) -> Result<u32, Full> {
+    without_resolution(s, t, subject, None, |scene| scene.count_amount(amount))
+}
+
 /// Whether the condition of `ability`, a static ability of the object in `slot`, holds with
 /// `player` as "you" ([`amount_for`]).
 pub(crate) fn condition_holds_for<L: Layout>(

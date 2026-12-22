@@ -169,12 +169,14 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         amount: L::Life,
     },
-    /// `count` counters of `kind` were put on `object` ([`Event::CountersAdded`]): from
+    /// `count` counters of `kind` were put on `object` by the player `by`, or its controller
+    /// with `None` ([`Event::CountersAdded`]): from
     /// [`Event::matched_secondary`] only.
     CountersPut {
         object: ObjectRef<L>,
         kind: CounterKind,
         count: L::Count,
+        by: Option<Seat>,
     },
     /// `player` cycled `card`, paying `x` for X ([`Event::Cycled`]).
     Cycled {
@@ -460,11 +462,13 @@ impl<L: Layout> Event<L> {
                 object,
                 kind,
                 amount,
+                by,
                 ..
             } => MatchedEvent::CountersPut {
                 object,
                 kind,
                 count: amount,
+                by,
             },
             Event::ZoneChange { .. }
             | Event::Damage { .. }
@@ -715,6 +719,7 @@ mod tests {
                     kind: CounterKind::PlusOne,
                     amount: 2,
                     action: CounterAction::Plain,
+                    by: None,
                 },
                 EventKind::CountersPut,
             ),

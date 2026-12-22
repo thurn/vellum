@@ -477,6 +477,10 @@ pub struct PutOnto {
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "If an effect
     /// instructs a player to put an object onto the battlefield, that object enters the
     /// battlefield under that player's control unless the effect states otherwise."
+    ///
+    /// [`Players::EachOpponent`] is "under an opponent's control" (Zuko, Conflicted): with
+    /// several opponents, the controller of the effect chooses which as it is applied (see
+    /// CR 608.2d).
     pub under: Option<Players>,
     /// "Tapped".
     pub tapped: bool,

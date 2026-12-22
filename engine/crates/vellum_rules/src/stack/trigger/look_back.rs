@@ -250,7 +250,7 @@ fn keep_copy_sources<L: Layout>(
 
 /// Keeps the last-known information of each departing permanent that a waiting trigger or an
 /// ability on the stack triggered on, when that ability names the permanent's controller or
-/// reads its power or toughness (see [CR 608.2h]): "if it's no longer in that zone ... the
+/// reads its power, toughness or counters (see [CR 608.2h]): "if it's no longer in that zone ... the
 /// effect uses the object's last known information." The monarch's "Whenever a creature deals
 /// combat damage to the monarch, its controller becomes the monarch" (see [CR 726.2]) still
 /// finds that controller after the creature dies before the ability resolves, and evolve still
@@ -371,8 +371,8 @@ fn keep_saddled_sources<L: Layout>(
     Ok(())
 }
 
-/// Whether `ability` names the controller of the object it triggered on, or reads its power or
-/// toughness.
+/// Whether `ability` names the controller of the object it triggered on, or reads its power,
+/// toughness or counters.
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = false;
     ability.walk(&mut |node| {
@@ -380,7 +380,9 @@ fn reads_triggering_object(ability: &Ability) -> bool {
             node,
             Node::Players(Players::ControllerOf(Objects::TriggeredOn))
                 | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn) | Amount::Toughness(Objects::TriggeredOn)
+                    Amount::Power(Objects::TriggeredOn)
+                        | Amount::Toughness(Objects::TriggeredOn)
+                        | Amount::Counters(Objects::TriggeredOn, _)
                 )
         );
     });

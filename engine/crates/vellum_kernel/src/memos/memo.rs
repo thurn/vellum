@@ -1,7 +1,7 @@
 //! [`Memo`]: one thing an object remembers, and how the store keeps each kind.
 //! Implements: none. Describes each memo and how the store retains it.
 
-use vellum_card::{CastingKinds, ManaColor, ModePicks};
+use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks};
 
 use super::{Kinds, Layout, Link, ObjectMarks, Small, Zone, slot};
 use crate::chosen::ChosenValue;
@@ -254,6 +254,17 @@ pub enum Memo<L: Layout = Small> {
     /// once, as exhaust and power-up abilities can. The turn does not end it, unlike
     /// [`Memo::AbilityUsedThisTurn`].
     AbilityUsedOnce(super::AbilityKey),
+    /// This permanent's modal triggered ability `ability`, by its number
+    /// ([`crate::state::TriggeredAbility::number`]), had `mode` chosen for it, where the
+    /// ability says "choose one that hasn't been chosen"
+    /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]). One memo for each mode chosen. No rule
+    /// defines the words; a mode stays chosen for the object whoever controls it, and an
+    /// object that changed zones is a new one with every mode to choose (see [CR 400.7]):
+    /// "An object that moves from one zone to another becomes a new object with no memory of,
+    /// or relation to, its previous existence."
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    ModeChosen { ability: u8, mode: ModeIx },
     /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the
     /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
     /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see
@@ -299,7 +310,7 @@ impl<L: Layout> Memo<L> {
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
             Memo::ExiledWith(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
-            Memo::Chosen(_) => Kinds::CHOSEN,
+            Memo::Chosen(_) | Memo::ModeChosen { .. } => Kinds::CHOSEN,
             Memo::Really(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
@@ -368,6 +379,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::TributePaid => Zone::Battlefield,
@@ -451,6 +463,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::TributePaid => false,
@@ -498,6 +511,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
             | Memo::Holds(_)
             | Memo::TributePaid => None,
             Memo::Prepared(copy) => copy,
@@ -563,6 +577,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
             | Memo::Holds(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
@@ -628,6 +643,7 @@ impl<L: Layout> Memo<L> {
             Memo::Devoured(count) => Memo::Devoured(number(count)),
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
+            Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },
             Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
@@ -650,6 +666,8 @@ impl<L: Layout> Memo<L> {
             (Memo::Spliced(_), Memo::Spliced(_)) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
+            // An object may have had several modes chosen, one memo for each.
+            (Memo::ModeChosen { .. }, Memo::ModeChosen { .. }) => self == other,
             // A card remembers one thing its cost's creature attacked, a player or a
             // planeswalker.
             (

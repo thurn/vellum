@@ -471,6 +471,11 @@ impl<L: Layout> KnownCounters<L> {
         Ok(saved)
     }
 
+    /// Whether the permanent had a counter of any kind.
+    pub fn any(&self) -> bool {
+        !self.0.is_empty()
+    }
+
     /// How many counters of this kind the permanent had.
     pub fn get(&self, kind: CounterKind) -> L::Count {
         self.0
@@ -633,6 +638,7 @@ impl<L: Layout> State<L> {
             kind,
             amount,
             action,
+            by: None,
         })
     }
 

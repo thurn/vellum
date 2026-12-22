@@ -418,7 +418,14 @@ fn a_negative_power_compares_as_a_negative_number() {
     let wall = mine(&mut g, WALL.name);
     let permanent = g.s.permanent(g.s.object_ref(wall)).unwrap();
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    counters::add(&mut game, permanent, CounterKind::MinusOne, 3, true).unwrap();
+    counters::add(
+        &mut game,
+        permanent,
+        CounterKind::MinusOne,
+        3,
+        crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+    )
+    .unwrap();
     refresh(&mut g);
     // A 2/4 with three -1/-1 counters is -1/1. See CR 107.1b: "If a calculation or comparison
     // needs to use a negative value, it does so."

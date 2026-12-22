@@ -1,8 +1,8 @@
-//! Following the chosen instructions of a modal spell.
+//! Following the chosen instructions of a modal spell or ability.
 //!
 //! Implements: none. Follows the chosen modes in order.
 
-use vellum_card::{Modal, SpecIx};
+use vellum_card::{AbilityKind, Behavior, Modal, SpecIx};
 
 use crate::card::Flow;
 use crate::game::Game;
@@ -16,7 +16,9 @@ use crate::state::{Shares, TargetPlace, TargetPlaces, placed};
 /// "Otherwise, the spell or ability will resolve normally. Illegal targets, if any,
 /// won't be affected by parts of a resolving spell's effect for which they're illegal."
 /// The spell's resolution has already checked whether it has any legal targets. Each
-/// occurrence then runs its instructions with only its legal targets available.
+/// occurrence then runs its instructions with only its legal targets available. A modal
+/// triggered ability may have an instruction of its own to follow first, whichever mode was
+/// chosen ([`vellum_card::Ability::choosing`]).
 ///
 /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
@@ -28,6 +30,11 @@ pub(super) fn resolve<'a, L: Layout>(
     modal: &'static Modal,
 ) -> Flow {
     let picks = game.state.entry_modes(&resolution.entry);
+    if resolution.ability.kind() == AbilityKind::Triggered
+        && let Behavior::Data(first) = resolution.ability.body()
+    {
+        super::data(game, resolution, first)?;
+    }
     let targets = std::mem::take(&mut resolution.entry.targets);
     let legal = std::mem::take(&mut resolution.legal);
     let shares = std::mem::take(&mut resolution.damage_shares);

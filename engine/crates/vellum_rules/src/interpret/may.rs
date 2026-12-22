@@ -202,6 +202,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
         | Effect::Airbend(_)
+        | Effect::PutCountersOf { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::MayPayAnyCounters { .. }

@@ -12,6 +12,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
@@ -23,10 +24,47 @@ pub(crate) mod any;
 mod together;
 pub(crate) use together::{Together, listened};
 
+/// Who puts counters on a permanent, and whether an effect has them do it, rather than a cost or
+/// a rule, which some replacement effects of counters ask.
+#[derive(Clone, Copy, Debug)]
+pub struct Putter {
+    player: Seat,
+    effect: bool,
+}
+
+impl Putter {
+    /// `player`, as an effect's instruction to them says: the controller of a spell or ability
+    /// that says only "put" (see CR 109.5), or the player a keyword action names.
+    #[inline]
+    pub const fn effect(player: Seat) -> Putter {
+        Putter {
+            player,
+            effect: true,
+        }
+    }
+
+    /// `player`, to pay a cost or because a rule says so.
+    #[inline]
+    pub const fn other(player: Seat) -> Putter {
+        Putter {
+            player,
+            effect: false,
+        }
+    }
+
+    /// The event `e` of counters added, saying this player put them.
+    #[inline]
+    fn put<L: Layout>(self, mut e: Event<L>) -> Event<L> {
+        if let Event::CountersAdded { by, .. } = &mut e {
+            *by = Some(self.player);
+        }
+        e
+    }
+}
+
 /// Puts `amount` counters of a kind on a permanent
 /// ([CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226)), as many as the
-/// replacement effects of counters leave ([`replacement::counters`]). `by_effect` says whether
-/// an effect puts them, rather than a cost or a rule, which some of those replacements ask.
+/// replacement effects of counters leave ([`replacement::counters`]). `by` says who puts them.
 /// One that has changed zones since gets none (see CR 400.7).
 #[inline]
 pub fn add<L: Layout>(
@@ -34,9 +72,9 @@ pub fn add<L: Layout>(
     object: Permanent<L>,
     kind: CounterKind,
     amount: L::Count,
-    by_effect: bool,
+    by: Putter,
 ) -> Result<(), Full> {
-    add_with_cause(game, object, kind, amount, by_effect, CounterAction::Plain)
+    add_with_cause(game, object, kind, amount, by, CounterAction::Plain)
 }
 
 /// Puts counters on a permanent as part of an amass action.
@@ -47,9 +85,9 @@ pub(crate) fn add_amass<L: Layout>(
     object: Permanent<L>,
     kind: CounterKind,
     amount: L::Count,
-    by_effect: bool,
+    by: Putter,
 ) -> Result<(), Full> {
-    add_with_cause(game, object, kind, amount, by_effect, CounterAction::Amass)
+    add_with_cause(game, object, kind, amount, by, CounterAction::Amass)
 }
 
 #[inline]
@@ -58,7 +96,7 @@ fn add_with_cause<L: Layout>(
     object: Permanent<L>,
     kind: CounterKind,
     amount: L::Count,
-    by_effect: bool,
+    by: Putter,
     action: CounterAction,
 ) -> Result<(), Full> {
     let Some(object) = game.state.current(ObjectRef::from(object)) else {
@@ -76,11 +114,11 @@ fn add_with_cause<L: Layout>(
             on: slot,
             kind,
             amount,
-            by_effect,
+            by_effect: by.effect,
         },
     )?;
     if kind == CounterKind::Lore {
-        return add_lore(game, object, amount);
+        return add_lore(game, object, amount, by);
     }
     let layered = game.state.layers_read_counters(game.table, slot, kind);
     let e = if action == CounterAction::Plain {
@@ -89,7 +127,7 @@ fn add_with_cause<L: Layout>(
         game.state
             .add_action_counters(object, kind, amount, layered, action)?
     };
-    game.settle(e)
+    game.settle(by.put(e))
 }
 
 /// Puts the counters of [`add_with_cause`] on the permanent by an effect, and returns the event
@@ -103,7 +141,7 @@ fn place<L: Layout>(
     object: Permanent<L>,
     kind: CounterKind,
     amount: L::Count,
-    by_effect: bool,
+    by: Putter,
     action: CounterAction,
 ) -> Result<Option<Event<L>>, Full> {
     let Some(object) = game.state.current(ObjectRef::from(object)) else {
@@ -121,20 +159,21 @@ fn place<L: Layout>(
             on: slot,
             kind,
             amount,
-            by_effect,
+            by_effect: by.effect,
         },
     )?;
     if kind == CounterKind::Lore {
-        add_lore(game, object, amount)?;
+        add_lore(game, object, amount, by)?;
         return Ok(None);
     }
     let layered = game.state.layers_read_counters(game.table, slot, kind);
-    Ok(Some(if action == CounterAction::Plain {
+    let e = if action == CounterAction::Plain {
         game.state.add_counters(object, kind, amount, layered)?
     } else {
         game.state
             .add_action_counters(object, kind, amount, layered, action)?
-    }))
+    };
+    Ok(Some(by.put(e)))
 }
 
 /// Lore placement also matches any chapter thresholds it crosses (see CR 715.2b).
@@ -144,13 +183,14 @@ fn add_lore<L: Layout>(
     game: &mut Game<'_, L>,
     object: vellum_kernel::reference::Current<ObjectRef<L>>,
     amount: L::Count,
+    by: Putter,
 ) -> Result<(), Full> {
     let slot = object.reference().slot;
     let kind = CounterKind::Lore;
     let before = game.state.counters_of(slot, kind);
     let layered = game.state.layers_read_counters(game.table, slot, kind);
     let e = game.state.add_counters(object, kind, amount, layered)?;
-    game.settle(e)?;
+    game.settle(by.put(e))?;
     if game.table.can(crate::table::Capability::Saga) {
         crate::saga::match_lore(game.state, game.table, slot, before)?;
     }
@@ -240,8 +280,9 @@ pub(crate) fn add_instruction<L: Layout>(
     let outcome = if together::listened(run.game().table) {
         together::add_instruction(run, objects, kind, count, CounterAction::Plain)?
     } else {
+        let by = Putter::effect(run.you());
         change(run, objects, kind, count, |game, object, kind, n| {
-            add(game, object, kind, n, true)
+            add(game, object, kind, n, by)
         })?
     };
     if !outcome.objects.is_empty() {
@@ -263,8 +304,9 @@ pub(crate) fn add_earthbend<L: Layout>(
     if together::listened(run.game().table) {
         return together::add_instruction(run, lands, kind, count, action);
     }
+    let by = Putter::effect(run.you());
     change(run, lands, kind, count, |game, land, kind, n| {
-        add_with_cause(game, land, kind, n, true, action)
+        add_with_cause(game, land, kind, n, by, action)
     })
 }
 
@@ -309,8 +351,9 @@ fn add_divided<L: Layout>(
     };
     let mut affected = crate::bitboard::Bitboard::EMPTY;
     let mut added = 0_u32;
+    let by = Putter::effect(run.you());
     if together::listened(run.game().table) {
-        let mut together = together::Together::new();
+        let mut together = together::Together::new(by);
         for &(object, share) in allocated.as_slice() {
             if let Some(permanent) = run.state().permanent(object) {
                 affected.insert(object.slot);
@@ -329,7 +372,7 @@ fn add_divided<L: Layout>(
                 added = added
                     .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
                     .ok_or(Full::here())?;
-                add(run.game(), permanent, kind, share, true)?;
+                add(run.game(), permanent, kind, share, by)?;
             }
         }
     }
@@ -353,8 +396,9 @@ pub(crate) fn double<L: Layout>(
     if together::listened(run.game().table) {
         return together::double(run, objects, kind);
     }
+    let by = Putter::effect(run.you());
     double_with(run, objects, kind, |game, object, kind, n| {
-        add(game, object, kind, n, true)
+        add(game, object, kind, n, by)
     })
 }
 
@@ -410,11 +454,60 @@ pub(crate) fn move_one<L: Layout>(
     if source.slot() == onto.slot() || run.state().counters_of(source.slot(), kind).is_zero() {
         return Ok(Outcome::NOTHING);
     }
+    let by = Putter::effect(run.you());
     remove(run.game(), source, kind, L::Count::ONE)?;
-    add(run.game(), onto, kind, L::Count::ONE, true)?;
+    add(run.game(), onto, kind, L::Count::ONE, by)?;
     Ok(Outcome::of_count(
         Bitboard::single(onto.slot()),
         L::Count::ONE,
+    ))
+}
+
+/// [`Effect::PutCountersOf`](vellum_card::Effect::PutCountersOf): "Put [from]'s counters on
+/// [to]". Each permanent of `to` is given as many counters of each kind as the objects of `from`
+/// have, or for one that has left the battlefield had as it last existed there ([CR 608.2h]):
+/// "if it’s no longer in that zone ... the effect uses the object’s last known information." No
+/// counter leaves `from`, so nothing is moved (see CR 122.5). The counters are put by an effect
+/// and at once, so a "one or more" ability triggers once for them. The outcome is the counters
+/// put.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn put_all_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+        Default::default();
+    for &kind in CounterKind::ALL {
+        let count = run.scene().amount(Amount::Counters(from, kind))?;
+        if !count.is_zero() {
+            held.push(Some((kind, count)))?;
+        }
+    }
+    let permanents = run.permanents(to);
+    let before = counters_on(run, permanents, None);
+    let by = Putter::effect(run.you());
+    let mut together = listened(run.game().table).then(|| Together::new(by));
+    let mut left = permanents;
+    while let Some(object) = run.state().next_permanent(&mut left) {
+        for &(kind, count) in held.iter().flatten() {
+            match &mut together {
+                Some(together) => together.add(run.game(), object, kind, count)?,
+                None => add(run.game(), object, kind, count, by)?,
+            }
+        }
+    }
+    if let Some(together) = together {
+        let game = run.game();
+        together.finish(game.state, game.table)?;
+    }
+    let after = counters_on(run, permanents, None);
+    Ok(Outcome::of_count(
+        permanents.slots(),
+        L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,
     ))
 }
 

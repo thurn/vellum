@@ -36,6 +36,7 @@ pub use carried::{DelayedTrigger, TriggerInfo};
 pub use damage::Shares;
 pub(crate) use damage::{STACK_SHARES_ROWS, StackShares};
 pub use item::{AbilityRef, StackItem};
+pub use modes::TriggerModes;
 pub use places::{TargetPlace, TargetPlaces, placed};
 pub use spent::{ManaAmounts, Spent, SpentMana};
 pub use transform::AbilityController;
@@ -65,8 +66,9 @@ pub struct Target<L: Layout = Small> {
     slot: Option<L::Slot>,
     /// The targeted object's incarnation; the targeted player's seat; or, with
     /// [`Target::ABILITY`] set, the targeted ability's place on the stack, or
-    /// [`Target::GONE`] once it has left.
-    rest: u16,
+    /// [`Target::GONE`] once it has left. Little-endian bytes, so that a target has an
+    /// alignment of 1 and a list of them wastes no byte of a [`StackEntry`].
+    rest: [u8; 2],
 }
 
 const _: () = assert!(size_of::<Target<Small>>() == 4);
@@ -78,8 +80,8 @@ impl<L: Layout> std::hash::Hash for Target<L> {
         self.spec.hash(h);
         self.slot.hash(h);
         match self.slot {
-            Some(slot) => crate::repeats::reference(slot.index(), self.rest).hash(h),
-            None => self.rest.hash(h),
+            Some(slot) => crate::repeats::reference(slot.index(), self.rest()).hash(h),
+            None => self.rest().hash(h),
         }
     }
 }
@@ -104,11 +106,16 @@ impl<L: Layout> Target<L> {
     const GONE: u16 = u16::MAX;
 
     #[inline]
+    fn rest(self) -> u16 {
+        u16::from_le_bytes(self.rest)
+    }
+
+    #[inline]
     pub fn object(spec: SpecIx, object: ObjectRef<L>) -> Target<L> {
         Target {
             spec,
             slot: Some(object.slot),
-            rest: object.incarnation,
+            rest: object.incarnation.to_le_bytes(),
         }
     }
 
@@ -117,7 +124,7 @@ impl<L: Layout> Target<L> {
         Target {
             spec,
             slot: None,
-            rest: u16::from(player.get()),
+            rest: u16::from(player.get()).to_le_bytes(),
         }
     }
 
@@ -129,7 +136,7 @@ impl<L: Layout> Target<L> {
         Target {
             spec,
             slot: None,
-            rest: Self::ABILITY | place,
+            rest: (Self::ABILITY | place).to_le_bytes(),
         }
     }
 
@@ -150,7 +157,7 @@ impl<L: Layout> Target<L> {
     pub fn as_object(self) -> Option<ObjectRef<L>> {
         self.slot.map(|slot| ObjectRef {
             slot,
-            incarnation: self.rest,
+            incarnation: self.rest(),
         })
     }
 
@@ -161,16 +168,16 @@ impl<L: Layout> Target<L> {
             return None;
         }
         // Ability targets pack a high bit into this field. Only a bare seat index names a seat.
-        u8::try_from(self.rest).ok().and_then(Seat::try_new)
+        u8::try_from(self.rest()).ok().and_then(Seat::try_new)
     }
 
     /// The targeted ability, if it is one.
     #[inline]
     pub fn as_ability(self) -> Option<AbilityTarget> {
         match self.slot {
-            None if self.rest == Self::GONE => Some(AbilityTarget::Gone),
-            None if self.rest & Self::ABILITY != 0 => {
-                Some(AbilityTarget::At(usize::from(self.rest & !Self::ABILITY)))
+            None if self.rest() == Self::GONE => Some(AbilityTarget::Gone),
+            None if self.rest() & Self::ABILITY != 0 => {
+                Some(AbilityTarget::At(usize::from(self.rest() & !Self::ABILITY)))
             }
             _ => None,
         }
@@ -184,7 +191,7 @@ impl<L: Layout> Target<L> {
     pub(crate) fn after_removal(self, removed: usize) -> Target<L> {
         match self.as_ability() {
             Some(AbilityTarget::At(place)) if place == removed => Target {
-                rest: Self::GONE,
+                rest: Self::GONE.to_le_bytes(),
                 ..self
             },
             Some(AbilityTarget::At(place)) if place > removed => {
@@ -229,6 +236,9 @@ pub struct StackEntry<L: Layout = Small> {
     /// The mana spent on an activated ability's X, where its effect reads it ([`spent`]).
     pub spent: L::Spent,
     pub batch: L::Batch,
+    /// The modes chosen for a modal triggered ability as it was put on the stack (see
+    /// CR 700.2b), read with [`State::entry_modes`].
+    pub modes: TriggerModes,
 }
 
 impl Copy for StackEntry<Small> {}
@@ -250,6 +260,9 @@ impl<L: Layout> std::hash::Hash for StackEntry<L> {
             self.spent.hash(h);
         }
         self.batch.hash_if_batched(h);
+        if !self.modes.is_empty() {
+            self.modes.hash(h);
+        }
     }
 }
 
@@ -271,6 +284,7 @@ impl<L: Layout> StackEntry<L> {
             words: AS_PRINTED,
             spent: L::Spent::default(),
             batch: L::Batch::ONE,
+            modes: TriggerModes::default(),
         }
     }
 

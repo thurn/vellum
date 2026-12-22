@@ -426,13 +426,25 @@ fn spree_clicked(
             else {
                 return Clicked::Same;
             };
-            selection.picked[mode] = u8::from(selection.picked[mode] == 0);
+            if selection.picked[mode] != 0 {
+                selection.picked[mode] = 0;
+            } else if selection.picked.iter().filter(|&&n| n > 0).count()
+                < usize::from(selection.remaining)
+            {
+                selection.picked[mode] = 1;
+            } else if selection.remaining == 1 {
+                // With one mode to choose, another takes its place.
+                selection.picked.fill(0);
+                selection.picked[mode] = 1;
+            } else {
+                return Clicked::Same;
+            }
             if let Some(pay) = buttons.iter_mut().find(|b| b.id == ButtonId::Confirm) {
                 *pay = toggled_confirm(Some(selection));
             }
             Clicked::Changed
         }
-        ButtonId::Confirm if selection.picked.iter().any(|&n| n > 0) => {
+        ButtonId::Confirm if selection.optional || selection.picked.iter().any(|&n| n > 0) => {
             // A range's modes cost nothing more, so the engine asks them as plain picks.
             let part = if selection.range {
                 Part::Pick
@@ -488,14 +500,14 @@ fn push_spree_actions(
 }
 
 /// The button that answers a chooser of toggled modes: Done for a spell choosing "one or both"
-/// or "one or more", else spree's Pay. Either is dimmed until a mode is picked; every range
-/// chooses at least one (`Malformed::ModeRange`).
+/// or "one or more", else spree's Pay. Either is dimmed until a mode is picked, except where
+/// the ability chooses "up to" a number and so may choose none.
 fn toggled_confirm(selection: Option<&ModeSelection>) -> PromptButton {
     match selection {
         Some(selection) if selection.range => labelled(
             ButtonId::Confirm,
             Msg::prompt_done(),
-            selection.picked.iter().any(|&n| n > 0),
+            selection.optional || selection.picked.iter().any(|&n| n > 0),
             true,
         ),
         _ => spree_pay(selection),

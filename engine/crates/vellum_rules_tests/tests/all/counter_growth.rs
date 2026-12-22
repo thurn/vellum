@@ -134,7 +134,14 @@ fn resolve_all(g: &mut Game) {
 fn grow(g: &mut Game, slot: Slot, n: u8) {
     let permanent = g.s.permanent(g.s.object_ref(slot)).unwrap();
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    counters::add(&mut game, permanent, CounterKind::PlusOne, n, true).unwrap();
+    counters::add(
+        &mut game,
+        permanent,
+        CounterKind::PlusOne,
+        n,
+        crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+    )
+    .unwrap();
 }
 
 /// Plays the starting player's combat from its beginning: `attackers` attack the other

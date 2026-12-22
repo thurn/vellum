@@ -259,7 +259,10 @@ pub(super) fn stack_item_cast<L: Layout>(
         cycling: ability.is_cycling(),
         firebending: ability.is_firebending(),
         nth,
-        text: replicate.or_else(|| warp_trigger_text(e, face)).or(text),
+        text: replicate
+            .or_else(|| warp_trigger_text(e, face))
+            .or_else(|| super::rules_text::entry_modes_text(t, obs, e))
+            .or(text),
         title,
         controller: side(obs, e.controller()),
         targets,

@@ -15,7 +15,10 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::{Duration, LayerChange};
-use crate::zones::{counters, tokens};
+use crate::zones::{
+    counters::{self, Putter},
+    tokens,
+};
 
 /// "If you don't control an Army creature, create a 0/0 black [subtype] Army creature token.
 /// Choose an Army creature you control. Put N +1/+1 counters on that creature. If it isn't a
@@ -64,7 +67,13 @@ pub(crate) fn instruction<L: Layout>(
             .state
             .permanent_at(slot)
             .expect("an Army on the battlefield");
-        counters::add_amass(game, chosen, CounterKind::PlusOne, count, true)?;
+        counters::add_amass(
+            game,
+            chosen,
+            CounterKind::PlusOne,
+            count,
+            Putter::effect(player),
+        )?;
         let subtype = army.subtype.read(&resolution.words(game));
         if !game.state.has_subtype(game.table, slot, subtype) {
             let one = game.state.permanents_in(Bitboard::single(slot));

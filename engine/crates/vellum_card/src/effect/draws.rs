@@ -107,6 +107,7 @@ impl Effect {
             | Effect::DiscardUpTo { .. }
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::EndTurn

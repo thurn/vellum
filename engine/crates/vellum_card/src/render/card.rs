@@ -464,6 +464,14 @@ impl Ctx {
             "Tiered".to_owned()
         } else if modal.spree {
             "Spree".to_owned()
+        } else if let Some(&amount) = modal.choose.up_to {
+            if let Amount::Fixed(n) = amount {
+                format!("Choose up to {} —", super::words::number(n))
+            } else {
+                format!("Choose up to X, where X is {} —", self.amount(amount))
+            }
+        } else if modal.choose.unchosen {
+            format!("Choose {count} that hasn't been chosen —")
         } else if modal.choose.is_range() {
             // The two ranges `Malformed::ModeRange` admits: "one or both" of two modes and
             // "one or more" of more.

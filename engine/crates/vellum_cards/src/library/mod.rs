@@ -21,6 +21,7 @@ pub mod continuous;
 pub mod copies;
 pub mod costs;
 pub mod counters;
+pub mod counters_of;
 pub mod crew_and_day;
 pub mod crimes;
 pub mod damage;
@@ -46,6 +47,7 @@ pub mod life;
 pub mod linked;
 pub mod mana;
 pub mod mana_triggers;
+pub mod modal_triggers;
 pub mod modified;
 pub mod multiplayer;
 pub mod paid;
@@ -99,6 +101,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copies::BY_CARD,
     costs::BY_CARD,
     counters::BY_CARD,
+    counters_of::BY_CARD,
     crew_and_day::BY_CARD,
     crimes::BY_CARD,
     damage::BY_CARD,
@@ -120,6 +123,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked::BY_CARD,
     mana::BY_CARD,
     mana_triggers::BY_CARD,
+    modal_triggers::BY_CARD,
     modified::BY_CARD,
     multiplayer::BY_CARD,
     paid::BY_CARD,

@@ -106,6 +106,7 @@ fn same_grant<L: Layout>(t: &GameTable, a: &PendingTrigger<L>, b: &PendingTrigge
         && (a.of.card, a.of.face, a.of.ability, a.of.controller, a.words)
             == (b.of.card, b.of.face, b.of.ability, b.of.controller, b.words)
         && ability(t, &a.of).targets().is_empty()
+        && ability(t, &a.of).modes().is_none()
 }
 
 /// Triggers of the same ability from interchangeable sources, on the same event with
@@ -209,7 +210,7 @@ pub(crate) fn same_trigger_again<L: Layout>(
         x == y || (s.is_current(x) && s.is_current(y) && s.signature(x.slot) == s.signature(y.slot))
     };
     (a.card, a.face, a.ability, a.controller) == (b.card, b.face, b.ability, b.controller)
-        && (top.x, top.words) == (beneath.x, beneath.words)
+        && (top.x, top.words, top.modes) == (beneath.x, beneath.words, beneath.modes)
         && top.targets.as_slice() == beneath.targets.as_slice()
         && (!t.can(crate::table::Capability::DividesDamage)
             || s.stack_shares(s.stack().len() - 1) == s.stack_shares(s.stack().len() - 2))

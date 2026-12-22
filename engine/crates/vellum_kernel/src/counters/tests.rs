@@ -99,6 +99,7 @@ fn an_object_holds_each_kind_with_its_own_count() {
             kind: second,
             amount: 2,
             action: CounterAction::Plain,
+            by: None,
         })
     );
     // The layers' results are stale only where the rules said the layers read the kind.

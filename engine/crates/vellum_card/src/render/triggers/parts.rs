@@ -144,7 +144,7 @@ impl Ctx {
 
     /// The player a trigger is about, and whether the verb after takes an "s": "you",
     /// "an opponent", "a player".
-    pub(super) fn trigger_player(&mut self, whose: Players) -> (String, bool) {
+    pub(in crate::render) fn trigger_player(&mut self, whose: Players) -> (String, bool) {
         match whose {
             Players::You => ("you".to_owned(), false),
             Players::EachOpponent => ("an opponent".to_owned(), true),

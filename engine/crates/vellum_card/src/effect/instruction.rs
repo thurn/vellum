@@ -480,6 +480,11 @@ pub enum Effect {
         from: Objects,
         to: Objects,
     },
+    /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]): as many counters of
+    /// each kind as each object of `from` has, or had as it last existed if it has left the
+    /// battlefield (see CR 608.2h). They are put, not moved: `from` keeps its own. Buzzard-Wasp
+    /// Colony and Hei Bai, Spirit of Balance use it.
+    PutCountersOf { from: Objects, to: Objects },
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// "[Player] adds [mana]" ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)): "A

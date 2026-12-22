@@ -132,7 +132,7 @@ impl Scope<'_> {
                         ..
                     }
                     | Trigger {
-                        event: TriggerEvent::Discards,
+                        event: TriggerEvent::Discards | TriggerEvent::CountersPut(_),
                         batched: true,
                         ..
                     },
