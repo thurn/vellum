@@ -272,13 +272,11 @@ impl<L: Layout> State<L> {
     ) -> impl Iterator<Item = GrantRef<L>> + 'a {
         let given = self.copiable(slot).given_abilities(t);
         given.filter_map(|(card, face, grant)| {
-            // A granted ability is printed on its card's front face (§9).
-            debug_assert_eq!(face, FaceIx::FRONT);
             matches!(
-                t.def(card).front().grants[grant.index()].kind(),
+                t.def(card).face(face).grants[grant.index()].kind(),
                 AbilityKind::Activated | AbilityKind::Mana
             )
-            .then_some(GrantRef { card, grant })
+            .then(|| GrantRef::<L>::on_face(t, card, face, grant))
         })
     }
 

@@ -470,7 +470,7 @@ fn ability_text<L: Layout>(t: &GameTable, obs: Observation<'_, L>, o: Opt<L>) ->
 }
 
 /// The card, face and ability of that face that ability `ability` of the object in `slot`
-/// is, if the viewer knows the card: its own face's, the granting card's front face's
+/// is, if the viewer knows the card: its own face's, the granting face's
 /// ([`ObjectAbility::Granted`]), or that of a card under a merged permanent
 /// ([`ObjectAbility::Merged`]), whose cards are public as the permanent is.
 pub(super) fn face_ability<L: Layout>(
@@ -487,7 +487,8 @@ pub(super) fn face_ability<L: Layout>(
         ),
         ObjectAbility::Granted(k) => {
             let grant = obs.granted_ability(slot, k)?;
-            (grant.card, FaceIx::FRONT, FaceAbility::Grant(grant.grant))
+            let (face, index) = grant.printed(t);
+            (grant.card, face, FaceAbility::Grant(index))
         }
         ObjectAbility::Merged(place, i) => {
             let (card, face) = obs.copiable(slot)?.merged_face(place)?;

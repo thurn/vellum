@@ -27,7 +27,7 @@
 //! [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
 
 use vellum_card::{
-    Ability, AbilityIx, FaceAbility, FaceIx, Keywords, ObjectAbility, Prompt, Purpose, Types,
+    Ability, AbilityIx, FaceAbility, Keywords, ObjectAbility, Prompt, Purpose, Types,
 };
 use vellum_kernel::{Number as _, Seat};
 
@@ -290,10 +290,11 @@ fn enlist<L: Layout>(
             let Some((_, row)) = s.granted_row(attacker, k) else {
                 return Ok(());
             };
+            let (face, grant) = row.grant_ref().printed(t);
             (
                 row.card,
-                FaceIx::FRONT,
-                TriggeredAbility::of(FaceAbility::Grant(row.grant)),
+                face,
+                TriggeredAbility::of(FaceAbility::Grant(grant)),
             )
         }
         ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => return Ok(()),

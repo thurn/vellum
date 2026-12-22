@@ -106,6 +106,10 @@ pub(super) fn list_static<L: Layout>(
         // granted ability with one (`Unapplied::GrantedAmount`).
         Ok(
             match LayerChange::resolve(modification, t, you, &words, || s.chosen(slot))? {
+                vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
+                    let grant = crate::state::GrantRef::<L>::on_face(t, on.source, on.face, index);
+                    Some(LayerChange::Grant(grant.grant, words))
+                }
                 vellum_kernel::effects::Resolved::Apply(change) => Some(change),
                 vellum_kernel::effects::Resolved::ReadInLayers => {
                     debug_assert_eq!(on.order & GRANTED, 0);

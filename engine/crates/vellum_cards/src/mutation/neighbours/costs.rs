@@ -12,7 +12,11 @@ pub(super) fn signed(n: i8) -> impl Iterator<Item = i8> {
     [n.checked_sub(1), n.checked_add(1)].into_iter().flatten()
 }
 
-pub(super) fn costs(cost: Cost, generic: bool) -> Vec<(Kind, String, Cost)> {
+pub(super) fn costs(
+    cost: Cost,
+    generic: bool,
+    valid: impl Fn(Cost) -> bool,
+) -> Vec<(Kind, String, Cost)> {
     let mut out = Vec::new();
     if generic {
         for value in unsigned(cost.mana.generic) {
@@ -28,7 +32,7 @@ pub(super) fn costs(cost: Cost, generic: bool) -> Vec<(Kind, String, Cost)> {
         }
     }
     out.extend(
-        parts(cost.parts())
+        parts_where(cost.parts(), |parts| valid(Cost::of(cost.mana, parts)))
             .into_iter()
             .map(|(name, parts)| (Kind::CostPart, name, Cost::of(cost.mana, parts))),
     );
@@ -36,18 +40,31 @@ pub(super) fn costs(cost: Cost, generic: bool) -> Vec<(Kind, String, Cost)> {
 }
 
 pub(super) fn parts(parts: &'static [CostPart]) -> Neighbours<&'static [CostPart]> {
+    parts_where(parts, |_| true)
+}
+
+fn parts_where(
+    parts: &'static [CostPart],
+    valid: impl Fn(&'static [CostPart]) -> bool,
+) -> Neighbours<&'static [CostPart]> {
     let mut out = Vec::new();
     for (index, &part) in parts.iter().enumerate() {
+        let before = out.len();
         let mut remaining = parts.to_vec();
         remaining.remove(index);
-        out.push((format!("drop part {index}"), leak_slice(remaining)));
-        let changes = changes(part);
-        noted("CostPart", &part, 1 + changes.len());
-        for (name, changed) in changes {
+        let remaining = leak_slice(remaining);
+        if valid(remaining) {
+            out.push((format!("drop part {index}"), remaining));
+        }
+        for (name, changed) in changes(part) {
             let mut changed_parts = parts.to_vec();
             changed_parts[index] = changed;
-            out.push((format!("part {index} {name}"), leak_slice(changed_parts)));
+            let changed_parts = leak_slice(changed_parts);
+            if valid(changed_parts) {
+                out.push((format!("part {index} {name}"), changed_parts));
+            }
         }
+        noted("CostPart", &part, out.len() - before);
     }
     out
 }
@@ -120,7 +137,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {
-                for (_, name, changed) in costs(option, true) {
+                for (_, name, changed) in costs(option, true, |_| true) {
                     let mut options = options.to_vec();
                     options[index] = changed;
                     out.push((

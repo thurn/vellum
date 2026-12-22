@@ -11,6 +11,8 @@ use super::{Seen, expected, killed, killed_as, mutants};
 use crate::tests::fixtures;
 use crate::{CARDS, derive};
 
+mod mana;
+
 fn generated_for(card: &str) -> impl Iterator<Item = &'static vellum_scenario::Scenario> {
     derive::all()
         .iter()
@@ -19,10 +21,8 @@ fn generated_for(card: &str) -> impl Iterator<Item = &'static vellum_scenario::S
 }
 
 enum Witness {
-    /// Varying generated answers and positions may all expose this field, in what the oracles
-    /// compare: a failed scenario or a different final snapshot.
+    /// The scenario fails or the oracles see a different final snapshot.
     Generated(&'static str),
-    /// This sequence reaches a field the generator does not exercise yet.
     Scripted(&'static str, &'static vellum_scenario::Scenario),
 }
 

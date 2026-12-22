@@ -103,7 +103,7 @@ fn reference_grants<L: Layout>(
         .union(Characteristics::ADDS_ABILITIES)
         .union(Characteristics::REMOVES_ABILITIES);
     for &from in s.battlefield() {
-        let card = s.definition(from).record(t).0;
+        let (card, face) = s.definition(from).record(t);
         for (_, ability) in s.abilities(t, from) {
             let Some(spec) = ability.layer() else {
                 continue;
@@ -159,7 +159,7 @@ fn reference_grants<L: Layout>(
             if affects {
                 for &m in spec.modifications {
                     if let Modification::Grant(grant) = m {
-                        grants.push((GrantRef { card, grant }, words));
+                        grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
                     } else if let Modification::Lend(spec) = m {
                         collect_lent(s, t, from, you, &words, spec, &mut lent)?;
                     }

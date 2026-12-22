@@ -41,7 +41,8 @@ fn chapters<'a, L: Layout>(
             }
             ObjectAbility::Granted(index) => {
                 let grant = s.granted_ability(slot, index)?;
-                (grant.card, FaceIx::FRONT, FaceAbility::Grant(grant.grant))
+                let (face, index) = grant.printed(t);
+                (grant.card, face, FaceAbility::Grant(index))
             }
             ObjectAbility::Lent(..) => return None,
         };

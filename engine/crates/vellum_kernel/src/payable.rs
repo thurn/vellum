@@ -215,7 +215,7 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
 /// ([`is_untap_with_mana_price`]), or exiles its card from its owner's hand
 /// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
-fn ability(a: &Ability) -> Result<(), Unpayable> {
+pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if is_instant_mana(a) || is_hand_mana(a) {
         return Ok(());
     }

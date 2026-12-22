@@ -13,7 +13,7 @@ use crate::table::GameTable;
 
 /// The card, face and ability a stack entry records for activating ability `ability` of the
 /// permanent in `slot`: one of its own, one granted to it, which is printed on the
-/// granting card's front face (§9), or one of a card under it, if it is a merged permanent,
+/// granting face (§9), or one of a card under it, if it is a merged permanent,
 /// printed on that card's face (see [CR 702.140e]): "A mutated permanent has all abilities of
 /// each card and token that represents it."
 ///
@@ -31,8 +31,9 @@ pub(super) fn activated<L: Layout>(
                 return None;
             }
             let grant = s.granted_ability(slot, k)?;
-            let granter = Definition::of_card(grant.card);
-            Some((granter, FaceAbility::Grant(grant.grant)))
+            let (face, index) = grant.printed(t);
+            let granter = Definition::of_face(grant.card, face);
+            Some((granter, FaceAbility::Grant(index)))
         }
         ObjectAbility::Merged(..) => merged(s, t, slot, ability),
         ObjectAbility::Lent(..) => lent(s, t, slot, ability),

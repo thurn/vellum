@@ -94,7 +94,15 @@ fn own_neighbours(
         AbilityKind::Activated | AbilityKind::Mana => {
             let generic = ability.kind() == AbilityKind::Activated;
             let found = at_node(&format!("{at}, cost"), || {
-                costs::costs(*ability.cost(), generic)
+                // A mana cost change has to leave a real activation. Dropping the
+                // only tap or replacing a sacrifice with a second tap cannot witness it.
+                costs::costs(*ability.cost(), generic, |cost| {
+                    generic
+                        || playable_mana(
+                            &with_cost_or_product(ability, cost, ability.produces()),
+                            face.is_none(),
+                        )
+                })
             });
             for (kind, name, cost) in found {
                 add(
@@ -334,6 +342,14 @@ fn target_neighbours(
     }
 }
 
+/// Check the same cost and zone constraints as a game table before a change
+/// counts toward coverage. A granted ability must also work on its recipient.
+pub(super) fn playable_mana(changed: &Ability, granted: bool) -> bool {
+    vellum_kernel::payable::ability(changed).is_ok()
+        && vellum_kernel::listener::found_where_it_works(changed)
+        && (!granted || vellum_kernel::listener::read_when_granted(changed))
+}
+
 fn with_cost_or_product(ability: &Ability, cost: Cost, product: ManaSet) -> Ability {
     if ability.kind() == AbilityKind::Activated {
         if let Designation::LevelUp(level) = ability.designation() {
@@ -376,6 +392,9 @@ pub(super) fn mana_ability(
 /// through the same builders that card definitions use.
 pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     changed = changed.in_zones(ability.zones());
+    if ability.kind() == AbilityKind::Mana && ability.limit() == vellum_card::Limit::Exhaust {
+        changed = changed.exhaust();
+    }
     changed = match ability.timing() {
         Timing::YourTurn => changed.during_your_turn(),
         Timing::Sorcery => changed.as_a_sorcery(),

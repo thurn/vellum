@@ -179,11 +179,58 @@ impl Default for LentSpan {
 }
 
 /// An ability one card grants to other objects: the card's game index and the index into its
-/// front face's [`vellum_card::Face::grants`] (§9).
+/// [`vellum_card::Face::grants`] across all faces in order (§9).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GrantRef<L: Layout = Small> {
     pub card: L::Card,
     pub grant: GrantIx,
+}
+
+impl<L: Layout> GrantRef<L> {
+    /// Store the grant's place across the card's faces so two faces can both
+    /// grant ability zero without enlarging a row. The high bit marks lent rows.
+    pub fn on_face(
+        t: &crate::table::GameTable,
+        card: L::Card,
+        face: FaceIx,
+        grant: GrantIx,
+    ) -> Self {
+        let def = t.def(card);
+        debug_assert!(grant.index() < def.face(face).grants.len());
+        let preceding: usize = def.faces[..usize::from(face.get())]
+            .iter()
+            .map(|f| f.grants.len())
+            .sum();
+        let index = preceding + grant.index();
+        assert!(index < usize::from(LENT_BIT), "at most 128 grants per card");
+        Self {
+            card,
+            grant: GrantIx::new(u8::try_from(index).expect("seven bits")),
+        }
+    }
+
+    /// The face that printed the grant and its index on that face.
+    pub fn printed(self, t: &crate::table::GameTable) -> (FaceIx, GrantIx) {
+        let def = t.def(self.card);
+        let mut index = self.grant.index();
+        for face in def.face_ixs() {
+            let count = def.face(face).grants.len();
+            if index < count {
+                return (
+                    face,
+                    GrantIx::new(u8::try_from(index).expect("a grant index")),
+                );
+            }
+            index -= count;
+        }
+        unreachable!("the card has the grant named by its row")
+    }
+
+    /// The ability printed on the face that supplied the grant.
+    pub fn ability(self, t: &crate::table::GameTable) -> &'static vellum_card::Ability {
+        let (face, grant) = self.printed(t);
+        &t.def(self.card).face(face).grants[grant.index()]
+    }
 }
 
 /// One row of the state's table of grants ([`crate::state::State::grant_rows`]): one effect
@@ -194,7 +241,7 @@ pub struct GrantRef<L: Layout = Small> {
 pub struct GrantRow<L: Layout = Small> {
     /// The game index of the card the ability is printed on.
     pub card: L::Card,
-    /// The index of the ability among its card's front face's [`vellum_card::Face::grants`].
+    /// The index of the ability across its card's faces in [`vellum_card::Face::grants`].
     pub grant: GrantIx,
     /// Where the effect that grants it comes from.
     pub source: GrantSource<L>,
@@ -261,11 +308,11 @@ impl<L: Layout> GrantRow<L> {
         }
     }
 
-    /// The granted ability printed on its granting card's front face, or `None` for a lent row.
+    /// The granted ability printed on its granting card, or `None` for a lent row.
     #[inline]
     pub fn ability(self, t: &crate::table::GameTable) -> Option<&'static vellum_card::Ability> {
         let grant = self.as_grant_ref()?;
-        Some(&t.def(grant.card).front().grants[grant.grant.index()])
+        Some(grant.ability(t))
     }
 }
 

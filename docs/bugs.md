@@ -6,6 +6,17 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A spell offered with several mana of any one color could fail during payment.**
+  The solver grouped the source with ones whose colors could be chosen separately
+  for each mana. It now plans one color for the entire activation. The tests in
+  `mutation::coverage::mana` pay a blue spell, rule out a blue and black spell,
+  and check the mana left after tapping or sacrificing the source.
+- **Transforming a permanent that granted a mana ability could stop the game.**
+  The engine looked up the grant on the front face even when the back face
+  supplied it. The table of grants now numbers abilities across the card's faces.
+  The test `a_transformed_granter_supplies_its_back_face_mana_ability` casts a
+  spell using a grant found only on the back face.
+
 - **A spell was offered even though every creature had protection from it.**
   With Absolute Law on the battlefield and Painter's Servant naming red, the
   engine could offer a spell such as Unsummon and then find no targets after it

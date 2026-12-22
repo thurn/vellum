@@ -139,8 +139,9 @@ pub(super) fn match_granted<L: Layout>(
             let l = t
                 .granted_trigger(row.card, row.grant)
                 .expect("a listening grant");
-            let ability = TriggeredAbility::of(FaceAbility::Grant(row.grant));
-            let of = of_permanent(s, slot, row.card, FaceIx::FRONT, ability);
+            let (face, index) = row.grant_ref().printed(t);
+            let ability = TriggeredAbility::of(FaceAbility::Grant(index));
+            let of = of_permanent(s, slot, row.card, face, ability);
             visit(s, l.trigger, of, Some(s.grant_words(row)))?;
         }
     }
@@ -193,8 +194,9 @@ pub(super) fn look_back_granted<L: Layout>(
                 let l = t
                     .granted_trigger(row.card, row.grant)
                     .expect("a listening grant");
-                let ability = TriggeredAbility::of(FaceAbility::Grant(row.grant));
-                let of = of_permanent(s, slot, row.card, FaceIx::FRONT, ability);
+                let (face, index) = row.grant_ref().printed(t);
+                let ability = TriggeredAbility::of(FaceAbility::Grant(index));
+                let of = of_permanent(s, slot, row.card, face, ability);
                 let words = s.grant_words(row);
                 look_back(s, t, l.trigger, of, &words, object, true)?;
             }

@@ -19,6 +19,11 @@ mod tokens;
 pub(in crate::derive) use tokens::token_activation_openings;
 use tokens::{append_extra_token_product_openings, token_opening};
 
+/// Only abilities available from this permanent can fund a battlefield opening.
+fn battlefield_mana(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Mana && ability.zones().contains(Zone::Battlefield)
+}
+
 /// For each kind of mana a free mana ability of the card makes, a card whose mana cost is one
 /// symbol of that kind, cast with the card as player 0's only mana source and left on the
 /// stack. The ability pays for it only if it makes that kind, so a product with that kind
@@ -38,7 +43,7 @@ pub(in crate::derive) fn spent_kind_openings(
         };
         let mut kinds = 0u8;
         for ability in def.face(face).abilities {
-            if ability.kind() == AbilityKind::Mana
+            if battlefield_mana(ability)
                 && ability.cost().mana.is_zero()
                 && let [
                     Term {
@@ -68,7 +73,7 @@ pub(in crate::derive) fn spent_kind_openings(
         // existing scenario numbers stay stable.
         let mut multi_kinds = 0u8;
         for ability in def.face(face).abilities {
-            if ability.kind() != AbilityKind::Mana || !ability.cost().mana.is_zero() {
+            if !battlefield_mana(ability) || !ability.cost().mana.is_zero() {
                 continue;
             }
             let terms = ability.product();
@@ -143,7 +148,7 @@ fn append_modal_back_land_openings(
     }
     let mut back_kinds = 0u8;
     for ability in back.abilities {
-        if ability.kind() != AbilityKind::Mana || !ability.cost().mana.is_zero() {
+        if !battlefield_mana(ability) || !ability.cost().mana.is_zero() {
             continue;
         }
         for term in ability.product() {
@@ -241,7 +246,7 @@ pub(in crate::derive) fn priced_mana_openings(def: &'static CardDef) -> Vec<Open
             continue;
         };
         for (index, ability) in def.face(face).abilities.iter().enumerate() {
-            if ability.kind() != AbilityKind::Mana
+            if !battlefield_mana(ability)
                 || ability.cost().mana.is_zero()
                 || !matches!(
                     ability.product(),
@@ -252,9 +257,11 @@ pub(in crate::derive) fn priced_mana_openings(def: &'static CardDef) -> Vec<Open
             }
             let mut opening = Opening::new(def, place, format!("tap ability {index} for mana"));
             let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
-            opening
-                .stimuli
-                .push(Stimulus::Try(Action::activate(P0, def.name, index)));
+            opening.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                def.face(face).name,
+                index,
+            )));
             openings.push(opening);
         }
     }
@@ -279,7 +286,7 @@ pub(super) fn threshold_replacement(
             .iter()
             .enumerate()
             .find(|(_, ability)| {
-                ability.kind() == AbilityKind::Mana
+                battlefield_mana(ability)
                     && ability.cost() == &Cost::TAP
                     && ability.produces().amount >= minimum
                     && ability.produces().colors.is_power_of_two()
@@ -384,7 +391,7 @@ pub(in crate::derive) fn product_openings(
         };
         let face = def.face(f);
         for (index, ability) in face.abilities.iter().enumerate() {
-            if ability.kind() != AbilityKind::Mana {
+            if !battlefield_mana(ability) {
                 continue;
             }
             let price = ability.cost().mana;
@@ -431,7 +438,7 @@ pub(in crate::derive) fn product_openings(
                     Permanent::new(land),
                 ],
             );
-            if face.abilities.iter().any(|a| a.kind() == AbilityKind::Mana) {
+            if face.abilities.iter().any(battlefield_mana) {
                 // Keep the grantor from paying with its own mana ability.
                 let mine = &mut out.start.setup.players[P0.index()];
                 let mut board = mine.permanents.to_vec();
@@ -470,7 +477,7 @@ fn append_extra_product_openings(
         };
         let face = def.face(f);
         for (index, ability) in face.abilities.iter().enumerate() {
-            if ability.kind() != AbilityKind::Mana {
+            if !battlefield_mana(ability) {
                 continue;
             }
             let price = ability.cost().mana;
@@ -535,7 +542,7 @@ fn append_extra_product_openings(
 /// its other abilities cannot make. If the colors coincide, require one more
 /// mana than those abilities make even after doubling.
 fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
-    if ability.kind() != AbilityKind::Mana {
+    if !battlefield_mana(ability) {
         return None;
     }
     ManaColor::ALL
@@ -545,7 +552,7 @@ fn payment(ability: &Ability, others: &[Ability]) -> Option<(ManaColor, u8)> {
             let other = others
                 .iter()
                 .filter(|a| {
-                    a.kind() == AbilityKind::Mana
+                    battlefield_mana(a)
                         && !a.cost().does(CostAction::Sacrifice)
                         && a.produces().includes(color)
                 })
@@ -605,7 +612,7 @@ impl Opening {
                 || CARDS.get(p.card).is_some_and(|card| {
                     let face = card.face(p.face);
                     !face.types.contains(Types::LAND)
-                        && !face.abilities.iter().any(|a| a.kind() == AbilityKind::Mana)
+                        && !face.abilities.iter().any(battlefield_mana)
                 })
         };
         mine.permanents = Vec::leak(

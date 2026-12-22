@@ -98,7 +98,12 @@ impl<L: Layout> State<L> {
                 )?;
             } else {
                 check(
-                    row.grant.index() < t.def(row.card).front().grants.len(),
+                    row.grant.index()
+                        < t.def(row.card)
+                            .faces
+                            .iter()
+                            .map(|f| f.grants.len())
+                            .sum::<usize>(),
                     "a grant its card does not have",
                     None,
                 )?;

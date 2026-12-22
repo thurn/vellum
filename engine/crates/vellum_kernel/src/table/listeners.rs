@@ -154,7 +154,7 @@ impl GameTable {
         self.granted.all
     }
 
-    /// The triggered ability at `grant` among the grants of the front face of the card at
+    /// The triggered ability at `grant` among the grants across all faces of the card at
     /// `card`, if a continuous effect grants it and the engine matches it as a granted one
     /// ([`listener::granted_kind`]): its trigger and the kind of event it listens to. The
     /// listener's [`Listener::ability`] is the index of the grant.
@@ -168,26 +168,29 @@ impl GameTable {
     }
 }
 
-/// The triggered abilities among the grants of `def`'s front face that a continuous effect
-/// grants and the engine matches from the table of grants ([`listener::granted_kind`]), each
-/// with the index of its grant as its [`Listener::ability`].
+/// Listeners use the same card-wide grant index as the rows in the layers.
 pub(super) fn granted(def: &CardDef) -> Vec<Listener> {
-    let Some(face) = def.faces.first() else {
-        return Vec::new();
-    };
-    (0..face.grants.len())
-        .filter(|&i| super::capability::granted_trigger(face, i))
-        .filter_map(|i| {
-            let ability = &face.grants[i];
-            Some(Listener {
-                kind: listener::granted_kind(ability)?,
-                face: FaceIx::FRONT,
-                ability: AbilityIx::new(u8::try_from(i).expect("a face of at most 64 grants")),
-                trigger: ability.trigger()?,
-                zones: ability.zones(),
-            })
-        })
-        .collect()
+    let mut listeners = Vec::new();
+    let mut offset = 0;
+    for face in def.face_ixs() {
+        let printed = def.face(face);
+        for (i, ability) in printed.grants.iter().enumerate() {
+            if super::capability::granted_trigger(printed, i)
+                && let Some(kind) = listener::granted_kind(ability)
+                && let Some(trigger) = ability.trigger()
+            {
+                listeners.push(Listener {
+                    kind,
+                    face,
+                    ability: AbilityIx::new(u8::try_from(offset + i).expect("a grant index")),
+                    trigger,
+                    zones: ability.zones(),
+                });
+            }
+        }
+        offset += printed.grants.len();
+    }
+    listeners
 }
 
 /// The listeners of `face` of the card at `card` that listen to `kind`, from one list of a
@@ -227,7 +230,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                 || (ability.kind() == AbilityKind::Triggered && listener::given_by_exception(f, i))
         })
     };
-    if !faces.all(read) {
+    if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {
         return Err(TableError::Granted { card });
     }
     Ok(())

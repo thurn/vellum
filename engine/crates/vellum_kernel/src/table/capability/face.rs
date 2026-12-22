@@ -340,10 +340,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::mana_abilities::is_sacrifice_only(a) {
         found |= Capability::SacrificeAlternative.bit();
     }
-    // Only an ability `Ability::mana_of` makes has a product no set says. A mana ability with
-    // a condition ("Activate only if ...") or an activation limit (exhaust) is planned on the
-    // same path, which reads it.
+    // The sequence solver reads the terms of a product, including a choice shared
+    // by several mana, and checks conditions and activation limits.
     if a.produces() == vellum_card::ManaSet::NONE
+        || crate::table::mana_abilities::chooses_one_kind(a)
         || a.condition().is_some()
         || a.limit() != vellum_card::Limit::None
     {

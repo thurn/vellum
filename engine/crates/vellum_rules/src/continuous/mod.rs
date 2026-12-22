@@ -214,6 +214,17 @@ pub(crate) fn instruction<L: Layout>(
     for &modification in modifications {
         let change = match modification {
             Modification::Control => continue,
+            Modification::Grant(index) => {
+                let (game, resolution) = run.resolving();
+                let entry = &resolution.entry;
+                let grant = crate::state::GrantRef::<L>::on_face(
+                    game.table,
+                    entry.card(),
+                    entry.face(),
+                    index,
+                );
+                LayerChange::Grant(grant.grant, words)
+            }
             // A base power and toughness are settled as the effect begins
             // (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "If an
             // effect requires information from the game (such as the number of creatures on
@@ -255,7 +266,6 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetSubtypeWord(_)
             | Modification::SetLandTypeWords(_)
             | Modification::AddKeywords(_)
-            | Modification::Grant(_)
             | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities

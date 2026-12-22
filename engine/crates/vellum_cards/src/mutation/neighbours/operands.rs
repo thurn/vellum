@@ -478,7 +478,14 @@ pub(super) fn other_counters(kind: CounterKind) -> Neighbours<CounterKind> {
 
 /// [`other_counters`], recording the placed-counter site.
 pub(super) fn counters(kind: CounterKind) -> Neighbours<CounterKind> {
-    here("CounterKind", &kind, other_counters(kind))
+    // A time counter can be on a suspended card in exile. Use another kind
+    // the counter table can hold there. A +1/+1 counter is permanent status.
+    let found = if kind == CounterKind::Time {
+        vec![("CounterKind::Charge".to_owned(), CounterKind::Charge)]
+    } else {
+        other_counters(kind)
+    };
+    here("CounterKind", &kind, found)
 }
 
 /// The other counter kinds a card could have placed on a player: energy for poison, poison for

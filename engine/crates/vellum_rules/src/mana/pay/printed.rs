@@ -43,10 +43,11 @@ pub(super) fn granted_mana<L: Layout>(
 ) -> Option<(L::Card, FaceIx, TriggeredAbility, &'static Ability)> {
     makes_now(s, t, slot, ability, a, color).then(|| {
         let (_, row) = s.granted_row(slot, k)?;
+        let (face, grant) = row.grant_ref().printed(t);
         Some((
             row.card,
-            FaceIx::FRONT,
-            TriggeredAbility::of(FaceAbility::Grant(row.grant)),
+            face,
+            TriggeredAbility::of(FaceAbility::Grant(grant)),
             a,
         ))
     })?

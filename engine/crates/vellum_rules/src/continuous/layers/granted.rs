@@ -6,7 +6,7 @@
 
 use vellum_kernel::derive::Rederive;
 
-use crate::card::{Ability, FaceIx, GrantIx};
+use crate::card::{Ability, GrantIx};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, index};
 use crate::state::{AbilityMask, GrantRef, GrantRow, GrantSource};
@@ -73,7 +73,7 @@ pub(super) fn granted_layer_effects<L: Layout>(
             let Some(grant) = row.as_grant_ref() else {
                 continue;
             };
-            if granted_ability(t, grant).layer().is_some() {
+            if grant.ability(t).layer().is_some() {
                 // The layout index names every battlefield position.
                 let at = index::<L>(i).into();
                 found
@@ -96,7 +96,7 @@ pub(super) fn list_static_effects<L: Layout>(
     let mut listed = Ok(());
     for &GrantedTo { at, row } in granted.as_slice() {
         let grant = row.grant_ref();
-        let ability = granted_ability(t, grant);
+        let ability = grant.ability(t);
         let Some(spec) = ability.layer() else {
             unreachable!("only granted abilities with a continuous effect are kept");
         };
@@ -104,21 +104,12 @@ pub(super) fn list_static_effects<L: Layout>(
             at: usize::from(at),
             order: GRANTED | grant.grant.get(),
             source: grant.card,
-            face: FaceIx::FRONT,
+            face: grant.printed(t).0,
             grant_source: Some(row.source),
         };
         listed = listed.and(list_static(s, t, list, on, ability, spec));
     }
     listed
-}
-
-/// The ability `grant` names: one of its card's front face's [`crate::card::Face::grants`].
-#[allow(
-    clippy::disallowed_methods,
-    reason = "a granted ability is printed on its granting card's front face"
-)]
-pub(super) fn granted_ability<L: Layout>(t: &GameTable, grant: GrantRef<L>) -> &'static Ability {
-    &t.def(grant.card).front().grants[grant.grant.index()]
 }
 
 /// The [`Apply::order`] of a static ability granted to a permanent: this bit, with the
@@ -219,7 +210,7 @@ pub(super) fn granter<L: Layout>(
 /// one granted to the permanent ([`GRANTED`]), or one of a card under it ([`super::merged::MERGED`]).
 #[allow(
     clippy::disallowed_methods,
-    reason = "a granted ability is printed on its granting card's front face"
+    reason = "the static ability index names the face up on the battlefield"
 )]
 pub(super) fn static_ability_of<L: Layout>(
     s: &Rederive<'_, L>,
@@ -228,7 +219,11 @@ pub(super) fn static_ability_of<L: Layout>(
     a: &super::Apply<L>,
 ) -> &'static Ability {
     if a.order & GRANTED != 0 {
-        &t.def(a.source).front().grants[usize::from(a.order & !GRANTED)]
+        GrantRef::<L> {
+            card: a.source,
+            grant: GrantIx::new(a.order & !GRANTED),
+        }
+        .ability(t)
     } else if a.order & super::merged::MERGED != 0 {
         super::merged::ability(s, t, s.battlefield()[super::position::<L>(from)], a)
     } else {

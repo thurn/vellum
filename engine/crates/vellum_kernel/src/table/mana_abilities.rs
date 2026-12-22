@@ -135,16 +135,26 @@ pub fn removed_counter(a: &Ability) -> Option<CounterKind> {
     }
 }
 
+/// The plain solver can choose a color for each unit independently. When several
+/// units must share a choice, the sequence solver enumerates one color per activation.
+#[inline]
+pub(super) fn chooses_one_kind(a: &Ability) -> bool {
+    let made = a.produces();
+    made.amount > 1 && !made.colors.is_power_of_two()
+}
+
 /// Whether only the mana solver's path for planned sequences (`vellum_rules`' `mana::rich`)
 /// plans an ability: a priced mana ability ([`is_priced`]), one whose product no one
 /// [`vellum_card::ManaSet`] says and whose kinds are not read from the game
-/// ([`has_dynamic_kinds`]), or one with a condition ("Activate only if you control three or
+/// ([`has_dynamic_kinds`]), one that makes several mana of a single chosen kind,
+/// or one with a condition ("Activate only if you control three or
 /// more artifacts") or an activation limit (exhaust), which the plan reads before it activates
 /// the ability.
 pub fn is_planned(a: &Ability) -> bool {
     is_priced(a)
         || (a.kind() == AbilityKind::Mana
             && ((a.produces() == vellum_card::ManaSet::NONE && !has_dynamic_kinds(a))
+                || chooses_one_kind(a)
                 || a.condition().is_some()
                 || a.limit() != Limit::None))
 }

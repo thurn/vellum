@@ -43,8 +43,8 @@ pub enum LayerChange<L: Layout = Small> {
     SetLandTypes(BasicLandTypes),
     /// Layer 6: "gains [keywords]".
     AddKeywords(Keywords),
-    /// Layer 6: "has [ability]", the ability at this index of the effect source's front
-    /// face's grants, with the wording read when the effect began.
+    /// Layer 6: "has [ability]", the ability at this index across the source card's
+    /// faces, with the wording read when the effect began.
     Grant(GrantIx, Words),
     /// Layer 5: "is [colors]", replacing its colors.
     SetColors(Colors),

@@ -2,12 +2,12 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Effect, Face, Kinds, ManaColor,
-    ManaRestriction, ManaSet, RuleChange, Term, Timing,
+    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Effect, Face, ManaColor, ManaRestriction,
+    ManaSet, RuleChange, Term,
 };
-use vellum_kernel::table::{is_sacrificed, is_simple};
+use vellum_kernel::table::is_simple;
 
-use super::super::super::abilities::{Placed, mana_ability, preserve};
+use super::super::super::abilities::{Placed, mana_ability, playable_mana, preserve};
 use super::super::super::targets::{self, Scope};
 use super::super::super::{Neighbours, costs, here, leak, leak_slice, operands};
 use super::{Kind, player_count};
@@ -110,35 +110,21 @@ pub(in super::super::super) fn ability_products(
             ManaSet { colors, ..product },
             ability.after_mana(),
         );
-        if valid(changed).is_ok() {
+        if playable_mana(&changed, face.is_none()) && valid(changed).is_ok() {
             out.push((format!("{from:?} to {to:?}"), changed));
         }
     }
     let mut amount_mutants = Vec::new();
-    let single_set_allowed = product.colors.is_power_of_two()
-        && (!is_simple(ability) || other_simple == 0)
-        && (is_simple(ability) || is_sacrificed(ability) || ability.timing() == Timing::AsInstant);
     for amount in costs::unsigned(product.amount).filter(|n| (1..=3).contains(n)) {
-        let changed = if single_set_allowed && ability.spend().is_none() {
-            Some(mana_ability(
-                ability,
-                *ability.cost(),
-                ManaSet { amount, ..product },
-                ability.after_mana(),
-            ))
-        } else if ability.after_mana().is_empty() {
-            let term = Term {
-                kinds: Kinds::Fixed(product.colors),
-                amount: Amount::Fixed(amount),
-                uniform: false,
-            };
-            with_terms(ability, &[term])
-        } else {
-            None
-        };
-        if let Some(changed) = changed
-            && valid(changed).is_ok()
-        {
+        // A ManaSet chooses once for the whole amount. Changing the amount
+        // must not also let the controller split that choice between colors.
+        let changed = mana_ability(
+            ability,
+            *ability.cost(),
+            ManaSet { amount, ..product },
+            ability.after_mana(),
+        );
+        if playable_mana(&changed, face.is_none()) && valid(changed).is_ok() {
             amount_mutants.push((format!("amount {amount}"), changed));
         }
     }
