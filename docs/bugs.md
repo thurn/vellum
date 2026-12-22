@@ -10,10 +10,10 @@ fixed in the same session. Newest first.
   With Absolute Law on the battlefield and Painter's Servant naming red, the
   engine could offer a spell such as Unsummon and then find no targets after it
   moved to the stack. The cast check used the chosen face's copiable values and
-  skipped effects that change spells on the stack. Target restrictions now read the
-  spell's chosen face with those effects applied. The integration test
-  `protection_from_a_color_added_on_the_stack_prevents_casting` checks the
-  casts offered before and after Painter's Servant makes the spell red.
+  skipped effects that change spells on the stack. Target restrictions now read
+  the spell's chosen face with those effects applied. The integration test
+  `protection_from_a_color_added_on_the_stack_prevents_casting` checks the casts
+  offered before and after Painter's Servant makes the spell red.
 
 - **A `{Q}` mana ability untapping the only tapped creature was accepted as
   paying an additional cost requiring a tapped creature.** When casting a spell
