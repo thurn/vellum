@@ -178,6 +178,19 @@
       ]
     }
   ],
+  "https://rulesguru.org/?7072RGBwnIII2MnvUxGG": [
+    {
+      "hash": "38e5a5dbd1b3",
+      "cards": [
+        "Teferi's Protection",
+        "The One Ring"
+      ],
+      "cr": "608.2h",
+      "scenario": [
+        "Both copies of The One Ring cost life when one phases in beside the other"
+      ]
+    }
+  ],
   "https://rulesguru.org/?719RGBwnIII1ZjgdHGG": [
     {
       "hash": "f0d1a018e354",

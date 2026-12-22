@@ -14,7 +14,7 @@ fixed in the same session. Newest first.
   waiting and stacked abilities that read them. A rules scenario checks that
   the controller goes from 20 life to 19 and then to 18. Kernel tests check
   that both field and table counts survive zone and layout changes.
-  [Fix](https://github.com/thurn/vellum/commit/7258c6b462e14935f99974c75451dbd0700ecb6a).
+  [Fix](https://github.com/thurn/vellum/commit/2b543e85f37ed0aabed54731abf465c71dd59a8a).
 
 - **A spell offered with several mana of any one color could fail during
   payment.** The solver grouped the source with ones whose colors could be
