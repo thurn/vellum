@@ -667,5 +667,49 @@
     "diff": [
       "Splitskin Doll: when ~ enters , draw a card . [-then discard a card unless-] {+if+} you {+don't+} control another creature with power 2 or less {+, discard a card+} ."
     ]
+  },
+  "Leaves from the Vine": {
+    "reason": "wording",
+    "note": "The renderer starts a new sentence where Oracle says \", then create\", leaves out \"each of\" before the two targeted creatures, and puts chapter III's condition before the draw, counted as \"one or more\" cards. Same instructions in the same order with the same condition.",
+    "diff": [
+      "Leaves from the Vine: I — mill three cards [-, then-] {+.+} create a Food token .",
+      "Leaves from the Vine: II — put a +1/+1 counter on [-each of-] up to two target creatures you control .",
+      "Leaves from the Vine: III — [-draw a card-] if there are one or more creature or Lesson cards in your graveyard {+, draw a card+} ."
+    ]
+  },
+  "Master Pakku": {
+    "reason": "wording",
+    "note": "\"mills a card for each Lesson card in your graveyard\" mills the same count as \"mills X cards, where X is the number of Lesson cards in your graveyard\".",
+    "diff": [
+      "Master Pakku: whenever ~ becomes tapped , target player mills [-X cards , where X is the number of-] {+a card for each+} Lesson [-cards-] {+card+} in your graveyard ."
+    ]
+  },
+  "Rabaroo Troop": {
+    "reason": "wording",
+    "note": "The renderer starts a second sentence where Oracle joins the flying grant and the life gain with \"and\". Both happen in that order as the ability resolves.",
+    "diff": [
+      "Rabaroo Troop: landfall — whenever a land you control enters , ~ gains flying until end of turn [-and-] {+.+} you gain 1 life ."
+    ]
+  },
+  "Sokka, Bold Boomeranger": {
+    "reason": "wording",
+    "note": "\"you may discard up to two cards\" permits what \"discard up to two cards\" permits, since the player may choose zero, and the draw still counts the cards discarded.",
+    "diff": [
+      "Sokka, Bold Boomeranger: when ~ enters , {+you may+} discard up to two cards [-, then-] {+.+} draw that many cards ."
+    ]
+  },
+  "Sparring Dummy": {
+    "reason": "wording",
+    "note": "The definition branches on whether a Lesson card was milled, so that it is read before the land pick replaces the milled cards as the last named ones. Each branch takes the land, then the Lesson branch gains 2 life, in Oracle order.",
+    "diff": [
+      "Sparring Dummy: {T} : mill a card . {+if the Lesson cards among it are a card ,+} you may [-put-] {+choose+} a land card [-milled this way into your-] {+from among it . return it to its owner's+} hand . you gain 2 life [-if-] {+. otherwise , you may choose+} a [-Lesson-] {+land+} card [-is milled this way-] {+from among it+} . {+return it to its owner's hand .+}"
+    ]
+  },
+  "The Mechanist, Aerial Artisan": {
+    "reason": "wording",
+    "note": "The renderer lists the base power and toughness, flying, the added artifact and creature types and the Construct type one by one, which is what \"becomes a 3/1 Construct artifact creature with flying\" does.",
+    "diff": [
+      "The Mechanist, Aerial Artisan: {T} : target artifact token you control {+has base power and toughness 3/1 , gains flying , becomes an artifact creature in addition to its other types , and+} becomes a [-3/1-] Construct [-artifact creature with flying-] until end of turn ."
+    ]
   }
 }
