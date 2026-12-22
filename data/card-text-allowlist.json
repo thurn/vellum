@@ -256,6 +256,13 @@
       "Prismatic Ending: [-converge — exile-] {+if+} target nonland [-permanent if its-] {+permanent's+} mana value is [-less than or equal to-] {+at most+} the number of colors of mana spent to cast ~ {+, exile it+} ."
     ]
   },
+  "Rite of the Moth": {
+    "reason": "wording",
+    "note": "The renderer says \"put ... onto the battlefield under your control\" where Oracle says \"return ... to the battlefield\". The card comes from your own graveyard either way, and an effect that does not say who controls a permanent it puts onto the battlefield gives it to that effect's controller (CR 110.2a). The finality counter is said the same.",
+    "diff": [
+      "Rite of the Moth: [-return-] {+put+} target creature card from your graveyard [-to-] {+onto+} the battlefield {+under your control+} with a finality counter on it ."
+    ]
+  },
   "Scute Swarm": {
     "reason": "wording",
     "note": "\"Landfall\" is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out. Oracle says \"create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.\" The renderer puts the condition first and the Insect token in the \"Otherwise\" branch, which checks the same condition on resolution and creates the same token.",
@@ -268,6 +275,13 @@
     "note": "Oracle says \"That creature doesn't untap during its controller's next untap step\"; the renderer says \"it doesn't untap\" for a target already named in the sentence before. Both name the creature that was just tapped.",
     "diff": [
       "Sharktocrab: whenever one or more +1/+1 counters are put on ~ , tap target creature an opponent controls . [-that creature-] {+it+} doesn't untap during its controller's next untap step ."
+    ]
+  },
+  "Shroudstomper": {
+    "reason": "wording",
+    "note": "Oracle starts a new sentence for \"You gain 2 life and draw a card\" where the renderer joins it with \"and\". The same loss of life, gain of life and draw happen in the same order, each by the same player.",
+    "diff": [
+      "Shroudstomper: whenever ~ enters or attacks , each opponent loses 2 life [-.-] {+and+} you gain 2 life and draw a card ."
     ]
   },
   "Skyknight Squire": {
