@@ -609,11 +609,12 @@ def card_text_results(
     diffs: dict[str, render_diff.Diff],
     allowlist: card_store.Json,
     escalations: card_store.Json,
+    exact: set[str],
     wanted: list[str],
 ) -> list[Result]:
     """Each wanted check's result, where `named` maps each card file's check to its card's name,
     `diffs` holds each rendered card's comparison with its Oracle text, and the allowlist and
-    escalations are `card_text`'s. A file whose card the store lacks or that did not render
+    escalations are `card_text`'s, as are the names in `exact`. A file whose card the store lacks or that did not render
     fails; `ALLOWLIST_CHECK` fails on entries naming no card file."""
     from .. import card_text
 
@@ -621,7 +622,7 @@ def card_text_results(
     for check in wanted:
         if check == ALLOWLIST_CHECK:
             stale = {n: e for n, e in allowlist.items() if n not in diffs}
-            found = card_text.problems({}, stale, escalations)
+            found = card_text.problems({}, stale, escalations, exact)
         elif check not in named:
             found = [f"{check}: the card store has no card for this file"]
         elif named[check] not in diffs:
@@ -629,7 +630,7 @@ def card_text_results(
         else:
             name = named[check]
             entry = {name: allowlist[name]} if name in allowlist else {}
-            found = card_text.problems({name: diffs[name]}, entry, escalations)
+            found = card_text.problems({name: diffs[name]}, entry, escalations, exact)
         results.append(Result(check, "fail" if found else "pass", "\n".join(found)))
     return results
 
@@ -646,6 +647,7 @@ def card_text_run(checks: list[str]) -> list[Result]:
         return []
     diffs: dict[str, render_diff.Diff] = {}
     named: dict[str, str] = {}
+    files_of: list[tuple[str, Path]] = []
     with card_store.Store(card_store.STORE) as store:
         for name, faces in texts:
             record = cast(card_store.Json, store.card(name))
@@ -660,9 +662,11 @@ def card_text_run(checks: list[str]) -> list[Result]:
             record = store.card(card) if card is not None else None
             if record:
                 named[card_check(path)] = str(record["name"])
+                files_of.append((str(record["name"]), path))
     allowlist = card_text.load(card_text.ALLOWLIST)
     escalations = card_text.load(card_text.ESCALATIONS)
-    return card_text_results(named, diffs, allowlist, escalations, wanted)
+    exact = card_text.exact_names(files_of)
+    return card_text_results(named, diffs, allowlist, escalations, exact, wanted)
 
 
 # Card scenarios, whose module is imported when the family is listed or run, as card-text's

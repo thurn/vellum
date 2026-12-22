@@ -1,0 +1,180 @@
+"""Whether two wordings of a card's rules text use the same words, whatever their phrasing.
+
+The renderer (render_diff.py) and Oracle often word one instruction differently: "draw a card if
+you control a Forest" and "if you control a Forest, draw a card", or "that creature" and "it". The
+`card-text` check exists to find a clause that a definition leaves out, and a missing clause
+takes its words with it. So this compares what is left of the differing paragraphs when the
+phrasing is taken away:
+
+- the words, without `FILLER` and in the singular, each counted once however often it is said;
+- the numbers and mana symbols, each as often as it is said, since "{5}{B}" is not "{5}{B}{B}";
+- the instructions in order ("draw", "discard"), with the number that follows, since "draw two
+  cards, then discard three" is not "draw three cards, then discard two".
+
+It cannot tell who does what to whom: "Cowards can't block Warriors" and "Warriors can't block
+Cowards" are the same words. A card's scenarios show that, played in XMage and Forge, so
+`card_text.needs_exact_text` holds a card that neither has confirmed to its exact text.
+"""
+
+from __future__ import annotations
+
+import functools
+import re
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import cast
+
+from . import catalogs, render_diff
+
+# Words that say how a sentence is put together or point back at something already named. "You",
+# "may", "control", "owner", "instead", "until" and "not" are not here: they say who acts, and
+# whether and for how long.
+FILLER: frozenset[str] = frozenset(
+    (
+        "a an the ~ it its they them their that this those these is are be been and or then if as "
+        "of to in on from with for by at into onto under each all do does did so when whenever "
+        "where also there have has get gain who which than equal number put return "
+        "choose way"
+    ).split()
+)
+
+NUMBERS: dict[str, str] = {
+    word: str(value)
+    for value, word in enumerate(
+        "one two three four five six seven eight nine ten".split(), start=1
+    )
+}
+
+# Phrases that Oracle and the renderer use for one another.
+PHRASES: list[tuple[str, str]] = [
+    # A condition made of filler alone: without it, what follows always happens.
+    (
+        r"\b(if|when) (?:you|they|(?:that|the|a) player|its controller) do(?:es)?\b",
+        r"\1-done",
+    ),
+    (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
+    (r"\bless than or equal to\b", "at most"),
+    (r"\bgreater than or equal to\b", "at least"),
+    (r"\bpermanent that's one or more colors\b", "colored permanent"),
+    (r"\byour opponents\b", "each opponent"),
+    (r"\b(\w+) or more\b", r"at least \1"),
+    (r"\b(\w+) or less\b", r"at most \1"),
+    (r"\b(?:do|does|did|is|are|has|have)n't\b", "not"),
+    (r"'(?:s|re|ve)\b|(?<=s)'(?=\s|$)", ""),
+]
+
+# "2", "+1/+1", "-X/-X", "X" and "{2}".
+AMOUNT: re.Pattern[str] = re.compile(
+    r"\{[^}]*\}|x|[+-]?(?:\d+|x)(?:/[+-]?(?:\d+|x))?", re.IGNORECASE
+)
+
+# What a player is told to do, beside the keyword actions of the Comprehensive Rules (CR 701).
+PLAIN_ACTIONS: tuple[str, ...] = ("add", "deal", "draw", "look", "lose")
+# Keyword actions that rules text mostly says in a condition or as a noun: "if you cast it",
+# "a +1/+1 counter". Their place in a sentence is phrasing.
+NOT_INSTRUCTIONS: frozenset[str] = frozenset(("cast", "counter"))
+# The instructions whose number says how many.
+COUNTED: frozenset[str] = frozenset("discard draw lose mill scry surveil".split())
+
+
+def singular(word: str) -> str:
+    """Plain English plurals and verb endings: "cards", "draws" and "libraries" become "card",
+    "draw" and "library"."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+@functools.cache
+def catalog(name: str) -> tuple[str, ...]:
+    found = cast(dict[str, list[str]], catalogs.load()["catalogs"])
+    return tuple(entry.lower() for entry in found[name])
+
+
+@functools.cache
+def actions() -> frozenset[str]:
+    return frozenset(
+        singular(word)
+        for word in [*catalog("keyword-actions"), *PLAIN_ACTIONS]
+        if " " not in word and word not in NOT_INSTRUCTIONS
+    )
+
+
+@functools.cache
+def ability_word() -> re.Pattern[str]:
+    """An ability word, such as Landfall, and its dash. It has no rules meaning (CR 207.2c)."""
+    written = "|".join(re.escape(word) for word in catalog("ability-words"))
+    return re.compile(rf"(^|• ?)(?:{written}) ?— ?", re.IGNORECASE)
+
+
+# Oracle names a count and defines it later in the sentence: "deals X damage to any target, where
+# X is the number of Forests you control". The renderer states the count in its place.
+DEFINED_X = "where x is"
+
+
+def spoken(paragraph: str) -> list[str]:
+    """The words of a normalized paragraph that carry its meaning, in order."""
+    text = ability_word().sub(r"\1", paragraph).lower()
+    if DEFINED_X in text:
+        text = re.sub(r"(?<![\w{/+-])x(?![\w}/])", "", text)
+    for pattern, plain in PHRASES:
+        text = re.sub(pattern, plain, text)
+    out: list[str] = []
+    for said in render_diff.words(text):
+        word = said.strip("'")
+        if not re.search(r"[\w~{]", word) or word in FILLER:
+            continue
+        plain = singular(NUMBERS.get(word, word))
+        if plain not in FILLER:
+            out.append(plain)
+    return out
+
+
+def instructions(words: list[str]) -> list[str]:
+    """The instructions among `words`, in order, each with its number: `["draw 2", "discard 3"]`."""
+    out: list[str] = []
+    for at, word in enumerate(words):
+        if word in actions():
+            after = words[at + 1] if at + 1 < len(words) else ""
+            counted = word in COUNTED and AMOUNT.fullmatch(after)
+            out.append(f"{word} {after}" if counted else word)
+    return out
+
+
+@dataclass(frozen=True)
+class Difference:
+    """What differs once phrasing is taken away, as an allowlist entry pins it."""
+
+    # Oracle's words that the rendered text lacks, and the rendered text's own, sorted.
+    missing: list[str]
+    extra: list[str]
+    # The two orders of the instructions, "draw, discard -> discard, draw", when they differ.
+    order: str = ""
+
+    @property
+    def same(self) -> bool:
+        return not (self.missing or self.extra or self.order)
+
+    def pins(self) -> dict[str, object]:
+        """The keys an entry of data/card-text-allowlist.json holds to allow this difference."""
+        found: dict[str, object] = {"missing": self.missing, "extra": self.extra}
+        return {**found, "order": self.order} if self.order else found
+
+
+def tally(words: Iterable[str]) -> Counter[str]:
+    """How often each amount is said, and 1 for any other word."""
+    found = Counter(words)
+    return Counter({w: n if AMOUNT.fullmatch(w) else 1 for w, n in found.items()})
+
+
+def difference(diff: render_diff.Diff) -> Difference:
+    """Compares the words of the paragraphs that differ in `diff`."""
+    oracle = [w for old, _ in diff.pairs for w in spoken(old)]
+    rendered = [w for _, new in diff.pairs for w in spoken(new)]
+    a, b = tally(oracle), tally(rendered)
+    before, after = instructions(oracle), instructions(rendered)
+    order = "" if before == after else f"{', '.join(before)} -> {', '.join(after)}"
+    return Difference(sorted((a - b).elements()), sorted((b - a).elements()), order)

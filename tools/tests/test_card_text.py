@@ -1,11 +1,21 @@
 """The card-text check: each kind of mismatch it reports, and what passes."""
 
-from vellum_tools import card_text
+import json
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import card_header, card_text, render_diff
 from vellum_tools.card_store import Json
-from vellum_tools.render_diff import Diff
+from vellum_tools.card_ingest import marker
+from vellum_tools.render_diff import Diff, Face
 
 MATCH = Diff(lines=[], causes=[])
-WORDING = Diff(lines=["Card: draw [-a-] {+one+} card ."], causes=[])
+WORDING = Diff(
+    lines=["Card: draw [-a-] {+one+} card ."],
+    causes=[],
+    pairs=[("draw a card .", "draw one card .")],
+)
 
 
 def entry(reason: str = "wording", diff: Diff = WORDING) -> dict[str, object]:
@@ -14,23 +24,25 @@ def entry(reason: str = "wording", diff: Diff = WORDING) -> dict[str, object]:
 
 def test_a_match_or_a_pinned_difference_passes() -> None:
     diffs = {"Card": WORDING, "Other": MATCH}
-    assert card_text.problems(diffs, {"Card": entry()}, {}) == []
+    assert card_text.problems(diffs, {"Card": entry()}, {}, ()) == []
 
 
 def test_a_difference_nothing_pins_fails_and_prints_it() -> None:
-    (problem,) = card_text.problems({"Card": WORDING}, {}, {})
+    (problem,) = card_text.problems({"Card": WORDING}, {}, {}, ())
     assert "Card differs from its Oracle text" in problem
     assert "draw [-a-] {+one+} card" in problem
 
 
 def test_a_changed_difference_fails() -> None:
     changed = Diff(lines=["Card: something else"], causes=[])
-    (problem,) = card_text.problems({"Card": changed}, {"Card": entry()}, {})
+    (problem,) = card_text.problems({"Card": changed}, {"Card": entry()}, {}, ())
     assert "other than its entry pins" in problem
 
 
 def test_an_entry_for_a_matching_or_missing_card_fails() -> None:
-    found = card_text.problems({"Card": MATCH}, {"Card": entry(), "Gone": entry()}, {})
+    found = card_text.problems(
+        {"Card": MATCH}, {"Card": entry(), "Gone": entry()}, {}, ()
+    )
     assert found == [
         "Card now matches its Oracle text: drop its entry",
         "Gone has an entry but no card file: drop its entry",
@@ -39,15 +51,121 @@ def test_an_entry_for_a_matching_or_missing_card_fails() -> None:
 
 def test_an_escalated_entry_needs_a_partial_escalation() -> None:
     pinned: Json = {"Card": entry("escalated")}
-    (problem,) = card_text.problems({"Card": WORDING}, pinned, {})
+    (problem,) = card_text.problems({"Card": WORDING}, pinned, {}, ())
     assert "no partial entry" in problem
     partial: Json = {"Card": {"mechanic": "regeneration", "partial": True}}
-    assert card_text.problems({"Card": WORDING}, pinned, partial) == []
+    assert card_text.problems({"Card": WORDING}, pinned, partial, ()) == []
 
 
 def test_an_entry_needs_a_known_reason_and_a_note() -> None:
     bad: Json = {"Card": {"reason": "close enough", "note": " ", "diff": WORDING.lines}}
-    assert card_text.problems({"Card": WORDING}, bad, {}) == [
+    assert card_text.problems({"Card": WORDING}, bad, {}, ()) == [
         "Card: reason must be one of wording, escalated",
         "Card: say in `note` why the texts differ",
     ]
+
+
+def compared(oracle: str, rendered: str) -> Diff:
+    diff = render_diff.compare("Bear", [Face("Bear", oracle)], [Face("Bear", rendered)])
+    assert not diff.matches
+    return diff
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "This creature gets +1/+1 as long as you control a Mountain.",
+            "As long as you control a Mountain, this creature gets +1/+1.",
+        ),
+        (
+            "Tap target creature. That creature doesn't untap.",
+            "Tap target creature. It doesn't untap.",
+        ),
+        (
+            "Threshold — Whenever this creature attacks, draw a card, then mill two cards.",
+            "Whenever this creature attacks, draw a card. Mill two cards.",
+        ),
+        (
+            "Mill X cards, where X is the number of Forests you control.",
+            "Mill a number of cards equal to the number of Forests you control.",
+        ),
+        (
+            "Exile target permanent that's one or more colors.",
+            "Exile target colored permanent.",
+        ),
+    ],
+)
+def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
+    oracle: str, rendered: str
+) -> None:
+    diff = compared(oracle, rendered)
+    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    (problem,) = card_text.problems({"Bear": diff}, {}, {}, {"Bear"})
+    assert "needs its exact text" in problem
+    exact: Json = {"Bear": entry(diff=diff)}
+    assert card_text.problems({"Bear": diff}, exact, {}, {"Bear"}) == []
+    # The card keeps that entry when an oracle confirms it later.
+    assert card_text.problems({"Bear": diff}, exact, {}, ()) == []
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        ("Draw a card. You gain 2 life.", "Draw a card."),
+        ("You may draw a card.", "Draw a card."),
+        (
+            "You may pay {1}. If you do, draw a card.",
+            "You may pay {1}. Draw a card.",
+        ),
+        ("Flashback {5}{B}{B}", "Flashback {5}{B}"),
+        ("Draw two cards.", "Draw a card."),
+        (
+            "Mill X cards, where X is the number of Forests you control.",
+            "Mill a number of cards equal to the number of Swamps you control.",
+        ),
+        ("Draw a card, then discard a card.", "Discard a card, then draw a card."),
+        (
+            "Draw two cards, then discard three cards.",
+            "Draw three cards, then discard two cards.",
+        ),
+        ("Target creature can't block.", "Target creature blocks."),
+        ("Exile it until end of turn.", "Exile it."),
+        ("Destroy target creature you control.", "Destroy target creature."),
+        ("Return it under its owner's control.", "Return it under your control."),
+    ],
+)
+def test_a_difference_in_what_a_card_does_fails_until_an_entry_pins_its_words(
+    oracle: str, rendered: str
+) -> None:
+    diff = compared(oracle, rendered)
+    (problem,) = card_text.problems({"Bear": diff}, {}, {}, ())
+    assert "Bear differs from its Oracle text" in problem
+    # The entry that the failure prints is one the check accepts.
+    printed = json.loads("{" + problem.split("  entry: ")[1] + "}")
+    assert card_text.problems({"Bear": diff}, printed, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, printed, {}, {"Bear"})
+
+
+def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
+    diff = compared("Reveal that card.", "Reveal it.")
+    pinned: Json = {
+        "Bear": {"reason": "wording", "note": "n", "missing": ["x"], "extra": []}
+    }
+    (problem,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+    assert problem == "Bear now has the words of its Oracle text: drop its entry"
+
+
+def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
+    tmp_path: Path,
+) -> None:
+    def needs(line: str) -> bool:
+        path = tmp_path / "bear.rs"
+        path.write_text(f"//! Bear\n{card_header.END}\n{line}static CARD: u8 = 0;\n")
+        return card_text.needs_exact_text(path)
+
+    owes = "// Provisional ({}): `just set debt` says what is left to settle.\n"
+    assert not needs("")
+    assert not needs(owes.format("proof, oracle-gap, ui"))
+    assert needs(owes.format("no-oracle, ui"))
+    assert needs(marker.line("static CARD: u8 = 0;\n"))

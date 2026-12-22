@@ -6,28 +6,39 @@ without it, so this check is what catches a card that does less than it says: Th
 once rendered without "If that artifact is an Equipment, attach it to this creature", and its
 scenarios, which never stole an Equipment, passed in Vellum, XMage and Forge alike.
 
-A mismatch fails the check unless `data/card-text-allowlist.json` lists the card with exactly
-the paragraphs that differ (the word diff `card render` prints). Each entry has a `reason`:
+A mismatch passes when both texts use the same words and only their phrasing differs
+(card_words.py): a clause that a definition leaves out takes its words with it. Any other mismatch
+fails the check unless `data/card-text-allowlist.json` has an entry for the card that pins the
+words that differ (`missing`, `extra` and `order`, as the failure prints them).
+
+The words don't say who does what to whom, which a card's scenarios show. So a card without that
+evidence (`needs_exact_text`) must match its Oracle text exactly, or have an entry whose `diff`
+pins the paragraphs that differ (the word diff `card render` prints). An entry with a `diff` is
+good for any card, so one that an oracle confirms later keeps its entry.
+
+Each entry has a `reason`:
 
 - `wording`: the definition does what the card says, and the renderer has no template for
-  Oracle's words ("it" where Oracle names the card, one sentence split in two). The `note` says
-  why the two texts mean the same thing.
+  Oracle's words ("create a Clue token" for "investigate"). The `note` says in a sentence why the
+  two texts mean the same thing.
 - `escalated`: the definition leaves out a clause because the engine lacks the mechanic. The
   card must have an entry in `data/card-escalations.json` with `"partial": true` naming it, so
   the gap is recorded and `just card brief` shows it.
 
-The list may only shrink. An entry whose card now matches, or whose diff changed, fails the
-check, so the list always says exactly what is pinned.
+An entry whose card now matches, or that pins something other than what differs, fails the check,
+so the list always says exactly what is pinned.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Container, Iterable
 from pathlib import Path
 from typing import cast
 
-from . import card_store, paths, render_diff
+from . import card_files, card_store, card_words, paths, provisional, render_diff
+from .card_ingest import marker
 
 ALLOWLIST: Path = paths.REPO / "data" / "card-text-allowlist.json"
 ESCALATIONS: Path = paths.REPO / "data" / "card-escalations.json"
@@ -37,17 +48,47 @@ REASONS = ("wording", "escalated")
 PACKAGE = "vellum_cards"
 INPUTS = (
     r"^data/card-(text-allowlist|escalations)\.json$"
-    r"|^tools/src/vellum_tools/(card_text|render_diff|card_store)\.py$"
+    r"|^tools/src/vellum_tools/(card_text|card_words|render_diff|card_store|provisional)\.py$"
+    r"|^tools/src/vellum_tools/card_ingest/marker\.py$"
 )
 
 Json = card_store.Json
 
 
+def needs_exact_text(path: Path) -> bool:
+    """Whether the card in this file must match its Oracle text exactly: a Phase draft, which
+    nobody read, or a provisional card of which neither XMage nor Forge confirmed anything. The
+    other debts of a provisional card (`provisional.DEBTS`) are settled by scenarios, which show
+    then what its words don't."""
+    return marker.digits(path) is not None or (
+        provisional.NO_ORACLE in provisional.read(path)
+    )
+
+
+def pins(diff: render_diff.Diff, exact: bool) -> Json:
+    """The keys that allow `diff` in an entry: its words, or its paragraphs for a card that needs
+    its exact text and for one whose words are the same."""
+    words = card_words.difference(diff)
+    if exact or words.same:
+        return {"diff": diff.lines}
+    return words.pins()
+
+
+def suggested(name: str, allowed: Json) -> str:
+    """The entry that allows a difference, as a line to copy into the allowlist."""
+    entry = {"reason": "wording", "note": "<why both mean the same>", **allowed}
+    return f"  entry: {json.dumps(name)}: {json.dumps(entry, ensure_ascii=False)}"
+
+
 def problems(
-    diffs: dict[str, render_diff.Diff], allowlist: Json, escalations: Json
+    diffs: dict[str, render_diff.Diff],
+    allowlist: Json,
+    escalations: Json,
+    exact: Container[str],
 ) -> list[str]:
     """What is wrong with the rendered texts `diffs` against the allowlist: a mismatch it doesn't
-    pin, an entry for a card that matches or has no file, and an entry that is malformed.
+    pin, an entry for a card that matches or has no file, and an entry that is malformed. The
+    cards named in `exact` need their exact text (`needs_exact_text`).
     """
     found: list[str] = []
     for name, diff in sorted(diffs.items()):
@@ -56,18 +97,31 @@ def problems(
             if entry is not None:
                 found.append(f"{name} now matches its Oracle text: drop its entry")
             continue
+        words = card_words.difference(diff)
+        # `pairs` is empty only for a diff that no comparison made, which proves nothing.
+        same = bool(diff.pairs) and words.same and name not in exact
+        wanted = pins(diff, name in exact)
         if entry is None:
-            found.append(
-                f"{name} differs from its Oracle text:\n"
-                + "\n".join(f"  {line}" for line in diff.lines)
+            if same:
+                continue
+            said = f"{name} differs from its Oracle text"
+        else:
+            held = {k: v for k, v in entry.items() if k not in ("reason", "note")}
+            if held == {"diff": diff.lines} or (held == wanted and not same):
+                continue
+            if same:
+                found.append(
+                    f"{name} now has the words of its Oracle text: drop its entry"
+                )
+                continue
+            said = f"{name} differs from its Oracle text other than its entry pins"
+        if name in exact:
+            said += " (a card no oracle or reader confirmed needs its exact text)"
+        found.append(
+            "\n".join(
+                [f"{said}:", *(f"  {x}" for x in diff.lines), suggested(name, wanted)]
             )
-            continue
-        pinned = cast(list[str], entry.get("diff", []))
-        if pinned != diff.lines:
-            found.append(
-                f"{name} differs from its Oracle text other than its entry pins:\n"
-                + "\n".join(f"  {line}" for line in diff.lines)
-            )
+        )
     for name, value in sorted(allowlist.items()):
         entry = cast(Json, value)
         if name not in diffs:
@@ -84,6 +138,22 @@ def problems(
                 f"{name} is escalated but data/card-escalations.json has no partial entry"
             )
     return found
+
+
+def accepted(name: str, diff: render_diff.Diff, exact: bool) -> str | None:
+    """Why the check allows this card's difference from its Oracle text, or None if it doesn't."""
+    allowlist = load(ALLOWLIST)
+    pinned: Json = {name: allowlist[name]} if name in allowlist else {}
+    if problems({name: diff}, pinned, load(ESCALATIONS), {name} if exact else ()):
+        return None
+    if not pinned:
+        return "words its Oracle text differently (`just card render` shows how)"
+    return f"differs as {ALLOWLIST.name} pins ({cast(Json, pinned[name])['reason']})"
+
+
+def exact_names(files: Iterable[tuple[str, Path]]) -> set[str]:
+    """The names, of these cards and their files, that need their exact text."""
+    return {name for name, path in files if needs_exact_text(path)}
 
 
 def affected(packages: list[str] | None) -> bool:
@@ -119,7 +189,11 @@ def step(*args: str) -> int:
             diffs[canonical] = render_diff.compare(
                 canonical, render_diff.oracle_faces(record), faces
             )
-    found = problems(diffs, load(ALLOWLIST), load(ESCALATIONS))
+        exact = exact_names(
+            (str(cast(Json, store.card(name))["name"]), path)
+            for name, path in card_files.implemented().items()
+        )
+    found = problems(diffs, load(ALLOWLIST), load(ESCALATIONS), exact)
     for line in found:
         print(f"card-text: {line}")
     if found:

@@ -47,13 +47,16 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   entries, and `just card brief` prints a card's entry. An entry with
   `"partial": true` is a card whose file exists but leaves out the ability its
   `text` quotes.
-- `card-text-allowlist.json`: card files whose rendered rules text differs from
-  their Oracle text, each with the exact word diff the `card-text` check
-  (`tools/src/vellum_tools/card_text.py`) allows. Its `reason` is `wording` (the
-  definition does what the card says and the renderer has no template for
-  Oracle's words) or `escalated` (a clause is left out, and
-  `card-escalations.json` has a partial entry for the card). Its `note` says
-  why. Entries may only be removed, except a `wording` entry for a new card.
+- `card-text-allowlist.json`: card files whose rendered rules text uses other
+  words than their Oracle text, each with what the `card-text` check
+  (`tools/src/vellum_tools/card_text.py`) allows: the `missing` and `extra`
+  words and any change in the `order` of the instructions. A Phase draft or a
+  card that neither XMage nor Forge confirmed needs its exact text, so its entry
+  pins the whole word diff (`diff`). Its `reason` is `wording` (the definition
+  does what the card says and the renderer has no template for Oracle's words)
+  or `escalated` (a clause is left out, and `card-escalations.json` has a
+  partial entry for the card). Its `note` says why in a sentence. The check
+  prints the entry a card needs.
 - `rulings-ledger.json`: Scryfall rulings for audited cards, by full card name.
   Each entry has the ruling's `published_at` date and `hash` (the first 12
   lowercase hex digits of SHA-256 of the exact UTF-8 comment), plus exactly one

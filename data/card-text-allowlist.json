@@ -1,953 +1,559 @@
 {
-  "Aang, at the Crossroads": {
-    "reason": "wording",
-    "note": "The renderer puts the timing before the transform instruction and uses ‘whenever’ for the same repeatable leaves trigger. ‘Creature lands’ and ‘land creatures’ both require the land and creature types.",
-    "diff": [
-      "Aang, at the Crossroads: [-when-] {+whenever+} another creature you control leaves the battlefield , [-transform ~-] at the beginning of the next upkeep {+, transform ~+} .",
-      "Aang, Destined Savior: [-land creatures-] {+creature lands+} you control have vigilance ."
-    ]
-  },
   "Accumulated Knowledge": {
     "reason": "wording",
-    "note": "Oracle says \"then draw cards equal to the number of cards named ~ in all graveyards\"; the renderer says \"draw a card for each card named ~\" as a second sentence and leaves out \"in all graveyards\", which the count's zone filter still reads across every graveyard. Same two draws in the same order, and the count is read after the first draw either way.",
-    "diff": [
-      "Accumulated Knowledge: draw a card [-, then-] {+.+} draw [-cards equal to the number of cards-] {+a card for each card+} named ~ [-in all graveyards-] ."
-    ]
-  },
-  "Acidic Sliver": {
-    "reason": "wording",
-    "note": "In the granted ability, Oracle says \"this permanent deals 2 damage to any target\" (normalized to \"~ deals 2 damage to any target\") while the renderer says \"it deals 2 damage to any target\". Both refer to the permanent whose ability is activated.",
-    "diff": [
-      "Acidic Sliver: all Slivers have \" {2} , Sacrifice ~ : [-~-] {+it+} deals 2 damage to any target . \""
-    ]
-  },
-  "Animate Dead": {
-    "reason": "wording",
-    "note": "The renderer names the Aura where Oracle says \"it\" for the same object, ends the quoted granted ability without its period and puts it before the next sentence, and splits \"return ... and attach this Aura to it\" into two sentences. Same instructions in the same order.",
-    "diff": [
-      "Animate Dead: when ~ enters , if it's on the battlefield , [-it-] {+~+} loses \" enchant creature card in a graveyard \" and gains \" enchant creature put onto the battlefield with ~ [-.-] \" return enchanted creature card to the battlefield under your control [-and-] {+.+} attach ~ to it . when ~ leaves the battlefield , that creature's controller sacrifices it ."
-    ]
+    "note": "The renderer leaves out \"in all graveyards\", which the count's zone filter still reads across every graveyard.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": []
   },
   "Ashen Rider": {
     "reason": "wording",
     "note": "The renderer prints separate enters and dies triggers. Each of those events triggers the same mandatory exile of one target permanent.",
-    "diff": [
-      "Ashen Rider: when ~ enters [-or dies-] , exile target permanent .",
-      "Ashen Rider: {+when ~ dies , exile target permanent .+}"
-    ]
-  },
-  "Beifong's Bounty Hunters": {
-    "reason": "wording",
-    "note": "The renderer names the dead creature’s power directly. ‘Its’ refers to the creature that died.",
-    "diff": [
-      "Beifong's Bounty Hunters: whenever a nonland creature you control dies , earthbend [-X , where X is that creature's-] {+its+} power ."
-    ]
-  },
-  "Beza, the Bounding Spring": {
-    "reason": "wording",
-    "note": "Oracle puts each instruction before its condition (\"create a Treasure token if an opponent controls more lands than you\"); the renderer puts the condition first. Same four intervening-if clauses.",
-    "diff": [
-      "Beza, the Bounding Spring: when ~ enters , [-create a Treasure token-] if an opponent controls more lands than you {+, create a Treasure token+} . [-you gain 4 life-] if an opponent has more life than you {+, you gain 4 life+} . [-create two 1/1 blue Fish creature tokens-] if an opponent controls more creatures than you {+, create two 1/1 blue Fish creature tokens+} . [-draw a card-] if an opponent has more cards in hand than you {+, draw a card+} ."
-    ]
+    "missing": [],
+    "extra": [],
+    "order": "exile -> exile, exile"
   },
   "Blood Artist": {
     "reason": "wording",
     "note": "\"Whenever this creature or another creature dies\" and \"whenever a creature dies\" are the same trigger, since \"a creature\" includes the creature the ability is on; the renderer says it the second way.",
-    "diff": [
-      "Blood Artist: whenever [-~ or another-] {+a+} creature dies , target player loses 1 life and you gain 1 life ."
-    ]
+    "missing": [
+      "another"
+    ],
+    "extra": []
   },
   "Bloodghast": {
     "reason": "wording",
-    "note": "\"Landfall\" is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out. \"As long as an opponent has 10 or less life\" is said as \"as long as each opponent's life total is at most 10\", with the condition ahead of the clause: the same in a two-player game, where there is one opponent.",
-    "diff": [
-      "Bloodghast: {+as long as each opponent's life total is at most 10 ,+} ~ has haste [-as long as an opponent has 10 or less life-] .",
-      "Bloodghast: [-landfall —-] whenever a land you control enters , you may return ~ from your graveyard to the battlefield ."
+    "note": "\"Each opponent's life total is at most 10\" is \"an opponent has 10 or less life\" in a two-player game, where there is one opponent.",
+    "missing": [],
+    "extra": [
+      "total"
     ]
   },
   "Cerebral Vortex": {
     "reason": "wording",
-    "note": "Oracle says \"deals damage to that player equal to the number of cards they've drawn this turn\"; the renderer moves \"to that player\" to the end and says \"that player drew\" for \"they've drawn\". Same recipient and same count, and the draw and the damage are one spell's two instructions.",
-    "diff": [
-      "Cerebral Vortex: target player draws two cards [-, then-] {+.+} ~ deals damage [-to that player-] equal to the number of cards [-they've drawn-] {+that player drew+} this turn {+to that player+} ."
-    ]
-  },
-  "Chameleon Colossus": {
-    "reason": "wording",
-    "note": "Oracle uses “its power” and the renderer uses “this creature's power”. Both refer to the power of the creature whose ability resolved.",
-    "diff": [
-      "Chameleon Colossus: {2} {G} {G} : ~ gets +X/+X until end of turn , where X is [-its-] {+~'s+} power ."
+    "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "drew"
     ]
   },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",
-    "diff": [
-      "Chronicler of Heroes: when ~ enters , {+if there is a +1/+1 counter among creatures you control ,+} draw a card [-if you control a creature with a +1/+1 counter on it-] ."
-    ]
-  },
-  "Crescent Island Temple": {
-    "reason": "wording",
-    "note": "Oracle puts the Shrine count before the instruction to create tokens. The renderer puts it after the token description. Both create one Monk token with prowess per Shrine you control.",
-    "diff": [
-      "Crescent Island Temple: when ~ enters [-, for each Shrine you control-] , create a 1/1 red Monk creature token with prowess {+for each Shrine you control+} ."
-    ]
-  },
-  "Crumb and Get It": {
-    "reason": "wording",
-    "note": "Oracle says \"that creature also gains indestructible\" and the renderer says \"it gains indestructible\". Both mean the one target, which already got +2/+2 from the sentence before.",
-    "diff": [
-      "Crumb and Get It: gift a Food target creature you control gets +2/+2 until end of turn . if the gift was promised , [-that creature also-] {+it+} gains indestructible until end of turn ."
+    "missing": [],
+    "extra": [
+      "among"
     ]
   },
   "Currency Converter": {
     "reason": "wording",
-    "note": "The last ability chooses one card exiled with the Converter and puts it into the graveyard only if one was chosen; Oracle says \"put a card exiled with this artifact\", which is the same instruction. \"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\".",
-    "diff": [
-      "Currency Converter: {T} : [-put-] {+choose+} a card exiled with ~ {+. if you do , put it+} into its owner's graveyard . if it's a land card , create a Treasure token . [-if it's a nonland card-] {+otherwise+} , create a 2/2 black Rogue creature token ."
+    "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
+    "missing": [
+      "nonland"
+    ],
+    "extra": [
+      "if-done",
+      "otherwise"
     ]
   },
   "Dai Li Agents": {
     "reason": "wording",
     "note": "The two earthbend instructions resolve in the order written. Both the life loss and the life gain count the same creatures with +1/+1 counters.",
-    "diff": [
-      "Dai Li Agents: when ~ enters , earthbend 1 [-, then-] {+.+} earthbend 1 .",
-      "Dai Li Agents: whenever ~ attacks , each opponent loses [-X-] life [-and you gain X life , where X is-] {+equal to+} the number of creatures you control with +1/+1 counters on them {+and you gain 1 life for each creature you control with a +1/+1 counter on it+} ."
-    ]
-  },
-  "Deathmark": {
-    "reason": "wording",
-    "note": "The renderer lists white before green. Either color makes a creature a legal target.",
-    "diff": [
-      "Deathmark: destroy target {+white or+} green [-or white-] creature ."
+    "missing": [],
+    "extra": [
+      "+1/+1",
+      "1"
     ]
   },
   "Delver of Secrets // Insectile Aberration": {
     "reason": "wording",
     "note": "The renderer calls the card just looked at \"it\", then uses \"it\" for the card the reveal instruction acted on. The conditional sees no card when the player declines.",
-    "diff": [
-      "Delver of Secrets: at the beginning of your upkeep , look at the top card of your library . you may reveal [-that card-] {+it+} . if {+it's+} an instant or sorcery card [-is revealed this way-] , transform ~ ."
-    ]
-  },
-  "Devourer of Destiny": {
-    "reason": "wording",
-    "note": "Oracle says \"target permanent that's one or more colors\"; the renderer says \"target colored permanent\". `Filter::Colored` accepts an object with one or more colors, read after devoid and color effects.",
-    "diff": [
-      "Devourer of Destiny: when you cast ~ , exile target {+colored+} permanent [-that's one or more colors-] ."
-    ]
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   },
   "Doomsday": {
     "reason": "wording",
-    "note": "Oracle says \"search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order\"; the renderer says the same steps as: search for five cards, put them on top of their owners' libraries, then exile the library and graveyard other than those cards. The chosen cards go on top before the exile so that \"the rest\" is every card the put did not move. The cards are the caster's own, so their owner's library is the caster's. Same cards kept, same choice of order, same exile.",
-    "diff": [
-      "Doomsday: search your library and graveyard for five cards [-and exile the rest-] . put [-the chosen cards-] {+them+} on top of [-your library-] {+their owners' libraries+} in any order {+. exile your library and graveyard other than those+} . you lose half your life , rounded up ."
-    ]
-  },
-  "Earth Kingdom Soldier": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"each of\" before the targeted creatures. Each of up to two targets gets one counter either way.",
-    "diff": [
-      "Earth Kingdom Soldier: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures you control ."
-    ]
-  },
-  "Earthbender Ascension": {
-    "reason": "wording",
-    "note": "The search follows earthbend in the same ability. The reflexive ability in both texts checks for four or more quest counters on its source.",
-    "diff": [
-      "Earthbender Ascension: when ~ enters , earthbend 2 . [-then-] search your library for a basic land card , put it onto the battlefield tapped , then shuffle .",
-      "Earthbender Ascension: landfall — whenever a land you control enters , put a quest counter on ~ . when you do , if [-it has-] {+there are+} four or more quest counters on [-it-] {+~+} , put a +1/+1 counter on target creature you control . it gains trample until end of turn ."
+    "note": "The cards put on top first are the chosen ones, so exiling the library and graveyard \"other than those\" exiles the rest. The cards' owner is the caster.",
+    "missing": [
+      "chosen",
+      "rest"
+    ],
+    "extra": [
+      "other",
+      "owner"
     ]
   },
   "Elite Spellbinder": {
     "reason": "wording",
     "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
-    "diff": [
-      "Elite Spellbinder: when ~ enters , look at target opponent's hand . you may [-exile-] {+choose+} a nonland card [-from-] {+in that player's hand . exile+} it . for as long as that card remains exiled , its owner may play it . a spell cast this way costs {2} more to cast ."
-    ]
-  },
-  "Emrakul, the Aeons Torn": {
-    "reason": "wording",
-    "note": "Oracle prints \"Flying, protection from spells that are one or more colors, annihilator 6\" on one line after the cast trigger; the renderer prints the keyword lines first, flying on its own line and protection and annihilator after the cast trigger, in the same abilities. It also says \"this card's owner\" where Oracle says \"its owner\", for the same player.",
-    "diff": [
-      "Emrakul, the Aeons Torn: {+flying+}",
-      "Emrakul, the Aeons Torn: [-flying-]",
-      "Emrakul, the Aeons Torn: when ~ is put into a graveyard from anywhere , [-its-] {+~'s+} owner shuffles their graveyard into their library ."
-    ]
-  },
-  "Enchanted Evening": {
-    "reason": "wording",
-    "note": "The renderer uses singular words for the enchantment type and the permanent's other types. The effect applies to every permanent as Oracle says.",
-    "diff": [
-      "Enchanted Evening: all permanents are [-enchantments-] {+an enchantment+} in addition to [-their-] {+its+} other types ."
-    ]
-  },
-  "Emergent Growth": {
-    "reason": "wording",
-    "note": "Oracle joins the +5/+5 modification and the must-be-blocked rule change with \"and\"; the renderer writes them as two sentences in the same order for the same target.",
-    "diff": [
-      "Emergent Growth: target creature gets +5/+5 until end of turn [-and-] {+. it+} must be blocked this turn if able ."
-    ]
-  },
-  "Guide of Souls": {
-    "reason": "wording",
-    "note": "The two instructions put the same counters on the same target in order; the renderer writes them as separate sentences.",
-    "diff": [
-      "Guide of Souls: whenever you attack , you may pay {E} {E} {E} . when you do , put two +1/+1 counters [-and-] {+on target attacking creature . put+} a flying counter on [-target attacking creature-] {+it+} . it becomes an Angel in addition to its other types ."
-    ]
-  },
-  "Gathan Raiders": {
-    "reason": "wording",
-    "note": "Hellbent is an ability word with no rules meaning. The renderer puts the hand-size condition before the same +2/+2 bonus.",
-    "diff": [
-      "Gathan Raiders: [-hellbent — ~ gets +2/+2-] as long as you have no cards in hand {+, ~ gets +2/+2+} ."
+    "missing": [],
+    "extra": [
+      "player"
     ]
   },
   "Glasspool Mimic // Glasspool Shore": {
     "reason": "wording",
-    "note": "\"A creature you control\" and \"any creature you control on the battlefield\" name the same permanents, since a creature you control is on the battlefield. Oracle lists the two added subtypes in one phrase; the renderer says them as two exceptions. The copy is a Shapeshifter and a Rogue in addition to its other types either way.",
-    "diff": [
-      "Glasspool Mimic: you may have ~ enter as a copy of [-a-] {+any+} creature you control {+on the battlefield+} , except it's a Shapeshifter {+in addition to its other types and it's a+} Rogue in addition to its other types ."
-    ]
-  },
-  "Jace, Wielder of Mysteries": {
-    "reason": "wording",
-    "note": "\"Then\" orders two instructions that the renderer writes as two sentences in the same order.",
-    "diff": [
-      "Jace, Wielder of Mysteries: -8 : draw seven cards . [-then-] if your library has no cards in it , you win the game ."
-    ]
-  },
-  "Jet, Freedom Fighter": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"each of\" before the targeted creatures. Each of up to two targets gets one counter either way.",
-    "diff": [
-      "Jet, Freedom Fighter: when ~ dies , put a +1/+1 counter on [-each of-] up to two target creatures ."
+    "note": "A creature you control is on the battlefield, so \"any creature you control on the battlefield\" names the same permanents.",
+    "missing": [],
+    "extra": [
+      "any",
+      "battlefield"
     ]
   },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
-    "note": "Oracle says \"During your turn, as long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature\"; the renderer says \"as long as it's your turn and Kaito has a loyalty counter on it, Kaito is a creature and loses all other card types, is a Ninja in addition to its other types, has base power and toughness 3/4\". Same condition (his controller's turn and at least one loyalty counter) and same changes: the type is replaced by creature, with the Ninja subtype and a base 3/4. The 0 ability renders its two sentences without Oracle's \"Then\"; the draw follows the surveil either way.",
-    "diff": [
-      "Kaito, Bane of Nightmares: [-during your turn ,-] as long as {+it's your turn and+} ~ has [-one or more-] {+a+} loyalty [-counters-] {+counter+} on it , [-it's-] {+~ is+} a {+creature and loses all other card types , is a Ninja in addition to its other types , has base power and toughness+} 3/4 [-Ninja creature-] {+,+} and has hexproof .",
-      "Kaito, Bane of Nightmares: 0 : surveil 2 . [-then-] draw a card for each opponent who lost life this turn ."
-    ]
-  },
-  "Kyoshi Battle Fan": {
-    "reason": "wording",
-    "note": "The renderer starts a new sentence where Oracle says \", then attach\". Same instructions in the same order.",
-    "diff": [
-      "Kyoshi Battle Fan: when ~ enters , create a 1/1 white Ally creature token [-, then-] {+.+} attach ~ to it ."
-    ]
+    "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
+    "missing": [
+      "1",
+      "during",
+      "least"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "lose",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ],
+    "order": "surveil 2, draw -> lose, surveil 2, draw"
   },
   "Kyoshi Island Plaza": {
     "reason": "wording",
     "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
-    "diff": [
-      "Kyoshi Island Plaza: when ~ enters , search your library for [-up to X-] {+a+} basic land [-cards , where X is the number of Shrines-] {+card for each Shrine+} you control [-.-] {+,+} put [-those cards-] {+them+} onto the battlefield tapped , then shuffle ."
-    ]
+    "missing": [
+      "up"
+    ],
+    "extra": []
   },
   "Life and Limb": {
     "reason": "wording",
-    "note": "The renderer lists each modification of the one static ability as its own clause (a creature land, a Saproling, a Forest, green, base power and toughness 1/1), where Oracle gives them as one phrase, \"1/1 green Saproling creatures and Forest lands in addition to their other types\". The set is the same (all Forests and Saprolings, where Oracle repeats \"all\") and the six modifications are the same.",
-    "diff": [
-      "Life and Limb: all Forests and [-all-] Saprolings are [-1/1 green Saproling creatures and Forest lands-] {+a creature land+} in addition to [-their-] {+its+} other types {+, are a Saproling in addition to its other types , are a Forest in addition to its other land types , are green , and have base power and toughness 1/1+} ."
+    "note": "The renderer lists the changes that \"1/1 green Saproling creatures and Forest lands\" makes one by one, for the same permanents.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
     ]
   },
   "Lo and Li, Twin Tutors": {
     "reason": "wording",
     "note": "The renderer uses a singular verb for the pair’s name and splits the lifelink grant into two sentences. The second filter checks for Lesson spells you control on the stack, which the renderer calls Lesson cards in your stack.",
-    "diff": [
-      "Lo and Li, Twin Tutors: when ~ [-enter-] {+enters+} , search your library for a Lesson or Noble card , reveal it , put it into your hand , then shuffle .",
-      "Lo and Li, Twin Tutors: noble creatures [-you control and Lesson spells-] you control have lifelink .",
-      "Lo and Li, Twin Tutors: {+each Lesson card in your stack has lifelink .+}"
-    ]
-  },
-  "Lord of Atlantis": {
-    "reason": "wording",
-    "note": "\"Other Merfolk get +1/+1 and have islandwalk\" and \"each other Merfolk gets +1/+1 and has islandwalk\" name the same permanents: every Merfolk on the battlefield but the Lord. The renderer says a set of permanents in the singular with \"each\".",
-    "diff": [
-      "Lord of Atlantis: {+each+} other Merfolk [-get-] {+gets+} +1/+1 and [-have-] {+has+} islandwalk ."
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "stack"
     ]
   },
   "Mana Drain": {
     "reason": "wording",
     "note": "The delayed trigger adds {C} equal to the countered spell's mana value, carried from the first sentence (`Amount::ManaValue(TARGET)`); the renderer calls it \"that amount\".",
-    "diff": [
-      "Mana Drain: counter target spell . at the beginning of your next main phase , add an amount of {C} equal to that [-spell's mana value-] {+amount+} ."
-    ]
-  },
-  "Master of the Hunt": {
-    "reason": "wording",
-    "note": "The renderer writes a named token in the current template, \"create Wolves of the Hunt, a 1/1 green Wolf creature token with \\\"...\\\"\", where the 1994 Oracle text says \"a 1/1 green Wolf creature token named Wolves of the Hunt. It has \\\"...\\\"\". The token has the same name, characteristics and ability.",
-    "diff": [
-      "Master of the Hunt: {2} {G} {G} : create {+Wolves of the Hunt ,+} a 1/1 green Wolf creature token [-named Wolves of the Hunt . it has-] {+with+} \" bands with other creatures named Wolves of the Hunt . \""
-    ]
-  },
-  "Mishra's Bauble": {
-    "reason": "wording",
-    "note": "The renderer puts the timing clause before the draw instruction. Both wordings schedule the draw for the next turn's upkeep.",
-    "diff": [
-      "Mishra's Bauble: {T} , Sacrifice ~ : look at the top card of target player's library . [-draw a card-] at the beginning of the next turn's upkeep {+, draw a card+} ."
-    ]
-  },
-  "Mox Opal": {
-    "reason": "wording",
-    "note": "Metalcraft is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out.",
-    "diff": [
-      "Mox Opal: [-metalcraft —-] {T} : add one mana of any color . activate only if you control three or more artifacts ."
-    ]
-  },
-  "Murktide Regent": {
-    "reason": "wording",
-    "note": "Oracle counts \"each instant and sorcery card exiled with it\", while the renderer names the filter of either type as \"instant or sorcery card\". Both count each exiled card that is an instant or a sorcery.",
-    "diff": [
-      "Murktide Regent: ~ enters with a +1/+1 counter on it for each instant [-and-] {+or+} sorcery card exiled with it ."
-    ]
-  },
-  "Narcomoeba": {
-    "reason": "wording",
-    "note": "Oracle says \"put it onto the battlefield\"; the renderer says \"return ~ from your graveyard to the battlefield\" for the card that is in the graveyard. Both put that card onto the battlefield under its owner's control, which is the same instruction.",
-    "diff": [
-      "Narcomoeba: when ~ is put into your graveyard from your library , you may [-put it onto-] {+return ~ from your graveyard to+} the battlefield ."
-    ]
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": []
   },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
-    "diff": [
-      "Necrotic Ooze: [-as long as-] ~ [-is on the battlefield , it-] has all activated abilities of all creature cards in all graveyards ."
-    ]
+    "missing": [
+      "battlefield",
+      "long"
+    ],
+    "extra": []
   },
   "Northern Air Temple": {
     "reason": "wording",
     "note": "Oracle names the number of Shrines you control as X and uses it for both life changes. The renderer describes the same count in both clauses. The opponents lose that much life, then you gain that much life in one event.",
-    "diff": [
-      "Northern Air Temple: when ~ enters , each opponent loses [-X-] life [-and you gain X life , where X is-] {+equal to+} the number of Shrines you control {+and you gain 1 life for each Shrine you control+} ."
+    "missing": [],
+    "extra": [
+      "1"
     ]
   },
   "Pestermite": {
     "reason": "wording",
-    "note": "Oracle says \"you may tap or untap target permanent\"; the definition says \"you may untap target permanent if it is tapped, otherwise tap it\". Tapping a tapped permanent and untapping an untapped one do nothing, so the only choices that change anything are the one the definition makes, and choosing the other is the same as declining the \"may\".",
-    "diff": [
-      "Pestermite: when ~ enters , {+if that permanent is tapped ,+} you may [-tap or-] untap target permanent . {+otherwise , tap it .+}"
-    ]
-  },
-  "Prismatic Ending": {
-    "reason": "wording",
-    "note": "Oracle opens with the ability word \"Converge\", which has no rules meaning of its own, and says \"Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell\". The renderer writes the same condition first and says \"at most\" for \"less than or equal to\", then \"exile it\". The condition is read as the spell resolves in both.",
-    "diff": [
-      "Prismatic Ending: [-converge — exile-] {+if+} target nonland [-permanent if its-] {+permanent's+} mana value is [-less than or equal to-] {+at most+} the number of colors of mana spent to cast ~ {+, exile it+} ."
-    ]
-  },
-  "Rebellious Captives": {
-    "reason": "wording",
-    "note": "The counters are put on this creature before earthbend in the same exhaust ability.",
-    "diff": [
-      "Rebellious Captives: exhaust — {6} : put two +1/+1 counters on ~ [-, then-] {+.+} earthbend 2 ."
-    ]
+    "note": "The definition untaps a tapped permanent and taps an untapped one. The other choice would do nothing, which is the same as declining the \"may\".",
+    "missing": [],
+    "extra": [
+      "otherwise",
+      "tapped"
+    ],
+    "order": "tap, untap -> untap, tap"
   },
   "Rite of the Moth": {
     "reason": "wording",
-    "note": "The renderer says \"put ... onto the battlefield under your control\" where Oracle says \"return ... to the battlefield\". The card comes from your own graveyard either way, and an effect that does not say who controls a permanent it puts onto the battlefield gives it to that effect's controller (CR 110.2a). The finality counter is said the same.",
-    "diff": [
-      "Rite of the Moth: [-return-] {+put+} target creature card from your graveyard [-to-] {+onto+} the battlefield {+under your control+} with a finality counter on it ."
+    "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
+    "missing": [],
+    "extra": [
+      "control"
     ]
   },
   "Scute Swarm": {
     "reason": "wording",
-    "note": "\"Landfall\" is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out. Oracle says \"create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.\" The renderer puts the condition first and the Insect token in the \"Otherwise\" branch, which checks the same condition on resolution and creates the same token.",
-    "diff": [
-      "Scute Swarm: [-landfall —-] whenever a land you control enters , [-create a 1/1 green Insect creature token .-] if you control six or more lands , create a token that's a copy of ~ [-instead-] . {+otherwise , create a 1/1 green Insect creature token .+}"
-    ]
-  },
-  "Sharktocrab": {
-    "reason": "wording",
-    "note": "Oracle says \"That creature doesn't untap during its controller's next untap step\"; the renderer says \"it doesn't untap\" for a target already named in the sentence before. Both name the creature that was just tapped.",
-    "diff": [
-      "Sharktocrab: whenever one or more +1/+1 counters are put on ~ , tap target creature an opponent controls . [-that creature-] {+it+} doesn't untap during its controller's next untap step ."
-    ]
-  },
-  "Shroudstomper": {
-    "reason": "wording",
-    "note": "Oracle starts a new sentence for \"You gain 2 life and draw a card\" where the renderer joins it with \"and\". The same loss of life, gain of life and draw happen in the same order, each by the same player.",
-    "diff": [
-      "Shroudstomper: whenever ~ enters or attacks , each opponent loses 2 life [-.-] {+and+} you gain 2 life and draw a card ."
-    ]
-  },
-  "Skyknight Squire": {
-    "reason": "wording",
-    "note": "Oracle says \"as long as this creature has three or more +1/+1 counters on it\"; the renderer says \"as long as there are three or more +1/+1 counters on ~\". Both count the counters on the Squire itself, and the same clause gives it flying and the Knight type.",
-    "diff": [
-      "Skyknight Squire: as long as [-~ has-] {+there are+} three or more +1/+1 counters on [-it-] {+~+} , [-it-] {+~+} has flying and is a Knight in addition to its other types ."
-    ]
-  },
-  "Sneak Attack": {
-    "reason": "wording",
-    "note": "Oracle says \"That creature gains haste. Sacrifice the creature at the beginning of the next end step.\"; the renderer says \"If that creature is on the battlefield, that creature gains haste\" and \"Sacrifice that creature\". The condition is true exactly when a creature card was put onto the battlefield (with none put there is no creature to give haste or sacrifice, and no delayed trigger is created), and all three phrases name that same card. The sacrifice does nothing unless that same object is still on the battlefield.",
-    "diff": [
-      "Sneak Attack: {R} : you may put a creature card from your hand onto the battlefield . {+if that creature is on the battlefield ,+} that creature gains haste . sacrifice [-the-] {+that+} creature at the beginning of the next end step ."
-    ]
-  },
-  "Solitude": {
-    "reason": "wording",
-    "note": "The renderer says \"its controller\" for the controller of the creature just exiled, the same creature Oracle names.",
-    "diff": [
-      "Solitude: when ~ enters , exile up to one other target creature . [-that creature's-] {+its+} controller gains life equal to its power ."
-    ]
-  },
-  "Southern Air Temple": {
-    "reason": "wording",
-    "note": "Oracle defines X as the number of Shrines you control. The renderer states that count directly. Both put that many +1/+1 counters on each creature you control.",
-    "diff": [
-      "Southern Air Temple: when ~ enters , put [-X-] {+a+} +1/+1 [-counters-] {+counter for each Shrine you control+} on each creature you control [-, where X is the number of Shrines you control-] ."
-    ]
-  },
-  "Sphinx of False Conclusions": {
-    "reason": "wording",
-    "note": "Oracle says \"it\" for the Sphinx where the renderer names the card.",
-    "diff": [
-      "Sphinx of False Conclusions: when ~ dies , if it isn't a token , create a token that's a copy of [-it-] {+~+} ."
-    ]
-  },
-  "Spiked Pit Trap": {
-    "reason": "wording",
-    "note": "The renderer names the target in the first row of the table. The player chooses one creature on activation. On resolution, the Trap rolls the die and deals damage to that creature in either row.",
-    "diff": [
-      "Spiked Pit Trap: {5} , {T} , Sacrifice ~ : [-choose target creature , then-] roll a d20 .",
-      "Spiked Pit Trap: 1 — 9 | [-~-] {+It+} deals 5 damage to [-that-] {+target+} creature .",
-      "Spiked Pit Trap: 10 — 20 | [-~-] {+It+} deals 5 damage to [-that creature-] {+it+} . create a Treasure token ."
-    ]
-  },
-  "Splinter Twin": {
-    "reason": "wording",
-    "note": "Oracle says \"Exile that token\"; the renderer says \"exile it\" for the same token the granted ability created.",
-    "diff": [
-      "Splinter Twin: enchanted creature has \" {T} : create a token that's a copy of ~ , except it has haste . exile [-that token-] {+it+} at the beginning of the next end step . \""
+    "note": "The renderer creates the Insect under \"Otherwise\", where Oracle replaces it with the copy by \"instead\". Exactly one of the two tokens is created either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
     ]
   },
   "Springleaf Drum": {
     "reason": "wording",
     "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints.",
-    "diff": [
-      "Springleaf Drum: {T} , Tap [-an untapped-] {+a+} creature [-you control-] : add one mana of any color ."
-    ]
+    "missing": [
+      "control",
+      "untapped",
+      "you"
+    ],
+    "extra": []
   },
   "Suki, Courageous Rescuer": {
     "reason": "wording",
     "note": "\"If it's your turn\" for \"during your turn\": the turn cannot change while the ability is on the stack, so it triggers and resolves in the same cases.",
-    "diff": [
-      "Suki, Courageous Rescuer: whenever another permanent you control leaves the battlefield [-during-] {+, if it's+} your turn , create a 1/1 white Ally creature token . this ability triggers only once each turn ."
-    ]
+    "missing": [
+      "during"
+    ],
+    "extra": []
   },
   "Surgical Extraction": {
     "reason": "wording",
-    "note": "Oracle's first sentence chooses the target (\"Choose target card in a graveyard other than a basic land card\") and the second searches. The renderer puts the target's restriction in one clause of the search sentence (\"target card that isn't a basic land card\") and says \"that card's owner\" for \"its owner\". The target is chosen as the spell is cast and the same cards are searched and exiled, then the same player shuffles.",
-    "diff": [
-      "Surgical Extraction: [-choose-] {+search+} target card [-in a graveyard other than-] {+that isn't+} a basic land [-card . search its-] {+card's+} owner's graveyard , hand , and library for any number of cards with the same name as that card and exile them . then that player shuffles ."
+    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "not"
     ]
   },
   "Swift Reconfiguration": {
     "reason": "wording",
     "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
-    "diff": [
-      "Swift Reconfiguration: enchanted permanent is [-a Vehicle-] {+an+} artifact [-with crew 5-] and [-it-] loses all other card types .",
-      "Swift Reconfiguration: {+enchanted permanent is a Vehicle in addition to its other types .+}",
-      "Swift Reconfiguration: {+enchanted permanent has crew 5 .+}"
+    "missing": [],
+    "extra": [
+      "addition"
     ]
   },
   "Teo, Spirited Glider": {
     "reason": "wording",
     "note": "\"Whenever you attack with one or more creatures with flying\" is the same event as \"whenever one or more creatures you control with flying attack\". One card is discarded, so \"one or more nonland cards\" counts at most that card.",
-    "diff": [
-      "Teo, Spirited Glider: whenever {+you attack with+} one or more creatures [-you control-] with flying [-attack-] , draw a card , then discard a card . when you discard [-a-] {+one or more+} nonland [-card-] {+cards+} this way , put a +1/+1 counter on target creature you control ."
+    "missing": [],
+    "extra": [
+      "1"
     ]
   },
   "Urza, Lord High Artificer": {
     "reason": "wording",
-    "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints. It says \"shuffle\" for the controller's own library and ends that sentence before the exile, and it names the library only once it has said \"the top card\": the same instructions in the same order.",
-    "diff": [
-      "Urza, Lord High Artificer: tap an [-untapped-] artifact [-you control-] : add {U} .",
-      "Urza, Lord High Artificer: {5} : shuffle [-your library , then-] {+.+} exile the top card {+of your library+} . you may play that card without paying its mana cost until end of turn ."
-    ]
-  },
-  "Urza's Saga": {
-    "reason": "wording",
-    "note": "The renderer nests the token's ability in double quotes and calls the token \"~\" where Oracle text uses single quotes and \"This token\": the same ability.",
-    "diff": [
-      "Urza's Saga: II — ~ gains \" {2} , {T} : create a 0/0 colorless Construct artifact creature token with [-'This token-] {+\" ~+} gets +1/+1 for each artifact you control . [-'-] \" {+\"+}"
-    ]
+    "note": "A tap cost can only tap an untapped permanent that its payer controls, which the renderer does not say.",
+    "missing": [
+      "control",
+      "untapped"
+    ],
+    "extra": []
   },
   "Overlord of the Balemurk": {
     "reason": "wording",
     "note": "The optional choice is made after milling and returns the chosen card from its owner's graveyard to that owner's hand. The renderer separates the ordered instructions.",
-    "diff": [
-      "Overlord of the Balemurk: whenever ~ enters or attacks , mill four cards [-, then-] {+.+} you may [-return-] {+choose+} a non-Avatar creature card or a planeswalker card [-from-] {+in+} your graveyard {+. return it+} to [-your-] {+its owner's+} hand ."
+    "missing": [],
+    "extra": [
+      "owner"
     ]
   },
   "Palace Jailer": {
     "reason": "wording",
-    "note": "Oracle says \"exile target creature an opponent controls until an opponent becomes the monarch\"; the renderer says the exile and then a delayed \"whenever an opponent becomes the monarch, return that card to the battlefield under its owner's control\". Same exile now, and the same return the first time an opponent becomes the monarch, so an opponent who already is the monarch does not return it.",
-    "diff": [
-      "Palace Jailer: when ~ enters , exile target creature an opponent controls [-until-] {+. whenever+} an opponent becomes the monarch {+, return that card to the battlefield under its owner's control+} ."
+    "note": "The renderer says \"until an opponent becomes the monarch\" as the delayed return of the exiled card to its owner at that moment.",
+    "missing": [
+      "until"
+    ],
+    "extra": [
+      "battlefield",
+      "owner"
     ]
   },
   "Stormchaser's Talent": {
     "reason": "wording",
     "note": "The renderer names the Class where Oracle refers to it as this Class; both identify the source of the enters trigger.",
-    "diff": [
-      "Stormchaser's Talent: when [-this Class-] {+~+} enters , create a 1/1 blue and red Otter creature token with prowess ."
-    ]
+    "missing": [
+      "class"
+    ],
+    "extra": []
   },
   "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar": {
     "reason": "wording",
-    "note": "Four differences of phrasing, none of meaning. The renderer has no keyword action for investigate, so it says what investigate means, \"create a Clue token\" (the token is the predefined Clue). The draw trigger fires once, as the third card of a turn is drawn, so \"whenever you draw your third card each turn\" is \"when you draw your third card in a turn\"; the renderer also says \"it\" and \"its\" for Tamiyo. The -3 asks whether the returned card is green, and \"a green card\" and \"green\" are the same test. The -7 draws the same number of cards, and the renderer adds \"a number of\".",
-    "diff": [
-      "Tamiyo, Inquisitive Student: whenever ~ attacks , [-investigate-] {+create a Clue token+} .",
-      "Tamiyo, Inquisitive Student: [-when-] {+whenever+} you draw your third card [-in a-] {+each+} turn , exile ~ , then return [-its-] {+it+} to the battlefield transformed under its owner's control .",
-      "Tamiyo, Seasoned Scholar: -3 : return target instant or sorcery card from your graveyard to your hand . if it's [-a-] green [-card-] , add one mana of any color .",
-      "Tamiyo, Seasoned Scholar: -7 : draw {+a number of+} cards equal to half the number of cards in your library , rounded up . you get an emblem with \" you have no maximum hand size . \""
-    ]
-  },
-  "Thassa's Oracle": {
-    "reason": "wording",
-    "note": "Oracle defines X as the devotion to blue and writes \"greater than or equal to\"; the renderer says \"your devotion to blue\" in both places X appears and \"at least\". Devotion is read as the ability resolves and the comparison is the same.",
-    "diff": [
-      "Thassa's Oracle: when ~ enters , look at the top [-X-] {+your devotion to blue+} cards of your library [-, where X is your devotion to blue-] . put up to one of them on top of your library and the rest on the bottom of your library in a random order . if [-X-] {+your devotion to blue+} is [-greater than or equal to-] {+at least+} the number of cards in your library , you win the game ."
-    ]
-  },
-  "The Legend of Kyoshi": {
-    "reason": "wording",
-    "note": "The first chapter counts the greatest power among your creatures either way. In the second chapter, both references name the same earthbend target, and making it an Island retains all its existing types.",
-    "diff": [
-      "The Legend of Kyoshi: I — draw {+X+} cards [-equal to-] {+, where X is+} the greatest power among creatures you control .",
-      "The Legend of Kyoshi: II — earthbend the number of cards in your hand . [-that-] {+target+} land {+you control+} becomes an Island in addition to its other {+land+} types ."
-    ]
+    "note": "To investigate is to create a Clue token, which the renderer says instead.",
+    "missing": [
+      "investigate"
+    ],
+    "extra": [
+      "clue",
+      "create",
+      "token"
+    ],
+    "order": "investigate, draw, exile, add, draw -> create, draw, exile, add, draw"
   },
   "The One Ring": {
     "reason": "wording",
-    "note": "The duration applies to the same protection, each burden counter contributes one life or card, and the instructions resolve in order despite the renderer using separate sentences.",
-    "diff": [
-      "The One Ring: when ~ enters , if you cast it , {+until your next turn ,+} you gain protection from everything [-until your next turn-] .",
-      "The One Ring: at the beginning of your upkeep , you lose [-1-] life [-for each-] {+equal to the number of+} burden [-counter-] {+counters+} on ~ .",
-      "The One Ring: {T} : put a burden counter on ~ [-, then-] {+.+} draw a [-card for each-] {+number of cards equal to the number of+} burden [-counter-] {+counters+} on ~ ."
-    ]
-  },
-  "The Wandering Emperor": {
-    "reason": "wording",
-    "note": "Oracle says \"its\" for the Emperor where the renderer names the card.",
-    "diff": [
-      "The Wandering Emperor: as long as ~ entered this turn , you may activate [-its-] {+~'s+} loyalty abilities any time you could cast an instant ."
-    ]
+    "note": "\"Life equal to the number of burden counters\" is 1 life for each of them.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1, draw -> lose, draw"
   },
   "Time Spiral": {
     "reason": "wording",
     "note": "The untap is the caster's (\"you untap up to six lands\"); the renderer leaves out the subject of an instruction its controller carries out.",
-    "diff": [
-      "Time Spiral: exile ~ . each player shuffles their hand and graveyard into their library , then draws seven cards . [-you-] untap up to six lands ."
-    ]
-  },
-  "Tribal Flames": {
-    "reason": "wording",
-    "note": "Oracle defines X as the number of basic land types among lands you control and puts \"to any target\" before \"where X is\"; the renderer puts \"damage equal to ...\" before \"to any target\". Both deal the same damage to the same target.",
-    "diff": [
-      "Tribal Flames: domain — ~ deals [-X-] damage {+equal+} to [-any target , where X is-] the number of basic land types among lands you control {+to any target+} ."
-    ]
-  },
-  "Trinket Mage": {
-    "reason": "wording",
-    "note": "\"Reveal that card\" and \"reveal it\" name the card just found.",
-    "diff": [
-      "Trinket Mage: when ~ enters , you may search your library for an artifact card with mana value 1 or less , reveal [-that card-] {+it+} , put it into your hand , then shuffle ."
-    ]
-  },
-  "Walking Ballista": {
-    "reason": "wording",
-    "note": "Oracle says \"It deals 1 damage to any target\" where the renderer says \"~ deals 1 damage\". Both name the permanent whose ability is activated, which is also the object the counter was removed from.",
-    "diff": [
-      "Walking Ballista: remove a +1/+1 counter from ~ : [-it-] {+~+} deals 1 damage to any target ."
-    ]
-  },
-  "Wartime Protestors": {
-    "reason": "wording",
-    "note": "\"And it gains haste\" and \". That creature gains haste\" give the same creature haste in the same order.",
-    "diff": [
-      "Wartime Protestors: whenever another Ally you control enters , put a +1/+1 counter on that creature [-and it-] {+. that creature+} gains haste until end of turn ."
-    ]
-  },
-  "Wild Nacatl": {
-    "reason": "wording",
-    "note": "Oracle puts \"~ gets +1/+1\" before \"as long as you control a Mountain\" and the renderer puts the effect after the condition. Same condition and the same +1/+1 for each of the two abilities.",
-    "diff": [
-      "Wild Nacatl: [-~ gets +1/+1-] as long as you control a Mountain {+, ~ gets +1/+1+} .",
-      "Wild Nacatl: [-~ gets +1/+1-] as long as you control a Plains {+, ~ gets +1/+1+} ."
-    ]
+    "missing": [
+      "you"
+    ],
+    "extra": []
   },
   "Winds of Abandon": {
     "reason": "wording",
     "note": "Oracle words the land search per exiled creature, the renderer per player and their exiled permanents: each controller searches for as many basic lands as creatures of theirs were exiled, the same instruction.",
-    "diff": [
-      "Winds of Abandon: exile target creature you don't control . [-for-] each [-creature exiled this way , its controller-] {+player+} searches their library for a basic land card [-.-] {+for each of+} those [-players put those cards-] {+permanents they controlled , puts them+} onto the battlefield tapped , then [-shuffle-] {+shuffles+} ."
+    "missing": [
+      "controller",
+      "exiled"
+    ],
+    "extra": [
+      "controlled"
     ]
   },
   "Undercity // The Initiative": {
     "reason": "wording",
-    "note": "Oracle's first line, \"You can't enter this dungeon unless you \"venture into Undercity.\"\", restricts how the dungeon enters the game. The engine only ever brings a dungeon in when a player ventures (the initiative's abilities, and any card that says \"venture into Undercity\"), so the line needs no clause of its own and the rooms are complete. The back face, The Initiative, is the designation's rules (`THE_INITIATIVE`), which a player holds apart from this card, so the card has no second face to render.",
-    "diff": [
-      "Undercity: [-you can't enter this dungeon unless you \" venture into ~ . \"-]",
-      "The Initiative: no rendered face"
-    ]
-  },
-  "Underworld Breach": {
-    "reason": "wording",
-    "note": "\"The end step\" and \"each end step\" both mean every player's end step, which is what the trigger waits for; Dress Down's sacrifice trigger reads the same.",
-    "diff": [
-      "Underworld Breach: at the beginning of [-the-] {+each+} end step , sacrifice ~ ."
-    ]
-  },
-  "Crop Rotation": {
-    "reason": "wording",
-    "note": "Oracle says \"put that card onto the battlefield\" and the renderer says \"put it onto the battlefield\". Both mean the land card found by the search.",
-    "diff": [
-      "Crop Rotation: as an additional cost to cast ~ , sacrifice a land . search your library for a land card , put [-that card-] {+it+} onto the battlefield , then shuffle ."
-    ]
-  },
-  "Crypt Feaster": {
-    "reason": "wording",
-    "note": "Threshold is an ability word with no rules meaning, and the renderer does not print it.",
-    "diff": [
-      "Crypt Feaster: [-threshold —-] whenever ~ attacks , if there are seven or more cards in your graveyard , ~ gets +2/+0 until end of turn ."
-    ]
+    "note": "The engine brings this dungeon in only when a player ventures into Undercity, so the first line needs no clause. The Initiative is the designation's rules (`THE_INITIATIVE`), so it has no face to render.",
+    "missing": [
+      "can't",
+      "dungeon",
+      "enter",
+      "face",
+      "no",
+      "rendered",
+      "unless",
+      "venture",
+      "you"
+    ],
+    "extra": []
   },
   "Dragon's Rage Channeler": {
     "reason": "wording",
-    "note": "Delirium is an ability word with no rules meaning. The renderer prints the same four-type condition once for the stat bonus and flying, and once for the attack requirement.",
-    "diff": [
-      "Dragon's Rage Channeler: [-delirium —-] as long as [-there are four or more-] {+the number of+} card types among cards in your graveyard {+is at least 4+} , ~ gets +2/+2 [-,-] {+and+} has flying [-, and attacks each combat if able-] .",
-      "Dragon's Rage Channeler: {+as long as the number of card types among cards in your graveyard is at least 4 , ~ attacks each combat if able .+}"
-    ]
-  },
-  "Dress Down": {
-    "reason": "wording",
-    "note": "\"Creatures\" and \"all creatures\" name the same set, every creature on the battlefield; Humility's text says \"All creatures\" for the same definition. \"The end step\" and \"each end step\" both mean every player's end step, which is what the trigger waits for.",
-    "diff": [
-      "Dress Down: {+all+} creatures lose all abilities .",
-      "Dress Down: at the beginning of [-the-] {+each+} end step , sacrifice ~ ."
+    "note": "The renderer prints the condition of four card types once for the bonus and flying, and once for the attack requirement.",
+    "missing": [],
+    "extra": [
+      "4"
     ]
   },
   "Chains of Mephistopheles": {
     "reason": "wording",
-    "note": "\"If you do\" is the renderer's wording for a condition on whether the instruction before it did anything, here the drawing player's discard: the same as \"if the player discards a card this way\". \"Otherwise\" is \"if the player doesn't discard a card this way\", and \"that player\" is \"they\".",
-    "diff": [
-      "Chains of Mephistopheles: if a player would draw a card except the first one they draw in each of their draw steps , that player discards a card instead . if [-the-] {+you do , that+} player [-discards a card this way , they draw-] {+draws+} a card . [-if the-] {+otherwise , that+} player [-doesn't discard a card this way , they mill-] {+mills+} a card ."
-    ]
+    "note": "\"If you do\" and \"otherwise\" ask whether the player discarded a card this way.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "if-done",
+      "otherwise"
+    ],
+    "order": "draw, draw, draw, discard, discard, draw, discard, mill -> draw, draw, draw, discard, draw, mill"
   },
   "Notion Thief": {
     "reason": "wording",
     "note": "A replaced draw never happens (CR 614.6), so \"that player skips that draw and you draw a card\" instead is \"you draw a card instead\": the renderer does not name the skipped draw.",
-    "diff": [
-      "Notion Thief: if an opponent would draw a card except the first one they draw in each of their draw steps , [-instead that player skips that draw and-] you draw a card {+instead+} ."
-    ]
-  },
-  "Hullbreacher": {
-    "reason": "wording",
-    "note": "The renderer puts \"instead\" after what happens in place of the draw, where Oracle puts it before: \"you create a Treasure token instead\" is \"instead you create a Treasure token\".",
-    "diff": [
-      "Hullbreacher: if an opponent would draw a card except the first one they draw in each of their draw steps , [-instead-] you create a Treasure token {+instead+} ."
-    ]
-  },
-  "Fiend Hunter": {
-    "reason": "wording",
-    "note": "Oracle says \"return the exiled card ... under its owner's control\"; the renderer says \"the cards exiled with this creature ... under their owners' control\". Both mean the cards the enters ability exiled, linked to this Fiend Hunter, each returned under its own owner's control.",
-    "diff": [
-      "Fiend Hunter: when ~ leaves the battlefield , return the {+cards+} exiled [-card-] {+with ~+} to the battlefield under [-its owner's-] {+their owners'+} control ."
-    ]
-  },
-  "Worldgorger Dragon": {
-    "reason": "wording",
-    "note": "Oracle says \"exile all other permanents you control\"; the renderer says \"each other permanent\", the same set. Oracle's \"the exiled cards\" are the cards the enters ability exiled, linked to this Dragon, which the renderer calls \"the cards exiled with\" it.",
-    "diff": [
-      "Worldgorger Dragon: when ~ enters , exile [-all-] {+each+} other [-permanents-] {+permanent+} you control .",
-      "Worldgorger Dragon: when ~ leaves the battlefield , return the {+cards+} exiled [-cards-] {+with ~+} to the battlefield under their owners' control ."
-    ]
+    "missing": [
+      "player",
+      "skip"
+    ],
+    "extra": [],
+    "order": "draw, draw, draw, draw, draw -> draw, draw, draw, draw"
   },
   "Boldwyr Intimidator": {
     "reason": "wording",
     "note": "Oracle says Cowards cannot block Warriors. The renderer says Warriors cannot be blocked by Cowards. Both exclude the same pairs of attackers and blockers.",
-    "diff": [
-      "Boldwyr Intimidator: [-cowards-] {+warriors+} can't [-block Warriors-] {+be blocked by Cowards+} ."
-    ]
-  },
-  "Bruna, the Fading Light": {
-    "reason": "wording",
-    "note": "Oracle prints the cast trigger before the \"Flying, vigilance\" line; the renderer prints keywords first. The trigger's text is the same.",
-    "diff": [
-      "Bruna, the Fading Light: [-when you cast ~ , you may return target Angel or Human creature card from your graveyard to the battlefield .-]",
-      "Bruna, the Fading Light: {+when you cast ~ , you may return target Angel or Human creature card from your graveyard to the battlefield .+}"
-    ]
-  },
-  "Brisela, Voice of Nightmares": {
-    "reason": "wording",
-    "note": "The renderer says \"each opponent\" where Oracle says \"your opponents\" for the same players.",
-    "diff": [
-      "Brisela, Voice of Nightmares: [-your opponents-] {+each opponent+} can't cast spells with mana value 3 or less ."
-    ]
-  },
-  "Lurrus of the Dream-Den": {
-    "reason": "wording",
-    "note": "Oracle prints the companion ability before the \"Lifelink\" line; the renderer prints keywords first. The ability text is the same.",
-    "diff": [
-      "Lurrus of the Dream-Den: {+lifelink+}",
-      "Lurrus of the Dream-Den: [-lifelink-]"
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
     ]
   },
   "Uro, Titan of Nature's Wrath": {
     "reason": "wording",
-    "note": "The condition is checked as the sacrifice ability resolves, as in the unless clause. The other trigger performs the same instructions in order; a card in your hand is yours, so it enters under your control, its owner.",
-    "diff": [
-      "Uro, Titan of Nature's Wrath: when ~ enters , {+if it didn't escape ,+} sacrifice [-it unless it escaped-] {+~+} .",
-      "Uro, Titan of Nature's Wrath: whenever ~ enters or attacks , you gain 3 life and draw a card [-, then-] {+.+} you may [-put-] {+choose+} a land card [-from-] {+in+} your hand [-onto-] {+. return it to+} the battlefield {+under its owner's control+} ."
+    "note": "\"If it didn't escape\" is \"unless it escaped\", and a card in your hand is yours, so it enters under your control.",
+    "missing": [
+      "escaped",
+      "unless"
+    ],
+    "extra": [
+      "control",
+      "escape",
+      "not",
+      "owner"
     ]
   },
   "Ugin, Eye of the Storms": {
     "reason": "wording",
-    "note": "Oracle says \"permanent that's one or more colors\"; the renderer says \"colored permanent\", which is the same test (a colored object has one or more colors). Oracle says \"until end of turn\" (written first, which the comparison moves to the end) ; the renderer says \"this turn\". Same cards, same duration, same free cast.",
-    "diff": [
-      "Ugin, Eye of the Storms: when you cast ~ , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
-      "Ugin, Eye of the Storms: whenever you cast a colorless spell , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
-      "Ugin, Eye of the Storms: -11 : search your library for any number of colorless nonland cards , exile them , then shuffle . you may cast those cards {+this turn+} without paying their mana costs [-until end of turn-] ."
-    ]
-  },
-  "Ad Nauseam": {
-    "reason": "wording",
-    "note": "Oracle says \"equal to its mana value\"; the renderer says \"equal to that card's mana value\", as Pain Seer's Oracle text does for the same revealed card. Both name the card that was just revealed and put into the hand.",
-    "diff": [
-      "Ad Nauseam: reveal the top card of your library and put that card into your hand . you lose life equal to [-its-] {+that card's+} mana value . you may repeat this process any number of times ."
-    ]
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for casting those cards.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
   },
   "Pact of Negation": {
     "reason": "wording",
     "note": "Oracle says \"pay {3}{U}{U}. If you don't, you lose the game\"; the renderer says \"you lose the game unless you pay {3}{U}{U}\". Both are the same optional payment with the same penalty.",
-    "diff": [
-      "Pact of Negation: counter target spell . at the beginning of your next upkeep , {+you lose the game unless you+} pay {3} {U} {U} . [-if you don't , you lose the game .-]"
-    ]
-  },
-  "Cackling Slasher": {
-    "reason": "wording",
-    "note": "The renderer puts the condition before the replacement instead of after it. Both give the creature one +1/+1 counter as it enters only if a creature died this turn.",
-    "diff": [
-      "Cackling Slasher: {+if a creature died this turn ,+} ~ enters with a +1/+1 counter on it [-if a creature died this turn-] ."
-    ]
-  },
-  "Cathartic Parting": {
-    "reason": "wording",
-    "note": "Oracle says \"the owner of target ... shuffles it into their library\"; the renderer says \"shuffle target ... into its owner's library\". The same card goes into the same library, which its owner shuffles. \"From your graveyard\" and \"in your graveyard\" name the same cards.",
-    "diff": [
-      "Cathartic Parting: [-the owner of-] {+shuffle+} target artifact or enchantment an opponent controls [-shuffles it-] into [-their-] {+its owner's+} library . you may shuffle up to four target cards [-from-] {+in+} your graveyard into your library ."
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "unless"
     ]
   },
   "Come Back Wrong": {
     "reason": "wording",
-    "note": "The condition and the return both read the creature cards among what the destroy put into a graveyard, which is what \"if a creature card is put into a graveyard this way, return it\" asks; the renderer leaves out the zone and words the selection as \"the creature cards among it\". \"That card\" and \"it\" are the returned creature. Same instructions in the same order.",
-    "diff": [
-      "Come Back Wrong: destroy target creature . if {+the creature cards among it are+} a creature card [-is put into a graveyard this way-] , return {+the creature cards among+} it to the battlefield under your control . sacrifice [-it-] {+that card+} at the beginning of your next end step ."
+    "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among"
     ]
   },
   "Fear of Immobility": {
     "reason": "wording",
     "note": "The renderer says \"if that creature is a permanent an opponent controls\" for Oracle's \"if an opponent controls that creature\". Same test, same counter.",
-    "diff": [
-      "Fear of Immobility: when ~ enters , tap up to one target creature . if {+that creature is a permanent+} an opponent controls [-that creature-] , put a stun counter on it ."
+    "missing": [],
+    "extra": [
+      "permanent"
     ]
   },
   "Insidious Fungus": {
     "reason": "wording",
-    "note": "As with Uro, the renderer says \"choose a land card in your hand. Return it to the battlefield tapped under its owner's control\" for \"you may put a land card from your hand onto the battlefield tapped\": the choice is optional, a card in your hand is yours, and it comes after the draw, which \"then\" says.",
-    "diff": [
-      "Insidious Fungus: • Draw a card . [-then-] you may [-put-] {+choose+} a land card [-from-] {+in+} your hand [-onto-] {+. return it to+} the battlefield tapped {+under its owner's control+} ."
+    "note": "A card in your hand is yours, so \"under its owner's control\" is under yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
     ]
   },
   "Fanatic of the Harrowing": {
     "reason": "wording",
-    "note": "Oracle says \"if you discarded a card this way\"; the renderer counts the cards discarded this way that you own. A player discards only from their own hand, whose cards they own, so there is one exactly when you discarded a card.",
-    "diff": [
-      "Fanatic of the Harrowing: when ~ enters , each player discards a card . if {+there are one or more the cards+} you [-discarded a card this way-] {+own among it+} , draw a card ."
-    ]
-  },
-  "Patched Plaything": {
-    "reason": "wording",
-    "note": "The renderer puts the condition of a replacement effect before it, where Oracle puts it after. Same condition and same counters.",
-    "diff": [
-      "Patched Plaything: {+if you cast it from your hand ,+} ~ enters with two -1/-1 counters on it [-if you cast it from your hand-] ."
+    "note": "A player discards only cards they own, so a discarded card that you own is one you discarded.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "least",
+      "own"
     ]
   },
   "Sawblade Skinripper": {
     "reason": "wording",
     "note": "\"That much damage\" refers to the number of permanents you sacrificed this turn, which the condition just named and the renderer says again.",
-    "diff": [
-      "Sawblade Skinripper: at the beginning of your end step , if you sacrificed one or more permanents this turn , ~ deals [-that much-] damage {+equal to the number of permanents you sacrificed this turn+} to any target ."
-    ]
+    "missing": [
+      "much"
+    ],
+    "extra": []
   },
   "Splitskin Doll": {
     "reason": "wording",
     "note": "Oracle says \"then discard a card unless you control\" such a creature; the renderer says \"if you don't control\" one, \"discard a card\". Same check at the same point, after the draw.",
-    "diff": [
-      "Splitskin Doll: when ~ enters , draw a card . [-then discard a card unless-] {+if+} you {+don't+} control another creature with power 2 or less {+, discard a card+} ."
-    ]
-  },
-  "Leaves from the Vine": {
-    "reason": "wording",
-    "note": "The renderer starts a new sentence where Oracle says \", then create\", leaves out \"each of\" before the two targeted creatures, and puts chapter III's condition before the draw, counted as \"one or more\" cards. Same instructions in the same order with the same condition.",
-    "diff": [
-      "Leaves from the Vine: I — mill three cards [-, then-] {+.+} create a Food token .",
-      "Leaves from the Vine: II — put a +1/+1 counter on [-each of-] up to two target creatures you control .",
-      "Leaves from the Vine: III — [-draw a card-] if there are one or more creature or Lesson cards in your graveyard {+, draw a card+} ."
-    ]
-  },
-  "Master Pakku": {
-    "reason": "wording",
-    "note": "\"mills a card for each Lesson card in your graveyard\" mills the same count as \"mills X cards, where X is the number of Lesson cards in your graveyard\".",
-    "diff": [
-      "Master Pakku: whenever ~ becomes tapped , target player mills [-X cards , where X is the number of-] {+a card for each+} Lesson [-cards-] {+card+} in your graveyard ."
-    ]
-  },
-  "Rabaroo Troop": {
-    "reason": "wording",
-    "note": "The renderer starts a second sentence where Oracle joins the flying grant and the life gain with \"and\". Both happen in that order as the ability resolves.",
-    "diff": [
-      "Rabaroo Troop: landfall — whenever a land you control enters , ~ gains flying until end of turn [-and-] {+.+} you gain 1 life ."
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
     ]
   },
   "Sokka, Bold Boomeranger": {
     "reason": "wording",
     "note": "\"you may discard up to two cards\" permits what \"discard up to two cards\" permits, since the player may choose zero, and the draw still counts the cards discarded.",
-    "diff": [
-      "Sokka, Bold Boomeranger: when ~ enters , {+you may+} discard up to two cards [-, then-] {+.+} draw that many cards ."
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
     ]
   },
   "Sparring Dummy": {
     "reason": "wording",
     "note": "The definition branches on whether a Lesson card was milled, so that it is read before the land pick replaces the milled cards as the last named ones. Each branch takes the land, then the Lesson branch gains 2 life, in Oracle order.",
-    "diff": [
-      "Sparring Dummy: {T} : mill a card . {+if the Lesson cards among it are a card ,+} you may [-put-] {+choose+} a land card [-milled this way into your-] {+from among it . return it to its owner's+} hand . you gain 2 life [-if-] {+. otherwise , you may choose+} a [-Lesson-] {+land+} card [-is milled this way-] {+from among it+} . {+return it to its owner's hand .+}"
+    "missing": [
+      "milled",
+      "your"
+    ],
+    "extra": [
+      "among",
+      "otherwise",
+      "owner"
     ]
   },
   "The Mechanist, Aerial Artisan": {
     "reason": "wording",
     "note": "The renderer lists the base power and toughness, flying, the added artifact and creature types and the Construct type one by one, which is what \"becomes a 3/1 Construct artifact creature with flying\" does.",
-    "diff": [
-      "The Mechanist, Aerial Artisan: {T} : target artifact token you control {+has base power and toughness 3/1 , gains flying , becomes an artifact creature in addition to its other types , and+} becomes a [-3/1-] Construct [-artifact creature with flying-] until end of turn ."
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
     ]
   },
   "Accumulate Wisdom": {
     "reason": "wording",
-    "note": "The renderer says \"them\" for \"those cards\" and words the replacement as \"instead put three of them ...\" with the three cards looked at, which is each of those cards. Same cards to the same zones.",
-    "diff": [
-      "Accumulate Wisdom: look at the top three cards of your library . put one of [-those cards-] {+them+} into your hand and the rest on the bottom of your library in any order . [-put each of those cards into your hand instead-] if there are three or more Lesson cards in your graveyard {+, instead put three of them into your hand and the rest on the bottom of your library in any order+} ."
-    ]
-  },
-  "Boomerang Basics": {
-    "reason": "wording",
-    "note": "\"that permanent\" and \"it\" both name the returned permanent.",
-    "diff": [
-      "Boomerang Basics: return target nonland permanent to its owner's hand . if you controlled [-that permanent-] {+it+} , draw a card ."
-    ]
-  },
-  "Ember Island Production": {
-    "reason": "wording",
-    "note": "The renderer puts the exceptional power and toughness before \"token\" as well and writes \"it isn't\" for \"it's not\". The copy exceptions are the same.",
-    "diff": [
-      "Ember Island Production: choose one — • Create a {+4/4+} token [-that's a-] copy of target creature you control , except [-it's not-] {+it isn't+} legendary and it's a [-4/4-] Hero in addition to its other types . • Create a {+2/2+} token [-that's a-] copy of target creature an opponent controls , except [-it's not-] {+it isn't+} legendary and it's a [-2/2-] Coward in addition to its other types ."
+    "note": "The three cards looked at are put into your hand, which is \"each of those cards\".",
+    "missing": [],
+    "extra": [
+      "3"
     ]
   },
   "Fancy Footwork": {
     "reason": "wording",
-    "note": "The renderer says \"up to two\" for \"one or two\", but the definition's target range has a minimum of one, so zero targets cannot be chosen. \"them\" and \"they\" name the same creatures.",
-    "diff": [
-      "Fancy Footwork: untap [-one or-] {+up to+} two target creatures . [-they-] {+them+} each get +2/+2 until end of turn ."
-    ]
-  },
-  "Seismic Sense": {
-    "reason": "wording",
-    "note": "The renderer puts the count of lands where Oracle text defines X afterward. Same number of cards looked at.",
-    "diff": [
-      "Seismic Sense: look at the top [-X cards of your library , where X is-] the number of lands you control {+cards of your library+} . you may reveal a creature or land card from among them and put it into your hand . put the rest on the bottom of your library in a random order ."
-    ]
-  },
-  "Sokka's Haiku": {
-    "reason": "wording",
-    "note": "The renderer writes \"then\" as a new sentence. The draw still comes before the mill.",
-    "diff": [
-      "Sokka's Haiku: counter target spell . draw a card [-, then-] {+.+} mill three cards . untap target land ."
-    ]
-  },
-  "Twin Blades": {
-    "reason": "wording",
-    "note": "\"that creature\" and \"it\" both name the creature the Equipment was attached to.",
-    "diff": [
-      "Twin Blades: when ~ enters , attach it to target creature you control . [-that creature-] {+it+} gains double strike until end of turn ."
-    ]
-  },
-  "Ty Lee, Chi Blocker": {
-    "reason": "wording",
-    "note": "\"it\" and \"that creature\" both name the tapped creature.",
-    "diff": [
-      "Ty Lee, Chi Blocker: when ~ enters , tap up to one target creature . [-it-] {+that creature+} doesn't untap during its controller's untap step for as long as you control ~ ."
-    ]
-  },
-  "Yip Yip!": {
-    "reason": "wording",
-    "note": "The renderer drops \"also\"; the flying is still added to the +2/+2.",
-    "diff": [
-      "Yip Yip!: target creature you control gets +2/+2 until end of turn . if that creature is an Ally , it [-also-] gains flying until end of turn ."
+    "note": "The renderer says \"up to two\" for a range whose minimum is one, so zero targets still cannot be chosen.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "up"
     ]
   },
   "Zuko's Conviction": {
     "reason": "wording",
     "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
-    "diff": [
-      "Zuko's Conviction: return target creature card from your graveyard to your hand . if ~ was kicked , instead [-put that card onto-] {+return it to+} the battlefield tapped {+under its owner's control+} ."
-    ]
-  },
-  "Beetle-Headed Merchants": {
-    "reason": "wording",
-    "note": "Oracle says \"another creature or artifact\"; the renderer names the two types of the one type filter as \"artifact or creature\", and says \"draw a card and put\" as two sentences. Same choice and the same two instructions in the same order.",
-    "diff": [
-      "Beetle-Headed Merchants: whenever ~ attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , draw a card [-and-] {+.+} put a +1/+1 counter on ~ ."
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
     ]
   },
   "Fire Nation Warship": {
     "reason": "wording",
     "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out for a card that is not printed as a creature, and a Vehicle is not.",
-    "diff": [
-      "Fire Nation Warship: when ~ [-dies-] {+is put into a graveyard from the battlefield+} , create a Clue token ."
-    ]
-  },
-  "Joo Dee, One of Many": {
-    "reason": "wording",
-    "note": "Oracle joins the copy and the sacrifice with \"then\"; the renderer says them as two sentences. Same instructions in the same order.",
-    "diff": [
-      "Joo Dee, One of Many: {B} , {T} : surveil 1 . create a token that's a copy of ~ [-, then-] {+.+} sacrifice an artifact or creature . activate only as a sorcery ."
-    ]
-  },
-  "Mai, Scornful Striker": {
-    "reason": "wording",
-    "note": "\"They\" is the player who cast the spell, which the renderer calls \"that player\".",
-    "diff": [
-      "Mai, Scornful Striker: whenever a player casts a noncreature spell , [-they lose-] {+that player loses+} 2 life ."
-    ]
-  },
-  "Sandbender Scavengers": {
-    "reason": "wording",
-    "note": "The renderer names the dead card \"that creature from your graveyard\" where Oracle says \"it\", and says \"from your graveyard\" before the mana value restriction, where Oracle says it after. Same card exiled and same target.",
-    "diff": [
-      "Sandbender Scavengers: when ~ dies , you may exile [-it-] {+that creature from your graveyard+} . when you do , return target creature card {+from your graveyard+} with mana value less than or equal to ~'s power [-from your graveyard-] to the battlefield ."
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
     ]
   },
   "Tolls of War": {
     "reason": "wording",
     "note": "Oracle limits the trigger event with \"during your turn\"; the renderer says it as \"if it's your turn\". A trigger of your turn resolves during that turn, so the second check of the condition changes nothing.",
-    "diff": [
-      "Tolls of War: whenever you sacrifice a permanent [-during-] {+, if it's+} your turn , create a 1/1 white Ally creature token . this ability triggers only once each turn ."
-    ]
+    "missing": [
+      "during"
+    ],
+    "extra": []
   },
   "Earth Rumble Wrestlers": {
     "reason": "wording",
@@ -1046,6 +652,14 @@
     "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
     "diff": [
       "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
+    ]
+  },
+  "The Legend of Kyoshi // Avatar Kyoshi": {
+    "reason": "wording",
+    "note": "The first chapter counts the greatest power among your creatures either way. In the second chapter, both references name the same earthbend target, and making it an Island retains all its existing types.",
+    "missing": [],
+    "extra": [
+      "target"
     ]
   }
 }

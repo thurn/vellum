@@ -19,8 +19,7 @@ stops the rest:
 6. `render`: the rules text the card's definition renders to against its Oracle text in the
    card store, normalized (render_diff.py). A difference fails the step and prints the
    paragraphs that differ, since a definition that reads differently from the card most often
-   does something different, unless data/card-text-allowlist.json pins exactly that difference
-   (card_text.py).
+   does something different, unless the check allows the difference (card_text.py).
 
 Each step prints one line, its name, `pass`, `fail` or `skip`, and what it found; a failure
 then prints the command's output. The command exits 1 when a step fails.
@@ -54,6 +53,8 @@ class Card:
     module: str | None
     # Its faces' Oracle text, from the card store.
     oracle: tuple[render_diff.Face, ...] = ()
+    # Whether its rendered text must be its Oracle text exactly (`card_text.needs_exact_text`).
+    exact: bool = False
 
 
 @dataclass(frozen=True)
@@ -263,18 +264,6 @@ def oracles(target: Card, requires_generated: bool) -> Outcome:
     return Outcome("pass", said)
 
 
-def pinned_reason(name: str, diff: render_diff.Diff) -> str | None:
-    """The reason data/card-text-allowlist.json gives for exactly this difference, if it does."""
-    allowlist = card_text.load(card_text.ALLOWLIST)
-    escalations = card_text.load(card_text.ESCALATIONS)
-    if name not in allowlist:
-        return None
-    pinned = {name: allowlist[name]}
-    if card_text.problems({name: diff}, pinned, escalations):
-        return None
-    return str(cast(Json, pinned[name])["reason"])
-
-
 def render(target: Card) -> Outcome:
     found = render_diff.parse(command(render_diff.render_command([target.name])))
     if isinstance(found, str):
@@ -284,8 +273,8 @@ def render(target: Card) -> Outcome:
     diff = render_diff.compare(target.name, list(target.oracle), found[0][1])
     if diff.matches:
         return Outcome("pass", "matches its Oracle text")
-    if reason := pinned_reason(target.name, diff):
-        return Outcome("pass", f"differs as {card_text.ALLOWLIST.name} pins ({reason})")
+    if why := card_text.accepted(target.name, diff, target.exact):
+        return Outcome("pass", why)
     return Outcome(
         "fail",
         f"{len(diff.lines)} {'paragraph differs' if len(diff.lines) == 1 else 'paragraphs differ'}"
@@ -346,7 +335,9 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         )
         return 1
     oracle = tuple(render_diff.oracle_faces(found))
-    return check(Card(name, groups.group_of(found), module, oracle), args.no_oracles)
+    exact = module is not None and card_text.needs_exact_text(path)
+    target = Card(name, groups.group_of(found), module, oracle, exact)
+    return check(target, args.no_oracles)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

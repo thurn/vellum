@@ -211,19 +211,21 @@ Each of these checks explains itself when it fails.
   The module comment of `vellum_card_build::families` lists a file's keys. To
   add a family, add its file and change nothing else.
 - Two checks hold a definition to its card. The `card-text` step of the rust
-  lane renders every card file and fails on any difference from its Oracle text
-  that `data/card-text-allowlist.json` doesn't pin exactly. Each card file's
-  `card-scenarios` check (`vellum_cards::card_check`, run by
-  `vellum_scenario check --card <name>`) plays the card's scenarios, and builds
-  each mutant of a card, its definition with one node changed to a neighbouring
-  value, and fails on any mutant that none of the card's scenarios (its file's,
-  the rules library's and its generated ones) tells from the card, unless
-  `EQUIVALENT` lists it with why the two always do the same. Generated scenarios
-  also start from witnesses (`derive/witness.rs`), position fragments under
-  which a field of a vocabulary entry changes the outcome. The oracles only
-  compare what a scenario reaches, so a part no scenario shows is untested. When
-  a scenario needs a card nobody has implemented, implement one, even one in no
-  deck (the `card-writing` skill, "Cards for scenarios").
+  lane renders every card file and fails when the text uses other words than its
+  Oracle text, unless `data/card-text-allowlist.json` pins them. A difference in
+  phrasing alone passes, except for a Phase draft or a card that neither XMage
+  nor Forge confirmed. Each card file's `card-scenarios` check
+  (`vellum_cards::card_check`, run by `vellum_scenario check --card <name>`)
+  plays the card's scenarios, and builds each mutant of a card, its definition
+  with one node changed to a neighbouring value, and fails on any mutant that
+  none of the card's scenarios (its file's, the rules library's and its
+  generated ones) tells from the card, unless `EQUIVALENT` lists it with why the
+  two always do the same. Generated scenarios also start from witnesses
+  (`derive/witness.rs`), position fragments under which a field of a vocabulary
+  entry changes the outcome. The oracles only compare what a scenario reaches,
+  so a part no scenario shows is untested. When a scenario needs a card nobody
+  has implemented, implement one, even one in no deck (the `card-writing` skill,
+  "Cards for scenarios").
 - `just set check` tests every card file a change touches with one run of each
   step, the oracles and the interface among them, and `--mark` writes what a
   card still owes on its `// Provisional` line. `just set debt <code>` lists

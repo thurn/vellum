@@ -136,7 +136,8 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    - *Group* the missing clauses by the engine module they change, each with the
      cards that need them. A group has up to six clauses when the epic is one set,
      and up to ten when several sets are filed together. State the size in the epic.
-     A phrase that only the renderer words differently is no clause: it goes to the
+     A phrase that only the renderer words differently is no clause. If its words
+     differ too (`tools/src/vellum_tools/card_words.py`), it goes to the
      Wordings ticket (section 3), with its cards.
 6. **Arena.** If the set is on Arena, look for recordings with `just video card`
    (which recordings show a card) and `just video find <video id> <pattern>` (where
@@ -167,7 +168,7 @@ parent. The Playable epic has:
   contract below. Read each rule you cite in the pinned text
   (`$VELLUM_CACHE/rules/`) first: two of 29 written from memory were wrong.
 - one section per clause group, in the same form but shorter.
-- `wordings`: each phrase that the renderer must word as Oracle text does.
+- `wordings`: each phrase that the renderer must say in the words of Oracle text.
 
 The Proven epic has a `common` section of its own, because a label does not
 resolve in a grandparent: the table of debts above, that a landed Phase draft's
@@ -273,13 +274,14 @@ wreck the game, such as paying life to death.
 >
 > When the only failure is `render` and both texts give the same instructions in
 > the same order, the card is right and only the phrasing differs. Never bend the
-> definition to get the words. If a Wordings ticket lists the phrase and has landed,
-> rebase and run the check again. Otherwise add a
-> `"reason": "wording"` entry to `data/card-text-allowlist.json` with the exact
-> diff line and a note that says why they mean the same. If three or more cards
-> would need the same entry, counting those the file already lists with the same
-> difference, since no batch sees the others' cards, add a step to `NORMALIZATIONS` in
-> `tools/src/vellum_tools/render_diff.py` instead, with a test. Two events where
+> definition to get the words. The check already accepts the same words in another
+> phrasing, unless the card owes `no-oracle`. If a Wordings ticket lists the phrase
+> and has landed, rebase and run the check again. Otherwise copy the `entry:` line
+> that the failure prints to `data/card-text-allowlist.json`, with one sentence in
+> its `note` that says why they mean the same. If three or more cards would need the
+> same entry, counting those the file already lists with the same difference, since
+> no batch sees the others' cards, add the phrase to `PHRASES` in
+> `tools/src/vellum_tools/card_words.py` instead, with a test. Two events where
 > the card has one, such as two damage instructions for damage dealt at the same
 > time, are not a difference of phrasing.
 
@@ -312,7 +314,7 @@ Children of the Playable epic, in the order they can start:
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
 | Foundation | nothing | high | one: shared types, purposes and prompt shapes, and the plainest case of each new mechanic with one card |
-| Wordings | nothing | high | one per ten phrases that the renderer words unlike Oracle text, with the cards that need only that |
+| Wordings | nothing | high | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
 | Ingest | nothing | light | one, if five or more drafts are in `passes`: `just card ingest --manifest` over that group. Fewer go in a routine ticket |
 | Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group. Fewer than ten go in a routine ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |

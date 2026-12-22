@@ -2361,11 +2361,12 @@ and bucket. The adding of an entry to an allowlist never helps a card pass.
 slowest card, so a card of a set epic may land before everything about it is
 settled. `just set check` runs every new card file through one build, one
 render, one play of its scenarios, one oracle run and one interface run.
-Anything wrong keeps the card out: text that differs from the Oracle text, a
-scenario that fails in Vellum or in either oracle, a moment that does not play
-from both seats. What is only not shown yet is written on a `// Provisional`
-line in the card's own file (`tools/src/vellum_tools/provisional.py`): a mutant
-that survives (`proof`), a scenario that no oracle could play (`oracle-gap`,
+Anything wrong keeps the card out: text that uses other words than the Oracle
+text (or differs in any way, for a card with the debt `no-oracle`), a scenario
+that fails in Vellum or in either oracle, a moment that does not play from both
+seats. What is only not shown yet is written on a `// Provisional` line in the
+card's own file (`tools/src/vellum_tools/provisional.py`): a mutant that
+survives (`proof`), a scenario that no oracle could play (`oracle-gap`,
 `no-oracle`), a ruling with no ledger entry (`rulings`), or moments nobody has
 looked at (`ui`). The card's `card-scenarios` check then accepts unproven parts
 and still fails on wrong ones, and the interface corpus leaves the card's

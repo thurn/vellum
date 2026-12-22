@@ -1,7 +1,9 @@
 """Step 2 of the landing rule: the card's rendered rules text equals its Oracle text exactly
-(`render_diff.compare`). No entry of `data/card-text-allowlist.json` applies: that list pins
-the differences of cards someone read. `just set check`, whose cards an agent wrote, passes
-`pins=True` and accepts them. Every card renders in one call. A rejected card's
+(`render_diff.compare`). Nothing the `card-text` check allows a card that someone read applies.
+`just set check`, whose cards an agent wrote, passes `pins=True` and accepts that: the same words
+in another phrasing, or an entry of `data/card-text-allowlist.json` (card_text.py). It keeps those
+differences in `differing`, since a card that neither oracle confirms needs its exact text. Every
+card renders in one call. A rejected card's
 bucket is the first difference found, as `'removed' -> 'added'` words.
 
 A card file that calls its card by another name, such as both faces' names for a double-faced
@@ -13,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from ... import card_check, render_diff
+from ... import card_check, card_text, render_diff
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
@@ -30,6 +32,8 @@ class Render:
     def __init__(self, pins: bool = False, scenario: list[str] | None = None) -> None:
         self.pins = pins
         self.scenario = scenario
+        # The accepted cards whose text differs from their Oracle text, by name.
+        self.differing: dict[str, render_diff.Diff] = {}
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
@@ -70,14 +74,24 @@ class Render:
                 )
             oracle = render_diff.oracle_faces(card.record)
             diff = render_diff.compare(card.name, oracle, faces)
-            if diff.matches or (
-                self.pins and card_check.pinned_reason(card.name, diff)
-            ):
+            if diff.matches:
                 passed.append(card)
                 continue
-            first = diff.causes[0] if diff.causes else "differs"
-            report.reject(card, "render", "\n".join(diff.lines), f"render:{first}")
+            if self.pins and card_text.accepted(str(card.record["name"]), diff, False):
+                self.differing[card.name] = diff
+                passed.append(card)
+                continue
+            reject(card, diff, report, self.pins)
         return passed
+
+
+def reject(card: Card, diff: render_diff.Diff, report: Report, pins: bool) -> None:
+    first = diff.causes[0] if diff.causes else "differs"
+    detail = list(diff.lines)
+    if pins:
+        name = str(card.record["name"])
+        detail.append(card_text.suggested(name, card_text.pins(diff, False)))
+    report.reject(card, "render", "\n".join(detail), f"render:{first}")
 
 
 STEP = Render()

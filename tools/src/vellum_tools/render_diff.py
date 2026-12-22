@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
@@ -462,6 +462,9 @@ class Diff:
 
     lines: list[str]
     causes: list[str]
+    # Each line's paragraphs after normalization, Oracle's and the rendered one, "" where one
+    # side has none.
+    pairs: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def matches(self) -> bool:
@@ -474,10 +477,12 @@ def compare(card_name: str, oracle: list[Face], rendered: list[Face]) -> Diff:
     by_name = {f.name: f.text for f in rendered}
     lines: list[str] = []
     causes: list[str] = []
+    pairs: list[tuple[str, str]] = []
     for face in oracle:
         if face.name not in by_name:
             lines.append(f"{face.name}: no rendered face")
             causes.append("no rendered face")
+            pairs.append(("no rendered face", ""))
             continue
         context = context_of(
             card_name, [f.name for f in oracle], face.spell, legendary=face.legendary
@@ -498,7 +503,8 @@ def compare(card_name: str, oracle: list[Face], rendered: list[Face]) -> Diff:
                 shown, found = word_diff(old, new)
                 lines.append(f"{face.name}: {shown}")
                 causes += found
-    return Diff(lines, causes)
+                pairs.append((old, new))
+    return Diff(lines, causes, pairs)
 
 
 def oracle_faces(record: Json) -> list[Face]:

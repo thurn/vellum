@@ -230,12 +230,13 @@ Keep the card out of staging until the check passes.
   scenario generator does not support yet. File a ticket against the
   mechanism's epic for that work, and do not release the card ticket for it.
 - `render` shows `[-missing-]` and `{+extra+}` words. Fix differences in
-  instructions, amounts, targets, conditions and order. If the instructions
-  mean exactly the same thing and only the phrasing differs, add a
-  `"reason": "wording"` entry to `data/card-text-allowlist.json` with the
-  exact `diff` lines from `just card render "<name>"` and a `note` explaining
-  the equivalence. A missing clause requires a definition change or a partial
-  escalation.
+  instructions, amounts, targets, conditions and order. A difference in
+  phrasing alone passes by itself when both texts use the same words, so read
+  the diff once for who does what to whom, which the words don't show. If the
+  step still fails and the instructions mean exactly the same thing, copy the
+  `entry:` line it prints to `data/card-text-allowlist.json` and say why in one
+  sentence in its `note`. A missing clause requires a definition change or a
+  partial escalation.
 - `rulings` fails in the names lane. Run `just card rulings "<name>"` to
   compare the ruling identities and evidence. Fill any unfinished entries
   and fix stale hashes or scenario titles to match the current ruling and
@@ -266,7 +267,7 @@ If there is no implementation to keep, discard the new scratch file and
 commit the entry as `chore: escalate <card name>`, with the mechanic in the
 commit body. If the card already has a file or only one clause of the new
 definition is out of reach, keep the working clauses. Set `"partial": true`
-on the escalation, pin the exact render diff in
+on the escalation, copy the `entry:` line that the failed `render` step prints to
 `data/card-text-allowlist.json` with `"reason": "escalated"` and a note
 naming the mechanic, and point from the definition's comment to the
 escalation. Land it so the next writer can see the escalation in the brief.

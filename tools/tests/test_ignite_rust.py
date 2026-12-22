@@ -175,6 +175,7 @@ def test_card_text_reports_each_card_file() -> None:
         diffs,
         {"Gone": stale},
         {},
+        set(),
         [*named, "card-text:c/s/unknown", rust.ALLOWLIST_CHECK],
     )
     outcomes = {r.check: r.outcome for r in results}

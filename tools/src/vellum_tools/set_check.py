@@ -6,8 +6,8 @@ batch:
 
 1. `build`: the card files compile. A file that does not is hidden (`.rs.hidden`) for the rest
    of the run and always put back, so the other cards are still tested.
-2. `render`: the rules text matches the Oracle text, or differs as
-   `data/card-text-allowlist.json` pins.
+2. `render`: the rules text matches the Oracle text, or differs only as the `card-text` check
+   allows (card_text.py). A card that neither oracle confirms needs its exact text.
 3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, and the check that a
    card's own scenarios name only cards they may.
 4. `oracles`: no scenario fails in XMage or Forge.
@@ -53,11 +53,13 @@ from . import (
     card_check,
     card_files,
     card_store,
+    card_text,
     count_relative,
     draft,
     paths,
     progress,
     provisional,
+    render_diff,
     rulings,
     set_drafts,
     set_groups,
@@ -102,6 +104,8 @@ class Verdicts:
     # What each unproven part is, and what neither oracle could play.
     unproven: dict[str, list[str]] = field(default_factory=dict)
     gaps: dict[str, list[str]] = field(default_factory=dict)
+    # How the text of each card that passed differs from its Oracle text.
+    worded: dict[str, list[str]] = field(default_factory=dict)
     # The recordings that show something new to the corpus.
     moments: list[str] = field(default_factory=list)
 
@@ -263,6 +267,28 @@ class Oracles(oracles.Oracles):
         return passed
 
 
+def unconfirmed_texts(
+    cards: list[driver.Card], differing: dict[str, render_diff.Diff], found: Verdicts
+) -> None:
+    """Fails a card worded unlike its Oracle text of which neither oracle confirmed anything: the
+    `card-text` check will hold it to its exact text (`card_text.needs_exact_text`)."""
+    for one in cards:
+        diff = differing.get(one.name)
+        name = str(one.record["name"])
+        if (
+            diff
+            and provisional.NO_ORACLE in found.debts.get(one.name, set())
+            and card_text.accepted(name, diff, True) is None
+        ):
+            detail = [
+                "neither oracle confirmed the card, so its entry must pin the exact text",
+                *diff.lines,
+                card_text.suggested(name, {"diff": diff.lines}),
+            ]
+            found.report.reject(one, "render", "\n".join(detail), "render:unconfirmed")
+            found.worded.pop(one.name)
+
+
 def look(
     cards: list[driver.Card], found: Verdicts, moments: bool, resources: ExitStack[None]
 ) -> None:
@@ -339,13 +365,16 @@ def verify(
     with begin("render"):
         # The build just produced the test-profile binary. A separate cargo run
         # would build the dev profile and replace that binary before play.
-        render.Render(pins=True, scenario=build.COMMAND_RUN).run(alive, report, True)
+        texts = render.Render(pins=True, scenario=build.COMMAND_RUN)
+        texts.run(alive, report, True)
+        found.worded = {name: diff.lines for name, diff in texts.differing.items()}
     with begin("play"):
         play(alive, found)
     if fast:
         return found
     with begin("oracles"):
         Oracles(found).run(alive, report, True)
+    unconfirmed_texts(alive, texts.differing, found)
     with begin("ui"), ExitStack() as resources:
         look(alive, found, moments, resources)
     for name, count in unrecorded(alive, ledger).items():
@@ -406,6 +435,14 @@ def lines(
             out += [f"        {line[:300]}" for line in detail[:verbose]]
             if len(detail) > verbose:
                 out.append(f"        ... {len(detail) - verbose} more lines")
+    if same := [
+        f"  {line[:300]}" for c in cards for line in found.worded.get(c.name, [])
+    ]:
+        out += [
+            "",
+            "Worded unlike the Oracle text. Check who does what to whom:",
+            *same,
+        ]
     if cold := [
         c.name for c in cards if provisional.NO_ORACLE in found.debts.get(c.name, set())
     ]:

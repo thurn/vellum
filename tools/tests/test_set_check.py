@@ -19,6 +19,7 @@ from vellum_tools import (
     card_check,
     card_header,
     card_store,
+    card_text,
     count_relative,
     draft,
     paths,
@@ -37,6 +38,7 @@ from .test_card_ingest import (
     FAILING,
     KEPT,
     OLD,
+    TEXT,
     WEAK,
     WORDY,
     Commands,
@@ -346,3 +348,33 @@ def test_a_card_file_that_names_its_card_wrongly_is_the_only_one_rejected(
     passed = render.Render(scenario=["vellum_scenario"]).run(cards, report, True)
     assert [c.name for c in passed] == [KEPT]
     assert [f["bucket"] for f in report.failures[LOSING]] == ["render:name"]
+
+
+def test_another_phrasing_passes_unless_no_oracle_confirmed_the_card(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def reworded(
+        args: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        done = tree(args, cwd, env)
+        if "render" not in args:
+            return done
+        out = done.stdout.replace(TEXT, "Draw a card when this creature enters.")
+        return subprocess.CompletedProcess[str](args, done.returncode, out, "")
+
+    monkeypatch.setattr(card_check, "command", reworded)
+    monkeypatch.setattr(card_text, "ALLOWLIST", tree.path(KEPT).parent / "none.json")
+    assert check(sources, KEPT, LONELY, mark=True) == 1
+    printed = capsys.readouterr().out
+    assert f"pass  {KEPT}" in printed
+    assert "Check who does what to whom" in printed
+    assert f"FAIL  {LONELY}" in printed
+    assert (
+        "neither oracle confirmed the card, so its entry must pin the exact text"
+        in printed
+    )
