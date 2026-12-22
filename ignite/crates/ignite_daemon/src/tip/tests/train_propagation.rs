@@ -450,3 +450,53 @@ fn verification_finishing_before_propagation_waits_then_promotes() {
         assert_eq!(fleet.active().phase, Phase::Promoting);
     }
 }
+
+#[test]
+fn repeated_staging_moves_hand_off_to_adaptation_so_verification_runs() {
+    let fleet = queued();
+    let memory = ignite_core::test_files::temp_dir().join("propagate-races.db");
+    let run_round = || {
+        let mut verifier = fleet
+            .local()
+            .with_memory(ignite_store::local::open(&memory).unwrap());
+        verifier.round(&fleet.linux, 0).unwrap().unwrap().1
+    };
+
+    // First staging race during gate_repair keeps the repair pending for one retry.
+    replay(&fleet, CUT, COPY);
+    let git = fleet.world.git.clone();
+    *fleet.world.work.during_gate.lock().unwrap() =
+        Some(Box::new(move || git.set_tip("staging", commit(LATER))));
+    assert_eq!(run_round(), TipOutcome::Recovered);
+    assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
+
+    // Second consecutive staging race hands off to a train-adaptation ticket instead of
+    // livelocking the canonical verifier.
+    fleet.land(LATER, false);
+    replay(&fleet, LATER, "aaaa007");
+    let git = fleet.world.git.clone();
+    *fleet.world.work.during_gate.lock().unwrap() =
+        Some(Box::new(move || git.set_tip("staging", commit("bbbb008"))));
+    assert_eq!(run_round(), TipOutcome::Recovered);
+    let Branch::Adaptation(owner) = fleet.decisions().remove(0).staging else {
+        panic!("expected adaptation ticket after repeated staging races");
+    };
+    {
+        let db = fleet.db.lock().unwrap();
+        let ticket = tickets::load(&db, owner.as_str()).unwrap().unwrap();
+        assert_eq!(ticket.priority, 0);
+        assert_eq!(ticket.status, Status::Open);
+        assert!(ticket.body.contains("2 consecutive gate runs"));
+    }
+
+    // With propagation handed off, the next poll verifies the train head instead of looping.
+    fleet.land("bbbb008", false);
+    let next = fleet
+        .local()
+        .with_memory(ignite_store::local::open(&memory).unwrap())
+        .next_candidate(&fleet.linux)
+        .unwrap()
+        .unwrap();
+    assert_eq!(next.commit, commit(FIX));
+    assert_eq!(next.recovery, None);
+}

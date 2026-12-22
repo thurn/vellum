@@ -47,6 +47,7 @@ use idle::RepairState;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
 pub(super) use lease::{Claim, train_moved};
+pub(super) use propagate::PropagateRaces;
 pub(super) use relist::distinct_keys;
 use relist::relist;
 pub(super) use spent::Spent;

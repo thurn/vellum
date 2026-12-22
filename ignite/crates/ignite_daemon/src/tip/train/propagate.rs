@@ -6,12 +6,27 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{Action, Append, Lease, Mutation, Operation, Response};
 use ignite_core::traits::{Error, Push, Rebase, Result};
+use serde::{Deserialize, Serialize};
 
 use super::{Claim, candidate, remote, require_running, send};
 use crate::land::lease::try_acquire;
 use crate::server::Context;
 use crate::steps;
 use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
+
+/// Consecutive rounds where `staging` moved or its lease was busy while gating the same repair
+/// replay. Persisted in `tip_state` across separate round processes so repeated races hand off
+/// to a `train-adaptation` ticket instead of livelocking the canonical verifier.
+#[derive(Clone, Serialize, Deserialize)]
+pub(in crate::tip) struct PropagateRaces {
+    source: Commit,
+    misses: u8,
+}
+
+/// After this many consecutive rounds losing the `staging` race while gating the same repair,
+/// hand the replay off to a `train-adaptation` ticket (whose ordinary `ignite land` rebases
+/// incrementally on a moving `staging` branch) so the train verifier is not starved.
+const MAX_STAGING_RACES: u8 = 2;
 
 struct Gated {
     target: Commit,
@@ -21,7 +36,7 @@ struct Gated {
 
 impl TipVerifier {
     pub(super) fn propagate(
-        &self,
+        &mut self,
         ctx: &Context,
         source: &Commit,
         lease: Lease,
@@ -34,7 +49,11 @@ impl TipVerifier {
                     "another train write needs observation".into(),
                 ));
             }
-            return observe(ctx, lease, &effect.intent, None);
+            let outcome = observe(ctx, lease, &effect.intent, None)?;
+            if self.propagate_races.take().is_some() {
+                self.save(ctx);
+            }
+            return Ok(outcome);
         }
         let repair = response
             .forward
@@ -57,7 +76,8 @@ impl TipVerifier {
         let staging = &ctx.config.repository.staging;
         let holder = format!("{}:propagate:{}", ctx.machine, lease.serial);
         let claim = Claim::new(lease, None);
-        claim.renewing(ctx, self.renew_every, || {
+        let renew_every = self.renew_every;
+        claim.renewing(ctx, renew_every, || {
             ctx.git.fetch_commit(source)?;
             let base = ctx.git.tip(staging)?;
             if !ctx.git.is_ancestor(&record.cut, &base)?
@@ -70,14 +90,17 @@ impl TipVerifier {
             let gated = self.gate_repair(ctx, repair, &base, &decision.evidence)?;
             require_running()?;
             self.require_machine_on()?;
+            if ctx.git.tip(staging)? != base {
+                return self.record_staging_race(ctx, &claim, source, base, true);
+            }
             let payload =
                 serde_json::json!({"machine":ctx.machine, "ticket":repair.ticket, "source":source});
             let Ok(held) = try_acquire(ctx, &holder, payload)? else {
-                // The next poll starts with a new replay and gate.
-                return Ok(TipOutcome::Recovered);
+                return self.record_staging_race(ctx, &claim, source, base, false);
             };
             if ctx.git.tip(staging)? != base {
-                return Ok(TipOutcome::Recovered);
+                drop(held);
+                return self.record_staging_race(ctx, &claim, source, base, true);
             }
             candidate::require_current_policy(ctx)?;
             if remote(ctx)?.as_ref() != Some(&record.pin.head) || !held.confirmed() {
@@ -85,38 +108,64 @@ impl TipVerifier {
                     "the staging lease or train head changed".into(),
                 ));
             }
-            claim.with_lease(ctx, |lease| {
-                let gated = match gated {
-                    Ok(gated) => gated,
-                    Err(reason) => {
-                        send(
-                            ctx,
-                            Action::ForwardFailed {
-                                lease,
-                                base: base.clone(),
-                                target: None,
-                                remote: base,
-                                reason,
-                            },
-                        )?;
-                        return Ok(TipOutcome::Recovered);
-                    }
-                };
-                let mutation = Mutation {
-                    lease,
-                    operation,
-                    expected_ref: Some(base),
-                    target: gated.target,
-                };
-                if !steps::refuse_stop(&format!("the repair push to {staging} has begun")) {
-                    return Err(Error::Conflict("the staging replay was stopped".into()));
-                }
-                let _critical = steps::critical();
-                let result = publish(ctx, &mutation, gated.passes, gated.displaced);
-                steps::allow_stop();
-                result
-            })
+            let result = claim.with_lease(ctx, |lease| {
+                finish_propagate(ctx, lease, operation, staging, base, gated)
+            });
+            if result.is_ok() && self.propagate_races.take().is_some() {
+                self.save(ctx);
+            }
+            result
         })
+    }
+
+    fn record_staging_race(
+        &mut self,
+        ctx: &Context,
+        claim: &Claim,
+        source: &Commit,
+        base: Commit,
+        staging_moved: bool,
+    ) -> Result<TipOutcome> {
+        let misses = self
+            .propagate_races
+            .take()
+            .filter(|r| r.source == *source)
+            .map_or(1, |r| r.misses.saturating_add(1));
+        if misses < MAX_STAGING_RACES {
+            self.propagate_races = Some(PropagateRaces {
+                source: source.clone(),
+                misses,
+            });
+            self.save(ctx);
+            return Ok(TipOutcome::Recovered);
+        }
+        let reason = if staging_moved {
+            format!(
+                "Staging moved during {misses} consecutive gate runs while replaying this repair."
+            )
+        } else {
+            format!(
+                "The staging lease stayed busy across {misses} consecutive gate runs while \
+                 replaying this repair."
+            )
+        };
+        let result = claim.with_lease(ctx, |lease| {
+            send(
+                ctx,
+                Action::ForwardFailed {
+                    lease,
+                    base: base.clone(),
+                    target: None,
+                    remote: base,
+                    reason,
+                },
+            )?;
+            Ok(TipOutcome::Recovered)
+        });
+        if result.is_ok() {
+            self.save(ctx);
+        }
+        result
     }
 
     fn gate_repair(
@@ -205,6 +254,45 @@ impl TipVerifier {
             passes,
         }))
     }
+}
+
+fn finish_propagate(
+    ctx: &Context,
+    lease: Lease,
+    operation: Operation,
+    staging: &str,
+    base: Commit,
+    gated: std::result::Result<Gated, String>,
+) -> Result<TipOutcome> {
+    let gated = match gated {
+        Ok(gated) => gated,
+        Err(reason) => {
+            send(
+                ctx,
+                Action::ForwardFailed {
+                    lease,
+                    base: base.clone(),
+                    target: None,
+                    remote: base,
+                    reason,
+                },
+            )?;
+            return Ok(TipOutcome::Recovered);
+        }
+    };
+    let mutation = Mutation {
+        lease,
+        operation,
+        expected_ref: Some(base),
+        target: gated.target,
+    };
+    if !steps::refuse_stop(&format!("the repair push to {staging} has begun")) {
+        return Err(Error::Conflict("the staging replay was stopped".into()));
+    }
+    let _critical = steps::critical();
+    let result = publish(ctx, &mutation, gated.passes, gated.displaced);
+    steps::allow_stop();
+    result
 }
 
 fn publish(
