@@ -2450,11 +2450,11 @@ recordings do not show them.
 - **The Analytics prompt.** Before the opening hand of the first match an
   install plays, a panel over the shaded table asks "Is it ok if we collect
   anonymized crash reports and gameplay logs in order to help with debugging?
-  You can change this at any time in the Settings." under the title "Analytics",
-  with Sure, the violet main button, and No Thanks side by side. The opening
-  hand and mulligan controls appear after either answer, and the panel never
-  opens again. The words are the owner's. It is an Amethyst card that takes
-  every press meant for the table.
+  You can change this at any time in the Settings." under the title "Analytics".
+  The footer shows No Thanks on the left and the violet Sure button on the
+  right. The opening hand and mulligan controls appear after either answer, and
+  the panel never opens again. The words are the owner's. It is an Amethyst card
+  that takes every press meant for the table.
 - **The build at the game menu's foot.** The game menu footer shows the running
   build's serial version (for example, v21) and the first seven characters of
   its commit on one line in small, dim text. It shows each value when the host

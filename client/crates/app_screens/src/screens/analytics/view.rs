@@ -13,11 +13,10 @@ pub(super) fn analytics(input: &Inputs) -> Element {
     card.short_question(
         &words.format(&Msg::screen_analytics_title()),
         &words.format(&Msg::screen_analytics_body()),
-        // Sure is on the left, where `question` puts the first answer.
-        card.primary_button(&words.format(&Msg::screen_analytics_yes()))
-            .on_press(Message::Answer(true)),
         card.button(&words.format(&Msg::screen_analytics_no()))
             .on_press(Message::Answer(false)),
+        card.primary_button(&words.format(&Msg::screen_analytics_yes()))
+            .on_press(Message::Answer(true)),
     )
     .name("analytics")
     .modal()

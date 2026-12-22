@@ -109,8 +109,8 @@ fn saved(client: &mut Client) -> Vec<Settings> {
         .collect()
 }
 
-// The interface stories check the open panel's layout. Drive the client to check what appears
-// after each answer and what a new client shows with the saved settings.
+// The generic interface checks cannot tell which answer is on the left. Check the button
+// positions, what appears after each answer, and what a new client shows with the saved settings.
 #[test]
 fn analytics_precedes_the_opening_hand_and_saves_either_answer() {
     for (width, height) in [(1440.0, 900.0), (393.0, 759.0)] {
@@ -128,10 +128,17 @@ fn analytics_precedes_the_opening_hand_and_saves_either_answer() {
                 assert_eq!(hand_cards(frame), 0, "the hand waits for Analytics");
                 assert!(mulligan_buttons(frame).next().is_none());
             }
-            let (texts, buttons) = shown(client.last_frame()).expect("Analytics opens");
+            let frame = client.last_frame();
+            let (texts, buttons) = shown(frame).expect("Analytics opens");
             assert!(texts.iter().any(|text| text == BODY), "{texts:?}");
             assert!(buttons.contains(&"Sure".to_owned()), "{buttons:?}");
             assert!(buttons.contains(&"No Thanks".to_owned()), "{buttons:?}");
+            let decline = centre(frame, find(frame, Role::Button, "No Thanks"));
+            let accept = centre(frame, find(frame, Role::Button, "Sure"));
+            assert!(
+                decline.x < accept.x,
+                "No Thanks is left of Sure at {width}x{height}: {decline:?}, {accept:?}"
+            );
 
             saved(&mut client);
             press(&mut client, answer);
@@ -200,7 +207,7 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
                 .iter()
                 .all(|item| item.role != Role::Player && frame.name(item.name) != "corner")
         );
-        assert_eq!(client.handoff()["focus"], "Sure");
+        assert_eq!(client.handoff()["focus"], "No Thanks");
         saved(&mut client);
         let nav = |client: &mut Client, action| {
             for phase in [NavPhase::Down, NavPhase::Up] {
@@ -210,8 +217,7 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
         nav(&mut client, Nav::Cancel);
         assert!(saved(&mut client).is_empty());
         assert!(shown(client.frame(550_000_000)).is_some());
-        // The two answers sit side by side, Sure first.
-        if !collect {
+        if collect {
             nav(&mut client, Nav::Right);
         }
         nav(&mut client, Nav::Confirm);

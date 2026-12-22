@@ -4666,7 +4666,7 @@
     {
       "kind": "not-seen",
       "name": "The Analytics prompt",
-      "rule": "Before the opening hand of the first match an install plays, a panel over the shaded table asks \"Is it ok if we collect anonymized crash reports and gameplay logs in order to help with debugging? You can change this at any time in the Settings.\" under the title \"Analytics\", with Sure, the violet main button, and No Thanks side by side. The opening hand and mulligan controls appear after either answer, and the panel never opens again. The words are the owner's. It is an Amethyst card that takes every press meant for the table."
+      "rule": "Before the opening hand of the first match an install plays, a panel over the shaded table asks \"Is it ok if we collect anonymized crash reports and gameplay logs in order to help with debugging? You can change this at any time in the Settings.\" under the title \"Analytics\". The footer shows No Thanks on the left and the violet Sure button on the right. The opening hand and mulligan controls appear after either answer, and the panel never opens again. The words are the owner's. It is an Amethyst card that takes every press meant for the table."
     },
     {
       "kind": "not-seen",
