@@ -81,5 +81,26 @@ pub mod scenarios {
                 ME.pt(SPIDER, 2, 2),
                 THEM.pt(BEAR, 2, 2),
             ]),
+        Scenario::new("Aquastrand Spider can move its last counter")
+            .permanents(
+                P0,
+                &[Permanent::new(SPIDER).counters(CounterKind::PlusOne, 1)],
+            )
+            .battlefield(P0, &[Card::Forest; 2])
+            .hand(P0, &[BEAR])
+            .actions(&[
+                ME.casts(BEAR),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.yes(),
+                ME.pt(BEAR, 3, 3),
+                ME.has(Zone::Graveyard, SPIDER, 1),
+            ]),
+        Scenario::new("Aquastrand Spider without counters does not trigger graft")
+            .interaction(&[Card::GaeasAnthem])
+            .battlefield(P0, &[SPIDER, Card::GaeasAnthem, Card::Forest, Card::Forest])
+            .hand(P0, &[BEAR])
+            .actions(&[ME.casts(BEAR), Resolve, stack(0), ME.pt(SPIDER, 1, 1)]),
     ];
 }

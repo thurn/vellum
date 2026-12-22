@@ -44,6 +44,12 @@ pub mod scenarios {
     const GUNSHIP: &str = Card::WarmakerGunship;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Warmaker Gunship with five charge counters is not a creature")
+            .permanents(
+                P0,
+                &[Permanent::new(GUNSHIP).counters(CounterKind::Charge, 5)],
+            )
+            .actions(&[ME.creature(GUNSHIP, false)]),
         // CR 722.2a: below six charge counters it is an artifact and no creature; at six it is
         // also a 4/3 creature with flying, which a creature without flying can't block.
         Scenario::new("Warmaker Gunship stationed twice by 3-power creatures is a 4/3 flier")

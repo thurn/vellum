@@ -85,6 +85,26 @@ pub mod scenarios {
                 ME.controls(CREATURE, 0),
                 ME.has(Zone::Hand, CREATURE, 1),
             ]),
+        Scenario::new("Sneak Attack gives haste even if it is destroyed in response")
+            .interaction(&[Card::Naturalize])
+            .battlefield(P0, &[SNEAK, Card::Mountain])
+            .hand(P0, &[CREATURE])
+            .battlefield(P1, &[Card::Forest; 2])
+            .hand(P1, &[Card::Naturalize])
+            .actions(&[
+                ME.activates(SNEAK, 0),
+                THEM.casts(Card::Naturalize),
+                Resolve,
+                ME.has(Zone::Graveyard, SNEAK, 1),
+                Resolve,
+                ME.picks_up_to(CREATURE),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(CREATURE),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.has(Zone::Graveyard, CREATURE, 1),
+            ]),
         Scenario::new("Sneak Attack does not sacrifice a creature that left and was cast again")
             .interaction(&[Card::Unsubstantiate])
             .battlefield(P0, &[SNEAK, Card::Mountain, Card::Island, Card::Island])

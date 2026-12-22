@@ -45,6 +45,30 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Shelldock Isle",
+        "ability 3",
+        "Players::EachOpponent",
+        "the comparison finds the smallest library over both players. Reading each player's opponent's library instead swaps the two library sizes and keeps the same minimum",
+    ),
+    (
+        "Wolfir Silverheart",
+        "ability 0, condition",
+        "drop condition 0",
+        "Silverheart enters as an unpaired creature under the trigger controller's control. When the trigger resolves, the pair instruction already checks that the source is still an unpaired creature under that player's control",
+    ),
+    (
+        "Wolfir Silverheart",
+        "ability 1, condition",
+        "drop condition 1",
+        "the trigger already requires another creature to enter under Silverheart's controller, and an entering creature is unpaired. When the trigger resolves, the pair instruction checks those facts again for the entering creature",
+    ),
+    (
+        "Wolfir Silverheart",
+        "ability 1, condition",
+        "condition 1 Objects::This",
+        "rechecking Silverheart in place of the entering creature is equivalent to dropping that test. The trigger checks the entering creature's type and controller, it enters unpaired, and the pair instruction checks the entering creature when the trigger resolves",
+    ),
+    (
         "Wings of Velis Vel",
         "keyword",
         "drop CHANGELING",

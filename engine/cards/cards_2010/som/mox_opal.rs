@@ -39,8 +39,14 @@ pub mod scenarios {
                 ME.mana(ManaColor::Red, 1),
             ]),
         Scenario::new("Mox Opal cannot be activated with only two artifacts")
-            .battlefield(P0, &[MOX, Prop::Artifact])
-            .actions(&[THEM.deciding(DecisionKind::Priority, 2)]),
+            .battlefield(P0, &[MOX, Prop::Artifact, Card::Plains, Card::Island])
+            .hand(P0, &[Prop::Flier, Card::Plains])
+            .actions(&[Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Hand,
+                card: Prop::Flier,
+                available: false,
+            })]),
         // The second Opal is the third artifact and so could tap for mana, but the legend rule
         // is checked before anyone has priority: one Opal is put into the graveyard first,
         // leaving two artifacts and no metalcraft.

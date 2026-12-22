@@ -5,7 +5,6 @@
 //! When this land enters, you gain 2 life.
 //! {T}: Add {C}.
 // End of the generated card header.
-// Phase draft 83b36f99a011: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -15,3 +14,15 @@ pub static CARD: CardDef = Printed::AdventurersInn
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Adventurer's Inn gains 2 life when it enters")
+                .hand(P0, &[Card::AdventurersInn])
+                .actions(&[ME.plays(Card::AdventurersInn), Resolve, ME.life(22)]),
+        ];
+}

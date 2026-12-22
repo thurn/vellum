@@ -44,6 +44,39 @@ pub const SPLICE: &[Scenario] =
             ]),
     ];
 
+/// An Arcane spell can carry more than one spliced card, with the added targets and effects
+/// in the order chosen for the splice. The spliced cards stay in hand.
+const MULTIPLE_SPLICES: Scenario =
+    Scenario::new("Splice: three cards add their effects to Reach Through Mists")
+        .battlefield(P0, &[names::ISLAND; 8])
+        .permanents(P0, &[vellum_scenario::Permanent::new(names::MOUNTAIN)])
+        .hand(
+            P0,
+            &[
+                names::REACH_THROUGH_MISTS,
+                names::CONSUMING_VORTEX,
+                names::DAMPEN_THOUGHT,
+                names::DESPERATE_RITUAL,
+            ],
+        )
+        .battlefield(P1, &[props::GREEN_CREATURE.card, props::VANILLA.card])
+        .library(P1, &[names::FOREST; 5])
+        .actions(&[
+            ME.casts(names::REACH_THROUGH_MISTS),
+            ME.picks_up_to(names::CONSUMING_VORTEX),
+            ME.picks_up_to(names::DAMPEN_THOUGHT),
+            ME.picks_up_to(names::DESPERATE_RITUAL),
+            ME.targets(props::GREEN_CREATURE.card),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Hand, props::GREEN_CREATURE.card, 1),
+            THEM.has_cards(Zone::Graveyard, 4),
+            ME.mana(vellum_engine::card::ManaColor::Red, 3),
+            ME.has(Zone::Hand, names::CONSUMING_VORTEX, 1),
+            ME.has(Zone::Hand, names::DAMPEN_THOUGHT, 1),
+            ME.has(Zone::Hand, names::DESPERATE_RITUAL, 1),
+        ]);
+
 /// Spree ([CR 702.172](https://yawgatog.com/resources/magic-rules/#R702172)): paying {U} plus
 /// the additional costs {3} and {2} for two chosen modes resolves both in order.
 pub const SPREE: &[Scenario] =
@@ -267,6 +300,30 @@ pub const CASUALTY: &[Scenario] =
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::THROUGH_THE_BREACH, SPLICE),
+    (
+        names::CONSUMING_VORTEX,
+        &[MULTIPLE_SPLICES.interaction(&[
+            names::REACH_THROUGH_MISTS,
+            names::DAMPEN_THOUGHT,
+            names::DESPERATE_RITUAL,
+        ])],
+    ),
+    (
+        names::DAMPEN_THOUGHT,
+        &[MULTIPLE_SPLICES.interaction(&[
+            names::REACH_THROUGH_MISTS,
+            names::CONSUMING_VORTEX,
+            names::DESPERATE_RITUAL,
+        ])],
+    ),
+    (
+        names::DESPERATE_RITUAL,
+        &[MULTIPLE_SPLICES.interaction(&[
+            names::REACH_THROUGH_MISTS,
+            names::CONSUMING_VORTEX,
+            names::DAMPEN_THOUGHT,
+        ])],
+    ),
     (names::THREE_STEPS_AHEAD, SPREE),
     (names::BESEECH_THE_MIRROR, BARGAIN),
     (names::CRABOMINATION, EMERGE),

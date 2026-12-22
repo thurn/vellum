@@ -77,7 +77,7 @@ pub mod scenarios {
                     Card::Plains,
                 ],
             )
-            .library(P1, &[Card::Plains; 20])
+            .library(P1, &[Card::Plains; 22])
             .actions(&[
                 ME.plays(ISLE),
                 Resolve,
@@ -88,6 +88,22 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::CastOffer, Card::Island),
                 ME.controls(Card::Island, 2),
                 ME.has(Zone::Exile, Card::Island, 0),
+            ]),
+        Scenario::new("Shelldock Isle can play a card when only the opponent has twenty cards")
+            .hand(P0, &[ISLE])
+            .battlefield(P0, &[Card::Island])
+            .library(P0, &[Card::Plains; 23])
+            .library(P1, &[Card::Plains; 21])
+            .actions(&[
+                ME.plays(ISLE),
+                Resolve,
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.has_cards(Zone::Library, 21),
+                THEM.has_cards(Zone::Library, 20),
+                ME.activates(ISLE, 3),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, Card::Plains),
+                ME.controls(Card::Plains, 1),
             ]),
         // With twenty-one cards in every library as the ability resolves, it does nothing:
         // hideaway and a draw take two from the first player's twenty-three.

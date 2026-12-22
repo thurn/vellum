@@ -37,7 +37,7 @@ pub mod scenarios {
 
     const MINE: &str = Card::GemstoneMine;
 
-    const THREE: &[Permanent] = &[Permanent::new(MINE).counters(CounterKind::Mining, 3)];
+    const TWO: &[Permanent] = &[Permanent::new(MINE).counters(CounterKind::Mining, 2)];
     const ONE: &[Permanent] = &[Permanent::new(MINE).counters(CounterKind::Mining, 1)];
 
     /// Whether the player can cast the flier from their hand.
@@ -53,13 +53,13 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // Plains and Island leave one {W} of the flier's {1}{W}{W} to the Mine.
         Scenario::new("Gemstone Mine pays a white symbol and loses a mining counter")
-            .permanents(P0, THREE)
+            .permanents(P0, TWO)
             .battlefield(P0, &[Card::Plains, Card::Island])
             .hand(P0, &[Prop::Flier])
             .actions(&[
                 ME.casts(Prop::Flier),
                 ME.tapped(MINE, 1),
-                ME.counters(MINE, CounterKind::Mining, 2),
+                ME.counters(MINE, CounterKind::Mining, 1),
                 Resolve,
                 ME.controls(Prop::Flier, 1),
                 ME.controls(MINE, 1),

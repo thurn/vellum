@@ -63,7 +63,11 @@ pub mod scenarios {
                 ME.pt(MOONSHADOW, 1, 1),
             ]),
         Scenario::new("Milling three permanent cards triggers Moonshadow once")
-            .permanents(P0, TWO_SWAMPS)
+            .permanents(
+                P0,
+                &[Permanent::new(MOONSHADOW).counters(CounterKind::MinusOne, 1)],
+            )
+            .battlefield(P0, &[Card::Swamp])
             .interaction(&[MILLER])
             .hand(P0, &[MILLER])
             .library(
@@ -77,8 +81,8 @@ pub mod scenarios {
                 ME.has_cards(Zone::Graveyard, 3),
                 stack(1),
                 Resolve,
-                ME.counters(MOONSHADOW, CounterKind::MinusOne, 5),
-                ME.pt(MOONSHADOW, 2, 2),
+                ME.counters(MOONSHADOW, CounterKind::MinusOne, 0),
+                ME.pt(MOONSHADOW, 7, 7),
                 stack(0),
             ]),
         Scenario::new("Milling only instants and sorceries does not trigger Moonshadow")

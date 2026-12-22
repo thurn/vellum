@@ -192,7 +192,7 @@ pub mod scenarios {
         // During his controller's turn, with a loyalty counter, Kaito is a 3/4 Ninja creature;
         // on the opponent's turn he is a planeswalker.
         Scenario::new("is a 3/4 Ninja creature only during his controller's turn")
-            .permanents(P0, &[kaito(4)])
+            .permanents(P0, &[kaito(1)])
             .actions(&[
                 advance_to(1, TurnStep::PrecombatMain),
                 ME.creature(KAITO, true),
@@ -204,6 +204,16 @@ pub mod scenarios {
                 advance_to(2, TurnStep::PrecombatMain),
                 ME.creature(KAITO, false),
                 ME.has_subtype(KAITO, Subtype::Ninja, false),
+            ]),
+        Scenario::new("Kaito with no loyalty goes to the graveyard on his controller's turn")
+            .interaction(&[Card::VampireHexmage])
+            .permanents(P0, &[kaito(1)])
+            .battlefield(P0, &[Card::VampireHexmage])
+            .actions(&[
+                ME.activates(Card::VampireHexmage, 0),
+                ME.targets(KAITO),
+                Resolve,
+                ME.has(Zone::Graveyard, KAITO, 1),
             ]),
         // The emblem gives the Ninjas of its controller +1/+1, and not those of the opponent.
         Scenario::new("+1 gets an emblem that makes your Ninjas 4/5")

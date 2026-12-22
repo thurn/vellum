@@ -17,7 +17,11 @@ pub const SILVERHEART: &str = names::WOLFIR_SILVERHEART;
 pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     "Wolfir Silverheart pairs as it enters, is unpaired when its partner leaves, and pairs again",
 )
-.interaction(&[names::SWORDS_TO_PLOWSHARES, names::LLANOWAR_ELVES])
+.interaction(&[
+    names::SWORDS_TO_PLOWSHARES,
+    names::LLANOWAR_ELVES,
+    names::SAVANNAH_LIONS,
+])
 .battlefield(
     P0,
     &[
@@ -29,6 +33,7 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         names::FOREST,
         names::FOREST,
         names::PLAINS,
+        names::PLAINS,
     ],
 )
 .hand(
@@ -37,6 +42,7 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         SILVERHEART,
         names::SWORDS_TO_PLOWSHARES,
         names::LLANOWAR_ELVES,
+        names::SAVANNAH_LIONS,
     ],
 )
 .actions(&[
@@ -47,6 +53,9 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.picks_up_to(names::GRIZZLY_BEARS),
     ME.pt(SILVERHEART, 8, 8),
     ME.pt(names::GRIZZLY_BEARS, 6, 6),
+    ME.casts(names::SAVANNAH_LIONS),
+    Resolve,
+    stack(0),
     ME.casts(names::SWORDS_TO_PLOWSHARES),
     ME.targets(names::GRIZZLY_BEARS),
     Resolve,

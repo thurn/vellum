@@ -66,13 +66,25 @@ pub mod scenarios {
         [countdown_turn!(3), countdown_turn!(5), countdown_turn!(7)];
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Time counters alone do not make Mistmoors impending")
+            .at(1, P0, TurnStep::PostcombatMain)
+            .permanents(
+                P0,
+                &[Permanent::new(OVERLORD).counters(CounterKind::Time, 1)],
+            )
+            .actions(&[
+                ME.creature(OVERLORD, true),
+                advance_to(1, TurnStep::End),
+                stack(0),
+                ME.counters(OVERLORD, CounterKind::Time, 1),
+            ]),
         // Cast for {2}{W}{W}: four time counters, not a creature, two Insects all the same. Each
         // of its controller's end steps removes one; with the last gone it is a 6/6.
         Scenario::new("Overlord cast for impending")
             .hand(P0, &[OVERLORD])
             .battlefield(P0, plains(4))
-            .library(P0, &[Card::Plains, Card::Plains, Card::Plains])
-            .library(P1, &[Card::Island, Card::Island, Card::Island])
+            .library(P0, &[Card::Plains; 5])
+            .library(P1, &[Card::Island; 5])
             .actions(&[
                 Action::Cast {
                     player: P0,
@@ -109,6 +121,11 @@ pub mod scenarios {
                 ME.counters(OVERLORD, CounterKind::Time, 0),
                 ME.creature(OVERLORD, true),
                 ME.pt(OVERLORD, 6, 6),
+                advance_to(9, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(9, TurnStep::End),
+                stack(0),
             ]),
     ];
 }

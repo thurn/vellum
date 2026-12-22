@@ -154,6 +154,7 @@ adorned-pouncer/active-player-can-eternalize-adorned-pouncer-before-surgical-ext
 adorned-pouncer/active-player-can-eternalize-adorned-pouncer-before-surgical-extraction-exiles-it-bounced-2
 adorned-pouncer/eternalized-adorned-pouncer-does-not-copy-counters-it-had-before-dying
 adorned-pouncer/eternalized-adorned-pouncer-does-not-copy-counters-it-had-before-dying-2
+adventurers-inn/gains-2-life-when-it-enters
 adventurous-eater-have-a-bite/a-creature-without-a-prepare-spell-creates-no-copy-at-skycoach-waypoint
 adventurous-eater-have-a-bite/a-prepared-permanent-gets-a-new-copy-when-it-phases-in
 adventurous-eater-have-a-bite/a-prepared-permanent-retains-its-spell-after-it-stops-being-a-creature
@@ -538,6 +539,8 @@ animate-dead/under-containment-priest
 animate-dead/with-nothing-to-enchant-stays-in-exile
 animated-land
 animated-land-their-turn
+aquastrand-spider/can-move-its-last-counter
+aquastrand-spider/can-move-its-last-counter-pass
 aquastrand-spider/declines-to-move-a-counter-onto-an-opponents-creature
 aquastrand-spider/moves-a-counter-onto-an-entering-creature
 aquastrand-spider/moves-a-counter-onto-an-entering-creature-0
@@ -550,6 +553,7 @@ aquastrand-spider/moves-a-counter-onto-an-entering-creature-no-2-pass
 aquastrand-spider/moves-a-counter-onto-an-entering-creature-pass
 aquastrand-spider/moves-a-counter-onto-an-entering-grizzly-bears
 aquastrand-spider/moves-a-counter-onto-an-entering-grizzly-bears-pass
+aquastrand-spider/without-counters-does-not-trigger-graft
 arbor-colossus/a-creature-becomes-monstrous-once-and-triggers-once
 arbor-colossus/a-creature-becomes-monstrous-once-and-triggers-once-0
 arbor-colossus/a-regenerating-flier-survives-arbor-colossus-becoming-monstrous
@@ -3780,7 +3784,10 @@ kaito-bane-of-nightmares/ability-3
 kaito-bane-of-nightmares/ability-4
 kaito-bane-of-nightmares/bounced
 kaito-bane-of-nightmares/is-a-34-ninja-creature-only-during-his-controllers-turn
+kaito-bane-of-nightmares/is-a-34-ninja-creature-only-during-his-controllers-turn-pass
 kaito-bane-of-nightmares/is-hexproof-on-his-controllers-turn
+kaito-bane-of-nightmares/kaito-with-no-loyalty-goes-to-the-graveyard-on-his-controllers-turn
+kaito-bane-of-nightmares/kaito-with-no-loyalty-goes-to-the-graveyard-on-his-controllers-turn-pass
 kaito-bane-of-nightmares/ninjutsu-attacks-the-planeswalker-the-returned-creature-attacked
 kaito-bane-of-nightmares/ninjutsu-is-paid-with-the-mana-of-the-attacker-it-returns
 kaito-bane-of-nightmares/ninjutsu-offers-the-two-unblocked-attackers-and-not-the-blocked-one
@@ -3790,7 +3797,6 @@ kaito-bane-of-nightmares/ninjutsu-returns-the-unblocked-attacker-and-kaito-attac
 kaito-bane-of-nightmares/ninjutsu-returns-the-unblocked-attacker-and-kaito-attacks-in-its-place-bounced-3
 kaito-bane-of-nightmares/ninjutsu-returns-the-unblocked-attacker-and-kaito-attacks-in-its-place-ways-3
 kaito-bane-of-nightmares/on-the-opponents-turn-is-hit-by-lightning-bolt-and-loses-loyalty
-kaito-bane-of-nightmares/on-the-opponents-turn-is-hit-by-lightning-bolt-and-loses-loyalty-pass
 kaito-emblem
 kaito-emblem-their-turn
 kalonian-hydra/attacking-doubles-11-counters-on-creatures-you-control
@@ -3945,6 +3951,7 @@ keldon-marauders/generated-98-attack-on-the-battlefield-with-exclusive-partners
 keldon-marauders/generated-99-attack-on-the-battlefield-with-exclusive-partners
 keldon-marauders/vanishing-counts-down-two-upkeeps-and-sacrifices-keldon-marauders-which-deals-damage-both-ways
 keldon-marauders/vanishing-counts-down-two-upkeeps-and-sacrifices-keldon-marauders-which-deals-damage-both-ways-0
+keldon-marauders/vanishing-does-not-trigger-at-upkeep-without-a-time-counter
 kiki-jiki-mirror-breaker/bounced
 kiki-jiki-mirror-breaker/kiki-jikis-doubled-copies-can-attack-and-are-both-sacrificed
 kiki-jiki-mirror-breaker/kiki-jikis-doubled-copies-can-attack-and-are-both-sacrificed-0
@@ -5067,9 +5074,11 @@ overlord-of-the-balemurk/balemurk-returns-a-creature-when-it-attacks
 overlord-of-the-balemurk/balemurk-returns-a-creature-when-it-attacks-ask-2
 overlord-of-the-balemurk/balemurk-returns-a-creature-when-it-attacks-no-2
 overlord-of-the-balemurk/impending-balemurk-becomes-a-creature-after-vampire-hexmage-removes-its-counters
+overlord-of-the-balemurk/time-counters-alone-do-not-make-balemurk-impending
 overlord-of-the-mistmoors/an-impending-spell-is-offered-when-its-normal-cost-is-unaffordable
 overlord-of-the-mistmoors/overlord-cast-for-impending
 overlord-of-the-mistmoors/overlord-cast-for-impending-0
+overlord-of-the-mistmoors/time-counters-alone-do-not-make-mistmoors-impending
 overlord-of-the-mistmoors/your-end-step-excludes-the-opposing-turn
 overwhelming-surge/can-choose-only-the-artifact
 overwhelming-surge/destroys-the-artifact-after-its-creature-is-bounced
@@ -5782,6 +5791,8 @@ shattering-spree/replicate-pays-the-replicate-cost-and-retargets-its-copy
 shattering-spree/replicate-pays-the-replicate-cost-and-retargets-its-copy-0
 shattering-spree/replicate-pays-the-replicate-cost-and-retargets-its-copy-ask-3
 shelldock-isle/ability-3
+shelldock-isle/can-play-a-card-when-only-the-opponent-has-twenty-cards
+shelldock-isle/can-play-a-card-when-only-the-opponent-has-twenty-cards-0
 shelldock-isle/hideaway-looks-at-the-top-four-cards-and-leaves-the-fifth-on-top
 shelldock-isle/hideaway-looks-at-the-top-four-cards-and-leaves-the-fifth-on-top-0
 shelldock-isle/hideaway-looks-at-the-top-four-cards-and-leaves-the-fifth-on-top-pass
@@ -5794,7 +5805,6 @@ shelldock-isle/stops-their-end
 shelldock-isle/the-hidden-land-is-played-during-its-controllers-turn
 shelldock-isle/the-hidden-land-is-played-during-its-controllers-turn-3
 shelldock-isle/with-more-than-twenty-cards-in-every-library-nothing-is-played
-shelldock-isle/with-more-than-twenty-cards-in-every-library-nothing-is-played-0
 shelldock-isle/with-more-than-twenty-cards-in-every-library-nothing-is-played-pass
 sheoldreds-edict/nontoken-mode-against-phantasmal-image
 sheoldreds-edict/opponent-chooses-a-nontoken-creature-to-sacrifice
@@ -6014,6 +6024,9 @@ snapcaster-mage/flashback-is-the-one-alternative-cost
 snapcaster-mage/flashback-is-the-one-alternative-cost-0
 snapcaster-mage/returning-a-spell-cast-with-flashback-exiles-it-instead
 sneak-attack/does-not-sacrifice-a-creature-that-left-and-was-cast-again
+sneak-attack/gives-haste-even-if-it-is-destroyed-in-response
+sneak-attack/gives-haste-even-if-it-is-destroyed-in-response-ask-2
+sneak-attack/gives-haste-even-if-it-is-destroyed-in-response-pass
 sneak-attack/may-put-no-creature-onto-the-battlefield
 sneak-attack/may-put-no-creature-onto-the-battlefield-bounced-0
 sneak-attack/may-put-no-creature-onto-the-battlefield-pass
@@ -7441,6 +7454,8 @@ warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-1
 warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-bounced-0
 warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-bounced-1
 warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-pass
+warmaker-gunship/with-five-charge-counters-is-not-a-creature
+warmaker-gunship/with-five-charge-counters-is-not-a-creature-pass
 warping-wail/wail-cannot-counter-an-instant-spell
 warping-wail/wail-counters-a-sorcery-spell
 warping-wail/wail-creates-a-scion-that-sacrifices-for-colorless-mana
@@ -7587,7 +7602,7 @@ wolfir-silverheart/generated-8-cast-from-hand-after-a-55-creature-entered
 wolfir-silverheart/generated-9-play-a-land-on-the-battlefield
 wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again
 wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again-0
-wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again-ask-5
+wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again-ask-6
 woodfall-primus/persist-returns-a-stolen-woodfall-primus-under-its-owners-control
 woodfall-primus/persist-returns-woodfall-primus-from-the-graveyard-with-a-1-1-counter
 woodfall-primus/persist-returns-woodfall-primus-once-and-its-enters-trigger-destroys-again

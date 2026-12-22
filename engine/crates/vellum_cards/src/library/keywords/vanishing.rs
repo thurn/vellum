@@ -49,7 +49,10 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.targets_player(THEM),
     Resolve,
     THEM.life(18),
-])];
+]), Scenario::new("Vanishing does not trigger at upkeep without a time counter")
+    .at(1, P0, TurnStep::End)
+    .battlefield(P0, &[MARAUDERS])
+    .actions(&[advance_to(3, TurnStep::Upkeep), stack(0), ME.controls(MARAUDERS, 1)])];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
