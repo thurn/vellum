@@ -18,7 +18,7 @@ use super::{
 };
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    CardType, Counter, GameEvent, ObjectView, PlayerView, Players, Side, StackItem,
+    CardType, Counter, CounterAction, GameEvent, ObjectView, PlayerView, Players, Side, StackItem,
     Step as TurnStep, TargetRef, Why, ZoneName, own_number,
 };
 
@@ -403,10 +403,10 @@ impl<'a> Builder<'a> {
                 slot,
                 counter,
                 amount,
-                amass,
+                action,
             } => {
                 let by = i64::try_from(amount).unwrap_or(i64::MAX);
-                self.counters(slot, counter, by, amass, cause);
+                self.counters(slot, counter, by, action, cause);
             }
             &GameEvent::CountersRemoved {
                 slot,
@@ -414,7 +414,7 @@ impl<'a> Builder<'a> {
                 amount,
             } => {
                 let by = -i64::try_from(amount).unwrap_or(i64::MAX);
-                self.counters(slot, counter, by, false, cause);
+                self.counters(slot, counter, by, CounterAction::Plain, cause);
             }
             GameEvent::PlayerCounters {
                 player,

@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Event, EventKind};
+use crate::replacement::event::{CounterAction, Event, EventKind};
 use crate::stack::trigger::{self, Placement};
 use crate::state::{CounterKind, State};
 use crate::table::GameTable;
@@ -49,8 +49,9 @@ impl<L: Layout> Together<L> {
         object: Permanent<L>,
         kind: CounterKind,
         amount: L::Count,
+        action: CounterAction,
     ) -> Result<(), Full> {
-        let Some(e) = super::place(game, object, kind, amount, true, false)? else {
+        let Some(e) = super::place(game, object, kind, amount, true, action)? else {
             return Ok(());
         };
         if game.state.is_derived_stale() {
@@ -96,10 +97,11 @@ pub(super) fn add_instruction<L: Layout>(
     objects: Objects,
     kind: CounterKind,
     count: Amount,
+    action: CounterAction,
 ) -> Result<Outcome<L>, Full> {
     let mut together = Together::new();
     let outcome = super::change(run, objects, kind, count, |game, object, kind, n| {
-        together.add(game, object, kind, n)
+        together.add(game, object, kind, n, action)
     })?;
     let game = run.game();
     together.finish(game.state, game.table)?;
@@ -116,7 +118,7 @@ pub(super) fn double<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let mut together = Together::new();
     let outcome = super::double_with(run, objects, kind, |game, object, kind, n| {
-        together.add(game, object, kind, n)
+        together.add(game, object, kind, n, CounterAction::Plain)
     })?;
     let game = run.game();
     together.finish(game.state, game.table)?;

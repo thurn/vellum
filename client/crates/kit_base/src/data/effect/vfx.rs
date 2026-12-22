@@ -162,6 +162,9 @@ vfx_kinds! {
     WaterRing = 59,
     /// A foaming wave that curls round where a surface was and breaks into drops.
     WaterWave = 60,
+    /// Stones breaking out of the table round a subject: style 0 with a flash, where it lies, and
+    /// style 1 where it settles.
+    Earthbend = 61,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

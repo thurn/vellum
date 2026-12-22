@@ -1,9 +1,9 @@
 //! A script's text form, its wire form, and its lists against the design language's data.
 
 use vellum_session::protocol::{
-    CardHandling, CardType, Combat, Counter, CounterView, Facing, Mana, ManaPool, ObjectId,
-    ObjectView, PaidCost, PowerToughness, Side, StackItem, Step as TurnStep, TargetRef, Why,
-    ZoneName,
+    CardHandling, CardType, Combat, Counter, CounterAction, CounterView, Facing, Mana, ManaPool,
+    ObjectId, ObjectView, PaidCost, PowerToughness, Side, StackItem, Step as TurnStep, TargetRef,
+    Why, ZoneName,
 };
 use vellum_session::script::{
     Act, Arrow, Fact, Mark, Notice, Reset, Script, Span, Step, Stream, Subject, Tally, Verb,
@@ -72,6 +72,7 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         cycling: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::OPPONENT,
         targets,
         x: 0,
@@ -533,7 +534,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         count(Tally::Counters {
             counter: Counter::PlusOne,
             object: grown.clone(),
-            amass: false,
+            action: CounterAction::Plain,
         }),
         "count #12 (Grizzly Bears) plusOne 2"
     );
@@ -541,7 +542,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         count(Tally::Counters {
             counter: Counter::Loyalty,
             object: grown.clone(),
-            amass: false,
+            action: CounterAction::Plain,
         }),
         "count #12 (Grizzly Bears) loyalty 0"
     );

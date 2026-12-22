@@ -79,7 +79,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
         .iter()
         .map(|face| {
             // Plates have no lookup names of their own. Their fallback frame prints the
-            // source card's name.
+            // ability's own title, or else the source card's name.
             let named = face
                 .plate
                 .as_ref()
@@ -100,8 +100,11 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 triggered: plate.triggered,
                 choice: plate.choice,
                 rules: plate.rules.clone(),
+                title: plate.title.clone(),
             });
-            let name = named.names.first().cloned().unwrap_or_default();
+            let name = (plate.as_ref().and_then(|plate| plate.title.clone()))
+                .or_else(|| named.names.first().cloned())
+                .unwrap_or_default();
             let built = if let Some(localized) =
                 table.and_then(|table| table.localize_image_url(&face.image))
             {

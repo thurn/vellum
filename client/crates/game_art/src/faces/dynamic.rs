@@ -220,7 +220,7 @@ impl FaceList {
                                 view.objects.iter().find(|object| object.slot == slot)
                             && let Some(source) = self.activation_choice_source(object)
                         {
-                            added |= self.add_custom_plate(source, false, true, rules);
+                            added |= self.add_custom_plate(source, false, true, rules, None);
                         }
                     }
                     _ => {}
@@ -232,6 +232,7 @@ impl FaceList {
                 name,
                 triggered,
                 text: Some(rules),
+                title,
                 ..
             } = item
             else {
@@ -240,7 +241,7 @@ impl FaceList {
             let Some(source) = self.ability_source(name, view.ability_printing(item)) else {
                 continue;
             };
-            added |= self.add_custom_plate(source, *triggered, false, rules);
+            added |= self.add_custom_plate(source, *triggered, false, rules, title.as_deref());
         }
         added
     }
@@ -553,12 +554,15 @@ impl FaceList {
             .map(|entry| entry.face)
     }
 
+    /// Lists a plate that says `rules` over the picture of `source`. An ability's words decide its
+    /// `title`, so the words alone find the plate again.
     fn add_custom_plate(
         &mut self,
         source: FaceId,
         triggered: bool,
         choice: bool,
         rules: &str,
+        title: Option<&str>,
     ) -> bool {
         if self
             .custom_plate(source, triggered, choice, rules)
@@ -583,6 +587,7 @@ impl FaceList {
                 triggered,
                 choice,
                 rules: rules.to_owned(),
+                title: title.map(str::to_owned),
             }),
             printed_cost: None,
             printed_type_line: None,

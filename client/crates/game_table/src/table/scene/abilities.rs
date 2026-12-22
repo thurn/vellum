@@ -139,6 +139,7 @@ impl Table {
             nth,
             text,
             taps_to_pay,
+            title,
             ..
         } = item
         else {
@@ -174,7 +175,7 @@ impl Table {
         );
         (dress.marks)(on, &mut look);
         let at = self.write_look(
-            name,
+            title.as_deref().unwrap_or(name),
             (ability_element(id), ABILITY_ROLE, object.copies),
             object.place,
             &look,

@@ -236,9 +236,9 @@ pub(super) fn stack_item_cast<L: Layout>(
     let text = vellum_card::render::trigger_keyword_label(ability, &words).or(text);
     let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
-    let (source, name, text) = earthbend_plate(t, obs, e).map_or_else(
-        || (source, def.face_name(e.face()).to_owned(), text),
-        |(land, name, words)| (Some(land), name, Some(words)),
+    let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
+        || (source, def.face_name(e.face()).to_owned(), None, text),
+        |(land, name, words)| (Some(land), name, Some("Earthbend".to_owned()), Some(words)),
     );
     StackItem::Ability {
         source,
@@ -254,6 +254,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         cycling: ability.is_cycling(),
         nth,
         text: replicate.or_else(|| warp_trigger_text(e, face)).or(text),
+        title,
         controller: side(obs, e.controller()),
         targets,
         x: e.x.to_u64(),
@@ -361,8 +362,8 @@ pub(super) fn earthbent_land<L: Layout>(e: &StackEntry<L>) -> Option<L::Slot> {
 }
 
 /// Earthbend's delayed ability, shown as MTG Arena shows it: over the picture of the land it
-/// returns ([`earthbent_land`]), which it names as its source, with Arena's words for it
-/// (`IACoyoys7w8` 6:55.0, `IEXcjBn3BXk` 57:07.5). Arena names the controller where these words
+/// returns ([`earthbent_land`]), which it names as its source, under the title "Earthbend" and
+/// with Arena's words for it (`IACoyoys7w8` 6:55.0, `IEXcjBn3BXk` 57:07.5, `Z7v8MeRXmR0` 8:29). Arena names the controller where these words
 /// say "Opponent". `None` for every other entry.
 fn earthbend_plate<L: Layout>(
     t: &GameTable,

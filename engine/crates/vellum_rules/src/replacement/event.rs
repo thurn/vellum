@@ -10,8 +10,8 @@
 
 pub use vellum_kernel::cause::{Cause, StackIx, Tag};
 pub use vellum_kernel::event::{
-    Event, EventKind, Impact, Listens, LossCause, MatchedEvent, Reason, Recipient, ReplacementKind,
-    Replaces, Sink, Tagged, Work,
+    CounterAction, Event, EventKind, Impact, Listens, LossCause, MatchedEvent, Reason, Recipient,
+    ReplacementKind, Replaces, Sink, Tagged, Work,
 };
 
 pub use crate::zones::tokens::TokenEntry;

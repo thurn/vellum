@@ -10,7 +10,7 @@ use super::build::Builder;
 use super::moves::{COUNTERS, counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
 use crate::protocol::ObjectId;
-use crate::protocol::{Counter, ObjectView, Side, StackItem, Why, ZoneName};
+use crate::protocol::{Counter, CounterAction, ObjectView, Side, StackItem, Why, ZoneName};
 
 impl Builder<'_> {
     /// Closes the script: one beat for what changed on the table and in its numbers, then one
@@ -261,7 +261,7 @@ impl Builder<'_> {
                 let tally = Tally::Counters {
                     counter,
                     object,
-                    amass: false,
+                    action: CounterAction::Plain,
                 };
                 self.emit(Act::Count { tally }, None);
             }

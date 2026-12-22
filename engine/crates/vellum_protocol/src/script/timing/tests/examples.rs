@@ -64,7 +64,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         tally: Tally::Counters {
             counter,
             object: card(1, ZoneName::Battlefield, you),
-            amass: false,
+            action: CounterAction::Plain,
         },
     };
     let stats = Act::Count {
@@ -84,7 +84,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             tally: Tally::Counters {
                 counter,
                 object: obj,
-                amass: false,
+                action: CounterAction::Plain,
             },
         }
     };
@@ -98,7 +98,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             tally: Tally::Counters {
                 counter: Counter::PlusOne,
                 object: obj,
-                amass: true,
+                action: CounterAction::Amass,
             },
         }
     };

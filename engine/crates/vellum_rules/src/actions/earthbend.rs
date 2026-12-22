@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 701.66
 
-use vellum_card::{Amount, CounterKind, EARTHBEND_BECOMES, Objects};
+use vellum_card::{Amount, EARTHBEND_BECOMES, Objects};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -44,7 +44,7 @@ pub(crate) fn instruction<L: Layout>(
         EARTHBEND_BECOMES,
         vellum_card::Duration::Indefinite,
     )?;
-    counters::add_instruction(run, target, CounterKind::PlusOne, count)?;
+    counters::add_earthbend(run, target, count)?;
     let (game, resolution) = run.resolving();
     let of = delayed_triggers::source_of(resolution, TriggeredAbility::earthbend());
     let mut left = lands;

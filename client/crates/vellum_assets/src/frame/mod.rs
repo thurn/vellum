@@ -44,7 +44,7 @@ use tiny_skia::{Pixmap, Point, Shader};
 pub use back::card_back;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
-pub use type_line::type_line_over;
+pub use type_line::{title_over, type_line_over};
 
 use crate::encode::dimensions;
 use crate::faces::MatchFace;

@@ -183,6 +183,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         cycling: false,
         nth: 0,
         text: None,
+        title: None,
         controller,
         targets: Vec::new(),
         x: 0,

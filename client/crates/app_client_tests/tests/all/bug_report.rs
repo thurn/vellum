@@ -187,6 +187,7 @@ fn exile_prompt() -> Page {
             cycling: false,
             nth: 0,
             text: None,
+            title: None,
             controller: Side::YOU,
             targets: Vec::new(),
             x: 0,

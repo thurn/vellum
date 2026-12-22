@@ -283,6 +283,7 @@ fn completion_test_page() -> Page {
         cycling: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::YOU,
         targets: Vec::new(),
         x: 0,

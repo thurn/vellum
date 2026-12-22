@@ -4,7 +4,7 @@
 use kit_base::atlas::{FaceId, FaceSize};
 use vellum_assets::{
     AdventureBox, AdventureFace, FaceText, MatchFace, Plate, cost_over, dimensions, frame,
-    frames_drawn_on_this_thread, mode_over, plate_over, type_line_over,
+    frames_drawn_on_this_thread, mode_over, plate_over, title_over, type_line_over,
 };
 
 const SIZES: [FaceSize; 2] = [FaceSize::Board, FaceSize::Full];
@@ -147,6 +147,7 @@ fn a_token_a_planeswalker_and_an_ability_plate_draw() {
         triggered: false,
         choice: false,
         rules: "+1: Draw a card.".to_owned(),
+        title: None,
     });
     for size in SIZES {
         let (width, height) = dimensions(size);
@@ -175,6 +176,7 @@ fn a_scanned_ability_choice_preserves_the_art_and_covers_the_printed_text() {
         triggered: false,
         choice: true,
         rules: "{T}: Draw a card.".to_owned(),
+        title: None,
     };
     let mut face = made_up(
         "Seer",
@@ -247,6 +249,7 @@ fn each_frame_family_has_its_own_legible_plate() {
             triggered: false,
             choice: false,
             rules: rules.lines().last().unwrap_or_default().to_owned(),
+            title: None,
         });
         face
     };
@@ -760,5 +763,39 @@ fn declared_x_is_drawn_in_blue_on_scans_and_frames_alone_and_with_modes() {
         let modes_and_x = mode_over(scan, &modal_x2, size);
         assert_ne!(modes_and_x, modes_only);
         assert!(blue_rows(&modes_and_x) > blue_rows(&modes_only));
+    }
+}
+
+/// Earthbend's return is drawn over its land's scan. Its title goes in the title bar, and a plate
+/// with no title of its own keeps the name the scan prints.
+#[test]
+fn an_ability_s_own_title_is_printed_over_the_scan_s_name() {
+    let mut forest = made_up("Forest", &[], FaceText::default());
+    let mut plate = Plate {
+        source: FaceId(0),
+        triggered: true,
+        choice: false,
+        rules: "When this dies or is exiled, return it.".to_owned(),
+        title: None,
+    };
+    for size in SIZES {
+        let (width, height) = dimensions(size);
+        let scan = [0xc0, 0xbc, 0xb8, 0xff].repeat((width * height) as usize);
+        plate.title = None;
+        forest.plate = Some(plate.clone());
+        assert_eq!(title_over(scan.clone(), &forest, size), scan, "{size:?}");
+        plate.title = Some("Earthbend".to_owned());
+        forest.plate = Some(plate.clone());
+        let shown = title_over(scan.clone(), &forest, size);
+        assert!(
+            dark_pixels(&shown, width, (0.05, 0.093), (0.07, 0.6), 100) > 0,
+            "{size:?}: the title is inked on the title bar"
+        );
+        let below = (0.12 * height as f32) as usize * width as usize * 4;
+        assert_eq!(
+            shown[below..],
+            scan[below..],
+            "{size:?}: the rest of the scan"
+        );
     }
 }

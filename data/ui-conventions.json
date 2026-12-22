@@ -1542,9 +1542,9 @@
     {
       "kind": "settled",
       "name": "An earthbent land",
-      "rule": "Earthbend asks \"Target a land you control.\" The land then slides into the creatures' row like any land that becomes a creature, with its power and toughness at the lower right, its +1/+1 counters down the right edge, and a stone-peaks badge in its top-left corner while earthbend's return waits for it. When it dies or is exiled, the return goes on the stack drawn over the land's picture, reading \"When this dies or is exiled, return it to the battlefield tapped under your control.\" (\"Opponent's control\" for the other seat), and a prompt that targets it calls it the land's ability. Vellum's plate keeps the land's printed name where Arena titles the plate \"Earthbend\", and Vellum shows no haste icon, as its cards print their keywords.",
+      "rule": "Earthbend asks \"Target a land you control.\" As it resolves, its +1/+1 counters arrive on the land where it lies, in a white flash, and stones break out of the table round it and stand for about 0.8 s. The land then slides into the creatures' row like any land that becomes a creature, and fewer stones follow it there and crumble. It stands there with its power and toughness at the lower right, its +1/+1 counters down the right edge, and a stone-peaks badge in its top-left corner while earthbend's return waits for it. When it dies or is exiled, the return goes on the stack drawn over the land's picture, reading \"When this dies or is exiled, return it to the battlefield tapped under your control.\" (\"Opponent's control\" for the other seat), and a prompt that targets it calls it the land's ability. The plate is titled \"Earthbend\". The land shows its power and toughness once it is in the creatures' row, where Arena shows them as the counters arrive, and Vellum shows no haste icon, as its cards print their keywords.",
       "arena": {
-        "does": "The target prompt reads \"Target a land you control.\" with Submit 0. The earthbent Windswept Heath stands in the creature row with a blue +1/+1 counter disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge at the lower left. Sacrificed, it bursts in light and a stack plate titled \"Earthbend\" with the land's art and the words \"When this dies or is exiled, return it to the battlefield tapped under <player>'s control.\" goes above the land's own ability.",
+        "does": "The target prompt reads \"Target a land you control.\" with Submit 0. As the ability resolves, the Forest takes its counters and power and toughness in the lands' row, a white flash covers it, and tall brown stones stand behind its top edge for about 0.8 s. The stones sink, the land slides to the creatures' row in about 0.3 s with its counter, and a second, smaller group of stones follows it and crumbles over about 0.7 s (the clip shows the opponent's seat). The earthbent Windswept Heath stands in the creature row with a blue +1/+1 counter disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge at the lower left. Sacrificed, it bursts in light and a stack plate titled \"Earthbend\" with the land's art and the words \"When this dies or is exiled, return it to the battlefield tapped under <player>'s control.\" goes above the land's own ability.",
         "evidence": [
           {
             "recording": "IACoyoys7w8",
@@ -1561,6 +1561,18 @@
           {
             "recording": "IEXcjBn3BXk",
             "time": "57:07.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:05.8"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "6:06.8"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "8:29.0"
           }
         ]
       }
@@ -6024,6 +6036,18 @@
           "stagger": null,
           "curve": "none"
         },
+        "earthbend": {
+          "duration": 850,
+          "delay": null,
+          "stagger": null,
+          "curve": "none"
+        },
+        "earthbent land rises": {
+          "duration": 280,
+          "delay": 0,
+          "stagger": null,
+          "curve": "ease-out"
+        },
         "counter add negative": {
           "duration": 305,
           "delay": null,
@@ -6087,6 +6111,8 @@
             "life loss",
             "life gain",
             "amass",
+            "earthbend",
+            "earthbent land rises",
             "counter add",
             "counter add negative",
             "counter remove",
@@ -6110,6 +6136,21 @@
           "effect": "amass",
           "when": "start",
           "case": "amass"
+        },
+        {
+          "effect": "earthbend",
+          "when": "start",
+          "case": "earthbend"
+        },
+        {
+          "effect": "counter-add",
+          "when": "start",
+          "case": "earthbend"
+        },
+        {
+          "effect": "earthbend-settle",
+          "when": "start",
+          "case": "earthbent land rises"
         },
         {
           "effect": "counter-add-neg",
@@ -6986,6 +7027,26 @@
       "layer": "over",
       "values": {
         "duration": 800,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "earthbend",
+      "shows": "A white flash on the land as its earthbend counters arrive, then tall stones fanned behind its top edge with small ones at its lower corners. They stand for about 0.6 s and sink as the land leaves for the creatures' row (Z7v8MeRXmR0 6:05.8 to 6:06.6). Baseline draws a stone-colored cloud, ring and burst.",
+      "layer": "over",
+      "values": {
+        "duration": 900,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "earthbend-settle",
+      "shows": "Fewer stones follow the earthbent land into the creatures' row and break up into chips as it settles, with no flash (Z7v8MeRXmR0 6:06.7 to 6:07.4). Baseline draws a stone-colored cloud and ring.",
+      "layer": "over",
+      "values": {
+        "duration": 750,
         "delay": null,
         "curve": "linear"
       }

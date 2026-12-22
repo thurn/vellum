@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Runs the trigger step of its parent module's move pipeline.
 
-use super::{Event, MoveReasons, PreparedMove};
+use super::{CounterAction, Event, MoveReasons, PreparedMove};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -85,7 +85,7 @@ pub(super) fn entered_with_counters<L: Layout>(
                 object,
                 kind,
                 amount,
-                amass: false,
+                action: CounterAction::Plain,
             };
             together.matched(s, t, &e)?;
         }

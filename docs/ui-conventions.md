@@ -672,24 +672,34 @@ restore the old behavior.
   is shown with zero targets selected, and what may be chosen is outlined
   (IEXcjBn3BXk 23:13.17, 6aai5sMxV1o 32:38.9, 6aai5sMxV1o 3:14.3, 0VsYGs88NXA
   25:59.7, G-0349Izc0U 7:24.2, G-0349Izc0U 13:51.7).
-- **An earthbent land.** Earthbend asks "Target a land you control." The land
-  then slides into the creatures' row like any land that becomes a creature,
-  with its power and toughness at the lower right, its +1/+1 counters down the
-  right edge, and a stone-peaks badge in its top-left corner while earthbend's
-  return waits for it. When it dies or is exiled, the return goes on the stack
-  drawn over the land's picture, reading "When this dies or is exiled, return it
-  to the battlefield tapped under your control." ("Opponent's control" for the
-  other seat), and a prompt that targets it calls it the land's ability.
-  Vellum's plate keeps the land's printed name where Arena titles the plate
-  "Earthbend", and Vellum shows no haste icon, as its cards print their
-  keywords. The target prompt reads "Target a land you control." with Submit 0.
-  The earthbent Windswept Heath stands in the creature row with a blue +1/+1
-  counter disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge
-  at the lower left. Sacrificed, it bursts in light and a stack plate titled
+- **An earthbent land.** Earthbend asks "Target a land you control." As it
+  resolves, its +1/+1 counters arrive on the land where it lies, in a white
+  flash, and stones break out of the table round it and stand for about 0.8 s.
+  The land then slides into the creatures' row like any land that becomes a
+  creature, and fewer stones follow it there and crumble. It stands there with
+  its power and toughness at the lower right, its +1/+1 counters down the right
+  edge, and a stone-peaks badge in its top-left corner while earthbend's return
+  waits for it. When it dies or is exiled, the return goes on the stack drawn
+  over the land's picture, reading "When this dies or is exiled, return it to
+  the battlefield tapped under your control." ("Opponent's control" for the
+  other seat), and a prompt that targets it calls it the land's ability. The
+  plate is titled "Earthbend". The land shows its power and toughness once it is
+  in the creatures' row, where Arena shows them as the counters arrive, and
+  Vellum shows no haste icon, as its cards print their keywords. The target
+  prompt reads "Target a land you control." with Submit 0. As the ability
+  resolves, the Forest takes its counters and power and toughness in the lands'
+  row, a white flash covers it, and tall brown stones stand behind its top edge
+  for about 0.8 s. The stones sink, the land slides to the creatures' row in
+  about 0.3 s with its counter, and a second, smaller group of stones follows it
+  and crumbles over about 0.7 s (the clip shows the opponent's seat). The
+  earthbent Windswept Heath stands in the creature row with a blue +1/+1 counter
+  disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge at the
+  lower left. Sacrificed, it bursts in light and a stack plate titled
   "Earthbend" with the land's art and the words "When this dies or is exiled,
   return it to the battlefield tapped under <player>'s control." goes above the
   land's own ability (IACoyoys7w8 6:43.5, IACoyoys7w8 6:55.0, IEXcjBn3BXk
-  57:06.0, IEXcjBn3BXk 57:07.5).
+  57:06.0, IEXcjBn3BXk 57:07.5, Z7v8MeRXmR0 6:05.8, Z7v8MeRXmR0 6:06.8,
+  Z7v8MeRXmR0 8:29.0).
 - **An exalted trigger.** Each exalted trigger goes on the stack as its source's
   ability card with the plate text "Exalted" alone, without the reminder. Two
   exalted permanents put two cards on the stack, one after the other. The
@@ -3030,13 +3040,15 @@ plays that timing. `just client check` checks the motion in a recording, and
   (IEXcjBn3BXk 22:25.7, IEXcjBn3BXk 25:55.6, sMpAJ0HKDdg 54:54.5, 0VsYGs88NXA
   31:13.25, 5UHzpVvUkfI 19:59.25). Vellum: 400 ms, 125 ms after its cause,
   ease-out. Effects: pulse as it begins (but not life loss, life gain, amass,
-  counter add, counter add negative, counter remove, shield counter add, shield
-  counter remove, creature row changes, stats change), pt-plump as it begins
-  (stats change), counter-add as it begins (counter add), amass as it begins
-  (amass), counter-add-neg as it begins (counter add negative), counter-remove
-  as it begins (counter remove), shield-add as it begins (shield counter add),
-  shield-remove as it begins (shield counter remove), pulse as it begins
-  (loyalty up), loyalty-up as it begins (loyalty up), pulse as it begins
+  earthbend, earthbent land rises, counter add, counter add negative, counter
+  remove, shield counter add, shield counter remove, creature row changes, stats
+  change), pt-plump as it begins (stats change), counter-add as it begins
+  (counter add), amass as it begins (amass), earthbend as it begins (earthbend),
+  counter-add as it begins (earthbend), earthbend-settle as it begins (earthbent
+  land rises), counter-add-neg as it begins (counter add negative),
+  counter-remove as it begins (counter remove), shield-add as it begins (shield
+  counter add), shield-remove as it begins (shield counter remove), pulse as it
+  begins (loyalty up), loyalty-up as it begins (loyalty up), pulse as it begins
   (loyalty down), loyalty-down as it begins (loyalty down), loss as it begins
   (life loss), gain as it begins (life gain).
 - **set.** The table changes and nothing moves: a step of the turn begins, a
@@ -3338,6 +3350,15 @@ says what a player may do; an effect says what just happened, and is gone.
   smoky shroud, and outward magenta sparks (6aai5sMxV1o 32:43.0;
   vfx_LTR_amassorc_counter). Baseline draws an expanding magenta-violet ring.
   Drawn over its card. Vellum: 800 ms, linear.
+- **earthbend.** A white flash on the land as its earthbend counters arrive,
+  then tall stones fanned behind its top edge with small ones at its lower
+  corners. They stand for about 0.6 s and sink as the land leaves for the
+  creatures' row (Z7v8MeRXmR0 6:05.8 to 6:06.6). Baseline draws a stone-colored
+  cloud, ring and burst. Drawn over its card. Vellum: 900 ms, linear.
+- **earthbend-settle.** Fewer stones follow the earthbent land into the
+  creatures' row and break up into chips as it settles, with no flash
+  (Z7v8MeRXmR0 6:06.7 to 6:07.4). Baseline draws a stone-colored cloud and ring.
+  Drawn over its card. Vellum: 750 ms, linear.
 - **crew.** A warm ring and a pale flash follow the Vehicle into the creature
   row when crew resolves (UrGalw_f35w 57:14.0, 5UHzpVvUkfI 17:53.0). Enhanced
   adds a brief pale flash after the slide. Baseline draws an expanding ring.
