@@ -8,10 +8,12 @@ use serde_json::json;
 use ignite_core::actions::{
     Action, ActionClass, ActionProgress, ActionRef, Actions, RunState, UNCLAIMED_SECONDS,
 };
+use ignite_core::fleet::MachineState;
 use ignite_core::protocol::tickets::{Status, TicketQuery};
+use ignite_core::shutdown::Shutdown;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
-use ignite_store::hub::{self, action_runs, tickets};
+use ignite_store::hub::{self, action_runs, fleet_settings, tickets};
 
 use super::Upkeep;
 use super::tests::start;
@@ -48,6 +50,32 @@ fn pass(upkeep: &mut Upkeep, conn: &mut Connection, now: Timestamp) -> Vec<i64> 
     upkeep.pass(conn, now).unwrap().actions_requested
 }
 
+fn register(conn: &mut Connection, now: Timestamp) {
+    let machine = json!({"machine": "m-1", "name": "m1", "os": "macos", "cores": 4,
+                         "memory_mb": 8192, "families": [], "version": "d97ed0e"});
+    assert_eq!(post(conn, "/machines/register", &machine, now).0, 200);
+}
+
+fn heartbeat(conn: &mut Connection, now: Timestamp, booted_at: Option<Timestamp>) {
+    let beat = json!({"machine": "m-1", "version": "d97ed0e", "workers": [],
+                      "booted_at": booted_at});
+    let (status, reply) = post(conn, "/machines/heartbeat", &beat, now);
+    assert_eq!(status, 200, "{reply}");
+}
+
+fn plan_shutdown(conn: &mut Connection, at: Timestamp, now: Timestamp) {
+    let mut settings = fleet_settings::settings(conn).unwrap();
+    settings
+        .machines
+        .entry("m1".to_owned())
+        .or_default()
+        .shutdown = Some(Shutdown::new(at, now));
+    assert!(matches!(
+        fleet_settings::put(conn, settings.version, settings, "operator", now).unwrap(),
+        fleet_settings::PutOutcome::Stored(_)
+    ));
+}
+
 fn finish(conn: &Connection, run: i64, now: Timestamp) {
     end(conn, run, RunState::Succeeded, now);
 }
@@ -70,9 +98,7 @@ fn a_slow_pass_delivers_each_due_action_on_the_first_heartbeat() {
     let mut conn = hub::open_in_memory().unwrap();
     let clock = start();
     let due = clock.now();
-    let machine = json!({"machine": "m-1", "name": "m1", "os": "macos", "cores": 4,
-                         "memory_mb": 8192, "families": [], "version": "d97ed0e"});
-    assert_eq!(post(&mut conn, "/machines/register", &machine, due).0, 200);
+    register(&mut conn, due);
     let mut upkeep = upkeep(vec![
         action("hourly", Some(60), None),
         action("daily", None, Some("02:00")),
@@ -111,6 +137,107 @@ fn a_slow_pass_delivers_each_due_action_on_the_first_heartbeat() {
         pass(&mut upkeep, &mut conn, due.plus_seconds(3600.0)).len(),
         1
     );
+}
+
+#[test]
+fn a_planned_outage_defers_an_interval_until_the_host_returns() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    register(&mut conn, clock.now());
+    let shutdown = clock.now().plus_seconds(12.0 * 60.0);
+    plan_shutdown(&mut conn, shutdown, clock.now());
+    let mut upkeep = upkeep(vec![action("pull", Some(30), None)]);
+    let initial = pass(&mut upkeep, &mut conn, clock.now());
+    assert_eq!(initial.len(), 1);
+    clock.advance(5.0);
+    finish(&conn, initial[0], clock.now());
+    heartbeat(&mut conn, shutdown, None);
+
+    // The first due pass comes 18 minutes after the final heartbeat.
+    clock.set(shutdown.plus_seconds(18.0 * 60.0));
+    for _ in 0..3 {
+        let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+        assert!(report.actions_requested.is_empty(), "{report:?}");
+        assert!(report.tickets_filed.is_empty(), "{report:?}");
+        clock.advance(30.0 * 60.0);
+    }
+    let latest = action_runs::latest(&conn, "pull", clock.now())
+        .unwrap()
+        .unwrap();
+    assert_eq!(latest.id, initial[0]);
+
+    heartbeat(
+        &mut conn,
+        clock.now(),
+        Some(clock.now().plus_seconds(-60.0)),
+    );
+    let caught_up = pass(&mut upkeep, &mut conn, clock.now());
+    assert_eq!(caught_up.len(), 1);
+    clock.advance(5.0);
+    finish(&conn, caught_up[0], clock.now());
+    assert!(pass(&mut upkeep, &mut conn, clock.now()).is_empty());
+}
+
+#[test]
+fn a_live_host_takes_scheduled_actions_during_its_drain() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    register(&mut conn, clock.now());
+    plan_shutdown(&mut conn, clock.now().plus_seconds(1_800.0), clock.now());
+    let mut upkeep = upkeep(vec![action("pull", Some(15), None)]);
+    let first = pass(&mut upkeep, &mut conn, clock.now());
+    assert_eq!(first.len(), 1);
+    finish(&conn, first[0], clock.now());
+    assert_eq!(
+        fleet_settings::settings(&conn).unwrap().machine("m1").state,
+        MachineState::Off
+    );
+
+    clock.advance(900.0);
+    heartbeat(&mut conn, clock.now(), None);
+    assert_eq!(pass(&mut upkeep, &mut conn, clock.now()).len(), 1);
+}
+
+#[test]
+fn a_daily_action_stays_due_when_its_host_returns_before_the_next_slot() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    register(&mut conn, clock.now());
+    plan_shutdown(&mut conn, clock.now().plus_seconds(1_800.0), clock.now());
+    let actions = vec![
+        action("daily", None, Some("13:00")),
+        action("manual", None, Some("13:00")),
+    ];
+    clock.advance(3_600.0);
+    assert!(pass(&mut upkeep(actions.clone()), &mut conn, clock.now()).is_empty());
+    assert!(
+        action_runs::latest(&conn, "daily", clock.now())
+            .unwrap()
+            .is_none()
+    );
+    // An operator can request an action during the outage and satisfy its schedule.
+    let pressed = action_runs::request(&conn, "manual", "m1", "operator", clock.now())
+        .unwrap()
+        .unwrap();
+
+    // Return on the next date before its daily slot, with a new upkeep instance.
+    clock.advance(12.0 * 3_600.0);
+    heartbeat(
+        &mut conn,
+        clock.now(),
+        Some(clock.now().plus_seconds(-60.0)),
+    );
+    let mut upkeep = upkeep(actions);
+    let caught_up = pass(&mut upkeep, &mut conn, clock.now());
+    assert_eq!(caught_up.len(), 1);
+    let manual = action_runs::latest(&conn, "manual", clock.now())
+        .unwrap()
+        .unwrap();
+    assert_eq!(manual.id, pressed.id);
+    assert_eq!(manual.state, RunState::Failed);
+    clock.advance(5.0);
+    finish(&conn, caught_up[0], clock.now());
+    assert!(pass(&mut upkeep, &mut conn, clock.now()).is_empty());
 }
 
 #[test]
@@ -265,6 +392,8 @@ fn a_failed_scheduled_run_files_one_ticket_and_later_failures_comment() {
 fn a_run_nobody_takes_files_only_when_the_run_before_it_failed() {
     let mut conn = hub::open_in_memory().unwrap();
     let t0 = start().now();
+    // A future shutdown does not explain an outage before the drain begins.
+    plan_shutdown(&mut conn, t0.plus_seconds(5.0 * 3_600.0), t0);
     let mut upkeep = upkeep(vec![action("nightly", Some(60), None)]);
     assert_eq!(pass(&mut upkeep, &mut conn, t0).len(), 1);
     // Its machine never takes the run, so the hub counts it as failed after ten minutes.

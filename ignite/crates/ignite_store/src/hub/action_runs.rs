@@ -23,6 +23,20 @@ const KEPT: i64 = 200;
 const COLUMNS: &str = "id, action, machine, requested_by, requested_at, state, commit_sha, \
                        steps, finished_at, message";
 
+fn deferred_daily_key(action: &str) -> String {
+    format!("action_schedule:deferred_daily:{action}")
+}
+
+/// A daily slot that upkeep deferred while the action's machine was away.
+pub fn deferred_daily(conn: &Connection, action: &str) -> Result<Option<Timestamp>> {
+    super::meta::get(conn, &deferred_daily_key(action))
+}
+
+/// Keeps the missed slot due across a change of date or hub restart.
+pub fn defer_daily(conn: &Connection, action: &str, due: Timestamp) -> Result<()> {
+    super::meta::put(conn, &deferred_daily_key(action), &due)
+}
+
 /// Records a request to run `action` on `machine`, asked by `by`. When the action already has a
 /// run that has not finished, nothing is recorded and that run is returned as the error.
 pub fn request(
@@ -72,6 +86,11 @@ pub fn request_at(
         ],
     )?;
     let id = tx.last_insert_rowid();
+    // Any request counts toward the schedule, including a button press.
+    tx.execute(
+        "DELETE FROM meta WHERE key = ?1",
+        [deferred_daily_key(action)],
+    )?;
     tx.execute(
         "DELETE FROM action_runs WHERE id <= ?1 - ?2",
         params![id, KEPT],

@@ -5,6 +5,8 @@
 //! run of each one that is due, as a button press does, with the requester `ignite-schedule`.
 //! The request is refused while the action's last run is open, so a press and a scheduled run
 //! never overlap.
+//! A machine that goes quiet during a planned shutdown gets no scheduled requests until it
+//! returns. A deferred daily run stays due even if the local date changes while it is away.
 //!
 //! A button press that fails shows red in the settings menu, where the person who pressed it
 //! sees it. A scheduled run that fails at night has nobody watching, so [`report_failures`]
@@ -30,15 +32,17 @@
 //! action. A lost run therefore files only when the action's run before it also failed, which
 //! catches an action whose run itself stops the daemon or keeps its machine from taking it.
 
+use std::collections::BTreeSet;
+
 use rusqlite::Connection;
 
-use ignite_core::action_schedule::{NextRun, next_run};
-use ignite_core::actions::{ActionRun, Actions, RunState};
+use ignite_core::action_schedule::due_at;
+use ignite_core::actions::{ActionRun, Actions, RunState, UNCLAIMED_SECONDS};
 use ignite_core::pins::machine_label;
 use ignite_core::protocol::tickets::{TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::action_runs;
+use ignite_store::hub::{action_runs, fleet, fleet_settings};
 
 use super::clearing_kinds::Verdict;
 use super::filing::{self, Filed, Filing, UPKEEP};
@@ -65,15 +69,35 @@ pub fn request_due(
     offset_minutes: i32,
     clock: impl Fn() -> Timestamp,
 ) -> Result<Vec<i64>> {
+    let absent = absent_during_shutdown(conn, now)?;
     let mut requested = Vec::new();
     for action in &actions.run {
         if action.every_minutes.is_none() && action.at.is_none() {
             continue;
         }
         let latest = action_runs::latest(conn, &action.id, now)?;
-        let open = latest.as_ref().is_some_and(|run| !run.state.finished());
+        if latest.as_ref().is_some_and(|run| !run.state.finished()) {
+            continue;
+        }
         let last = latest.map(|run| run.requested_at);
-        if next_run(action, last, open, now, offset_minutes) != Some(NextRun::Now) {
+        let Some(due) = due_at(action, last, now, offset_minutes) else {
+            continue;
+        };
+        let deferred = if action.at.is_some() {
+            action_runs::deferred_daily(conn, &action.id)?
+                .filter(|due| last.is_none_or(|last| last < *due))
+        } else {
+            None
+        };
+        if due > now && deferred.is_none() {
+            continue;
+        }
+        if absent.contains(&action.machine) {
+            // An interval stays due from its last request. A daily slot would roll over at
+            // midnight, so remember it until an operator or the scheduler requests the run.
+            if action.at.is_some() && deferred.is_none() {
+                action_runs::defer_daily(conn, &action.id, due)?;
+            }
             continue;
         }
         if let Ok(run) = action_runs::request_at(
@@ -88,6 +112,34 @@ pub fn request_due(
         }
     }
     Ok(requested)
+}
+
+/// Machines whose planned drain has begun and whose daemon has been quiet for at least
+/// as long as it has to take a queued action. The fleet's longer silence window would
+/// let a run expire before the scheduler recognized that its host was absent.
+fn absent_during_shutdown(conn: &Connection, now: Timestamp) -> Result<BTreeSet<String>> {
+    let mut absent: BTreeSet<_> = fleet_settings::settings(conn)?
+        .machines
+        .into_iter()
+        .filter_map(|(name, setting)| {
+            setting
+                .shutdown
+                .filter(|shutdown| now >= shutdown.drain_from())
+                .map(|_| name)
+        })
+        .collect();
+    if !absent.is_empty() {
+        for machine in fleet::machines(conn)? {
+            if machine
+                .last_seen
+                .parse::<Timestamp>()
+                .is_ok_and(|seen| now.seconds_since(seen) < UNCLAIMED_SECONDS)
+            {
+                absent.remove(&machine.name);
+            }
+        }
+    }
+    Ok(absent)
 }
 
 /// Looks at every finished run that upkeep has not yet looked at, and files or adds to the

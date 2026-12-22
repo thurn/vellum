@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite defers scheduled actions during planned host outages, avoiding investigations into runs the host could not take.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Cloud workers can reuse more build artifacts at startup because the pack builder can start a new build one hour after the last upload.",
     "metric": "bead.agent-minutes",
     "expect": "down"
