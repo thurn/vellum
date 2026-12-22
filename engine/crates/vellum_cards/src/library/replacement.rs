@@ -38,8 +38,8 @@ const fn mana_value(player: Player, value: u8) -> Action {
 ///
 /// [CleverImpersonatorTest.testCopyPlaneswalker]: https://github.com/magefree/mage/blob/987fd4e9c73e9f113e235f8d8f98628f2d391667/Mage.Tests/src/test/java/org/mage/test/cards/copy/CleverImpersonatorTest.java#L54-L83
 /// [TokenCopyTest.testCopyTransformedDFC]: https://github.com/magefree/mage/blob/987fd4e9c73e9f113e235f8d8f98628f2d391667/Mage.Tests/src/test/java/org/mage/test/cards/copy/TokenCopyTest.java#L100-L115
-pub const COPIES_TRANSFORMED_PERMANENT: &[Scenario] =
-    &[Scenario::new("Clever Impersonator copies transformed Jace")
+pub const COPIES_TRANSFORMED_PERMANENT: &[Scenario] = &[
+    Scenario::new("Clever Impersonator copies transformed Jace")
         .interaction(&[JACE])
         .battlefield(P0, &[names::ISLAND; 4])
         .permanents(P1, &[Permanent::new(JACE).transformed()])
@@ -73,7 +73,8 @@ pub const COPIES_TRANSFORMED_PERMANENT: &[Scenario] =
             ME.controls(IMPERSONATOR, 1),
             ME.controls(crate::props::FLIER.card, 1),
             ME.pt(IMPERSONATOR, 1, 1),
-        ])];
+        ]),
+];
 
 const DOUBLING_SEASON: &str = names::DOUBLING_SEASON;
 const HARDENED_SCALES: &str = names::HARDENED_SCALES;

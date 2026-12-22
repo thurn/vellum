@@ -244,7 +244,11 @@ pub const SETTING_LAND_TYPES: &[Scenario] = &[
         )
         .hand(
             P0,
-            &[names::BLOOD_MOON, names::LIGHTNING_BOLT, names::LIGHTNING_BOLT],
+            &[
+                names::BLOOD_MOON,
+                names::LIGHTNING_BOLT,
+                names::LIGHTNING_BOLT,
+            ],
         )
         .library(P0, &[names::FOREST; 3])
         .library(P1, &[names::FOREST; 3])

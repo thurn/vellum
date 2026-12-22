@@ -59,26 +59,27 @@ pub const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub const MANA_ABILITY_IN_RESPONSE: &[Scenario] = &[
-    Scenario::new("Lion's Eye Diamond can be activated in response to Wipe Away")
-        .interaction(&[names::LIONS_EYE_DIAMOND])
-        .battlefield(P0, &[names::ISLAND; 3])
-        .hand(P0, &[names::WIPE_AWAY])
-        .battlefield(P1, &[names::LIONS_EYE_DIAMOND])
-        .hand(P1, &[names::PLAINS])
-        .actions(&[
-            ME.casts(names::WIPE_AWAY),
-            ME.targets(names::LIONS_EYE_DIAMOND),
-            THEM.activates(names::LIONS_EYE_DIAMOND, 0),
-            THEM.chooses_color(Colors::BLUE),
-            THEM.mana(ManaColor::Blue, 3),
-            THEM.has(Zone::Graveyard, names::LIONS_EYE_DIAMOND, 1),
-            THEM.has(Zone::Graveyard, names::PLAINS, 1),
-            Resolve,
-            stack(0),
-            ME.has(Zone::Graveyard, names::WIPE_AWAY, 1),
-        ]),
-];
+pub const MANA_ABILITY_IN_RESPONSE: &[Scenario] =
+    &[
+        Scenario::new("Lion's Eye Diamond can be activated in response to Wipe Away")
+            .interaction(&[names::LIONS_EYE_DIAMOND])
+            .battlefield(P0, &[names::ISLAND; 3])
+            .hand(P0, &[names::WIPE_AWAY])
+            .battlefield(P1, &[names::LIONS_EYE_DIAMOND])
+            .hand(P1, &[names::PLAINS])
+            .actions(&[
+                ME.casts(names::WIPE_AWAY),
+                ME.targets(names::LIONS_EYE_DIAMOND),
+                THEM.activates(names::LIONS_EYE_DIAMOND, 0),
+                THEM.chooses_color(Colors::BLUE),
+                THEM.mana(ManaColor::Blue, 3),
+                THEM.has(Zone::Graveyard, names::LIONS_EYE_DIAMOND, 1),
+                THEM.has(Zone::Graveyard, names::PLAINS, 1),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, names::WIPE_AWAY, 1),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
