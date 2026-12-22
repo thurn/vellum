@@ -223,6 +223,7 @@ pub const ONCE_EACH_TURN: &[Scenario] =
                 // Only passing is legal: the other Plains can't become {R} this turn.
                 ME.deciding(DecisionKind::Priority, 1),
                 advance_to(3, TurnStep::PrecombatMain),
+                ME.plays(names::PLAINS),
                 ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
                 ME.chooses_color(Colors::RED),
                 ME.casts(names::LIGHTNING_BOLT),
