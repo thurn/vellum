@@ -46,8 +46,7 @@ const fn spell(types: Types) -> Face {
     }
 }
 
-static SORCERY: CardDef =
-    vellum_card::definition::card("Test Sorcery", &[spell(Types::SORCERY)]);
+static SORCERY: CardDef = vellum_card::definition::card("Test Sorcery", &[spell(Types::SORCERY)]);
 static ARTIFACT: CardDef =
     vellum_card::definition::card("Test Artifact", &[spell(Types::ARTIFACT)]);
 

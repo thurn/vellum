@@ -759,6 +759,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MURK_DWELLERS, UNTIL_END_OF_COMBAT),
     (names::SHAPESHARER, COPY_UNTIL_YOUR_NEXT_TURN),
     (names::AIR_NOMAD_LEGACY, until_end_of_turn::BONUS_FOR_FLYING),
-    (names::ENERGYBENDING, until_end_of_turn::EVERY_BASIC_LAND_TYPE),
-    (names::JETS_BRAINWASHING, until_end_of_turn::CANT_BLOCK_THIS_TURN),
+    (
+        names::ENERGYBENDING,
+        until_end_of_turn::EVERY_BASIC_LAND_TYPE,
+    ),
+    (
+        names::JETS_BRAINWASHING,
+        until_end_of_turn::CANT_BLOCK_THIS_TURN,
+    ),
 ];

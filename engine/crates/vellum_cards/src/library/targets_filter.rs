@@ -67,34 +67,34 @@ pub const TARGETS_THIS: &[Scenario] = &[
 /// determined when that continuous effect begins."
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
-pub const CREATURES_OF_A_TARGET_PLAYER: &[Scenario] = &[
-    Scenario::new("one player's creature is targeted and the other player's creatures get +2/+0")
-        .battlefield(
-            P0,
-            &[
-                props::GREEN_CREATURE.card,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-            ],
-        )
-        .battlefield(P1, &[OTHER])
-        .hand(
-            P0,
-            &[names::HOW_TO_START_A_RIOT, props::COLORLESS_CREATURE.card],
-        )
-        .actions(&[
-            ME.casts(names::HOW_TO_START_A_RIOT),
-            ME.targets(OTHER),
-            ME.targets_player(ME),
-            Resolve,
-            ME.pt(props::GREEN_CREATURE.card, 4, 2),
-            THEM.pt(OTHER, 2, 1),
-            ME.casts(props::COLORLESS_CREATURE.card),
-            Resolve,
-            ME.pt(props::COLORLESS_CREATURE.card, 0, 2),
-        ]),
-];
+pub const CREATURES_OF_A_TARGET_PLAYER: &[Scenario] = &[Scenario::new(
+    "one player's creature is targeted and the other player's creatures get +2/+0",
+)
+.battlefield(
+    P0,
+    &[
+        props::GREEN_CREATURE.card,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+    ],
+)
+.battlefield(P1, &[OTHER])
+.hand(
+    P0,
+    &[names::HOW_TO_START_A_RIOT, props::COLORLESS_CREATURE.card],
+)
+.actions(&[
+    ME.casts(names::HOW_TO_START_A_RIOT),
+    ME.targets(OTHER),
+    ME.targets_player(ME),
+    Resolve,
+    ME.pt(props::GREEN_CREATURE.card, 4, 2),
+    THEM.pt(OTHER, 2, 1),
+    ME.casts(props::COLORLESS_CREATURE.card),
+    Resolve,
+    ME.pt(props::COLORLESS_CREATURE.card, 0, 2),
+])];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).

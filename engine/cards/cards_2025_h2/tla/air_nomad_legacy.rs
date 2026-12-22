@@ -5,6 +5,7 @@
 //! When this enchantment enters, create a Clue token.
 //! Creatures you control with flying get +1/+1.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::CLUE;

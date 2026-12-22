@@ -20,7 +20,9 @@ impl Uses {
     /// How many activations are left to the permanent in `slot`.
     pub(super) fn left<L: Layout>(self, s: &State<L>, slot: L::Slot) -> u64 {
         match self {
-            Uses::Counters(kind) => vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind)),
+            Uses::Counters(kind) => {
+                vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind))
+            }
             Uses::Limit(ability, a) => {
                 u64::from(!super::super::sequences::used_up(s, slot, ability, a))
             }
