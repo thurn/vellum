@@ -679,5 +679,19 @@
     "diff": [
       "Vengeful Villagers: whenever ~ attacks , [-choose-] {+tap+} target creature an opponent controls . [-tap it , then-] you may sacrifice an artifact or creature . if you do , put a stun counter on [-the chosen creature-] {+it+} ."
     ]
+  },
+  "Hermitic Herbalist": {
+    "reason": "wording",
+    "note": "Oracle says \"cast Lesson spells\" and the renderer says \"cast a Lesson spell\". Either way the mana may be spent on any Lesson spell and on nothing else.",
+    "diff": [
+      "Hermitic Herbalist: {T} : add two mana in any combination of colors . spend this mana only to cast {+a+} Lesson [-spells-] {+spell+} ."
+    ]
+  },
+  "Jet's Brainwashing": {
+    "reason": "wording",
+    "note": "Oracle says \"that creature\" where it gains control and \"it\" where it untaps; the renderer says them the other way round. Both name the one target of the spell.",
+    "diff": [
+      "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
+    ]
   }
 }
