@@ -188,10 +188,7 @@ pub(super) fn cost_text(cost: &Cost) -> Msg {
         return Msg::prompt_candidate_crew(Arg::Number(crew.into()));
     }
     let mut parts = Vec::new();
-    if matches!(
-        measure,
-        Some(Measure::ForGeneric(_) | Measure::ForGenericX)
-    ) {
+    if matches!(measure, Some(Measure::ForGeneric(_) | Measure::ForGenericX)) {
         parts.push(Msg::prompt_candidate_waterbend(mana_text(cost.mana)));
     } else if cost.mana != ManaCost::NONE {
         parts.push(Msg::literal(mana_text(cost.mana)));

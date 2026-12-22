@@ -251,7 +251,7 @@ pub(super) fn stack_item_cast<L: Layout>(
             ability.cost().measure(),
             Some(Measure::ForGeneric(_) | Measure::ForGenericX)
         )
-            .then_some(true),
+        .then_some(true),
         chapter,
         crew,
         related_object: related_trigger_object(obs, e, ability),

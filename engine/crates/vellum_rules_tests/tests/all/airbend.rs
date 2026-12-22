@@ -6,7 +6,7 @@ use vellum_card::prelude::*;
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::{CardTable, Castings, Choice, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 static ANY_PERMANENT: TargetSpec = TargetSpec::permanent(Filter::Any);
 static AIRBEND: CardDef = card(
@@ -24,9 +24,7 @@ static AIRBEND_ALL: CardDef = card(
     "Test Airbend All",
     &[Face {
         types: Types::SORCERY,
-        abilities: &[
-            Ability::spell().effect(&airbend(permanents(Filter::Types(Types::CREATURE))))
-        ],
+        abilities: &[Ability::spell().effect(&airbend(permanents(Filter::Types(Types::CREATURE))))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -142,7 +140,8 @@ fn resolve(g: &mut Game, name: &str, target: Option<Slot>) {
     g.pass_both();
 }
 
-fn lands(g: &mut Game, player: Seat, count: usize) {
+fn lands(g: &mut Game, player: impl Fn(&Game) -> Seat, count: usize) {
+    let player = player(g);
     for _ in 0..count {
         g.give(player, LAND.name, Zone::Battlefield);
     }
@@ -162,7 +161,9 @@ fn casts_of(g: &mut Game, slot: Slot) -> Vec<Castings> {
 fn untapped_lands(g: &Game) -> usize {
     g.s.battlefield()
         .iter()
-        .filter(|&&slot| g.s.types(&g.t, slot).contains(Types::LAND) && !g.s.object(slot).is_tapped())
+        .filter(|&&slot| {
+            g.s.types(&g.t, slot).contains(Types::LAND) && !g.s.object(slot).is_tapped()
+        })
         .count()
 }
 
@@ -174,13 +175,13 @@ fn the_owner_and_not_the_controller_casts_the_card_for_two() {
     resolve(&mut g, AIRBEND.name, Some(giant));
     assert_eq!(g.s.object(giant).zone(), Zone::Exile);
 
-    lands(&mut g, g.me, 7);
-    lands(&mut g, g.them, 1);
+    lands(&mut g, |g| g.me, 7);
+    lands(&mut g, |g| g.them, 1);
     g.main(g.me);
     assert!(!g.offers_cast(giant), "its controller doesn't own it");
     g.main(g.them);
     assert!(!g.offers_cast(giant), "one land doesn't pay {{2}}");
-    lands(&mut g, g.them, 1);
+    lands(&mut g, |g| g.them, 1);
     g.at(g.them, TurnStep::Upkeep);
     assert!(!g.offers_cast(giant), "airbend gives it no flash");
     g.main(g.them);
@@ -199,7 +200,7 @@ fn a_token_grants_nothing_and_a_land_cannot_be_cast() {
     resolve(&mut g, AIRBEND.name, Some(token));
     assert_eq!(g.s.cast_permissions().count(), 0);
 
-    lands(&mut g, g.me, 4);
+    lands(&mut g, |g| g.me, 4);
     let land = g.give(g.me, LAND.name, Zone::Battlefield);
     resolve(&mut g, AIRBEND.name, Some(land));
     assert_eq!(g.s.object(land).zone(), Zone::Exile);
@@ -217,7 +218,7 @@ fn x_is_zero_and_the_kicker_is_the_only_other_cost_to_choose() {
     let mut g = game();
     let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
     resolve(&mut g, AIRBEND.name, Some(hydra));
-    lands(&mut g, g.me, 5);
+    lands(&mut g, |g| g.me, 5);
     g.main(g.me);
     // Not evoke, another alternative cost (CR 118.9a).
     let casts = casts_of(&mut g, hydra);
@@ -254,7 +255,7 @@ fn several_are_airbent_at_once_and_the_permission_ends_as_the_card_leaves_exile(
 
     resolve(&mut g, BOUNCE_ALL.name, None);
     assert_eq!(g.s.object(mine).zone(), Zone::Hand);
-    lands(&mut g, g.me, 2);
+    lands(&mut g, |g| g.me, 2);
     g.main(g.me);
     assert!(!g.offers_cast(mine), "in hand it costs its mana cost again");
 }

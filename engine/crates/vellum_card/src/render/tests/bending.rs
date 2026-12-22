@@ -6,8 +6,8 @@ use crate::filter::Filter;
 use crate::render::{render_ability, render_casting_option};
 use crate::trigger::{Act, Acts};
 use crate::{
-    Ability, CastTerms, CastingOption, CastingKind, Condition, Cost, CostPart, Duration, Effect,
-    Objects, Players, TargetKind, TargetSpec, Trigger, Types, mana,
+    Ability, CardDef, CastTerms, CastingKind, CastingOption, Condition, Cost, CostPart, Duration,
+    Effect, Face, FaceIx, Objects, Players, TargetKind, TargetSpec, Trigger, Types, mana,
 };
 
 static DRAW: Effect = draw(you(), 1);
@@ -43,6 +43,7 @@ fn a_cost_paid_instead_of_the_mana_cost_renders() {
 /// "Whenever you airbend" and so on, and Avatar Aang's trigger, which names all four.
 #[test]
 fn the_bending_acts_render_as_the_cards_say() {
+    static THEY: Trigger = Trigger::player_acts(Players::EachOpponent, Acts::of(Act::Airbends));
     static YOU: [(Trigger, &str); 5] = [
         (
             Trigger::player_acts(Players::You, Acts::of(Act::Airbends)),
@@ -71,7 +72,6 @@ fn the_bending_acts_render_as_the_cards_say() {
             *says
         );
     }
-    static THEY: Trigger = Trigger::player_acts(Players::EachOpponent, Acts::of(Act::Airbends));
     assert_eq!(
         render_ability(&Ability::triggered(&THEY).effect(&DRAW)),
         "Whenever an opponent airbends, draw a card."
@@ -92,6 +92,9 @@ fn waterbending_x_renders_as_the_card_says() {
 /// {2}", one of mana, and one of an action.
 #[test]
 fn an_unnamed_additional_cost_renders_as_the_card_says() {
+    static INSTEAD: Effect =
+        crate::effect::build::if_then(Condition::Paid(CastingKind::Additional), &DRAW);
+    static PLAIN: CardDef = crate::definition::card("Test", &[Face::EMPTY.types(Types::SORCERY)]);
     const TWO: &[CostPart] = &[CostPart::waterbend(2)];
     const X: &[CostPart] = &[CostPart::waterbend_x()];
     const ARTIFACT: &[CostPart] = &[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))];
@@ -110,14 +113,10 @@ fn an_unnamed_additional_cost_renders_as_the_card_says() {
         assert_eq!(option.kind(), Some(CastingKind::Additional));
         assert!(!option.is_alternative());
         assert_eq!(
-            render_casting_option(Types::SORCERY, option).as_deref(),
-            Some(
-                format!("As an additional cost to cast this spell, you may {pay}.").as_str()
-            )
+            render_casting_option(&PLAIN, FaceIx::FRONT, option).as_deref(),
+            Some(format!("As an additional cost to cast this spell, you may {pay}.").as_str())
         );
     }
-    static PAID: Condition = Condition::Paid(CastingKind::Additional);
-    static INSTEAD: Effect = crate::effect::build::if_then(PAID, &DRAW);
     assert_eq!(
         render_ability(&Ability::spell().effect(&INSTEAD)),
         "If this spell's additional cost was paid, draw a card."

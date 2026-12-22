@@ -1,8 +1,6 @@
 //! Neighbours of stack instructions, cast offers and casting permissions.
 
-use vellum_card::{
-    CastFace, CastTerms, Duration, Effect, ManaCost, StackEffect, TargetChange,
-};
+use vellum_card::{CastFace, CastTerms, Duration, Effect, ManaCost, StackEffect, TargetChange};
 
 use super::super::super::here;
 use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};

@@ -25,6 +25,7 @@
 //! Implements: none. Groups keyword actions, coin flips and die rolls.
 
 pub mod adapt;
+pub(crate) mod airbend;
 pub(crate) mod amass;
 pub mod attach;
 pub mod coins;
@@ -32,7 +33,6 @@ pub mod counter;
 pub mod destroy;
 pub mod dice;
 pub mod discard;
-pub(crate) mod airbend;
 pub(crate) mod earthbend;
 pub mod exile;
 pub mod explore;
