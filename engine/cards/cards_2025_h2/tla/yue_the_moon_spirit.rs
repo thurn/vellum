@@ -12,9 +12,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::YueTheMoonSpirit
     .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
-    .abilities(&[
-        Ability::activated(Cost::of(ManaCost::generic(5), &[CostPart::waterbend(5), CostPart::TAP])).effect(
-            &may_cast_free(you(), cards_in(Zone::Hand, &Players::You, noncreature())),
-        ),
-    ])
+    .abilities(&[Ability::activated(Cost::of(
+        ManaCost::generic(5),
+        &[CostPart::waterbend(5), CostPart::TAP],
+    ))
+    .effect(&may_cast_free(
+        you(),
+        cards_in(Zone::Hand, &Players::You, noncreature()),
+    ))])
     .card();

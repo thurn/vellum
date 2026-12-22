@@ -14,6 +14,7 @@ pub static CARD: CardDef = Printed::KataraBendingProdigy
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .only_if(&Condition::Is(this(), Filter::Tapped))
             .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
-        Ability::activated(Cost::of(ManaCost::generic(6), &[CostPart::waterbend(6)])).effect(&draw(you(), 1)),
+        Ability::activated(Cost::of(ManaCost::generic(6), &[CostPart::waterbend(6)]))
+            .effect(&draw(you(), 1)),
     ])
     .card();

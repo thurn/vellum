@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::PlanetariumOfWanShiTong
     .abilities(&[
         Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP])).effect(&scry(you(), 2)),
         Ability::triggered(&Trigger::scries_or_surveils(Players::You))
-            .effect(&sequence(&[look_at(you(), TOP), may_cast_free(you(), those())]))
+            .effect(&sequence(&[
+                look_at(you(), TOP),
+                may_cast_free(you(), those()),
+            ]))
             .do_only_once_each_turn(),
     ])
     .card();

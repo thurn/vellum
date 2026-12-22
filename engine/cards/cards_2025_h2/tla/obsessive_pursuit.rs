@@ -12,8 +12,7 @@
 use crate::prelude::*;
 use crate::tokens::CLUE;
 
-const SACRIFICED: Amount =
-    Amount::Tally(Players::You, Tally::PermanentsSacrificed, Span::ThisTurn);
+const SACRIFICED: Amount = Amount::Tally(Players::You, Tally::PermanentsSacrificed, Span::ThisTurn);
 
 static LOSE_LIFE_AND_CREATE_CLUE: Effect =
     sequence(&[lose_life(you(), 1), create_tokens(you(), &CLUE, 1)]);

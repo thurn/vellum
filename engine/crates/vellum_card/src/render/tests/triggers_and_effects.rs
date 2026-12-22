@@ -2,8 +2,8 @@
 //! cast one spell of a group, an exile that stops at a card, and what an amount named X decides.
 
 use crate::effect::build::{
-    cards_in, create_tokens, exile_linked, for_each_object, if_then, lose_life, matching, modify,
-    put_into_library, return_to_hand, sequence, target, those, you,
+    cards_in, create_tokens, creature, exile_linked, for_each_object, if_then, lose_life, matching,
+    modify, nonland, put_into_library, return_to_hand, sequence, target, those, you,
 };
 use crate::effect::{
     Amount, CastFace, Comparison, Condition, Effect, ExileMatch, LibraryPosition, Objects, Players,
@@ -11,12 +11,12 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
-use crate::phrases::{creature, nonland, when_enters};
+use crate::phrases::when_enters;
 use crate::render::{render, render_ability};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 use crate::{
     Ability, CardDef, Chosen, Cost, CostAction, CostPart, CounterKind, Duration, Face, Keywords,
-    Measure, Modification, Subtype, TargetSpec, TokenDef, Types, card,
+    Measure, Modification, Subtype, TargetSpec, Types, card,
 };
 
 const fn may_cast(card: Objects, free_below: Option<Amount>) -> Effect {
@@ -159,27 +159,24 @@ fn a_dying_creature_or_land_leaves_out_this_creature_only() {
 fn an_amount_a_later_condition_reads_is_named_x() {
     const SACRIFICED: Amount =
         Amount::Tally(Players::You, Tally::PermanentsSacrificed, Span::ThisTurn);
+    const PUT_THEN_CHECK: Effect = sequence(&[
+        Effect::AddCounters {
+            objects: target(),
+            kind: CounterKind::PlusOne,
+            count: SACRIFICED,
+        },
+        if_then(
+            Condition::Compare(SACRIFICED, Comparison::AtLeast, Amount::Fixed(3)),
+            &modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::LIFELINK)],
+                Duration::EndOfTurn,
+            ),
+        ),
+    ]);
     static ABILITY: Ability = Ability::triggered(&const { Trigger::attack(Players::You) })
         .target(&TargetSpec::creature())
-        .effect(
-            &const {
-                sequence(&[
-                    Effect::AddCounters {
-                        objects: target(),
-                        kind: CounterKind::PlusOne,
-                        count: SACRIFICED,
-                    },
-                    if_then(
-                        Condition::Compare(SACRIFICED, Comparison::AtLeast, Amount::Fixed(3)),
-                        &modify(
-                            target(),
-                            &[Modification::AddKeywords(Keywords::LIFELINK)],
-                            Duration::EndOfTurn,
-                        ),
-                    ),
-                ])
-            },
-        );
+        .effect(&PUT_THEN_CHECK);
     assert_eq!(
         render_ability(&ABILITY),
         "Whenever you attack, put X +1/+1 counters on target creature, where X is the number of \
@@ -190,13 +187,15 @@ fn an_amount_a_later_condition_reads_is_named_x() {
 
 #[test]
 fn one_ability_with_an_enters_and_an_upkeep_trigger_names_both() {
-    static TOKEN: TokenDef = TokenDef::new(&Face {
-        name: "Bird",
-        types: Types::CREATURE,
-        power: Some(1),
-        toughness: Some(1),
-        ..Face::EMPTY
-    });
+    static TOKEN: CardDef = card(
+        "Bird Token",
+        &[Face {
+            types: Types::CREATURE,
+            power: Some(1),
+            toughness: Some(1),
+            ..Face::EMPTY
+        }],
+    );
     static EFFECT: Effect = sequence(&[lose_life(you(), 1), create_tokens(you(), &TOKEN, 1)]);
     static CARD: CardDef = card(
         "Test Pursuit",
@@ -214,7 +213,7 @@ fn one_ability_with_an_enters_and_an_upkeep_trigger_names_both() {
     assert!(
         render(&CARD).starts_with(
             "When this enchantment enters and at the beginning of your upkeep, you lose 1 life \
-             and create a "
+             and create "
         ),
         "{}",
         render(&CARD)

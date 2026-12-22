@@ -23,18 +23,24 @@ pub static CARD: CardDef = Printed::SolsticeRevelations
             filter: nonland(),
             below: None,
         },
-        when_found: &for_each_object(those(), &sequence(&[
-            Effect::MayCast {
-                player: Players::You,
-                card: Objects::Each,
-                free: true,
-                free_below: Some(MOUNTAINS),
-                copy: false,
-                face: CastFace::Up,
-                within_x: false,
-            },
-            if_then(Condition::Not(&Condition::Did), &return_to_hand(Objects::Each)),
-        ])),
+        when_found: &for_each_object(
+            those(),
+            &sequence(&[
+                Effect::MayCast {
+                    player: Players::You,
+                    card: Objects::Each,
+                    free: true,
+                    free_below: Some(MOUNTAINS),
+                    copy: false,
+                    face: CastFace::Up,
+                    within_x: false,
+                },
+                if_then(
+                    Condition::Not(&Condition::Did),
+                    &return_to_hand(Objects::Each),
+                ),
+            ]),
+        ),
     })])
     .casting(&[CastingOption::Flashback {
         cost: mana("{6}{R}"),
