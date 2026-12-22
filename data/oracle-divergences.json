@@ -796,5 +796,12 @@
     "scenario": "generated 14: attack on the battlefield with a graveyard target",
     "cr": "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): \"Soulshift is a triggered ability. 'Soulshift N' means 'When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.'\"",
     "reason": "XMage returns the targeted Spirit without asking whether to return it, leaving the scripted affirmative answer unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cathartic Parting",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written.\"",
+    "reason": "With no graveyard card targeted, XMage skips the choice to shuffle. The card's ruling (2024-09-20) says you may target zero cards in your graveyard and still choose to shuffle your library, so the instruction \"you may shuffle\" is still followed and its choice is still asked."
   }
 ]

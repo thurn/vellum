@@ -588,5 +588,47 @@
     "diff": [
       "Pact of Negation: counter target spell . at the beginning of your next upkeep , {+you lose the game unless you+} pay {3} {U} {U} . [-if you don't , you lose the game .-]"
     ]
+  },
+  "Baseball Bat": {
+    "reason": "wording",
+    "note": "The renderer names the Equipment where Oracle says \"it\" for the same object. Both attach this Equipment to the target creature.",
+    "diff": [
+      "Baseball Bat: when ~ enters , attach [-it-] {+~+} to target creature you control ."
+    ]
+  },
+  "Cackling Slasher": {
+    "reason": "wording",
+    "note": "The renderer puts the condition before the replacement instead of after it. Both give the creature one +1/+1 counter as it enters only if a creature died this turn.",
+    "diff": [
+      "Cackling Slasher: {+if a creature died this turn ,+} ~ enters with a +1/+1 counter on it [-if a creature died this turn-] ."
+    ]
+  },
+  "Cathartic Parting": {
+    "reason": "wording",
+    "note": "Oracle says \"the owner of target ... shuffles it into their library\"; the renderer says \"shuffle target ... into its owner's library\". The same card goes into the same library, which its owner shuffles. \"From your graveyard\" and \"in your graveyard\" name the same cards.",
+    "diff": [
+      "Cathartic Parting: [-the owner of-] {+shuffle+} target artifact or enchantment an opponent controls [-shuffles it-] into [-their-] {+its owner's+} library . you may shuffle up to four target cards [-from-] {+in+} your graveyard into your library ."
+    ]
+  },
+  "Come Back Wrong": {
+    "reason": "wording",
+    "note": "The condition and the return both read the creature cards among what the destroy put into a graveyard, which is what \"if a creature card is put into a graveyard this way, return it\" asks; the renderer leaves out the zone and words the selection as \"the creature cards among it\". \"That card\" and \"it\" are the returned creature. Same instructions in the same order.",
+    "diff": [
+      "Come Back Wrong: destroy target creature . if {+the creature cards among it are+} a creature card [-is put into a graveyard this way-] , return {+the creature cards among+} it to the battlefield under your control . sacrifice [-it-] {+that card+} at the beginning of your next end step ."
+    ]
+  },
+  "Fear of Immobility": {
+    "reason": "wording",
+    "note": "The renderer says \"if that creature is a permanent an opponent controls\" for Oracle's \"if an opponent controls that creature\". Same test, same counter.",
+    "diff": [
+      "Fear of Immobility: when ~ enters , tap up to one target creature . if {+that creature is a permanent+} an opponent controls [-that creature-] , put a stun counter on it ."
+    ]
+  },
+  "Insidious Fungus": {
+    "reason": "wording",
+    "note": "As with Uro, the renderer says \"choose a land card in your hand. Return it to the battlefield tapped under its owner's control\" for \"you may put a land card from your hand onto the battlefield tapped\": the choice is optional, a card in your hand is yours, and it comes after the draw, which \"then\" says.",
+    "diff": [
+      "Insidious Fungus: • Draw a card . [-then-] you may [-put-] {+choose+} a land card [-from-] {+in+} your hand [-onto-] {+. return it to+} the battlefield tapped {+under its owner's control+} ."
+    ]
   }
 }
