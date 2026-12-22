@@ -155,6 +155,23 @@ fn generated_openings_use_permissions_from_graveyard_and_exile() {
 }
 
 #[test]
+fn a_generated_cast_uses_exile_after_the_next_draw() {
+    use vellum_engine::Zone;
+    use vellum_scenario::{Slots, trace_with};
+
+    let generated = derive::for_card(card(crate::names::BLAZING_CRESCENDO));
+    let used = generated.scenarios.iter().any(|scenario| {
+        Slots::ALL.into_iter().all(|slots| {
+            let trace = trace_with(&CARDS, scenario, slots).unwrap();
+            trace.iter().any(|position| {
+                position.turn == scenario.setup.turn + 2 && position.cast_from == Some(Zone::Exile)
+            })
+        })
+    });
+    assert!(used, "no next-turn cast from exile in every slot order");
+}
+
+#[test]
 fn generated_scenarios_pay_for_a_targeted_reflexive_ability() {
     use optional_payment::PAYER;
     use vellum_engine::{CardTable, DecisionKind};

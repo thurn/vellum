@@ -355,7 +355,9 @@ fn exert_and_exile_play_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
                 o
             };
             let setup = &mut opening.start.setup.players[P0.index()];
-            setup.library = Vec::leak([&[spell, spell][..], setup.library].concat());
+            // A cast action names the spell but not its zone. A second copy drawn
+            // next turn would let the replay cast it from hand instead of exile.
+            setup.library = Vec::leak([&[spell], setup.library].concat());
             opening.stimuli.extend([
                 Stimulus::PassUntil(pass_to.0, pass_to.1),
                 Stimulus::CastFrom(P0, spell, Zone::Exile),
