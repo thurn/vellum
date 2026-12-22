@@ -9,6 +9,7 @@
 //! • Add {R}.
 //! • Exile Zuko, then return him to the battlefield under an opponent's control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
