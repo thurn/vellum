@@ -102,6 +102,7 @@ pub fn write(
         let id = ARROW_IDS + index as u32;
         let drawn = Drawn {
             arrow: arrow.arrow,
+            tinted: false,
             ends,
             targets: [Endpoint::Node(from.id), Endpoint::Node(to.id)],
             depth: scene.table().camera().depth(to.reach.pose.position),
@@ -135,6 +136,7 @@ pub fn write(
         )]
         let drawn = Drawn {
             arrow: aim.arrow,
+            tinted: aim.tinted,
             ends: [start, pointer],
             targets: [Endpoint::Node(from.id), Endpoint::Pointer(aim.to)],
             depth: scene.table().camera().depth(from.reach.pose.position),
@@ -152,6 +154,8 @@ pub fn write(
 /// how clear it is, whether an end moves, its element id, and the frame clock in nanoseconds.
 struct Drawn {
     arrow: Arrow,
+    /// Whether a pointer aim takes its color from `arrow` rather than neutral cyan.
+    tinted: bool,
     ends: [End; 2],
     targets: [Endpoint; 2],
     depth: f32,
@@ -273,7 +277,7 @@ impl Drawn {
                 reason = "wrapped animation clock in seconds fits an f32's precision"
             )]
             let time_s = (self.now % 1_000_000_000_000) as f32 / 1e9;
-            let style = line_style(self.arrow, aiming);
+            let style = line_style(self.arrow, aiming && !self.tinted);
             let unit_scale = k * scale;
             let dashes =
                 (style == LineStyle::HostileTarget && builder.colourblind()).then_some(ArrowCues {
@@ -301,6 +305,7 @@ impl Drawn {
             (light, builder.palette()),
             self.arrow,
             aiming,
+            self.tinted,
             builder.colourblind(),
             opacity,
         );
@@ -363,12 +368,14 @@ pub(super) struct Shine {
     pub(super) strength: f32,
 }
 
-/// Maps a protocol arrow and aiming state to its Enhanced procedural line style. All live
-/// pointer aims use Arena's electric cyan; confirmed targets keep green/red (UI Conventions,
-/// exception 4); attack beams are rose-crimson, block beams solar gold, and source lines faint
-/// pale teal-silver.
-const fn line_style(arrow: Arrow, aiming: bool) -> LineStyle {
-    if aiming {
+/// Maps a protocol arrow and neutral-aim state to its Enhanced procedural line style. Live
+/// pointer aims for harmful or beneficial effects use crimson red (`HostileTarget`) or emerald
+/// green (`FriendlyTarget`), matching confirmed targets (UI Conventions, exception 4); neutral
+/// or unknown target aims and combat declaration aims use Arena's electric cyan (`Aim`);
+/// confirmed attack beams are rose-crimson, block beams solar gold, and source lines faint pale
+/// teal-silver.
+const fn line_style(arrow: Arrow, neutral_aim: bool) -> LineStyle {
+    if neutral_aim {
         return LineStyle::Aim;
     }
     match arrow {
@@ -387,11 +394,12 @@ pub(super) fn ribbon_style(
     (light, palette): (&Light, &Palette),
     arrow: Arrow,
     aiming: bool,
+    tinted: bool,
     colourblind: bool,
     opacity: f32,
 ) -> (Cut, f32, Shine) {
     let (cut, wide, tone, core, gain) = match arrow {
-        _ if aiming => (
+        _ if aiming && !tinted => (
             Cut::Arrow,
             light.wide.aim,
             palette.aim_line,
@@ -400,10 +408,18 @@ pub(super) fn ribbon_style(
         ),
         Arrow::FriendlyTarget => (
             Cut::Arrow,
-            light.wide.target,
+            if aiming {
+                light.wide.aim
+            } else {
+                light.wide.target
+            },
             palette.friendly_target,
             palette.friendly_target_core,
-            light.glow.gains.target,
+            if aiming {
+                light.glow.gains.aim
+            } else {
+                light.glow.gains.target
+            },
         ),
         Arrow::HostileTarget => (
             if colourblind {
@@ -411,10 +427,18 @@ pub(super) fn ribbon_style(
             } else {
                 Cut::Arrow
             },
-            light.wide.target,
+            if aiming {
+                light.wide.aim
+            } else {
+                light.wide.target
+            },
             palette.hostile_target,
             palette.hostile_target_core,
-            light.glow.gains.target,
+            if aiming {
+                light.glow.gains.aim
+            } else {
+                light.glow.gains.target
+            },
         ),
         Arrow::Source => (
             Cut::Swell,

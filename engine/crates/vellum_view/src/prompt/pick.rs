@@ -31,7 +31,7 @@ use super::wording::counted;
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
 use crate::protocol::{Candidate, DecisionView, ObjectView, Side, ZoneName};
-use crate::script::{Mark, Subject};
+use crate::script::{Arrow, Mark, Subject};
 
 /// The state of a prompt of the pick shape.
 #[derive(Clone, Debug)]
@@ -91,6 +91,7 @@ impl Pick {
                 let mut players = Objects::targets(table, decision);
                 players.confirmed = true;
                 players.friendly = None;
+                players.aim = None;
                 Some(Pick::Objects(Box::new(players)))
             }
             // A yes or no before a pick of permanents is the pick, picked where they lie, as
@@ -171,6 +172,9 @@ pub struct Objects {
     pile: Option<zone::Pile>,
     /// For targets: those the viewer controls, which a pick marks as theirs.
     friendly: Option<Vec<Subject>>,
+    /// For targets: the tone of the live targeting arrow (`HostileTarget` for harmful effects,
+    /// `FriendlyTarget` for beneficial effects, `None` for neutral/unknown).
+    aim: Option<Arrow>,
     /// Those the prompt asks about before it answers with them, each with its question.
     warned: Vec<(Subject, Msg)>,
     /// Those of `warned` whose question is ward's, which explains itself in the subtitle.
@@ -295,13 +299,7 @@ impl Objects {
             .flatten();
         // A target chosen while casting or activating offers Cancel, as Arena's target prompt
         // does beside Submit 0 ("Target a creature.", `0VsYGs88NXA 25:33.5`).
-        let may_target = !counted
-            && !retarget
-            && least == 1
-            && most == 1
-            && (table.s.stack().last())
-                .and_then(|e| e.ability_in(table.t))
-                .is_some_and(|a| a.declined_at_targets().is_some());
+        let may_target = target_words::may_target(table, counted, retarget, least, most);
         Objects {
             purpose: prompt.purpose,
             title,
@@ -319,6 +317,7 @@ impl Objects {
             confirmed: false,
             pile: None,
             friendly: Some(friendly),
+            aim: target_words::aim_arrow(table),
             warned,
             ward_targets,
             aimed,
@@ -405,6 +404,7 @@ impl Objects {
             ),
             pile: None,
             friendly: None,
+            aim: None,
             warned: Vec::new(),
             ward_targets: Vec::new(),
             aimed: Vec::new(),
@@ -745,6 +745,7 @@ impl Objects {
             picked: self.picked.clone(),
             warned: self.warned.iter().map(|&(on, _)| on).collect(),
             blocked,
+            aim: self.aim,
         };
     }
 

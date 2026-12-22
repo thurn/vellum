@@ -342,7 +342,8 @@ mod tests {
         colourblind: bool,
     ) -> (Cut, usize, usize) {
         let palette = Palette::of(colourblind);
-        let (cut, wide, shine) = ribbon_style((light, palette), arrow, false, colourblind, 1.0);
+        let (cut, wide, shine) =
+            ribbon_style((light, palette), arrow, false, false, colourblind, 1.0);
         let lengths = Lengths {
             wide,
             scale: 1.0,
@@ -415,5 +416,53 @@ mod tests {
         assert_eq!(friendly_cut, Cut::Arrow);
         assert_eq!(friendly_body, RIBBON);
         assert_eq!(friendly_core, RIBBON);
+    }
+
+    #[test]
+    fn live_aiming_arrow_colors_follow_tone_and_fall_back_to_cyan() {
+        let light = Light::parse(include_str!("../../../../../data/client/light.json")).unwrap();
+        let palette = Palette::of(false);
+
+        let (hostile_cut, hostile_wide, hostile_shine) = ribbon_style(
+            (&light, palette),
+            Arrow::HostileTarget,
+            true,
+            true,
+            false,
+            1.0,
+        );
+        assert_eq!(hostile_cut, Cut::Arrow);
+        assert_eq!(hostile_wide.to_bits(), light.wide.aim.to_bits());
+        assert_eq!(hostile_shine.tone, palette.hostile_target);
+
+        let (friendly_cut, friendly_wide, friendly_shine) = ribbon_style(
+            (&light, palette),
+            Arrow::FriendlyTarget,
+            true,
+            true,
+            false,
+            1.0,
+        );
+        assert_eq!(friendly_cut, Cut::Arrow);
+        assert_eq!(friendly_wide.to_bits(), light.wide.aim.to_bits());
+        assert_eq!(friendly_shine.tone, palette.friendly_target);
+
+        let (neutral_cut, neutral_wide, neutral_shine) = ribbon_style(
+            (&light, palette),
+            Arrow::HostileTarget,
+            true,
+            false,
+            false,
+            1.0,
+        );
+        assert_eq!(neutral_cut, Cut::Arrow);
+        assert_eq!(neutral_wide.to_bits(), light.wide.aim.to_bits());
+        assert_eq!(neutral_shine.tone, palette.aim_line);
+
+        let cb = Palette::of(true);
+        let (cb_cut, _, cb_shine) =
+            ribbon_style((&light, cb), Arrow::HostileTarget, true, true, true, 1.0);
+        assert_eq!(cb_cut, Cut::DoubleChevron);
+        assert_eq!(cb_shine.tone, cb.hostile_target);
     }
 }

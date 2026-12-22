@@ -36,10 +36,12 @@ or removes an entry; nothing else does.
     screen could take: open the search, chooser or payment with a way to decline
     (by-kac). Arena asks "Search your library…?" first.
 04. **Target arrows by relationship.** Red at something an opponent controls,
-    green at your own. This is skin, listed so nobody removes it (by-pnm,
-    by-sm5, by-vrv). Arena draws every target arrow cyan, whoever controls
-    either end; its one red line is an opponent's declared attack, with a red
-    chevron under the attacker (UrGalw_f35w 40:58, UrGalw_f35w 48:57,
+    green at your own. While a target is being picked, the live arrow to the
+    pointer is red for harmful effects, green for buffs and beneficial effects,
+    and cyan when neutral or unknown. This is skin, listed so nobody removes it
+    (by-pnm, by-sm5, by-vrv). Arena draws every target arrow cyan, whoever
+    controls either end; its one red line is an opponent's declared attack, with
+    a red chevron under the attacker (UrGalw_f35w 40:58, UrGalw_f35w 48:57,
     IEXcjBn3BXk 34:04, UrGalw_f35w 48:33.5).
 05. **Lands and desktop creatures unstacked until seven.** Each land is separate
     until its controller has seven or more; then same-named lands stack. On a
@@ -628,17 +630,18 @@ restore the old behavior.
   Theft adventure box on the left and a glowing yellow open-book badge at the
   card's top-left corner (3sEoP_s4DQE 57:37.5, SN9QFe2kM4Y 42:47).
 - **An arrow to the pointer.** While a target is chosen, an arrow runs from the
-  spell or ability that asks to the mouse, thin and pale. On something that may
-  be chosen it becomes the arrow the choice will draw, in that arrow's color and
-  along its way, and the click draws the stage's own. It follows the pointer
-  itself, with no lag: only the swing onto a target takes time. Nothing is drawn
-  over a target already chosen, and a touch pulls none (by-w8gv.21.67). As the
-  prompt opens, a cyan arrow runs from the ability that asks to the creature or
-  avatar under the cursor (or briefly from the opponent's avatar to the cursor
-  when the prompt first appears), "Submit 0" is shown with zero targets
-  selected, and what may be chosen is outlined (IEXcjBn3BXk 23:13.17,
-  6aai5sMxV1o 32:38.9, 6aai5sMxV1o 3:14.3, 0VsYGs88NXA 25:59.7, G-0349Izc0U
-  7:24.2, G-0349Izc0U 13:51.7).
+  spell or ability that asks to the mouse, colored red for harmful effects,
+  green for buffs and beneficial effects, and cyan when neutral or unknown
+  (exception 4). On something that may be chosen it becomes the arrow the choice
+  will draw, in that arrow's color and along its way, and the click draws the
+  stage's own. It follows the pointer itself, with no lag: only the swing onto a
+  target takes time. Nothing is drawn over a target already chosen, and a touch
+  pulls none (by-w8gv.21.67). As the prompt opens, a cyan arrow runs from the
+  ability that asks to the creature or avatar under the cursor (or briefly from
+  the opponent's avatar to the cursor when the prompt first appears), "Submit 0"
+  is shown with zero targets selected, and what may be chosen is outlined
+  (IEXcjBn3BXk 23:13.17, 6aai5sMxV1o 32:38.9, 6aai5sMxV1o 3:14.3, 0VsYGs88NXA
+  25:59.7, G-0349Izc0U 7:24.2, G-0349Izc0U 13:51.7).
 - **An earthbent land.** Earthbend asks "Target a land you control." The land
   then slides into the creatures' row like any land that becomes a creature,
   with its power and toughness at the lower right, its +1/+1 counters down the

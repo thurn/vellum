@@ -614,8 +614,10 @@ impl Router {
     pub fn set_aims(&self, show: &mut Show, open: bool, mouse: Option<Vec2>) {
         let prompt = self.answerable_prompt().filter(|_| open);
         let (target, arrow, aiming): (_, _, &[ObjectId]) = match prompt.map(|p| (p, &p.body)) {
-            Some((prompt, ShapeBody::Pick { .. })) => (
-                self.source.filter(|_| prompts::pick::seeks_target(prompt)),
+            Some((prompt, ShapeBody::Pick { aim, .. })) => (
+                self.source
+                    .filter(|_| prompts::pick::seeks_target(prompt))
+                    .map(|slot| (slot, *aim)),
                 Arrow::HostileTarget,
                 &[],
             ),
@@ -623,15 +625,19 @@ impl Router {
             _ => (None, Arrow::HostileTarget, &[]),
         };
         let aims = mouse.into_iter().flat_map(|to| {
-            let aim = move |arrow, slot| Aim {
+            let aim = move |arrow, tinted, slot| Aim {
                 arrow,
+                tinted,
                 from: Subject::Object { slot },
                 to,
             };
-            let target = target.map(move |slot| aim(Arrow::HostileTarget, slot));
+            let target = target.map(move |(slot, tone)| match tone {
+                Some(tone) => aim(tone, true, slot),
+                None => aim(Arrow::HostileTarget, false, slot),
+            });
             target
                 .into_iter()
-                .chain(aiming.iter().map(move |&slot| aim(arrow, slot)))
+                .chain(aiming.iter().map(move |&slot| aim(arrow, false, slot)))
         });
         show.lit_mut().set_aims(aims);
     }

@@ -3,12 +3,42 @@
 //!
 //! Implements: none. Describes a target choice; the parent module owns the rules.
 
-use crate::card::Takes;
+use crate::card::{Takes, TargetTone};
 use crate::layout::Layout;
 use crate::state::{CastStep, Pending, State, Zone};
 use crate::table::GameTable;
 
 use super::top;
+
+/// Whether the effect whose target is being announced
+/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c): "The player announces
+/// their choice of an appropriate object or player for each target the spell requires") helps
+/// or harms the target, read from the card vocabulary
+/// ([`Ability::target_tone`](crate::card::Ability::target_tone)). Returns `None` when not
+/// announcing a target or when the effect is neutral, mixed, or unrecognized.
+pub fn target_tone<L: Layout>(s: &State<L>, t: &GameTable) -> Option<TargetTone> {
+    let Pending::Casting(c) = *s.pending() else {
+        return None;
+    };
+    if !matches!(c.step, CastStep::TargetCount | CastStep::Target { .. }) {
+        return None;
+    }
+    let entry = s.stack().last()?;
+    let ability = entry.ability_in(t)?;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "reads the stack entry's own printed face to classify Aura and Equipment static abilities"
+    )]
+    let face = Some(t.def(entry.card()).face(entry.face()));
+    if let Some(modal) = ability.modes() {
+        let picks = s.entry_modes(entry);
+        modal
+            .target(picks, c.spec)
+            .and_then(|(mode, spec)| mode.ability().target_tone(spec, face))
+    } else {
+        ability.target_tone(c.spec, face)
+    }
+}
 
 /// Whether the effect whose target is being announced
 /// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c): "The player announces

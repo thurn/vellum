@@ -365,6 +365,7 @@ mod milestone_three {
                 picked: Vec::new(),
                 warned: Vec::new(),
                 blocked: Vec::new(),
+                aim: None,
             },
             ShapeBody::Order { items: Vec::new() },
             ShapeBody::Split { piles: Vec::new() },

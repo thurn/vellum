@@ -162,6 +162,40 @@ impl Ability {
         }
     }
 
+    /// Whether this ability helps or harms what is chosen for its `target`th instance of the
+    /// word "target", read from its effect data (and, for Aura spells and Equip abilities, the
+    /// static abilities of `face` affecting what it attaches to). Returns `None` for neutral,
+    /// mixed, or unrecognized effects.
+    pub fn target_tone(
+        &self,
+        target: SpecIx,
+        face: Option<&crate::Face>,
+    ) -> Option<crate::TargetTone> {
+        let spec = self.targets().get(target.index())?;
+        match self.body {
+            Behavior::Data(effect) => {
+                if let Some(tone) = effect.target_tone(target, spec.kind) {
+                    return Some(tone);
+                }
+                let is_aura_spell = self.kind() == crate::AbilityKind::Spell
+                    && matches!(*effect, crate::Effect::Sequence(&[]));
+                if (is_aura_spell || crate::effect::attaches_this_to(effect, target))
+                    && let Some(face) = face
+                {
+                    return crate::effect::attached_face_tone(face);
+                }
+                None
+            }
+            Behavior::Custom(custom) => custom
+                .says()
+                .takes
+                .get(target.index())
+                .copied()
+                .flatten()
+                .map(|_| crate::TargetTone::Harmful),
+        }
+    }
+
     /// Whether its effect or its intervening "if" reads what its cost took
     /// ([`Objects::Paid`]). A Rust body names nothing of the vocabulary.
     pub const fn names_paid(&self) -> bool {

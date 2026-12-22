@@ -108,6 +108,10 @@ pub struct Open {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aim {
     pub arrow: Arrow,
+    /// Whether this live aiming arrow takes its color from `arrow` (`true`, for harmful red or
+    /// beneficial green target prompts) or uses the neutral cyan aiming color (`false`, for
+    /// neutral/unknown target prompts and combat declarations).
+    pub tinted: bool,
     pub from: Subject,
     /// Where the pointer is, in logical points of the window.
     pub to: glam::Vec2,

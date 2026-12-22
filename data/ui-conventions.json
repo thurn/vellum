@@ -103,7 +103,7 @@
       "kind": "exception",
       "number": 4,
       "name": "Target arrows by relationship",
-      "rule": "Red at something an opponent controls, green at your own. This is skin, listed so nobody removes it.",
+      "rule": "Red at something an opponent controls, green at your own. While a target is being picked, the live arrow to the pointer is red for harmful effects, green for buffs and beneficial effects, and cyan when neutral or unknown. This is skin, listed so nobody removes it.",
       "reports": [
         "by-pnm",
         "by-sm5",
@@ -1449,7 +1449,7 @@
     {
       "kind": "settled",
       "name": "An arrow to the pointer",
-      "rule": "While a target is chosen, an arrow runs from the spell or ability that asks to the mouse, thin and pale. On something that may be chosen it becomes the arrow the choice will draw, in that arrow's color and along its way, and the click draws the stage's own. It follows the pointer itself, with no lag: only the swing onto a target takes time. Nothing is drawn over a target already chosen, and a touch pulls none.",
+      "rule": "While a target is chosen, an arrow runs from the spell or ability that asks to the mouse, colored red for harmful effects, green for buffs and beneficial effects, and cyan when neutral or unknown (exception 4). On something that may be chosen it becomes the arrow the choice will draw, in that arrow's color and along its way, and the click draws the stage's own. It follows the pointer itself, with no lag: only the swing onto a target takes time. Nothing is drawn over a target already chosen, and a touch pulls none.",
       "reports": [
         "by-w8gv.21.67"
       ],

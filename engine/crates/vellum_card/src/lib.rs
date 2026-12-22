@@ -107,7 +107,7 @@ pub use shortcut::{
     Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
     ShortcutPick, ShortcutStep,
 };
-pub use target::{Abilities, Takes, TargetKind, TargetSpec};
+pub use target::{Abilities, Takes, TargetKind, TargetSpec, TargetTone};
 pub use trigger::{
     Act, Acts, CastNumber, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
     TriggerEvent,

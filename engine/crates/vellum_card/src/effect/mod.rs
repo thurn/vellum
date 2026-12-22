@@ -46,6 +46,7 @@ mod stack;
 mod takes;
 mod tally;
 mod terms;
+mod tone;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
@@ -66,6 +67,7 @@ pub use terms::{
     PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, PutTo, Revealed};
+pub(crate) use tone::{attached_face_tone, attaches_this_to};
 pub(crate) use traversal::Branches;
 
 impl Effect {

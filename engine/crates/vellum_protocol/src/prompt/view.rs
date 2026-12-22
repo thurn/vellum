@@ -343,6 +343,11 @@ pub enum ShapeBody {
         /// being chosen.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         blocked: Vec<ObjectId>,
+        /// The tone of the live targeting arrow while picking a target: `HostileTarget` for
+        /// harmful effects (red), `FriendlyTarget` for beneficial/buff effects (green), or
+        /// `None` for neutral/unknown effects (cyan) and non-target picks.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        aim: Option<Arrow>,
     },
     /// Things in an order the player changes, first to last: waiting triggered abilities as
     /// they will resolve. A waiting trigger is not on the stack yet, so each is named as an

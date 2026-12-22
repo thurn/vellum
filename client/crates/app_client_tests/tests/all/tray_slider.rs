@@ -39,6 +39,7 @@ fn search_client(cards: usize) -> Client {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     search.from = Some(Lies {

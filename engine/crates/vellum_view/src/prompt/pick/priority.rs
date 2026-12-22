@@ -330,6 +330,7 @@ impl Priority {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         };
     }
 }

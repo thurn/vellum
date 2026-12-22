@@ -282,6 +282,7 @@ impl Measure {
                 picked,
                 warned,
                 blocked,
+                aim: _,
             } => {
                 let mut pick = json!([tray.len(), least, most, picked.len(), warned.len()]);
                 if !blocked.is_empty() {

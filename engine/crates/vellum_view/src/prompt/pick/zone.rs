@@ -146,6 +146,7 @@ impl Objects {
             confirmed: true,
             pile,
             friendly: None,
+            aim: None,
             warned: Vec::new(),
             ward_targets: Vec::new(),
             aimed: Vec::new(),

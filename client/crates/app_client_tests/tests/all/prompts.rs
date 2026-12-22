@@ -259,6 +259,7 @@ fn a_return_cost_cancel_button_takes_back_the_cast() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     client.handle(deciding(&ViewBuilder::new(), question, Vec::new()));
@@ -1050,6 +1051,7 @@ fn a_crowded_tray_scrolls_to_its_last_card_and_clips_the_first_row() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     let mut client = client();
@@ -1560,6 +1562,7 @@ fn duplicate_clicks_on_one_revision_are_dropped_while_distinct_picks_are_kept() 
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     choose.marks = vec![

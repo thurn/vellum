@@ -29,7 +29,7 @@ pub(super) mod x;
 
 pub(crate) use change::{changed_targets, new_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
-pub use takes::target_takes;
+pub use takes::{target_takes, target_tone};
 
 use protected::{player_targetable, targetable_objects, targetable_players};
 

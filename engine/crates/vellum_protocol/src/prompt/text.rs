@@ -197,6 +197,7 @@ impl Display for ShapeBody {
                 picked,
                 warned,
                 blocked,
+                aim: _,
             } => {
                 if !tray.is_empty() {
                     writeln!(f, "tray{}", cards(tray))?;

@@ -180,6 +180,7 @@ fn targeting_prompt_game_log_passes_overlap_and_reachability() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     prompt.marks = vec![Marked {

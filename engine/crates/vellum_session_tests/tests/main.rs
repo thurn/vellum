@@ -107,6 +107,7 @@ mod stop_places;
 mod stopped_games;
 mod streaming;
 mod subgame;
+mod target_aim;
 mod undo;
 mod zone_picks;
 

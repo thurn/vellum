@@ -193,6 +193,7 @@ pub fn one_pick() -> ShapeBody {
         picked: Vec::new(),
         warned: Vec::new(),
         blocked: Vec::new(),
+        aim: None,
     }
 }
 

@@ -1,0 +1,612 @@
+//! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
+
+use super::{Effect, KeywordEffect, Objects, Players, Recipients};
+use crate::Face;
+use crate::Keywords;
+use crate::continuous::{Governed, Modification, PtSigns, RuleChange, When};
+use crate::counter::CounterKind;
+use crate::index::SpecIx;
+use crate::target::{TargetKind, TargetTone};
+
+/// Accumulator for combining tone signals across sub-effects or modifications.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ToneAcc {
+    /// No clear beneficial or harmful signal seen yet.
+    None,
+    /// Every signal seen so far agrees on one tone.
+    One(TargetTone),
+    /// Both beneficial and harmful signals were seen; falls back to neutral.
+    Mixed,
+}
+
+impl ToneAcc {
+    const fn merge(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::None, x) | (x, Self::None) => x,
+            (Self::One(a), Self::One(b)) => {
+                if matches!(
+                    (a, b),
+                    (TargetTone::Beneficial, TargetTone::Beneficial)
+                        | (TargetTone::Harmful, TargetTone::Harmful)
+                ) {
+                    Self::One(a)
+                } else {
+                    Self::Mixed
+                }
+            }
+            (Self::Mixed, _) | (_, Self::Mixed) => Self::Mixed,
+        }
+    }
+
+    const fn finish(self) -> Option<TargetTone> {
+        match self {
+            Self::One(tone) => Some(tone),
+            Self::None | Self::Mixed => None,
+        }
+    }
+}
+
+impl Effect {
+    /// Whether this effect helps or harms what was chosen for the `target`th instance of the
+    /// word "target" (`kind`), or `None` when the effect is neutral, mixed, or unrecognized.
+    pub fn target_tone(&self, target: SpecIx, kind: TargetKind) -> Option<TargetTone> {
+        self.tone_acc(target, kind).finish()
+    }
+
+    #[allow(clippy::too_many_lines)] // One exhaustive match over Effect instructions.
+    fn tone_acc(&self, target: SpecIx, kind: TargetKind) -> ToneAcc {
+        match *self {
+            Effect::Destroy { objects, .. }
+            | Effect::Exile(objects)
+            | Effect::ExileUntilThisLeaves(objects)
+            | Effect::ExileLinked(objects)
+            | Effect::Sacrifice(objects)
+            | Effect::PutIntoGraveyard(objects)
+            | Effect::PutIntoLibrary { objects, .. }
+            | Effect::Tap(objects)
+            | Effect::SkipNextUntap(objects)
+            | Effect::Goad(objects)
+            | Effect::Counter(objects)
+            | Effect::CounterInto {
+                spells: objects, ..
+            } => {
+                if is_target_obj(objects, target) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::ReturnToHand(objects) => {
+                if !is_target_obj(objects, target) {
+                    ToneAcc::None
+                } else if kind == TargetKind::GraveyardCard {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else {
+                    ToneAcc::One(TargetTone::Harmful)
+                }
+            }
+            Effect::ShuffleInto { cards, .. } => {
+                if is_target_obj(cards, target) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::ReturnToBattlefield(objects)
+            | Effect::ReturnTransformed { cards: objects, .. }
+            | Effect::Untap(objects)
+            | Effect::Regenerate(objects)
+            | Effect::Explore(objects)
+            | Effect::GainFlashback(objects)
+            | Effect::Earthbend {
+                target: objects, ..
+            } => {
+                if is_target_obj(objects, target) {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::DealDamage { to, .. } => {
+                if is_target_recipient(to, target) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::PreventDamage { to, .. } => {
+                if is_target_recipient(to, target) {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::AddCounters { objects, kind, .. }
+            | Effect::DoubleCounters { objects, kind } => {
+                if is_target_obj(objects, target) {
+                    counter_tone(kind, false)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::RemoveCounters {
+                objects,
+                kind: Some(counter),
+                ..
+            } => {
+                if is_target_obj(objects, target) {
+                    counter_tone(counter, true)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::MoveCounter { kind, from, to } => {
+                let mut acc = ToneAcc::None;
+                if is_target_obj(from, target) {
+                    acc = acc.merge(counter_tone(kind, true));
+                }
+                if is_target_obj(to, target) {
+                    acc = acc.merge(counter_tone(kind, false));
+                }
+                acc
+            }
+            Effect::AddPlayerCounters { player, kind, .. } => {
+                if is_target_player(player, target) {
+                    counter_tone(kind, false)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::Modify {
+                objects,
+                modifications,
+                ..
+            } => {
+                if is_target_obj(objects, target) {
+                    modifications_tone(modifications)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::ChangeRule { rule, .. } => rule_change_tone(rule, Some(target)),
+            Effect::LoseLife { player, .. }
+            | Effect::Discard { player, .. }
+            | Effect::DiscardUpTo { player, .. }
+            | Effect::DiscardAtRandom { player, .. }
+            | Effect::Mill { player, .. }
+            | Effect::LoseGame(player)
+            | Effect::ControlPlayer(player)
+            | Effect::SacrificeChosen { player, .. } => {
+                if is_target_player(player, target) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::GainLife { player, .. }
+            | Effect::Draw { player, .. }
+            | Effect::Scry { player, .. }
+            | Effect::Surveil { player, .. }
+            | Effect::AddMana { player, .. }
+            | Effect::AddManaOfKind { player, .. }
+            | Effect::AddManaUntilEndOfCombat { player, .. }
+            | Effect::AddManaInAnyCombination { player, .. }
+            | Effect::AddManaOfOneColor { player, .. }
+            | Effect::AddProduct { player }
+            | Effect::CreateTokens { player, .. }
+            | Effect::ExtraTurn(player, _)
+            | Effect::WinGame(player) => {
+                if is_target_player(player, target) {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::ChooseCards { among, .. } => {
+                // Choosing cards from a targeted player's hand (Thoughtseize, Duress, etc.).
+                if matches!(
+                    among,
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Hand,
+                        players,
+                        ..
+                    } if is_target_player(*players, target)
+                ) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Effect::Keyword(kw) => keyword_tone(kw, target),
+            Effect::Sequence(effects) => {
+                // Flicker ("Exile target permanent, then return it to the battlefield") is
+                // beneficial when exile is immediately followed by returning `Objects::Those`.
+                let mut acc = ToneAcc::None;
+                let mut i = 0;
+                while i < effects.len() {
+                    if let Effect::Exile(objects) = effects[i]
+                        && is_target_obj(objects, target)
+                        && matches!(
+                            effects.get(i + 1),
+                            Some(
+                                Effect::ReturnToBattlefield(Objects::Those)
+                                    | Effect::ReturnTransformed {
+                                        cards: Objects::Those,
+                                        ..
+                                    }
+                            )
+                        )
+                    {
+                        acc = acc.merge(ToneAcc::One(TargetTone::Beneficial));
+                        i += 2;
+                        continue;
+                    }
+                    acc = acc.merge(effects[i].tone_acc(target, kind));
+                    i += 1;
+                }
+                acc
+            }
+            Effect::RollDie(crate::Roll { results, .. }) => {
+                let mut acc = ToneAcc::None;
+                for row in results {
+                    acc = acc.merge(Effect::Sequence(row.effect).tone_acc(target, kind));
+                }
+                acc
+            }
+            Effect::If {
+                then, otherwise, ..
+            } => {
+                let acc = then.tone_acc(target, kind);
+                match otherwise {
+                    Some(other) => acc.merge(other.tone_acc(target, kind)),
+                    None => acc,
+                }
+            }
+            Effect::May { effect, .. }
+            | Effect::Unless { effect, .. }
+            | Effect::ForEachPlayer { effect, .. }
+            | Effect::ForEachObject { effect, .. } => effect.tone_acc(target, kind),
+            Effect::Repeat { body, stop, .. } => {
+                let acc = body.tone_acc(target, kind);
+                match stop.action() {
+                    Some(action) => acc.merge(action.tone_acc(target, kind)),
+                    None => acc,
+                }
+            }
+            Effect::Attach { .. }
+            | Effect::Mutate(_)
+            | Effect::CopySpell { .. }
+            | Effect::ExchangeControl(..)
+            | Effect::Fight(..)
+            | Effect::Unattach(_)
+            | Effect::ExiledInstead { .. }
+            | Effect::PhaseOut(_)
+            | Effect::SetPrepared { .. }
+            | Effect::DiscardCards(_)
+            | Effect::Manifest(_)
+            | Effect::PutBack { .. }
+            | Effect::PutAnyOnBottom { .. }
+            | Effect::Shuffle { .. }
+            | Effect::ChangeSpeed { .. }
+            | Effect::Dig { .. }
+            | Effect::ExileUntil { .. }
+            | Effect::Fateseal { .. }
+            | Effect::Wish { .. }
+            | Effect::Search { .. }
+            | Effect::SearchZones { .. }
+            | Effect::CreateSizedTokens(_)
+            | Effect::CreateCopies { .. }
+            | Effect::BecomeCopy { .. }
+            | Effect::MayPayAnyCounters { .. }
+            | Effect::MayPay { .. }
+            | Effect::RemoveCounters { kind: None, .. }
+            | Effect::RemoveAllCounters(_)
+            | Effect::Monstrosity(_)
+            | Effect::Adapt(_)
+            | Effect::MarkAbilityUsed
+            | Effect::ItBecomes(_)
+            | Effect::Proliferate
+            | Effect::ChangeText { .. }
+            | Effect::Choose { .. }
+            | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::ChooseAtRandom(_)
+            | Effect::LookAt { .. }
+            | Effect::ChooseValue { .. }
+            | Effect::ManifestDread(_)
+            | Effect::Amass { .. }
+            | Effect::PutOntoBattlefield(_)
+            | Effect::Transform(_)
+            | Effect::Meld(_)
+            | Effect::Flip(_)
+            | Effect::Reveal(_)
+            | Effect::RevealUntil { .. }
+            | Effect::PermitCast { .. }
+            | Effect::Subgame
+            | Effect::FlipCoin(_)
+            | Effect::ChangeMana { .. }
+            | Effect::MayCast { .. }
+            | Effect::UntapUpTo { .. }
+            | Effect::Delay { .. }
+            | Effect::GrantTrigger { .. }
+            | Effect::Reflexive { .. }
+            | Effect::GetEmblem { .. }
+            | Effect::TakeDesignation { .. }
+            | Effect::VentureIntoUndercity { .. }
+            | Effect::Venture { .. }
+            | Effect::RingTempts(_)
+            | Effect::RestartGame { .. }
+            | Effect::CumulativeUpkeep
+            | Effect::OnStack(_)
+            | Effect::EndTurn
+            | Effect::AdditionalStep(_)
+            | Effect::AdditionalPhases { .. } => ToneAcc::None,
+        }
+    }
+}
+
+/// Whether `effect` is attaching `Objects::This` to `Objects::Target(target)` (e.g., Equip).
+pub(crate) const fn attaches_this_to(effect: &Effect, target: SpecIx) -> bool {
+    matches!(
+        *effect,
+        Effect::Attach {
+            objects: Objects::This,
+            to,
+        } if is_target_obj(to, target)
+    )
+}
+
+/// Tone of an Aura or Equipment `face`'s static abilities affecting what it is attached to.
+pub(crate) fn attached_face_tone(face: &Face) -> Option<TargetTone> {
+    let mut acc = ToneAcc::None;
+    for ability in face.abilities {
+        if let Some(layer) = ability.layer()
+            && matches!(layer.affected, Objects::AttachedTo)
+        {
+            acc = acc.merge(modifications_tone(layer.modifications));
+        }
+        if let Some(rule) = ability.rule() {
+            acc = acc.merge(rule_change_tone(rule, None));
+        }
+    }
+    acc.finish()
+}
+
+fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
+    match *kw {
+        KeywordEffect::ExileFaceDown(objects) => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Harmful)
+            } else {
+                ToneAcc::None
+            }
+        }
+        KeywordEffect::Connive { objects, .. } | KeywordEffect::BecomeRenowned(objects) => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        KeywordEffect::CreateAttached { token, to, .. } => {
+            if is_target_obj(to, target) {
+                match attached_face_tone(token.front()) {
+                    Some(tone) => ToneAcc::One(tone),
+                    None => ToneAcc::None,
+                }
+            } else {
+                ToneAcc::None
+            }
+        }
+        KeywordEffect::Bolster { .. }
+        | KeywordEffect::Learn(_)
+        | KeywordEffect::Clash { .. }
+        | KeywordEffect::Fabricate { .. }
+        | KeywordEffect::Exploit
+        | KeywordEffect::Populate { .. }
+        | KeywordEffect::Incubate { .. }
+        | KeywordEffect::Echo
+        | KeywordEffect::Pair { .. }
+        | KeywordEffect::Blight { .. }
+        | KeywordEffect::BecomeSaddled(_) => ToneAcc::None,
+    }
+}
+
+fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
+    let mut acc = ToneAcc::None;
+    for m in modifications {
+        let tone = match *m {
+            Modification::ModifyPt(p, t) => {
+                if p >= 0 && t >= 0 && (p > 0 || t > 0) {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else if p <= 0 && t <= 0 && (p < 0 || t < 0) {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::None
+                }
+            }
+            Modification::ModifyPtBy { signs, .. } => match signs {
+                PtSigns::Plus => ToneAcc::One(TargetTone::Beneficial),
+                PtSigns::Minus => ToneAcc::One(TargetTone::Harmful),
+                PtSigns::PlusMinus | PtSigns::MinusPlus => ToneAcc::None,
+            },
+            Modification::AddKeywords(kw) => {
+                if kw == Keywords::NONE {
+                    ToneAcc::None
+                } else if kw == Keywords::DEFENDER {
+                    ToneAcc::One(TargetTone::Harmful)
+                } else {
+                    ToneAcc::One(TargetTone::Beneficial)
+                }
+            }
+            Modification::AddProtection(_) | Modification::Grant(_) => {
+                ToneAcc::One(TargetTone::Beneficial)
+            }
+            Modification::Control
+            | Modification::LoseAllAbilities
+            | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
+            Modification::AddTypes(_)
+            | Modification::RemoveTypes(_)
+            | Modification::SetTypes(_)
+            | Modification::AddSubtypeWord(_)
+            | Modification::SetSubtypeWord(_)
+            | Modification::SetLandTypeWords(_)
+            | Modification::DefinePt { .. }
+            | Modification::SetColorWords(_)
+            | Modification::AddColorWords(_)
+            | Modification::Chosen { .. }
+            | Modification::SetBasePt(_, _)
+            | Modification::SwitchPt
+            | Modification::GrantEscape
+            | Modification::Lend(_)
+            | Modification::AddEveryCreatureType
+            | Modification::GrantRetrace
+            | Modification::AddSupertypes(_) => ToneAcc::None,
+        };
+        acc = acc.merge(tone);
+    }
+    acc
+}
+
+fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
+    let matches_obj = |objects: Objects| match target {
+        Some(spec) => is_target_obj(objects, spec),
+        None => matches!(objects, Objects::AttachedTo),
+    };
+    let matches_player = |players: Players| match target {
+        Some(spec) => is_target_player(players, spec),
+        None => matches!(players, Players::Enchanted),
+    };
+    let restricting = matches!(rule.when, When::Never);
+    match rule.what {
+        Governed::Block(objects)
+        | Governed::Attack {
+            attackers: objects, ..
+        }
+        | Governed::AttackOrBlock(objects)
+        | Governed::UntapInUntapStep(objects)
+        | Governed::ActivateLoyaltyAbilities(objects)
+            if restricting && matches_obj(objects) =>
+        {
+            ToneAcc::One(TargetTone::Harmful)
+        }
+        Governed::ActivateAbilities {
+            sources: crate::continuous::AbilitySources::AttachedTo,
+            ..
+        } if restricting && target.is_none() => ToneAcc::One(TargetTone::Harmful),
+        Governed::BeBlocked(objects) if restricting && matches_obj(objects) => {
+            ToneAcc::One(TargetTone::Beneficial)
+        }
+        Governed::BlockAnyNumber(objects) | Governed::AttackDespiteDefender(objects)
+            if matches_obj(objects) =>
+        {
+            ToneAcc::One(TargetTone::Beneficial)
+        }
+        Governed::TakeStep(_) if restricting && matches_player(rule.players) => {
+            ToneAcc::One(TargetTone::Harmful)
+        }
+        Governed::Block(_)
+        | Governed::Attack { .. }
+        | Governed::AttackOrBlock(_)
+        | Governed::UntapInUntapStep(_)
+        | Governed::ActivateLoyaltyAbilities(_)
+        | Governed::ActivateAbilities { .. }
+        | Governed::BeBlocked(_)
+        | Governed::BlockAnyNumber(_)
+        | Governed::AttackDespiteDefender(_)
+        | Governed::TakeStep(_)
+        | Governed::CastSpells(_)
+        | Governed::SpellCap { .. }
+        | Governed::CastNamed(_)
+        | Governed::Counter(_)
+        | Governed::PreventDamage
+        | Governed::SpellCosts { .. }
+        | Governed::AbilityCosts(_)
+        | Governed::AlternativeCost { .. }
+        | Governed::Player(_)
+        | Governed::MaximumHandSize(_)
+        | Governed::SpendAsAnyColor(_)
+        | Governed::MustBlock(_)
+        | Governed::MustBeBlocked(_)
+        | Governed::BlockedBy { .. }
+        | Governed::BlocksOnly { .. }
+        | Governed::MustAttack(_)
+        | Governed::Goaded
+        | Governed::Alone { .. }
+        | Governed::CombatLimit { .. }
+        | Governed::AttackCost(_)
+        | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsFrom(_)
+        | Governed::CastFromZone { .. }
+        | Governed::EnterFromZone { .. }
+        | Governed::AttacksPlayerIfAble(_)
+        | Governed::CastFromLibraryTop(_)
+        | Governed::BlocksIfAble { .. }
+        | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
+    }
+}
+
+fn counter_tone(kind: CounterKind, removing: bool) -> ToneAcc {
+    let base = match kind.name() {
+        "-0/-1" | "-0/-2" | "-1/-0" | "-1/-1" | "-2/-1" | "-2/-2" | "blight" | "corruption"
+        | "death" | "decayed" | "depletion" | "despair" | "doom" | "dread" | "fade"
+        | "finality" | "pain" | "petrification" | "plague" | "poison" | "rad" | "rust"
+        | "slumber" | "stun" | "trap" | "void" => Some(TargetTone::Harmful),
+        "+1/+1" | "shield" | "loyalty" | "energy" | "experience" | "charge" | "divinity" => {
+            Some(TargetTone::Beneficial)
+        }
+        _ if kind.keywords() != Keywords::NONE => Some(TargetTone::Beneficial),
+        _ => None,
+    };
+    match (base, removing) {
+        (Some(TargetTone::Harmful), false) | (Some(TargetTone::Beneficial), true) => {
+            ToneAcc::One(TargetTone::Harmful)
+        }
+        (Some(TargetTone::Beneficial), false) | (Some(TargetTone::Harmful), true) => {
+            ToneAcc::One(TargetTone::Beneficial)
+        }
+        (None, _) => ToneAcc::None,
+    }
+}
+
+const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
+    match objects {
+        Objects::Target(n) => n.get() == target.get(),
+        Objects::Matching(inner, _) => is_target_obj(*inner, target),
+        Objects::This
+        | Objects::AttachedTo
+        | Objects::Those
+        | Objects::LastOfThose
+        | Objects::Each
+        | Objects::TriggeredOn
+        | Objects::TriggeredOnIn(_)
+        | Objects::ExiledWithThis
+        | Objects::LibraryTop { .. }
+        | Objects::ExceptThose(_)
+        | Objects::PutOntoBattlefieldWithThis
+        | Objects::Convoked
+        | Objects::DrawnThisTurn(_)
+        | Objects::Carried
+        | Objects::CarriedYouControl
+        | Objects::All { .. }
+        | Objects::InZoneOf { .. }
+        | Objects::CardsIn { .. }
+        | Objects::Everywhere(_)
+        | Objects::Paid(_)
+        | Objects::Other(_)
+        | Objects::Pair => false,
+    }
+}
+
+const fn is_target_player(players: Players, target: SpecIx) -> bool {
+    matches!(players, Players::Target(n) if n.get() == target.get())
+}
+
+const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool {
+    match to {
+        Recipients::Players(p) => is_target_player(p, target),
+        Recipients::Permanents(o) => is_target_obj(o, target),
+        Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
+    }
+}

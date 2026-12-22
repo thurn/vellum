@@ -30,6 +30,7 @@ fn the_legend_rule_question_is_centred_over_the_heading_band() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     legend.revision = 2;
@@ -79,6 +80,7 @@ fn hybrid_symbols_in_a_heading_are_drawn_as_whole_discs_on_the_line() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     convoke.revision = 2;

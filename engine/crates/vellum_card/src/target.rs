@@ -117,6 +117,16 @@ pub enum Takes {
     Counter,
 }
 
+/// Whether an effect helps or harms what a target chose, read from the card vocabulary to color
+/// the live targeting arrow while the player picks a target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TargetTone {
+    /// Beneficial to the target (buff, life gain, untap, draw, protection, positive counters).
+    Beneficial,
+    /// Harmful to the target (destroy, damage, exile, debuff, counter, tap, discard).
+    Harmful,
+}
+
 /// One instance of the word "target" in a spell or ability: what it may choose and how many
 /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -215,6 +215,7 @@ impl Damage {
                 .collect(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         };
     }
 }

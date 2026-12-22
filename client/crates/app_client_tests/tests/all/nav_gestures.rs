@@ -637,6 +637,7 @@ fn choosing_several_cards_in_a_chooser_sends_the_same_commands_as_clicking() {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         },
     );
     pick.marks = vec![
@@ -658,6 +659,7 @@ fn choosing_several_cards_in_a_chooser_sends_the_same_commands_as_clicking() {
         picked: vec![Subject::Object { slot: first }],
         warned: Vec::new(),
         blocked: Vec::new(),
+        aim: None,
     };
     let update = deciding_view(&builder, pick);
     let make = || {

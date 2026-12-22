@@ -108,6 +108,7 @@ fn search() -> Worked {
                 picked: vec![card(32)],
                 warned: Vec::new(),
                 blocked: Vec::new(),
+                aim: None,
             },
         ),
         "pick search: Search\n\

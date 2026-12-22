@@ -43,6 +43,7 @@ fn deciding_with(kind: Kind, purpose: Purpose, marks: &[Subject]) -> Client {
             picked: Vec::new(),
             warned: Vec::new(),
             blocked: Vec::new(),
+            aim: None,
         };
     }
     decision.prompt.marks = (marks.iter())
