@@ -1,9 +1,11 @@
 //! Checks that visible, named game cards have their own faces, and that a pile that holds cards
 //! shows a card on top.
 
+use std::collections::BTreeMap;
+
 use game_table::table::labels::LOADING;
 use kit_frame::frame::{Frame, Role, StateBits};
-use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
+use kit_probe::agent::{Context, Fault, Judged, Rule, Subject, tree::locator_of};
 use kit_scene::hit::{bounds, visible_bounds};
 
 /// The cards whose face the viewer can see and whose name the viewer knows.
@@ -71,6 +73,79 @@ pub fn blank_cards(frame: &Frame, context: &Context) -> Vec<Fault> {
         .filter(|&index| !shows_a_top_card(frame, index))
         .map(|index| fault(index, "holds cards but no card is drawn on top of it"));
     faceless.chain(bare).collect()
+}
+
+/// Tracks visible, face-up, named cards that have already rendered a face layer (`Resolved::face`)
+/// across frames, and flags a [`Rule::BlankCard`] fault if any such card later reverts to a
+/// placeholder (`face: None`), even when `LOADING` is set.
+///
+/// Intentionally hidden cards (`FACE_DOWN` or unnamed) and cards still waiting for their first
+/// face (`face: None` before any `face: Some(_)` was drawn for that `(id, name)`) are allowed.
+/// A face name change on the same slot (such as a transform, flip or copy) resets that slot's
+/// expectation until the new face renders.
+#[derive(Default)]
+pub struct FaceRetention {
+    seen: BTreeMap<u32, String>,
+}
+
+impl FaceRetention {
+    /// Clears remembered faces, e.g. when a new game starts in the same session.
+    pub fn reset(&mut self) {
+        self.seen.clear();
+    }
+
+    /// Whether any visible card has rendered a face yet.
+    #[must_use]
+    pub fn has_seen(&self) -> bool {
+        !self.seen.is_empty()
+    }
+
+    /// Checks every visible, face-up, named card in `frame` against the faces already drawn on
+    /// earlier frames, recording newly landed faces and reporting any regression to a placeholder
+    /// as [`Rule::BlankCard`].
+    pub fn check(
+        &mut self,
+        frame: &Frame,
+        context: &Context,
+        tally: &mut Judged,
+        faults: &mut Vec<Fault>,
+    ) {
+        let mut compared = 0;
+        for index in face_up(frame) {
+            let card = &frame.resolved[index as usize];
+            let name = frame.name(card.name);
+            if card.face.is_some() {
+                match self.seen.get_mut(&card.id.0) {
+                    Some(previous) if previous == name => {
+                        compared += 1;
+                    }
+                    Some(previous) => {
+                        previous.clear();
+                        previous.push_str(name);
+                    }
+                    None => {
+                        self.seen.insert(card.id.0, name.to_owned());
+                    }
+                }
+            } else if self.seen.get(&card.id.0).map(String::as_str) == Some(name) {
+                compared += 1;
+                let subject = Subject {
+                    locator: locator_of(frame, index),
+                    rect: bounds(card),
+                };
+                faults.push(Fault {
+                    rule: Rule::BlankCard,
+                    message: format!(
+                        "{} lost its face and reverted to a placeholder",
+                        subject.describe()
+                    ),
+                    elements: vec![subject],
+                    at: context.at,
+                });
+            }
+        }
+        tally.add(Rule::BlankCard, compared);
+    }
 }
 
 /// The opening chooser presents whole cards. The regular on-screen check allows a partly

@@ -4,11 +4,11 @@
 use app_client::Input;
 use app_client::{Client, Config};
 use game_hud::art::spinner;
-use game_probe::agent::blank_cards;
+use game_probe::agent::{FaceRetention, blank_cards};
 use game_table::faces::{CARD_BACK, FaceList};
 use game_table::table::labels::LOADING;
 use kit_frame::frame::{Frame, Material, Role, StateBits, TextureArray, Vfx, sprites};
-use kit_probe::agent::{Context, Rule};
+use kit_probe::agent::{Context, Judged, Rule};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{AssetReady, FaceId, FaceSize, IconCell, Insets, Lifecycle, Size, Tier};
 use vellum_card_records::{CardRecords, TokenMakers, card_records_among};
@@ -501,5 +501,168 @@ fn a_trigger_with_no_plate_face_is_drawn_from_its_source_s_full_size_face() {
     assert!(
         draws.contains(&(true, 101)),
         "the trigger is drawn from its source's full-size layer: {draws:?}"
+    );
+}
+
+/// Builds a follow-up update that moves one of the viewer's visible hand cards to the graveyard
+/// and reveals `revealed` in the opponent's graveyard while keeping the opponent's hidden hand.
+fn reveal_and_zone_change_update(
+    initial: &vellum_protocol::GameUpdate,
+    revealed: &str,
+) -> (vellum_protocol::GameUpdate, String) {
+    let mut next = initial.clone();
+    let moved = next
+        .view
+        .objects
+        .iter_mut()
+        .find(|o| o.zone == ZoneName::Hand && o.owner == Side::YOU && o.name.is_some())
+        .expect("sample has a visible card in the viewer's hand");
+    moved.zone = ZoneName::Graveyard;
+    let moved_name = moved.name.clone().unwrap();
+    let mut revealed_obj = next
+        .view
+        .objects
+        .iter()
+        .find(|o| o.zone == ZoneName::Battlefield && o.name.is_some())
+        .cloned()
+        .expect("sample has a battlefield card");
+    let next_slot = next
+        .view
+        .objects
+        .iter()
+        .map(|o| o.slot.0)
+        .max()
+        .unwrap_or(0)
+        + 1;
+    revealed_obj.slot = vellum_protocol::protocol::ObjectId(next_slot);
+    revealed_obj.owner = Side::OPPONENT;
+    revealed_obj.controller = Side::OPPONENT;
+    revealed_obj.zone = ZoneName::Graveyard;
+    revealed_obj.name = Some(revealed.to_owned());
+    revealed_obj.printing = None;
+    revealed_obj.token_printing = None;
+    revealed_obj.cost = None;
+    revealed_obj.type_line = None;
+    revealed_obj.text = None;
+    next.view.objects.push(revealed_obj);
+    next.view.script = Some(ScriptBuilder::reset().build());
+    (next, moved_name)
+}
+
+fn check_context(at: u64) -> Context {
+    Context {
+        size_class: crate::REGULAR,
+        audit: crate::test_data::data().audit,
+        checks: crate::test_data::data()
+            .profiles
+            .for_size_class(crate::REGULAR)
+            .checks,
+        size: SIZE,
+        safe_area: Insets::default(),
+        at,
+    }
+}
+
+/// Across a mid-game zone change and an unrelated newly revealed card, already-visible cards must
+/// keep their rendered faces on the intermediate frame before the new card's scan lands, while
+/// intentionally hidden cards stay face-down and the newly revealed card is allowed to load.
+/// Replacing the face list with `Input::Cards` instead of extending it with `Input::MoreCards`
+/// wipes existing layers to `LOADING` placeholders: the stateless `blank_cards` check misses that
+/// intermediate frame, whereas `FaceRetention` rejects it with `Rule::BlankCard`.
+#[test]
+fn visible_cards_keep_their_faces_across_mid_game_reveal_and_zone_change() {
+    let (builder, initial_records) = sample();
+    let initial_update = builder.update();
+    let revealed = "Dark Ritual";
+    assert!(
+        !initial_records.cards.contains_key(revealed),
+        "pick a card absent from the initial face list"
+    );
+    let (next_update, moved_name) = reveal_and_zone_change_update(&initial_update, revealed);
+
+    let extra_records = card_records_among([revealed], TokenMakers::NONE);
+    let mut merged_records = initial_records.clone();
+    merged_records.cards.extend(extra_records.cards.clone());
+    merged_records.tokens.extend(extra_records.tokens.clone());
+    merged_records
+        .printings
+        .extend(extra_records.printings.clone());
+
+    let start_warm = || {
+        let mut c = Client::new(crate::test_data::data(), Config::LARGEST);
+        c.handle(Input::Device(DeviceInput::Surface {
+            size: SIZE,
+            scale: 2.0,
+            safe_area: Insets::default(),
+        }));
+        c.handle(Input::Cards(Box::new(initial_records.clone())));
+        for ready in c.faces().all_ready().collect::<Vec<_>>() {
+            c.handle(Input::Device(DeviceInput::Assets(ready)));
+        }
+        c.handle(Input::Update(Box::new(initial_update.clone())));
+        let mut retention = FaceRetention::default();
+        let mut tally = Judged::default();
+        let mut faults = Vec::new();
+        let first = c.frame(0);
+        // Confirm the sample includes an intentionally hidden card that draws with face: None.
+        assert!(
+            first.resolved.iter().any(|r| {
+                r.role == Role::Card && r.state.has(StateBits::FACE_DOWN) && r.face.is_none()
+            }),
+            "sample should include an intentionally hidden face-down card"
+        );
+        retention.check(first, &check_context(0), &mut tally, &mut faults);
+        assert!(faults.is_empty(), "warm start has no faults: {faults:?}");
+        (c, retention)
+    };
+
+    // Fixed path: Input::MoreCards appends Dark Ritual without wiping existing faces. On the
+    // intermediate frame before Dark Ritual's scan lands, existing cards (including the card that
+    // moved from hand to graveyard) keep their faces and Dark Ritual is a valid loading state.
+    let (mut extended, mut retention) = start_warm();
+    extended.handle(Input::MoreCards(Box::new(extra_records)));
+    extended.handle(Input::Update(Box::new(next_update.clone())));
+    let mid_ok = extended.frame(MS);
+    assert!(blank(mid_ok).is_empty());
+    let mut tally = Judged::default();
+    let mut faults = Vec::new();
+    retention.check(mid_ok, &check_context(MS), &mut tally, &mut faults);
+    assert!(
+        faults.is_empty(),
+        "extending faces must keep visible faces across reveal and zone change ({moved_name}): {faults:?}"
+    );
+    let bolt_face = extended
+        .faces()
+        .find(revealed)
+        .expect("revealed face listed");
+    extended.handle(Input::Device(DeviceInput::Assets(board(
+        bolt_face,
+        bolt_face.0,
+    ))));
+    let after_ok = extended.frame(2 * MS);
+    retention.check(after_ok, &check_context(2 * MS), &mut tally, &mut faults);
+    assert!(faults.is_empty(), "loaded reveal has no faults: {faults:?}");
+
+    // Regression path (pre-fix behavior): Input::Cards replaces the face list, wiping all
+    // uploaded layers to LOADING placeholders. Stateless blank_cards misses this intermediate
+    // frame, while FaceRetention rejects it with Rule::BlankCard.
+    let (mut replaced, mut retention) = start_warm();
+    replaced.handle(Input::Cards(Box::new(merged_records)));
+    replaced.handle(Input::Update(Box::new(next_update)));
+    let mid_bad = replaced.frame(MS);
+    assert!(
+        blank(mid_bad).is_empty(),
+        "stateless blank_cards misses LOADING placeholders after face replacement"
+    );
+    let mut tally = Judged::default();
+    let mut faults = Vec::new();
+    retention.check(mid_bad, &check_context(MS), &mut tally, &mut faults);
+    assert!(
+        !faults.is_empty() && faults.iter().all(|f| f.rule == Rule::BlankCard),
+        "FaceRetention must flag reverted visible cards with Rule::BlankCard: {faults:?}"
+    );
+    assert!(
+        faults.iter().any(|f| f.message.contains("Island")),
+        "expected battlefield Island in FaceRetention faults: {faults:?}"
     );
 }

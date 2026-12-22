@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use app_client::driver::stub_client_icons;
 use app_client::{Client, Config, Input};
+use game_probe::agent::FaceRetention;
 use kit_base::data::Data;
 use kit_frame::frame::Frame;
 use kit_probe::agent::checks::{KeptArrow, keep_arrows, lines_hold};
-use kit_probe::agent::{Context, Fault};
+use kit_probe::agent::{Context, Fault, Judged};
 use kit_probe::driver::atlas::{STUB_PAGE, stub_glyph};
 use kit_ui::input::{AssetReady, GlyphCell, Input as DeviceInput, Size};
 
@@ -70,12 +71,27 @@ fn fill_glyphs(client: &mut Client) -> bool {
 }
 
 /// Gives the client every card face as ready, as a host whose asset workers had prepared them
-/// all would, after the session sent new card records.
-pub(super) fn fill_faces(client: &mut Client) {
+/// all would, after the session sent new card records. When visible cards have already rendered
+/// in this game, draws and checks an intermediate frame first so a mid-game replacement that
+/// wipes uploaded face layers fails before the stub host hides it.
+pub(super) fn fill_faces(
+    client: &mut Client,
+    now: u64,
+    context: &Context,
+    face_retention: &mut FaceRetention,
+) -> Vec<Fault> {
+    let mut faults = Vec::new();
+    if face_retention.has_seen() {
+        let mut check_context = context.clone();
+        check_context.at = now;
+        let frame = draw(client, now);
+        face_retention.check(frame, &check_context, &mut Judged::default(), &mut faults);
+    }
     let ready: Vec<AssetReady> = client.faces().all_ready().collect();
     for ready in ready {
         client.handle(Input::Device(DeviceInput::Assets(ready)));
     }
+    faults
 }
 
 impl Autoplay {
@@ -86,9 +102,11 @@ impl Autoplay {
         client: &Client,
         context: &Context,
         kept: &mut Vec<KeptArrow>,
+        face_retention: &mut FaceRetention,
     ) -> Vec<Fault> {
         let frame = client.last_frame();
         let mut faults = (self.check)(frame, context);
+        face_retention.check(frame, context, &mut Judged::default(), &mut faults);
         faults.extend(lines_hold(kept, frame, context));
         if self.navigating {
             faults.extend(nav::reachable(client, context));

@@ -55,6 +55,7 @@ use std::path::PathBuf;
 use app_client::command::Reply;
 use app_client::{Client, Input};
 use game_play::play::record::ScriptRecord;
+use game_probe::agent::FaceRetention;
 use game_probe::agent::controls::{Control, is_keyboard_binding, never_pressed};
 use game_probe::agent::steps::{Found, segment_checks};
 use glam::Vec2;
@@ -470,6 +471,7 @@ impl Autoplay {
         let mut rng = Rng(run.seed ^ 0xA076_1D64_78BD_642F);
         let mut latest: Option<PlayerView> = None;
         let mut kept: Vec<KeptArrow> = Vec::new();
+        let mut face_retention = FaceRetention::default();
         let mut scripts_checked = 0;
         let mut close_settings: Option<u32> = None;
         let mut through_menu = ThroughMenu::No;
@@ -487,6 +489,7 @@ impl Autoplay {
                     &mut client,
                     &mut latest,
                     &mut trail.messages,
+                    (now, &context, &mut face_retention),
                 ) {
                     break 'run Err(why);
                 }
@@ -504,7 +507,8 @@ impl Autoplay {
                 context.at = now;
                 draw(&mut client, now);
                 let frame = client.last_frame();
-                let mut faults = self.frame_faults(&client, &context, &mut kept);
+                let mut faults =
+                    self.frame_faults(&client, &context, &mut kept, &mut face_retention);
                 let targets = targets(frame, tick >= undo_after);
                 let shown = Tick {
                     number: tick,
@@ -598,6 +602,7 @@ fn give_inputs(
     client: &mut Client,
     latest: &mut Option<PlayerView>,
     messages: &mut Messages,
+    (now, context, face_retention): (u64, &Context, &mut FaceRetention),
 ) -> Result<(), Why> {
     for input in session.take() {
         messages.keep(&input);
@@ -606,6 +611,7 @@ fn give_inputs(
         }
         match &input {
             Input::Update(update) => *latest = Some(update.view.clone()),
+            Input::GameStarted { .. } => face_retention.reset(),
             Input::Reply(Reply::Click(Ok(ClickReply::Open { prompt }))) => {
                 keep_prompt(latest.as_mut(), prompt);
             }
@@ -614,7 +620,10 @@ fn give_inputs(
         let cards = matches!(input, Input::Cards(_) | Input::MoreCards(_));
         client.handle(input);
         if cards {
-            fill_faces(client);
+            let faults = fill_faces(client, now, context, face_retention);
+            if !faults.is_empty() {
+                return Err(Why::Faults(faults));
+            }
         }
         // The app journals these (`App::after`); here they fail the run, because the table
         // drew each one as the card back.

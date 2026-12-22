@@ -349,6 +349,7 @@ impl Page {
         let mut kept: Vec<KeptArrow> = Vec::new();
         let mut line_pairs = 0;
         let mut life_anchors = game_probe::agent::LifeAnchors::default();
+        let mut face_retention = game_probe::agent::FaceRetention::default();
         let mut named: Vec<Vec<Subject>> = vec![Vec::new(); found.len()];
         let mut nav_targets = Vec::new();
         let mut nav_listing = kit_scene::targets::Listing::with_cache();
@@ -369,6 +370,7 @@ impl Page {
                 game_probe::agent::face_check::check_frame(&face_checks, frame, t, &mut faults);
                 life_anchors.check(frame, &context, &mut tally, &mut faults);
                 if scope == Scope::Every {
+                    face_retention.check(frame, &context, &mut tally, &mut faults);
                     self.client
                         .focus_targets_into(&mut nav_targets, &mut nav_listing);
                     let skip_reachable = nav_listing.cache_hit()

@@ -1,8 +1,8 @@
 //! The tree printout, locators, hit testing and the frame checks, on frames built by hand.
 
-use game_probe::agent::blank_cards;
+use game_probe::agent::{FaceRetention, blank_cards};
 use game_table::table::Place;
-use game_table::table::labels::TAPPED;
+use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{ElementId, Frame, FrameBuilder, NameRef, Resolved, Role, StateBits};
@@ -14,7 +14,7 @@ use kit_probe::agent::checks::{
 use kit_probe::agent::locate::LocateError;
 use kit_probe::agent::text_overlap::text_overlap;
 use kit_probe::agent::tree::line;
-use kit_probe::agent::{Context, Fault, Rule, TreeOptions, locate, tree};
+use kit_probe::agent::{Context, Fault, Judged, Rule, TreeOptions, locate, tree};
 use kit_scene::hit::{self, hit, uncovered};
 use kit_ui::input::{Insets, Rect, Size, Tier};
 use vellum_protocol::protocol::{RowName, Side, ZoneName};
@@ -685,6 +685,99 @@ fn a_known_face_up_card_without_a_face_is_a_fault() {
     assert_eq!(
         summary(&blank_cards(&frame, &regular_context())),
         one(Rule::BlankCard, &["card \"Island\" #1"])
+    );
+}
+
+#[test]
+fn face_retention_flags_a_visible_card_that_reverts_to_loading_placeholder() {
+    let ctx = regular_context();
+    let mut retention = FaceRetention::default();
+    let mut tally = Judged::default();
+    let mut faults = Vec::new();
+
+    // Frame 1: Island has a rendered face, Opponent's card is intentionally face-down, and
+    // Lightning Bolt is in a valid initial loading state.
+    let first = frame(vec![
+        card("Island", 1, LANDS, 0.0, 0.0, 10.0),
+        card("", 2, LANDS, 200.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= StateBits::FACE_DOWN;
+        }),
+        card("Lightning Bolt", 3, LANDS, 400.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= LOADING;
+        }),
+    ]);
+    assert_eq!(summary(&blank_cards(&first, &ctx)), vec![]);
+    retention.check(&first, &ctx, &mut tally, &mut faults);
+    assert_eq!(summary(&faults), vec![]);
+
+    // Frame 2: Island loses its face and drops back to a placeholder with LOADING set, while
+    // Lightning Bolt finishes loading and the face-down card stays hidden. The stateless
+    // BlankCard check excuses LOADING, whereas FaceRetention rejects the regression.
+    let second = frame(vec![
+        card("Island", 1, LANDS, 0.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= LOADING;
+        }),
+        card("", 2, LANDS, 200.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= StateBits::FACE_DOWN;
+        }),
+        card("Lightning Bolt", 3, LANDS, 400.0, 0.0, 10.0),
+    ]);
+    assert_eq!(summary(&blank_cards(&second, &ctx)), vec![]);
+    retention.check(&second, &ctx, &mut tally, &mut faults);
+    assert_eq!(
+        summary(&faults),
+        one(Rule::BlankCard, &["card \"Island\" #1"])
+    );
+}
+
+#[test]
+fn face_retention_allows_hidden_transitions_and_face_name_changes() {
+    let ctx = regular_context();
+    let mut retention = FaceRetention::default();
+    let mut tally = Judged::default();
+    let mut faults = Vec::new();
+
+    let first = frame(vec![
+        card("Delver of Secrets", 1, LANDS, 0.0, 0.0, 10.0),
+        card("Forest", 2, LANDS, 200.0, 0.0, 10.0),
+    ]);
+    retention.check(&first, &ctx, &mut tally, &mut faults);
+    assert_eq!(summary(&faults), vec![]);
+
+    // Delver transforms to a new face name whose scan is still loading, and Forest turns
+    // intentionally face-down: neither is a fault.
+    let second = frame(vec![
+        card("Insectile Aberration", 1, LANDS, 0.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= LOADING;
+        }),
+        card("Forest", 2, LANDS, 200.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= StateBits::FACE_DOWN;
+        }),
+    ]);
+    retention.check(&second, &ctx, &mut tally, &mut faults);
+    assert_eq!(summary(&faults), vec![]);
+
+    // Once the transformed face lands, a subsequent reversion to a placeholder is caught.
+    let third = frame(vec![card("Insectile Aberration", 1, LANDS, 0.0, 0.0, 10.0)]);
+    retention.check(&third, &ctx, &mut tally, &mut faults);
+    assert_eq!(summary(&faults), vec![]);
+
+    let fourth = frame(vec![
+        card("Insectile Aberration", 1, LANDS, 0.0, 0.0, 10.0).with(|e| {
+            e.face = None;
+            e.state.0 |= LOADING;
+        }),
+    ]);
+    retention.check(&fourth, &ctx, &mut tally, &mut faults);
+    assert_eq!(
+        summary(&faults),
+        one(Rule::BlankCard, &["card \"Insectile Aberration\" #1"])
     );
 }
 
