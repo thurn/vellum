@@ -194,39 +194,40 @@ pub const OUTLET_MANA: &[Scenario] = &[
 /// its limit holds at priority and in a payment alike until the next turn ([CR 602.5b]).
 ///
 /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
-pub const ONCE_EACH_TURN: &[Scenario] = &[
-    Scenario::new("Barrels of Blasting Jelly turns {1} into {R} once each turn")
-        .interaction(&[names::LIGHTNING_BOLT])
-        .battlefield(
-            P0,
-            &[
-                names::BARRELS_OF_BLASTING_JELLY,
-                names::PLAINS,
-                names::PLAINS,
-            ],
-        )
-        .hand(P0, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
-        .library(P0, &[names::PLAINS; 3])
-        .library(P1, &[names::PLAINS; 3])
-        .actions(&[
-            ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
-            ME.chooses_color(Colors::RED),
-            stack(0),
-            ME.mana(ManaColor::Red, 1),
-            ME.tapped(names::PLAINS, 1),
-            ME.tapped(names::BARRELS_OF_BLASTING_JELLY, 0),
-            ME.casts(names::LIGHTNING_BOLT),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(17),
-            // Only passing is legal: the other Plains can't become {R} this turn.
-            ME.deciding(DecisionKind::Priority, 1),
-            advance_to(3, TurnStep::PrecombatMain),
-            ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
-            ME.chooses_color(Colors::RED),
-            ME.casts(names::LIGHTNING_BOLT),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(14),
-        ]),
-];
+pub const ONCE_EACH_TURN: &[Scenario] =
+    &[
+        Scenario::new("Barrels of Blasting Jelly turns {1} into {R} once each turn")
+            .interaction(&[names::LIGHTNING_BOLT])
+            .battlefield(
+                P0,
+                &[
+                    names::BARRELS_OF_BLASTING_JELLY,
+                    names::PLAINS,
+                    names::PLAINS,
+                ],
+            )
+            .hand(P0, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
+            .library(P0, &[names::PLAINS; 3])
+            .library(P1, &[names::PLAINS; 3])
+            .actions(&[
+                ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
+                ME.chooses_color(Colors::RED),
+                stack(0),
+                ME.mana(ManaColor::Red, 1),
+                ME.tapped(names::PLAINS, 1),
+                ME.tapped(names::BARRELS_OF_BLASTING_JELLY, 0),
+                ME.casts(names::LIGHTNING_BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                // Only passing is legal: the other Plains can't become {R} this turn.
+                ME.deciding(DecisionKind::Priority, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
+                ME.chooses_color(Colors::RED),
+                ME.casts(names::LIGHTNING_BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(14),
+            ]),
+    ];

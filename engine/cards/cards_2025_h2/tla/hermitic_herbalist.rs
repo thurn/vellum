@@ -5,6 +5,7 @@
 //! {T}: Add one mana of any color.
 //! {T}: Add two mana in any combination of colors. Spend this mana only to cast Lesson spells.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Term;
