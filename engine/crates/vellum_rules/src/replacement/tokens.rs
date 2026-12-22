@@ -101,7 +101,8 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
-            Rewrite::None
+            Rewrite::PlusAmount(_)
+            | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped

@@ -138,6 +138,7 @@ impl<L: Layout> Scene<'_, L> {
             // What a delayed trigger carries, or what a "when you cast" ability kept as it
             // triggered (`trigger::fires`), which the card table allows in no other ability.
             Amount::Carried
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::PlayersAttacked => self.subject.info.amount.to_i64(),

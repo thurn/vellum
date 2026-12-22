@@ -261,6 +261,7 @@ fn last_drop_in_filter(
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -608,6 +609,7 @@ fn targeted<L: Layout>(
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

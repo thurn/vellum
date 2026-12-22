@@ -113,6 +113,8 @@ pub enum Amount {
     ///
     /// [CR 702.40a]: https://yawgatog.com/resources/magic-rules/#R70240a
     SpellsCastBefore,
+    /// The number of times this ability has resolved this turn, counting this resolution.
+    TimesResolvedThisTurn,
     /// The total number of counters of this kind the players have.
     PlayerCounters(Players, CounterKind),
     /// "The number of [players] who [condition]", or "for each opponent who lost life this
@@ -312,6 +314,7 @@ impl Amount {
             | Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::ColorsSpent
             | Amount::Divided { .. }
@@ -364,6 +367,7 @@ impl Amount {
             | Amount::X
             | Amount::ThatMany
             | Amount::Carried
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked

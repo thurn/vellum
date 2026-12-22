@@ -167,11 +167,9 @@ pub enum Malformed {
     /// of a target, the ability's source, what that is attached to or what it triggered on,
     /// once moved, and the controller, the owner or a number of any of those but a target.
     LastKnown,
-    /// [`Objects::Everywhere`] anywhere but a static ability's continuous effect with no "as
-    /// long as", whose parts change only card types, subtypes and colors (layers 4 and 5) or
-    /// grant escape. Those are what the kernel's query applies to an object off the
-    /// battlefield, which has no layer results to hold any other change, and escape, which
-    /// the casting rules ask of a card in a graveyard.
+    /// An effect on [`Objects::Everywhere`] cannot change a characteristic the kernel
+    /// does not compute outside the battlefield. It can change types, colors or keywords,
+    /// or grant escape or retrace in a graveyard.
     Everywhere,
     /// An off-battlefield self-static ability that changes something outside the supported
     /// card types, subtypes, colors, and base power and toughness.
@@ -417,7 +415,7 @@ impl Malformed {
                 "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay` or `Effect::MayPayAnyCounters`"
             }
             Malformed::TriggeredOn => {
-                "`Objects::TriggeredOn` needs a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
+                "`Objects::TriggeredOn` and `Amount::TimesResolvedThisTurn` need a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
             }
             Malformed::Chosen => {
                 "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick, which may take up to `most` cards, must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"
@@ -450,7 +448,7 @@ impl Malformed {
                 "an off-battlefield self-static ability can add card types, subtypes, or colors, or set base power and toughness"
             }
             Malformed::Everywhere => {
-                "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change only types, subtypes or colors, or grant escape: elsewhere, use `Objects::All` with a zone"
+                "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change types, subtypes, colors or keywords, or grant escape or retrace: elsewhere, use `Objects::All` with a zone"
             }
             Malformed::StatValue(_) => {
                 "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"

@@ -54,9 +54,10 @@ impl<L: Layout> Policy<'_, L> {
             .filter(|a| a.kind() == AbilityKind::Replacement)
             .filter_map(Ability::replacement)
             .find_map(|r| match (r.replaces, r.rewrite) {
-                (Replaced::Damage(_), rewrite @ (Rewrite::Multiply(_) | Rewrite::Plus(_))) => {
-                    Some(rewrite)
-                }
+                (
+                    Replaced::Damage(_),
+                    rewrite @ (Rewrite::Multiply(_) | Rewrite::PlusAmount(_) | Rewrite::Plus(_)),
+                ) => Some(rewrite),
                 _ => None,
             })
     }

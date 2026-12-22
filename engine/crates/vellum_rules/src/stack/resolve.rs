@@ -536,7 +536,7 @@ fn body<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     mut answers: Option<&mut dyn Answers<L>>,
-    entry: StackEntry<L>,
+    mut entry: StackEntry<L>,
     ability: Option<&'static Ability>,
     shares: Shares<L>,
     popped: bool,
@@ -579,6 +579,11 @@ fn body<L: Layout>(
             designations::before_instructions(s, t, sink, &entry, face, ability)?;
         }
         if let Some(ability) = ability {
+            // See CR 608.2c: "The controller of the spell or ability follows its instructions
+            // in the order written." Count this resolution only after the checks above.
+            if t.can(Capability::CountsResolutions) && ability.counts_resolutions() {
+                s.count_resolution(&mut entry)?;
+            }
             let answers = answers.as_mut().map(|a| &mut **a as &mut dyn Answers<L>);
             let mut resolution = Resolution::new(entry, ability, legal, answers);
             resolution.damage_shares = shares;

@@ -133,6 +133,8 @@ impl Scope<'_> {
                 ) => Ok(()),
                 _ => Err(Malformed::Carried),
             },
+            Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
+            Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
             Amount::SpellsCastBefore | Amount::TimesReplicated => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,

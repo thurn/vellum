@@ -234,6 +234,7 @@ impl<L: Layout> State<L> {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -400,6 +401,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

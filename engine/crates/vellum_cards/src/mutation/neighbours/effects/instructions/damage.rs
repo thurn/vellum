@@ -6,7 +6,7 @@ use super::super::super::leak;
 use super::super::super::operands::{self, objects_in, recipient_players};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
-use super::{Kind, Neighbours, amounts, players};
+use super::{Kind, Neighbours, amounts, objects_of, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Amount::Divided { spec, total } = amount {
@@ -183,4 +183,25 @@ fn recipients(
         }
     }
     out
+}
+
+pub(super) fn from_objects(
+    from: vellum_card::Objects,
+    to: vellum_card::Objects,
+    amount: Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    objects_of(
+        from,
+        |from| Effect::DealDamageFrom { from, to, amount },
+        add,
+    );
+    objects_of(to, |to| Effect::DealDamageFrom { from, to, amount }, add);
+    for (name, amount) in amounts(amount) {
+        add(
+            Kind::Amount,
+            name,
+            Effect::DealDamageFrom { from, to, amount },
+        );
+    }
 }

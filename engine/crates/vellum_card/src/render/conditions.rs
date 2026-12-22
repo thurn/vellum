@@ -381,6 +381,15 @@ impl Ctx {
 
     /// One amount held against another, in the words a card uses for the common shapes.
     fn compare(&mut self, left: Amount, comparison: Comparison, right: Amount) -> String {
+        if (left, comparison, right)
+            == (
+                Amount::TimesResolvedThisTurn,
+                Comparison::Equal,
+                Amount::Fixed(2),
+            )
+        {
+            return "this is the second time this ability has resolved this turn".to_owned();
+        }
         if let Some(phrase) = self.tally_condition(left, comparison, right) {
             return phrase;
         }
@@ -537,6 +546,7 @@ impl Ctx {
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -608,6 +618,7 @@ impl Ctx {
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -689,6 +700,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

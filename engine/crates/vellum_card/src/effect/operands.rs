@@ -254,6 +254,10 @@ impl Effect {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects)
             },
+            Effect::DealDamageFrom { from, to, amount } => Operands {
+                to: Some(to),
+                ..Operands::of_objects(from).amount(amount)
+            },
             Effect::Attach { objects, to }
             | Effect::MoveCounter {
                 from: objects, to, ..

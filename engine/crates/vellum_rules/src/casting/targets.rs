@@ -167,6 +167,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::DealtDamageThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped

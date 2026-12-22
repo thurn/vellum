@@ -404,6 +404,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
+            Effect::DealDamageFrom { from, to, amount } => {
+                fight::deal_from(self, from, to, amount)?
+            }
             Effect::Fight(first, second) => fight::instruction(self, first, second)?,
             Effect::ChangeRule { rule, duration } => {
                 continuous::change_rule_instruction(self, rule, duration)?
@@ -543,6 +546,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
+            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

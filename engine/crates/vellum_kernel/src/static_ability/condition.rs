@@ -498,6 +498,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::Tally(..)
+        | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

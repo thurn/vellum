@@ -479,7 +479,7 @@ pub(in crate::derive) fn printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::AttackedThisTurn
+        | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Renowned
         | Filter::RingBearer(_)

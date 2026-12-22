@@ -132,6 +132,7 @@ impl Effect {
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
                 | Effect::ExchangeControl(..)
+                | Effect::DealDamageFrom { .. }
                 | Effect::Fight(..)
                 | Effect::Attach { .. }
                 | Effect::ChangeRule { .. }
@@ -273,6 +274,7 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ChangeText { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }

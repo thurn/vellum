@@ -284,6 +284,10 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
     TributePaid,
+    /// Successful resolutions of one ability of this permanent since the turn began.
+    Resolutions(u8, L::Count),
+    /// The permanent was dealt damage this turn, including damage from a source with infect.
+    Damaged,
 }
 
 impl<L: Layout> Memo<L> {
@@ -311,9 +315,11 @@ impl<L: Layout> Memo<L> {
             Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
-            Memo::CastFromGraveyard | Memo::AbilityUsedThisTurn(_) | Memo::AbilityUsedOnce(_) => {
-                Kinds::USED_THIS_TURN
-            }
+            Memo::CastFromGraveyard
+            | Memo::Damaged
+            | Memo::Resolutions(..)
+            | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityUsedOnce(_) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_) | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) => Kinds::MODES,
@@ -338,6 +344,8 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
+            | Memo::Damaged
+            | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::CastFromGraveyard
             | Memo::Cast
@@ -432,6 +440,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
+            | Memo::Damaged
+            | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::Protector(_)
             | Memo::Manifested
@@ -462,6 +472,8 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
+            | Memo::Damaged
+            | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::CastFromGraveyard
             | Memo::Cast
@@ -506,7 +518,7 @@ impl<L: Layout> Memo<L> {
     /// slot.
     pub(super) fn holds(self, zone: impl Fn(L::Slot) -> Zone) -> bool {
         match self {
-            Memo::X(x)
+            Memo::Resolutions(_,x) | Memo::X(x)
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
             | Memo::Kicked(x)
@@ -530,7 +542,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ControlledBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
-            | Memo::AbilityUsedThisTurn(_)
+            | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
             | Memo::CastFromGraveyard
             | Memo::Cast
             | Memo::Solved
@@ -594,6 +606,8 @@ impl<L: Layout> Memo<L> {
             Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
             Memo::CastFromGraveyard => Memo::CastFromGraveyard,
+            Memo::Damaged => Memo::Damaged,
+            Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
@@ -627,6 +641,7 @@ impl<L: Layout> Memo<L> {
         match (self, other) {
             (Memo::Convoked(a), Memo::Convoked(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
+            (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
             | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
             // Several cards may be spliced onto one spell, two copies of one card among them

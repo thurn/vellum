@@ -272,7 +272,8 @@ vellum_card::bit_kinds! {
         BeginTurn,
         /// Token creation (`vellum_card`'s `Replaced::Tokens`).
         Tokens,
-        /// Counters being put on a permanent (`vellum_card`'s `Replaced::Counters`).
+        /// Counters being put on a permanent and effects of other permanents that change
+        /// how one enters (tapped or with counters).
         Counters,
         /// The number of cards a player would draw in one instruction (`Replaced::DrawOfAny`).
         DrawCount,

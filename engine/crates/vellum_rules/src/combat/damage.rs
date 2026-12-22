@@ -260,6 +260,14 @@ fn apply<L: Layout, const GAIN: bool>(
             let Some(permanent) = game.state.permanent(r) else {
                 return Ok((L::Count::ZERO, to, None));
             };
+            // CR 120.8: "If a source would deal 0 damage, it does not deal damage at all."
+            // Only damage left after prevention reaches this point, including infect.
+            if game.table.can(Capability::PermanentDamaged)
+                && !game.state.was_damaged(permanent.slot())
+            {
+                game.state
+                    .remember(permanent.slot(), vellum_kernel::state::Memo::Damaged)?;
+            }
             battle = game.table.can(Capability::Battles);
             if L::Multiplicity::SUPPORTED && combat && game.state.multiplicity(permanent.slot()) > 1
             {

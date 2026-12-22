@@ -231,6 +231,15 @@
       "Life and Limb: all Forests and [-all-] Saprolings are [-1/1 green Saproling creatures and Forest lands-] {+a creature land+} in addition to [-their-] {+its+} other types {+, are a Saproling in addition to its other types , are a Forest in addition to its other land types , are green , and have base power and toughness 1/1+} ."
     ]
   },
+  "Lo and Li, Twin Tutors": {
+    "reason": "wording",
+    "note": "The renderer uses a singular verb for the pair’s name and splits the lifelink grant into two sentences. The second filter checks for Lesson spells you control on the stack, which the renderer calls Lesson cards in your stack.",
+    "diff": [
+      "Lo and Li, Twin Tutors: when ~ [-enter-] {+enters+} , search your library for a Lesson or Noble card , reveal it , put it into your hand , then shuffle .",
+      "Lo and Li, Twin Tutors: noble creatures [-you control and Lesson spells-] you control have lifelink .",
+      "Lo and Li, Twin Tutors: {+each Lesson card in your stack has lifelink .+}"
+    ]
+  },
   "Lord of Atlantis": {
     "reason": "wording",
     "note": "\"Other Merfolk get +1/+1 and have islandwalk\" and \"each other Merfolk gets +1/+1 and has islandwalk\" name the same permanents: every Merfolk on the battlefield but the Lord. The renderer says a set of permanents in the singular with \"each\".",

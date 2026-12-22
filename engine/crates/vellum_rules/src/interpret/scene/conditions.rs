@@ -114,8 +114,16 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::is_saddled);
                 saddled == (filter == Filter::Saddled)
             }
+            // See CR 608.2h: "the effect uses the object’s last known information."
+            Condition::Is(names, Filter::DealtDamageThisTurn) => {
+                let objects = self.objects(names);
+                let mut moved = self.moved(names).peekable();
+                (!objects.is_empty() || moved.peek().is_some())
+                    && objects.all(|slot| self.s.was_damaged(slot))
+                    && moved.all(|known| known.damaged)
+            }
             Condition::Is(names, filter) => {
-                // What a target was is not kept once the effect has moved it (`Known` holds
+                // Except for its damage history, what a target was is not kept (`Known` holds
                 // no characteristics), so "if it was a [filter]" cannot be asked of one: a
                 // definition that would is refused as it compiles (`vellum_card`'s
                 // `Malformed::LastKnown`).

@@ -1,4 +1,4 @@
-//! The counters a permanent enters with: those other permanents' replacement effects add
+//! How a permanent enters, tapped or with counters: those other permanents' replacement effects add
 //! ("Each other non-Human creature you control enters with an additional +1/+1 counter on
 //! it"), then the replacement effects of counters being put, which change how many.
 //!
@@ -17,7 +17,7 @@ use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, State};
 use crate::table::GameTable;
 
-/// `entry` with the counters that the static abilities of permanents on the battlefield add
+/// `entry` with the tapped status and counters that permanents on the battlefield give
 /// to the object in `slot` as it enters (see [CR 614.12]): "To determine which replacement
 /// effects apply and how they apply, check the characteristics of the permanent as it would
 /// exist on the battlefield". So a creature an effect would make a Goblin there gets a counter
@@ -44,14 +44,22 @@ fn others_entering<L: Layout>(
                     not_cast: false,
                 },
             rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
-        } if a.kind() == AbilityKind::Replacement => Some((objects, kind, n)),
+        } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, n)))),
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersTapped,
+        } if a.kind() == AbilityKind::Replacement => Some((objects, None)),
         _ => None,
     };
     let as_it_enters = Entry {
         controller: Some(controller),
         ..entry
     };
-    for (p, _, a, (objects, kind, n)) in
+    for (p, _, a, (objects, counters)) in
         super::super::replacements(s, t, ReplacementKind::Counters, enters)
     {
         if p == slot {
@@ -66,7 +74,13 @@ fn others_entering<L: Layout>(
             continue;
         }
         crate::coverage::hit(a);
-        add(&mut entry, kind, L::Count::from(n))?;
+        if let Some((kind, n)) = counters {
+            add(&mut entry, kind, L::Count::from(n))?;
+        } else {
+            // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
+            // or ‘[Objects] enter [the battlefield] . . .’ are replacement effects."
+            entry.tapped = true;
+        }
     }
     Ok(entry)
 }

@@ -639,6 +639,7 @@ impl Ctx {
             | Amount::Fewest(..)
             | Amount::Speed(_)
             | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked

@@ -181,7 +181,7 @@ enum Change {
     /// Multiplies it by N.
     Multiply(u8),
     /// Adds N to it: "it deals that much damage plus N instead".
-    Plus(u8),
+    Plus(u32),
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -243,7 +243,9 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damag
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
             Change::Plus(n) => {
-                vellum_kernel::Number::checked_add(p.amount, n.into()).ok_or(Full::here())?
+                let n = <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))
+                    .ok_or_else(Full::here)?;
+                vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
             }
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
@@ -515,6 +517,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
         | Effect::ExchangeControl(..)
+        | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }

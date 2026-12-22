@@ -12,6 +12,9 @@ impl Ctx {
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
     /// before is "that [kind]", and a card is "it".
     pub(super) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
+        if filter == Filter::DealtDamageThisTurn {
+            return format!("{} was dealt damage this turn", self.objects(objects));
+        }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".
         if let Filter::Not(inner) = filter

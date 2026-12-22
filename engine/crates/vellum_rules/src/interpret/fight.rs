@@ -113,3 +113,50 @@ fn fighter<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<L::Slot>
 fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
     L::Count::try_from_i64(amount).ok_or(Full::here())
 }
+
+/// The instruction names the sources (see [CR 120.2b]): "The spell or ability will
+/// specify which object deals that damage." Read their powers before applying any
+/// damage. The instruction groups the events just as it does for a fight, but only
+/// the named sources deal damage, and a missing source doesn't stop the others.
+///
+/// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+pub(crate) fn deal_from<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    amount: vellum_card::Amount,
+) -> Result<Outcome<L>, Full> {
+    use crate::layout::Queue;
+    let mut targets = run.permanents(to);
+    let Some(target) = run.state().next_permanent(&mut targets) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut sources = run.permanents(from);
+    let mut hits = L::Queue::<_, 8>::default();
+    while let Some(source) = run.state().next_permanent(&mut sources) {
+        let n = if amount == vellum_card::Amount::Power(from) {
+            count::<L>(run.state().derived(source.slot()).power.to_i64().max(0))?
+        } else {
+            run.scene().amount(amount)?
+        };
+        hits.push((source.slot(), n))?;
+    }
+    let mut total = L::Count::default();
+    let mut shielded = false;
+    for &(slot, n) in hits.as_slice() {
+        let Some(source) = run.state().permanent_at(slot) else {
+            continue;
+        };
+        let (dealt, _, shield) = damage::dealt(
+            run.game(),
+            source.into(),
+            Recipient::Permanent(target.into()),
+            n,
+            false,
+            shielded,
+        )?;
+        shielded |= shield;
+        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+    }
+    Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
+}

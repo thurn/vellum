@@ -233,6 +233,7 @@ impl Effect {
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }

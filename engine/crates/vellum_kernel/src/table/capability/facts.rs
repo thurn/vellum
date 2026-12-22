@@ -162,6 +162,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ManaSpent.bit() | Capability::ManaSpentOnAnySpell.bit()
         }
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
+        Node::Filter(Filter::DealtDamageThisTurn) => Capability::PermanentDamaged.bit(),
+        Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),

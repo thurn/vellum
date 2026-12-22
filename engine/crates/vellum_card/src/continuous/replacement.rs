@@ -41,6 +41,17 @@ impl Replacement {
     /// "This enters tapped."
     pub const ENTERS_TAPPED: Replacement = Replacement::this_enters(Rewrite::EntersTapped);
 
+    /// "[Objects] enter tapped", from a permanent already on the battlefield.
+    pub const fn enter_tapped(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersTapped,
+        }
+    }
+
     /// "This enters prepared" (see CR 723.3a).
     pub const ENTERS_PREPARED: Replacement = Replacement::this_enters(Rewrite::EntersPrepared);
 
@@ -502,6 +513,8 @@ pub enum Rewrite {
     /// dealt): "that many plus one" is 1 (Hardened Scales, Chatterfang), "that much damage
     /// plus 2" is 2 (Torbran, Thane of Red Fell).
     Plus(u8),
+    /// Damage plus an amount read for the replacement's source.
+    PlusAmount(&'static Amount),
     /// "You may have this enter as a copy of [a permanent the filter accepts] on the
     /// battlefield", with the exception at `except` of the face's list
     /// ([`crate::Face::excepts`]) if it has one ([`Replacement::enter_as_copy`]).

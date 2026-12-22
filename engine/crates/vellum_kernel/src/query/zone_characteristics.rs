@@ -87,6 +87,7 @@ pub struct SoFar {
     pub supertypes: Supertypes,
     pub subtypes: GameSubtypes,
     pub colors: Colors,
+    pub keywords: vellum_card::Keywords,
 }
 
 impl<L: Layout> State<L> {
@@ -142,6 +143,7 @@ impl<L: Layout> State<L> {
                 supertypes: Supertypes::NONE,
                 subtypes: GameSubtypes::NONE,
                 colors: Colors::NONE,
+                keywords: vellum_card::Keywords::NONE,
             };
             record(None, None, empty);
             return empty;
@@ -186,6 +188,7 @@ impl<L: Layout> State<L> {
             supertypes: what.supertypes(t),
             subtypes: what.subtypes(t),
             colors: what.base_colors(t),
+            keywords: what.keywords(t),
         };
         record(None, None, so_far);
         let self_static = what.facts(t).has_off_battlefield_static();
@@ -472,7 +475,7 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// Applies `change`, a change of layer 4 or 5, to characteristics off the battlefield, as the
+/// Applies `change`, a change of layer 4, 5 or 6, to characteristics off the battlefield, as the
 /// layers apply it to a permanent.
 fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
     match change {
@@ -513,9 +516,11 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         // see CR 613.1e: "Layer 5: Color-changing effects are applied."
         LayerChange::SetColors(colors) => so_far.colors = colors,
         LayerChange::AddColors(colors) => so_far.colors = so_far.colors.union(colors),
+        // See CR 613.1f: "Layer 6: Ability-adding effects, keyword counters, ability-removing
+        // effects, and effects that say an object can’t have an ability are applied."
+        LayerChange::AddKeywords(keys) => so_far.keywords = so_far.keywords.union(keys),
         LayerChange::Control(_)
         | LayerChange::SetLandTypes(_)
-        | LayerChange::AddKeywords(_)
         | LayerChange::Grant(..)
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)
@@ -532,13 +537,13 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::Lend { .. } => {
-            unreachable!("the card table admits only changes of types and colors here")
+            unreachable!("the card table admits only changes of types, colors and keywords here")
         }
     }
 }
 
 /// Whether the effects that reach other zones could hold `change`: a change of card types,
-/// subtypes or colors, which [`State::elsewhere`] applies, or escape, which
+/// subtypes, colors or keywords, which [`State::elsewhere`] applies, or escape, which
 /// [`State::escape_from`] reads. A land type's mana abilities (see CR 305.7) are none of these.
 pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
     matches!(
@@ -550,6 +555,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::SetSubtype(_)
             | LayerChange::SetColors(_)
             | LayerChange::AddColors(_)
+            | LayerChange::AddKeywords(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::AddEveryCreatureType

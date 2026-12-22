@@ -695,6 +695,7 @@ fn defined<L: Layout>(
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

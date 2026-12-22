@@ -36,6 +36,13 @@ impl Ctx {
         let &Replacement { replaces, rewrite } =
             ability.replacement().unwrap_or(&Replacement::NONE);
         let mut clauses = match (replaces, rewrite) {
+            (Replaced::Enters { objects, .. }, Rewrite::EntersTapped) => {
+                let kind = Kind::Permanent;
+                vec![format!(
+                    "{} enter tapped",
+                    self.noun(*objects, kind).plural(kind)
+                )]
+            }
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
             (_, Rewrite::BecomesDay) => vec![format!(
@@ -120,6 +127,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::Plus(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Plus(n))]
             }
+            (Replaced::Damage(matching), Rewrite::PlusAmount(amount)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::PlusAmount(*amount))]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -148,6 +158,7 @@ impl Ctx {
                 | Rewrite::Instead
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
+                | Rewrite::PlusAmount(_)
                 | Rewrite::Plus(_)
                 | Rewrite::Madness
                 | Rewrite::PreventAll
@@ -509,7 +520,8 @@ impl Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
             Rewrite::Plus(n) => Count::Plus(n),
-            Rewrite::None
+            Rewrite::PlusAmount(_)
+            | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped

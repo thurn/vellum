@@ -400,6 +400,7 @@ impl Scope<'_> {
                 | Amount::If { .. }
                 | Amount::Speed(_)
                 | Amount::Tally(..)
+                | Amount::TimesResolvedThisTurn
                 | Amount::SpellsCastBefore
                 | Amount::TimesReplicated
                 | Amount::TimesKicked
@@ -603,6 +604,7 @@ impl Scope<'_> {
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeMana { .. }

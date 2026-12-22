@@ -117,6 +117,18 @@ impl Ctx {
                 let (first, second) = (self.objects(first), self.objects(second));
                 vec![format!("exchange control of {first} and {second}")]
             }
+            Effect::DealDamageFrom { from, to, amount } => {
+                let plural = self.is_plural(from);
+                let subject = self.objects(from);
+                let verb = if plural { "each deal" } else { "deals" };
+                let damage = if amount == Amount::Power(from) {
+                    let whose = if plural { "their" } else { "its" };
+                    format!("damage equal to {whose} power")
+                } else {
+                    self.quantity(amount, "damage")
+                };
+                vec![format!("{subject} {verb} {damage} to {}", self.objects(to))]
+            }
             Effect::Fight(first, second) => {
                 // A target an earlier "choose" clause named is "that creature"; inside a "may",
                 // "[player] may have" goes before the bare verb.

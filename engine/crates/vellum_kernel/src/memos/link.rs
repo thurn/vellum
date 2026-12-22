@@ -186,6 +186,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::Holds(_)
             | Memo::TributePaid
+            | Memo::Damaged
+            | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::CastFromGraveyard
             | Memo::ClassLevel(_)

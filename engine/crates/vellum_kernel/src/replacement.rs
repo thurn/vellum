@@ -195,6 +195,9 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             ) if n > 0 => {
                 mask = mask | ReplacementKind::Counters;
             }
+            (Replaced::Enters { not_cast: false, .. }, Rewrite::EntersTapped) => {
+                mask = mask | ReplacementKind::Counters;
+            }
             // Dredge works from a graveyard, not the battlefield, so it adds no kind to the
             // mask the layers fold over permanents: the game's table says whether any card has
             // it ([`crate::table::Capability::Dredge`]).
@@ -207,6 +210,10 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 mask = mask | ReplacementKind::Damage;
             }
             (Replaced::Damage(matching), Rewrite::Plus(n)) if n > 0 => {
+                damage_recipients(matching.to)?;
+                mask = mask | ReplacementKind::Damage;
+            }
+            (Replaced::Damage(matching), Rewrite::PlusAmount(_)) => {
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }
@@ -268,6 +275,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::PlusAmount(_)
                 | Rewrite::Madness
                 | Rewrite::PreventAll
                 | Rewrite::EntersUnless { .. }

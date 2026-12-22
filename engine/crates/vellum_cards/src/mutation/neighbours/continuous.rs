@@ -365,6 +365,16 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
+        Rewrite::PlusAmount(amount) => {
+            out.extend(operands::amounts(*amount).into_iter().map(|(name, n)| {
+                (
+                    "replacement rewrite",
+                    Kind::ReplacementRewrite,
+                    name,
+                    rewrite(Rewrite::PlusAmount(leak(n))),
+                )
+            }));
+        }
         Rewrite::Choose(ChosenKind::Player, filter) => out.push((
             "replacement rewrite",
             Kind::ReplacementRewrite,

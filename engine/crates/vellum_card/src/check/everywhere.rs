@@ -4,8 +4,8 @@
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
 
-/// Whether every one of `modifications` changes only card types, subtypes or colors (layers
-/// 4 and 5), or grants escape, which works only from a graveyard: the changes an effect on
+/// Whether every one of `modifications` changes card types, subtypes or colors, grants
+/// keywords, or grants escape or retrace from a graveyard: the changes an effect on
 /// objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
@@ -27,6 +27,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                     kind: crate::ChosenKind::CreatureType | crate::ChosenKind::BasicLandType,
                     set: false,
                 }
+                | Modification::AddKeywords(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::AddEveryCreatureType

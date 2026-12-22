@@ -111,7 +111,7 @@ impl Effect {
             | Effect::Adapt(_)
             | Effect::EndTurn
             | Effect::ExchangeControl(..)
-            | Effect::Fight(..)
+            | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Exile(_)
             | Effect::ExileLinked(_)
             | Effect::ExileUntil { .. }

@@ -625,6 +625,7 @@ fn discards_of<L: Layout>(
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
         | Effect::ExchangeControl(..)
+        | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }

@@ -62,6 +62,8 @@ pub enum Filter {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedThisTurn,
+    /// Was dealt damage this turn, including damage that left no mark.
+    DealtDamageThisTurn,
     /// Has one or more counters of this kind: "creatures you control with +1/+1 counters on
     /// them", "a creature with a +1/+1 counter on it" ([`with_counter`]). With no kind, a
     /// counter of any kind ([`with_any_counter`]): Heartless Act's "creature with no counters on

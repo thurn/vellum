@@ -127,6 +127,8 @@ impl<L: Layout> State<L> {
                 | Memo::Marks(_)
                 | Memo::CombatBand(_)
                 | Memo::Prepared(_)
+                | Memo::Damaged
+                | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::CastFromGraveyard
                 | Memo::ManaSpent(_)

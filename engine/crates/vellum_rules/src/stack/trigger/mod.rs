@@ -520,8 +520,14 @@ pub(crate) fn enqueue<L: Layout>(
 pub(crate) fn queue<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    pending: PendingTrigger<L>,
+    mut pending: PendingTrigger<L>,
 ) -> Result<(), Full> {
+    if t.can(Capability::CountsResolutions)
+        && let Some(source) = pending.of.source
+        && ability(t, &pending.of).counts_resolutions()
+    {
+        pending.info.amount = s.resolutions(source.slot, pending.of.ability.number());
+    }
     if L::Batch::SUPPORTED && !t.batches() {
         return s.queue_trigger_apart(pending);
     }

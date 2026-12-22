@@ -114,6 +114,7 @@ impl Scope<'_> {
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary => Ok(()),
+                Rewrite::PlusAmount(amount) => self.amount(amount),
                 Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
                 Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
                 // Madness's discard works in the hand, and only with a madness cost to cast for.
@@ -570,6 +571,7 @@ impl Scope<'_> {
                 Err(Malformed::Paid)
             }
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
+            Condition::Is(objects, Filter::DealtDamageThisTurn) => self.objects(objects),
             Condition::Is(objects, filter) => both(
                 self.unmoved(objects),
                 both(self.objects(objects), self.filter(filter)),
@@ -649,6 +651,7 @@ impl Scope<'_> {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::DealtDamageThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped

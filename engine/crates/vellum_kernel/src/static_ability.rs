@@ -305,7 +305,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::Tally(..)
-        | Amount::SpellsCastBefore
+        | Amount::TimesResolvedThisTurn | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::ColorsSpent
@@ -379,7 +379,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::AttackedThisTurn => false,
+        | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn => false,
         Filter::Not(filter) => read_by_the_layers(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_by_the_layers(filter))

@@ -1,5 +1,6 @@
 //! Damage ([CR 120](https://yawgatog.com/resources/magic-rules/#R120)).
 
+use vellum_card::Subtype;
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
@@ -516,9 +517,216 @@ pub const DEALS_DAMAGE_TO_A_CREATURE: &[Scenario] = &[Scenario::new(
     THEM.tapped(WOLF, 1),
 ])];
 
+const SOLD: &str = names::SOLD_OUT;
+const VOYAGER: &str = names::SOUTH_POLE_VOYAGER;
+const FIRE: &str = names::FATED_FIREPOWER;
+const ROCKY: &str = names::ROCKY_REBUKE;
+const ALLIES: &str = names::ALLIES_AT_LAST;
+const TUTORS: &str = names::LO_AND_LI_TWIN_TUTORS;
+const ZHAO: &str = names::ZHAO_THE_MOON_SLAYER;
+const WURM: &str = names::CRAW_WURM;
+const HEALER: &str = names::COMPASSIONATE_HEALER;
+
+const EXILE: &[Scenario] = &[
+    Scenario::new("Sold Out remembers damage after exiling the creature")
+        .interaction(&[names::LIGHTNING_BOLT, WURM])
+        .hand(P0, &[SOLD, names::LIGHTNING_BOLT])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .battlefield(P1, &[WURM])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets(WURM),
+            Resolve,
+            ME.casts(SOLD),
+            Resolve,
+            THEM.has(Zone::Exile, WURM, 1),
+            ME.controls(crate::tokens::CLUE_TOKEN, 1),
+        ]),
+    Scenario::new("Exiling an undamaged creature gives no Clue")
+        .hand(P0, &[SOLD])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .battlefield(P1, &[FLIER])
+        .actions(&[
+            ME.casts(SOLD),
+            Resolve,
+            THEM.has(Zone::Exile, FLIER, 1),
+            ME.controls(crate::tokens::CLUE_TOKEN, 0),
+        ]),
+];
+
+const RESOLUTIONS: &[Scenario] = &[
+    Scenario::new("Only the second resolution draws a card")
+        .interaction(&[HEALER])
+        .hand(P0, &[VOYAGER, HEALER, HEALER])
+        .library(P0, &[names::ISLAND; 3])
+        .battlefield(P0, &[names::PLAINS; 6])
+        .actions(&[
+            ME.casts(VOYAGER),
+            Resolve,
+            Resolve,
+            ME.life(21),
+            ME.has(Zone::Hand, names::ISLAND, 0),
+            ME.casts(HEALER),
+            Resolve,
+            Resolve,
+            ME.life(22),
+            ME.has(Zone::Hand, names::ISLAND, 1),
+            ME.casts(HEALER),
+            Resolve,
+            Resolve,
+            ME.life(23),
+            ME.has(Zone::Hand, names::ISLAND, 1),
+        ]),
+    Scenario::new("The second trigger still draws after the Voyager leaves")
+        .interaction(&[HEALER, names::LIGHTNING_BOLT])
+        // A second instant keeps priority open after the first resolves so the
+        // scenario can observe the trigger on the stack without its source.
+        .hand(P0, &[VOYAGER, HEALER, BOLT, BOLT])
+        .library(P0, &[names::ISLAND; 2])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .actions(&[
+            ME.casts(VOYAGER),
+            Resolve,
+            Resolve,
+            ME.casts(HEALER),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(VOYAGER),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Graveyard, VOYAGER, 1),
+            ME.life(22),
+            ME.has(Zone::Hand, names::ISLAND, 1),
+        ]),
+];
+
+const FIRE_COUNTERS: &[Scenario] = &[Scenario::new("Two fire counters add two damage to a spell")
+    .interaction(&[names::LIGHTNING_BOLT])
+    .hand(P0, &[FIRE, names::LIGHTNING_BOLT])
+    .battlefield(P0, &[names::MOUNTAIN; 6])
+    .actions(&[
+        ME.casts(FIRE),
+        ME.x(2),
+        Resolve,
+        ME.counters(FIRE, CounterKind::Fire, 2),
+        ME.casts(names::LIGHTNING_BOLT),
+        ME.targets_player(THEM),
+        Resolve,
+        THEM.life(15),
+    ])];
+
+const ONE_SOURCE: &[Scenario] =
+    &[
+        Scenario::new("The creature dealing damage has deathtouch and lifelink")
+            .interaction(&[names::VAMPIRE_NIGHTHAWK, WURM])
+            .hand(P0, &[ROCKY])
+            .battlefield(
+                P0,
+                &[names::FOREST, names::FOREST, names::VAMPIRE_NIGHTHAWK],
+            )
+            .battlefield(P1, &[WURM])
+            .actions(&[
+                ME.casts(ROCKY),
+                Resolve,
+                ME.life(22),
+                ME.controls(names::VAMPIRE_NIGHTHAWK, 1),
+                THEM.has(Zone::Graveyard, WURM, 1),
+            ]),
+    ];
+
+const TWO_SOURCES: &[Scenario] =
+    &[
+        Scenario::new("Two creatures deal their own power without taking damage")
+            .interaction(&[HEALER, WURM])
+            .hand(P0, &[ALLIES])
+            .battlefield(P0, &[names::FOREST, names::FOREST, HEALER, FLIER])
+            .battlefield(P1, &[WURM])
+            .actions(&[
+                ME.casts(ALLIES),
+                ME.target_count(2),
+                ME.targets(HEALER),
+                Resolve,
+                ME.controls(HEALER, 1),
+                ME.controls(FLIER, 1),
+                THEM.has(Zone::Graveyard, WURM, 1),
+            ]),
+    ];
+
+const LESSON: &[Scenario] = &[
+    Scenario::new("The Lesson spell gains lifelink on the stack")
+        .interaction(&[names::START_FROM_SCRATCH])
+        .hand(P0, &[names::START_FROM_SCRATCH])
+        .battlefield(
+            P0,
+            &[TUTORS, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .actions(&[
+            ME.casts(names::START_FROM_SCRATCH),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(19),
+            ME.life(21),
+        ]),
+];
+
+const NONBASIC: &[Scenario] =
+    &[
+        Scenario::new("A nonbasic land enters tapped before Zhao has a counter")
+            .hand(P0, &[props::NONBASIC_LAND.card])
+            .battlefield(
+                P0,
+                &[
+                    ZHAO,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                ],
+            )
+            .actions(&[
+                ME.plays(props::NONBASIC_LAND.card),
+                ME.tapped(props::NONBASIC_LAND.card, 1),
+                ME.has_subtype(props::NONBASIC_LAND.card, Subtype::Island, true),
+                ME.activates(ZHAO, 1),
+                Resolve,
+                ME.counters(ZHAO, CounterKind::Conqueror, 1),
+                ME.has_subtype(props::NONBASIC_LAND.card, Subtype::Mountain, true),
+                ME.has_subtype(props::NONBASIC_LAND.card, Subtype::Island, false),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (SOLD, EXILE),
+    (VOYAGER, RESOLUTIONS),
+    (FIRE, FIRE_COUNTERS),
+    (ROCKY, ONE_SOURCE),
+    (ALLIES, TWO_SOURCES),
+    (TUTORS, LESSON),
+    (ZHAO, NONBASIC),
     (names::CONSTRICTING_TENDRILS, NEGATIVE_POWER),
     (names::MANA_CRYPT, SCENARIOS),
     (names::LIGHTNING_BOLT, ANY_TARGET),

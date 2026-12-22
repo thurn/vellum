@@ -16,6 +16,15 @@ use super::{Node, Visit};
 pub struct FilterIx(core::num::NonZeroU8);
 
 impl Ability {
+    /// Whether a trigger needs its resolution count, even if the source leaves play.
+    pub fn counts_resolutions(&self) -> bool {
+        let mut counts = false;
+        self.walk(&mut |node| {
+            counts |= matches!(node, Node::Amount(crate::Amount::TimesResolvedThisTurn));
+        });
+        counts
+    }
+
     /// The place of `filter` among the ability's filters, if the ability has it and it says
     /// more than "a card" ([`Filter::Any`]).
     pub fn filter_index(&self, filter: Filter) -> Option<FilterIx> {
@@ -161,6 +170,7 @@ impl Ability {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }
+                Rewrite::PlusAmount(amount) => amount.walk(visit),
                 Rewrite::EnterAsCopy { of, .. } => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));

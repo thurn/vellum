@@ -60,6 +60,7 @@ impl Ctx {
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::ColorsSpent

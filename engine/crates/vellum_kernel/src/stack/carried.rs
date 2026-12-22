@@ -85,7 +85,8 @@ pub struct TriggerInfo<L: Layout = Small> {
     /// the top two [`SlotId::PLAYERS`] values of the index type, and group handles are the
     /// values between. A trigger that carries a group has no player from the event.
     pub subject: L::Index,
-    /// The event's amount, or the chapter number for a Saga chapter trigger.
+    /// The event's amount, the chapter number for a Saga chapter trigger, or the
+    /// number of resolutions this turn for a trigger that counts them.
     pub amount: L::Count,
 }
 

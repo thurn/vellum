@@ -145,6 +145,7 @@ impl Ctx {
 pub(super) enum Dealt {
     /// "That much damage plus N."
     Plus(u8),
+    PlusAmount(Amount),
     /// "Double (triple, N times) that damage."
     Times(u8),
 }
@@ -177,6 +178,10 @@ impl Ctx {
             ""
         };
         let dealt = match dealt {
+            Dealt::PlusAmount(amount) => format!(
+                "that much damage plus an amount of damage equal to {}",
+                self.amount(amount)
+            ),
             Dealt::Plus(n) => format!("that much damage plus {n}"),
             Dealt::Times(2) => "double that damage".to_owned(),
             Dealt::Times(3) => "triple that damage".to_owned(),

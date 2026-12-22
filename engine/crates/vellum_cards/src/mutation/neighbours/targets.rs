@@ -371,6 +371,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Tapped
         | Filter::Token
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::FaceDown
         | Filter::Renowned
@@ -578,6 +579,7 @@ fn not_parts(
             Filter::Tapped
                 | Filter::Token
                 | Filter::EnteredThisTurn
+                | Filter::DealtDamageThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
                 | Filter::Renowned

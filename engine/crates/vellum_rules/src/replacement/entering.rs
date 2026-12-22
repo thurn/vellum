@@ -240,6 +240,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::PreventAll
+            | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_) => continue,
         }
         crate::coverage::hit(ability);
@@ -380,6 +381,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::PreventAll
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::PlusAmount(_)
                 | Rewrite::Plus(_) => None,
             })
     else {
@@ -527,6 +529,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::PreventAll
+            | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => None,
@@ -664,6 +667,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::PreventAll
+            | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => None,

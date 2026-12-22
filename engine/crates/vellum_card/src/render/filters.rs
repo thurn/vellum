@@ -292,6 +292,9 @@ impl Ctx {
                 noun.adjectives
                     .extend(combat::adjective(filter).map(str::to_owned));
             }
+            Filter::DealtDamageThisTurn => {
+                noun.suffix("that was dealt damage this turn".to_owned());
+            }
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
             Filter::WithCounter(Some(counter)) => {
@@ -439,6 +442,9 @@ impl Ctx {
             Filter::Colored => noun.adjectives.push("colorless".to_owned()),
             Filter::Tapped => noun.adjectives.push("untapped".to_owned()),
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
+            Filter::DealtDamageThisTurn => {
+                noun.suffix("that wasn't dealt damage this turn".to_owned());
+            }
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
             Filter::WithCounter(Some(counter)) => {
@@ -455,10 +461,7 @@ impl Ctx {
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
             Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
             Filter::Commander => noun.adjectives.push("noncommander".to_owned()),
-            Filter::Whose(players) => {
-                let who = self.controls(*players, false);
-                noun.suffix(who);
-            }
+            Filter::Whose(players) => noun.suffix(self.controls(*players, false)),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
                 let verb = if owner == "your" {

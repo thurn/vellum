@@ -127,6 +127,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -320,6 +321,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::Multicolored => so_far.colors.is_multicolored(),
+        Filter::Keywords(keys) => so_far.keywords.matches(keys),
         Filter::InZone(expected) => zone == expected,
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -333,6 +335,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -341,7 +344,6 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)

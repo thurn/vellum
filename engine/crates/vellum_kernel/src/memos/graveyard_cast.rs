@@ -1,11 +1,12 @@
-//! Ability uses, and graveyard casting permissions that expire when the turn ends.
-//! Implements: none. Stores which permanents used such a permission for the rules to read.
+//! Ability uses, resolutions, damage history and graveyard casting permissions.
+//! Implements: none. Stores the history of each object for the rules to read.
 
 use std::hash::{Hash, Hasher};
 
+use crate::layout::Number;
 use vellum_card::ObjectAbility;
 
-use super::{Kinds, Layout, Memo, State};
+use super::{Kinds, Layout, Memo, Queue, State};
 
 /// The ability of a permanent that a use memo ([`Memo::AbilityUsedThisTurn`],
 /// [`Memo::AbilityUsedOnce`]) names, in two bytes of alignment 1, so an entry of the store
@@ -141,13 +142,84 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Clears every once-each-turn restriction as the next turn begins.
+    /// Whether this permanent was dealt damage since the turn began.
+    pub fn was_damaged(&self, slot: L::Slot) -> bool {
+        self.memos.has(Kinds::USED_THIS_TURN, slot, Memo::Damaged)
+    }
+
+    /// The number of resolutions of this ability of this permanent this turn.
+    pub fn resolutions(&self, slot: L::Slot, key: u8) -> L::Count {
+        self.memos
+            .find(Kinds::USED_THIS_TURN, slot, |memo| {
+                if let Memo::Resolutions(k, n) = memo {
+                    (k == key).then_some(n)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default()
+    }
+
+    /// Includes this resolution in the count carried by each instance of the same ability.
+    /// See [CR 113.7a]: "Once activated or triggered, an ability exists on the stack
+    /// independently of its source." The memo supplies the initial count to new triggers.
+    /// Those already on the stack keep counting together even if the permanent has left.
+    ///
+    /// # Errors
+    ///
+    /// The count or the memo store is full.
+    ///
+    /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+    pub fn count_resolution(
+        &mut self,
+        entry: &mut crate::state::StackEntry<L>,
+    ) -> Result<(), super::Full> {
+        use crate::state::StackItem;
+        let StackItem::Triggered { of, info } = &mut entry.item else {
+            return Ok(());
+        };
+        let Some(source) = of.source else {
+            return Ok(());
+        };
+        let key = of.ability.number();
+        let n = info
+            .amount
+            .checked_add(1.into())
+            .ok_or_else(super::Full::here)?;
+        info.amount = n;
+        for waiting in self.stack.as_mut_slice() {
+            if let StackItem::Triggered { of: other, info } = &mut waiting.item
+                && other.source == Some(source)
+                && other.ability == of.ability
+            {
+                info.amount = n;
+            }
+        }
+        if self.permanent(source).is_none() {
+            return Ok(());
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == source.slot
+                && let Memo::Resolutions(k, count) = &mut e.memo
+                && *k == key
+            {
+                *count = n;
+                return Ok(());
+            }
+        }
+        self.remember(source.slot, Memo::Resolutions(key, n))
+    }
+
+    /// Clears each object’s turn history as the next turn begins.
     pub(crate) fn forget_used_this_turn(&mut self) {
         if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
             let done = self.memos.end(|e| {
                 !matches!(
                     e.memo,
-                    Memo::CastFromGraveyard | Memo::AbilityUsedThisTurn(_)
+                    Memo::CastFromGraveyard
+                        | Memo::Damaged
+                        | Memo::Resolutions(..)
+                        | Memo::AbilityUsedThisTurn(_)
                 )
             });
             self.settle_ended(done);

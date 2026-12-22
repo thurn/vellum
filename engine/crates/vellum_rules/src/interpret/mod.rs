@@ -695,6 +695,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::Tally(..)
+        | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

@@ -199,6 +199,7 @@ impl Evaluate for Filter {
             // See CR 509.1h: "A creature remains blocked even if all the creatures blocking it
             // are removed from combat."
             Filter::Blocked => o.is_blocked(),
+            Filter::DealtDamageThisTurn => s.was_damaged(slot),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(Some(kind)) => {
@@ -401,7 +402,7 @@ fn matches_printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::AttackedThisTurn
+        | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
@@ -567,6 +568,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

@@ -34,18 +34,28 @@ pub(super) fn changed<L: Layout>(
     let changes = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::Damage(matching),
-            rewrite: Rewrite::Multiply(n),
-        } if a.kind() == AbilityKind::Replacement => Some((matching, Change::Multiply(n))),
-        Replacement {
-            replaces: Replaced::Damage(matching),
-            rewrite: Rewrite::Plus(n),
-        } if a.kind() == AbilityKind::Replacement => Some((matching, Change::Plus(n))),
+            rewrite: change @ (Rewrite::Multiply(_) | Rewrite::Plus(_) | Rewrite::PlusAmount(_)),
+        } if a.kind() == AbilityKind::Replacement => Some((matching, change)),
         _ => None,
     };
-    for (slot, ability, a, (matching, change)) in
+    for (slot, ability, a, (matching, rewrite)) in
         super::super::replacements(s, t, ReplacementKind::Damage, changes)
     {
         if accepts(s, t, matching, slot, p) {
+            // See CR 614.1a: "Effects that use the word 'instead' are replacement effects."
+            let change = if let Rewrite::Multiply(n) = rewrite {
+                Change::Multiply(n)
+            } else if let Rewrite::Plus(n) = rewrite {
+                Change::Plus(u32::from(n))
+            } else if let Rewrite::PlusAmount(amount) = rewrite {
+                let n = crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)?;
+                if n == 0 {
+                    continue;
+                }
+                Change::Plus(n)
+            } else {
+                unreachable!("only damage modifiers were selected")
+            };
             crate::coverage::hit(a);
             add(Candidate {
                 key: Key::Ability(slot, ability),

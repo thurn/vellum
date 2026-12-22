@@ -101,12 +101,14 @@ fn numbers() {
         (Capability::ForbidKeywords, 129),
         (Capability::RemembersCastZone, 130),
         (Capability::Lifelink, 131),
+        (Capability::PermanentDamaged, 132),
+        (Capability::CountsResolutions, 133),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::Lifelink as u32) < Capabilities::BITS);
+    assert!((Capability::CountsResolutions as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -180,6 +182,8 @@ fn numbers() {
         (Memo::PairedUnder(Seat::P0), 42),
         (Memo::Holds([0, 0]), 43),
         (Memo::TributePaid, 44),
+        (Memo::Resolutions(0, 1), 45),
+        (Memo::Damaged, 46),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

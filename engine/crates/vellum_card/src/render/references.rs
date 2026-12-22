@@ -505,6 +505,9 @@ impl Ctx {
                 .clone()
                 .unwrap_or_else(|| "that many".to_owned()),
             Amount::Carried => "that amount".to_owned(),
+            Amount::TimesResolvedThisTurn => {
+                "the number of times this ability has resolved this turn".to_owned()
+            }
             Amount::SpellsCastBefore => {
                 "the number of other spells cast before it this turn".to_owned()
             }
@@ -716,6 +719,7 @@ impl Ctx {
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::ColorsSpent

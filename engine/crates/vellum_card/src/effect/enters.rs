@@ -26,6 +26,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -199,7 +200,7 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ChangeText { .. }
             | Effect::ExchangeControl(..)
-            | Effect::Fight(..)
+            | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ChangeMana { .. }

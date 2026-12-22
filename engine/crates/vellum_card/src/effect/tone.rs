@@ -277,6 +277,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }

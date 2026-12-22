@@ -526,9 +526,13 @@ pub enum Capability {
     /// A face has or grants lifelink, so a departing damage source can still give its
     /// last controller life (see CR 702.15c).
     Lifelink,
+    /// An effect asks whether a permanent was dealt damage this turn.
+    PermanentDamaged,
+    /// An ability counts its own resolutions this turn.
+    CountsResolutions,
 }
 
-const _: () = assert!((Capability::Lifelink as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::CountsResolutions as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

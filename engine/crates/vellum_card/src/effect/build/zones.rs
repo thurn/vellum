@@ -416,6 +416,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

@@ -178,6 +178,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Amass { .. }
         | Effect::Subgame
         | Effect::FlipCoin(_)
+        | Effect::DealDamageFrom { .. }
         | Effect::DealDamage { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }

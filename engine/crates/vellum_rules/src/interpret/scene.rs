@@ -114,6 +114,7 @@ impl<L: Layout> Outcome<L> {
 /// uses the object's last known information."
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Known<L: Layout> {
+    pub(crate) damaged: bool,
     pub(crate) controller: Seat,
     /// Its copiable values (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)),
     /// which a copy of it made after it left has.
@@ -569,6 +570,8 @@ impl<L: Layout> Scene<'_, L> {
     /// What is known of the object in `slot` as it is now, for an effect about to move it.
     pub(crate) fn known(&self, slot: L::Slot) -> Known<L> {
         Known {
+            damaged: self.t.can(crate::table::Capability::PermanentDamaged)
+                && self.s.was_damaged(slot),
             controller: self.controller_now(slot),
             copiable: Some(self.s.copiable(slot)),
             power: self.s.power(self.t, slot),

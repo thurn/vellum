@@ -179,6 +179,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Owned(_)
             | Filter::Tapped
             | Filter::EnteredThisTurn
+            | Filter::DealtDamageThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
