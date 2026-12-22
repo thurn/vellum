@@ -27,6 +27,7 @@ def cut_card_name(effect: str, printed: str) -> str:
             effect = effect[: match.start()]
     return effect
 
+
 # Vellum's colors of mana as XMage's mana symbols.
 SYMBOLS: dict[str, str] = {
     "White": "{W}",

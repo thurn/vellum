@@ -355,7 +355,10 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, false);")
         else:
             exporter.emit(f"setChoice({who}, true);")
-            hand_put = source is not None and exporter.cards.puts_chosen_hand_card_onto_battlefield(source)
+            hand_put = (
+                source is not None
+                and exporter.cards.puts_chosen_hand_card_onto_battlefield(source)
+            )
             cmd = "setChoice" if hand_put else "addTarget"
             exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
@@ -627,7 +630,10 @@ def queue_answer(
         exporter.emit(cast_card_choice(exporter, who, p, card))
         exporter.emit(f"setChoice({who}, true);")
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
-        if not (what == "Yes" and unasked_soulshift_yes(exporter.faces.oracle.get(resolving, ""))):
+        if not (
+            what == "Yes"
+            and unasked_soulshift_yes(exporter.faces.oracle.get(resolving, ""))
+        ):
             exporter.emit(f"setChoice({who}, {'false' if what == 'No' else 'true'});")
     elif kind == "X" and what == "Number":
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')

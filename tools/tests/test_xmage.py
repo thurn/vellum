@@ -2914,9 +2914,7 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
                 "faces": [
                     {
                         "name": source,
-                        "abilities": [
-                            {"kind": "Spell", "instructions": instructions}
-                        ],
+                        "abilities": [{"kind": "Spell", "instructions": instructions}],
                     }
                 ]
             }
