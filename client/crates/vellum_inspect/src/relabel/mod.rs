@@ -13,13 +13,10 @@ mod patterns;
 
 use std::fmt::Write;
 
-use serde::de::DeserializeOwned;
+use app_client::driver::Recording;
 use serde_json::Value;
 use vellum_messages::{MessageId, Msg};
-use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::ipc::{self, FixtureMessage};
-use vellum_protocol::prompt::ClickReply;
-use vellum_protocol::{AgentView, GameUpdate};
 
 pub use matcher::{Candidate, Matcher};
 
@@ -235,20 +232,24 @@ fn checker(kind: Kind, value: &Value) -> Option<(&'static str, Check)> {
                 if let Some(view) = update.get_mut("view").and_then(Value::as_object_mut) {
                     view.insert("objects".to_owned(), Value::Array(Vec::new()));
                 }
-                reads::<GameUpdate>(&update)
+                Recording::decode_update(&update).is_ok()
             }),
         )),
         Kind::Message => {
             let message: FixtureMessage = serde_json::from_value(value.clone()).ok()?;
             let (field, read): (&str, fn(&Value) -> bool) = match &message {
                 FixtureMessage::Event { event, .. } => match event.as_str() {
-                    ipc::GAME_UPDATE => ("payload", reads::<GameUpdate>),
+                    ipc::GAME_UPDATE => {
+                        ("payload", |value| Recording::decode_update(value).is_ok())
+                    }
                     _ => return None,
                 },
                 FixtureMessage::Response { command, .. } => match command.as_str() {
-                    ipc::LIST_AGENTS => ("value", reads::<Vec<AgentView>>),
-                    ipc::CLICK => ("value", reads::<ClickReply>),
-                    ipc::CARD_RECORDS => ("value", reads::<CardRecords>),
+                    ipc::LIST_AGENTS => ("value", |value| Recording::decode_agents(value).is_ok()),
+                    ipc::CLICK => ("value", |value| Recording::decode_click(value).is_ok()),
+                    ipc::CARD_RECORDS => ("value", |value| {
+                        Recording::decode_card_records(value).is_ok()
+                    }),
                     _ => return None,
                 },
             };
@@ -263,10 +264,6 @@ fn checker(kind: Kind, value: &Value) -> Option<(&'static str, Check)> {
             ))
         }
     }
-}
-
-fn reads<T: DeserializeOwned>(value: &Value) -> bool {
-    T::deserialize(value).is_ok()
 }
 
 /// Whether the string at `pointer` sits in a `Msg` field: whether a message in its place still

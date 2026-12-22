@@ -47,6 +47,46 @@ impl std::ops::Deref for Recording {
     }
 }
 
+// The inspector used to compile its own JSON readers for prompt discovery and relabeling.
+// Borrowing the values here lets both share the replay driver's compiled readers.
+impl Recording {
+    /// Reads the payload of a `game-update` event.
+    ///
+    /// # Errors
+    ///
+    /// When the value is not a game update.
+    pub fn decode_update(value: &Value) -> Result<GameUpdate, serde_json::Error> {
+        GameUpdate::deserialize(value)
+    }
+
+    /// Reads the answer to a `click` command.
+    ///
+    /// # Errors
+    ///
+    /// When the value is not a click reply.
+    pub fn decode_click(value: &Value) -> Result<ClickReply, serde_json::Error> {
+        ClickReply::deserialize(value)
+    }
+
+    /// Reads the answer to a `list_agents` command.
+    ///
+    /// # Errors
+    ///
+    /// When the value is not a list of agents.
+    pub fn decode_agents(value: &Value) -> Result<Vec<AgentView>, serde_json::Error> {
+        Vec::<AgentView>::deserialize(value)
+    }
+
+    /// Reads the answer to a `card_records` command.
+    ///
+    /// # Errors
+    ///
+    /// When the value is not a set of card records.
+    pub fn decode_card_records(value: &Value) -> Result<CardRecords, serde_json::Error> {
+        CardRecords::deserialize(value)
+    }
+}
+
 impl Recording {
     /// The recording's views, in order.
     ///
@@ -59,7 +99,7 @@ impl Recording {
             .enumerate()
             .filter_map(|(at, message)| match message {
                 FixtureMessage::Event { event, payload } if event == ipc::GAME_UPDATE => Some(
-                    GameUpdate::deserialize(payload)
+                    Recording::decode_update(payload)
                         .map_err(|error| format!("message {at} is not a view: {error}")),
                 ),
                 _ => None,
@@ -116,7 +156,7 @@ impl Recording {
         }) else {
             return Ok(None);
         };
-        CardRecords::deserialize(value)
+        Recording::decode_card_records(value)
             .map(Some)
             .map_err(|error| format!("the recorded `card_records` answer is not one: {error}"))
     }
@@ -138,7 +178,7 @@ impl Recording {
         }) else {
             return Ok(None);
         };
-        Vec::<AgentView>::deserialize(value)
+        Recording::decode_agents(value)
             .map(Some)
             .map_err(|error| format!("the recorded `list_agents` answer is not one: {error}"))
     }
@@ -469,7 +509,7 @@ impl Responses {
             queue.pop_front();
         }
         if name == ipc::CLICK {
-            let reply = ClickReply::deserialize(value)
+            let reply = Recording::decode_click(value)
                 .map_err(|error| format!("the recorded `click` reply is not one: {error}"))?;
             let plays_on = reply == ClickReply::Answered;
             return Ok(Answer {

@@ -654,7 +654,7 @@ impl<'de> Deserialize<'de> for RawMessage {
                         "payload" if is_game_update.is_none() => {
                             // Fallback if `payload` ever appeared before `event`.
                             let value: serde_json::Value = map.next_value()?;
-                            if let Ok(update) = vellum_protocol::GameUpdate::deserialize(value)
+                            if let Ok(update) = Recording::decode_update(&value)
                                 && let vellum_protocol::protocol::Status::Deciding { decision } =
                                     update.view.status
                             {
@@ -670,7 +670,7 @@ impl<'de> Deserialize<'de> for RawMessage {
                             // Fallback if `value` ever appeared before `command`.
                             let value: serde_json::Value = map.next_value()?;
                             if let Ok(vellum_protocol::prompt::ClickReply::Open { prompt }) =
-                                vellum_protocol::prompt::ClickReply::deserialize(value)
+                                Recording::decode_click(&value)
                             {
                                 purpose = Some(prompt.purpose);
                             }
