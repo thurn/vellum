@@ -2501,6 +2501,50 @@ def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None
     )
 
 
+def test_a_response_reserves_the_any_color_land_for_the_next_payment() -> None:
+    # XMage can pay the first generic cost with either land. If it taps the
+    # Commons early, the script has no color choice for that payment.
+    oracle = {
+        "Plains": "{T}: Add {W}.",
+        "Archway Commons": "{T}: Add one mana of any color.",
+    }
+    described: dict[str, object] = {}
+    for name, colors in (
+        ("Plains", ["White"]),
+        ("Archway Commons", ["White", "Blue", "Black", "Red", "Green"]),
+    ):
+        ability = {
+            "kind": "Mana",
+            "index": "Own 0",
+            "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+            "produces": {"colors": colors, "amount": 1},
+        }
+        described[name] = {"faces": [{"name": name, "abilities": [ability]}]}
+    cards = card_facts.Cards(described, oracle)
+    payments: xmage_payment.Payments = xmage_payment.Payments(
+        cards, {"playerA": set(oracle)}
+    )
+
+    def pay(name: str, stack: bool) -> list[str]:
+        made: card_facts.Json = {
+            "source": name,
+            "color": "White",
+            "amount": 1,
+            "restricted": False,
+        }
+        return payments.pay(
+            "playerA", "1, PhaseStep.PRECOMBAT_MAIN", stack, [name], [made], None
+        )
+
+    assert pay("Plains", True) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Plains", "{T}: Add {W}");'
+    ]
+    assert pay("Archway Commons", False) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Archway Commons", "{T}: Add one mana of any color");',
+        'setChoice(playerA, "White");',
+    ]
+
+
 def test_a_payment_xmage_chooses_is_unsupported_with_a_source_that_asks_a_color() -> (
     None
 ):
