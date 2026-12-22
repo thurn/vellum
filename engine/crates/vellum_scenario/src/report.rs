@@ -124,6 +124,9 @@ pub struct Position {
     /// The current exact combat damage assignment, when there is a choice of amounts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub damage_choice: Option<DamageChoice>,
+    /// The shares the open damage division applies if its controller chooses Done.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage_split: Option<DamageSplit>,
     /// How many actual cards each player has in their graveyard, one entry per seat.
     pub graveyard_cards: Vec<usize>,
     /// Bottom first.
@@ -207,6 +210,13 @@ pub struct DamageChoice {
     pub recipients: u32,
 }
 
+/// The damage a creature assigns to each creature it blocks or is blocked by.
+#[derive(Clone, Debug, Serialize)]
+pub struct DamageSplit {
+    pub source: &'static str,
+    pub shares: Vec<(&'static str, u64)>,
+}
+
 /// One mana that a permanent or a spell made ([CR 106.4]): "When an effect instructs a player
 /// to add mana, that mana goes into a player's mana pool."
 ///
@@ -244,6 +254,9 @@ pub struct Forced {
     pub step: TurnStep,
     #[serde(serialize_with = "json::purpose")]
     pub purpose: Purpose,
+    /// The damage shares when the runner completes a division silently.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage_split: Option<DamageSplit>,
     /// Which permanent the target answer chose when its public name alone is ambiguous.
     #[serde(
         serialize_with = "json::optional",

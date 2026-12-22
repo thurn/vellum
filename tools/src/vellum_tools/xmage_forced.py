@@ -65,6 +65,12 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         )
         return
     kind = answer["kind"]
+    if damage_split := cast(Json | None, answer.get("damage_split")):
+        exporter.answer(
+            answer,
+            replace(p, turn=cast(int, answer["turn"]), damage_split=damage_split),
+        )
+        return
     scrying = exporter.scry is not None and kind == "ChooseObject"
     # Silent combat declarations still determine the attacks, blocks and damage XMage scripts.
     if kind in ("Attacker", "Blocker"):

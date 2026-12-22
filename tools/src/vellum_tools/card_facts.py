@@ -26,6 +26,7 @@ from .mana_symbols import (
     priced_ability_text,
     priced_made_text,
     removes_counter,
+    split_color_tap,
     tap_text,
     word_prefix,
 )
@@ -445,8 +446,11 @@ class Cards:
                 continue
             if colors == [color]:
                 return "{T}: Add " + SYMBOLS[color] * amount
-            if len(colors) == len(SYMBOLS) - 1 and color in colors and amount == 1:
-                return "{T}: Add one mana of any color"
+            if color in colors and amount == 1:
+                if len(colors) == len(SYMBOLS) - 1:
+                    return "{T}: Add one mana of any color"
+                if split_color_tap(self.paragraphs(source), colors):
+                    return "{T}: Add " + SYMBOLS[color]
         return None
 
     def printed_name(self, card: str) -> str:

@@ -53,6 +53,18 @@ def tap_text(ability: Json) -> str | None:
     return "{T}: Add " + SYMBOLS[colors[0]] * cast(int, produces["amount"])
 
 
+def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
+    """XMage implements a tap printed as `{T}: Add {B} or {G}` as fixed-color abilities."""
+    if len(colors) != 2:
+        return False
+    first, second = (SYMBOLS[color] for color in colors)
+    return any(
+        p.rstrip(".")
+        in (f"{{T}}: Add {first} or {second}", f"{{T}}: Add {second} or {first}")
+        for p in paragraphs
+    )
+
+
 def has_priced_mana(abilities: list[Json]) -> bool:
     """Whether any mana ability in `abilities` has a mana cost, such as a Signet."""
     return any(

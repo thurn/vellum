@@ -8,7 +8,7 @@ use vellum_engine::{
 };
 
 use super::Runner;
-use crate::{Action, Forced, Pick};
+use crate::{Action, DamageSplit, Forced, Pick};
 
 /// The first option of `d` that `pick` accepts.
 pub(super) fn option_index<L: Layout>(
@@ -302,6 +302,22 @@ pub(super) fn hand_picks_remaining(prompt: &vellum_card::Prompt) -> Option<u16> 
 }
 
 impl<L: Layout> Runner<L> {
+    pub(super) fn damage_split(&self) -> Option<DamageSplit> {
+        let (source, shares) = vellum_engine::inspect::combat_damage_shares(&self.s, &self.t)?;
+        Some(DamageSplit {
+            source: self.name(source),
+            shares: shares
+                .into_iter()
+                .map(|(slot, amount)| {
+                    (
+                        self.name(slot),
+                        vellum_engine::UnsignedNumber::to_u64(amount),
+                    )
+                })
+                .collect(),
+        })
+    }
+
     pub(super) fn record_forced(&mut self, d: &Decision<L>, pick: Pick) {
         let turn = self.s.turn();
         let mode_cost = match pick {
@@ -322,6 +338,11 @@ impl<L: Layout> Runner<L> {
             turn: turn.number(),
             step: turn.step(),
             purpose: d.prompt.purpose,
+            damage_split: if d.kind == DecisionKind::DamageDivision && matches!(pick, Pick::Done) {
+                self.damage_split()
+            } else {
+                None
+            },
             target_ref: self.target_ref(d, Choice(0)),
             convoke_color: super::convoke_color(d, Choice(0)),
             convoke_pair: super::convoke_pair(d, Choice(0)),

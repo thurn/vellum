@@ -748,8 +748,27 @@ pub const DEFENDER_WAIVER: &[Scenario] = &[Scenario::new(
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
+const NONLETHAL_DIVISION: &[Scenario] =
+    &[
+        Scenario::new("A blocked Dowsing Shaman cannot deal lethal damage to either blocker")
+            .battlefield(P0, &[names::DOWSING_SHAMAN])
+            .battlefield(P1, &[names::MOONFOLK_PUZZLEMAKER, names::TREESPRING_LORIAN])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::DOWSING_SHAMAN),
+                THEM.chooses(DecisionKind::Blocker, names::TREESPRING_LORIAN),
+                THEM.chooses(DecisionKind::Blocker, names::MOONFOLK_PUZZLEMAKER),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.has(Zone::Graveyard, names::DOWSING_SHAMAN, 1),
+                THEM.controls(names::TREESPRING_LORIAN, 1),
+                THEM.controls(names::MOONFOLK_PUZZLEMAKER, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (props::VANILLA.card, DECLARATIONS),
+    (names::DOWSING_SHAMAN, NONLETHAL_DIVISION),
     (names::WHITE_KNIGHT, FIRST_STRIKE),
     (names::FENCING_ACE, DOUBLE_STRIKE),
     (names::GET_LOST, REMOVED_BLOCKER),

@@ -39,7 +39,7 @@ pub(super) mod stacks;
 
 pub(crate) use assignment::damage_may_ask;
 pub use assignment::first_strike_step;
-pub use assignment::{assigned, assigner, preferred_damage};
+pub use assignment::{assigned, assigner, combat_damage_shares, preferred_damage};
 pub use assignment::{begin_damage, divide};
 pub(crate) use assignment::{division_decision, exact_decision};
 pub use defenders::blocking_player;

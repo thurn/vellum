@@ -642,8 +642,28 @@ pub const LAND_MANA_REPLACEMENT: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
+const DUAL_AND_ANY_COLOR: &[Scenario] =
+    &[
+        Scenario::new("Rune-Sealed Wall uses a two-color land and a land that can make any color")
+            .battlefield(
+                P0,
+                &[
+                    names::ACCESS_TUNNEL,
+                    names::FESTERING_GULCH,
+                    names::GATEWAY_PLAZA,
+                ],
+            )
+            .hand(P0, &[names::RUNE_SEALED_WALL])
+            .actions(&[
+                ME.casts(names::RUNE_SEALED_WALL),
+                Resolve,
+                ME.controls(names::RUNE_SEALED_WALL, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GALLANT_CITIZEN, HYBRID_PAYMENTS),
+    (names::RUNE_SEALED_WALL, DUAL_AND_ANY_COLOR),
     (names::MANA_DRAIN, SCENARIOS),
     (names::DEATHRITE_SHAMAN, ONE_COLOR_MANA),
     (names::MANA_CRYPT, FLOATING_MANA),

@@ -64,6 +64,7 @@ pub use vellum_rules::{
 /// Read-only queries for an omniscient snapshot.
 pub mod inspect {
     pub use vellum_rules::casting::{Action, Failure, why};
+    pub use vellum_rules::combat::combat_damage_shares;
     pub use vellum_rules::continuous::layers::inspect::{
         AppliedLayer, Change, Characteristic, LayerReport, Source, object_layers,
     };

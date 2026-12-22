@@ -355,6 +355,42 @@ pub fn preferred_damage<L: Layout>(
         .map(|(pick, _, _)| (pick, unambiguous))
 }
 
+type DamageShares<L> = Vec<(<L as Layout>::Slot, <L as Layout>::Count)>;
+
+/// The division CR 510.1c will apply when the attacker "assigns its combat damage
+/// to those creatures divided as its controller chooses among them" (CR 510.1d
+/// gives the corresponding rule for blockers). Includes creatures receiving zero.
+/// Trample damage to what was attacked is the remainder (CR 702.19b).
+pub fn combat_damage_shares<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+) -> Option<(L::Slot, DamageShares<L>)> {
+    let Pending::CombatDamage { source, lethal, .. } = s.pending() else {
+        return None;
+    };
+    let source = *source;
+    let recipients = recipients(s, source);
+    let (shares, _) = divide_among(
+        s,
+        recipients,
+        assigned(s, t, source),
+        has(s, source, Keywords::TRAMPLE),
+        has(s, source, Keywords::DEATHTOUCH),
+        lethal_targets(source, lethal.as_slice()),
+    );
+    let result = s
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| recipients.contains(slot))
+        .map(|slot| {
+            let amount = shares.iter().find(|&&(recipient, _)| recipient == slot);
+            (slot, amount.map_or(L::Count::ZERO, |(_, amount)| *amount))
+        })
+        .collect();
+    Some((source, result))
+}
+
 /// Applies a pick and deals the damage once every division is made.
 pub fn divide<L: Layout>(
     s: &mut State<L>,

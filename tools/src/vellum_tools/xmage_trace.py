@@ -13,7 +13,7 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_java import REPEATED, Faces, java_string
-from .xmage_trample import queued_amount
+from .xmage_trample import division_amounts, queued_amount
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -91,6 +91,7 @@ class Position:
 
     target_ref: Json | None = None
     damage_choice: Json | None = None
+    damage_split: Json | None = None
     convoke_color: str | None = None
     convoke_pair: int | None = None
     paying_objects: bool = False
@@ -218,6 +219,7 @@ class Position:
         return Position(
             target_ref=cast(Json | None, t.get("target_ref")),
             damage_choice=cast(Json | None, t.get("damage_choice")),
+            damage_split=cast(Json | None, t.get("damage_split")),
             combatants=cast(list[Json], t.get("combatants", [])),
             convoke_color=cast(str | None, t.get("convoke_color")),
             convoke_pair=cast(int | None, t.get("convoke_pair")),
@@ -517,6 +519,7 @@ class Combat:
     def answer(self, export: Exporter, action: Json, p: Position) -> None:
         pick = cast(Json, action["pick"])
         kind, what = action["kind"], pick["pick"]
+        damage_split = p.damage_split
         if kind in ("Attacker", "Blocker") and what == "Done":
             return
         who = export.player(action["player"])
@@ -533,6 +536,18 @@ class Combat:
             self.block(export, action, p, who, cast(str, pick["card"]))
         elif kind == "DamageDivision" and what == "Number" and p.damage_choice:
             self.damage(export, p, who, cast(int, pick["n"]))
+        elif kind == "DamageDivision" and what in ("Card", "Done") and damage_split:
+            if what == "Done":
+                if self.required.get(p.turn):
+                    raise Unsupported(
+                        "a damage division with automatically declared blockers"
+                    )
+                amounts = division_amounts(
+                    damage_split,
+                    self.attackers.get(p.turn, []),
+                    self.blocks.get(p.turn, {}),
+                )
+                export.emit(f"setChoiceAmount({who}, {', '.join(map(str, amounts))});")
         elif kind == "AttackTarget" and what in ("DefendingPlayer", "Card", "Player"):
             # XMage asks with TargetDefender each time a creature enters attacking. The
             # target of a declared attacker was already consumed by attack().

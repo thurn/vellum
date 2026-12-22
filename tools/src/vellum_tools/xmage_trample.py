@@ -59,9 +59,32 @@ def queued_amount(
     position: Position,
     later: Sequence[Position],
 ) -> int | None:
-    """`trample_amount` at the choice of blockers `position`, unless a later exact damage
-    choice of the same turn, among `later`, divides `attacker`'s damage itself."""
-    choices = (q.damage_choice for q in later if q.turn == position.turn)
-    if any(choice and choice["source"] == attacker for choice in choices):
-        return None
+    """The lone blocker's share, unless the trace divides the attacker's damage later."""
+    for q in later:
+        if q.turn != position.turn:
+            continue
+        forced = (cast(Json | None, f.get("damage_split")) for f in q.forced)
+        choices = (q.damage_choice, q.damage_split, *forced)
+        if any(choice and choice["source"] == attacker for choice in choices):
+            return None
     return trample_amount(faces, attacker, blocker, position.combatants)
+
+
+def division_amounts(
+    split: Json, attackers: list[str], blocks: dict[str, str]
+) -> list[int]:
+    """XMage takes shares in the order the script declared the blockers."""
+    source = split["source"]
+    shares = cast(list[tuple[str, int]], split["shares"])
+    by_name = dict(shares)
+    ordered = [blocker for blocker, attacker in blocks.items() if attacker == source]
+    if (
+        attackers != [source]
+        or len(ordered) < 2
+        or len(ordered) != len(shares)
+        or by_name.keys() != set(ordered)
+    ):
+        raise Unsupported(
+            "a damage division without one attacker and distinct scripted blockers"
+        )
+    return [by_name[blocker] for blocker in ordered]

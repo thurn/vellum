@@ -156,6 +156,7 @@ impl<L: Layout> Runner<L> {
             combatants: self.combatants(step),
             subgame_depth: self.s.subgame_depth(),
             damage_choice: self.damage_choice(step),
+            damage_split: self.damage_split(),
             forced: self.forced.drain(..).map(|(_, answer)| answer).collect(),
             automatic_takes,
             creatures,
