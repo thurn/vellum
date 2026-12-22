@@ -75,6 +75,21 @@ impl<'a> Changed<'a> {
     }
 }
 
+/// The stack items the table can draw, including an ability that emerges and
+/// resolves within one script. The feed needs its source record even when the
+/// ability never appears on a resting stack. An item may occur twice.
+pub fn stack_items(view: &PlayerView) -> impl Iterator<Item = &StackItem> {
+    let emerging = view
+        .script
+        .iter()
+        .flat_map(|script| script.beats.iter().flatten())
+        .filter_map(|step| match &step.act {
+            Act::Emerge { item, .. } => Some(item),
+            _ => None,
+        });
+    view.stack_with_resolving().chain(emerging)
+}
+
 impl FaceList {
     /// Registers dynamic faces for any text-changed object or custom-text stack ability in
     /// `view` not already in the list. Returns whether any face was added.
@@ -82,12 +97,10 @@ impl FaceList {
         let mut added = self.add_class_sections(view);
         // A spell that resolves in the same update as its cast may show its modes
         // only in the script, before its card reaches the graveyard.
-        let steps = view
+        let spells = view
             .script
             .iter()
-            .flat_map(|script| script.beats.iter().flatten());
-        let spells = steps
-            .clone()
+            .flat_map(|script| script.beats.iter().flatten())
             .filter_map(|step| step.act.object())
             .filter(|object| object.zone == ZoneName::Stack && object.text.is_some());
         for object in view.objects.iter().chain(spells) {
@@ -143,13 +156,7 @@ impl FaceList {
                 }
             }
         }
-        // An ability that goes on the stack and resolves within one script, as a cycling
-        // ability does, is on no view's stack, so the script's `emerge` steps are read too.
-        let emerging = steps.filter_map(|step| match &step.act {
-            Act::Emerge { item, .. } => Some(item),
-            _ => None,
-        });
-        for item in view.stack_with_resolving().chain(emerging) {
+        for item in stack_items(view) {
             let StackItem::Ability {
                 name,
                 triggered,

@@ -8,7 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use app_client::command::{Reply, SessionCommand, SessionError};
+use app_client::driver::Recording;
 use app_client::{Failure, Input};
+use game_art::faces::FaceList;
+use game_probe::story::{Body, Story};
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::{Guest, Last, Remote, Timing};
 use vellum_client::session::Session;
@@ -291,6 +294,50 @@ fn guest_opening_hand_keeps_uploaded_faces_when_later_card_is_drawn() {
     assert!(client.faces().find("Scalding Tarn").is_some());
     assert!(client.take_faceless().is_empty());
     remote.end();
+}
+
+/// Fixture replay supplies records for every string in a view. Send the two captured
+/// updates over the link so the guest has to supply the trigger's record itself.
+#[test]
+fn a_guest_gets_the_record_of_a_trigger_without_a_source_object() {
+    let source = include_str!("../../../game_table/stories/monarch-trigger.story");
+    let Body::Capture { capture, .. } = Story::parse(source).unwrap().body else {
+        panic!("expected the captured combat damage trigger");
+    };
+    let mut updates = Recording(capture.messages).views().unwrap();
+    let update = updates.pop().unwrap();
+    let before = updates.pop().unwrap();
+    // A guest can join with the trigger already on the stack, or see it go on
+    // the stack and resolve within a single script. Exercise each path alone.
+    let mut on_stack = update.clone();
+    on_stack.view.script = None;
+    let mut in_script = update;
+    in_script.view.stack.clear();
+    for trigger in [on_stack, in_script] {
+        let (mut remote, inputs, host, _data) = guest(WAIT);
+        let connection = joined(&mut remote, &inputs, &host);
+        let outbox = connection.outbox();
+        outbox
+            .send(&Message::Update(Box::new(before.clone())))
+            .unwrap();
+        let Input::Cards(opening) = next(&inputs) else {
+            panic!("expected the cards on the table before the trigger");
+        };
+        let mut faces = FaceList::from_records(&opening);
+        assert!(faces.find("The Monarch").is_none());
+        assert!(matches!(next(&inputs), Input::Update(_)));
+
+        outbox
+            .send(&Message::Update(Box::new(trigger.clone())))
+            .unwrap();
+        let Input::MoreCards(records) = next(&inputs) else {
+            panic!("the trigger's record must arrive before its view");
+        };
+        faces.extend_records(&records);
+        assert!(faces.plate("The Monarch", None, true, 1).is_some());
+        assert_eq!(next(&inputs), Input::Update(Box::new(trigger)));
+        remote.end();
+    }
 }
 
 #[test]

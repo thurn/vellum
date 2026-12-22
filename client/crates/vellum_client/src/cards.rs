@@ -20,10 +20,10 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use app_client::Input;
-use game_art::faces::FaceList;
+use game_art::faces::{FaceList, stack_items};
 use vellum_host::Inbox;
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::PlayerView;
+use vellum_protocol::protocol::{PlayerView, StackItem};
 use vellum_session::card_records::{CardRecords, CardRecordsRequest, card_records};
 
 /// The records last given to the client, shared by the session thread and the callback that
@@ -95,6 +95,21 @@ impl CardFeed {
     /// active so existing faces keep their uploaded layers. A token is asked for by its
     /// printing's key too when it has one (`ObjectView::token_printing`), as the table draws it.
     fn cover(&self, given: &mut Given, view: &PlayerView) {
+        // An ability can name a card that no object in the view shows. Use the
+        // same printing or name that the table uses for the ability's picture.
+        let abilities = stack_items(view).filter_map(|item| {
+            let StackItem::Ability { name, .. } = item else {
+                return None;
+            };
+            if let Some(faces) = &given.sent
+                && faces
+                    .ability_source(name, view.ability_printing(item))
+                    .is_some()
+            {
+                return None;
+            }
+            Some(name.as_str())
+        });
         let missing: BTreeSet<String> = view
             .objects
             .iter()
@@ -104,6 +119,7 @@ impl CardFeed {
             .flat_map(|object| {
                 (object.name.as_deref().into_iter()).chain(object.token_printing.as_deref())
             })
+            .chain(abilities)
             .filter(|name| !name.is_empty() && !given.asked.contains(*name))
             .map(str::to_owned)
             .collect();

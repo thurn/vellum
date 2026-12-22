@@ -105,3 +105,38 @@ fn a_cycling_ability_wears_its_plate_over_the_printing_its_source_shows() {
         "cycling-ability-printing",
     );
 }
+
+/// The crown's two triggers share a picture but show different sentences. The
+/// blank-card check cannot tell which sentence the player sees.
+#[test]
+fn the_monarch_trigger_shows_just_its_own_sentence() {
+    let source = include_str!("../../../game_table/stories/monarch-trigger.story");
+    let Body::Capture { capture, .. } = Story::parse(source).unwrap().body else {
+        panic!("expected the captured combat damage trigger");
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(capture.messages).into(),
+        Side::YOU,
+        kit_ui::input::Size {
+            width: 1180.0,
+            height: 820.0,
+        },
+    )
+    .unwrap();
+    page.step(Duration(capture.at));
+    let faces = page.faces().clone();
+    let frame = page.frame();
+    let trigger = frame
+        .resolved
+        .iter()
+        .find(|element| element.role == ABILITY_ROLE && element.opacity > 0.0)
+        .expect("the combat damage trigger awaits resolution");
+    let face = FaceId(trigger.face.expect("the ability is face up"));
+    let plate = faces.get(face).unwrap().plate.as_ref().unwrap();
+    assert_eq!(Some(plate.source), faces.find("The Monarch"));
+    assert_eq!(
+        plate.rules,
+        "Whenever a creature deals combat damage to you, its controller becomes the monarch."
+    );
+}

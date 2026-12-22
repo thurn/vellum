@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 use self::adventure::entry_adventure;
 pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
+pub use self::dynamic::stack_items;
 use self::dynamic::{ChangedFace, CustomPlate};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
