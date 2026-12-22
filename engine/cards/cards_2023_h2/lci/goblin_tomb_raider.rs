@@ -4,7 +4,7 @@
 //!
 //! As long as you control an artifact, this creature gets +1/+0 and has haste.
 // End of the generated card header.
-// Phase draft 48ef305d24f2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft b9bf353dbaa1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::GoblinTombRaider
                 filter: Filter::All(&[
                     Filter::Types(Types::ARTIFACT),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

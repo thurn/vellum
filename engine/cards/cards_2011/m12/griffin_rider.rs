@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Griffin creature, this creature gets +3/+3 and has flying.
 // End of the generated card header.
-// Phase draft faeab27f3d34: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 2255512f5aca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::GriffinRider
                     Filter::Types(Types::CREATURE),
                     Filter::Subtype(Subtype::Griffin),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

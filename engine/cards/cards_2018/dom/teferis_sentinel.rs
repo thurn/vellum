@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Teferi planeswalker, this creature gets +4/+0.
 // End of the generated card header.
-// Phase draft 44dbf64d7416: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 5d2f92aba05c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::TeferisSentinel
                     Filter::Types(Types::PLANESWALKER),
                     Filter::Subtype(Subtype::Teferi),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

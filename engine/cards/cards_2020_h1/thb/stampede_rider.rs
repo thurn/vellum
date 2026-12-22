@@ -6,7 +6,7 @@
 //! At the beginning of each combat, if you control a creature with power 4 or greater, this
 //! creature gets +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 76c2bde0aabc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft bfbffaf3cd6a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::StampedeRider
             filter: Filter::All(&[
                 Filter::Types(Types::CREATURE),
                 Filter::Whose(&Players::You),
+                Filter::InZone(Zone::Battlefield),
                 power_at_least(4),
             ]),
         }),

@@ -4,7 +4,7 @@
 //!
 //! Destroy target noncreature permanent. If you control a Treefolk, draw a card.
 // End of the generated card header.
-// Phase draft 47baa74d2f98: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 72bafdc278da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::Rootgrapple
                     Amount::Count(&permanents(Filter::All(&[
                         Filter::Subtype(Subtype::Treefolk),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]))),
                     Comparison::AtLeast,
                     Amount::Fixed(1),

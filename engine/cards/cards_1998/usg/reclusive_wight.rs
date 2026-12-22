@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, if you control another nonland permanent, sacrifice this
 //! creature.
 // End of the generated card header.
-// Phase draft 326e508d5597: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 75010e68176f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,8 +16,10 @@ pub static CARD: CardDef = Printed::ReclusiveWight
                 Amount::Count(&Objects::Other(&Objects::All {
                     zone: Zone::Battlefield,
                     filter: Filter::All(&[
+                        Filter::Types(Types::PERMANENT),
                         Filter::Not(&Filter::Types(Types::LAND)),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]),
                 })),
                 Comparison::AtLeast,

@@ -90,3 +90,12 @@ def test_colorless_requires_zero_colors() -> None:
     one = {"type": "ColorCount", "comparator": "EQ", "count": 1}
     changed = {**trigger, "valid_card": {**spell, "properties": [one]}}
     assert not proposal(name, {**entry, "triggers": [changed]}).complete
+
+
+def test_loyalty_timing_does_not_hide_an_extra_limit() -> None:
+    name = "Kiora, Behemoth Beckoner"
+    entry = cast(Json, CARDS[name]["phase"])
+    ability = cast(list[Json], entry["abilities"])[0]
+    limits = [{"type": "AsSorcery"}, {"type": "UnknownRestriction"}]
+    changed = {**ability, "activation_restrictions": limits}
+    assert not proposal(name, {**entry, "abilities": [changed]}).complete

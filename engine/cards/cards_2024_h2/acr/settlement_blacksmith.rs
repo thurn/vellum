@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you control an Equipment, draw a card.
 // End of the generated card header.
-// Phase draft c2bfeec9a201: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 9e08655d4921: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::SettlementBlacksmith
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Equipment),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

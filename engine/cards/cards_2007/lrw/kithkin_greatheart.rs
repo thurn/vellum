@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Giant, this creature gets +1/+1 and has first strike.
 // End of the generated card header.
-// Phase draft 84715bc21581: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft b99ac94ffcd5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::KithkinGreatheart
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Giant),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

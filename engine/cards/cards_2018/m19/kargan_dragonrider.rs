@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Dragon, this creature has flying.
 // End of the generated card header.
-// Phase draft 1ae5462139f3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 2d624970d4de: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::KarganDragonrider
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Dragon),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

@@ -5,7 +5,7 @@
 //! As long as you control a Plains, this creature has first strike and lifelink. (Damage dealt by a
 //! creature with lifelink also causes its controller to gain that much life.)
 // End of the generated card header.
-// Phase draft 9b99d1bd256c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft cf324367a17a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::SejiriMerfolk
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Plains),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

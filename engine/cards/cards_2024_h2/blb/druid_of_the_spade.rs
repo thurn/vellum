@@ -4,7 +4,7 @@
 //!
 //! As long as you control a token, this creature gets +2/+0 and has trample.
 // End of the generated card header.
-// Phase draft d44362ed4a91: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 03eb67549261: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -14,7 +14,11 @@ pub static CARD: CardDef = Printed::DruidOfTheSpade
         condition: Some(Condition::Compare(
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[Filter::Whose(&Players::You), Filter::Token]),
+                filter: Filter::All(&[
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                    Filter::Token,
+                ]),
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),

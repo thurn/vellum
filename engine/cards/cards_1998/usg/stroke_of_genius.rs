@@ -4,7 +4,7 @@
 //!
 //! Target player draws X cards.
 // End of the generated card header.
-// Phase draft 4fcc135e7675: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6a7c367fdd5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -13,6 +13,6 @@ pub static CARD: CardDef = Printed::StrokeOfGenius
         .target(&TargetSpec::player())
         .effect(&Effect::Draw {
             player: target_player(),
-            count: x(),
+            count: Amount::X,
         })])
     .card();

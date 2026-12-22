@@ -4,7 +4,7 @@
 //!
 //! Creatures you control get +1/+1 until end of turn. If you control a Kithkin, draw a card.
 // End of the generated card header.
-// Phase draft c9bdb4ee626f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft ec58da12addd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::SurgeOfThoughtweft
                 Amount::Count(&permanents(Filter::All(&[
                     Filter::Subtype(Subtype::Kithkin),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),

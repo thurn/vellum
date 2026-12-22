@@ -6,7 +6,7 @@
 //! As long as you control a legendary Samurai, this creature gets +1/+2 and has vigilance.
 //! (Attacking doesn't cause this creature to tap.)
 // End of the generated card header.
-// Phase draft 7b4404daeb96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft b8f9e6630f5b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::KondasHatamoto
                     filter: Filter::All(&[
                         Filter::Subtype(Subtype::Samurai),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                         Filter::Supertypes(Supertypes::LEGENDARY),
                     ]),
                 }),

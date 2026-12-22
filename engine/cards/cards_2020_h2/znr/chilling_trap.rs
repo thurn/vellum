@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -4/-0 until end of turn. If you control a Wizard, draw a card.
 // End of the generated card header.
-// Phase draft 8cb337d14d75: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6bdb6e60f727: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::ChillingTrap
                     Amount::Count(&permanents(Filter::All(&[
                         Filter::Subtype(Subtype::Wizard),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]))),
                     Comparison::AtLeast,
                     Amount::Fixed(1),

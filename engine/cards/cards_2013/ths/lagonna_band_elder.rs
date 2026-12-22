@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you control an enchantment, you gain 3 life.
 // End of the generated card header.
-// Phase draft 18860d2dcb15: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 839d37d97951: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::LagonnaBandElder
                 filter: Filter::All(&[
                     Filter::Types(Types::ENCHANTMENT),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

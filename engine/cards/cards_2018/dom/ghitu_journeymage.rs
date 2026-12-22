@@ -5,7 +5,7 @@
 //! When this creature enters, if you control another Wizard, this creature deals 2 damage to each
 //! opponent.
 // End of the generated card header.
-// Phase draft 5beba460d8c8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft dbd75d6cae49: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::GhituJourneymage
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Wizard),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             })),
             Comparison::AtLeast,

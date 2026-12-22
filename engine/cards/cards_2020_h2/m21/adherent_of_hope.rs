@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, if you control a Basri planeswalker, put a +1/+1
 //! counter on this creature.
 // End of the generated card header.
-// Phase draft 83440fb69f7a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 839d512c4de4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::AdherentOfHope
                         Filter::Types(Types::PLANESWALKER),
                         Filter::Subtype(Subtype::Basri),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]),
                 }),
                 Comparison::AtLeast,

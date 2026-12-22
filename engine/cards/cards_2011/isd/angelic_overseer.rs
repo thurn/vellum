@@ -5,7 +5,7 @@
 //! Flying
 //! As long as you control a Human, this creature has hexproof and indestructible.
 // End of the generated card header.
-// Phase draft de9bae2a4c39: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 79ce66f539eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::AngelicOverseer
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Human),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

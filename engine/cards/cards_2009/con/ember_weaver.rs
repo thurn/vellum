@@ -5,7 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! As long as you control a red permanent, this creature gets +1/+0 and has first strike.
 // End of the generated card header.
-// Phase draft e93b4826590e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft bf10b1e4a68d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,7 +16,12 @@ pub static CARD: CardDef = Printed::EmberWeaver
         condition: Some(Condition::Compare(
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[Filter::Whose(&Players::You), Filter::Colors(Colors::RED)]),
+                filter: Filter::All(&[
+                    Filter::Types(Types::PERMANENT),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                    Filter::Colors(Colors::RED),
+                ]),
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),

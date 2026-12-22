@@ -6,7 +6,7 @@
 //! top two cards of your library, then put any number of them on the bottom and the rest on top in
 //! any order.)
 // End of the generated card header.
-// Phase draft 984c477e35be: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft ec94e751f14a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::RabbitResponse
                 Amount::Count(&permanents(Filter::All(&[
                     Filter::Subtype(Subtype::Rabbit),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),

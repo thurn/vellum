@@ -5,7 +5,7 @@
 //! Giant's Ire deals 4 damage to target player or planeswalker. If you control a Giant, draw a
 //! card.
 // End of the generated card header.
-// Phase draft 467c14981838: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 5099132cd1a3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::GiantsIre
                     Amount::Count(&permanents(Filter::All(&[
                         Filter::Subtype(Subtype::Giant),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]))),
                     Comparison::AtLeast,
                     Amount::Fixed(1),

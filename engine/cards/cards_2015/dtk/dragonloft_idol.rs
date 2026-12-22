@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Dragon, this creature gets +1/+1 and has flying and trample.
 // End of the generated card header.
-// Phase draft a3064377c2a9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 2cc0bd624084: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::DragonloftIdol
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Dragon),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

@@ -5,7 +5,7 @@
 //! When this creature enters, if you control another Elf, create a 1/1 green Elf Warrior creature
 //! token.
 // End of the generated card header.
-// Phase draft 7f96af5e4797: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 9855d4e102ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 // Token printings as made by: Dwynen's Elite
@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::DwynensElite
         .only_if(&Condition::Compare(
             Amount::Count(&Objects::Other(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[Filter::Subtype(Subtype::Elf), Filter::Whose(&Players::You)]),
+                filter: Filter::All(&[
+                    Filter::Subtype(Subtype::Elf),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                ]),
             })),
             Comparison::AtLeast,
             Amount::Fixed(1),

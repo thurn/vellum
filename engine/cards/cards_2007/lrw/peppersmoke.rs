@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -1/-1 until end of turn. If you control a Faerie, draw a card.
 // End of the generated card header.
-// Phase draft d6791577f48b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 80267b107a0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::Peppersmoke
                     Amount::Count(&permanents(Filter::All(&[
                         Filter::Subtype(Subtype::Faerie),
                         Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
                     ]))),
                     Comparison::AtLeast,
                     Amount::Fixed(1),

@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you control a green permanent, draw a card.
 // End of the generated card header.
-// Phase draft b05cd7f5c5ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 22cb3a38da7d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -13,7 +13,12 @@ pub static CARD: CardDef = Printed::RhoxMeditant
         .only_if(&Condition::Compare(
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[Filter::Whose(&Players::You), Filter::Colors(Colors::GREEN)]),
+                filter: Filter::All(&[
+                    Filter::Types(Types::PERMANENT),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                    Filter::Colors(Colors::GREEN),
+                ]),
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),

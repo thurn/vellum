@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you control an artifact, draw a card.
 // End of the generated card header.
-// Phase draft 8184c18ec3f0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 5d557c258173: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::ScholarOfStars
                 filter: Filter::All(&[
                     Filter::Types(Types::ARTIFACT),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

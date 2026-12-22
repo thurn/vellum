@@ -4,7 +4,7 @@
 //!
 //! When Donatello enters, if you control an artifact, draw a card.
 // End of the generated card header.
-// Phase draft f552e0a31343: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft e326c846a831: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::DonatelloTurtleTechie
                 filter: Filter::All(&[
                     Filter::Types(Types::ARTIFACT),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

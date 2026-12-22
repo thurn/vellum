@@ -7,18 +7,14 @@
 //! Madness {1}{R} (If you discard this card, discard it into exile. When you do, cast it for its
 //! madness cost or put it into your graveyard.)
 // End of the generated card header.
-// Phase draft 94baff89bd1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 62a102b506e8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AbandonReason
     .abilities(&[
         Ability::spell()
-            .target(&TargetSpec::up_to(
-                2,
-                TargetKind::Permanent,
-                Filter::Types(Types::CREATURE),
-            ))
+            .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()))
             .effect(&modify(
                 target(),
                 &[

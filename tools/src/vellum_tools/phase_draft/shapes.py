@@ -238,6 +238,15 @@ def ability(node: Json) -> None:
     code = cast(Json, body)
     kind = code.get("type")
     cost = node.get("cost")
+    # Phase spells out the default timing of a loyalty ability (CR 606.3).
+    # Cost::loyalty already enforces it. A separate restriction would also
+    # prevent effects that let the player activate it at instant speed.
+    if (
+        node.get("kind") == "Activated"
+        and tag(cost) == "Loyalty"
+        and node.get("activation_restrictions") == [{"type": "AsSorcery"}]
+    ):
+        del node["activation_restrictions"]
     if node.get("activation_zone") == "Graveyard" and isinstance(cost, dict):
         parts = cost.get("costs") if tag(cost) == "Composite" else [cost]
         if (

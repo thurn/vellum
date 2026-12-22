@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Bird, this creature gets +2/+2 and has flying.
 // End of the generated card header.
-// Phase draft 95e4c29064ce: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft a73946a57a5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::CloudreachCavalry
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Bird),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

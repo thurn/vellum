@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature attacks, if you control a Teferi planeswalker, draw a card.
 // End of the generated card header.
-// Phase draft bca5ea65d693: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 30060d9c6d12: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::HistorianOfZhalfir
                     Filter::Types(Types::PLANESWALKER),
                     Filter::Subtype(Subtype::Teferi),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {T}: Draw a card. Activate only if you have exactly seven cards in hand.
 // End of the generated card header.
-// Phase draft 49f57520759c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 8c670c5f5e2d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::MagusOfTheLibrary
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
         Ability::activated(Cost::TAP)
             .only_if(&Condition::Compare(
-                Amount::Count(&hand_of(&you())),
+                Amount::Count(&hand_of(&Players::You)),
                 Comparison::Equal,
                 Amount::Fixed(7),
             ))

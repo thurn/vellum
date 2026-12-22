@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you control another Human, draw a card.
 // End of the generated card header.
-// Phase draft d336786a9e9d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 433f02b885f7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::ResistanceSquad
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Human),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             })),
             Comparison::AtLeast,

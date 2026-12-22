@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Beast, this creature gets +2/+2 and has trample.
 // End of the generated card header.
-// Phase draft 998358aebe97: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6d873e047dba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::SkirkOutrider
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Beast),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,

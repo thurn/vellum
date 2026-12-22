@@ -5,7 +5,7 @@
 //! When this creature enters, if you control a blue permanent, return target nonland permanent to
 //! its owner's hand.
 // End of the generated card header.
-// Phase draft c77d45e728aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 810cf31c9715: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -14,7 +14,12 @@ pub static CARD: CardDef = Printed::SedraxisAlchemist
         .only_if(&Condition::Compare(
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[Filter::Whose(&Players::You), Filter::Colors(Colors::BLUE)]),
+                filter: Filter::All(&[
+                    Filter::Types(Types::PERMANENT),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                    Filter::Colors(Colors::BLUE),
+                ]),
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),

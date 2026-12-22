@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, if you control another Spirit, you gain 3 life.
 // End of the generated card header.
-// Phase draft fdae217f9109: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft fa7f820a03ca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::ApothecaryGeist
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Spirit),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             })),
             Comparison::AtLeast,

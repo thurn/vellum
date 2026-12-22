@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Faerie, this creature gets +1/+1 and has flying.
 // End of the generated card header.
-// Phase draft 27f957be6188: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft ac63084ec01a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::BoggartSpriteChaser
                 filter: Filter::All(&[
                     Filter::Subtype(Subtype::Faerie),
                     Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
                 ]),
             }),
             Comparison::AtLeast,
