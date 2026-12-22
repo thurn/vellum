@@ -25,6 +25,7 @@ from vellum_tools import (
     xmage_guards,
     xmage_java,
     xmage_payment,
+    xmage_trace,
     xmage_trample,
 )
 
@@ -3232,4 +3233,62 @@ def test_a_three_color_lands_tap_is_replayed_beside_an_any_color_land() -> None:
         "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, [monastery], mana, None
     ) == [
         'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Mystic Monastery", "{T}: Add {R}");'
+    ]
+
+
+def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
+    # Capital City's {1} was paid with Forest's {G}. Tapped after Swamp, XMage could pay
+    # it with the {B} the spell needs.
+    tap = {"action": "Tap", "of": "This"}
+    cards = card_facts.Cards(
+        {
+            name: {
+                "faces": [
+                    {
+                        "name": name,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [tap], **price},
+                                "produces": {"colors": colors, "amount": 1},
+                            }
+                        ],
+                    }
+                ]
+            }
+            for name, price, colors in (
+                ("Forest", {}, ["Green"]),
+                ("Swamp", {}, ["Black"]),
+                (
+                    "Capital City",
+                    {"mana": "{1}"},
+                    ["White", "Blue", "Black", "Red", "Green"],
+                ),
+            )
+        },
+        {
+            "Forest": "{T}: Add {G}.",
+            "Swamp": "{T}: Add {B}.",
+            "Capital City": "{1}, {T}: Add one mana of any color.",
+        },
+    )
+    made: list[card_facts.Json] = [
+        {"source": name, "tap": i, "color": color, "amount": 1, "restricted": False}
+        for i, (name, color) in enumerate(
+            (("Forest", "Green"), ("Swamp", "Black"), ("Capital City", "Black"))
+        )
+    ]
+    mana = xmage_trace.priced_mana(
+        {"mana": made, "tap_payments": [{"tap": 2, "spent": [0, 0, 0, 0, 1, 0]}]}
+    )
+    taps = ["Forest", "Swamp", "Capital City"]
+
+    commands = xmage_payment.Payments(cards).as_made_taps(
+        "playerA", "1, PhaseStep.PRECOMBAT_MAIN", taps, mana
+    )
+
+    assert [c.split('"')[1] for c in commands if c.startswith("tapSource(")] == [
+        "Forest",
+        "Capital City",
+        "Swamp",
     ]
