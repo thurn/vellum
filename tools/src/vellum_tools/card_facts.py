@@ -595,7 +595,9 @@ class Cards:
                 return (True, "addTarget")
         return None
 
-    def puts_chosen_hand_card_onto_battlefield(self, card: str) -> bool:
+    def puts_chosen_hand_card_onto_battlefield(
+        self, card: str, *, single_player: bool = False
+    ) -> bool:
         """Whether a resolving ability gives the player an optional move from hand to play."""
         for ability in self.abilities(card):
             instructions = cast(list[Json], ability.get("instructions", []))
@@ -604,6 +606,7 @@ class Cards:
                     choose["kind"] == "Choose"
                     and choose.get("optional")
                     and choose.get("objects") == "InZoneOf Hand"
+                    and (not single_player or choose.get("player") != "EachPlayer")
                     and move["kind"] == "PutOntoBattlefield"
                     and move.get("objects") == "Those"
                 ):

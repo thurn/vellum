@@ -350,16 +350,17 @@ def queue_answer(
         and action.get("purpose", p.purpose) != "search"
         and exporter.cards.hidden_pick(source)
     ):
-        # XMage asks each player whether to put a card, then which, from the hand.
+        # After the yes or no, XMage reads simultaneous hand picks from the target
+        # queue and an individual move from hand to play from the choice queue.
         if card is None:
             exporter.emit(f"setChoice({who}, false);")
         else:
             exporter.emit(f"setChoice({who}, true);")
-            hand_put = (
-                source is not None
-                and exporter.cards.puts_chosen_hand_card_onto_battlefield(source)
-            )
-            cmd = "setChoice" if hand_put else "addTarget"
+            cmd = "addTarget"
+            if source and exporter.cards.puts_chosen_hand_card_onto_battlefield(
+                source, single_player=True
+            ):
+                cmd = "setChoice"
             exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
     resolving = source or ""
