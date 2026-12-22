@@ -254,17 +254,6 @@ pub enum Memo<L: Layout = Small> {
     /// once, as exhaust and power-up abilities can. The turn does not end it, unlike
     /// [`Memo::AbilityUsedThisTurn`].
     AbilityUsedOnce(super::AbilityKey),
-    /// This permanent's modal triggered ability `ability`, by its number
-    /// ([`crate::state::TriggeredAbility::number`]), had `mode` chosen for it, where the
-    /// ability says "choose one that hasn't been chosen"
-    /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]). One memo for each mode chosen. No rule
-    /// defines the words; a mode stays chosen for the object whoever controls it, and an
-    /// object that changed zones is a new one with every mode to choose (see [CR 400.7]):
-    /// "An object that moves from one zone to another becomes a new object with no memory of,
-    /// or relation to, its previous existence."
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    ModeChosen { ability: u8, mode: ModeIx },
     /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the
     /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
     /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see
@@ -308,6 +297,17 @@ pub enum Memo<L: Layout = Small> {
     /// which it is a new object that nobody discarded (see CR 400.7). It names the player
     /// because a card in a shared graveyard has no owner.
     DiscardedOn { turn: u8, by: Seat },
+    /// This permanent's modal triggered ability `ability`, by its number
+    /// ([`crate::state::TriggeredAbility::number`]), had `mode` chosen for it, where the
+    /// ability says "choose one that hasn't been chosen"
+    /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]). One memo for each mode chosen. No rule
+    /// defines the words; a mode stays chosen for the object whoever controls it, and an
+    /// object that changed zones is a new one with every mode to choose (see [CR 400.7]):
+    /// "An object that moves from one zone to another becomes a new object with no memory of,
+    /// or relation to, its previous existence."
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    ModeChosen { ability: u8, mode: ModeIx },
 }
 
 impl<L: Layout> Memo<L> {

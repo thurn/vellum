@@ -2,11 +2,12 @@
 //! card", "if this creature isn't saddled".
 
 use super::super::filters::Kind;
-use super::super::words::{be, was};
+use super::super::words::{be, was, with_article};
 use super::{Ctx, kind_of};
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::target::TargetKind;
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
@@ -14,6 +15,20 @@ impl Ctx {
     pub(super) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if filter == Filter::DealtDamageThisTurn {
             return format!("{} was dealt damage this turn", self.objects(objects));
+        }
+        // "Whenever another creature you control dies, if it had counters on it": what the object
+        // that left was.
+        if let (Objects::TriggeredOn, Filter::WithCounter(kind)) = (objects, filter)
+            && matches!(
+                self.trigger.map(|trigger| trigger.event),
+                Some(TriggerEvent::Dies | TriggerEvent::Leaves)
+            )
+        {
+            let counters = kind.map_or_else(
+                || "counters".to_owned(),
+                |kind| with_article(&format!("{} counter", kind.name())),
+            );
+            return format!("it had {counters} on it");
         }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".

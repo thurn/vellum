@@ -197,6 +197,13 @@ fn numbers() {
             },
             47,
         ),
+        (
+            Memo::ModeChosen {
+                ability: 0,
+                mode: vellum_card::ModeIx::new(0),
+            },
+            48,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -141,12 +141,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let (about, has_player) = match classified {
         ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersUntapped)
         | ClassifiedTrigger::TurnedFaceUp
-        // The permanent tapped or untapped, or counters are put on, any player's.
+        // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
         // Each blocking pair is an event of its own, so a filter may say which attacker.
-        | ClassifiedTrigger::Blocked(_)
-        | ClassifiedTrigger::CountersPut(_) => (About::Either, false),
+        | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves => (About::Either, trigger.batched),
         ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
@@ -198,7 +197,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // the player who activated the crew or saddle ability.
         | ClassifiedTrigger::Acted(_)
         // The permanent tapped for mana and the player who activated the mana ability.
-        | ClassifiedTrigger::TappedForMana => (About::Either, true),
+        | ClassifiedTrigger::TappedForMana
+        // The permanent counters are put on, and the player who puts them.
+        | ClassifiedTrigger::CountersPut(_) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
         | ClassifiedTrigger::Step(_)
