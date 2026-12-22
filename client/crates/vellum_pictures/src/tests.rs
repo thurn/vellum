@@ -1,4 +1,4 @@
-use super::{COMMANDS, file_name, open, run, seek_and_act};
+use super::{COMMANDS, crop_of, cut, file_name, open, run, seek_and_act};
 use vellum_inspect::cli::Options;
 
 // The layout checks use stub glyphs, so render the PNG to catch missing script
@@ -34,6 +34,59 @@ fn the_menu_picture_draws_the_replay_font() {
         .filter(|pixel| pixel.0.into_iter().all(|value| value > 210))
         .count();
     assert!(ink > 100, "the Japanese label drew {ink} pale pixels");
+}
+
+#[test]
+fn the_card_language_picker_draws_japanese_in_its_native_script() {
+    let png = COMMANDS
+        .iter()
+        .find(|command| command.name == "png")
+        .expect("the PNG command");
+    let args = [
+        "story/app_screens/amethyst-language-list-desktop",
+        "--size",
+        "1440x900",
+        "--do",
+        "still",
+        "--do",
+        "press button \"Settings\"",
+        "--do",
+        "still",
+        "--do",
+        "wheel region \"menu body\" 0,-1250",
+        "--do",
+        "still",
+        "--do",
+        "still",
+        "--do",
+        "press button \"Card Language\"",
+        "--do",
+        "still",
+    ]
+    .map(str::to_owned);
+    let options = Options::parse(png.name, &args, png.spec).expect("the options parse");
+    let mut head = open(&options).unwrap_or_else(|_| panic!("open the story"));
+    seek_and_act(&mut head, &options, &options.at).expect("open the Card Language list");
+    let frame = head.frame();
+    assert!(
+        frame.undrawn.is_empty(),
+        "the Card Language list has all of its glyphs: {:?}",
+        frame.undrawn
+    );
+    let region = crop_of(&mut head, "menuitem \"日本語\"", 1.0).expect("the Japanese menu item");
+    let pixels = head.pixels();
+    let (width, _) = head.size();
+    let row = cut(&pixels, width, region);
+    let ink = row
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|pixel| pixel[..3].iter().all(|&value| value > 180))
+        .count();
+    assert!(
+        ink > 50,
+        "the Japanese menu item drew {ink} pale pixels in {region:?}"
+    );
 }
 
 #[test]

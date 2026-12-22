@@ -243,8 +243,8 @@ screen-language = Card Language
 # Composed.
 screen-language-english = English
 
-# Composed: Japanese is named in English, because no bundled font has Japanese characters.
-screen-language-japanese = Japanese
+# Composed: a language is named in itself.
+screen-language-japanese = 日本語
 
 # Composed: a language is named in itself.
 screen-language-french = Français

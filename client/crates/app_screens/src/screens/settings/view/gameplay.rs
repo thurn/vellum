@@ -3,8 +3,7 @@
 use crate::settings::Locale;
 use vellum_messages::Msg;
 
-/// The language's name in that language. Japanese is named in English, because no bundled font
-/// has Japanese characters, which would be drawn as the missing-character glyph.
+/// The language's name in that language.
 pub(super) fn native(locale: Locale) -> Msg {
     match locale {
         Locale::English => Msg::screen_language_english(),
