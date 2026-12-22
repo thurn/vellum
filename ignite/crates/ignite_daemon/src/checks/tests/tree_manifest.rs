@@ -24,9 +24,8 @@ fn held_world() -> World {
     world
 }
 
-/// Writes the tree's own manifests: `unit` lists with another command, is in the always set and
-/// needs no product.
-fn tree_declares(world: &World, text: &str) {
+/// Writes the manifest the runner reads when it opens the test tree.
+pub(super) fn tree_declares(world: &World, text: &str) {
     let dir = world.dir.join("checks");
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("test.toml"), text).unwrap();

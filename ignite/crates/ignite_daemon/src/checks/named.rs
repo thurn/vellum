@@ -515,18 +515,28 @@ pub(super) fn selectors(
     let mut names = Vec::new();
     let mut exact = BTreeSet::new();
     for &word in words {
+        // A repair names its family even when policy or this machine excludes it.
+        // Treating a missing prefix as a bare search built unrelated products on
+        // every retry. A Rust path such as `module::test` is still a bare name.
+        let family = match word.split_once(':') {
+            Some((_, rest)) if rest.starts_with(':') => None,
+            Some((prefix, _)) => Some(prefix),
+            None => Some(word),
+        };
         if !all_matches
-            && !word.contains(':')
-            && checks.settings.manifest.families.contains_key(word)
+            && let Some(name) = family
+            && (checks.settings.declared.contains(name)
+                || checks.settings.manifest.families.contains_key(name))
+            && !checks.families().any(|(f, _)| f == name)
         {
-            if !checks.families().any(|(name, _)| name == word) {
-                return Err(Reply::text(
-                    Exit::Usage,
-                    format!(
-                        "this machine does not run the {word} family. Use `ignite test --all-matches {word}` to search for a substring."
-                    ),
-                ));
-            }
+            return Err(Reply::text(
+                Exit::Usage,
+                format!(
+                    "The {name} family is unavailable on this machine under the current policy. Use `ignite test --all-matches {word}` to search for a substring."
+                ),
+            ));
+        }
+        if !all_matches && checks.settings.manifest.families.contains_key(word) {
             if exact.insert(word) {
                 names.push(format!("{word}:"));
             }

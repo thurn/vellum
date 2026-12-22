@@ -194,12 +194,13 @@ fn test_request(world: &World, words: &[&str]) -> Request {
     }
 }
 
-/// An overdue audit tightens the landing gate while the scheduled sweep still
-/// runs. Its repair command must find the same check in the author's tree.
+/// When the scheduled family is disabled, its repair command must not build
+/// unrelated products to search for the name. Once enabled, even an overdue
+/// audit must leave the sweep's verdict available to the author.
 #[test]
 fn a_scheduled_repair_replays_only_the_named_check_during_audit_debt() {
-    let world = world(
-        r#"
+    let world = jsonl_world();
+    let scheduled = r#"
 [family.matrix-nightly]
 kind = "regression"
 adapter = "jsonl"
@@ -213,11 +214,8 @@ schedule_cloud = true
 list = "lister --{stage}"
 run = "runner --{stage} {checks}"
 inputs = ["src"]
-"#,
-        &[],
-        FakeHistory::default(),
-    );
-    tree_manifest::overdue_audits(&world);
+"#;
+    tree_manifest::tree_declares(&world, &format!("{MANIFEST}{scheduled}"));
     let check = "matrix-nightly:Example+Card/generated+12:+cast+with+options/engine";
     let other = check.replace("12:", "13:");
     *world.launcher.listing.lock().unwrap() = format!(
@@ -229,6 +227,24 @@ inputs = ["src"]
         express: None,
     };
     let rerun = |name: &str| verb.run(&world.ctx, &test_request(&world, &[name, "--rerun"]));
+    let unavailable = rerun(check);
+    assert_eq!(unavailable.exit, Exit::Usage, "{}", unavailable.text);
+    assert!(
+        unavailable
+            .text
+            .contains("matrix-nightly family is unavailable")
+    );
+    assert!(world.builds.requests().is_empty());
+    assert!(world.launcher.commands("lister").is_empty());
+
+    tree_manifest::overdue_audits(&world);
+    world
+        .launcher
+        .script(check, &[Some("fail"), Some("fail"), Some("pass")]);
+    let failed = rerun(check);
+    assert_eq!(failed.exit, Exit::CheckFailed, "{}", failed.text);
+    assert_eq!(failed.json.unwrap()["failures"][0]["check"], check);
+
     let reply = rerun(check);
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(
@@ -236,6 +252,7 @@ inputs = ["src"]
         [vec!["lister", "--nightly"]]
     );
     assert_eq!(reply.json.unwrap()["outcomes"][0]["check"], check);
+    assert!(world.builds.requests().is_empty());
 
     let absent = check.replace("12:", "14:");
     let reply = rerun(&absent);
@@ -243,7 +260,7 @@ inputs = ["src"]
     assert!(reply.text.contains(&format!("no check matches {absent}")));
     assert_eq!(
         world.launcher.commands("runner"),
-        [vec!["runner", "--nightly", check]]
+        vec![vec!["runner", "--nightly", check]; 3]
     );
 }
 

@@ -359,8 +359,10 @@ The verbs an agent uses while working:
   or untracked. A new test's name is in the file the branch wrote it in. On
   2026-11-25 `ignite test rust-test:vellum_card` listed every family for 449 s,
   and `the_plain_card_back_is_brown`, which no file held, for 1040 s, before
-  each said that no check matches. A name with a real family's prefix still
-  lists that family afresh.
+  each said that no check matches. A name with a declared family's prefix lists
+  just that family. If the machine or the current policy excludes it, Ignite
+  reports that the family is unavailable before building anything. Use
+  `--all-matches` to search for the unavailable name as a substring.
 
   When no listing says which family holds a name shaped like a Rust test name or
   a `::` path to one, the files of the tree that hold its last part, by their

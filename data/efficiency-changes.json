@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite reports when a requested check family is unavailable before building unrelated products to search for the repair check.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Ignite defers scheduled actions during planned host outages, avoiding investigations into runs the host could not take.",
     "metric": "bead.agent-minutes",
     "expect": "down"
@@ -3032,13 +3037,13 @@
     "expect": "down"
   },
   {
-    "label": "Ignite overlaps XMage and Forge when it grants two cores and runs more generated scenarios per command to share JVM startup.",
-    "metric": "ignite.local-tip-round-minutes",
+    "label": "By reusing decoded messages for signature checks and replay and counting recording names in the inspector, Phase used 136.9 versus 142.1 CPU seconds for inspection and 212.6 versus 215.0 after builds on 44 drafts with identical verdicts across 1,750 moments, 875 recordings and 3,500 tests.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "By reusing decoded messages for signature checks and replay and counting recording names in the inspector, Phase used 136.9 versus 142.1 CPU seconds for inspection and 212.6 versus 215.0 after builds on 44 drafts with identical verdicts across 1,750 moments, 875 recordings and 3,500 tests.",
-    "metric": "ignite.cpu-per-work",
+    "label": "Ignite overlaps XMage and Forge when it grants two cores and runs more generated scenarios per command to share JVM startup.",
+    "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
   }
 ]
