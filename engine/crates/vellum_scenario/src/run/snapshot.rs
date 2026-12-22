@@ -7,8 +7,8 @@ use vellum_engine::chosen::ANOTHER;
 use vellum_engine::event::Event;
 use vellum_engine::state::Flag;
 use vellum_engine::{
-    CardTable, Choice, Decision, GameTable, Large, Layout, Seat, Small, State, Step,
-    UnsignedNumber, Zone, ZoneKey,
+    CardTable, Choice, Decision, DecisionKind, GameTable, Large, Layout, Opt, Seat, Small, State,
+    Step, UnsignedNumber, Zone, ZoneKey,
 };
 use vellum_scenario_types::{PermanentState, SnapshotRef};
 
@@ -465,6 +465,34 @@ impl<L: Layout> Runner<L> {
         self.s.battlefield().iter().copied().filter(move |&slot| {
             self.s.controller(slot) == controller && self.public_name(slot) == name
         })
+    }
+
+    pub(super) fn target_ref(&self, d: &Decision<L>, choice: Choice) -> Option<SnapshotRef> {
+        if d.kind != DecisionKind::Target {
+            return None;
+        }
+        // An ability can name its source on the battlefield, but targets the stack entry.
+        let slot = d
+            .candidates
+            .object(choice)
+            .or_else(|| match d.candidates.option(choice) {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            })?;
+        if self.s.object(slot).zone() != Zone::Battlefield {
+            return None;
+        }
+        let name = self.public_name(slot);
+        let ambiguous = self.s.multiplicity(slot) > 1
+            || self
+                .s
+                .battlefield()
+                .iter()
+                .any(|&other| other != slot && self.public_name(other) == name)
+            || self
+                .stack_items()
+                .any(|item| item.spell && Some(item.name) == name);
+        ambiguous.then(|| self.snapshot_ref(slot))
     }
 
     fn snapshot_ref(&self, slot: L::Slot) -> SnapshotRef {

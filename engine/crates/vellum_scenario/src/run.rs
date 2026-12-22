@@ -192,10 +192,11 @@ fn walk<L: Layout>(
         watch(&runner.s, runner.x.events.events(), runner.x.events.tags());
         let mut position = runner.describe_position(&step);
         if let Step::Decide(d) = &step
-            && d.prompt.purpose == Purpose::Convoke
+            && matches!(d.prompt.purpose, Purpose::Convoke | Purpose::Target)
             && let Action::Answer { pick, .. } = action
             && let Some(choice) = pick_in(&runner.t, &runner.s, d, pick)
         {
+            position.target_ref = runner.target_ref(d, choice);
             position.convoke_color = convoke_color(d, choice);
             position.convoke_pair = convoke_pair(d, choice);
         }

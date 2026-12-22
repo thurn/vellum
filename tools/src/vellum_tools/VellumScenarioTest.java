@@ -282,6 +282,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          */
         @Override
         public boolean hasObjectTargetNameOrAlias(MageObject object, String nameOrAlias) {
+            if (nameOrAlias != null && nameOrAlias.startsWith("permanent\t")) {
+                if (!(object instanceof Permanent)) {
+                    return false;
+                }
+                // Resolve the index in snapshot order, independently of the order of legal targets.
+                String[] parts = nameOrAlias.split("\t", 4);
+                Player controller = currentGame.getPlayers().values().stream()
+                        .filter(player -> player.getName().equalsIgnoreCase(parts[1]))
+                        .findFirst().orElseThrow(() -> new AssertionError("Unknown controller " + parts[1]));
+                String name = parts[3].isEmpty() ? null : parts[3];
+                MageObject chosen = snapshotObject(controller, Zone.BATTLEFIELD, name, Integer.parseInt(parts[2]));
+                return object.getId().equals(chosen.getId());
+            }
             int separator = nameOrAlias == null ? -1 : nameOrAlias.indexOf('\t');
             if (separator < 0 || !(object instanceof StackAbility)) {
                 return super.hasObjectTargetNameOrAlias(object, nameOrAlias);
@@ -1510,7 +1523,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 .orElseThrow(() -> new AssertionError(player.getName() + " has no " + name + " in " + zone));
     }
 
-    protected MageObject snapshotObject(Player player, Zone zone, String name, int index) {
+    protected static MageObject snapshotObject(Player player, Zone zone, String name, int index) {
         Stream<? extends MageObject> objects = zone == Zone.BATTLEFIELD
                 ? currentGame.getBattlefield().getAllActivePermanents(player.getId()).stream()
                         .filter(p -> name == null ? p.isFaceDown(currentGame)

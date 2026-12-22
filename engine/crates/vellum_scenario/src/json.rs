@@ -133,7 +133,10 @@ fn is_zero(n: &u8) -> bool {
 }
 
 #[allow(clippy::ref_option)] // the signature `serialize_with` calls
-fn optional<T: Mirrored, S: Serializer>(value: &Option<T>, s: S) -> Result<S::Ok, S::Error> {
+pub(crate) fn optional<T: Mirrored, S: Serializer>(
+    value: &Option<T>,
+    s: S,
+) -> Result<S::Ok, S::Error> {
     value.as_ref().map(Json).serialize(s)
 }
 

@@ -322,6 +322,7 @@ impl<L: Layout> Runner<L> {
             turn: turn.number(),
             step: turn.step(),
             purpose: d.prompt.purpose,
+            target_ref: self.target_ref(d, Choice(0)),
             convoke_color: super::convoke_color(d, Choice(0)),
             convoke_pair: super::convoke_pair(d, Choice(0)),
             enter_as_copy: self.enter_as_copy,

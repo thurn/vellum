@@ -89,6 +89,7 @@ class Position:
     # The face-down permanents cast as morphs.
     morphed: list[str] = field(default_factory=list)
 
+    target_ref: Json | None = None
     damage_choice: Json | None = None
     convoke_color: str | None = None
     convoke_pair: int | None = None
@@ -215,6 +216,7 @@ class Position:
         """The position one entry of the dump's trace records. A decision one player answers
         for another who they control is the other's (`as_their_own`)."""
         return Position(
+            target_ref=cast(Json | None, t.get("target_ref")),
             damage_choice=cast(Json | None, t.get("damage_choice")),
             combatants=cast(list[Json], t.get("combatants", [])),
             convoke_color=cast(str | None, t.get("convoke_color")),
@@ -445,26 +447,35 @@ def resolution_skips(
             yield f"addTarget({player(seat)}, TestPlayer.TARGET_SKIP);"
 
 
+@dataclass(frozen=True)
+class CastTarget:
+    # Keep the original answer so the exporter can mark it taken by identity.
+    answer: Json
+    target_ref: Json | None
+
+
 def cast_targets(
     actions: Sequence[Json], trace: Sequence[Position], index: int
-) -> list[Json]:
+) -> list[CastTarget]:
     """The target choices following this cast, or the choices Vellum made without asking."""
     first = index + 1
     if first < len(trace) and trace[first].purpose in REPEATED:
         first += 1
-    answers: list[Json] = []
-    for action in actions[first:]:
+    answers: list[CastTarget] = []
+    for i, action in enumerate(actions[first:], first):
         if action["action"] != "Answer" or action["kind"] not in (
             "Target",
             "TargetCount",
         ):
             break
-        answers.append(action)
+        answers.append(CastTarget(action, trace[i].target_ref))
     if first + len(answers) < len(trace):
         for forced in trace[first + len(answers)].forced:
             if forced["kind"] != "Target":
                 break
-            answers.append(forced)
+            answers.append(
+                CastTarget(forced, cast(Json | None, forced.get("target_ref")))
+            )
     return answers
 
 

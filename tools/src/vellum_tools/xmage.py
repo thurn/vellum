@@ -645,9 +645,9 @@ class Exporter:
     def target_controller(self, seat: object, card: str) -> str:
         """The controller of the spell that `card`, cast at hand by `seat`, targets."""
         names = {
-            cast(Json, a["pick"]).get("card")
-            for a in cast_targets(self.actions, self.trace, self.index)
-            if a["player"] == seat and a["kind"] == "Target"
+            cast(Json, target.answer["pick"]).get("card")
+            for target in cast_targets(self.actions, self.trace, self.index)
+            if target.answer["player"] == seat and target.answer["kind"] == "Target"
         }
         for item in self.trace[self.index].stack:
             if item["name"] in names:
@@ -658,14 +658,22 @@ class Exporter:
         """The cards the cast at hand targets (`cast_targets`); they are taken, not queued
         again."""
         names = []
-        for answer in cast_targets(self.actions, self.trace, self.index):
+        for target in cast_targets(self.actions, self.trace, self.index):
+            answer = target.answer
             pick = cast(Json, answer["pick"])
             if answer["player"] != seat or (
                 answer["kind"] == "Target" and "card" not in pick
             ):
                 raise Unsupported("a target in the cast command that is not a card")
             if answer["kind"] == "Target":
-                names.append(cast(str, pick["card"]))
+                ref = target.target_ref
+                if ref is None:
+                    names.append(cast(str, pick["card"]))
+                else:
+                    controller = self.player(ref["player"])
+                    names.append(
+                        f"permanent\t{controller}\t{ref['index']}\t{ref['name'] or ''}"
+                    )
             self.taken.add(id(answer))
         if not names:
             raise Unsupported("a cast command without its targets")

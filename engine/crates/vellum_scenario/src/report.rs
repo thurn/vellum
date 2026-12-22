@@ -3,6 +3,7 @@
 use serde::Serialize;
 use vellum_engine::card::{ManaColor, Purpose};
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
+use vellum_scenario_types::SnapshotRef;
 
 use crate::{Action, Pick, json};
 
@@ -97,6 +98,12 @@ pub struct Position {
     /// The number of mana colors still to choose for the resolving instruction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mana_choices_remaining: Option<u8>,
+    /// Which permanent the target answer chose when its public name alone is ambiguous.
+    #[serde(
+        serialize_with = "json::optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub target_ref: Option<SnapshotRef>,
     /// The color picked when a convoking creature could pay more than one color.
     #[serde(
         serialize_with = "json::optional_variant",
@@ -237,6 +244,12 @@ pub struct Forced {
     pub step: TurnStep,
     #[serde(serialize_with = "json::purpose")]
     pub purpose: Purpose,
+    /// Which permanent the target answer chose when its public name alone is ambiguous.
+    #[serde(
+        serialize_with = "json::optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub target_ref: Option<SnapshotRef>,
     /// The color picked when a convoking creature could pay more than one color.
     #[serde(
         serialize_with = "json::optional_variant",

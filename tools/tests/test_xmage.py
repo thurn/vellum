@@ -969,6 +969,63 @@ def test_a_payment_xmage_chose_onto_a_stack_makes_later_taps_by_name_unsupported
     )
 
 
+@pytest.mark.parametrize("forced", [False, True])
+def test_cast_targets_the_recorded_copy_of_a_permanent(forced: bool) -> None:
+    # Seat 1 starts, so the two Swamps of seat 0 belong to XMage's playerB.
+    spell = "Purelace"
+    ability = {"kind": "Spell", "targets": [{"kind": "SpellOrPermanent", "count": 1}]}
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 1,
+            "active": 1,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": [{"card": "Swamp"}, {"card": "Swamp"}]}, {}],
+        },
+        "actions": [],
+        "cards": {spell: {"faces": [{"name": spell, "abilities": [ability]}]}},
+    }
+    export = xmage_java.Export(card=spell, scenario="two copies", method="copies")
+    faces = xmage_java.Faces.load(card_store.STORE, [spell, "Swamp"])
+    writer = xmage.Exporter(entry, faces, export)
+    command: card_facts.Json = {
+        "action": "Cast",
+        "player": 1,
+        "card": spell,
+        "face": 0,
+        "costs": 0,
+    }
+    answer: card_facts.Json = {
+        "action": "Answer",
+        "player": 1,
+        "kind": "Target",
+        "pick": {"pick": "Card", "card": "Swamp"},
+    }
+    ref = {"zone": "Battlefield", "player": 0, "name": "Swamp", "index": 1}
+    start: card_facts.Json = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "decider": 1,
+        "kind": "Priority",
+        "stack": [],
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    before = xmage.Position.of(start)
+    if forced:
+        writer.actions = [command, {"action": "Resolve"}]
+        after = xmage.Position.of({**start, "forced": [{**answer, "target_ref": ref}]})
+    else:
+        writer.actions = [command, answer]
+        after = xmage.Position.of({**start, "kind": "Target", "target_ref": ref})
+    writer.trace = [before, after]
+    writer.cast(command, before)
+    assert export.body[-1] == (
+        r'castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Purelace", "permanent\tplayerB\t1\tSwamp");'
+    )
+    assert id(after.forced[0] if forced else answer) in writer.taken
+
+
 def test_a_spell_targeting_an_ability_waits_until_that_ability_is_alone() -> None:
     # Uro's two enter triggers go on the stack together, and Vellum's Stifle targets the
     # sacrifice trigger after the draw trigger resolved. Waiting only for no spell on the

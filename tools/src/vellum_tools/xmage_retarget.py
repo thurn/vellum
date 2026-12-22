@@ -67,5 +67,5 @@ def cast_changer(exporter: Exporter, card: str, who: str) -> None:
         return
     answers = cast_targets(exporter.actions, exporter.trace, exporter.index)
     if answers:
-        exporter.targeted[card] = cast(Json, answers[0]["pick"])
+        exporter.targeted[card] = cast(Json, answers[0].answer["pick"])
     exporter.changers.append((card, who))
