@@ -1,6 +1,9 @@
 """Step 1 of the landing rule: the card file compiles.
 
-It builds `vellum_scenario` with the `scenarios` feature, as the later steps run it. A
+It builds `vellum_scenario` (and `vellum_cli`) using `paths.CLI_BUILD`'s `--profile test`
+package selection and `--lib` flag, so it shares Cargo units with `engine-bins` and the test
+builds instead of compiling a second copy in the `dev` profile. In the `test` profile,
+`vellum_cards` enables its `scenarios` feature through its own dev-dependency. A
 compile error names its file: the card of that file is rejected, its file deleted and the binary
 built again. The build runs with `--keep-going`, so one round reports the errors of every card
 crate that can build independently. Each retry removes the drafts with attributable errors.
@@ -23,7 +26,7 @@ import re
 import time
 from typing import TYPE_CHECKING
 
-from ... import card_check, progress
+from ... import card_check, paths, progress, system
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
@@ -32,31 +35,15 @@ if TYPE_CHECKING:
     from ..driver import Card
     from ..report import Report
 
-COMMAND: list[str] = [
-    "cargo",
-    "build",
-    "--keep-going",
-    "--quiet",
-    "-p",
-    "vellum_cards",
-    "--features",
-    "scenarios",
-    "--bin",
-    "vellum_scenario",
-]
+# Built with the same `--profile test`, package selection and `--lib` flag as `paths.CLI_BUILD`
+# (and `engine-bins`) so Cargo reuses their units, plus `--keep-going` so one round reports
+# errors from every independent card crate.
+COMMAND: list[str] = ["cargo", "build", "--keep-going", *paths.CLI_BUILD[2:]]
 
-# Runs that binary; its arguments follow.
+# Runs the compiled binary directly; its arguments follow. Calling `cargo run` here would pass
+# a single `-p` without `--lib` and recompile under a different fingerprint.
 COMMAND_RUN: list[str] = [
-    "cargo",
-    "run",
-    "--quiet",
-    "-p",
-    "vellum_cards",
-    "--features",
-    "scenarios",
-    "--bin",
-    "vellum_scenario",
-    "--",
+    str(system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario"))
 ]
 
 # Where rustc says an error is: `  --> cards/cards_1993/lea/bad_card.rs:4:9`.
@@ -169,7 +156,11 @@ def mentioned(message: str, cards: list[Card]) -> list[Card]:
 def compile_cards(
     report: Report, count: int, crate: str | None = None
 ) -> CompletedProcess[str]:
-    command = COMMAND if crate is None else ["cargo", "build", "--quiet", "-p", crate]
+    command = (
+        COMMAND
+        if crate is None
+        else ["cargo", "build", "--quiet", "--profile", "test", "-p", crate]
+    )
     start = time.monotonic()
     result = card_check.command(command)
     report.build_attempt(crate, count, result.returncode, time.monotonic() - start)

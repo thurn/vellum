@@ -289,8 +289,13 @@ def unrecorded(cards: Iterable[driver.Card], ledger_path: Path) -> dict[str, int
     records = {c.name: c.record for c in cards}
     ledger = rulings.load(ledger_path) if ledger_path.is_file() else {}
     held = rulings.load_groups(rulings.GROUPS)
+    try:
+        bulk = card.ruling_bulk()
+    except ValueError as error:
+        print(f"set check: skipping rulings check: {error}", file=sys.stderr)
+        return {}
     ids = {str(r["oracle_id"]) for r in records.values()}
-    found = rulings.from_bulk(card.ruling_bulk(), ids)
+    found = rulings.from_bulk(bulk, ids)
     out: dict[str, int] = {}
     for name, record in records.items():
         entries = rulings.indexed(ledger.get(str(record["name"]), []))

@@ -8,6 +8,7 @@ import tomllib
 import pytest
 
 from vellum_tools import paths, workspace, workspace_hack
+from vellum_tools.card_ingest.steps import build
 
 
 def package_selection(command: list[str]) -> list[str]:
@@ -47,6 +48,7 @@ def cli_commands() -> dict[str, list[str]]:
     return {
         "engine-bins": shlex.split(products["engine-bins"]["build"]),
         "CLI_BUILD": paths.CLI_BUILD,
+        "build.COMMAND": build.COMMAND,
         "just review": shlex.split(review_build),
     }
 

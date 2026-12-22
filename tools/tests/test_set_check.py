@@ -28,6 +28,7 @@ from vellum_tools import (
     set_plan,
 )
 from vellum_tools.card_ingest import marker
+from vellum_tools.card_ingest.steps import build
 
 from .test_card_ingest import (
     BROKEN,
@@ -57,11 +58,11 @@ class HandCommands(Commands):
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        if "check" not in args and "run" not in args[2:]:
+        if args[:1] != build.COMMAND_RUN or len(args) < 2 or args[1] not in ("check", "run"):
             return super().__call__(args, cwd, env)
         self.ran.append(args)
         names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
-        if "run" in args[2:]:
+        if args[1] == "run":
             said = f"fail names: {names[0]} names Old Bear\n"
             return subprocess.CompletedProcess[str](args, 1, said, "")
         out = "".join(
@@ -257,3 +258,21 @@ def test_the_moments_to_look_at_are_one_of_each_kind() -> None:
         ("b/generated-1-cast", 2),
         ("b/generated-2-draw", 1),
     ]
+
+
+def test_missing_rulings_bulk_warns_and_does_not_fail_set_check(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def unavailable() -> Path:
+        raise ValueError(
+            "Scryfall's rulings file is not cached and could not be fetched (offline)"
+        )
+
+    monkeypatch.setattr(card, "ruling_bulk", unavailable)
+    assert check(sources, KEPT) == 0
+    captured = capsys.readouterr()
+    assert "skipping rulings check" in captured.err
+    assert f"pass  {KEPT}" in captured.out

@@ -701,7 +701,7 @@ def test_build_retries_before_bisecting_an_unattributed_script_error(
     commands: list[tuple[str, list[str]]] = []
 
     def fake(args: list[str]) -> subprocess.CompletedProcess[str]:
-        target = args[args.index("-p") + 1]
+        target = "vellum_cards" if args == build.COMMAND else args[args.index("-p") + 1]
         commands.append(
             (target, [c.name for c in [rust, first, second] if c.path.exists()])
         )
