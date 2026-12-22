@@ -1248,6 +1248,9 @@ broadside-bombardiers/deals-2-plus-a-sacrificed-creatures-mana-value-bounced-3
 broadside-bombardiers/deals-2-plus-a-sacrificed-creatures-mana-value-pass
 broadside-bombardiers/stops-main
 broadside-bombardiers/stops-their-end
+broken-concentration/cast-for-madness-counters-the-spell-it-was-discarded-to-cast
+broken-concentration/cast-for-madness-counters-the-spell-it-was-discarded-to-cast-ask-1
+broken-concentration/cast-for-madness-counters-the-spell-it-was-discarded-to-cast-no-1
 brontotherium/declining-provoke-leaves-its-target-tapped
 brontotherium/declining-provoke-leaves-its-target-tapped-yes-2
 brontotherium/provokes-a-tapped-22-and-tramples-over-for-3
