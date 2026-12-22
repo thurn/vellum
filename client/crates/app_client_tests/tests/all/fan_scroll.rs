@@ -1,6 +1,5 @@
-//! The library search fan of a captured Doomsday prompt, scrolled with a trackpad: the fan
-//! follows each wheel event in the frame it arrives, and its end stacks draw no card that
-//! nothing of shows.
+//! A chooser spreads its cards evenly when they fit. A longer fan follows each trackpad
+//! event in the frame it arrives and skips drawing cards hidden in its end stacks.
 
 use std::collections::HashMap;
 
@@ -19,15 +18,17 @@ use super::flat_layer::{context, fill_glyphs, pointer};
 
 const TICK: u64 = 8_333_333;
 
-/// The captured prompt with all 44 cards of the library in the fan, every one eligible, so
-/// that each wears the Enhanced glow, settled.
 fn captured_search(safe_area: Insets) -> (Client, u64) {
-    let story = Story::parse(include_str!(
-        "../../../game_table/stories/doomsday-library-fan-scroll.story"
-    ))
-    .expect("the Doomsday capture parses");
+    captured_fan(
+        include_str!("../../../game_table/stories/doomsday-library-fan-scroll.story"),
+        safe_area,
+    )
+}
+
+fn captured_fan(source: &str, safe_area: Insets) -> (Client, u64) {
+    let story = Story::parse(source).expect("the chooser capture parses");
     let Body::Capture { capture, .. } = story.body else {
-        panic!("the Doomsday story is a capture");
+        panic!("the chooser story is a capture");
     };
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
     client.set_looking(true);
@@ -80,6 +81,40 @@ fn stacking(frame: &Frame) -> (usize, usize) {
         .filter(|draw| draw.material == Material::Card as u8)
         .count();
     (places.into_values().max().unwrap_or(0), faces)
+}
+
+// The reachability check allows a card to be reached by scrolling. These two iPad
+// choosers have room to expose every card at once, with equal spacing between centres.
+#[test]
+fn a_chooser_that_fits_spreads_every_card_evenly() {
+    for (source, count) in [
+        (
+            include_str!("../../../game_table/stories/search-chooser-spacing.story"),
+            7,
+        ),
+        (
+            include_str!("../../../game_table/stories/reveal-chooser-spacing.story"),
+            10,
+        ),
+    ] {
+        let (client, _) = captured_fan(source, Insets::default());
+        let mut centres: Vec<_> = client
+            .last_frame()
+            .resolved
+            .iter()
+            .filter(|card| card.role == Role::Card && card.state.has(StateBits::SHOWN))
+            .map(|card| card.corners.iter().map(|point| point.x).sum::<f32>() / 4.0)
+            .collect();
+        centres.sort_by(f32::total_cmp);
+        assert_eq!(centres.len(), count, "{centres:?}");
+        assert!(client.table().tray_scroll(0).is_none(), "{centres:?}");
+        let step = centres[1] - centres[0];
+        let target = client.table().profile().data().checks.target_points;
+        assert!(step >= target, "{centres:?}");
+        for pair in centres.windows(2) {
+            assert!((pair[1] - pair[0] - step).abs() < 1.0, "{centres:?}");
+        }
+    }
 }
 
 #[test]

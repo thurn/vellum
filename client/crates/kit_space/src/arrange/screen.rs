@@ -398,8 +398,8 @@ impl ScreenFit {
         ScreenLayout::grid(grid, count, region, true)
     }
 
-    /// Keeps the cards in one row that scrolls sideways when the fan's natural pitch would
-    /// otherwise leave too little of a card exposed to press. A fan stacks the cards scrolled
+    /// Keeps the cards in one evenly spaced row until fitting them would leave too little of
+    /// a card exposed to press. A fan that must scroll sideways stacks the cards scrolled
     /// past its ends at those ends, as Arena's search browser does (`0VsYGs88NXA 26:50`); a
     /// straight row, the fallback where even that fan hides a card, is cut off at its ends.
     #[must_use]
@@ -408,13 +408,28 @@ impl ScreenFit {
         let width = self.most.min(self.fitting_width(inner));
         let height_with_turn = self.aspect + shape.drop + shape.turn.to_radians().sin().abs();
         let fan_width = width.min(inner.height / height_with_turn);
-        let edge = self.gap + self.aspect * fan_width * shape.turn.to_radians().sin().abs() / 2.0;
+        let reach = self.aspect * fan_width * shape.turn.to_radians().sin().abs() / 2.0;
+        let edge = self.gap + reach;
         let pitch = (shape.step * fan_width).max(self.press + edge);
         let content = |width: f32, pitch: f32, inset: f32| Rect {
             width: (width + pitch * gaps(count) + 2.0 * inset).max(region.width),
             ..region
         };
         let band = content(fan_width, pitch, edge);
+        if band.width > region.width && count > 1 {
+            // The end stacks can hide whole cards even when a slightly tighter fan would
+            // show them all. Keep room for the turned corners at both ends and a gap
+            // beside each press target. Check the exposed squares against the actual turns.
+            let span = region.width - 2.0 * reach;
+            let step = Grid::pitch(span, fan_width, count, pitch - fan_width);
+            if step >= self.press + self.gap {
+                let mut fitted = shape.row(count, self.size(fan_width), step, region);
+                if fitted.fits(self.press) {
+                    fitted.horizontal = true;
+                    return fitted;
+                }
+            }
+        }
         let fan = shape.row(count, self.size(fan_width), pitch, band);
         let curved = fan.fits(self.press);
         let mut layout = if curved {
