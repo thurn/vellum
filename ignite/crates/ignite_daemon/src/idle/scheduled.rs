@@ -415,11 +415,9 @@ impl Idle {
     }
 
     /// Worker count, per-command core request, optional fixed slice size, and meter parallelism
-    /// for a batch. A family with `grows = true` manages its own worker pool from
-    /// `IGNITE_CORES_FILE` and streams each check's result as it ends, so we run as few
-    /// commands as `Limits::max_per_command` allows to reach `parallel` cores rather than
-    /// slicing into dozens of 1-core commands that pay startup overhead and re-enter the
-    /// `batch` queue after every few checks.
+    /// for a batch. Growing families run as few commands as `Limits::max_per_command` allows to
+    /// reach `parallel` cores. Families holding a shared resource run one command at a time, so
+    /// one worker gets `family.cores` instead of queuing extra threads behind the resource lock.
     fn batch_shape(
         &self,
         family: &Family,
@@ -432,6 +430,11 @@ impl Idle {
             let workers = parallel.div_ceil(per_cmd).min(count).max(1);
             let cores = parallel.div_ceil(workers).min(per_cmd).min(count).max(1) as u32;
             (workers, cores, Some(count.div_ceil(workers)))
+        } else if !family.resources.is_empty() {
+            let per_cmd = self.settings.cores.max(1) as usize;
+            let wanted = family.cores.map_or(1, |c| c.max(1) as usize);
+            let cores = wanted.min(parallel).min(per_cmd).min(count).max(1) as u32;
+            (1, cores, None)
         } else {
             (parallel.min(count).max(1), 1, None)
         };

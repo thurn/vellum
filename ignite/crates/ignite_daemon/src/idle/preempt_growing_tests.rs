@@ -219,3 +219,106 @@ fn a_nightly_assignment_that_expires_before_next_ends_cleanly_with_summary() {
         reply.text
     );
 }
+
+const SHARED_RESOURCE_EXPLORE: &str = r#"
+[family.seeds]
+stage = "nightly"
+kind = "exploration"
+adapter = "jsonl"
+platforms = "any"
+resources = ["engine"]
+cores = 2
+list = "echo list"
+next = "seeds next"
+run = "seeds run {checks}"
+inputs = ["src/**"]
+"#;
+
+fn run_manifest_batch(
+    manifest_toml: &str,
+    cores: u32,
+    shared_cores: u32,
+    check_count: usize,
+) -> Vec<(u32, bool, usize)> {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let tip = trees.tip();
+    let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    ));
+    let lines: Vec<String> = (0..check_count)
+        .map(|i| format!(r#"{{"check": "seeds:s{i}", "inputs": ["src/**"]}}"#))
+        .collect();
+    let next_output = f.dir.join("next.jsonl");
+    std::fs::write(&next_output, lines.join("\n")).unwrap();
+    let recorder = Arc::new(RecordingRuns {
+        next_output,
+        runs: Mutex::default(),
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.launcher = recorder.clone();
+    ctx.tree = Some(lease.tree.clone());
+
+    let manifest =
+        Manifest::from_files(&[(PathBuf::from("checks/seeds.toml"), manifest_toml.to_owned())])
+            .unwrap();
+    let mut idle = f.idle();
+    idle.settings.manifest = manifest.into();
+    idle.settings.cores = cores;
+    idle.settings.shared_cores = shared_cores;
+    idle.nightly_checkout(land);
+    idle.rerun = Arc::new(NothingToBuild);
+
+    f.hub.script_audit_work(AuditReply {
+        assigned: Some(Assignment {
+            id: 1,
+            commit: tip,
+            lane: Lane::Ui,
+            family: "seeds".to_owned(),
+            omitted: None,
+            ticket: Some(TicketId::new("T.1").unwrap()),
+            max_cpu_s: Some(1800),
+            expires: Some(f.clock.now().plus_seconds(3600.0)),
+            matrix: None,
+        }),
+        ..AuditReply::default()
+    });
+    f.hub.script_audit_work(AuditReply::default());
+
+    let reply = AuditVerb {
+        idle: Arc::new(idle),
+    }
+    .run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+
+    let mut runs: Vec<_> = recorder
+        .runs
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(c, g, checks)| (*c, *g, checks.len()))
+        .collect();
+    runs.sort_unstable();
+    runs
+}
+
+#[test]
+fn a_shared_resource_nightly_family_runs_one_command_with_its_declared_cores() {
+    // Host like jarvis: 9 shared cores, max_per_command = 6, family declares cores = 2.
+    assert_eq!(
+        run_manifest_batch(SHARED_RESOURCE_EXPLORE, 6, 9, 128),
+        vec![(2, false, 128)]
+    );
+    // Single-core host or single leftover check caps the grant to 1 core.
+    assert_eq!(
+        run_manifest_batch(SHARED_RESOURCE_EXPLORE, 1, 4, 40),
+        vec![(1, false, 40)]
+    );
+    assert_eq!(
+        run_manifest_batch(SHARED_RESOURCE_EXPLORE, 6, 9, 1),
+        vec![(1, false, 1)]
+    );
+}
