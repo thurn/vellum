@@ -29,7 +29,9 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
 
-use crate::state::{Continuous, Derived, Duration, StackEntry, StackItem, State, Subject};
+use crate::state::{
+    Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject,
+};
 use crate::table::{Capability, GameTable, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
@@ -449,6 +451,8 @@ fn restricted_ability<L: Layout>(
         ObjectAbility::Own(index)
             if is_tap_for_mana(a)
                 && a.spend().is_some()
+                // A product of several terms is planned in sequence (`super::rich`).
+                && a.produces() != vellum_card::ManaSet::NONE
                 && allowed(s, t, slot, a, player, || s.words_of(slot)) =>
         {
             Some((index, a))
@@ -571,24 +575,53 @@ pub(super) fn add_amount<L: Layout>(
             Behavior::Data(&Effect::AddMana {
                 player: Players::You,
                 ..
+            } | &Effect::AddProduct {
+                player: Players::You,
             })
         ),
         "a restricted mana ability only adds mana"
     );
-    let restriction = ability.spend().expect("a restricted mana ability");
     let mana = RememberedMana {
         color,
-        restriction: t.restriction_id(restriction).expect("numbered"),
-        chosen_type: chosen_type(s, source.slot()),
-        source: s.definition(source.slot()).record(t).0,
+        ..made_by(s, t, source.slot(), ability).expect("a restricted mana ability")
     };
     let player = s.controller(source.slot());
-    let source = Some(source.into());
+    add_units(s, sink, source.into(), player, mana, amount)?;
+    crate::continuous::layers::refresh(s, t, sink)
+}
+
+/// What each unit of mana that `ability` of the permanent in `slot` makes remembers, whatever
+/// its color: `None` for an ability whose mana is not restricted.
+pub(super) fn made_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &vellum_card::Ability,
+) -> Option<RememberedMana<L>> {
+    let restriction = ability.spend()?;
+    Some(RememberedMana {
+        color: ManaColor::Colorless,
+        restriction: t.restriction_id(restriction).expect("numbered"),
+        chosen_type: chosen_type(s, slot),
+        source: s.definition(slot).record(t).0,
+    })
+}
+
+/// Adds `amount` units of `mana` to `player`'s pool, each an entry of its own.
+pub(super) fn add_units<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    mana: RememberedMana<L>,
+    amount: u64,
+) -> Result<(), Full> {
+    let source = Some(source);
     for _ in 0..amount {
         let added = s.add_remembered_mana(player, source, mana)?;
         sink.note_from(source, added);
     }
-    crate::continuous::layers::refresh(s, t, sink)
+    Ok(())
 }
 
 /// Spends the mana that remembers at `index` in `player`'s pool on what `paying` is for. Its

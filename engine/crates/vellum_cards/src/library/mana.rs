@@ -8,7 +8,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod outlets;
-pub use outlets::OUTLET_MANA;
+pub use outlets::{ONCE_EACH_TURN, OUTLET_MANA};
 
 /// Each hybrid symbol can be paid with either of its colors independently (see CR 107.4e).
 const fn citizen(name: &'static str, lands: &'static [&'static str]) -> Scenario {
@@ -640,6 +640,47 @@ pub const LAND_MANA_REPLACEMENT: &[Scenario] = &[
         ]),
 ];
 
+/// "Add two mana in any combination of colors. Spend this mana only to cast Lesson spells.": each
+/// of the two has its own color and the same restriction ([CR 106.6]).
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+pub const TWO_RESTRICTED_COLORS: &[Scenario] = &[
+    Scenario::new("Hermitic Herbalist's {U} and {G} pay for a Lesson")
+        .interaction(&[names::SHARED_ROOTS])
+        .battlefield(P0, &[names::HERMITIC_HERBALIST])
+        .hand(P0, &[names::SHARED_ROOTS, props::GREEN_CREATURE.card])
+        .library(P0, &[names::FOREST; 2])
+        .actions(&[
+            ME.activates(names::HERMITIC_HERBALIST, 1),
+            ME.chooses_color(Colors::BLUE),
+            ME.chooses_color(Colors::GREEN),
+            // Passing or the Lesson: the mana can't pay for Grizzly Bears.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(names::SHARED_ROOTS),
+            stack(1),
+        ]),
+    Scenario::new("Hermitic Herbalist's two mana pays a Lesson's whole cost in one payment")
+        .interaction(&[names::SHARED_ROOTS])
+        .battlefield(P0, &[names::HERMITIC_HERBALIST])
+        .hand(P0, &[names::SHARED_ROOTS])
+        .library(P0, &[names::FOREST; 2])
+        .actions(&[
+            ME.casts(names::SHARED_ROOTS),
+            ME.tapped(names::HERMITIC_HERBALIST, 1),
+            stack(1),
+        ]),
+    Scenario::new("Hermitic Herbalist's two mana pays for no other spell and no ability")
+        .battlefield(P0, &[names::HERMITIC_HERBALIST, props::EQUIPMENT.card])
+        .hand(P0, &[props::GREEN_CREATURE.card, props::EQUIPMENT.card])
+        .actions(&[
+            ME.activates(names::HERMITIC_HERBALIST, 1),
+            ME.chooses_color(Colors::BLUE),
+            ME.chooses_color(Colors::GREEN),
+            // Only passing: neither {1}{G}, {1} nor an equip cost of {1} is payable.
+            ME.deciding(DecisionKind::Priority, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 const DUAL_AND_ANY_COLOR: &[Scenario] =
@@ -675,6 +716,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (props::VANILLA.card, EQUIVALENT_SOURCES),
     (names::AZORIUS_SIGNET, PRICED_MANA),
     (names::KRARK_CLAN_IRONWORKS, OUTLET_MANA),
+    (names::BARRELS_OF_BLASTING_JELLY, ONCE_EACH_TURN),
+    (names::HERMITIC_HERBALIST, TWO_RESTRICTED_COLORS),
     (names::HIGH_TIDE, HIGH_TIDE),
     (names::MANA_FLARE, MANA_FLARE),
     (names::WILD_GROWTH, WILD_GROWTH),

@@ -266,6 +266,17 @@ pub enum Modification {
     /// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
     /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
     AddEveryCreatureType,
+    /// Layer 4: "gains all basic land types", in addition to its other types, as Energybending
+    /// says. A land that gains them keeps its own land types and its rules text, and has the
+    /// mana ability of each of the five ([CR 305.7]): "If a land gains one or more land types
+    /// in addition to its own, it keeps its land types and rules text, and it gains the new
+    /// land types and mana abilities." A permanent that is no land as the change applies gains
+    /// none ([CR 205.3d]): "An object can’t gain a subtype that doesn’t correspond to one of
+    /// that object’s types."
+    ///
+    /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
+    /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
+    AddEveryBasicLandType,
     /// Layer 6: "has retrace", of a card in a graveyard, as Six's "nonland permanent cards in
     /// your graveyard have retrace" and Wrenn and Six's emblem say ([CR 702.81a]): "Retrace is
     /// a static ability that functions while the card with retrace is in a player's graveyard."
@@ -401,6 +412,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => None,
         }
@@ -438,6 +450,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => false,
         }
@@ -474,6 +487,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => None,
         }

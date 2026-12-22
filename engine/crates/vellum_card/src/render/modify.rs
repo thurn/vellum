@@ -323,6 +323,7 @@ impl Ctx {
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::Lend(_)
+                | Modification::AddEveryBasicLandType
                 | Modification::AddEveryCreatureType => return None,
             }
         }
@@ -382,6 +383,7 @@ impl Ctx {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::AddEveryBasicLandType
                 | Modification::AddEveryCreatureType
                 | Modification::Lend(_) => {}
             }
@@ -478,6 +480,7 @@ impl Ctx {
             Modification::Grant(ix) => format!("{} {}", verb("gains", "gain"), self.granted(ix)),
             Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType => {
                 format!("{} {}", verb("gains", "gain"), gained(modification))
             }
@@ -537,6 +540,8 @@ impl Ctx {
 fn gained(modification: Modification) -> &'static str {
     if let Modification::AddEveryCreatureType = modification {
         "all creature types"
+    } else if let Modification::AddEveryBasicLandType = modification {
+        "all basic land types"
     } else if let Modification::GrantRetrace = modification {
         "retrace"
     } else {

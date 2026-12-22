@@ -2,6 +2,10 @@
 //! object that looks for a '[spell or ability] that targets [something]' checks the current
 //! state of that spell or ability's targets."
 //!
+//! Also an effect on the creatures of a player the spell targets, settled as it resolves
+//! ([CR 611.2c]).
+//!
+//! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //! [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 
 use vellum_engine::Zone;
@@ -57,6 +61,44 @@ pub const TARGETS_THIS: &[Scenario] = &[
         ]),
 ];
 
+/// "Creatures target player controls get +2/+0 until end of turn." reads the spell's second
+/// target, which need not control the first, and changes the creatures that player controls as
+/// the spell resolves and no later ones ([CR 611.2c]): "the set of objects it affects is
+/// determined when that continuous effect begins."
+///
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+pub const CREATURES_OF_A_TARGET_PLAYER: &[Scenario] = &[
+    Scenario::new("one player's creature is targeted and the other player's creatures get +2/+0")
+        .battlefield(
+            P0,
+            &[
+                props::GREEN_CREATURE.card,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[OTHER])
+        .hand(
+            P0,
+            &[names::HOW_TO_START_A_RIOT, props::COLORLESS_CREATURE.card],
+        )
+        .actions(&[
+            ME.casts(names::HOW_TO_START_A_RIOT),
+            ME.targets(OTHER),
+            ME.targets_player(ME),
+            Resolve,
+            ME.pt(props::GREEN_CREATURE.card, 4, 2),
+            THEM.pt(OTHER, 2, 1),
+            ME.casts(props::COLORLESS_CREATURE.card),
+            Resolve,
+            ME.pt(props::COLORLESS_CREATURE.card, 0, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(names::GNARLBACK_RHINO, TARGETS_THIS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::GNARLBACK_RHINO, TARGETS_THIS),
+    (names::HOW_TO_START_A_RIOT, CREATURES_OF_A_TARGET_PLAYER),
+];

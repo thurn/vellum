@@ -462,6 +462,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SwitchPt
             | Modification::GrantEscape
             | Modification::Lend(_)
+            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::GrantRetrace
             | Modification::AddSupertypes(_) => ToneAcc::None,

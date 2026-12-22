@@ -401,8 +401,11 @@ fn apply_layers<L: Layout>(
             for a in list.iter() {
                 let removes_abilities = a.change.removes_abilities();
                 applied.removed |= removes_abilities;
-                applied.printed_mana_changed |=
-                    removes_abilities || matches!(a.change, LayerChange::AddSubtype(_));
+                applied.printed_mana_changed |= removes_abilities
+                    || matches!(
+                        a.change,
+                        LayerChange::AddSubtype(_) | LayerChange::AddEveryBasicLandType
+                    );
                 applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
             }
         }

@@ -77,6 +77,42 @@ fn a_static_ability_over_the_permanents_a_filter_accepts_is_applied() {
     assert_eq!(applied(&spec(in_hand, None)), Err(Unapplied::Affected));
 }
 
+/// "Creatures you control with flying get +1/+1" finds its set in layer 7, after every keyword
+/// is settled. An effect with a part in layer 6 would find its set among the effects that give
+/// and take keywords, and no layer reads a power to find a set.
+#[test]
+fn only_a_power_and_toughness_change_finds_its_set_by_a_keyword() {
+    const FLIERS: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Not(&Filter::Keywords(Keywords::FLYING)),
+        ]),
+    };
+    const BIGGER: Modification = Modification::ModifyPt(1, 1);
+    let of = |affected, modifications| LayerSpec {
+        affected,
+        condition: None,
+        modifications,
+    };
+    assert_eq!(applied(&of(FLIERS, &[BIGGER])), Ok(()));
+    assert_eq!(applied(&of(Objects::Other(&FLIERS), &[BIGGER])), Ok(()));
+    for modifications in [&[GAINS_FLYING][..], &[BIGGER, GAINS_FLYING]] {
+        assert_eq!(
+            applied(&of(FLIERS, modifications)),
+            Err(Unapplied::Affected)
+        );
+    }
+    let powerful = Objects::All {
+        zone: Zone::Battlefield,
+        filter: vellum_card::prelude::power_at_most(1),
+    };
+    assert_eq!(
+        applied(&of(powerful, &[BIGGER])),
+        Err(Unapplied::Affected)
+    );
+}
+
 /// A static ability has no resolution, so nothing was done before it, nothing was
 /// targeted and no X was announced.
 #[test]

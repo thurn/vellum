@@ -16,10 +16,12 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use vellum_card::Kinds;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::changes::{self, MatchingChanges};
+use super::remembered;
 use super::solver::lowest_kind;
 
 /// Pays the tap, any self-sacrifice and any counter removal costs, then adds the product,
@@ -60,6 +62,13 @@ pub(super) fn activate_product<L: Layout>(
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
     let words = s.ability_words(slot, ability);
+    // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
+    // leaves the restriction on it (see CR 106.6).
+    let restricted = if printed.spend().is_some() {
+        remembered::made_by(s, t, slot, printed)
+    } else {
+        None
+    };
     let linked_colors = if terms
         .iter()
         .any(|term| term.kinds == Kinds::ColorsOfExiledWithThis)
@@ -106,6 +115,7 @@ pub(super) fn activate_product<L: Layout>(
                     .ok_or(Full::here())?,
             )
             .ok_or(Full::here())?,
+            restricted,
         )?;
         if !printed.after_mana().is_empty() {
             let index = match ability {
@@ -144,6 +154,7 @@ pub(super) fn activate_product<L: Layout>(
             any_color: L::Mana::try_from_u64(changes.any_color).ok_or(Full::here())?,
             produced,
             tapped,
+            restricted,
         },
     )
 }
@@ -266,6 +277,7 @@ fn continue_product<L: Layout>(
             player,
             ManaColor::ALL[lowest_kind(kinds)],
             scaled,
+            production.restricted,
         )?;
         production.produced |= kinds;
     }
@@ -303,6 +315,8 @@ fn finish_product<L: Layout>(
         production.fixed.map(vellum_kernel::UnsignedNumber::to_u64),
     )?;
     production.fixed = [L::Mana::ZERO; 6];
+    // What is left is mana other effects add.
+    production.restricted = None;
     let remaining = production.type_produced;
     if !remaining.is_zero() {
         production.type_produced = L::Mana::ZERO;
@@ -314,6 +328,7 @@ fn finish_product<L: Layout>(
                 player,
                 ManaColor::ALL[lowest_kind(kinds)],
                 remaining,
+                None,
             )?;
         } else {
             let next = (!production.any_color.is_zero()).then_some(production);
@@ -369,6 +384,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
         choice.player,
         color,
         choice.per_choice,
+        choice.production.and_then(|p| p.restricted),
     )?;
     if let Some(production) = &mut choice.production {
         production.produced |= 1 << color.index();
@@ -382,6 +398,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
     Ok(())
 }
 
+/// Adds `amount` mana of `color`, each unit remembering what `restricted` says, if anything.
 fn add<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
@@ -389,7 +406,12 @@ fn add<L: Layout>(
     player: Seat,
     color: ManaColor,
     amount: L::Mana,
+    restricted: Option<RememberedMana<L>>,
 ) -> Result<(), Full> {
+    if let Some(mana) = restricted {
+        let mana = RememberedMana { color, ..mana };
+        return remembered::add_units(s, sink, source, player, mana, amount.to_u64());
+    }
     let source = Some(source);
     let added = s.add_mana(player, source, color, amount)?;
     sink.note_from(source, added);

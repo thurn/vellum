@@ -50,7 +50,8 @@ pub enum Unapplied {
     Resolving,
     /// It affects a set the layers do not find: any but the permanent it is on, the one that
     /// permanent is attached to, and the permanents a filter of what the layers read
-    /// accepts ([`read_by_the_layers`]). Objects in other zones have no layer results.
+    /// accepts ([`read_by_the_layers`]), with keywords among what it reads only where every part
+    /// changes power and toughness ([`Settled`]). Objects in other zones have no layer results.
     Affected,
     /// Its "as long as" reads something the layers do not have as they apply: anything but
     /// a cost paid for the permanent it is on, the counters on that permanent, whether that
@@ -101,7 +102,7 @@ pub fn applied(spec: &LayerSpec) -> Result<(), Unapplied> {
     if spec.needs_a_resolution() {
         return Err(Unapplied::Resolving);
     }
-    if !found_by_the_layers(spec.affected) {
+    if !found_by_the_layers(spec.affected, Settled::before(spec)) {
         return Err(Unapplied::Affected);
     }
     match &spec.condition {
@@ -111,11 +112,51 @@ pub fn applied(spec: &LayerSpec) -> Result<(), Unapplied> {
     read_amounts(spec)
 }
 
+/// Which characteristics are final by the time a static ability's effect finds what it affects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Settled {
+    /// Those its own and later layers may still change: a filter of keywords would need the
+    /// effects of layer 6 ordered by what they give each other.
+    Some,
+    /// Every keyword too: the effect begins in layer 7, after all of layer 6.
+    Keywords,
+}
+
+impl Settled {
+    /// What is final before the first layer `spec` has a part in. An effect that only changes
+    /// power and toughness begins in layer 7 (see [CR 613.1f], see [CR 613.1g]): "Layer 6:
+    /// Ability-adding effects, keyword counters, ability-removing effects, and effects that say
+    /// an object can't have an ability are applied." and "Layer 7: Power- and/or
+    /// toughness-changing effects are applied." So "Creatures you control with flying get
+    /// +1/+1." reads the keywords each creature ends with. An effect with a part in an earlier
+    /// layer finds its set there (see [CR 613.6]), before the keywords are known.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 613.1g]: https://yawgatog.com/resources/magic-rules/#R6131g
+    /// [CR 613.6]: https://yawgatog.com/resources/magic-rules/#R6136
+    fn before(spec: &LayerSpec) -> Settled {
+        let changes_pt = |modification: &Modification| {
+            matches!(
+                modification,
+                Modification::ModifyPt(..)
+                    | Modification::ModifyPtBy { .. }
+                    | Modification::SetBasePt(..)
+                    | Modification::SwitchPt
+            )
+        };
+        if spec.modifications.iter().all(changes_pt) {
+            Settled::Keywords
+        } else {
+            Settled::Some
+        }
+    }
+}
+
 /// Whether the layers find the permanents a static ability affects
 /// ([`Unapplied::Affected`]): the permanent it is on, the one that permanent is attached to,
 /// the permanents a filter of what the layers read accepts, and those but the permanent with
 /// the ability ([`Objects::Other`]).
-fn found_by_the_layers(affected: Objects) -> bool {
+fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
     match affected {
         // Soulbond's "each of those creatures": the permanent and the one it is paired with.
         Objects::This | Objects::AttachedTo | Objects::Pair => true,
@@ -125,9 +166,9 @@ fn found_by_the_layers(affected: Objects) -> bool {
             zone: Zone::Battlefield,
             filter,
         }
-        | Objects::Everywhere(filter) => read_by_the_layers(filter),
+        | Objects::Everywhere(filter) => read_when(filter, settled),
         Objects::Other(&objects) => {
-            matches!(objects, Objects::All { .. }) && found_by_the_layers(objects)
+            matches!(objects, Objects::All { .. }) && found_by_the_layers(objects, settled)
         }
         Objects::Target(_)
         | Objects::Those
@@ -368,9 +409,16 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
 /// Whether the layers can read `filter` of a permanent as they apply: it asks for the
 /// permanent's characteristics and who controls it, which the layers before have settled,
 /// or for whether it is tapped and its mana value, which no layer changes. "Mana value X or
-/// less" names a resolution's X, which a static ability has none of.
+/// less" names a resolution's X, which a static ability has none of. A permanent's keywords are
+/// read only by an effect that begins after layer 6 ([`Settled`]).
 pub fn read_by_the_layers(filter: Filter) -> bool {
+    read_when(filter, Settled::Some)
+}
+
+/// [`read_by_the_layers`] for an effect that finds its set once `settled` is final.
+fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
+        Filter::Keywords(_) => settled == Settled::Keywords,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -412,7 +460,6 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         // attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
@@ -429,9 +476,9 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn => false,
-        Filter::Not(filter) => read_by_the_layers(*filter),
+        Filter::Not(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
-            filters.iter().all(|&filter| read_by_the_layers(filter))
+            filters.iter().all(|&filter| read_when(filter, settled))
         }
     }
 }

@@ -250,6 +250,18 @@ fn activations<L: Layout>(
                 }
             }
             let activation = activation_on(s, t, slot, a, &changes, words)?;
+            // A cost of mana alone leaves the permanent's other abilities: another permanent
+            // here, once, as its limit says (see CR 602.5b).
+            if cost.parts().is_empty() {
+                let copies = s.multiplicity(slot);
+                if a.limit() == crate::card::Limit::None || copies > UNITS as u64 {
+                    return None;
+                }
+                for _ in 0..copies {
+                    permanents.push(vec![activation.clone()]);
+                }
+                continue;
+            }
             if taps_source && !sacrifices_source {
                 taps.push(activation);
             } else if matches!(cost.parts(), [CostPart::This(CostAction::Sacrifice)])
@@ -509,15 +521,21 @@ fn choose(
 
 /// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit and was
 /// activated already, so no payment can activate it again (see CR 702.177a): "Activate only
-/// once." Read from the memo itself, apart from the solver's own check of the limit.
+/// once.", or not again this turn (see CR 602.5b). Read from the memo itself, apart from the solver's own check of the limit.
 pub(super) fn used_up<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     ability: crate::card::ObjectAbility,
     a: &crate::card::Ability,
 ) -> bool {
-    a.limit() != crate::card::Limit::None
-        && s.ability_used_once(slot, vellum_kernel::memos::AbilityKey::of(ability))
+    let key = vellum_kernel::memos::AbilityKey::of(ability);
+    let limit = a.limit();
+    limit != crate::card::Limit::None
+        && if limit.is_once() {
+            s.ability_used_once(slot, key)
+        } else {
+            s.ability_used_this_turn(slot, key)
+        }
 }
 
 #[cfg(test)]

@@ -36,8 +36,9 @@ pub enum RuleKind {
     ///
     /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
     LoyaltyAsInstant,
-    /// The creature with the ability can't be declared as a blocker (see [CR 509.1a]): "The
-    /// defending player chooses which creatures they control, if any, will block."
+    /// The creature with the ability, or the one a resolving effect targeted, can't be declared
+    /// as a blocker (see [CR 509.1a]): "The defending player chooses which creatures they
+    /// control, if any, will block."
     ///
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     CantBlock,
@@ -318,8 +319,12 @@ impl RuleKind {
             }
             // Its controller declares the block (see CR 509.1a), so the change is asked of the
             // creature, or of the Aura or Equipment attached to it ("Enchanted creature can't
-            // block."), and is for "you" or for nobody.
-            (Governed::Block(Objects::This | Objects::AttachedTo), When::Never) => {
+            // block."), or of the creature an effect names as it resolves ("Target creature
+            // can't block this turn."), and is for "you" or for nobody.
+            (
+                Governed::Block(Objects::This | Objects::AttachedTo | Objects::Target(_)),
+                When::Never,
+            ) => {
                 for_controller(RuleKind::CantBlock)
             }
             // "This creature can't attack or block." and an Aura's "Enchanted creature can't

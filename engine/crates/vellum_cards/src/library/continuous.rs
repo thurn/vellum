@@ -9,6 +9,8 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod until_end_of_turn;
+
 const TEFERI: &str = names::TEFERI_TIME_RAVELER;
 
 /// A rule changed by a resolving ability is changed at once and for the player it names
@@ -756,4 +758,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SOWER_OF_TEMPTATION, WHILE_SOURCE_REMAINS),
     (names::MURK_DWELLERS, UNTIL_END_OF_COMBAT),
     (names::SHAPESHARER, COPY_UNTIL_YOUR_NEXT_TURN),
+    (names::AIR_NOMAD_LEGACY, until_end_of_turn::BONUS_FOR_FLYING),
+    (names::ENERGYBENDING, until_end_of_turn::EVERY_BASIC_LAND_TYPE),
+    (names::JETS_BRAINWASHING, until_end_of_turn::CANT_BLOCK_THIS_TURN),
 ];

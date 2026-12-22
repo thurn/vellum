@@ -31,6 +31,9 @@ use super::sequences::{
     live_mana_changes, payments,
 };
 use super::{UNITS, controls, reference_pays, spendable};
+use uses::Uses;
+
+mod uses;
 
 /// The most permanents of the player's the brute force simulates: past it, it says nothing.
 const MOST_PERMANENTS: usize = 10;
@@ -65,7 +68,8 @@ struct OwnAbility {
     /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
     untaps: bool,
     sacrifices: bool,
-    /// Index into the search's counter counts when the cost removes a counter from this permanent.
+    /// Index into the search's counts when the cost removes a counter from this permanent, or
+    /// when an activation limit allows the ability only once.
     removes: Option<usize>,
 }
 
@@ -90,7 +94,7 @@ pub(crate) fn controls_outlet<L: Layout>(s: &State<L>, t: &GameTable, player: Se
 struct Board<L: Layout> {
     permanents: Vec<Permanent<L>>,
     counters: Vec<u8>,
-    counter_owners: Vec<(usize, CounterKind)>,
+    counter_owners: Vec<(usize, Uses)>,
 }
 
 /// Collects the player's permanents and their counter counts from `s`.
@@ -102,7 +106,7 @@ fn collect_permanents<L: Layout>(
 ) -> Option<Board<L>> {
     let mut permanents: Vec<Permanent<L>> = Vec::new();
     let mut counters: Vec<u8> = Vec::new();
-    let mut counter_owners: Vec<(usize, CounterKind)> = Vec::new();
+    let mut counter_owners: Vec<(usize, Uses)> = Vec::new();
     for &slot in s.battlefield() {
         if s.controller(slot) != player || super::payment::mana_locked(s, t, player, slot) {
             continue;
@@ -253,9 +257,7 @@ fn target_outcome<L: Layout>(
             target_counters.push(0);
             continue;
         }
-        let n = vellum_kernel::UnsignedNumber::to_u64(
-            after.counters_of(board.permanents[owner].slot, kind),
-        );
+        let n = kind.left(after, board.permanents[owner].slot);
         if n > u64::from(board.counters[cix]) {
             return TargetOutcome::Impossible;
         }
@@ -402,7 +404,7 @@ fn permanent<L: Layout>(
     slot: L::Slot,
     owner: usize,
     counters: &mut Vec<u8>,
-    counter_owners: &mut Vec<(usize, CounterKind)>,
+    counter_owners: &mut Vec<(usize, Uses)>,
 ) -> Option<Permanent<L>> {
     let (d, o) = (s.derived(slot), s.object(slot));
     let can_tap = !(d.types.intersects(Types::CREATURE)
@@ -449,11 +451,15 @@ fn permanent<L: Layout>(
             } else {
                 let ix = counters.len();
                 counters.push(u8::try_from(n).expect("bounded by UNITS"));
-                counter_owners.push((owner, kind));
+                counter_owners.push((owner, Uses::Counters(kind)));
                 slot_counters.push((kind, ix));
                 ix
             };
             Some(ix)
+        } else if a.limit() != crate::card::Limit::None {
+            counters.push(1);
+            counter_owners.push((owner, Uses::Limit(ability, a)));
+            Some(counters.len() - 1)
         } else {
             None
         };
@@ -534,7 +540,7 @@ struct Brute<'a, L: Layout> {
     player: Seat,
     cost: ManaCost,
     permanents: &'a [Permanent<L>],
-    counter_owners: &'a [(usize, CounterKind)],
+    counter_owners: &'a [(usize, Uses)],
     strict_untap: bool,
     target: Option<&'a Outcome>,
     seen: BTreeSet<BruteState>,

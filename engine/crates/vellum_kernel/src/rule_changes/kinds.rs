@@ -82,12 +82,15 @@ impl RuleKind {
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent
-    /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`], [`RuleKind::CantAttack`], and
-    /// [`RuleKind::StaysTapped`], which the untap step reads of each permanent).
+    /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`], [`RuleKind::CantAttack`],
+    /// [`RuleKind::CantBlock`], and [`RuleKind::StaysTapped`], which the untap step reads of
+    /// each permanent).
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
-        matches!(self, RuleKind::CantAttack | RuleKind::StaysTapped)
-            || (self.is_combat() && !self.of_players())
+        matches!(
+            self,
+            RuleKind::CantAttack | RuleKind::CantBlock | RuleKind::StaysTapped
+        ) || (self.is_combat() && !self.of_players())
     }
 
     /// Whether a change of this kind reads the permanent that makes it: a value it chose as it

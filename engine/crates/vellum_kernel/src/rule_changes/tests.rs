@@ -31,8 +31,8 @@ fn a_game_numbers_the_rule_changes_its_cards_name_once_each() {
     assert!(Rules::NONE.is_empty() && Rules::NONE.common(all).is_empty());
 }
 
-/// "This creature can't block" is checked of the creature with the ability; blocking
-/// with other creatures, or a change to when one blocks, is refused.
+/// "This creature can't block" is checked of the creature with the ability, and "target creature
+/// can't block this turn" of the creature a resolving effect names; blocking with other creatures, or a change to when one blocks, is refused.
 #[test]
 fn only_a_creatures_own_cant_block_is_checked() {
     let block = |players, what, when| {
@@ -44,6 +44,14 @@ fn only_a_creatures_own_cant_block_is_checked() {
     };
     assert_eq!(
         block(Players::You, Objects::This, When::Never),
+        Ok(RuleKind::CantBlock)
+    );
+    assert_eq!(
+        block(
+            Players::You,
+            Objects::Target(vellum_card::SpecIx::new(0)),
+            When::Never
+        ),
         Ok(RuleKind::CantBlock)
     );
     assert!(!RuleKind::CantBlock.of_players());

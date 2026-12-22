@@ -45,6 +45,26 @@ fn being_every_creature_type_renders_as_its_oracle_sentence() {
     );
 }
 
+/// Energybending's "Lands you control gain all basic land types until end of turn."
+#[test]
+fn gaining_all_basic_land_types_renders_as_its_oracle_sentence() {
+    static GAIN: Effect = modify(
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Whose(&crate::Players::You),
+            ]),
+        },
+        &[Modification::AddEveryBasicLandType],
+        Duration::EndOfTurn,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&GAIN)),
+        "Lands you control gain all basic land types until end of turn."
+    );
+}
+
 #[test]
 fn toughness_threshold_and_shared_power_threshold_render_as_oracle_text() {
     use crate::effect::build::{exile, target};

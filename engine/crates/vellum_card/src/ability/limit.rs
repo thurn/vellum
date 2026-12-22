@@ -62,10 +62,14 @@ impl Limit {
 /// The builders and readers of an activation limit.
 impl Ability {
     /// “Activate only once each turn.” The restriction belongs to this ability of this
-    /// permanent, including if the permanent changes controllers.
+    /// permanent, including if the permanent changes controllers. A mana ability may have it
+    /// too, as Barrels of Blasting Jelly's "{1}: Add one mana of any color." does.
     #[must_use]
     pub const fn once_each_turn(self) -> Ability {
-        assert!(matches!(self.kind, AbilityKind::Activated));
+        assert!(
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Mana),
+            "only an activated or mana ability is activated once each turn"
+        );
         self.limited(Limit::OnceEachTurn)
     }
 

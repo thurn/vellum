@@ -1,5 +1,5 @@
 //! Whether a mana ability may be activated now: its "Activate only if" restrictions, and the
-//! exhaust limit of a mana ability that can be activated only once.
+//! limit of a mana ability that can be activated only once, or only once each turn.
 //!
 //! Implements: none. Reads for the mana solver the limits the casting module implements.
 
@@ -18,8 +18,9 @@ use vellum_kernel::memos::AbilityKey;
 /// control" and its "Activate only if [condition]" ([`Ability::condition`]) are read through
 /// the words `words` returns, the second out of line, since only a game with such a card reads
 /// one. The words are read only for an ability with one of the two, since most mana abilities
-/// have neither. Whether an exhaust mana ability was activated is [`used_up`]'s, asked only
-/// where such an ability can be activated: as a planned source and as an option at priority.
+/// have neither. Whether a mana ability with an activation limit was activated is
+/// [`used_up`]'s, asked only where such an ability can be activated: as a planned source and
+/// as an option at priority.
 #[inline]
 pub(super) fn allowed<L: Layout>(
     s: &State<L>,
@@ -42,13 +43,17 @@ pub(super) fn allowed<L: Layout>(
         .is_none_or(|condition| crate::interpret::holds_for_source(s, t, slot, condition, words))
 }
 
-/// Whether `a`, the ability `ability` of the permanent in `slot`, can be activated only once and
-/// has been (see [CR 702.177a]): "'Exhaust — [Cost]: [Effect]' means '[Cost]: [Effect].
-/// Activate only once.'" Only an exhaust mana ability is asked: such an ability is planned in
-/// sequence (`crate::table::is_planned`), never a plain source. The use is kept under the
-/// ability's [`AbilityKey`], so an exhaust ability the permanent was granted, has from a card
+/// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit it has
+/// reached: only once, and it was activated (see [CR 702.177a]): "'Exhaust — [Cost]: [Effect]'
+/// means '[Cost]: [Effect]. Activate only once.'", or only once each turn, and it was activated
+/// this turn (see [CR 602.5b]): "If an activated ability has a restriction on its use (for
+/// example, 'Activate only once each turn'), the restriction continues to apply to that object
+/// even if its controller changes." A mana ability with a limit is planned in sequence
+/// (`crate::table::is_planned`), never a plain source. The use is kept under the
+/// ability's [`AbilityKey`], so a limited ability the permanent was granted, has from a card
 /// under it or was lent is limited as its own is, and apart from its own at the same index.
 ///
+/// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
 /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
 #[inline]
 pub(super) fn used_up<L: Layout>(
@@ -57,12 +62,21 @@ pub(super) fn used_up<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    a.limit() != Limit::None && s.ability_used_once(slot, AbilityKey::of(ability))
+    let limit = a.limit();
+    if limit == Limit::None {
+        return false;
+    }
+    let key = AbilityKey::of(ability);
+    if limit.is_once() {
+        s.ability_used_once(slot, key)
+    } else {
+        s.ability_used_this_turn(slot, key)
+    }
 }
 
 /// Records that `ability` of the permanent in `slot`, if it is a mana ability with an activation
 /// limit, began to be activated, so it is not activated again (see [CR 702.177a]): "Activate only
-/// once."
+/// once.", or not again this turn.
 ///
 /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
 #[inline]
