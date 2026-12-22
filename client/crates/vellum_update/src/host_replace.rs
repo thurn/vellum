@@ -99,6 +99,10 @@ pub struct HostVersion {
     /// The commit this host was built from.
     #[serde(default)]
     pub commit: String,
+    /// The Linux installer keeps game versions beside this executable. Older
+    /// installations and standalone archives use the per-user data folder.
+    #[serde(default)]
+    pub local_updates: bool,
 }
 
 /// What `update/host.json` records of the last host this library installed.

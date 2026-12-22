@@ -91,7 +91,7 @@ impl InGame {
         checker: Checker,
     ) -> InGame {
         InGame {
-            layout: Layout::new(base),
+            layout: Layout::running(base),
             replays,
             save_format,
             checker,

@@ -6,10 +6,11 @@ use std::path::{Path, PathBuf};
 
 use crate::confined;
 
-/// The update folder, `update/` under a data folder, and the paths of the files in it.
+/// The update folder and the player data used to recover interrupted games.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {
     root: PathBuf,
+    data: PathBuf,
 }
 
 impl Layout {
@@ -17,7 +18,35 @@ impl Layout {
     pub fn new(data: &Path) -> Layout {
         Layout {
             root: data.join("update"),
+            data: data.to_owned(),
         }
+    }
+
+    /// The desktop host, its helper processes and the loaded library must all
+    /// find the same versions, even when launched directly from the desktop menu.
+    pub fn running(data: &Path) -> Self {
+        #[cfg(all(target_os = "linux", feature = "updater"))]
+        if let Ok(exe) = std::env::current_exe() {
+            return Self::for_linux_host(data, &exe);
+        }
+        Self::new(data)
+    }
+
+    /// Resolve the installer's update location independently of player data.
+    #[cfg(feature = "updater")]
+    pub fn for_linux_host(data: &Path, exe: &Path) -> Self {
+        use crate::host_replace::{HOST_VERSION, HostVersion};
+        if let Some(dir) = exe.parent()
+            && let Ok(bytes) = fs::read(dir.join(HOST_VERSION))
+            && let Ok(version) = serde_json::from_slice::<HostVersion>(&bytes)
+            && version.local_updates
+        {
+            return Self {
+                root: dir.join("update"),
+                data: data.to_owned(),
+            };
+        }
+        Self::new(data)
     }
 
     /// `update/` itself.
@@ -25,9 +54,9 @@ impl Layout {
         &self.root
     }
 
-    /// The data folder that contains `update/`.
-    pub fn data_dir(&self) -> Option<&Path> {
-        self.root.parent()
+    /// The player data folder, which can be on a different drive.
+    pub fn data_dir(&self) -> &Path {
+        &self.data
     }
 
     /// `update/current.json`, which says which version runs.

@@ -55,7 +55,7 @@ impl Assets {
         let mut range = loc.cursor..loc.cursor;
         for (i, c) in loc.text[..loc.cursor].char_indices().rev() {
             let advance = font.h_advance(font.glyph_id(c));
-            if width + advance > 422.0 {
+            if width + advance > FIELD.2 as f32 - 34.0 {
                 break;
             }
             width += advance;
@@ -63,7 +63,7 @@ impl Assets {
         }
         for c in loc.text[loc.cursor..].chars() {
             width += font.h_advance(font.glyph_id(c));
-            if width > 426.0 {
+            if width > FIELD.2 as f32 - 30.0 {
                 break;
             }
             range.end += c.len_utf8();
@@ -223,7 +223,7 @@ impl<'a> Canvas<'a> {
                 self.header("Install Vellum");
                 self.text(32, 126, 21, PAPER, "Install location");
                 self.rect(FIELD, 8, GOLD);
-                self.rect(Rect(33, 163, 454, 42), 7, PANEL);
+                self.rect(Rect(33, 163, FIELD.2 - 2, FIELD.3 - 2), 7, PANEL);
                 let range = self.assets.visible(loc);
                 let prefix = &loc.text[range.start..loc.cursor];
                 let visible = &loc.text[range];

@@ -12,6 +12,7 @@ pub const HEIGHT: u32 = 360;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Browse,
     Install,
     Retry,
     Proceed,
@@ -23,6 +24,7 @@ pub enum Action {
 impl Action {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Browse => "Browse",
             Self::Install => "Install",
             Self::Retry => "Retry",
             Self::Proceed => "Continue anyway",
@@ -42,7 +44,7 @@ impl Rect {
     }
 }
 
-pub const FIELD: Rect = Rect(32, 162, 456, 44);
+pub const FIELD: Rect = Rect(32, 162, 338, 44);
 
 pub struct Location {
     home: PathBuf,
@@ -65,6 +67,18 @@ impl Location {
             text,
             selected: false,
         }
+    }
+
+    pub fn browse_from(&self) -> &Path {
+        self.status
+            .as_ref()
+            .ok()
+            .and_then(|(dir, _)| dir.ancestors().find(|path| path.is_dir()))
+            .unwrap_or(&self.home)
+    }
+
+    pub fn choose(&mut self, dir: &Path) {
+        *self = Self::new(self.home.clone(), dir);
     }
 
     pub fn edit(&mut self, insert: &str, backspace: bool, delete: bool) {
@@ -118,6 +132,7 @@ impl Screen {
         let cancel = (Action::Close, Rect(374, 288, 114, 42));
         match self {
             Self::Welcome(_) => vec![
+                (Action::Browse, Rect(382, 162, 106, 44)),
                 (Action::Close, Rect(246, 288, 110, 42)),
                 (Action::Install, Rect(368, 288, 120, 42)),
             ],

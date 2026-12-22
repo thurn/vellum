@@ -2,7 +2,7 @@
 //! which downloads the next one. Both may be different builds, so this crate depends on no other
 //! Vellum crate and keeps fields of `current.json` that it does not know.
 //!
-//! Everything lives in `update/` under the per-user data folder ([`installed_base`] on macOS and Windows):
+//! Game versions live in `update/` under the Linux install folder or the per-user data folder:
 //!
 //! ```text
 //! update/

@@ -92,7 +92,7 @@ fn remembers_an_absolute_install_directory() {
         home.join("com.playvellum")
     );
     let mut config = Config::read(&dir, home).unwrap();
-    assert_eq!(config.install_dir, home.join("host"));
+    assert_eq!(config.install_dir, home.join("Games/Vellum"));
     config.install_dir = home.join("Other Folder");
     config.save(&dir).unwrap();
     assert_eq!(
@@ -204,8 +204,25 @@ fn run(folder: &Folder, host: &[u8], signature: &[u8]) -> Result<Vec<Progress>, 
 }
 
 #[test]
+fn a_fresh_install_keeps_the_game_and_host_together() {
+    let folder = Folder::new("fresh");
+    run(&folder, HOST, SIGNATURE).unwrap();
+    let config = Config::read(&folder.0.join("config"), &folder.0).unwrap();
+    assert_eq!(config.install_dir, folder.0.join("Games/Vellum"));
+    assert!(config.installed());
+    assert!(config.install_dir.join("update/current.json").is_file());
+    assert!(!folder.0.join("update").exists());
+}
+
+#[test]
 fn installs_signed_release_then_starts_offline_with_arguments() {
     let folder = Folder::new("install");
+    let dir = folder.0.join("Other Drive/Vellum");
+    Config {
+        install_dir: dir.clone(),
+    }
+    .save(&folder.0.join("config"))
+    .unwrap();
     let events = run(&folder, HOST, SIGNATURE).unwrap();
     assert_eq!(events.first(), Some(&Progress::Checking));
     assert!(
@@ -219,7 +236,6 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
             .any(|event| matches!(event, Progress::Game(_)))
     );
     assert_eq!(events.last(), Some(&Progress::Installing));
-    let dir = folder.0.join("host");
     let executable = dir.join("vellum_desktop");
     assert_eq!(fs::read(&executable).unwrap(), HOST);
     assert_eq!(
@@ -230,7 +246,12 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
         serde_json::from_slice(&fs::read(dir.join(HOST_VERSION)).unwrap()).unwrap();
     assert_eq!(version.serial, 7);
     assert_eq!(version.commit, "a".repeat(40));
-    let layout = vellum_update::Layout::new(&folder.0);
+    let data = folder.0.join("Player Data");
+    let layout = vellum_update::Layout::for_linux_host(&data, &executable);
+    assert_eq!(layout.root(), dir.join("update"));
+    assert_eq!(layout.data_dir(), data);
+    assert!(!folder.0.join("update").exists());
+    assert!(!data.exists());
     assert_eq!(
         fs::read(layout.version(&version.commit).join("libvellum_game.so")).unwrap(),
         GAME
@@ -297,6 +318,6 @@ fn rejects_tampered_host_or_signature_before_publishing() {
     assert!(error.contains("SHA-256"), "{error}");
     let error = run(&folder, HOST, b"invalid").unwrap_err();
     assert!(error.contains("signature"), "{error}");
-    assert!(!folder.0.join("host/vellum_desktop").exists());
+    assert!(!folder.0.join("Games/Vellum/vellum_desktop").exists());
     assert!(!folder.0.join("config/launcher.json").exists());
 }

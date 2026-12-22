@@ -274,6 +274,7 @@ def test_pack_deb_determinism_layout_and_metadata(tmp_path: Path) -> None:
     assert fields["Architecture"] == "amd64"
     assert fields["Maintainer"] == "Vellum <releases@playvellum.com>"
     assert fields["Depends"] == pack_linux.DEB_DEPENDS
+    assert "zenity | kdialog" in fields["Depends"]
     assert int(fields["Installed-Size"]) >= 1
     assert "Vellum" in fields["Description"]
 

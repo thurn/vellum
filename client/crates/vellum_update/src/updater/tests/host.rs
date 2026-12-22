@@ -56,7 +56,14 @@ fn a_newer_host_downloads_after_the_poll_and_installs_at_the_safe_moment() {
     ))
     .file(b"library", ok(b"library"))
     .file(b"new host", ok(b"new host"));
-    let (mut poller, _) = poller(&dir.path().join("data"), &stub);
+    let data = dir.path().join("data");
+    let app = dir.path().join("app");
+    let metadata = app.join(crate::host_replace::HOST_VERSION);
+    fs::write(&metadata, br#"{"serial":20}"#).unwrap();
+    assert_eq!(Layout::for_linux_host(&data, &host.exe), Layout::new(&data));
+    fs::write(&metadata, br#"{"serial":20,"local_updates":true}"#).unwrap();
+    let (mut poller, _) = poller(&data, &stub);
+    poller.config.layout = Layout::for_linux_host(&data, &host.exe);
     let mut work = HostWork::new(host.clone(), |_| Ok(()));
 
     assert_eq!(poller.poll(), Outcome::Built(SHA.to_owned()));
@@ -79,6 +86,10 @@ fn a_newer_host_downloads_after_the_poll_and_installs_at_the_safe_moment() {
 
     work.install(&poller);
     assert_eq!(fs::read(&host.exe).unwrap(), b"new host");
+    let restarted = Layout::for_linux_host(&data, &host.exe);
+    assert_eq!(restarted.root(), app.join("update"));
+    assert!(restarted.is_complete(SHA));
+    assert!(!data.join("update").exists());
     assert!(!signals(&poller).host_ready());
     assert_eq!(signals(&poller).host_failures(), 0);
     // The next poll offers the same host, which is now installed.

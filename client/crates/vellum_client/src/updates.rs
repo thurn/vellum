@@ -44,7 +44,7 @@ pub(crate) fn start(
     } else {
         data_dir.to_owned()
     };
-    let layout = Layout::new(&base);
+    let layout = Layout::running(&base);
     let sha = env!("VELLUM_COMMIT");
     let mut config = Config::compiled(
         layout.clone(),

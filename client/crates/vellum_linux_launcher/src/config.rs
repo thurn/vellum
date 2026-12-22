@@ -1,4 +1,4 @@
-//! The launcher remembers the user's choice separately from the game's update store.
+//! The launcher remembers the user's choice in the per-user configuration folder.
 
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -19,11 +19,11 @@ pub fn default_dir(xdg: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBu
 }
 
 impl Config {
-    pub fn read(dir: &Path, data: &Path) -> io::Result<Self> {
+    pub fn read(dir: &Path, home: &Path) -> io::Result<Self> {
         let config: Self = match fs::read(dir.join("launcher.json")) {
             Ok(bytes) => serde_json::from_slice(&bytes)?,
             Err(error) if error.kind() == ErrorKind::NotFound => Self {
-                install_dir: data.join("host"),
+                install_dir: home.join("Games/Vellum"),
             },
             Err(error) => return Err(error),
         };

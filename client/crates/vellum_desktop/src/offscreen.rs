@@ -130,7 +130,7 @@ pub fn run(
     #[cfg(feature = "test-hooks")]
     let mut hooks = TestHooks::new(&run, data_dir)?;
     let mut client = start_offscreen_client(api, data_dir, &version, fixture, &run, cell, &target)?;
-    let mut live = Live::new(Swapper::new(Layout::new(data_dir), version, run.seed));
+    let mut live = Live::new(Swapper::new(Layout::running(data_dir), version, run.seed));
     #[cfg(feature = "test-hooks")]
     live.probe
         .enable(run.first_handoff.is_some() && run.swap_to.is_some());

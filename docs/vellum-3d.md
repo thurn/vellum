@@ -349,7 +349,8 @@ catches panics at the boundary and marks the client as failed.
 
 ### Versions on disk
 
-The per-user data folder holds `update/`. Each `versions/<sha>/` directory holds
+The per-user data folder holds `update/` except on new Linux launcher installs,
+where it lives beside the executable. Each `versions/<sha>/` directory holds
 a library, its assets, `manifest.json` and `manifest.sig`. The updater assembles
 it from files in `store/<sha256>` and can resume partial downloads in
 `staging/<sha256>.part`. The host and library share `vellum_update` for the disk
@@ -378,16 +379,20 @@ The x86-64 `.deb` installs the root-owned launcher (`vellum_linux_launcher`) at
 and the icon at `/usr/share/icons/hicolor/256x256/apps/vellum.png`. Install a
 newer `.deb` to update those system files.
 
-On first launch, the launcher verifies the signed public release and installs
-`vellum_desktop` and `host-version.json` in the user-writable host directory.
-The default is `$XDG_DATA_HOME/com.playvellum/host`, or
-`~/.local/share/com.playvellum/host` when `XDG_DATA_HOME` is unset. The launcher
+On first launch, the launcher offers `~/Games/Vellum`. The player can type a
+path or choose a folder with Browse (Zenity or KDialog), including a writable
+folder on another drive. The launcher verifies the signed public release and
+installs `vellum_desktop`, `host-version.json` and `update/` in that folder. It
 saves the chosen absolute path as `install_dir` in
 `$XDG_CONFIG_HOME/com.playvellum/launcher.json`, with
-`~/.config/com.playvellum/launcher.json` as the fallback. Game versions go in
-`update/versions/<sha>/` under the per-user data directory. After installation
-the launcher starts `vellum_desktop`, and the game's updater handles subsequent
-game and host updates in the user's directories.
+`~/.config/com.playvellum/launcher.json` as the fallback.
+
+The installer sets `local_updates` in `host-version.json`. The host and library
+then find game versions, assets and subsequent downloads under `update/` beside
+the executable, even when the player launches it directly. Player data stays
+in the per-user data directory. Older installs and unpacked archives without
+this flag still use the per-user update folder. Running `vellum --reinstall`
+offers the saved location and installs the game there or in a new location.
 
 ### Signed manifests
 

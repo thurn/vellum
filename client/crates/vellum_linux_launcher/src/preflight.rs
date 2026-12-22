@@ -135,11 +135,8 @@ pub fn location(home: &Path, text: &str) -> Result<(std::path::PathBuf, i64), St
     let dir = input
         .strip_prefix("~")
         .map_or_else(|_| input.to_owned(), |rest| home.join(rest));
-    if !dir.starts_with(home)
-        || !dir.is_absolute()
-        || dir.components().any(|c| c == Component::ParentDir)
-    {
-        return Err("Choose a folder inside your home directory.".into());
+    if !dir.is_absolute() || dir.components().any(|c| c == Component::ParentDir) {
+        return Err("Enter an absolute path or a path starting with ~/.".into());
     }
     let mut parent = dir.as_path();
     loop {
@@ -152,8 +149,8 @@ pub fn location(home: &Path, text: &str) -> Result<(std::path::PathBuf, i64), St
         }
     }
     let real = parent.canonicalize().map_err(|e| e.to_string())?;
-    if !real.starts_with(home.canonicalize().map_err(|e| e.to_string())?) {
-        return Err("The folder points outside your home directory.".into());
+    if dir.starts_with(home) && !real.starts_with(home.canonicalize().map_err(|e| e.to_string())?) {
+        return Err("Enter the full path to the folder outside your home directory.".into());
     }
     let kib = free_space(parent).map_err(|e| e.to_string())?;
     Ok((dir, kib))

@@ -25,8 +25,10 @@ use crate::install::Progress;
 use crate::preflight;
 pub use draw::window_icon;
 use draw::{Assets, Canvas};
-use screen::{Action, HEIGHT, Location, Screen, Status, WIDTH};
+pub(super) use screen::Location;
+use screen::{Action, HEIGHT, Screen, Status, WIDTH};
 
+mod browse;
 mod draw;
 mod screen;
 #[cfg(test)]
@@ -52,22 +54,17 @@ pub fn bootstrap<T: 'static>(
 
 pub(super) fn run<T: 'static, R: Send + 'static>(
     events: &mut EventLoop<T>,
-    dir: Option<PathBuf>,
+    location: Option<Location>,
     work: impl FnOnce(Option<PathBuf>, &AtomicBool, &mut dyn FnMut(Progress)) -> Result<R>
     + Send
     + 'static,
 ) -> Result<R> {
-    let screen = if let Some(dir) = dir {
-        let home = std::env::var_os("HOME")
-            .ok_or_else(|| BootstrapError::Failed("No home directory.".into()))?;
-        Screen::Welcome(Location::new(home.into(), &dir))
-    } else {
-        Screen::Download(Progress::Checking)
-    };
+    let screen = location.map_or(Screen::Download(Progress::Checking), Screen::Welcome);
     let mut app = App {
         screen,
         work: Some(Box::new(work)),
         worker: None,
+        picker: None,
         outcome: None,
         progress: Arc::new(Mutex::new(Progress::Checking)),
         cancel: Arc::default(),
@@ -145,6 +142,7 @@ struct App<R> {
     screen: Screen,
     work: Option<Box<Work<R>>>,
     worker: Option<JoinHandle<Result<R>>>,
+    picker: Option<browse::Picker>,
     outcome: Option<Result<R>>,
     progress: Arc<Mutex<Progress>>,
     cancel: Arc<AtomicBool>,
@@ -171,6 +169,16 @@ impl<R: Send + 'static> App<R> {
     }
 
     fn tick(&mut self, events: &ActiveEventLoop) {
+        if let Some(picker) = &mut self.picker
+            && let Screen::Welcome(loc) = &mut self.screen
+        {
+            match picker.finished(loc) {
+                Ok(false) => return,
+                Ok(true) => self.notice = "",
+                Err(_) => self.notice = "Browse failed",
+            }
+            self.picker = None;
+        }
         if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
             let result = self
                 .worker
@@ -208,6 +216,14 @@ impl<R: Send + 'static> App<R> {
                 self.cancel.store(true, Ordering::Relaxed);
                 events.exit();
             }
+            Action::Browse => {
+                if let Screen::Welcome(loc) = &self.screen {
+                    match browse::Picker::open(loc) {
+                        Ok(picker) => self.picker = Some(picker),
+                        Err(_) => self.notice = "Browse failed",
+                    }
+                }
+            }
             Action::Copy => {
                 if let Some(text) = self.screen.copy_text() {
                     self.notice = if self.clipboard().and_then(|c| c.set_text(text)).is_ok() {
@@ -242,6 +258,7 @@ impl<R: Send + 'static> App<R> {
                 _ => {}
             },
             _ if self.modifiers.control_key() => match key.to_text() {
+                Some("o" | "O") => self.act(events, Action::Browse),
                 Some("c" | "C") => self.act(events, Action::Copy),
                 Some("a" | "A") => {
                     if let Screen::Welcome(loc) = &mut self.screen {
@@ -313,6 +330,11 @@ impl<T: 'static, R: Send + 'static> ApplicationHandler<T> for App<R> {
         let window = view.window.clone();
         match event {
             WindowEvent::CloseRequested => self.act(events, Action::Close),
+            WindowEvent::MouseInput { .. } | WindowEvent::KeyboardInput { .. }
+                if self.picker.is_some() =>
+            {
+                return;
+            }
             WindowEvent::CursorMoved { position, .. } => {
                 let size = window.inner_size();
                 let scale = (f64::from(size.width) / f64::from(WIDTH))
@@ -362,7 +384,7 @@ impl<T: 'static, R: Send + 'static> ApplicationHandler<T> for App<R> {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        if self.worker.is_some() && !events.exiting() {
+        if (self.worker.is_some() || self.picker.is_some()) && !events.exiting() {
             if Instant::now() >= self.next {
                 self.tick(events);
                 if let Some(view) = &self.view {

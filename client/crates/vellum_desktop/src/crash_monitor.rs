@@ -53,7 +53,7 @@ pub fn run_if_requested() -> Option<Result<(), String>> {
                 .map_err(|error| error.to_string());
         }
         let (socket, base, version) = monitor_arguments(args)?;
-        let layout = Layout::new(&base);
+        let layout = Layout::running(&base);
         let anchor = seed_anchor(&executable);
         let source = source(&layout, anchor, &version)?;
         let validator = Validator::production(layout);

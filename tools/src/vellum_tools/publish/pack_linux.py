@@ -31,7 +31,7 @@ DEB_DESKTOP_PATH: str = "./usr/share/applications/vellum.desktop"
 DEB_ICON_PATH: str = "./usr/share/icons/hicolor/256x256/apps/vellum.png"
 DEB_DEPENDS: str = (
     "libc6 (>= 2.31), libudev1, libasound2t64 | libasound2, "
-    "libvulkan1 | libgl1, libx11-6, libxkbcommon0, libwayland-client0"
+    "libvulkan1 | libgl1, libx11-6, libxkbcommon0, libwayland-client0, zenity | kdialog"
 )
 _AR_MAGIC: bytes = b"!<arch>\n"
 _DEBIAN_BINARY: bytes = b"2.0\n"

@@ -5,21 +5,21 @@ use vellum_update::BootstrapStage;
 fn welcome(folder: &Folder) -> Screen {
     Screen::Welcome(Location::new(
         folder.0.clone(),
-        &folder.0.join(".local/share/com.playvellum/host"),
+        &folder.0.join("Games/Vellum"),
     ))
 }
 
 #[test]
-fn editing_probes_without_creating_directories_or_escaping_home() {
+fn editing_probes_without_creating_directories_or_following_home_links_outside() {
     let home = Folder::new("location");
     std::os::unix::fs::symlink("/", home.0.join("outside")).unwrap();
     let Screen::Welcome(mut loc) = welcome(&home) else {
         unreachable!()
     };
-    assert_eq!(loc.text, "~/.local/share/com.playvellum/host");
+    assert_eq!(loc.text, "~/Games/Vellum");
     assert!(loc.status.is_ok());
-    assert!(!home.0.join(".local").exists());
-    for path in ["../tmp", "~/../tmp", "~/outside/tmp", "/tmp"] {
+    assert!(!home.0.join("Games").exists());
+    for path in ["../tmp", "~/../tmp", "~/outside/tmp", "relative"] {
         loc.selected = true;
         loc.edit(path, false, false);
         assert!(loc.status.is_err(), "{path}");
@@ -34,11 +34,32 @@ fn editing_probes_without_creating_directories_or_escaping_home() {
 }
 
 #[test]
+fn browse_selects_a_folder_on_another_drive_and_checks_it_before_installing() {
+    let home = Folder::new("browse");
+    let drive = Folder::new("other drive");
+    let mut screen = welcome(&home);
+    assert_eq!(screen.hit((431, 184)), Some(Action::Browse));
+    let Screen::Welcome(loc) = &mut screen else {
+        unreachable!()
+    };
+    assert_eq!(loc.browse_from(), home.0);
+    let dir = drive.0.join("Jeux à moi");
+    std::fs::create_dir(&dir).unwrap();
+    browse::Picker::simulate(loc, None);
+    assert_eq!(loc.text, "~/Games/Vellum");
+    browse::Picker::simulate(loc, Some(&dir));
+    assert_eq!(loc.browse_from(), dir);
+    assert_eq!(loc.text, dir.to_str().unwrap());
+    assert_eq!(loc.cursor, loc.text.len());
+    assert_eq!(screen.check(Action::Install, |_| true), Some(dir));
+}
+
+#[test]
 fn continuing_after_a_warning_cannot_override_a_bad_destination() {
     let folder = Folder::new("changed-path");
     let mut screen = welcome(&folder);
     assert!(screen.check(Action::Install, |_| false).is_none());
-    let host = folder.0.join(".local/share/com.playvellum/host");
+    let host = folder.0.join("Games/Vellum");
     std::fs::remove_dir(&host).unwrap();
     std::os::unix::fs::symlink("/", &host).unwrap();
     assert!(screen.check(Action::Proceed, |_| false).is_none());
@@ -75,7 +96,7 @@ fn warnings_offer_all_commands_and_allow_retry_or_override() {
         };
         assert_eq!(
             screen.check(action, |_| i == 0),
-            Some(folder.0.join(".local/share/com.playvellum/host"))
+            Some(folder.0.join("Games/Vellum"))
         );
         assert!(matches!(screen, Screen::Download(Progress::Checking)));
         assert_eq!(screen.hit((410, 305)), Some(Action::Close));
@@ -105,7 +126,7 @@ fn software_frames_show_the_icon_and_download_fraction() {
     if let Screen::Welcome(loc) = &mut screen {
         assets.place_cursor(loc, 46);
         assert_eq!(loc.cursor, 0);
-        assets.place_cursor(loc, 480);
+        assets.place_cursor(loc, 360);
         assert_eq!(loc.cursor, loc.text.len());
     }
     let mut pixels = vec![0; (WIDTH * HEIGHT * 4) as usize];

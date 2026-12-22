@@ -536,17 +536,11 @@ impl Disk for Files {
     }
 
     fn read_recovery(&self) -> Option<RecoveryMarker> {
-        self.validator
-            .layout()
-            .data_dir()
-            .and_then(RecoveryMarker::read)
+        RecoveryMarker::read(self.validator.layout().data_dir())
     }
 
     fn game_in_progress(&self) -> bool {
-        self.validator
-            .layout()
-            .data_dir()
-            .is_some_and(has_game_in_progress)
+        has_game_in_progress(self.validator.layout().data_dir())
     }
 }
 

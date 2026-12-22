@@ -341,7 +341,7 @@ fn run() -> Result<(), String> {
     if lock.is_some() {
         windows_pipe::serve();
     }
-    let validator = make_validator(Layout::new(&data_dir), &options)?;
+    let validator = make_validator(Layout::running(&data_dir), &options)?;
     // Only the host that holds the default profile's lock deletes old versions: a host on a
     // named profile shares `update/` with the default one, which may be running.
     let owns_update = lock.is_some() && instance::is_default_profile();

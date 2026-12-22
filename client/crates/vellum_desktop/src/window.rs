@@ -85,7 +85,7 @@ pub fn run(event_loop: EventLoop<UserEvent>, launch: Launch) -> Result<Exit, Str
         }
     });
     let swapper = Swapper::new(
-        Layout::new(&launch.data_dir),
+        Layout::running(&launch.data_dir),
         launch.version.clone(),
         launch.seed.clone(),
     );

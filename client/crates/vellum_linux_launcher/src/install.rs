@@ -68,6 +68,7 @@ pub fn install(
     let version = HostVersion {
         commit: manifest.sha.clone(),
         serial: host.serial,
+        local_updates: true,
     };
     write_atomic(
         &config.install_dir.join(HOST_VERSION),

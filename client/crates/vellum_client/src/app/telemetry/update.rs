@@ -43,7 +43,7 @@ pub(super) fn observe(telemetry: &Telemetry, running: &str, consent: Consent) ->
         return None;
     }
     let data = telemetry.data();
-    let current = Current::read(&Layout::new(data).current_file()).ok()??;
+    let current = Current::read(&Layout::running(data).current_file()).ok()??;
     let file = seen_file(data);
     let seen: Option<Seen> = std::fs::read(&file)
         .ok()

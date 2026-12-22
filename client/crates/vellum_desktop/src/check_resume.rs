@@ -45,7 +45,7 @@ pub fn run_if_requested() -> Option<Result<(), String>> {
 
 fn check(save: &Path, base: &Path, version: &Path) -> Result<(), String> {
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
-    let layout = Layout::new(base);
+    let layout = Layout::running(base);
     let version = std::fs::canonicalize(version).map_err(|error| error.to_string())?;
     let source = crash_monitor::source(&layout, seed_anchor(&executable), &version)?;
     let validator = Validator::production(layout);

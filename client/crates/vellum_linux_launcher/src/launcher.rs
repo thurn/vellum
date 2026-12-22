@@ -7,7 +7,7 @@ use std::process::Command;
 use std::sync::atomic::AtomicBool;
 
 use vellum_update::fetch::{Http, Ureq};
-use vellum_update::{BootstrapConfig, Keys, Layout, PUBLIC_CHANNEL, UPDATE_HOST, installed_base};
+use vellum_update::{BootstrapConfig, Keys, Layout, PUBLIC_CHANNEL, UPDATE_HOST};
 
 use crate::config::{self, Config};
 use crate::install::{self, Progress};
@@ -18,7 +18,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub struct Options {
     reinstall: bool,
     args: Vec<OsString>,
-    data: PathBuf,
+    home: PathBuf,
     config: PathBuf,
     origin: String,
     #[cfg(any(test, feature = "test-hooks"))]
@@ -30,7 +30,7 @@ impl Options {
         let mut options = Self {
             reinstall: false,
             args: Vec::new(),
-            data: installed_base().unwrap_or_default(),
+            home: env::var_os("HOME").map(PathBuf::from).unwrap_or_default(),
             config: config::default_dir(
                 env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
                 env::var_os("HOME").map(PathBuf::from),
@@ -54,8 +54,9 @@ impl Options {
                     options.config = args.next().ok_or("--config-dir needs a path")?.into();
                 }
                 #[cfg(any(test, feature = "test-hooks"))]
+                // Test installs use a temporary home so they never write to the real Games folder.
                 Some("--data-dir") => {
-                    options.data = args.next().ok_or("--data-dir needs a path")?.into();
+                    options.home = args.next().ok_or("--data-dir needs a path")?.into();
                 }
                 #[cfg(any(test, feature = "test-hooks"))]
                 Some("--public-key") => {
@@ -73,8 +74,8 @@ impl Options {
                 _ => options.args.push(arg),
             }
         }
-        if !options.config.is_absolute() || !options.data.is_absolute() {
-            return Err("Could not locate the Vellum configuration or data directory.".into());
+        if !options.config.is_absolute() || !options.home.is_absolute() {
+            return Err("Could not locate the Vellum configuration or home directory.".into());
         }
         Ok(options)
     }
@@ -95,7 +96,7 @@ impl Options {
         cancel: &AtomicBool,
         progress: impl FnMut(Progress),
     ) -> Result<Command> {
-        let config = Config::read(&self.config, &self.data)?;
+        let config = Config::read(&self.config, &self.home)?;
         if self.reinstall || !config.installed() {
             let report = PreflightReport::check(&config.install_dir, available);
             if !report.ready() {
@@ -114,14 +115,17 @@ impl Options {
 
     #[cfg(target_os = "linux")]
     pub fn interactive(self) -> Result<Command> {
-        let config = Config::read(&self.config, &self.data)?;
+        let config = Config::read(&self.config, &self.home)?;
         if !self.reinstall && config.installed() {
             return Ok(self.command(&config));
         }
         let mut events = winit::event_loop::EventLoop::new()?;
         let result = crate::ui::run(
             &mut events,
-            Some(config.install_dir),
+            Some(crate::ui::Location::new(
+                self.home.clone(),
+                &config.install_dir,
+            )),
             move |path, cancel, report| {
                 let config = Config {
                     install_dir: path.expect("installer chose a directory"),
@@ -150,7 +154,7 @@ impl Options {
             keys: self.keys()?,
             #[cfg(not(any(test, feature = "test-hooks")))]
             keys: Keys::compiled(),
-            layout: Layout::new(&self.data),
+            layout: Layout::new(&config.install_dir),
         };
         install::install(config, &update, http, cancel, progress)?;
         config.save(&self.config)?;
