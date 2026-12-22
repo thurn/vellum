@@ -3,11 +3,10 @@
 // outside of the card's frame and churns slowly round it, billowing out further in some places
 // than others, and leaving the art clear. The quad is the card grown by `SICKNESS_SMOKE_PAD`
 // card widths on each side, as `kit_frame`'s `SICKNESS_SMOKE_PAD` grows it. The smoke starts on
-// the card's black frame and ends at most 0.2 card widths out, inside the quad, so it needs no
-// fade at the quad's edge.
+// the card's black frame and fades within about 0.11 card widths of the edge.
 const VFX_SUMMONING_SICKNESS: u32 = 42u;
 // Matches kit_frame's SICKNESS_SMOKE_PAD.
-const SICKNESS_SMOKE_PAD: f32 = 0.3;
+const SICKNESS_SMOKE_PAD: f32 = 0.15;
 const SICKNESS_TURN: f32 = 6.2831853;
 
 fn shade_summoning_sickness(
@@ -15,8 +14,10 @@ fn shade_summoning_sickness(
 ) -> vec4<f32> {
     let frame = highlight_frame(uv, aspect, SICKNESS_SMOKE_PAD);
     let p = frame.xy;
-    // The distance past the card's edge in card widths, negative on the card.
-    let d = highlight_sd_box(p, frame.zw, 0.045);
+    // Measure distance in card widths. Sample the smoke profile more densely outside the
+    // frame so the wisps fade sooner while the band next to the frame stays bright.
+    let distance = highlight_sd_box(p, frame.zw, 0.045);
+    let d = distance + 0.8 * max(distance, 0.0);
     if (d <= -0.03 || d >= 0.22) {
         return vec4<f32>(0.0);
     }
@@ -32,8 +33,7 @@ fn shade_summoning_sickness(
     let near = vfx_fbm(vec2<f32>(cos(a), sin(a)) * ring + vec2<f32>(seed * 17.0, 2.0));
     let far = vfx_fbm(vec2<f32>(cos(b), sin(b)) * (2.5 + 16.0 * d) + vec2<f32>(5.2, 1.7));
     let smoke = 0.7 * near + 0.3 * far;
-    // Where the smoke is thick it billows out up to 0.2 card widths, and where it is thin it
-    // stays a narrow band along the frame, so the band breaks into wisps as Arena's does.
+    // Thicker parts of the smoke reach farther past the frame, breaking the band into wisps.
     let reach = 0.1 + 0.1 * smoothstep(0.22, 0.6, smoke);
     let on_frame = smoothstep(-0.03, 0.0, d);
     let out = sqrt(1.0 - smoothstep(-0.01, reach, d));

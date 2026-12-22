@@ -1,11 +1,6 @@
-//! The smoke round a summoning-sick creature stands out from Vellum's dark table.
-//!
-//! Players reported five times that the effect was hard to see. The last time, the smoke was
-//! dark, as Arena's is on its light table, and on Vellum's dark teal table it was only about
-//! 1.75:1 darker than the felt around it, so it read as a faint shadow. Dark smoke on that table
-//! can never reach much more than 2:1, so the smoke is now pale. This test draws the smoke as
-//! `game_table` does, in the token's color, over the table's color, at many moments of its loop,
-//! and measures the luminance contrast of the band just outside the card's edge.
+//! Players could barely see dark summoning-sickness smoke on the dark table. Pale smoke made
+//! it readable, but it extended far enough to look like a thick halo around Dandân. Draw the
+//! same effect as `game_table` and sample both the band and the table beyond it through the loop.
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
 use kit_base::atlas::Tier;
@@ -26,6 +21,8 @@ const MOMENTS: u16 = 8;
 /// about 1.75:1 (and darker than the table), and the pale smoke measured 2.7:1 to 3.2:1 on the
 /// reported picture.
 const LEAST_CONTRAST: f32 = 2.0;
+/// The maximum channel difference from the bare table past the outer wisps.
+const TABLE_TOLERANCE: u8 = 2;
 
 /// The relative luminance of an sRGB color, as WCAG defines it for contrast.
 fn luminance(rgb: [u8; 3]) -> f32 {
@@ -55,42 +52,54 @@ fn smoke(renderer: &mut vellum_render::Renderer, time_s: f32) -> Picture {
     draw_in(Tier::Enhanced, renderer, overhead(), (200, 200), &records).0
 }
 
-/// The mean luminance of the band 0.05 to 0.12 card widths outside the card's edges, past the
-/// dark rim that lies along the frame.
-fn band(picture: &Picture) -> f32 {
+/// Samples the four edges at distances measured in card widths outside the frame.
+fn edge_pixels<'a>(
+    picture: &'a Picture,
+    distances: &'a [f32],
+) -> impl Iterator<Item = [u8; 3]> + 'a {
     let half = CARD / 2.0;
-    let mut sum = 0.0;
-    let mut count = 0.0;
-    for out in [0.05, 0.08, 0.12] {
-        let reach = half + Vec2::splat(out * CARD.x);
-        for step in -20..=20 {
+    distances.iter().flat_map(move |&distance| {
+        let reach = half + Vec2::splat(distance * CARD.x);
+        (-20..=20).flat_map(move |step| {
             let share = step as f32 / 20.0;
-            for (x, y) in [
+            [
                 (share * half.x, reach.y),
                 (share * half.x, -reach.y),
                 (reach.x, share * half.y),
                 (-reach.x, share * half.y),
-            ] {
-                sum += luminance(picture.overhead(x, y));
-                count += 1.0;
-            }
-        }
-    }
-    sum / count
+            ]
+            .map(|(x, y)| picture.overhead(x, y))
+        })
+    })
 }
 
 #[test]
-fn the_sickness_smoke_is_pale_and_stands_out_from_the_table() {
+fn the_sickness_smoke_is_visible_and_hugs_the_card_frame() {
     let mut renderer = enhanced();
     let table = luminance(TABLE);
     for moment in 0..MOMENTS {
         let time_s = 20.0 * f32::from(moment) / f32::from(MOMENTS);
-        let smoke = band(&smoke(&mut renderer, time_s));
+        let picture = smoke(&mut renderer, time_s);
+        let (total, count) = edge_pixels(&picture, &[0.03, 0.045, 0.06])
+            .map(luminance)
+            .fold((0.0, 0.0), |(total, count), light| {
+                (total + light, count + 1.0)
+            });
+        let smoke = total / count;
         let contrast = (smoke + 0.05) / (table + 0.05);
         assert!(
             contrast >= LEAST_CONTRAST,
             "at {time_s} s the smoke's band has luminance {smoke:.3} against the table's \
              {table:.3}, a contrast of {contrast:.2}:1 where at least {LEAST_CONTRAST}:1 is needed"
+        );
+        let far_change = edge_pixels(&picture, &[0.12, 0.15, 0.18])
+            .flat_map(|pixel| pixel.into_iter().zip(TABLE).map(|(a, b)| a.abs_diff(b)))
+            .max()
+            .unwrap();
+        assert!(
+            far_change <= TABLE_TOLERANCE,
+            "at {time_s} s the smoke changes the table by {far_change} levels \
+             at least 12% of a card width outside the frame"
         );
     }
 }
