@@ -52,6 +52,27 @@ pub const COPIES_TRANSFORMED_PERMANENT: &[Scenario] =
             ME.controls(TELEPATH, 1),
             mana_value(THEM, 2),
             mana_value(ME, 0),
+        ]),
+    Scenario::new("Humility prevents Clever Impersonator from copying a creature as it enters")
+        .interaction(&[names::HUMILITY])
+        .battlefield(
+            P0,
+            &[
+                names::HUMILITY,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                crate::props::FLIER.card,
+            ],
+        )
+        .hand(P0, &[IMPERSONATOR])
+        .actions(&[
+            ME.casts(IMPERSONATOR),
+            Resolve,
+            ME.controls(IMPERSONATOR, 1),
+            ME.controls(crate::props::FLIER.card, 1),
+            ME.pt(IMPERSONATOR, 1, 1),
         ])];
 
 const DOUBLING_SEASON: &str = names::DOUBLING_SEASON;

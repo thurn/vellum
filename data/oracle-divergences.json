@@ -810,5 +810,12 @@
     "scenario": "generated 1: cast from hand",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written.\"",
     "reason": "With no graveyard card targeted, XMage skips the choice to shuffle. The card's ruling (2024-09-20) says you may target zero cards in your graveyard and still choose to shuffle your library, so the instruction \"you may shuffle\" is still followed and its choice is still asked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blood Moon",
+    "scenario": "Life and Limb before Blood Moon turns a Saproling token into a Mountain",
+    "cr": "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An effect is said to 'depend on' another if (a) it's applied in the same layer (and, if applicable, sublayer) as the other effect; (b) applying the other would change the text or the existence of the first effect, what it applies to, or what it does to any of the things it applies to; and (c) neither effect is from a characteristic-defining ability or both effects are from characteristic-defining abilities. Otherwise, the effect is considered to be independent of the other effect.\"",
+    "reason": "XMage leaves the Saproling token without subtype Mountain under Life and Limb and Blood Moon; Forge agrees with Vellum."
   }
 ]

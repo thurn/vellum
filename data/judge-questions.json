@@ -1,4 +1,70 @@
 {
+  "https://rulesguru.org/?128RGBwnIIIeQKJrT8zGG": [
+    {
+      "hash": "ad805c658733",
+      "cards": [
+        "Blood Moon",
+        "Life and Limb",
+        "Mountain"
+      ],
+      "cr": "613.8a",
+      "failing": "When Blood Moon enters before Life and Limb, Vellum applies Blood Moon between Life and Limb's AddTypes and AddSubtype(Forest) modifications, leaving the Saproling token with subtype Forest when CR 613.8a requires Blood Moon to apply after all of Life and Limb's layer-4 effect."
+    }
+  ],
+  "https://rulesguru.org/?129RGBwnIII1WzQdMGG": [
+    {
+      "hash": "7d8caa435293",
+      "cards": [
+        "Blood Moon",
+        "Life and Limb"
+      ],
+      "cr": "613.8a",
+      "scenario": [
+        "Life and Limb before Blood Moon turns a Saproling token into a Mountain"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?234RGBwnIII1WUNzwGG": [
+    {
+      "hash": "99d1e3dd5107",
+      "cards": [
+        "Lion's Eye Diamond",
+        "Wipe Away"
+      ],
+      "cr": "702.61a",
+      "scenario": [
+        "Lion's Eye Diamond can be activated in response to Wipe Away"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?250RGBwnIIIitrNMqHWGG": [
+    {
+      "hash": "419440476d37",
+      "cards": [
+        "Ancient Tomb",
+        "Damping Sphere",
+        "Mana Reflection"
+      ],
+      "cr": "616.1",
+      "scenario": [
+        "Doubling Ancient Tomb's two mana before replacing it leaves one",
+        "Replacing Ancient Tomb's two mana before doubling it leaves two"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?74RGBwnIII1SluYDGG": [
+    {
+      "hash": "d46102304c28",
+      "cards": [
+        "Clever Impersonator",
+        "Humility"
+      ],
+      "cr": "614.12",
+      "scenario": [
+        "Humility prevents Clever Impersonator from copying a creature as it enters"
+      ]
+    }
+  ],
   "https://www.cranialinsertion.com/article/4422": [
     {
       "hash": "31cd73a36827",

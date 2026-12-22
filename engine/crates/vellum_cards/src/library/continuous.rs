@@ -223,6 +223,54 @@ pub const SETTING_LAND_TYPES: &[Scenario] = &[
             ME.controls(names::BLOOD_MOON, 1),
             ME.deciding(DecisionKind::Priority, 1),
         ]),
+    // Life and Limb makes the Saproling token a nonbasic Forest land, and Blood Moon then
+    // turns it into a 1/1 green Land Creature - Mountain Saproling with "{T}: Add {R}"
+    // (CR 305.7, CR 613.8a). With only one Mountain on the battlefield, casting two Lightning
+    // Bolts on turn 3 proves the Saproling token taps for {R}.
+    Scenario::new("Life and Limb before Blood Moon turns a Saproling token into a Mountain")
+        .interaction(&[names::LIFE_AND_LIMB, names::JADE_MAGE])
+        .battlefield(
+            P0,
+            &[
+                names::LIFE_AND_LIMB,
+                names::JADE_MAGE,
+                names::MOUNTAIN,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .hand(
+            P0,
+            &[names::BLOOD_MOON, names::LIGHTNING_BOLT, names::LIGHTNING_BOLT],
+        )
+        .library(P0, &[names::FOREST; 3])
+        .library(P1, &[names::FOREST; 3])
+        .actions(&[
+            ME.casts(names::BLOOD_MOON),
+            Resolve,
+            ME.activates(names::JADE_MAGE, 0),
+            Resolve,
+            ME.controls("Saproling Token", 1),
+            ME.colored(Zone::Battlefield, "Saproling Token", Colors::GREEN),
+            ME.has_subtype("Saproling Token", Subtype::Mountain, true),
+            ME.has_subtype("Saproling Token", Subtype::Forest, false),
+            ME.has_subtype("Saproling Token", Subtype::Saproling, true),
+            ME.token_pt("Saproling Token", 1, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.answers(DecisionKind::Attacker, vellum_scenario_types::Pick::Done),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(14),
+        ]),
 ];
 
 /// Dryad Arbor's printed characteristics apply in every zone, and the land play is
