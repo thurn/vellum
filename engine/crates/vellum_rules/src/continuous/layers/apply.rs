@@ -644,7 +644,7 @@ fn defined<L: Layout>(
             .filter(|&i| passes(s, t, filter, i, by))
             .map(|i| s.counters_on_each(s.battlefield()[i], kind))
             .fold(0, usize::saturating_add),
-        // "Each color among Allies you control", as layer 5 left them ([CR 105.2]): "An object
+        // "Each color among Allies you control", as layer 5 left them (see [CR 105.2]): "An object
         // can be one or more of the five colors, or it can be no color at all."
         //
         // [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
