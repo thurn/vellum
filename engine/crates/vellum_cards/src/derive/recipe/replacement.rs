@@ -1,16 +1,16 @@
 //! The recipes that make a replacement ability's event happen.
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CounterKind, Departure, Effect, Filter, Replaced,
-    TargetKind,
+    Ability, AbilityKind, Behavior, CardDef, CounterKind, Departure, Effect, Filter, Node,
+    Replaced, TargetKind,
 };
-use vellum_engine::Zone;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent};
 
 use super::{Opening, Recipe, players};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
-use crate::names;
+use crate::derive::position::{LAST_TURN, Place};
+use crate::{names, props};
 
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
@@ -135,4 +135,129 @@ pub(in crate::derive) fn exiled_instead_openings(def: &'static CardDef) -> Vec<O
         }
     }
     out
+}
+
+/// Late replacement openings appended at the end of `late_openings` so earlier scenario numbers
+/// stay unchanged.
+pub(in crate::derive) fn extra_replacement_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    combat_exiled_instead_openings(def, &mut out);
+    counter_replacement_openings(def, &mut out);
+    out
+}
+
+/// For a spell with `Effect::ExiledInstead { of: Departure::Dying, .. }` whose target filter
+/// requires an attacking or blocking creature (such as Elspeth's Smite), advance to P1's
+/// declare-attackers step so P1 attacks with a boosted Gurmag Angler, cast the spell on it,
+/// and bounce it with Boomerang before it dies.
+fn combat_exiled_instead_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::BOOMERANG || def.name == names::GURMAG_ANGLER {
+        return;
+    }
+    let has_combat_dying = def.front().abilities.iter().any(|ability| {
+        if ability.kind() != AbilityKind::Spell {
+            return false;
+        }
+        let dying = matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+            matches!(e, Effect::ExiledInstead { of: Departure::Dying, .. })
+        }));
+        let combat_target = ability.targets().iter().any(|t| {
+            let mut found = false;
+            t.filter.walk(&mut |node| {
+                if matches!(node, Node::Filter(Filter::Attacking | Filter::Blocking)) {
+                    found = true;
+                }
+            });
+            found
+        });
+        dying && combat_target
+    });
+    if !has_combat_dying {
+        return;
+    }
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "bounce a surviving attacker after combat exile-if-would-die",
+    );
+    let setup = &mut opening.start.setup.players[P1.index()];
+    let mut permanents = setup.permanents.to_vec();
+    permanents.push(Permanent::new(names::GURMAG_ANGLER).counters(CounterKind::PlusOne, 10));
+    setup.permanents = Vec::leak(permanents);
+    opening.admit(def, names::GURMAG_ANGLER);
+    opening.permanent(P0, names::ISLAND);
+    opening.permanent(P0, names::ISLAND);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(LAST_TURN, TurnStep::DeclareBlockers),
+        Stimulus::PassPriorityTo(P0),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    opening.aim(P0, names::GURMAG_ANGLER);
+    opening.stimuli.push(Stimulus::PassPriorityTo(P0));
+    opening.cast(def, P0, names::BOOMERANG);
+    opening.aim(P0, names::GURMAG_ANGLER);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
+/// Follow a `Replaced::Counters` replacement ability with counter-placing events that expose
+/// the changed total, the affected filter, and the counter kind:
+/// 1) Put a `+1/+1` counter on P0's creature (`Implement of Ferocity` -> `props::VANILLA`).
+/// 2) Put a `+1/+1` counter on P1's creature (`Implement of Ferocity` -> `props::FLIER`).
+/// 3) Put a `-1/-1` counter on P0's 3/3 creature (`Scar` -> `props::GREEN_WHITE_CREATURE`).
+fn counter_replacement_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let Place::Battlefield(face_ix) = place else {
+            continue;
+        };
+        let has_counter_replacement = def.face(face_ix).abilities.iter().any(|ability| {
+            ability
+                .replacement()
+                .is_some_and(|r| matches!(r.replaces, Replaced::Counters { .. }))
+        });
+        if !has_counter_replacement {
+            continue;
+        }
+        if def.name != names::IMPLEMENT_OF_FEROCITY {
+            for (target, label) in [
+                (
+                    props::VANILLA.card,
+                    "put +1/+1 counter on own creature under counter replacement",
+                ),
+                (
+                    props::FLIER.card,
+                    "put +1/+1 counter on opponent's creature under counter replacement",
+                ),
+            ] {
+                let mut opening = Opening::new(def, place, label);
+                opening.permanent(P0, props::VANILLA.card);
+                opening.admit(def, props::VANILLA.card);
+                opening.permanent(P0, names::IMPLEMENT_OF_FEROCITY);
+                opening.admit(def, names::IMPLEMENT_OF_FEROCITY);
+                opening.permanent(P0, names::FOREST);
+                opening.stimuli.push(Stimulus::Try(Action::activate(
+                    P0,
+                    names::IMPLEMENT_OF_FEROCITY,
+                    0,
+                )));
+                opening.aim(P0, target);
+                opening.stimuli.push(Stimulus::Keep);
+                out.push(opening);
+            }
+        }
+        if def.name != names::SCAR {
+            let mut opening = Opening::new(
+                def,
+                place,
+                "put -1/-1 counter on own creature under counter replacement",
+            );
+            opening.permanent(P0, props::GREEN_WHITE_CREATURE.card);
+            opening.admit(def, props::GREEN_WHITE_CREATURE.card);
+            opening.permanent(P0, names::SWAMP);
+            opening.cast(def, P0, names::SCAR);
+            opening.aim(P0, props::GREEN_WHITE_CREATURE.card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
 }

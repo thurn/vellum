@@ -521,6 +521,10 @@ impl Generator<'_> {
             .into_iter()
             .chain(recipe::graveyard_casting_option_openings(def))
             .chain(recipe::casting_option_and_free_cast_openings(def))
+            .chain(recipe::extra_rule_openings(def))
+            .chain(witness::modification::static_layer_openings(def))
+            .chain(recipe::extra_replacement_openings(def))
+            .chain(witness::keywords::extra_keyword_openings(def))
         {
             self.play_recipe(&opening);
         }

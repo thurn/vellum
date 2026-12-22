@@ -19,6 +19,7 @@ use crate::{names, props};
 mod duration;
 mod openings;
 mod shrink;
+mod static_layers;
 
 /// A 5/5 of player 1's, Gurmag Angler, whose delve does nothing on the battlefield, for a
 /// modification that lowers toughness by `lowered`, with enough +1/+1 counters that it
@@ -119,6 +120,14 @@ pub(super) fn modification_openings(def: &'static CardDef, out: &mut Vec<Opening
     openings::extra_openings(def, out);
     duration::openings(def, out);
     shrink::openings(def, out);
+}
+
+/// Late static-layer openings (static conditions, negative-toughness Auras, token lords, and
+/// Equipment static grants/keyword removals), appended at the end of `late_openings`.
+pub(in crate::derive) fn static_layer_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    static_layers::openings(def, &mut out);
+    out
 }
 
 fn has_while_source(ability: &Ability) -> bool {

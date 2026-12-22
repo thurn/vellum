@@ -1,0 +1,390 @@
+//! Late rule openings for player rules (`CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, `HEXPROOF`),
+//! extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
+//! and untargeted/non-self unblockable grants. Appended at the end of [`super::rule_openings`] so
+//! earlier scenario numbers stay unchanged.
+
+use vellum_card::{
+    Ability, AbilityKind, CardDef, CostAction, Filter, Governed, Objects, PlayerRules, Seat,
+    TriggerEvent, Types, When,
+};
+use vellum_engine::{DecisionKind, Zone};
+use vellum_scenario::{Action, Assertion, P0, P1};
+use vellum_scenario_types::{ME, THEM};
+
+use super::super::{Opening, Recipe, open_recipe, source_name};
+use super::{
+    add_lands_for, cost_partner, grants_unblockable, unblockable_attack, unblockable_attacker,
+};
+use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
+use crate::{names, props};
+
+pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let Place::Battlefield(face) = place else {
+            continue;
+        };
+        for (ability_index, ability) in def.face(face).abilities.iter().enumerate() {
+            let index = u8::try_from(ability_index).unwrap_or(u8::MAX);
+            if let Some(rule) = ability.rule() {
+                match rule.what {
+                    Governed::Player(rules) => {
+                        player_rule_openings(def, place, rules, out);
+                    }
+                    Governed::ExtraLandPlays(extra) => {
+                        extra_land_play_openings(def, place, extra, out);
+                    }
+                    Governed::CastSpells(filter) if rule.when == When::Never => {
+                        cast_ban_openings(def, place, filter, out);
+                    }
+                    Governed::Counter(Objects::All {
+                        zone: Zone::Stack,
+                        filter,
+                    }) if rule.when == When::Never => {
+                        uncounterable_openings(def, place, filter, out);
+                    }
+                    Governed::AbilityCosts(_) => {
+                        ability_cost_openings(def, place, out);
+                    }
+                    _ => {}
+                }
+            }
+            if grants_unblockable(ability) {
+                extra_unblockable_openings(def, place, ability, index, out);
+            }
+        }
+    }
+}
+
+/// Exercise `CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, and `HEXPROOF` for both players so
+/// governed and exempt players attempt the same action.
+fn player_rule_openings(
+    def: &'static CardDef,
+    place: Place,
+    rules: PlayerRules,
+    out: &mut Vec<Opening>,
+) {
+    if rules.contains(PlayerRules::CANT_WIN_GAME) && def.name != names::THASSAS_ORACLE {
+        for player in [P0, P1] {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("attempt to win with Thassa's Oracle as {player}"),
+            );
+            opening.own_turn(player);
+            opening.permanent(player, names::ISLAND);
+            opening.permanent(player, names::ISLAND);
+            opening.start.setup.players[player.index()].library = &[];
+            opening.cast(def, player, names::THASSAS_ORACLE);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
+    if rules.contains(PlayerRules::CANT_LOSE_GAME) && def.name != names::LIGHTNING_BOLT {
+        for target in [P0, P1] {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("deal lethal damage to {target} under can't-lose rule"),
+            );
+            opening.start.setup.players[target.index()].life = 3;
+            opening.permanent(P0, names::MOUNTAIN);
+            opening.cast(def, P0, names::LIGHTNING_BOLT);
+            opening.stimuli.push(Stimulus::Aim(if target == P0 {
+                ME.targets_player(ME)
+            } else {
+                ME.targets_player(THEM)
+            }));
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
+    if rules.intersects(PlayerRules::SHROUD.union(PlayerRules::HEXPROOF))
+        && def.name != names::LIGHTNING_BOLT
+    {
+        for (caster, target) in [(P0, P0), (P0, P1), (P1, P0), (P1, P1)] {
+            if !rules.contains(PlayerRules::HEXPROOF) && caster == P1 {
+                continue;
+            }
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("bolt {target} from {caster} under player targeting rule"),
+            );
+            opening.own_turn(caster);
+            opening.permanent(caster, names::MOUNTAIN);
+            opening.cast(def, caster, names::LIGHTNING_BOLT);
+            let aim = match (caster, target) {
+                (c, t) if c == P0 && t == P0 => ME.targets_player(ME),
+                (c, _) if c == P0 => ME.targets_player(THEM),
+                (_, t) if t == P0 => THEM.targets_player(ME),
+                _ => THEM.targets_player(THEM),
+            };
+            opening.stimuli.push(Stimulus::Aim(aim));
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
+}
+
+/// Exercise `Governed::ExtraLandPlays(extra)`: player 0 plays `extra + 1` lands with one more
+/// left in hand (and asserts only `Pass` remains when `def` has no activated ability), and
+/// player 1 plays 1 land with a second left in hand and asserts only `Pass` remains.
+fn extra_land_play_openings(
+    def: &'static CardDef,
+    place: Place,
+    extra: u8,
+    out: &mut Vec<Opening>,
+) {
+    let has_activated = def
+        .front()
+        .abilities
+        .iter()
+        .any(|a| a.kind() == AbilityKind::Activated);
+    let p0_plays = usize::from(extra).saturating_add(1);
+    for (player, plays) in [(P0, p0_plays), (P1, 1)] {
+        let mut opening = Opening::new(
+            def,
+            place,
+            format!("play {plays} land(s) with one left in hand as {player}"),
+        );
+        opening.own_turn(player);
+        // Keep one castable artifact in hand so priority is not auto-passed when land plays are
+        // exhausted: 2 candidates (`Pass` + `Cast(Artifact)`) vs 3 when another land play is legal.
+        let mut hand = vec![names::ISLAND; plays + 1];
+        hand.push(props::ARTIFACT.card);
+        opening.start.setup.players[player.index()].hand = Vec::leak(hand);
+        opening.admit(def, props::ARTIFACT.card);
+        opening.permanent(player, names::ISLAND);
+        for _ in 0..plays {
+            opening.stimuli.push(Stimulus::Try(Action::PlayLand {
+                player,
+                card: names::ISLAND,
+            }));
+        }
+        if player == P1 || !has_activated {
+            opening
+                .stimuli
+                .push(Stimulus::Act(Action::assert(Assertion::Decision {
+                    player,
+                    kind: DecisionKind::Priority,
+                    candidates: 2,
+                })));
+        }
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+}
+
+/// Exercise `Governed::CastSpells(filter)` with `When::Never`: both players try to cast a
+/// matching spell on their own turn, and player 0 also casts a nonmatching spell when `filter`
+/// is not `Filter::Any`.
+fn cast_ban_openings(def: &'static CardDef, place: Place, filter: Filter, out: &mut Vec<Opening>) {
+    for player in [P0, P1] {
+        let Some(card) = cost_partner(def, player, filter, 0) else {
+            continue;
+        };
+        let mut opening = Opening::new(
+            def,
+            place,
+            format!("attempt restricted cast of {card} as {player}"),
+        );
+        opening.own_turn(player);
+        add_lands_for(&mut opening, player, card, 1);
+        opening.cast(def, player, card);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+    if filter != Filter::Any {
+        let other = Filter::Not(Box::leak(Box::new(filter)));
+        if let Some(card) = cost_partner(def, P0, other, 0) {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("cast exempt spell {card} under cast restriction"),
+            );
+            add_lands_for(&mut opening, P0, card, 1);
+            opening.cast(def, P0, card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
+}
+
+/// Exercise `Governed::Counter(Objects::All { zone: Zone::Stack, filter })` with `When::Never`:
+/// each player casts a matching spell into the opponent's `Counterspell`, and player 0 casts a
+/// nonmatching spell into `Counterspell` when `filter` is not `Filter::Any`.
+fn uncounterable_openings(
+    def: &'static CardDef,
+    place: Place,
+    filter: Filter,
+    out: &mut Vec<Opening>,
+) {
+    if def.name == names::COUNTERSPELL {
+        return;
+    }
+    let counter_case = |player: Seat, responder: Seat, card: &'static str, label: String| {
+        let mut opening = Opening::new(def, place, label);
+        opening.own_turn(player);
+        add_lands_for(&mut opening, player, card, 1);
+        opening.permanent(responder, names::ISLAND);
+        opening.permanent(responder, names::ISLAND);
+        opening.hand(responder, names::COUNTERSPELL);
+        opening.admit(def, names::COUNTERSPELL);
+        opening.cast(def, player, card);
+        opening.stimuli.push(Stimulus::TryRespond(
+            responder,
+            Action::cast(responder, names::COUNTERSPELL),
+        ));
+        opening.stimuli.push(Stimulus::Keep);
+        opening
+    };
+    for (player, responder) in [(P0, P1), (P1, P0)] {
+        if let Some(card) = cost_partner(def, player, filter, 0) {
+            out.push(counter_case(
+                player,
+                responder,
+                card,
+                format!("counter {player}'s matching spell {card}"),
+            ));
+        }
+    }
+    if filter != Filter::Any {
+        let other = Filter::Not(Box::leak(Box::new(filter)));
+        if let Some(card) = cost_partner(def, P0, other, 0) {
+            out.push(counter_case(
+                P0,
+                P1,
+                card,
+                format!("counter P0's nonmatching spell {card}"),
+            ));
+        }
+    }
+}
+
+/// Exercise `Governed::AbilityCosts`: activate a `{3}{U}` creature ability for each player,
+/// `{2}` and `{1}` creature abilities for player 0 (exposing `less` and `min_mana`), and a
+/// `{1}` noncreature artifact ability for player 0 (exposing the source filter).
+fn ability_cost_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let cases = [
+        (
+            P0,
+            names::WITNESS_OF_TOMORROWS,
+            0u8,
+            4,
+            "activate {3}{U} creature ability as P0",
+        ),
+        (
+            P1,
+            names::WITNESS_OF_TOMORROWS,
+            0u8,
+            4,
+            "activate {3}{U} creature ability as P1",
+        ),
+        (
+            P0,
+            names::BURNOUT_BASHTRONAUT,
+            1u8,
+            2,
+            "activate {2} creature ability as P0",
+        ),
+        (
+            P0,
+            names::MERFOLK_CORALSMITH,
+            0u8,
+            2,
+            "activate {1} creature ability as P0",
+        ),
+        (
+            P0,
+            names::SHADOWSPEAR,
+            0u8,
+            2,
+            "activate {1} artifact ability as P0",
+        ),
+    ];
+    for (player, card, ability_ix, islands, label) in cases {
+        if def.name == card {
+            continue;
+        }
+        let mut opening = Opening::new(def, place, label);
+        opening.own_turn(player);
+        opening.permanent(player, card);
+        opening.admit(def, card);
+        for _ in 0..islands {
+            opening.permanent(player, names::ISLAND);
+        }
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate(player, card, ability_ix)));
+        opening.stimuli.push(Stimulus::Hold);
+        out.push(opening);
+    }
+}
+
+/// Extra openings for `grants_unblockable`:
+/// - Activated abilities that did not tap themselves previously targeted `def` itself, leaving
+///   `Objects::This` alive; target another creature instead and attack into two blockers.
+/// - Attack-triggered unblockable abilities (like Clammy Prowler) need another attacker beside
+///   `def` and two blockers on P1's battlefield.
+/// - ETB-triggered unblockable abilities targeting a creature need a second creature on P0's
+///   battlefield when cast from hand and two blockers on P1's battlefield.
+fn extra_unblockable_openings(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+    out: &mut Vec<Opening>,
+) {
+    if ability.kind() == AbilityKind::Activated
+        && !ability.cost().does(CostAction::Tap)
+        && let Some(other) = unblockable_attacker(def, ability, true)
+    {
+        let stimuli = vec![
+            Stimulus::Try(Action::activate(P0, source_name(def, place), index)),
+            Stimulus::Aim(Action::choose(
+                P0,
+                vellum_engine::DecisionKind::Target,
+                other,
+            )),
+        ];
+        if let Some(mut opening) = unblockable_attack(def, place, Some(other), Some(stimuli)) {
+            opening.label = format!("activate unblockable on {other} and attack into two blockers");
+            out.push(opening);
+        }
+    }
+    if let Some(trigger) = ability.trigger() {
+        if trigger.event == TriggerEvent::Attacks
+            && let Some(mut opening) = open_recipe(def, place, Recipe::Attack(P0))
+        {
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            opening.admit(def, props::GREEN_CREATURE.card);
+            opening.permanent(P1, names::WIND_DRAKE);
+            opening.admit(def, names::WIND_DRAKE);
+            opening.label = format!("{} with partner into two blockers", opening.label);
+            out.push(opening);
+        } else if trigger.event == TriggerEvent::Enters
+            && !ability.targets().is_empty()
+            && def.front().types.contains(Types::CREATURE)
+            && let Some(mut opening) = open_recipe(def, Place::Hand, Recipe::Attack(P0))
+        {
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            opening.admit(def, props::GREEN_CREATURE.card);
+            opening.permanent(P1, names::WIND_DRAKE);
+            opening.admit(def, names::WIND_DRAKE);
+            let mut stimuli = vec![
+                Stimulus::Try(Action::cast(P0, def.name)),
+                Stimulus::Aim(Action::choose(
+                    P0,
+                    vellum_engine::DecisionKind::Target,
+                    props::GREEN_CREATURE.card,
+                )),
+            ];
+            stimuli.extend(opening.stimuli);
+            opening.stimuli = stimuli;
+            "cast ETB unblockable targeting partner into two blockers"
+                .clone_into(&mut opening.label);
+            out.push(opening);
+        }
+    }
+}

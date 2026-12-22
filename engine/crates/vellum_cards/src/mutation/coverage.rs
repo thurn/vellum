@@ -704,3 +704,58 @@ fn generated_duration_counter_damage_and_regeneration_regressions() {
         true,
     );
 }
+
+/// Generated scenarios kill `RulePlayers`, `RuleGoverned`, `StaticCondition`, `StaticAffected`,
+/// `StaticModification`, `Keyword`, `ReplacementEvent` and `ReplacementRewrite` mutants under
+/// `Seen::ByOracles`.
+#[test]
+fn generated_static_restrictions_grants_and_replacement_regressions() {
+    assert_no_generated_survivors(&[
+        ("Platinum Angel", Kind::RulePlayers),
+        ("Exploration", Kind::RulePlayers),
+        ("Exploration", Kind::RuleGoverned),
+        ("Aquatic Incursion", Kind::RuleGoverned),
+        ("Hardened Scales", Kind::ReplacementRewrite),
+        ("Arcane Teachings", Kind::StaticAffected),
+        ("Arcane Teachings", Kind::StaticModification),
+        ("Wild Nacatl", Kind::StaticCondition),
+        ("Fanged Flames", Kind::Keyword),
+    ]);
+    // Every non-equivalent `ReplacementEvent` mutant of Hardened Scales (filter, controller,
+    // counter kind and disabled) is killed by generated scenarios under `Seen::ByOracles`;
+    // `only_effects: true` is in `EQUIVALENT` because no pool card puts +1/+1 counters by a cost.
+    let scales = CARDS
+        .get("Hardened Scales")
+        .expect("Hardened Scales has a definition");
+    let scales_scenarios: Vec<_> = generated_for("Hardened Scales").collect();
+    let scales_baseline = expected(scales_scenarios.clone());
+    assert_eq!(scales_baseline.len(), scales_scenarios.len());
+    let mut scales_checked = 0;
+    for m in mutants(scales)
+        .into_iter()
+        .filter(|m| m.kind == Kind::ReplacementEvent && !m.neighbour.contains("only_effects: true"))
+    {
+        assert!(
+            killed_as(m.def, &scales_baseline, Seen::ByOracles),
+            "Hardened Scales: ReplacementEvent survived: {}: {}",
+            m.node,
+            m.neighbour
+        );
+        scales_checked += 1;
+    }
+    assert!(scales_checked >= 4);
+    assert_generated_kills_at(
+        &[
+            ("Platinum Angel", Kind::RulePlayers, "ability 0, rule", None),
+            ("Platinum Angel", Kind::RulePlayers, "ability 1, rule", None),
+            ("Exploration", Kind::RuleGoverned, "ability 0, rule", None),
+            (
+                "Hardened Scales",
+                Kind::ReplacementRewrite,
+                "ability 0, replacement rewrite",
+                None,
+            ),
+        ],
+        true,
+    );
+}

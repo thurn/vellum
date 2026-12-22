@@ -214,6 +214,239 @@ pub(super) fn keyword_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     }
 }
 
+/// Late keyword openings appended at the end of `late_openings`:
+/// - `IMPROVISE` with `cost.generic == 0 && cost.x > 0` (`Battle at the Bridge`, `Whir of Invention`)
+/// - `DEVOID` on counterspells (`Void Shatter`)
+/// - `CONVOKE` targeting attacking/blocking creatures (`Devouring Light`, `Protective Response`)
+/// - Back-face `REACH` and `VIGILANCE` (`Bird Admirer`, `Tireless Hauler`)
+/// - `Effect::Proliferate` beside a creature with a `+1/+1` counter (`Martyr for the Cause`, etc.)
+/// - `Effect::Manifest` followed by a 1-mana `Lightning Bolt` from P1 (exposing Ward {2} on Cloak)
+pub(in crate::derive) fn extra_keyword_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    improvise_x_and_devoid_counter_openings(def, &mut out);
+    convoke_combat_and_back_face_openings(def, &mut out);
+    proliferate_and_manifest_openings(def, &mut out);
+    out
+}
+
+fn improvise_x_and_devoid_counter_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let front = def.front();
+    let has_colored_mana =
+        front.cost.symbols[..5].iter().any(|&n| n > 0) || !front.cost.hybrid.is_empty();
+
+    // `IMPROVISE` with X in cost and 0 generic mana: leave only colored lands + 1 artifact
+    // and choose X = 1 so dropping improvise makes X = 1 unpayable.
+    if front.keywords.contains(Keywords::IMPROVISE) && front.cost.generic == 0 && front.cost.x > 0 {
+        let mut opening =
+            Opening::new(def, Place::Hand, "cast X spell with one improvise artifact");
+        let mut permanents = non_mana_permanents(&opening);
+        let lands = [
+            names::PLAINS,
+            names::ISLAND,
+            names::SWAMP,
+            names::MOUNTAIN,
+            names::FOREST,
+            names::WASTES,
+        ];
+        for (land, symbols) in lands.into_iter().zip(front.cost.symbols) {
+            for _ in 0..symbols {
+                permanents.push(Permanent::new(land));
+            }
+        }
+        permanents.push(Permanent::new(props::ARTIFACT.card));
+        opening.admit(def, props::ARTIFACT.card);
+        opening.start.setup.players[P0.index()].permanents = Vec::leak(permanents);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::cast(P0, def.name)));
+        opening
+            .stimuli
+            .push(Stimulus::Aim(vellum_scenario_types::ME.x(1)));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+
+    // `DEVOID` on a spell targeting a spell on the stack (counterspell): respond to P1's spell
+    // beside `Kozilek's Sentinel`.
+    if front.keywords.contains(Keywords::DEVOID)
+        && has_colored_mana
+        && def.name != names::KOZILEKS_SENTINEL
+        && front.abilities.iter().any(|a| {
+            a.kind() == AbilityKind::Spell
+                && a.targets()
+                    .iter()
+                    .any(|t| t.kind == vellum_card::TargetKind::Spell)
+        })
+    {
+        let mut opening = Opening::new(
+            def,
+            Place::Hand,
+            "counter opponent's spell with devoid beside colorless trigger",
+        );
+        opening.own_turn(P1);
+        opening.permanent(P0, names::KOZILEKS_SENTINEL);
+        opening.admit(def, names::KOZILEKS_SENTINEL);
+        opening.permanent(P1, names::ISLAND);
+        opening.cast(def, P1, props::ARTIFACT.card);
+        opening
+            .stimuli
+            .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+}
+
+fn convoke_combat_and_back_face_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let front = def.front();
+
+    // `CONVOKE` on an instant targeting an attacking/blocking creature: cast during P1's
+    // declare-attackers step with one convoke creature.
+    let combat_target_spell = front.abilities.iter().any(|a| {
+        a.kind() == AbilityKind::Spell
+            && a.targets().iter().any(|t| {
+                let mut found = false;
+                t.filter.walk(&mut |node| {
+                    if matches!(
+                        node,
+                        vellum_card::Node::Filter(
+                            vellum_card::Filter::Attacking | vellum_card::Filter::Blocking
+                        )
+                    ) {
+                        found = true;
+                    }
+                });
+                found
+            })
+    });
+    if front.keywords.contains(Keywords::CONVOKE)
+        && !front.cant_spend_mana()
+        && combat_target_spell
+        && let Some(mut opening) = convoke_opening(def)
+    {
+        opening.stimuli = vec![
+            Stimulus::PassUntil(
+                crate::derive::position::LAST_TURN,
+                vellum_engine::TurnStep::DeclareAttackers,
+            ),
+            Stimulus::PassPriorityTo(P0),
+            Stimulus::Try(Action::cast(P0, def.name)),
+            Stimulus::Keep,
+        ];
+        opening.label = format!("{} in combat", opening.label);
+        out.push(opening);
+    }
+
+    // Back-face `REACH` and `VIGILANCE` on transforming/flip creatures.
+    if matches!(def.shape, Shape::Transforming | Shape::Flip)
+        && let Some(back) = def.faces.get(1)
+        && back.types.contains(Types::CREATURE)
+    {
+        if back.keywords.contains(Keywords::REACH) {
+            let mut opening = Opening::new(
+                def,
+                Place::Battlefield(FaceIx::BACK),
+                "block a flier on back face with reach",
+            );
+            opening.permanent(P1, names::WIND_DRAKE);
+            opening.admit(def, names::WIND_DRAKE);
+            opening.stimuli.extend([
+                Stimulus::PassUntil(
+                    crate::derive::position::LAST_TURN,
+                    vellum_engine::TurnStep::EndOfCombat,
+                ),
+                Stimulus::Keep,
+            ]);
+            out.push(opening);
+        }
+        if back.keywords.contains(Keywords::VIGILANCE)
+            && let Some(mut opening) =
+                open_recipe(def, Place::Battlefield(FaceIx::BACK), Recipe::Attack(P0))
+        {
+            opening.label = format!("{} on back face with vigilance", opening.label);
+            out.push(opening);
+        }
+    }
+}
+
+fn proliferate_and_manifest_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let front = def.front();
+
+    // `Effect::Proliferate`: ensure a creature with a `+1/+1` counter is on P0's battlefield.
+    let has_dies_proliferate = front.abilities.iter().any(|a| {
+        a.trigger()
+            .is_some_and(|t| t.event == vellum_card::TriggerEvent::Dies)
+            && a.data_effects()
+                .any(|e| e.any(&|i| matches!(i, vellum_card::Effect::Proliferate)))
+    });
+    if has_dies_proliferate && def.name != names::MURDER {
+        let mut opening = Opening::new(
+            def,
+            Place::Battlefield(FaceIx::FRONT),
+            "destroy creature to trigger proliferate beside countered creature",
+        );
+        let setup = &mut opening.start.setup.players[P0.index()];
+        let mut permanents = setup.permanents.to_vec();
+        permanents.push(
+            Permanent::new(props::VANILLA.card).counters(vellum_card::CounterKind::PlusOne, 1),
+        );
+        setup.permanents = Vec::leak(permanents);
+        opening.admit(def, props::VANILLA.card);
+        opening.permanent(P0, names::SWAMP);
+        opening.permanent(P0, names::SWAMP);
+        opening.permanent(P0, names::ISLAND);
+        opening.cast(def, P0, names::MURDER);
+        opening.aim(P0, def.name);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+
+    // `Effect::Manifest` (distinguish from `Cloak`, which grants Ward {2}): after casting the
+    // manifest spell, let P1 cast `Lightning Bolt` with only 1 Mountain so Ward {2} would
+    // counter it while Manifest lets the face-down 2/2 die.
+    let has_spell_manifest = front.abilities.iter().any(|a| {
+        a.kind() == AbilityKind::Spell
+            && a.data_effects().any(|e| {
+                e.any(&|i| {
+                    matches!(
+                        i,
+                        vellum_card::Effect::Manifest(vellum_card::Manifest {
+                            way: vellum_card::FaceDownWay::Manifest,
+                            ..
+                        })
+                    )
+                })
+            })
+    });
+    if has_spell_manifest && def.name != names::LIGHTNING_BOLT {
+        let mut opening = Opening::new(
+            def,
+            Place::Hand,
+            "bolt manifested creature with 1 mana to distinguish from cloak",
+        );
+        opening.start.setup.players[P0.index()].permanents = Vec::leak(
+            opening.start.setup.players[P0.index()]
+                .permanents
+                .iter()
+                .copied()
+                .filter(|p| {
+                    CARDS
+                        .get(p.card)
+                        .is_none_or(|c| !c.front().types.contains(Types::CREATURE))
+                })
+                .collect(),
+        );
+        opening.start.setup.players[P1.index()].permanents =
+            Vec::leak(vec![Permanent::new(names::MOUNTAIN)]);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::cast(P0, def.name)));
+        opening.own_turn(P1);
+        opening.cast(def, P1, names::LIGHTNING_BOLT);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+}
+
 fn non_mana_permanents(opening: &Opening) -> Vec<Permanent> {
     opening.start.setup.players[P0.index()]
         .permanents
