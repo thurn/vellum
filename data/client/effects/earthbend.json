@@ -98,7 +98,8 @@
       "enhanced_only": true,
       "vfx": "earthbend",
       "style": 0,
-      "size": 2.4,
+      "size": 3.1,
+      "upright": true,
       "aspect": 1.0,
       "tint": [
         158,
