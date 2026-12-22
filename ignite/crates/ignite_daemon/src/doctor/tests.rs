@@ -531,7 +531,11 @@ fn status_shows_the_tip_reserve_and_grants_with_ticket_priority() {
         "{}",
         plain.text
     );
-    assert!(plain.text.contains("agents borrowed 2 from the reserves"));
+    assert!(
+        plain
+            .text
+            .contains("agents and landings borrowed 2 from the reserves")
+    );
     assert!(plain.text.contains(
         "1 command for FIX granted cores with priority because the ticket holds master back"
     ));

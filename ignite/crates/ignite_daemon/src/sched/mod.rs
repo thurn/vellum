@@ -50,7 +50,8 @@
 //! - A machine's `tip_build_cores` are kept for a tip round's work before `master` moves:
 //!   requests with `Reserve::TipBuild`, its build checks, first, then requests with
 //!   `Reserve::TipRound`, its other builds and checks. Agents borrow idle tip and express cores
-//!   until an owner asks. Owners still start on their reserve immediately. Tip builds take
+//!   until an owner asks. A landing with no cores may borrow one the same way.
+//!   Owners still start on their reserve immediately. Tip builds take
 //!   shared cores before every class, including `land`, and never shrink for another request.
 //! - Classes are enforced by grants only. Nothing here changes a process's priority: work run
 //!   at low priority on a loaded machine once got almost no CPU for hours.
@@ -316,7 +317,8 @@ pub struct Status {
     pub tip_build: u32,
     /// Of those, the cores that grants with `Reserve::TipBuild` hold.
     pub tip_build_used: u32,
-    /// How many cores agents have borrowed from the reserves.
+    /// Cores agents and landings have borrowed from the reserves. The serialized
+    /// field keeps its original name for status consumers.
     pub agent_borrowed: u32,
     /// Running commands granted with agent queue priority, by ticket.
     pub priority_grants: BTreeMap<TicketId, u32>,

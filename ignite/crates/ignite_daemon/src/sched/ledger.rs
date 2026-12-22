@@ -70,7 +70,7 @@ struct Held {
     /// Of `cores`, idle cores of the tip reserve lent to an express run or release build
     /// ([`Ledger::finish_express`]), which the shared cores do not count either.
     lent: u32,
-    /// Of `cores`, those borrowed by an agent from the idle tip and express reserves.
+    /// Of `cores`, those borrowed by an agent or landing from idle tip and express reserves.
     agent_lent: u32,
     /// The reserve the request was made for. A `Reserve::TipBuild` grant is scheduled ahead of
     /// every class ([`Held::rank`]) and never gives cores back for another request.
@@ -294,14 +294,15 @@ impl Ledger {
         for class in Class::ALL {
             let mut usable =
                 self.class_room(class, &reserve, free, highest_blocked.is_some(), pressed);
-            let mut agent_room = if class == Class::Agent && highest_blocked.is_none() && !pressed {
-                self.agent_loan_room()
-            } else {
-                0
-            };
-            let available = usable + agent_room;
-            let (picked, mut left) =
-                self.pick(class, available, now, &from_reserve, &mut step.blocked);
+            let (picked, mut left, mut loan_room) = self.pick(
+                class,
+                usable,
+                highest_blocked.is_none() && !pressed,
+                now,
+                &from_reserve,
+                &mut step.blocked,
+            );
+            let available = usable + loan_room;
             if !left.is_empty() {
                 let reason = self.core_blocker(class, available, free, pressed, highest_blocked);
                 step.blocked
@@ -327,7 +328,7 @@ impl Ledger {
                 let borrowed = cores - shared;
                 free = free.saturating_sub(shared);
                 usable -= shared;
-                agent_room -= borrowed;
+                loan_room -= borrowed;
                 if let Some(left) = reserve.get_mut(&class) {
                     *left = left.saturating_sub(shared);
                 }
@@ -335,7 +336,7 @@ impl Ledger {
                     .push(self.hold(waiter, cores, reserved, borrowed, now));
             }
             let room = if pressed { 0 } else { usable.min(free) };
-            for (id, cores, extra) in self.grow(class, room, agent_room) {
+            for (id, cores, extra) in self.grow(class, room, loan_room) {
                 free = free.saturating_sub(extra);
                 if let Some(left) = reserve.get_mut(&class) {
                     *left = left.saturating_sub(extra);
@@ -440,7 +441,10 @@ impl Ledger {
     /// Shares `room` cores among `class`'s growing grants that hold less than they want, evenly
     /// and earliest first ([`share`]). Returns each grant that grew with its new size and the
     /// shared cores it gained.
-    fn grow(&mut self, class: Class, mut room: u32, agent_room: u32) -> Vec<(u64, u32, u32)> {
+    fn grow(&mut self, class: Class, mut room: u32, loan_room: u32) -> Vec<(u64, u32, u32)> {
+        // A landing loan is only for starting the selected command. If it waits
+        // to reclaim a larger grant, another command cannot grow into that loan.
+        let agent_room = if class == Class::Agent { loan_room } else { 0 };
         let short: Vec<(u64, u32)> = self
             .held
             .iter()

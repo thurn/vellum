@@ -115,6 +115,19 @@ impl Ledger {
         usable
     }
 
+    /// Fixed commands can fill the shared pool for minutes while even a subsecond
+    /// landing check waits. Give the first runnable landing one idle reserve core
+    /// through the same recallable loan as agent work. Other requests ranked in
+    /// `land` and the express lane's own requests keep their usual budgets.
+    fn landing_can_borrow(&self, id: u64) -> bool {
+        let request = &self.waiting[super::index_of(&self.waiting, id)].request;
+        request.class == Class::Land
+            && request.reserve.is_none()
+            && !self.express_runs.contains(&id)
+            && self.guarantees_a_core(Class::Land)
+            && self.agent_loan_room() > 0
+    }
+
     /// Why a waiter that passed the resource and memory budget checks received no core.
     pub(super) fn core_blocker(
         &self,
@@ -144,19 +157,26 @@ impl Ledger {
     }
 
     /// The waiters of `class` that can start now, by ID in the order they are served
-    /// ([`Ledger::served_order`]), at most `usable` of them (each needs at least one core), and
-    /// the IDs of those that could start but found no core. A request whose resources are all
-    /// held or kept for a waiting tip round request ([`Ledger::kept_for_tip`]), or whose memory
-    /// is not free, is neither. A waiter that takes cores from the tip
+    /// ([`Ledger::served_order`]), the IDs of those that could start but found no core,
+    /// and the number of idle reserve cores the class may borrow beyond `usable`.
+    /// Agents can also use their loans to grow. A landing can only borrow to start.
+    /// A request that lacks resources or memory goes into `blocked` instead of
+    /// either list. A waiter that takes cores from the tip
     /// reserve (`from_reserve`) needs no usable core to start.
     pub(super) fn pick(
         &self,
         class: Class,
         usable: u32,
+        can_borrow: bool,
         now: Timestamp,
         from_reserve: &BTreeMap<u64, u32>,
         blocked: &mut Vec<(u64, Blocker)>,
-    ) -> (Vec<u64>, Vec<u64>) {
+    ) -> (Vec<u64>, Vec<u64>, u32) {
+        let mut loan_room = if can_borrow && class == Class::Agent {
+            self.agent_loan_room()
+        } else {
+            0
+        };
         let mut resources: BTreeMap<&str, u32> = BTreeMap::new();
         let mut memory = self.free_memory_mb.map(|free| {
             let unseen: u64 = self
@@ -203,7 +223,7 @@ impl Ledger {
             }
             let on_reserve = from_reserve.get(&waiter.id).is_some_and(|&r| r > 0);
             if !on_reserve {
-                if sharing >= usable {
+                if sharing >= usable + loan_room {
                     left.push(waiter.id);
                     continue;
                 }
@@ -217,6 +237,15 @@ impl Ledger {
             }
             picked.push(waiter.id);
         }
-        (picked, left)
+        if can_borrow
+            && class == Class::Land
+            && picked.is_empty()
+            && let Some(&id) = left.first()
+            && self.landing_can_borrow(id)
+        {
+            picked.push(left.remove(0));
+            loan_room = 1;
+        }
+        (picked, left, loan_room)
     }
 }

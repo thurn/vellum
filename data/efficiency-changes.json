@@ -3045,5 +3045,10 @@
     "label": "Ignite overlaps XMage and Forge when it grants two cores and runs more generated scenarios per command to share JVM startup.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "When long commands fill the shared cores, a landing with no cores can borrow one idle reserve core to start its checks.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

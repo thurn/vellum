@@ -1904,16 +1904,18 @@ Rules for cores:
     building in `tip` behind up to 15 agent sessions, so each round tested a tip
     that predated the fixes for what the round before had found.
   - Express runs and release builds can borrow idle tip cores. Agents can borrow
-    from either reserve while its owner has no running or waiting work for it. A
-    tip build gets its cores in the same scheduling step, and express work
-    starts on its reserve without waiting. The scheduler shrinks elastic agent
-    grants where possible. Fixed-size and minimum-size grants can overlap the
-    reserve owner and count against the shared pool until they finish.
+    from either reserve while its owner has no running or waiting work for it.
+    When long commands occupy every shared core and no landing holds a core, the
+    first runnable landing command can borrow one idle core from the same pool.
+    A tip build gets its cores in the same scheduling step, and express work
+    starts on its reserve without waiting. The scheduler shrinks elastic grants
+    where possible. Fixed-size and minimum-size grants can overlap the reserve
+    owner and count against the shared pool until they finish.
   - The reserve's cores come back when the grant is released, also for a grant a
     restarted daemon took over, whose `spec.json` grant names the reserve.
   - The `cores` line of `ignite status` shows how many cores are kept for tip
-    builds, how many of those the builds hold, and how many cores agents have
-    borrowed from the reserves.
+    builds, how many of those the builds hold, and how many cores agents and
+    landings have borrowed from the reserves.
 
   The `reserve` field is left out of `spec.json` and of the host protocol when
   it is unset, so daemons of older and newer releases still read each other's

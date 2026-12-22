@@ -141,7 +141,71 @@ fn tip_builds_take_the_reserve_before_the_rounds_other_checks() {
 }
 
 #[test]
-fn ordinary_land_and_tip_requests_cannot_borrow_the_reserve() {
+fn a_landing_starts_on_one_idle_core_when_long_commands_fill_the_shared_pool() {
+    // Five fixed commands on a ten-core machine left even subsecond landing checks
+    // waiting for minutes. The next check can use the same loan once the first exits.
+    let limits = derived_limits(Os::Macos, 10, 10);
+    assert_eq!((limits.cores, limits.reserved), (5, 5));
+    let mut ledger = Ledger::new(limits);
+    for _ in 0..5 {
+        ledger.enqueue(ask(Class::Batch, 1), T0);
+    }
+    assert_eq!(ledger.step(T0).granted.len(), 5);
+    ledger.observe(Some(0.68), Some(8000));
+    let first = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let second = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let step = ledger.step(at(1.0));
+    assert_eq!(step.granted.len(), 1);
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (first, 1));
+    assert_eq!(ledger.status().committed, 5);
+    assert_eq!(ledger.status().agent_borrowed, 1);
+    assert!(ledger.step(at(2.0)).granted.is_empty());
+    assert!(ledger.release(first));
+    assert_eq!(ledger.step(at(3.0)).granted[0].id, second);
+}
+
+#[test]
+fn a_landing_waits_for_idle_capacity_and_returns_its_loan_to_the_tip_build() {
+    let mut ledger = Ledger::new(with_reserve());
+    ledger.enqueue(ask(Class::Batch, 12), T0);
+    ledger.enqueue(ask(Class::Batch, 12), T0);
+    ledger.step(T0);
+    let land = ledger.enqueue(ask(Class::Land, 4), at(1.0));
+    ledger.observe(Some(1.0), None);
+    assert!(ledger.step(at(1.0)).granted.is_empty());
+
+    ledger.observe(Some(24.0 / 28.0), None);
+    let step = ledger.step(at(2.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (land, 1));
+    let build = ledger.enqueue(tip_build(4), at(3.0));
+    let step = ledger.step(at(3.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (build, 4));
+    assert_eq!(ledger.status().agent_borrowed, 0);
+    assert_eq!(ledger.status().committed, 25);
+    assert!(ledger.holds(land));
+}
+
+#[test]
+fn a_landing_loan_still_requires_free_resources_and_memory() {
+    let mut ledger = Ledger::new(with_reserve());
+    ledger.enqueue(with_resource(Class::Batch, 12, "oracle"), T0);
+    ledger.enqueue(ask(Class::Batch, 12), T0);
+    ledger.step(T0);
+    ledger.observe(Some(24.0 / 28.0), Some(8000));
+    ledger.enqueue(with_resource(Class::Land, 1, "oracle"), at(1.0));
+    let mut large = ask(Class::Land, 1);
+    large.memory_mb = Some(9000);
+    ledger.enqueue(large, at(1.0));
+    assert!(ledger.step(at(1.0)).granted.is_empty());
+
+    let ready = ledger.enqueue(ask(Class::Land, 1), at(2.0));
+    let step = ledger.step(at(2.0));
+    assert_eq!(step.granted.len(), 1);
+    assert_eq!(step.granted[0].id, ready);
+}
+
+#[test]
+fn a_running_landing_and_ordinary_tip_requests_cannot_borrow_more_cores() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
         ..with_reserve()
