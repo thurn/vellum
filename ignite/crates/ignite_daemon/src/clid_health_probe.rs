@@ -12,7 +12,7 @@
 
 use std::time::UNIX_EPOCH;
 
-use ignite_core::cli::{CliApp, HoldReason, TurnEnd, TurnSpec};
+use ignite_core::cli::{CliApp, HoldReason, TurnEnd, TurnEvents, TurnSpec};
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{CommandSpec, Result};
@@ -53,6 +53,12 @@ pub fn program_identity(program: &str) -> Option<String> {
         resolved.display(),
         metadata.len()
     ))
+}
+
+pub(super) struct ProbeTurn {
+    pub(super) events: TurnEvents,
+    end: TurnEnd,
+    started: Timestamp,
 }
 
 impl Health {
@@ -130,18 +136,23 @@ impl Health {
         ordered
     }
 
-    /// Runs one probe turn of `app` in the Ignite home and waits for it.
-    pub(super) fn probe(&self, ctx: &Context, name: &str, app: &dyn CliApp) -> Probe {
-        let failed = |reason, message: String| Probe::Failed {
-            end: TurnEnd::Hold { reason, message },
-        };
+    /// Run the one-word turn without changing CLI health. A quota check needs only the
+    /// reported windows, even when the plan refused the turn.
+    pub(super) fn run_probe(
+        &self,
+        ctx: &Context,
+        name: &str,
+        app: &dyn CliApp,
+        model: Option<String>,
+    ) -> std::result::Result<ProbeTurn, TurnEnd> {
+        let failed = |reason, message: String| Err(TurnEnd::Hold { reason, message });
         let Some(program) = ctx.config.cli_program(name) else {
             return failed(
                 HoldReason::ProgramMissing,
                 format!("ignite.toml has no [pool.cli.{name}] table"),
             );
         };
-        let Some(model) = probe_model(&ctx.config, name) else {
+        let Some(model) = model else {
             return failed(
                 HoldReason::ModelRefused,
                 format!("[pool.models.{name}] names no model"),
@@ -186,7 +197,25 @@ impl Health {
         } else {
             app.classify(&events, result.exit)
         };
-        if matches!(end, TurnEnd::PlanLimit { .. }) && !reports_plan_usage(program.dialect(name)) {
+        Ok(ProbeTurn {
+            events,
+            end,
+            started,
+        })
+    }
+
+    pub(super) fn probe(&self, ctx: &Context, name: &str, app: &dyn CliApp) -> Probe {
+        let ProbeTurn {
+            events,
+            end,
+            started,
+        } = match self.run_probe(ctx, name, app, probe_model(&ctx.config, name)) {
+            Ok(turn) => turn,
+            Err(end) => return Probe::Failed { end },
+        };
+        if matches!(end, TurnEnd::PlanLimit { .. })
+            && !reports_plan_usage(ctx.config.cli_dialect(name))
+        {
             return Probe::Failed { end };
         }
         let now = ctx.clock.now();

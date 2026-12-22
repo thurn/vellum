@@ -8968,6 +8968,16 @@ a future reset from the turn or the last stored sample for that window. If
 neither supplies one, it sets the reset one hour ahead. For providers that
 report no utilization, a plan-limit end is the source of usage holds.
 
+A hold can stop all the workers that would report an early reset. While a plan
+window holds a provider, the cloud launcher's daemon checks the shared plan. For
+`codex` it reads account usage every 5 minutes. For `claude` it runs a one-word
+probe every 15 minutes on Haiku if configured, otherwise on the usual probe
+model. It publishes the windows Claude reports even when the plan refuses the
+probe. The quota check never starts a CLI hold or files a ticket. Both checks
+date readings from the start of the request so a newer worker reading wins. A
+lower reading can end the hold even if the reset time stays the same. These
+checks skip monthly budgets and `claude-api`.
+
 Other eligible providers divide the work while a provider is held. A provider
 with zero share never takes unpinned work, even when every other provider is
 held. When the hold ends, the provider returns to the mix at its configured

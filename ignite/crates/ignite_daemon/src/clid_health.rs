@@ -65,18 +65,18 @@ const PLAN_LIMIT_MESSAGE: &str = "The plan's limit was reached.";
 
 #[path = "clid_agy_usage.rs"]
 mod agy_usage;
-#[path = "clid_codex_quota.rs"]
-mod codex_quota;
 #[path = "clid_codex_usage.rs"]
 mod codex_usage;
 #[path = "clid_health_effects.rs"]
 mod effects;
 #[path = "clid_health_probe.rs"]
 mod probe;
+#[path = "clid_quota.rs"]
+mod quota;
 
-pub(crate) use codex_quota::CodexQuota;
 pub use effects::{HealthEffects, record_turn};
 pub use probe::{Identify, PASS_KEEPS_S, program_identity};
+pub(crate) use quota::Quota;
 
 /// Whether a CLI dialect reports plan-window usage samples so a `PlanLimit` end posts a
 /// 100% sample instead of putting the provider on a local CLI hold.
