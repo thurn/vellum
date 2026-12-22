@@ -283,3 +283,73 @@ def test_generic_vocabulary_passes_while_card_references_fail_side_by_side(
         (3, "Pain"),
         (4, "Pain // Suffering"),
     ]
+
+
+def test_protocol_and_effect_types_do_not_hide_card_references(tmp_path: Path) -> None:
+    index = card_names.NameIndex(
+        ["Status // Statue", "Status", "Statue", "Regeneration", "Lifelink"],
+        {"STATUS_STATUE", "REGENERATION"},
+    )
+    rust = f"{ENGINE}/types.rs"
+    write(
+        tmp_path,
+        rust,
+        """use crate::protocol::Status;
+pub use protocol::{Status, StopsSetting};
+use super::{
+    PlayerView, Status, TargetRef,
+};
+use vellum_card::{Prompt, Regeneration};
+pub enum Regeneration { Allowed, Forbidden }
+pub enum Continuous<L> { Regeneration(Permanent<L>), Statue }
+pub enum Payload<L> { Other(L), Regeneration }
+fn view(status: Option<&Status>, regeneration: Regeneration) -> Status {
+    let _ = crate::protocol::Status::Playing;
+    let _ = Regeneration::Forbidden;
+    let _ = Continuous::Regeneration(permanent);
+    let _ = match payload { Payload::Regeneration => "Regeneration", _ => "Status" };
+    Status::Idle
+}
+use cards::{Status, Regeneration};
+enum SpecialCard { Status, Regeneration }
+let _ = (SpecialCard::Status, SpecialCard::Regeneration);
+let _ = (Status, Regeneration);
+let _ = (names::STATUS_STATUE, names::REGENERATION);
+let _ = ("Status // Statue", "Statue");
+enum Capability { Lifelink, Regeneration }
+let _ = (Capability::Lifelink, SpecialCard::Lifelink);
+fn display(s: crate::protocol::Status) -> vellum_card::Regeneration { todo!() }
+""",
+    )
+    python = "tools/src/vellum_tools/host.py"
+    write(
+        tmp_path,
+        python,
+        'cmd = ["limactl", "list", "--format", "{{.Name}} {{.Status}}"]\n'
+        'cmd = ["limactl", "list", "--format", "{{.Status}} Status"]\n'
+        'card = "{{.Status}}"\n'
+        'card = "Regeneration"\n',
+    )
+    assert card_names.scan(tmp_path, index) == {
+        rust: [
+            (8, "Statue"),
+            (14, "Regeneration"),
+            (14, "Status"),
+            (17, "Status"),
+            (17, "Regeneration"),
+            (18, "Status"),
+            (18, "Regeneration"),
+            (19, "Status"),
+            (19, "Regeneration"),
+            (20, "Status"),
+            (20, "Regeneration"),
+            (21, "names::STATUS_STATUE"),
+            (21, "names::REGENERATION"),
+            (22, "Status // Statue"),
+            (22, "Statue"),
+            (22, "Statue"),
+            (23, "Regeneration"),
+            (24, "Lifelink"),
+        ],
+        python: [(2, "Status"), (3, "Status"), (4, "Regeneration")],
+    }

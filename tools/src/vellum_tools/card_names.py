@@ -1,8 +1,7 @@
 """The card-names check: no card name in the kernel, rules, session or generic search.
 
-Generic code works from definitions and the protocol, never from which card it is looking at
-. The check scans the code of the generic crates,
-and compares each file's count of card names with `data/card-names-allowlist.json`, the
+Generic code works from definitions and the protocol. The check compares each generic
+file's count of card names with `data/card-names-allowlist.json`, the
 project's burn-down list: a count may only fall, and a file the list lacks may not appear. The
 list's second section names the one-card mechanics by identifier, so their removal is tracked.
 """
@@ -82,14 +81,28 @@ RUST_VOCABULARY_TYPES: tuple[str, ...] = (
     "Shaped",
     "Subtype",
 )
+# These type names also occur as card identifiers. Review their import sources separately
+# so that a grouped import from a card module or a different enum still counts.
+RUST_TYPE_MODULES: dict[str, str] = {
+    "Status": r"crate|super|(?:crate::)?protocol|vellum_session|vellum_view",
+    "Regeneration": r"crate|(?:crate::)?effect|terms|vellum_card",
+}
+_RUST_TYPE_ALT: str = "|".join(RUST_TYPE_MODULES)
+# Only these variants are vocabulary in both declarations and paths. The contents
+# of their match arms, including strings that repeat a variant name, still count.
+RUST_REVIEWED_VARIANTS: dict[str, tuple[str, ...]] = {
+    "Continuous": ("Regeneration",),
+    "Payload": ("Regeneration",),
+    "Capability": ("Lifelink",),
+}
 _RUST_VOCAB_ALT: str = "|".join(RUST_VOCABULARY_TYPES)
 RUST_VOCAB_PATH: re.Pattern[str] = re.compile(
     rf"\b(?:{_RUST_VOCAB_ALT})::([A-Za-z_][A-Za-z0-9_]*)\b"
 )
 RUST_VOCAB_ENUM: re.Pattern[str] = re.compile(
-    rf"\benum\s+(?:{_RUST_VOCAB_ALT})\b[^{{;]*\{{"
+    rf"\benum\s+({_RUST_VOCAB_ALT}|{'|'.join(RUST_REVIEWED_VARIANTS)})\b[^{{;]*\{{"
 )
-RUST_VOCAB_TYPE_USES: tuple[re.Pattern[str], ...] = (
+RUST_VOCAB_TYPE_USES: list[re.Pattern[str]] = [
     re.compile(
         rf"\b(?:struct|enum|trait|impl(?:<[^>]*>)?(?:\s+\w+\s+for)?)\s+({_RUST_VOCAB_ALT})\b"
     ),
@@ -98,7 +111,25 @@ RUST_VOCAB_TYPE_USES: tuple[re.Pattern[str], ...] = (
         rf"(?:[:<,(]|->)\s*(?:&\s*(?:'[a-z_]+\s+)?(?:mut\s+)?)?({_RUST_VOCAB_ALT})\b"
     ),
     re.compile(rf"\b({_RUST_VOCAB_ALT})\s*\{{"),
-)
+    re.compile(rf"\b({_RUST_TYPE_ALT})(?=::)"),
+    *(
+        re.compile(rf"\b{enum}::({'|'.join(variants)})\b")
+        for enum, variants in RUST_REVIEWED_VARIANTS.items()
+    ),
+    *(
+        re.compile(
+            rf"(?:\benum\b|(?<!:):|(?<=\w)<|->)\s*(?:&\s*(?:mut\s+)?)?"
+            rf"(?:(?:{modules})::)?({name})\b"
+        )
+        for name, modules in RUST_TYPE_MODULES.items()
+    ),
+    *(
+        re.compile(
+            rf"\buse\s+(?:{modules})::(?:\{{(?:\s*\w+\s*,)*\s*)?({name})(?=\s*[,}};])"
+        )
+        for name, modules in RUST_TYPE_MODULES.items()
+    ),
+]
 PURPOSES_MACRO: re.Pattern[str] = re.compile(r"\bpurposes!\s*\{")
 PURPOSES_ENTRY: re.Pattern[str] = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*=>\s*([A-Za-z_][A-Za-z0-9_]*)\b"
@@ -125,6 +156,8 @@ PYTHON_VOCABULARY_TABLES: frozenset[str] = frozenset(
         "OBJECT_EFFECTS",
         "PLAYER_COUNTS",
         "RUST_VOCABULARY_TYPES",
+        "RUST_TYPE_MODULES",
+        "RUST_REVIEWED_VARIANTS",
     }
 )
 RUST_FIELD_LINE: re.Pattern[str] = re.compile(r"^\s*[a-z_][a-z0-9_]*\s*:")
@@ -242,9 +275,10 @@ def _matching_brace(skeleton: str, open_index: int) -> int:
 
 
 def _blank_rust_enum_variants(
-    chars: list[str], skeleton: str, body_start: int, body_end: int
+    chars: list[str], skeleton: str, body_start: int, body_end: int, enum: str
 ) -> None:
     """Blank top-level variant identifiers declared inside a reviewed Rust vocabulary enum."""
+    reviewed = RUST_REVIEWED_VARIANTS.get(enum)
     brace = paren = bracket = 0
     expect_variant = True
     i = body_start
@@ -269,7 +303,8 @@ def _blank_rust_enum_variants(
                 j = i + 1
                 while j < body_end and (skeleton[j].isalnum() or skeleton[j] == "_"):
                     j += 1
-                _blank_span(chars, i, j)
+                if reviewed is None or skeleton[i:j] in reviewed:
+                    _blank_span(chars, i, j)
                 expect_variant = False
                 i = j
                 continue
@@ -331,7 +366,7 @@ def blank_rust_vocabulary(code: str, skeleton: str) -> str:
                 _blank_span(chars, arm_start + hit.start(), arm_start + hit.end())
     for m in RUST_VOCAB_ENUM.finditer(skeleton):
         close = _matching_brace(skeleton, m.end() - 1)
-        _blank_rust_enum_variants(chars, skeleton, m.end(), close)
+        _blank_rust_enum_variants(chars, skeleton, m.end(), close, m.group(1))
     for pattern in RUST_VOCAB_TYPE_USES:
         for m in pattern.finditer(skeleton):
             _blank_span(chars, m.start(1), m.end(1))
@@ -474,6 +509,14 @@ def _blank_python_vocabulary(blanked: list[list[str]], tree: ast.Module) -> None
                 for e in comp.elts
             ):
                 _blank_node_span(blanked, comp)
+        # Lima prints VM fields with Go templates. Only skip field selectors in its format.
+        elif isinstance(node, ast.List) and len(node.elts) >= 4:
+            command = [getattr(e, "value", None) for e in node.elts[:3]]
+            fmt = node.elts[3]
+            if command == ["limactl", "list", "--format"] and isinstance(
+                fmt, ast.Constant
+            ):
+                _blank_regex_in_node(blanked, fmt, re.compile(r"\{\{\.\w+\}\}"))
         # Rust field-type declarations containing a qualified Rust type path, e.g.
         # `probe: Option<game_probe::explain::Probe>`.
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -499,35 +542,18 @@ def python_code(source: str) -> str:
     lines = source.splitlines(keepends=True)
     blanked: list[list[str]] = [list(line) for line in lines]
 
-    def blank(row: int, col: int, end_row: int, end_col: int) -> None:
-        for r in range(row, end_row + 1):
-            a = col if r == row else 0
-            b = end_col if r == end_row else len(blanked[r])
-            for k in range(a, min(b, len(blanked[r]))):
-                if blanked[r][k] != "\n":
-                    blanked[r][k] = " "
-
     for t in tokenize.generate_tokens(io.StringIO(source).readline):
         if t.type == tokenize.COMMENT:
-            blank(t.start[0] - 1, t.start[1], t.end[0] - 1, t.end[1])
+            row, start = t.start
+            end = t.end[1]
+            blanked[row - 1][start:end] = " " * (end - start)
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if isinstance(
             node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
         ):
-            body = node.body
-            first = body[0] if body else None
-            if (
-                isinstance(first, ast.Expr)
-                and isinstance(first.value, ast.Constant)
-                and isinstance(first.value.value, str)
-            ):
-                blank(
-                    first.lineno - 1,
-                    first.col_offset,
-                    (first.end_lineno or first.lineno) - 1,
-                    first.end_col_offset or 0,
-                )
+            if ast.get_docstring(node, clean=False) is not None:
+                _blank_node_span(blanked, node.body[0])
     _blank_python_vocabulary(blanked, tree)
     return "".join("".join(row) for row in blanked)
 
