@@ -230,3 +230,117 @@ fn replaces_missed_slots_while_busy_and_cuts_once_from_reconciled_staging() {
         TrainDecision::Wait { boundary }
     );
 }
+
+/// Six-hour cuts left receipts waiting longer than the entire promotion target. Replay the
+/// first four complete Pacific days of cuts after the long recovery of trains 1 through 8.
+/// For each train from 9 through 24, spread its receipts evenly within each hour of arrival.
+/// The last two columns are minutes from cut to promotion (including all repairs and repeated
+/// verification) and from promotion to reconciliation, rounded up for reconciliation.
+const TRAINS: [([u32; 6], u32, u32); 16] = [
+    ([1, 12, 5, 10, 17, 5], 91, 1),
+    ([2, 5, 9, 12, 4, 0], 170, 1),
+    ([20, 18, 6, 5, 27, 15], 167, 2),
+    ([4, 7, 8, 7, 6, 5], 155, 2),
+    ([5, 9, 5, 10, 11, 4], 48, 1),
+    ([2, 7, 7, 8, 3, 0], 117, 1),
+    ([8, 14, 10, 6, 1, 6], 177, 2),
+    ([4, 4, 9, 19, 7, 3], 182, 1),
+    ([8, 14, 6, 5, 4, 12], 128, 1),
+    ([3, 3, 5, 9, 2, 3], 146, 1),
+    ([15, 8, 8, 3, 6, 11], 143, 2),
+    ([8, 3, 6, 10, 4, 0], 82, 2),
+    ([4, 6, 7, 6, 2, 3], 154, 67),
+    ([3, 10, 7, 12, 8, 6], 147, 115),
+    ([7, 10, 9, 8, 5, 10], 175, 16),
+    ([5, 11, 3, 5, 12, 23], 189, 37),
+];
+
+fn promotion_p90_seconds(policy: &Train) -> f64 {
+    let start = at("2026-12-18T02:00:00Z"); // December 17 at 6 PM Pacific.
+    let mut hour = start;
+    let mut receipts = Vec::new();
+    let mut costs = BTreeMap::new();
+    for (counts, verify, reconcile) in TRAINS {
+        for count in counts {
+            for i in 0..count {
+                let offset = (f64::from(i) + 0.5) * 3600.0 / f64::from(count);
+                receipts.push(AcceptedLanding {
+                    commit: Commit::new(format!("{:04x}", receipts.len() + 1)).unwrap(),
+                    accepted_at: hour.plus_seconds(offset),
+                });
+            }
+            hour = hour.plus_seconds(3600.0);
+        }
+        costs.insert(receipts.last().unwrap().commit.clone(), (verify, reconcile));
+    }
+
+    // Train 8 reconciled at 10:45 PM Pacific. No later cut can start before that.
+    let clock = FakeClock::new(at("2026-12-18T06:45:00Z"));
+    let mut last = start;
+    let mut reconciled = clock.now();
+    let mut lags = Vec::new();
+    while lags.len() < receipts.len() {
+        assert!(
+            clock.now() < hour.plus_seconds(86400.0),
+            "receipts still waiting a day after the last arrival"
+        );
+        let arrived = receipts.partition_point(|r| r.accepted_at <= clock.now());
+        let pending = &receipts[lags.len()..arrived];
+        let mut input = window(pending);
+        input.last_handled_boundary = Some(last);
+        input.reconciled_at = Some(reconciled);
+        match should_cut_train(policy, clock.now(), input) {
+            TrainDecision::Wait { boundary } => {
+                last = boundary;
+                clock.set(crate::time::next_pacific_boundary(
+                    clock.now(),
+                    policy.interval_hours,
+                ));
+            }
+            TrainDecision::Cut {
+                boundary, through, ..
+            } => {
+                last = boundary;
+                let end = pending.iter().position(|r| r.commit == through).unwrap();
+                let members = &pending[..=end];
+                // Charge each original train in full where its last receipt ships. Each
+                // extra cut pays for a fresh clean run like train 13, including its builds.
+                let mut original = members.iter().filter_map(|r| costs.remove(&r.commit));
+                let (verify, reconcile) = original.next().unwrap_or((48, 1));
+                assert!(original.next().is_none());
+                clock.advance(f64::from(verify) * 60.0);
+                lags.extend(
+                    members
+                        .iter()
+                        .map(|r| clock.now().seconds_since(r.accepted_at)),
+                );
+                clock.advance(f64::from(reconcile) * 60.0);
+                reconciled = clock.now();
+            }
+            other => panic!("expected an idle train decision, got {other:?}"),
+        }
+    }
+    assert!(costs.is_empty());
+    lags.sort_by(f64::total_cmp);
+    lags[(lags.len() * 9).div_ceil(10) - 1]
+}
+
+#[test]
+fn hourly_cuts_meet_the_promotion_target_with_the_same_required_evidence() {
+    let text = crate::test_files::read_to_string("ignite.toml").unwrap();
+    let mut config = crate::config::Config::parse("ignite.toml", &text).unwrap();
+    let hourly = shared::Policy::from_config(&config);
+    let target = 3.5 * 3600.0;
+    let current = promotion_p90_seconds(config.effective_train().unwrap());
+    assert!(
+        current <= target,
+        "hourly promotion p90 was {current} seconds"
+    );
+    config.train.interval_hours = 6;
+    let previous = promotion_p90_seconds(&config.train);
+    assert!(
+        previous > target,
+        "six-hour promotion p90 was {previous} seconds"
+    );
+    assert!(hourly.same_train_evidence(&shared::Policy::from_config(&config)));
+}

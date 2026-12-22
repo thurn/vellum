@@ -3050,5 +3050,10 @@
     "label": "When long commands fill the shared cores, a landing with no cores can borrow one idle reserve core to start its checks.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ignite cuts release trains hourly so landings spend less time waiting to enter verification.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

@@ -6,7 +6,7 @@ use super::{Config, Rules};
 
 const RECORDINGS: &str = "recording-references";
 
-/// The release train ships every six hours, so the automatic freeze waits for two missed trains.
+/// The freeze measures how long work has waited, independently of the cut interval.
 const TRAIN_FREEZE_AFTER_HOURS: f64 = 12.0;
 
 #[derive(Clone, Copy)]

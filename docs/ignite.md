@@ -4701,14 +4701,13 @@ oracle scenario sources and data are product paths.
 ## Release trains
 
 A release train replaces the continuous and candidate promotion of `staging` to
-`master` with one durable release every six hours. It is off unless
-`[train] enabled = true`. The live `ignite.toml` enables it, with
-`repository.train = "refs/ignite/train"`, a six-hour interval, a 30-minute
-repair window that switches off unattributed failures and
-`freeze_after_hours = 12`. The `[candidate]` table stays, because the train
-reuses its obligations and canonical hosts. Where a later section describes
-candidate rounds, continuous verification or the six-hour freeze, a train
-replaces it only while the policy is enabled.
+`master` with scheduled releases. It is off unless `[train] enabled = true`. The
+live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, an
+hourly interval, a 30-minute repair window that switches off unattributed
+failures and `freeze_after_hours = 12`. The `[candidate]` table stays, because
+the train reuses its obligations and canonical hosts. Where a later section
+describes candidate rounds, continuous verification or the six-hour freeze, a
+train replaces it only while the policy is enabled.
 
 A train carries the product. It is separate from an Ignite self-update, which
 `repository.release` (`refs/ignite/release`) carries: a change to Ignite's own
@@ -4721,7 +4720,7 @@ share a writer.
 | Key                               | Value                      | Meaning                                                            |
 | :-------------------------------- | :------------------------- | :----------------------------------------------------------------- |
 | `[train] enabled`                 | `false`                    | `true` makes the hub the only promotion authority                  |
-| `[train] interval_hours`          | `6`                        | a positive divisor of 24; the cuts divide a Pacific day            |
+| `[train] interval_hours`          | `6` default, `1` live      | The interval must divide a 24-hour day evenly.                     |
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
@@ -4740,15 +4739,20 @@ work.
 
 ### Cuts
 
-The hub cuts at Pacific midnight, 6 AM, noon and 6 PM, judged by the hub's
-receipt times. Activation takes one immediate cut if work waits. An interval
-with nothing waiting is skipped. While a train is busy the hub keeps only the
-newest missed boundary (`pending_boundary` in the fleet view), and a receipt
-that arrives after the cutoff waits for the next cut. A running train never
-takes new `staging` work. After a train reconciles, the next cut descends from
-the shipped `master`. A pending boundary older than the reconciliation is
-replaced by the first fresh reconciled `staging` snapshot when the hub is free,
-and that cut records its actual cutoff.
+The hub cuts on the hour, Pacific time, using the times it accepted the
+receipts. With six-hour cuts, 297 of the 710 receipts on trains 9 through 24
+waited more than 3.5 hours before verification even started. An on-time hourly
+cut leaves at least 150 minutes for verification and repairs. A long repair or
+reconciliation can still delay the next cut.
+
+Activation takes one immediate cut if work waits. An interval with nothing
+waiting is skipped. While a train is busy the hub keeps only the newest missed
+boundary (`pending_boundary` in the fleet view), and a receipt that arrives
+after the cutoff waits for the next cut. A running train never takes new
+`staging` work. After a train reconciles, the next cut descends from the shipped
+`master`. A pending boundary older than the reconciliation is replaced by the
+first fresh reconciled `staging` snapshot when the hub is free, and that cut
+records its actual cutoff.
 
 Each train is one hub record: a train ID, the expected `master`, the cutoff and
 cut commit, the eligible landing groups in integration order, the head, a
@@ -4772,7 +4776,7 @@ PM on December 17, 2026, and nothing recorded why.
 ### The deadline
 
 The deadline is the train's governing bound: `[train] deadline_minutes` (150)
-after the cut, the train should have promoted. That is 60 minutes of
+after the cut, the train should have promoted. That allows 30 minutes of
 verification, plus builds and one repair generation. Every earlier rule chose
 completeness over time, and nothing measured how long a train had run: train 4
 took more than eight hours, and train 5 was cut at 11:54 PM Pacific on December
@@ -8326,13 +8330,13 @@ that on the incident ticket: `ignite rush end` ends only the caller's own rush.
 
 ### Release train recovery
 
-A landing can wait nearly six hours for its scheduled cut. The two-hour
-continuous verification alert does not run during collection. Upkeep checks the
-oldest eligible unshipped receipt against the Pacific cut schedule and the last
-boundary the hub handled. If the previous train was still busy at that boundary,
-the next cut can start only after reconciliation. If no train starts within 30
-minutes of the cut becoming available, upkeep files a P0 justiciar ticket. The
-receipt and schedule survive a hub restart.
+When no train is active, a landing can wait nearly an hour for its cut. The
+two-hour continuous verification alert does not run during collection. Upkeep
+checks the oldest eligible unshipped receipt against the Pacific cut schedule
+and the last boundary the hub handled. If the previous train was still busy at
+that boundary, the next cut can start only after reconciliation. If no train
+starts within 30 minutes of the cut becoming available, upkeep files a P0
+justiciar ticket. The receipt and schedule survive a hub restart.
 
 When the train starts late, upkeep stops offering that ticket to workers. If the
 train is still active six hours after it starts, upkeep escalates on the same
@@ -8358,18 +8362,17 @@ commits had renamed, so the listing never completed and nothing reported it.
 
 The automatic landings freeze stays enabled independently. In train mode it
 triggers on train lateness itself, after `[rules] freeze_after_hours` (12 hours
-live, two missed six-hour trains): either an unexcluded waiting receipt has
-waited that long without shipping or being excluded by a promoted train, or an
-active train has run that long without completing. A receipt that is old only
-because a promoted train excluded it (for example when its owner ticket closed
-before promotion, so confirmed exclusion left it pending) files a P0 justiciar
-ticket without freezing landings. On December 19, 2026 one receipt stuck on a
-closed exclusion owner reached 12 hours while release trains were still shipping
-on schedule, and freezing landings refused unrelated work for nothing. The
-freeze waits for the overdue unexcluded receipts in its original group (or the
-overdue active train, when no unexcluded receipt was overdue) to finish and
-reconcile. A later landing does not extend that group. Catching up never lifts a
-manual stop.
+live). Either an unexcluded waiting receipt has waited that long without
+shipping or being excluded by a promoted train, or an active train has run that
+long without completing. A receipt that is old only because a promoted train
+excluded it (for example when its owner ticket closed before promotion, so
+confirmed exclusion left it pending) files a P0 justiciar ticket without
+freezing landings. On December 19, 2026 one receipt stuck on a closed exclusion
+owner reached 12 hours while release trains were still shipping on schedule, and
+freezing landings refused unrelated work for nothing. The freeze waits for the
+overdue unexcluded receipts in its original group (or the overdue active train,
+when no unexcluded receipt was overdue) to finish and reconcile. A later landing
+does not extend that group. Catching up never lifts a manual stop.
 
 ### The landings freeze
 
@@ -8474,23 +8477,23 @@ on (the delay is `[rules] freeze_after_hours`, described below):
 
 `[rules] freeze_after_hours` in `ignite.toml` tunes how long `master` may lag
 behind `staging` before upkeep freezes landings, from above zero up to a hard
-ceiling of 24 hours (default 6; the live `ignite.toml` sets 12, which is two
-missed six-hour trains). Config parsing rejects zero, negative values, and
-values above 24. Switching the freeze off altogether is an operator-only fleet
-setting (`ignite fleet freeze --off`, on by default) that refuses `cli-*` worker
-sessions and records who changed it in the fleet change log. With it off, a
-stall gets only its postmortem ticket, with no ticket to wait on, and a freeze
-already in force is lifted at the next upkeep pass. The freeze was off from
-2026-12-03 to 2026-12-04, to save the landing time the freezes cost: in the
-seven days before, eight freezes of 47 to 181 minutes overlapped 114 of the 385
-hours that finished product tickets spent between their first landing gate and
-landing. The reasoning was that tip rounds no longer give way to newer landings,
-so landings no longer keep `master` from moving. On 2026-12-04 `master` stalled
-for more than 16 hours anyway. Each new landing brought a new regression before
-the previous fix was verified, so every tip failed on a different check, and
-nothing stopped the landings. Releases are cut from `master`, so it has to catch
-up. Tune the freeze, such as how long it waits before it starts, rather than
-switching it off. Only the operator decides to switch it off.
+ceiling of 24 hours. The default is 6 and the live `ignite.toml` sets 12. Config
+parsing rejects zero, negative values, and values above 24. Switching the freeze
+off altogether is an operator-only fleet setting (`ignite fleet freeze --off`,
+on by default) that refuses `cli-*` worker sessions and records who changed it
+in the fleet change log. With it off, a stall gets only its postmortem ticket,
+with no ticket to wait on, and a freeze already in force is lifted at the next
+upkeep pass. The freeze was off from 2026-12-03 to 2026-12-04, to save the
+landing time the freezes cost: in the seven days before, eight freezes of 47 to
+181 minutes overlapped 114 of the 385 hours that finished product tickets spent
+between their first landing gate and landing. The reasoning was that tip rounds
+no longer give way to newer landings, so landings no longer keep `master` from
+moving. On 2026-12-04 `master` stalled for more than 16 hours anyway. Each new
+landing brought a new regression before the previous fix was verified, so every
+tip failed on a different check, and nothing stopped the landings. Releases are
+cut from `master`, so it has to catch up. Tune the freeze, such as how long it
+waits before it starts, rather than switching it off. Only the operator decides
+to switch it off.
 
 With candidate verification and revert-first recovery on,
 `[rules] auto_freeze = false` lets the candidate incident stand in for the

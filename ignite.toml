@@ -438,7 +438,7 @@ canonical_hosts = { linux = "cygnus", macos = "jarvis" }
 # host's forced checks cannot starve the other host to zero queued checks.
 platform_shares = true
 
-# Six-hour release trains replace the candidate and continuous promotion of `staging` while
+# Hourly release trains replace the candidate and continuous promotion of `staging` while
 # enabled (docs/ignite.md, "Release trains"). The candidate settings above stay: the train reuses
 # its obligations and canonical hosts. Set `enabled = false` to drain the train and restore legacy
 # promotion once ancestry, exclusions and repair custody are safe.
@@ -451,7 +451,10 @@ platform_shares = true
 # false and the window back to 120 to restore the earlier behavior.
 [train]
 enabled = true
-interval_hours = 6
+# With six-hour cuts, 297 of 710 receipts on trains 9 through 24 waited longer than the
+# 3.5-hour promotion target just to enter a train. An hourly cut leaves 150 minutes to ship
+# when the previous train has reconciled. A busy train still finishes before the next cut.
+interval_hours = 1
 defer_after_minutes = 30
 switch_off_unattributed = true
 # A generation must pass its forced checks (builds, checks `[rules] protected` names by their own
@@ -508,12 +511,12 @@ helpers = ["multivac", "cygnus"]
 # findings stay on the hub's efficiency page, and a fixable cause is filed by hand.
 [rules]
 report_only = ["tier-gap", "efficiency"]
-# The six-hour automatic landings freeze stays permanently enabled as a backstop
+# The automatic landings freeze stays permanently enabled as a backstop
 # alongside candidate incidents and revert-first. Operator stops remain in force.
 auto_freeze = true
 # In continuous mode a stream of new regressions once held master for over
 # 16 hours. In train mode the freeze triggers on train lateness itself: an unexcluded
-# waiting receipt that has waited `freeze_after_hours` (two missed six-hour trains), or an
+# waiting receipt that has waited `freeze_after_hours`, or an
 # active train running for `freeze_after_hours` without completing. A receipt that is old
 # only because a promoted train excluded it (such as an exclusion whose owner closed before
 # promotion) files a P0 justiciar ticket without freezing landings.

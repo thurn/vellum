@@ -190,7 +190,7 @@ fn the_repository_configuration_parses() {
 }
 
 #[test]
-fn the_repository_runs_six_hour_release_trains_beside_the_candidate_settings() {
+fn the_repository_runs_hourly_release_trains_beside_the_candidate_settings() {
     let text = crate::test_files::read_to_string("ignite.toml").unwrap();
     let config = Config::parse("ignite.toml", &text).unwrap();
     assert_eq!(
@@ -198,7 +198,8 @@ fn the_repository_runs_six_hour_release_trains_beside_the_candidate_settings() {
         Some("refs/ignite/train")
     );
     let train = config.effective_train().expect("the train is enabled");
-    assert_eq!((train.interval_hours, train.defer_after_minutes), (6, 30));
+    assert_eq!((train.interval_hours, train.defer_after_minutes), (1, 30));
+    assert_eq!((train.verify_minutes, train.deadline_minutes), (30, 150));
     assert!(train.switch_off_unattributed);
     assert!(train.repair_after_verdicts);
     assert!(config.rules.auto_freeze);
