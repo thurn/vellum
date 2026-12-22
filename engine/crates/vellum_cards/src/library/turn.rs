@@ -1,13 +1,12 @@
 //! Turn structure ([CR 500](https://yawgatog.com/resources/magic-rules/#R500)).
 
 use vellum_card::TimeOfDay;
-use vellum_engine::card::ManaColor;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, it_is, stack};
 
-use crate::names::{ISLAND, PLAINS, TEFERIS_PROTECTION, THE_ONE_RING};
+use crate::names::{EVOLVING_WILDS, ISLAND, PLAINS, TEFERIS_PROTECTION, THE_ONE_RING};
 use crate::{names, props};
 
 /// "The affected player is controlled during the entire turn" ([CR 724.1]).
@@ -304,8 +303,8 @@ pub const ATTACKED_THIS_STEP: &[Scenario] = &[Scenario::new(
 // Both Rings have a burden counter, so whichever one leaves, its trigger must count it.
 const RINGS: Scenario =
     Scenario::new("Both copies of The One Ring cost life when one phases in beside the other")
-        .interaction(&[THE_ONE_RING])
-        .hand(P0, &[TEFERIS_PROTECTION, THE_ONE_RING])
+        .interaction(&[THE_ONE_RING, EVOLVING_WILDS])
+        .hand(P0, &[TEFERIS_PROTECTION, THE_ONE_RING, EVOLVING_WILDS])
         .permanents(
             P0,
             &[Permanent::new(THE_ONE_RING).counters(CounterKind::Burden, 1)],
@@ -314,24 +313,20 @@ const RINGS: Scenario =
         .library(P0, &[ISLAND; 8])
         .library(P1, &[ISLAND; 4])
         .actions(&[
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.activates(PLAINS, 0),
-            ME.mana(ManaColor::White, 7),
+            // Phase out the first Ring while the second is still a spell.
+            ME.casts(THE_ONE_RING),
             ME.casts(TEFERIS_PROTECTION),
             Resolve,
-            ME.mana(ManaColor::White, 4),
-            ME.casts(THE_ONE_RING),
             Resolve,
             Resolve,
             ME.activates(THE_ONE_RING, 2),
             Resolve,
+            // With a land we can sacrifice, both engines offer the last end-step
+            // pass before asking which Ring to keep at upkeep.
+            ME.plays(EVOLVING_WILDS),
             advance_to(2, TurnStep::End),
             THEM.passes(),
+            ME.passes(),
             ME.picks(THE_ONE_RING),
             ME.controls(THE_ONE_RING, 1),
             ME.chooses(DecisionKind::TriggerOrder, THE_ONE_RING),
