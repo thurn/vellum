@@ -33,7 +33,7 @@ fn shade_earthbend(
 ) -> vec4<f32> {
     let p = (uv - vec2<f32>(0.5)) * vec2<f32>(1.0, max(aspect, 0.1));
     let settles = style == 1u;
-    let edge = vfx_quad_edge(uv, 0.84);
+    let edge = vfx_quad_edge(uv, 0.72);
     let count = select(9, 6, settles);
     // The stones stand from `sink.x` of the effect's time and are gone by `sink.y`.
     let sink = select(vec2<f32>(0.74, 0.98), vec2<f32>(0.42, 0.94), settles);
@@ -68,7 +68,7 @@ fn shade_earthbend(
         let n = f32(i);
         let h = vfx_hash(vec2<f32>(n * 3.13 + seed * 17.0, 2.1));
         let a = n * 0.8976 + h;
-        let at = vec2<f32>(cos(a), sin(a) - 0.35) * mix(0.16, 0.42, age) * mix(0.7, 1.1, h)
+        let at = vec2<f32>(cos(a), sin(a) - 0.2) * mix(0.16, 0.38, age) * mix(0.7, 1.1, h)
             + vec2<f32>(0.0, age * age * 0.10);
         let q = abs(p - at);
         chips = max(chips, 1.0 - smoothstep(0.006, 0.011, q.x + q.y * 0.7));
