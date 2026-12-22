@@ -392,3 +392,54 @@ fn host_resuming_open_room_from_multiplayer_opens_room_and_backs_out_to_multipla
     );
     page.find("button \"Multiplayer\"");
 }
+
+#[test]
+fn two_seat_room_top_aligns_roster_and_sizes_start_button_comfortably() {
+    let two_seat = RoomView {
+        format: "constructed".to_owned(),
+        invite: INVITE.to_owned(),
+        seats: vec![
+            seat(
+                SeatPlayer::Host {
+                    name: String::new(),
+                },
+                Some("legacy-jeskai-control"),
+                true,
+            ),
+            seat(SeatPlayer::Open, None, false),
+        ],
+        you: 0,
+        state: RoomState::Gathering,
+    };
+    let mut page = in_room(two_seat);
+    let body = page.find("region \"menu body\"").rect();
+    let seat_one = page.find("region \"seat 1\"").rect();
+    // Top padding inside the card body is space::M (10 pt); no centering spacer should push the
+    // first seat down the page.
+    assert!(
+        seat_one.y - body.y <= 20.0,
+        "expected seat 1 near top of menu body, got offset {} (body.y={}, seat_1.y={})",
+        seat_one.y - body.y,
+        body.y,
+        seat_one.y,
+    );
+    let start = page.find("button \"Start\"").rect();
+    assert!(start.y >= body.bottom());
+    assert!(
+        start.height >= 48.0,
+        "expected taller Start button (>= 48 pt), got {}x{}",
+        start.width,
+        start.height,
+    );
+    assert!(
+        start.width < body.width * 0.5,
+        "expected narrower Start button (< half body width {}), got {}x{}",
+        body.width,
+        start.width,
+        start.height,
+    );
+    page.press("button \"Copy invite link\"");
+    page.still();
+    page.find("button \"Copied\"");
+    page.find("button \"Add AI\"");
+}

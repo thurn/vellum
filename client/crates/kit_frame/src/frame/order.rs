@@ -214,6 +214,8 @@ pub(super) fn finish(frame: &mut Frame) {
     if !frame.menu_faces.is_empty() {
         menu::group(
             &mut scratch.keys,
+            draws,
+            (&view_projection, card),
             &mut frame.menu_faces,
             frame.backdrop.is_none(),
         );

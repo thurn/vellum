@@ -32,10 +32,6 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let host = room.you == 0;
     let gathering = room.state == RoomState::Gathering;
     let mut body = card.body().gap(space::L);
-    let spare = room.seats.len() == 2 && gathering;
-    if spare {
-        body = body.child(row().grow(1.0));
-    }
     let open = room
         .seats
         .iter()
@@ -74,25 +70,31 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         (RoomState::Gathering, true) => {
             let start = card
                 .primary_button(&words.format(&Msg::screen_start()))
+                .min_width(size::BUTTON_MIN_WIDTH)
+                .min_height(size::BUTTON_HEIGHT)
                 .enabled(startable(room))
                 .on_press(Message::Room(RoomMessage::Start));
-            footer = Some(card.footer([card.compact_control(start).grow(1.0)]));
+            footer = Some(card.footer([start]));
             None
         }
-        (RoomState::Gathering, false) => Some(invite_button(card, state, input, room)),
+        (RoomState::Gathering, false) => {
+            Some(card.compact_control(invite_button(card, state, input, room)))
+        }
         (RoomState::Playing { .. }, _) => Some(
             card.primary_button(&words.format(&Msg::screen_return_to_game()))
+                .min_width(size::BUTTON_MIN_WIDTH)
+                .min_height(size::BUTTON_HEIGHT)
                 .on_press(Message::Open(Screen::Game)),
         ),
         (RoomState::Over, true) => Some(
             card.primary_button(&words.format(&Msg::screen_play_again()))
+                .min_width(size::BUTTON_MIN_WIDTH)
+                .min_height(size::BUTTON_HEIGHT)
                 .on_press(Message::Room(RoomMessage::PlayAgain)),
         ),
         (RoomState::Over, false) => None,
     };
-    let body = body
-        .children(action.map(|button| card.compact_control(button)))
-        .children(spare.then(|| row().grow(1.0)));
+    let body = body.children(action);
     (body, footer)
 }
 

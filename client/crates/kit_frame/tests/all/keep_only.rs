@@ -171,10 +171,18 @@ fn adjacent_buttons_share_a_batch_but_a_covering_control_preserves_paint_order()
     use kit_base::geometry::Rect;
     use kit_base::paint::MenuSurface;
 
+    let quad_at = |tag: u8, ndc_x: f32| {
+        let model = Affine3A::from_scale_rotation_translation(
+            Vec3::new(0.2, 0.2, 1.0),
+            glam::Quat::IDENTITY,
+            Vec3::new(ndc_x, 0.0, 0.0),
+        );
+        Draw::glyph(model, [tag, 0, 0, 255], Sprite::default())
+    };
     let mut frame = Frame::with_capacity(4, 16, 64);
     frame.looking = true;
     let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
-    for (tag, x) in [(1_u8, 0.0), (3, 60.0), (5, 30.0)] {
+    for (tag, x, ndc_x) in [(1_u8, 0.0, -0.5), (3, 60.0, 0.5), (5, 30.0, 0.0)] {
         builder.resolved("button", element(u32::from(tag), u32::MAX));
         let rect = Rect {
             x,
@@ -183,9 +191,9 @@ fn adjacent_buttons_share_a_batch_but_a_covering_control_preserves_paint_order()
             height: 44.0,
         };
         builder.menu_face(MenuSurface::Button, rect, 0.0, 1.0, (false, false), |b| {
-            b.draw(Band::Layer, quad(tag));
+            b.draw(Band::Layer, quad_at(tag, ndc_x));
         });
-        builder.draw(Band::Layer, quad(tag + 1));
+        builder.draw(Band::Layer, quad_at(tag + 1, ndc_x));
     }
     builder.finish();
     assert_eq!(tags(&frame), [1, 3, 2, 4, 5, 6]);
@@ -197,4 +205,61 @@ fn adjacent_buttons_share_a_batch_but_a_covering_control_preserves_paint_order()
     assert_eq!(tags(&frame), [5, 6]);
     assert_eq!(frame.menu_faces.len(), 1);
     assert_eq!(frame.menu_faces[0].paint, 0..1);
+}
+
+#[test]
+fn a_flat_panel_covering_a_later_button_keeps_the_button_above_it() {
+    use kit_base::geometry::Rect;
+    use kit_base::paint::MenuSurface;
+
+    let quad_at = |tag: u8, ndc_x: f32, width: f32| {
+        let model = Affine3A::from_scale_rotation_translation(
+            Vec3::new(width, 0.2, 1.0),
+            glam::Quat::IDENTITY,
+            Vec3::new(ndc_x, 0.0, 0.0),
+        );
+        Draw::glyph(model, [tag, 0, 0, 255], Sprite::default())
+    };
+    let mut frame = Frame::with_capacity(4, 16, 64);
+    frame.looking = true;
+    let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+    // First button sits on the left.
+    builder.resolved("first", element(1, u32::MAX));
+    builder.menu_face(
+        MenuSurface::Button,
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 50.0,
+            height: 44.0,
+        },
+        0.0,
+        1.0,
+        (false, false),
+        |b| b.draw(Band::Layer, quad_at(1, -0.5, 0.2)),
+    );
+    builder.draw(Band::Layer, quad_at(2, -0.5, 0.2));
+    // A flat group panel covers the right side where the second button sits.
+    builder.resolved("group", element(2, u32::MAX));
+    builder.draw(Band::Layer, quad_at(3, 0.5, 0.4));
+    // Second button sits inside the group panel and must stay after record 3.
+    builder.resolved("second", element(3, u32::MAX));
+    builder.menu_face(
+        MenuSurface::Button,
+        Rect {
+            x: 100.0,
+            y: 0.0,
+            width: 50.0,
+            height: 44.0,
+        },
+        0.0,
+        1.0,
+        (false, false),
+        |b| b.draw(Band::Layer, quad_at(4, 0.5, 0.2)),
+    );
+    builder.draw(Band::Layer, quad_at(5, 0.5, 0.2));
+    builder.finish();
+    assert_eq!(tags(&frame), [1, 2, 3, 4, 5]);
+    assert_eq!(frame.menu_faces[0].paint, 0..1);
+    assert_eq!(frame.menu_faces[1].paint, 3..4);
 }
