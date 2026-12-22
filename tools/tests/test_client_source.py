@@ -416,7 +416,9 @@ def test_delta_sync_matches_full_sync_for_additions_removals_and_local_edits(
         "engine/obsolete/old.rs": "pub fn old() {}\n",
         "client/main.rs": "fn main() {}\n",
         "data/client/corpus.txt": "line-1\n" * 200,
-        "docs/sample-decks/a.txt": "4 Island\n" * 100,
+        # Larger than tar's default 10,240-byte record size so the full archive exceeds a
+        # single-file delta even without macOS xattr/PAX headers (e.g. GNU tar on Linux).
+        "docs/sample-decks/a.txt": "4 Island\n" * 2000,
     }.items():
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
