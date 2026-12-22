@@ -152,7 +152,7 @@ def refuse_unresolved_targeted_enters_trigger(exporter: Exporter) -> None:
             if (
                 a.get("kind") == "Triggered"
                 and a.get("trigger") == "Enters"
-                and a.get("targets")
+                and asks_as_it_triggers(a)
             ):
                 raise Unsupported(
                     f"a stop with {name}'s targeted enters trigger still on the stack"
@@ -173,10 +173,15 @@ def refuse_targeted_start_trigger(exporter: Exporter) -> None:
         )
 
 
-def targeted_trigger_at(
-    exporter: Exporter, step: str, *, include_snapshot: bool = False
+def asks_as_it_triggers(ability: Json) -> bool:
+    """Whether a triggered ability's controller chooses a target or a mode as it goes on the
+    stack (CR 603.3c and 603.3d). XMage asks for either there ("Missing MODE def")."""
+    return bool(ability.get("targets") or ability.get("modal"))
+
+
+def targeted_trigger_at(    exporter: Exporter, step: str, *, include_snapshot: bool = False
 ) -> str | None:
-    """The name of a permanent with a targeted trigger at the beginning of
+    """The name of a permanent with a targeted or modal trigger at the beginning of
     `step`: a step trigger of that step, or a main phase trigger when it is a main phase.
     """
     main = step in ("PrecombatMain", "PostcombatMain")
@@ -194,7 +199,7 @@ def targeted_trigger_at(
                 permanents.append((cast(str, permanent["name"]), 0))
     for name, face in permanents:
         for a in exporter.cards.abilities(name, face):
-            if a["kind"] != "Triggered" or not a.get("targets"):
+            if a["kind"] != "Triggered" or not asks_as_it_triggers(a):
                 continue
             if (a.get("trigger") == "Step" and a.get("trigger_step") == step) or (
                 a.get("trigger") == "MainPhase" and main

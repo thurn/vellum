@@ -98,8 +98,8 @@ pub const YOU_PUT: &[Scenario] = &[
         .battlefield(P1, &[names::FOREST])
         .hand(P1, &[GROWTH])
         .actions(&[
+            // With nothing to do but pass, both players let it resolve.
             THEM.casts(GROWTH),
-            Resolve,
             stack(0),
             ME.counters(GENERAL, CounterKind::PlusOne, 1),
             ME.life(20),
