@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from itertools import permutations
 from typing import cast
 
 Json = dict[str, object]
@@ -54,15 +55,15 @@ def tap_text(ability: Json) -> str | None:
 
 
 def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
-    """XMage implements a tap printed as `{T}: Add {B} or {G}` as fixed-color abilities."""
-    if len(colors) != 2:
+    """XMage implements a tap printed as `{T}: Add {B} or {G}`, or as
+    `{T}: Add {U}, {R}, or {W}`, as one fixed-color ability for each color."""
+    if len(colors) not in (2, 3):
         return False
-    first, second = (SYMBOLS[color] for color in colors)
-    return any(
-        p.rstrip(".")
-        in (f"{{T}}: Add {first} or {second}", f"{{T}}: Add {second} or {first}")
-        for p in paragraphs
-    )
+    offers: set[str] = set()
+    for *first, last in permutations(SYMBOLS[color] for color in colors):
+        joined = f"{first[0]} or" if len(first) == 1 else f"{', '.join(first)}, or"
+        offers.add(f"{{T}}: Add {joined} {last}")
+    return any(p.rstrip(".") in offers for p in paragraphs)
 
 
 def has_priced_mana(abilities: list[Json]) -> bool:

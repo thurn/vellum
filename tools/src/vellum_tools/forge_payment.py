@@ -376,10 +376,11 @@ def taps(
             # A source of one mana of any color makes the color Vellum recorded. Left to
             # Forge's harness it makes the first color the cost still needs, which can be one
             # that another source in the payment also makes, so that Forge's AI taps a further
-            # source for the color left unmade and leaves mana floating.
+            # source for the color left unmade and leaves mana floating. A land that offers
+            # a choice of two or three colors, such as Mystic Monastery, is the same.
             or any(
                 (text := cards.made_text(name, m)) is not None
-                and text.endswith("of any color")
+                and (text.endswith("of any color") or cards.mana_text(name) is None)
                 for m in produced
             )
         ) and (tap := recorded_tap(cards, name, produced)):
