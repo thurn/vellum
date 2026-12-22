@@ -645,6 +645,11 @@ pub const LAND_MANA_REPLACEMENT: &[Scenario] = &[
 const DUAL_AND_ANY_COLOR: &[Scenario] =
     &[
         Scenario::new("Rune-Sealed Wall uses a two-color land and a land that can make any color")
+            .interaction(&[
+                names::ACCESS_TUNNEL,
+                names::FESTERING_GULCH,
+                names::GATEWAY_PLAZA,
+            ])
             .battlefield(
                 P0,
                 &[

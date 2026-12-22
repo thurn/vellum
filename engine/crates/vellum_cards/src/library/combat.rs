@@ -751,6 +751,7 @@ pub const DEFENDER_WAIVER: &[Scenario] = &[Scenario::new(
 const NONLETHAL_DIVISION: &[Scenario] =
     &[
         Scenario::new("A blocked Dowsing Shaman cannot deal lethal damage to either blocker")
+            .interaction(&[names::MOONFOLK_PUZZLEMAKER, names::TREESPRING_LORIAN])
             .battlefield(P0, &[names::DOWSING_SHAMAN])
             .battlefield(P1, &[names::MOONFOLK_PUZZLEMAKER, names::TREESPRING_LORIAN])
             .actions(&[
