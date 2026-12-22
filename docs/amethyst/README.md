@@ -338,18 +338,18 @@ explicit axes:
   - `Ghost`: transparent at rest with no border or shadow, lit on hover or
     keyboard focus.
 - **Size (`ButtonSize`)**
-  - `Large` is for navigation, including the main menu and Single Player.
-    Each action takes at least 8.8% of the card height, with a 40-point minimum
-    on short cards. At 2560 × 1440 the buttons are about 100 points tall.
-    The 34-point main action label scales with the card and stays at least
-    21 points. Wrapped labels and larger text can increase the button height.
-  - `Standard` keeps in-game buttons 48 points tall. The 24-point label
-    shrinks to fit one line.
+  - `Large` is for navigation, including the main menu and Single Player. Each
+    action takes at least 8.8% of the card height, with a 40-point minimum on
+    short cards. At 2560 × 1440 the buttons are about 100 points tall. The
+    34-point main action label scales with the card and stays at least 21
+    points. Wrapped labels and larger text can increase the button height.
+  - `Standard` keeps in-game buttons 48 points tall. The 24-point label shrinks
+    to fit one line.
   - `Compact` lets dialog answers and form controls wrap. Their minimum height
     is 36 points on desktop and 40 points on phones.
 - **Width (`ButtonWidth`)**. `Intrinsic` fits the label subject to a minimum
-  width of 192 points for large and standard buttons and 132 points for compact buttons.
-  `Full` stretches across the container without shrinking.
+  width of 192 points for large and standard buttons and 132 points for compact
+  buttons. `Full` stretches across the container without shrinking.
 
 Disabled buttons render flat slate with dim type and queue nothing when pressed.
 In the **action dock** at the bottom right of the table, every action button is
