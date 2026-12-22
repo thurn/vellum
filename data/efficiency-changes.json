@@ -2955,5 +2955,10 @@
     "label": "`just set plan --measured` sorts a set's complete Phase drafts by an ingest measurement, so nobody hand-writes a draft that passes, and a draft that is wrong goes to a routine card ticket at the start instead of the leftovers ticket at the end.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The card batch instructions give a search that finds clauses wrapped across comment lines, and say what to do when only an oracle's script fails, so a cloud session no longer works both out from the tools' source.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

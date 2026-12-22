@@ -160,6 +160,29 @@ wreck the game, such as paying life to death.
 > A clause that needs new vocabulary goes to the leftovers ticket too, with the
 > clause. Do not stop to add it.
 >
+> To find how a clause is written, search the `//!` headers of the card files.
+> They wrap at 100 columns, so a plain `grep` misses most clauses. This joins the
+> lines first:
+>
+> ```bash
+> git ls-files 'engine/cards/*.rs' | xargs perl -0777 -ne 's{\n//! ?}{ }g; print "$ARGV\n" if /WORDS OF THE CLAUSE/i' | head -n 20
+> ```
+>
+> `just set check --fast` does not run XMage or Forge, so their failures first
+> show at `--mark`. When one of them fails, decide which side is wrong:
+>
+> - The definition is wrong: fix it.
+> - The oracle plays the card against its text or a ruling: add an entry to
+>   `data/oracle-divergences.json` that quotes the rule.
+> - Our script cannot drive the oracle, such as a choice it never answers or a
+>   command it does not find: add an entry to `data/oracle-exporter-gaps.json`
+>   that names the oracle, the card, the scenario and the gap. The card stays in
+>   the batch when the other oracle plays it. XMage fails this way on every card
+>   cast for its own flashback cost.
+>
+> Write every comment before `ignite land`. The landing closes the ticket, and the
+> hub then refuses comments from a cloud session.
+>
 > When the only failure is `render` and both texts give the same instructions in
 > the same order, the card is right and only the phrasing differs. Add a
 > `"reason": "wording"` entry to `data/card-text-allowlist.json` with the exact
