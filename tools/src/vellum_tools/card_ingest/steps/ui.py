@@ -37,7 +37,9 @@ import os
 import re
 import subprocess
 import tempfile
-from collections.abc import Iterator
+import time
+from collections.abc import Iterator, Sequence
+from concurrent.futures import Future
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -203,6 +205,44 @@ def baseline(
     return baseline_cache.get_or_create(
         temp, lambda path: _build_baseline(path, stats), stats
     )
+
+
+def timed_baseline(
+    resources: ExitStack[None], diagnostics: baseline_cache.Diagnostics
+) -> tuple[Path | str, float]:
+    """Runs `baseline` and returns `(snapshot_or_error, elapsed_seconds)`."""
+    started = time.monotonic()
+    return baseline(resources, diagnostics), round(time.monotonic() - started, 1)
+
+
+def finish_baseline(
+    resources: ExitStack[None],
+    stats: baseline_cache.Diagnostics,
+    future: Future[tuple[Path | str, float]] | None,
+    report: Report,
+    chosen_names: Sequence[str],
+    saving: Future[None] | None = None,
+) -> Path:
+    """Completes clean baseline acquisition, records diagnostics and timing on `report`,
+    joins any overlapping draft save, and raises `InfrastructureError` on setup failure.
+    """
+    result, elapsed = (
+        future.result() if future is not None else timed_baseline(resources, stats)
+    )
+    seconds = report.notes.setdefault("seconds", {})
+    assert isinstance(seconds, dict)
+    seconds["baseline"] = round(seconds.get("baseline", 0.0) + elapsed, 1)
+    report.note("baseline", stats.packet())
+    if saving is not None:
+        saving.result()
+    if isinstance(result, str):
+        for name in chosen_names:
+            report.add(name)
+        report.note("ui_setup", result)
+        error = InfrastructureError("ui", "ui:setup", result)
+        report.fail_infrastructure(error)
+        raise error
+    return result
 
 
 def swept(names: list[str], signatures: Path | None = None) -> Layout:

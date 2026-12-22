@@ -1731,3 +1731,191 @@ def test_batched_texts_match_single_card_formatting_and_fallback_on_rustfmt_erro
     assert card_format.core_grant({"IGNITE_CORES_FILE": str(cores_file)}) == 4
     assert card_format.core_grant({"IGNITE_CORES": "3"}) == 3
     assert card_format.core_grant({"IGNITE_CORES": "invalid"}) == 1
+
+
+def test_consecutive_waves_in_different_trees_reuse_baseline_across_hourly_prune(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    from vellum_tools import cache_prune
+    import os
+
+    tree_a = tmp_path / "tree-01"
+    tree_a.mkdir()
+    (tree_a / "README.md").write_text("clean\n")
+    subprocess.run(["git", "init", "-q", str(tree_a)], check=True)
+    subprocess.run(["git", "-C", str(tree_a), "add", "."], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(tree_a),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+        check=True,
+    )
+    tree_b = tmp_path / "tree-02"
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(tree_a),
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            str(tree_b),
+            "HEAD",
+        ],
+        check=True,
+    )
+    monkeypatch.setattr(checkpoint_inputs, "toolchain", lambda: ["rustc 1.0"])
+    monkeypatch.delenv("VELLUM_CLIENT_DATA", raising=False)
+
+    builds = 0
+    seen_snapshots: list[tuple[Path, bytes]] = []
+
+    def fake_build(_name: str) -> int:
+        nonlocal builds
+        builds += 1
+        return 0
+
+    def fake_corpus_baseline(
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
+    ) -> Path:
+        assert keep_local is True
+        out = temp / "signatures.bin"
+        out.write_bytes(b"wave-clean-baseline")
+        return out
+
+    def fake_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+        assert signatures is not None
+        seen_snapshots.append((signatures, signatures.read_bytes()))
+        return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
+
+    monkeypatch.setattr(ui, "baseline", ui_baseline)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", fake_build)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+    monkeypatch.setattr(ui, "swept", fake_swept)
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(sorted(ALL)))
+    base_path = os.environ.get("PATH", "")
+
+    # Wave 1 in tree-01 builds and publishes the baseline snapshot.
+    monkeypatch.setattr(paths, "REPO", tree_a)
+    monkeypatch.setenv("PATH", f"{tree_a / 'tools'}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(tree_a / "target"))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(tree_a / "target"))
+    dest_1 = tmp_path / "wave-1.json"
+    args_1 = argparse.Namespace(
+        crate=[],
+        manifest=str(manifest),
+        limit=None,
+        dry_run=False,
+        measure=True,
+        expect_start_commit=None,
+        report=str(dest_1),
+    )
+    assert driver.ingest(args_1, sources) == 0
+    wave_1 = json.loads(dest_1.read_text())["notes"]["baseline"]
+    assert wave_1["cache"] == {"miss": 1}
+    assert wave_1["reason"] == {"absent": 1}
+    assert builds == 1
+
+    # Routine size-ceiling pruning between waves retains the newest verified snapshot.
+    cache_prune.prune(paths.cache_root(), limit=0)
+
+    # Wave 2 in tree-02 reuses the snapshot without rebuilding or waiting.
+    monkeypatch.setattr(paths, "REPO", tree_b)
+    monkeypatch.setenv("PATH", f"{tree_b / 'tools'}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(tree_b / "target"))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(tree_b / "target"))
+    dest_2 = tmp_path / "wave-2.json"
+    args_2 = argparse.Namespace(
+        crate=[],
+        manifest=str(manifest),
+        limit=None,
+        dry_run=False,
+        measure=True,
+        expect_start_commit=None,
+        report=str(dest_2),
+    )
+    assert driver.ingest(args_2, sources) == 0
+    wave_2 = json.loads(dest_2.read_text())["notes"]["baseline"]
+    assert wave_2["cache"] == {"hit": 1}
+    assert "reason" not in wave_2
+    assert builds == 1
+    assert len(seen_snapshots) == 2
+    assert seen_snapshots[0][0] != seen_snapshots[1][0]
+    assert seen_snapshots[0][1] == b"wave-clean-baseline"
+    assert seen_snapshots[1][1] == b"wave-clean-baseline"
+
+
+def test_manifest_run_overlaps_baseline_acquisition_with_selection(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import threading
+
+    baseline_entered: threading.Event = threading.Event()
+    select_entered: threading.Event = threading.Event()
+    real_select: Callable[..., driver.Selection] = driver.select
+    original_write: Callable[..., driver.Card] = driver.write
+    events: list[str] = []
+    snapshot: Path = tmp_path / "overlapped-baseline.bin"
+
+    def overlapping_baseline(_: ExitStack[None], stats: object) -> Path:
+        baseline_entered.set()
+        assert select_entered.wait(timeout=10), "baseline did not overlap with select"
+        events.append("baseline")
+        return snapshot
+
+    def overlapping_select(*args: object, **kwargs: object) -> driver.Selection:
+        select_entered.set()
+        assert baseline_entered.wait(timeout=10), "select did not overlap with baseline"
+        events.append("select")
+        return real_select(*args, **kwargs)  # type: ignore[arg-type]
+
+    def tracking_write(*args: object, **kwargs: object) -> driver.Card:
+        events.append("write")
+        return original_write(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(ui, "baseline", overlapping_baseline)
+    monkeypatch.setattr(driver, "select", overlapping_select)
+    monkeypatch.setattr(driver, "write", tracking_write)
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(sorted(ALL)))
+    dest = tmp_path / "overlap-report.json"
+    args = argparse.Namespace(
+        crate=[],
+        manifest=str(manifest),
+        limit=None,
+        dry_run=False,
+        measure=True,
+        expect_start_commit=None,
+        report=str(dest),
+    )
+    assert driver.ingest(args, sources) == 0
+    assert events.index("baseline") < events.index("write")
+    assert events.index("select") < events.index("write")

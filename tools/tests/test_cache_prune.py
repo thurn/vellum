@@ -2,6 +2,7 @@
 the phone build directories that a running build holds, and entries that cost much to rebuild.
 """
 
+import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -291,3 +292,68 @@ def test_evicts_disposable_b3d_output_subdirs_and_web_timelines(
     removed = cache_prune.prune(tmp_path, 500_000, now=NOW)
     assert [e.path for e in removed] == [old_timeline]
     assert not old_timeline.exists() and new_png.exists()
+
+
+def _make_baseline(
+    root: Path, key: str, size: int, age_days: float, *, valid: bool = True
+) -> tuple[Path, Path]:
+    baselines = root / "phase" / "baselines"
+    baselines.mkdir(parents=True, exist_ok=True)
+    payload = baselines / f"entry-{key}.bin"
+    meta = baselines / f"entry-{key}.json"
+    payload.write_bytes(b"b" * size)
+    if valid:
+        meta.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "sha256": "0" * 64,
+                    "data": {
+                        "key": key,
+                        "commit": "a" * 40,
+                        "tree": "b" * 40,
+                        "snapshot_sha256": "c" * 64,
+                        "snapshot_size": size,
+                    },
+                }
+            )
+        )
+    stamp = NOW - age_days * DAY
+    os.utime(payload, (stamp, stamp))
+    if meta.exists():
+        os.utime(meta, (stamp, stamp))
+    return meta, payload
+
+
+def test_prune_retains_newest_verified_phase_baseline_until_age_or_pressure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old_meta, old_bin = _make_baseline(tmp_path, "1" * 64, 1000, 2)
+    new_meta, new_bin = _make_baseline(tmp_path, "2" * 64, 1000, 1)
+    _, orphan_bin = _make_baseline(tmp_path, "3" * 64, 1000, 0.5, valid=False)
+
+    # Routine size-ceiling pruning evicts older and incomplete entries while keeping
+    # the newest verified baseline snapshot for the next wave.
+    cache_prune.prune(tmp_path, 0, now=NOW)
+    assert not old_meta.exists() and not old_bin.exists()
+    assert not orphan_bin.exists()
+    assert new_meta.exists() and new_bin.exists()
+
+    # Age eviction still removes the retained baseline once it passes MAX_AGE_DAYS.
+    cache_prune.prune(tmp_path, 10**9, now=NOW + (cache_prune.MAX_AGE_DAYS + 2) * DAY)
+    assert not new_meta.exists() and not new_bin.exists()
+
+    # Disk-pressure recovery still evicts the newest baseline unless its lock is held.
+    locked_meta, locked_bin = _make_baseline(tmp_path, "4" * 64, 1000, 1)
+    monkeypatch.setattr(
+        cache_prune.shutil,
+        "disk_usage",
+        lambda _: SimpleNamespace(free=(19 if locked_bin.exists() else 20) * 10**9),
+    )
+    with system.file_lock(locked_bin.with_suffix(".lock")):
+        with pytest.raises(SystemExit):
+            cache_prune.require_free_space(tmp_path, minimum_gb=20)
+    assert locked_meta.exists() and locked_bin.exists()
+
+    cache_prune.require_free_space(tmp_path, minimum_gb=20)
+    assert not locked_meta.exists() and not locked_bin.exists()

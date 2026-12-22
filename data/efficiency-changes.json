@@ -2990,5 +2990,10 @@
     "label": "Client Cargo invocations (`tools/src/vellum_tools/client/cargo.py` and `cargo_tests.py`) now preserve the cloud-pack `CARGO_HOME` alias via `paths.cargo_env`, preventing `client_cli.scoped_build(\"client\")` from invalidating Cargo registry fingerprints in the shared `target/` build directory against `paths.run_env()` on cloud-pack checkouts (where each `just set check --mark` UI step previously paid a 350-627 s rebuild). In `tools/src/vellum_tools/card_ingest/steps/ui.py`, `Ui(..., cli_built=True)` (used by `set_check.look` and `card_ingest/driver.py` after `build.STEP`) also skips the redundant `BUILD_CLI` invocation when `vellum_cli` is already built, and `ui.listed` calls `script.moments` directly instead of scanning all 4,586 card files in `script.card_files`. On warm local runs, `Ui.run` dropped from 10.93 s wall / 5.78 s CPU to 5.80 s wall / 4.17 s CPU for 1 card (Lightning Bolt) and from 14.67 s wall / 15.38 s CPU to 10.80 s wall / 11.14 s CPU for 6 cards, with all checks and windows preserved.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Phase baseline cache pruning (`tools/src/vellum_tools/cache_prune.py`) now retains the single newest verified `phase/baselines/entry-*` snapshot during routine size-ceiling pruning (`prune_hourly()`), while preserving age eviction (`MAX_AGE_DAYS`), low-space disk-pressure recovery (`recover_free_space`), and atomic lock-guarded pair removal. `tools/src/vellum_tools/card_ingest/baseline_cache.py` also normalizes worktree-local `CARGO_TARGET_DIR`/`CARGO_BUILD_BUILD_DIR` and `CARGO_HOME` symlink aliases to `~/.cargo`, records safe fixed reason codes for misses, invalidations, and bypasses without logging environment values, and `tools/src/vellum_tools/card_ingest/driver.py` overlaps clean baseline acquisition with manifest selection before any draft write. Consecutive matching waves in separate worktrees across hourly prunes now reuse one snapshot instead of rebuilding and waiting on the entry lock.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

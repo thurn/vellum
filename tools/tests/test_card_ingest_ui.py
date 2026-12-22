@@ -838,19 +838,41 @@ def test_baseline_cache_normalizes_worktree_path_and_ignores_scheduling_env(
     base_path = os.environ.get("PATH", "")
 
     monkeypatch.setenv("PATH", f"{venv_a}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(repo_a / "target"))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(repo_a / "target"))
     monkeypatch.setenv("CARGO_BUILD_JOBS", "2")
+    monkeypatch.setenv("CARGO_TERM_QUIET", "true")
     monkeypatch.setenv("RUST_TEST_THREADS", "2")
     monkeypatch.setenv("VELLUM_FUZZ_JOBS", "1")
+    monkeypatch.delenv("CARGO_HOME", raising=False)
     id_a = baseline_cache.clean_identity()
     assert id_a is not None
 
+    cargo_alias = tmp_path / "cloud-cargo-home"
+    default_cargo = Path.home() / ".cargo"
+    if default_cargo.exists():
+        cargo_alias.symlink_to(default_cargo)
+        monkeypatch.setenv("CARGO_HOME", str(cargo_alias))
+
     monkeypatch.setattr(paths, "REPO", repo_b)
     monkeypatch.setenv("PATH", f"{venv_b}{os.pathsep}{base_path}")
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(repo_b / "target"))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(repo_b / "target"))
     monkeypatch.setenv("CARGO_BUILD_JOBS", "8")
+    monkeypatch.setenv("CARGO_TERM_QUIET", "false")
     monkeypatch.setenv("RUST_TEST_THREADS", "8")
     monkeypatch.setenv("VELLUM_FUZZ_JOBS", "4")
     id_b = baseline_cache.clean_identity()
     assert id_b == id_a
+
+    # External target dirs and distinct Cargo homes still invalidate reuse.
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(tmp_path / "external-target"))
+    assert baseline_cache.clean_identity() != id_a
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(repo_b / "target"))
+    custom_cargo = tmp_path / "custom-cargo"
+    custom_cargo.mkdir()
+    monkeypatch.setenv("CARGO_HOME", str(custom_cargo))
+    assert baseline_cache.clean_identity() != id_a
 
 
 def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pruning(
@@ -997,15 +1019,25 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
         assert isinstance(got, Path) and got.read_bytes() == payload
     assert builds == 11
 
-    # 6. Pruning evicts cached entries while leaving an active private copy intact.
+    # 6. Size-ceiling pruning retains the newest verified snapshot across waves, while
+    # stale age eviction and disk-pressure recovery still evict it and preserve active
+    # private copies.
     with ExitStack() as resources:
         private = ui.baseline(resources)
         assert isinstance(private, Path) and private.read_bytes() == payload
         assert builds == 11
         cache_prune.prune(own_cache, limit=0)
+        assert bin_path.exists() and meta_path.exists()
+        assert private.is_file() and private.read_bytes() == payload
+
+    with ExitStack() as resources:
+        reused = ui.baseline(resources)
+        assert isinstance(reused, Path) and reused.read_bytes() == payload
+        assert builds == 11
+        cache_prune.recover_free_space(own_cache, minimum=10**18)
         assert not bin_path.exists()
         assert not meta_path.exists()
-        assert private.is_file() and private.read_bytes() == payload
+        assert reused.is_file() and reused.read_bytes() == payload
 
     payload = b"rebuilt-after-prune"
     with ExitStack() as resources:
@@ -1089,3 +1121,85 @@ def test_listed_calls_script_moments_without_scanning_all_card_files(
         "script:kept-bear/cast/theirs",
     ]
     assert called == [["kept-bear"]]
+
+
+def test_baseline_cache_records_safe_reason_codes_without_env_values(
+    tmp_path: Path,
+    own_cache: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_git: None,
+) -> None:
+    repo = tmp_path / "repo"
+    _init_clean_repo(repo, monkeypatch)
+    monkeypatch.setattr(ui.client_cli, "scoped_build", lambda _: 0)
+    monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
+
+    def fake_corpus_baseline(
+        _inspector: Path,
+        _recorder: Path,
+        temp: Path,
+        *,
+        keep_local: bool,
+        **kwargs: object,
+    ) -> Path:
+        out = temp / "signatures.bin"
+        out.write_bytes(b"baseline-bytes")
+        return out
+
+    monkeypatch.setattr(corpus, "baseline", fake_corpus_baseline)
+
+    # First run on an empty cache records miss + absent.
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    assert stats.packet()["cache"] == {"miss": 1}
+    assert stats.packet()["reason"] == {"absent": 1}
+
+    # Matching run hits with no failure reason.
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    assert stats.packet()["cache"] == {"hit": 1}
+    assert "reason" not in stats.packet()
+
+    # Different env on the same commit/tree records input_mismatch without leaking the value.
+    secret = "secret-flag-value-never-logged"
+    monkeypatch.setenv("RUSTFLAGS", secret)
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    packet_text = json.dumps(stats.packet())
+    assert stats.packet()["cache"] == {"miss": 1}
+    assert stats.packet()["reason"] == {"input_mismatch": 1}
+    assert secret not in packet_text
+    monkeypatch.delenv("RUSTFLAGS")
+
+    # Missing metadata (orphaned payload) records invalid + missing_meta.
+    identity = baseline_cache.clean_identity()
+    assert identity is not None
+    base_dir = own_cache / "phase" / "baselines"
+    meta_path = base_dir / f"entry-{identity.key}.json"
+    bin_path = base_dir / f"entry-{identity.key}.bin"
+    meta_path.unlink()
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    assert stats.packet()["cache"] == {"invalid": 1}
+    assert stats.packet()["reason"] == {"missing_meta": 1}
+
+    # Corrupted payload records invalid + checksum_mismatch.
+    bin_path.write_bytes(b"corrupt")
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    assert stats.packet()["cache"] == {"invalid": 1}
+    assert stats.packet()["reason"] == {"checksum_mismatch": 1}
+
+    # Unsafe git env records bypass_inputs + unsafe_git_env without leaking the value.
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "secret-git-dir"))
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as resources:
+        assert isinstance(ui.baseline(resources, stats), Path)
+    assert stats.packet()["cache"] == {"bypass_inputs": 1}
+    assert stats.packet()["reason"] == {"unsafe_git_env": 1}
+    assert "secret-git-dir" not in json.dumps(stats.packet())

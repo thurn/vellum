@@ -544,88 +544,90 @@ def run(
     manifest_digest: str = "",
     resume: checkpoint.Checkpoint | None = None,
 ) -> None:
-    if manifest_names is not None:
-        progress.say(
-            f"ingest: selecting and drafting {len(manifest_names)} cards from manifest"
-        )
-    else:
-        progress.say(
-            f"ingest: selecting and drafting the cards of {len(crates)} crates"
-        )
-    with Timer(report, "select"):
-        selection = (
-            resume.drafts(manifest_names, sources)
-            if resume is not None and manifest_names is not None
-            else None
-        )
-        if selection is None:
-            selection = select(
-                crates,
-                sources,
-                draft.Drafter(sources),
-                args.limit,
-                manifest=manifest_names,
+    what = (
+        f"{len(manifest_names)} cards from manifest"
+        if manifest_names is not None
+        else f"the cards of {len(crates)} crates"
+    )
+    progress.say(f"ingest: selecting and drafting {what}")
+    stats = baseline_cache.Diagnostics()
+    with ExitStack() as setup:
+        baseline_future = None
+        if manifest_names and not args.dry_run:
+            progress.say("ingest: snapshotting the clean client corpus baseline")
+            baseline_future = setup.enter_context(
+                ThreadPoolExecutor(max_workers=1)
+            ).submit(ui.timed_baseline, resources, stats)
+        with Timer(report, "select"):
+            selection = (
+                resume.drafts(manifest_names, sources)
+                if resume is not None and manifest_names is not None
+                else None
             )
-    if manifest_names is not None and manifest_path is not None:
-        report.crates = _manifest_crates(manifest_names, sources)
-        report.selection = {
-            "mode": "manifest",
-            "manifest": str(manifest_path),
-            "manifest_sha256": manifest_digest,
-            "crates": list(report.crates),
-            "requested": len(manifest_names),
-            "selected": len(selection.chosen),
-            "skipped": dict(selection.skipped),
-            "selected_names": {
-                str(record["name"]): engine_name(record)
-                for record, _ in selection.chosen
-            },
-            "skipped_names": selection.skipped_names,
-        }
-        report.complete = False
-    else:
-        selection_meta: dict[str, object] = {
-            "mode": "crate",
-            "crates": list(crates),
-            "selected": len(selection.chosen),
-            "skipped": dict(selection.skipped),
-        }
-        if args.limit is not None:
-            selection_meta["limit"] = args.limit
-        report.selection = selection_meta
-    report.note("selected", len(selection.chosen))
-    report.note("skipped", dict(selection.skipped))
-    if args.dry_run:
-        for record, _ in selection.chosen:
-            report.add(str(record["name"]))
-        report.settle(report.failures, "drafted")
-        return
-    signatures: Path | None = None
-    if not selection.chosen and resume is not None:
-        resume.save_drafts(selection)
-    if selection.chosen:
-        progress.say("ingest: snapshotting the clean client corpus baseline")
-        stats = baseline_cache.Diagnostics()
-        with ExitStack() as setup:
-            # Formatting uses scratch files and saves only to the checkpoint. Both
-            # operations must finish before prepare publishes cards in the checkout.
-            saving = None
-            if resume is not None and "draft" not in resume.reused:
-                pool = setup.enter_context(ThreadPoolExecutor(max_workers=1))
-                saving = pool.submit(resume.save_drafts, selection)
-            with Timer(report, "baseline"):
-                baseline = ui.baseline(resources, stats)
-            report.note("baseline", stats.packet())
-            if saving is not None:
-                saving.result()
-        if isinstance(baseline, str):
+            if selection is None:
+                selection = select(
+                    crates,
+                    sources,
+                    draft.Drafter(sources),
+                    args.limit,
+                    manifest=manifest_names,
+                )
+        if manifest_names is not None and manifest_path is not None:
+            report.crates = _manifest_crates(manifest_names, sources)
+            report.selection = {
+                "mode": "manifest",
+                "manifest": str(manifest_path),
+                "manifest_sha256": manifest_digest,
+                "crates": list(report.crates),
+                "requested": len(manifest_names),
+                "selected": len(selection.chosen),
+                "skipped": dict(selection.skipped),
+                "selected_names": {
+                    str(record["name"]): engine_name(record)
+                    for record, _ in selection.chosen
+                },
+                "skipped_names": selection.skipped_names,
+            }
+            report.complete = False
+        else:
+            report.selection = {
+                "mode": "crate",
+                "crates": list(crates),
+                "selected": len(selection.chosen),
+                "skipped": dict(selection.skipped),
+                **({"limit": args.limit} if args.limit is not None else {}),
+            }
+        report.note("selected", len(selection.chosen))
+        report.note("skipped", dict(selection.skipped))
+        if args.dry_run:
             for record, _ in selection.chosen:
-                report.add(engine_name(record))
-            report.note("ui_setup", baseline)
-            error = InfrastructureError("ui", "ui:setup", baseline)
-            report.fail_infrastructure(error)
-            raise error
-        signatures = baseline
+                report.add(str(record["name"]))
+            report.settle(report.failures, "drafted")
+            return
+        signatures: Path | None = None
+        if not selection.chosen:
+            if resume is not None:
+                resume.save_drafts(selection)
+            if baseline_future is not None:
+                baseline_future.result()
+        else:
+            saving = (
+                setup.enter_context(ThreadPoolExecutor(max_workers=1)).submit(
+                    resume.save_drafts, selection
+                )
+                if resume is not None and "draft" not in resume.reused
+                else None
+            )
+            if baseline_future is None:
+                progress.say("ingest: snapshotting the clean client corpus baseline")
+            signatures = ui.finish_baseline(
+                resources,
+                stats,
+                baseline_future,
+                report,
+                [engine_name(record) for record, _ in selection.chosen],
+                saving,
+            )
     written: list[Card] = []
     try:
         progress.say(f"ingest: writing {len(selection.chosen)} card files")

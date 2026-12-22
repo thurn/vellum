@@ -41,6 +41,8 @@ IGNORED_ENV: frozenset[str] = frozenset(
         "CARGO_TERM_COLOR",
         "CARGO_TERM_PROGRESS_WHEN",
         "CARGO_TERM_PROGRESS_WIDTH",
+        "CARGO_TERM_QUIET",
+        "CARGO_TERM_VERBOSE",
         "RAYON_NUM_THREADS",
         "RUST_TEST_THREADS",
         "VELLUM_CACHE",
@@ -50,6 +52,7 @@ IGNORED_ENV: frozenset[str] = frozenset(
     }
 )
 ENV_PREFIXES: tuple[str, ...] = ("CARGO_", "RUST", "VELLUM_")
+REPO_PATH_ENV: frozenset[str] = frozenset({"CARGO_TARGET_DIR", "CARGO_BUILD_BUILD_DIR"})
 ENV_NAMES: frozenset[str] = frozenset(
     {
         "PATH",
@@ -77,9 +80,11 @@ UNSAFE_GIT_ENV: tuple[str, ...] = (
 
 @dataclass
 class Diagnostics:
-    """Record only fixed stage names and durations. The cache inputs can be private."""
+    """Record only fixed stage names, safe reason codes, and durations. Cache inputs can
+    be private."""
 
     cache: str = "bypass"
+    reason: str = ""
     seconds: dict[str, float] = field(default_factory=dict)
 
     @contextmanager
@@ -94,7 +99,10 @@ class Diagnostics:
 
     def packet(self) -> dict[str, object]:
         # Counts add across manifest shards, even if some hit and others miss.
-        return {"cache": {self.cache: 1}, "seconds": self.seconds}
+        out: dict[str, object] = {"cache": {self.cache: 1}, "seconds": self.seconds}
+        if self.reason:
+            out["reason"] = {self.reason: 1}
+        return out
 
 
 @dataclass(frozen=True)
@@ -104,21 +112,36 @@ class Identity:
     tree: str
 
 
+def _normalize_single_path(raw: str, repo: Path) -> str:
+    """Rewrites a path inside `repo` to `<repo>/...` so separate worktrees on one host
+    share the same key while keeping all external paths verbatim."""
+    if not raw:
+        return raw
+    try:
+        rel = Path(raw).resolve().relative_to(repo.resolve()).as_posix()
+        return f"<repo>/{rel}" if rel != "." else "<repo>"
+    except (OSError, ValueError):
+        return raw
+
+
 def _normalize_path(raw: str, repo: Path) -> str:
     """Normalizes PATH entries inside the checkout so separate worktrees on one host share
     the same key while preserving all external PATH entries and relative ordering."""
-    resolved_repo = repo.resolve()
-    parts: list[str] = []
-    for item in raw.split(os.pathsep):
-        if not item:
-            parts.append(item)
-            continue
-        try:
-            rel = Path(item).resolve().relative_to(resolved_repo).as_posix()
-            parts.append(f"<repo>/{rel}" if rel != "." else "<repo>")
-        except (OSError, ValueError):
-            parts.append(item)
-    return os.pathsep.join(parts)
+    return os.pathsep.join(
+        _normalize_single_path(item, repo) for item in raw.split(os.pathsep)
+    )
+
+
+def _normalized_cargo_home() -> str | None:
+    """Resolves `CARGO_HOME` aliases (such as a cloud-pack symlink to `~/.cargo`) so
+    worktrees using the same underlying Cargo home share one key, while a genuinely
+    different Cargo home still invalidates reuse."""
+    raw = os.environ.get("CARGO_HOME")
+    if not raw:
+        return None
+    resolved = Path(raw).resolve()
+    default = (Path.home() / ".cargo").resolve()
+    return None if resolved == default else str(resolved)
 
 
 def _cargo_user_config() -> dict[str, str | None]:
@@ -135,30 +158,47 @@ def _cargo_user_config() -> dict[str, str | None]:
     return result
 
 
-def clean_identity() -> Identity | None:
-    """Returns the conservative clean-input identity, or `None` when cleanliness or any
-    input cannot be proven."""
+def _clean_identity_with_reason() -> tuple[Identity | None, str]:
+    """Returns `(identity, "")`, or `(None, reason)` with a fixed safe reason code when
+    cleanliness or any input cannot be proven."""
     if any(os.environ.get(name) for name in UNSAFE_GIT_ENV):
-        return None
+        return None, "unsafe_git_env"
     try:
         commit = os.fsdecode(inputs.git("rev-parse", "HEAD")).strip()
         tree = os.fsdecode(inputs.git("rev-parse", "HEAD^{tree}")).strip()
         if not COMMIT_RE.fullmatch(commit) or not COMMIT_RE.fullmatch(tree):
-            return None
+            return None, "git_revision"
         if inputs.git("status", "--porcelain=v1", "-z", "-uall"):
-            return None
+            return None, "dirty_worktree"
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return None, "git_revision"
+    try:
         override = os.environ.get("VELLUM_CLIENT_DATA")
         external_data = inputs.files(Path(override)) if override else None
+    except (OSError, ValueError):
+        return None, "external_data"
+    try:
         tc = inputs.toolchain()
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return None, "toolchain"
+    try:
         cargo_cfg = _cargo_user_config()
+    except (OSError, ValueError):
+        return None, "cargo_config"
+    try:
         env: dict[str, str] = {}
         for key, value in os.environ.items():
-            if key in IGNORED_ENV:
+            if key in IGNORED_ENV or key == "CARGO_HOME":
                 continue
-            if key.startswith(ENV_PREFIXES) or key in ENV_NAMES:
-                env[key] = (
-                    _normalize_path(value, paths.REPO) if key == "PATH" else value
-                )
+            if key == "PATH":
+                env[key] = _normalize_path(value, paths.REPO)
+            elif key in REPO_PATH_ENV:
+                env[key] = _normalize_single_path(value, paths.REPO)
+            elif key.startswith(ENV_PREFIXES) or key in ENV_NAMES:
+                env[key] = value
+        cargo_home = _normalized_cargo_home()
+        if cargo_home is not None:
+            env["CARGO_HOME"] = cargo_home
         fingerprint = {
             "version": VERSION,
             "commit": commit,
@@ -170,9 +210,16 @@ def clean_identity() -> Identity | None:
             "external_data": external_data,
             "env": env,
         }
-        return Identity(inputs.digest(fingerprint), commit, tree)
-    except (OSError, ValueError, subprocess.CalledProcessError):
-        return None
+        return Identity(inputs.digest(fingerprint), commit, tree), ""
+    except (OSError, ValueError):
+        return None, "env_error"
+
+
+def clean_identity() -> Identity | None:
+    """Returns the conservative clean-input identity, or `None` when cleanliness or any
+    input cannot be proven."""
+    identity, _ = _clean_identity_with_reason()
+    return identity
 
 
 def cache_dir() -> Path:
@@ -207,15 +254,25 @@ def _atomic_copy(source: Path, destination: Path) -> None:
 
 def _copy_validated(
     meta_path: Path, bin_path: Path, identity: Identity, destination: Path
-) -> Path | None:
+) -> tuple[Path | None, str]:
+    reason = "io_error"
     try:
         if (
             checkpoint_files.safe(meta_path).is_symlink()
-            or not meta_path.is_file()
             or checkpoint_files.safe(bin_path).is_symlink()
-            or not bin_path.is_file()
         ):
-            raise ValueError("unsafe or missing baseline cache entry")
+            reason = "unsafe_entry"
+            raise ValueError(reason)
+        if not meta_path.exists():
+            reason = "missing_meta"
+            raise ValueError(reason)
+        if not bin_path.exists():
+            reason = "missing_payload"
+            raise ValueError(reason)
+        if not meta_path.is_file() or not bin_path.is_file():
+            reason = "unsafe_entry"
+            raise ValueError(reason)
+        reason = "bad_metadata"
         data = checkpoint_files.read(meta_path)
         expected_sha = data.get("snapshot_sha256")
         expected_size = data.get("snapshot_size")
@@ -228,14 +285,16 @@ def _copy_validated(
             or type(expected_size) is not int
             or expected_size <= 0
         ):
-            raise ValueError("invalid baseline cache metadata")
+            raise ValueError(reason)
+        reason = "io_error"
         shutil.copyfile(bin_path, destination)
         if (
             destination.stat().st_size != expected_size
             or inputs.contents(destination) != expected_sha
         ):
-            raise ValueError("baseline snapshot checksum mismatch")
-        return destination
+            reason = "checksum_mismatch"
+            raise ValueError(reason)
+        return destination, ""
     except (OSError, ValueError, TypeError, RecursionError, json.JSONDecodeError):
         destination.unlink(missing_ok=True)
         for path in (meta_path, bin_path):
@@ -243,7 +302,34 @@ def _copy_validated(
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
-        return None
+        return None, reason
+
+
+def _miss_reason(root: Path, identity: Identity) -> str:
+    """Distinguishes an absent revision from a different-inputs miss on the same commit
+    without inspecting or logging any environment value."""
+    try:
+        for child in root.glob("entry-*.json"):
+            if child.is_symlink() or not child.is_file():
+                continue
+            try:
+                data = checkpoint_files.read(child)
+            except (
+                OSError,
+                ValueError,
+                TypeError,
+                RecursionError,
+                json.JSONDecodeError,
+            ):
+                continue
+            if (
+                data.get("commit") == identity.commit
+                and data.get("tree") == identity.tree
+            ):
+                return "input_mismatch"
+    except OSError:
+        pass
+    return "absent"
 
 
 def _publish(
@@ -327,35 +413,48 @@ def get_or_create(
     clean cached snapshot when inputs match, or running `produce(temp)` on any doubt,
     miss, corruption, or eviction."""
     with diagnostics.measure("identity"):
-        identity = clean_identity()
+        identity, reason = _clean_identity_with_reason()
     if identity is None:
         diagnostics.cache = "bypass_inputs"
+        diagnostics.reason = reason
         return produce(temp)
     diagnostics.cache = "bypass_storage"
     try:
         root = cache_dir()
         lock_path, meta_path, bin_path = _entry_paths(root, identity.key)
-        if lock_path.exists() and (
-            not lock_path.is_file() or lock_path.stat().st_nlink != 1
+        if lock_path.is_symlink() or (
+            lock_path.exists()
+            and (not lock_path.is_file() or lock_path.stat().st_nlink != 1)
         ):
-            raise ValueError("unsafe baseline cache lock")
+            diagnostics.reason = "unsafe_lock"
+            return produce(temp)
     except (OSError, ValueError):
+        diagnostics.reason = "storage_error"
         return produce(temp)
 
     with ExitStack() as locks:
         with diagnostics.measure("lock_wait"):
             locks.enter_context(system.file_lock(lock_path))
-        diagnostics.cache = "miss"
-        if meta_path.exists():
+        if (
+            meta_path.exists()
+            or bin_path.exists()
+            or meta_path.is_symlink()
+            or bin_path.is_symlink()
+        ):
             with diagnostics.measure("copy"):
-                cached = _copy_validated(
+                cached, invalid_reason = _copy_validated(
                     meta_path, bin_path, identity, temp / "signatures.bin"
                 )
             if cached is not None:
                 diagnostics.cache = "hit"
+                diagnostics.reason = ""
                 _touch(meta_path, bin_path)
                 return cached
             diagnostics.cache = "invalid"
+            diagnostics.reason = invalid_reason
+        else:
+            diagnostics.cache = "miss"
+            diagnostics.reason = _miss_reason(root, identity)
         produced = produce(temp)
         if isinstance(produced, str):
             return produced

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -32,6 +33,8 @@ HASHED: re.Pattern[str] = re.compile(
     r"^(ignite-cards-recordings-.+|ignite-completion-rows-.+|recordings-.+|corpus-.+|web-timelines-.+|build-[0-9a-f]{16}(\.lock)?)$"
 )
 BUILD_DIR: re.Pattern[str] = re.compile(r"^build-[0-9a-f]{16}$")
+BASELINE_KEY: re.Pattern[str] = re.compile(r"^[0-9a-f]{64}$")
+BASELINE_ENTRY: re.Pattern[str] = re.compile(r"^entry-([0-9a-f]{64})\.(json|bin)$")
 PUBLISH_SHA: re.Pattern[str] = re.compile(r"[0-9a-f]{12}")
 CARGO_TAG = "CACHEDIR.TAG"
 CARGO_PROFILES = ("debug", "release", "search")
@@ -135,13 +138,83 @@ def disposable_paths(root: Path) -> list[Path]:
     return found
 
 
+def _baseline_key(root: Path, path: Path) -> str | None:
+    """The 64-hex key when `path` is a Phase baseline metadata or payload file."""
+    if path.parent != root / "phase" / "baselines":
+        return None
+    matched = BASELINE_ENTRY.fullmatch(path.name)
+    return matched.group(1) if matched else None
+
+
+def _verified_baseline_mtime(baselines: Path, key: str) -> float | None:
+    """The newest mtime of a structurally intact baseline pair, or None if incomplete."""
+    meta = baselines / f"entry-{key}.json"
+    payload = baselines / f"entry-{key}.bin"
+    try:
+        if (
+            meta.is_symlink()
+            or not meta.is_file()
+            or payload.is_symlink()
+            or not payload.is_file()
+        ):
+            return None
+        doc = json.loads(meta.read_text(encoding="utf-8"))
+        data = doc.get("data") if isinstance(doc, dict) else None
+        if not isinstance(data, dict):
+            return None
+        expected_size = data.get("snapshot_size")
+        expected_sha = data.get("snapshot_sha256")
+        if (
+            data.get("key") != key
+            or type(expected_size) is not int
+            or expected_size <= 0
+            or not isinstance(expected_sha, str)
+            or not BASELINE_KEY.fullmatch(expected_sha)
+        ):
+            return None
+        meta_stat = meta.stat()
+        payload_stat = payload.stat()
+        if payload_stat.st_size != expected_size:
+            return None
+        return max(meta_stat.st_mtime, payload_stat.st_mtime)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _retained_baseline_keys(root: Path) -> set[str]:
+    """Keep the single newest verified Phase baseline out of routine size-ceiling pruning
+    so consecutive waves on a full cache do not rebuild it every hour. Age eviction and
+    low-space pressure recovery still remove it."""
+    baselines = root / "phase" / "baselines"
+    if baselines.is_symlink() or not baselines.is_dir():
+        return set()
+    candidates: list[tuple[float, str]] = []
+    try:
+        for child in baselines.glob("entry-*.json"):
+            matched = BASELINE_ENTRY.fullmatch(child.name)
+            if not matched:
+                continue
+            key = matched.group(1)
+            modified = _verified_baseline_mtime(baselines, key)
+            if modified is not None:
+                candidates.append((modified, key))
+    except OSError:
+        return set()
+    if not candidates:
+        return set()
+    _, newest = max(candidates)
+    return {newest}
+
+
 def entries(root: Path) -> list[Entry]:
+    retained_baselines = _retained_baseline_keys(root)
     found = [
         Entry(
             child,
             last_modified(child),
             tree_size(child),
-            child.is_relative_to(root / "publish"),
+            child.is_relative_to(root / "publish")
+            or (_baseline_key(root, child) in retained_baselines),
         )
         for child in disposable_paths(root)
     ]
@@ -178,6 +251,18 @@ def evict_cache_entry(
                 # A publish may have finished between listing the builds and acquiring its lock.
                 if path not in old_publish_builds(platform):
                     return False
+            if _baseline_key(root, path) is not None:
+                lock = path.with_suffix(".lock")
+                if dry_run:
+                    if lock.exists() and lock_is_held(lock):
+                        return False
+                    return path.exists()
+                locks.enter_context(system.file_lock(lock, timeout=0))
+                if not path.exists():
+                    return False
+                for suffix in (".json", ".bin"):
+                    remove(path.with_suffix(suffix))
+                return not path.exists()
             if in_use(path):
                 return False
             if not dry_run:
