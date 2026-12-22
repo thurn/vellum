@@ -561,3 +561,22 @@ def test_language_table_keeps_previous_file_if_replace_fails(
         card_images.write_tables(tmp_path, pairs)
     assert list(tmp_path.iterdir()) == [path]
     assert path.read_bytes() == previous
+
+
+def test_original_dual_lands_share_the_me4_default_printing() -> None:
+    """All ten Alpha/Beta dual lands use the same Masters Edition IV printing family."""
+    duals = (
+        "Badlands",
+        "Bayou",
+        "Plateau",
+        "Savannah",
+        "Scrubland",
+        "Taiga",
+        "Tropical Island",
+        "Tundra",
+        "Underground Sea",
+        "Volcanic Island",
+    )
+    with card_store.Store() as committed:
+        sets = {name: (committed.card(name) or {}).get("set") for name in duals}
+    assert sets == {name: "me4" for name in duals}
