@@ -7,7 +7,7 @@ use vellum_card::{
     TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, P0, P1, Permanent};
-use vellum_scenario_types::ME;
+use vellum_scenario_types::{ME, THEM};
 
 use super::{add_mana_for, attached, attack_lower_life, events::cycle_cards, has_subtype};
 use crate::derive::play::{Stimulus, step_stops};
@@ -195,7 +195,7 @@ fn conditions(
         | Amount::Most(_, Amount::Tally(_, Tally::SpellsCast, Span::LastTurn))
             if event == TriggerEvent::Step(TurnStep::Upkeep) =>
         {
-            previous_turn(def, place, out);
+            previous_turn(def, place, 1..=2, out);
         }
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,
@@ -265,9 +265,14 @@ fn power_filter(parts: &[Filter]) -> bool {
 
 /// Start after upkeep so the source keeps its initial face through the spells.
 /// One spell and two spells straddle the threshold for a single player's count.
-fn previous_turn(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+fn previous_turn(
+    def: &'static CardDef,
+    place: Place,
+    counts: std::ops::RangeInclusive<usize>,
+    out: &mut Vec<Opening>,
+) {
     for (player, turn) in [(P0, TURN), (P1, TURN - 1)] {
-        for count in 1..=2 {
+        for count in counts.clone() {
             let mut opening = Opening::new(
                 def,
                 place,
@@ -427,5 +432,147 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
             }
         }
         _ => {}
+    }
+}
+
+/// Change the input while keeping the event and its subject fixed. In particular,
+/// starting at a higher life total would not record life gained this turn.
+pub(super) fn thresholds(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    ability: &Ability,
+    condition: &Condition,
+    out: &mut Vec<Opening>,
+) {
+    let Some(t) = ability.trigger() else { return };
+    if ability.is_evolve() {
+        relative_size(def, place, out);
+    }
+    match (t.event, condition) {
+        (
+            TriggerEvent::Enters,
+            Condition::Compare(
+                Amount::Tally(Players::EachOpponent, Tally::LifeLost, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
+        ) if matches!(t.subject, Subject::This) => {
+            // The usual three damage also satisfies a two-life threshold.
+            let mut opening = Opening::new(def, Place::Hand, "deal one damage before entering");
+            opening.permanent(P0, names::CUNNING_SPARKMAGE);
+            opening.admit(def, names::CUNNING_SPARKMAGE);
+            opening.stimuli.extend([
+                Stimulus::Try(ME.activates(names::CUNNING_SPARKMAGE, 0)),
+                Stimulus::Aim(ME.targets_player(THEM)),
+            ]);
+            opening.cast(def, P0, def.name);
+            out.push(opening);
+        }
+        (
+            TriggerEvent::Step(TurnStep::End),
+            Condition::Compare(
+                Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(n),
+            ),
+        ) => {
+            for gain in n.saturating_sub(1)..=n.saturating_add(1) {
+                let mut opening =
+                    Opening::new(def, place, format!("gain {gain} life before the end step"));
+                let mut creature = Permanent::new(props::COLORLESS_CREATURE.card);
+                if gain > 0 {
+                    creature = creature.counters(CounterKind::PlusOne, gain);
+                }
+                let mine = &mut opening.start.setup.players[P0.index()];
+                mine.permanents = Vec::leak([mine.permanents, &[creature]].concat());
+                opening.cast(def, P0, names::SWORDS_TO_PLOWSHARES);
+                opening.aim(P0, creature.card);
+                opening
+                    .stimuli
+                    .extend([Stimulus::PassUntil(TURN, TurnStep::End), Stimulus::Keep]);
+                out.push(opening);
+            }
+        }
+        (TriggerEvent::Step(TurnStep::Upkeep), condition)
+            if *condition == vellum_card::phrases::a_player_cast_at_least_last_turn(2) =>
+        {
+            // The earlier openings cast one and two spells. An Aura has to
+            // be cast to stay attached, which itself counts as the first spell.
+            if has_subtype(face, Subtype::Aura) {
+                for (caster, turn, first) in [(P0, TURN, 1), (P1, LAST_TURN, 0)] {
+                    for count in 1..=3 {
+                        let Some(mut opening) = attached(
+                            def,
+                            place,
+                            face,
+                            &format!(
+                                "reach upkeep after {count} spells by {caster:?} with an Aura attached"
+                            ),
+                        ) else {
+                            continue;
+                        };
+                        opening.own_turn(caster);
+                        let card = props::COLORLESS_CREATURE.card;
+                        let hand = &mut opening.start.setup.players[caster.index()].hand;
+                        *hand = Vec::leak([*hand, &vec![card; count - first]].concat());
+                        opening.stimuli.extend(std::iter::repeat_n(
+                            Stimulus::Try(Action::cast(caster, card)),
+                            count - first,
+                        ));
+                        opening.stimuli.extend([
+                            Stimulus::PassUntil(turn + 1, TurnStep::Upkeep),
+                            Stimulus::Keep,
+                        ]);
+                        out.push(opening);
+                    }
+                }
+            } else {
+                previous_turn(def, place, 3..=3, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A common base of 1/1 lets a 2/1 win on power alone and a 0/2 on
+/// toughness alone, even when the printed creature is unusually large.
+fn relative_size(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let source = recipe::source_name(def, place);
+    for card in [props::VANILLA.card, props::COLORLESS_CREATURE.card] {
+        for (counters, respond) in [(0, false), (1, false), (2, false), (0, true)] {
+            let mut opening = Opening::new(
+                def,
+                place,
+                format!("compare {card} with a growing creature"),
+            );
+            let mine = &mut opening.start.setup.players[P0.index()];
+            let mut board = mine.permanents.to_vec();
+            let Some(this) = board.iter_mut().find(|p| p.card == def.name) else {
+                continue;
+            };
+            this.counters = None;
+            if counters > 0 {
+                *this = this.counters(CounterKind::PlusOne, counters);
+            }
+            mine.permanents = Vec::leak(board);
+            opening.cast(def, P0, names::DIMINISH);
+            opening.aim(P0, source);
+            opening.cast(def, P0, card);
+            if respond {
+                // Resolve the creature spell first. Grow the source while its
+                // trigger is still on the stack, so neither stat wins anymore.
+                opening.permanent(P0, names::FOREST);
+                opening.hand(P0, names::GIANT_GROWTH);
+                opening.admit(def, names::GIANT_GROWTH);
+                opening.stimuli.extend([
+                    Stimulus::TryRespond(P0, Action::Resolve),
+                    Stimulus::TryRespond(P0, ME.casts(names::GIANT_GROWTH)),
+                    Stimulus::Aim(ME.targets(source)),
+                ]);
+            }
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
     }
 }

@@ -1,14 +1,11 @@
 //! Witnesses: fragments of a starting position under which two values of one field of a
 //! vocabulary entry give different outcomes.
 //!
-//! The positions of [`super::position`] exist to make a card playable. Nothing in them puts a
-//! regeneration shield in front of a destroy effect, or a permanent its owner does not control
-//! in front of "its controller". A witness adds that: permanents and cards in hand, and a
-//! fixed prelude of actions that player 0 takes before the opening, such as casting Death Ward
-//! on a creature. The generator plays every opening of a card again from each witness of each
-//! entry its effect data uses, whichever value the card's definition chose for the field: a
-//! Damn written as a plain destroy still meets a shielded creature, and `XMage` and Forge, which
-//! read the Oracle text for themselves, then disagree with Vellum.
+//! The positions in [`super::position`] make a card playable. A witness adds permanents,
+//! cards in hand or actions before the opening, such as casting Death Ward on a creature.
+//! The generator replays each opening with witnesses for every vocabulary entry the card
+//! uses, regardless of the field's value. Even if Damn was written as a plain destroy,
+//! it meets a shielded creature and disagrees with the Oracle text in `XMage` and Forge.
 //!
 //! The mutation check (`crate::mutation`) finds a field no witness covers: a mutant of the
 //! card with that field changed survives every scenario.
@@ -47,7 +44,9 @@ mod trigger;
 
 pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use effects::{effect_openings, recipient_openings, sequence_openings};
-pub(super) use trigger::{additional_trigger_openings, trigger_contrasts, trigger_openings};
+pub(super) use trigger::{
+    additional_trigger_openings, condition_contrasts, trigger_contrasts, trigger_openings,
+};
 
 use combat::FIGHT_PAIR;
 pub(super) use followed::followed;

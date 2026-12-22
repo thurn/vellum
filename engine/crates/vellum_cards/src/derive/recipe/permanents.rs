@@ -1,15 +1,20 @@
 //! Generated openings whose initial position differs from a normal battlefield.
 //! Append these after the ordinary openings so earlier scenario numbers stay stable.
 
-use vellum_card::{CardDef, CounterKind, FaceIx, Filter, Objects, Subject, TriggerEvent, TurnStep};
+use vellum_card::words::Words;
+use vellum_card::{
+    Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CounterKind, FaceIx, Filter,
+    Governed, Objects, Players, Stat, StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types,
+    Zone,
+};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
-use super::opening::Opening;
+use super::opening::{Opening, matches, source_name};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{Place, TURN};
 use crate::derive::{Generator, PREFIX};
-use crate::{names, props::Prop};
+use crate::{CARDS, names, props::Prop};
 
 pub(in crate::derive) fn add(generator: &mut Generator<'_>) {
     let def = generator.def;
@@ -140,5 +145,237 @@ fn turn_up(def: &'static CardDef, this: bool) -> Opening {
             // action and its target require no further choices.
             Stimulus::PassUntil(2, TurnStep::BeginningOfCombat),
         ],
+    }
+}
+
+/// Keep the source on the battlefield, including it in the count unless the
+/// ability says "other". One matching partner can make an attack legal.
+pub(in crate::derive) fn counted_permanents(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: usize,
+    out: &mut Vec<Opening>,
+) {
+    let Some(counted) = ability.condition().and_then(controlled_count) else {
+        return;
+    };
+    let filter = Filter::All(counted.parts);
+    let step = ability.trigger().map(|t| t.event);
+    let attacks = ability.rule().is_some_and(|r| {
+        matches!(
+            r.what,
+            Governed::AttackOrBlock(Objects::This) | Governed::AttackDespiteDefender(Objects::This)
+        )
+    });
+    if !matches!(step, Some(TriggerEvent::Step(_)))
+        && !attacks
+        && ability.kind() != AbilityKind::Activated
+    {
+        return;
+    }
+    let Some(partner) = matching_permanent(def, filter, counted.parts) else {
+        return;
+    };
+    let counts = |name| {
+        CARDS
+            .get(name)
+            .is_some_and(|card| matches(filter, card, P0, Zone::Battlefield))
+    };
+    let source_count = u8::from(!counted.other && counts(def.name));
+    let Place::Battlefield(ix) = place else {
+        return;
+    };
+    let face = def.face(ix);
+    let only_activation = face
+        .abilities
+        .iter()
+        .filter(|a| a.kind() == AbilityKind::Activated && a.zones().contains(Zone::Battlefield))
+        .count()
+        == 1;
+    let n = counted.threshold;
+    for count in n.saturating_sub(1)..=n.saturating_add(1) {
+        let Some(add) = count.checked_sub(source_count) else {
+            continue;
+        };
+        let mut opening = Opening::new(def, place, format!("control {count} matching permanents"));
+        let mine = &mut opening.start.setup.players[P0.index()];
+        let mut board = mine.permanents.to_vec();
+        board.retain(|p| p.card == def.name || !counts(p.card));
+        // When only the source has enough power, dropping "other" would
+        // make the condition true even with no other creatures.
+        if counted.other
+            && count == 0
+            && let (Some(minimum), Some(power)) = (minimum_power(counted.parts), face.power)
+            && minimum > power
+            && let Some(source) = board.iter_mut().find(|p| p.card == def.name)
+        {
+            *source = source.counters(CounterKind::PlusOne, minimum.abs_diff(power));
+        }
+        board.extend(std::iter::repeat_n(partner, usize::from(add)));
+        mine.permanents = Vec::leak(board);
+        if add > 0 {
+            opening.admit(def, partner.card);
+        }
+        if let Some(TriggerEvent::Step(step)) = step {
+            opening.start = opening.start.at(TURN - 1, P1, TurnStep::PostcombatMain);
+            opening.stimuli = vec![Stimulus::PassUntil(TURN, step), Stimulus::Keep];
+        } else if attacks {
+            opening.start.setup.players[P1.index()].permanents = &[];
+            opening
+                .stimuli
+                .extend([Stimulus::AttackThrough(TURN), Stimulus::Keep]);
+        } else if (count < n) != counted.negated {
+            // Trying an illegal activation would discard this opening. Both
+            // oracles can check the absence of a nonmana activation by name.
+            if !only_activation {
+                continue;
+            }
+            opening.stimuli.extend([
+                Stimulus::Act(ME.can_activate(face.name, false)),
+                Stimulus::Keep,
+            ]);
+        } else if let Ok(index) = u8::try_from(index) {
+            opening.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                source_name(def, place),
+                index,
+            )));
+        }
+        out.push(opening);
+    }
+}
+
+struct ControlledCount {
+    parts: &'static [Filter],
+    threshold: u8,
+    other: bool,
+    negated: bool,
+}
+
+fn controlled_count(condition: &Condition) -> Option<ControlledCount> {
+    let (condition, negated) = match condition {
+        Condition::Not(inner) => (*inner, true),
+        _ => (condition, false),
+    };
+    let Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(threshold)) =
+        *condition
+    else {
+        return None;
+    };
+    let (objects, other) = match objects {
+        Objects::Other(inner) => (*inner, true),
+        _ => (objects, false),
+    };
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(parts),
+    } = *objects
+    else {
+        return None;
+    };
+    parts
+        .contains(&Filter::Whose(&Players::You))
+        .then_some(ControlledCount {
+            parts,
+            threshold,
+            other,
+            negated,
+        })
+}
+
+fn minimum_power(parts: &[Filter]) -> Option<i8> {
+    let &[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: Comparison::AtLeast,
+            value: StatValue::Number(power),
+        },
+    ] = parts
+    else {
+        return None;
+    };
+    Some(power)
+}
+
+fn matching_permanent(def: &CardDef, filter: Filter, parts: &[Filter]) -> Option<Permanent> {
+    // Choose a noncreature artifact so a creature-count test gets a different result.
+    let simple = [names::PLAINS, names::SNOW_COVERED_ISLAND, Prop::Equipment];
+    if let Some(power) = minimum_power(parts)
+        && power > 2
+    {
+        return Some(
+            Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, (power - 2) as u8),
+        );
+    }
+    simple
+        .into_iter()
+        .chain(super::plain_cards())
+        .find(|&name| {
+            name != def.name
+                && CARDS
+                    .get(name)
+                    .is_some_and(|card| matches(filter, card, P0, Zone::Battlefield))
+        })
+        .map(Permanent::new)
+}
+
+/// With two seats, taking the maximum over each player's opponents just
+/// swaps the two counts. With three, the third player's opponents cast two
+/// spells between them, though no player cast more than one.
+pub(in crate::derive) fn split_casts(generator: &mut Generator<'_>) {
+    let def = generator.def;
+    for ix in def.face_ixs() {
+        let face = def.face(ix);
+        if !face.abilities.iter().any(|a| {
+            a.trigger()
+                .is_some_and(|t| !t.delayed && t.event == TriggerEvent::Step(TurnStep::Upkeep))
+                && a.condition() == Some(&vellum_card::phrases::a_player_cast_at_least_last_turn(2))
+        }) {
+            continue;
+        }
+        let cases = &mut generator.generated.scenarios;
+        let name = format!(
+            "{PREFIX} {}: two players each cast one spell before upkeep",
+            cases.len() + 1
+        );
+        let mut start = Scenario::new(name.leak())
+            .seats(3)
+            .format(GameFormat::Commander)
+            .command_zone(P0, &[Prop::Vanilla])
+            .command_zone(P1, &[Prop::Flier])
+            .command_zone(P2, &[Prop::GreenCreature])
+            .at(1, P0, TurnStep::PostcombatMain)
+            .battlefield(P1, &[names::SWAMP; 3])
+            .hand(P1, &[Prop::FlashCreature]);
+        let spell = if face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
+            start = start.battlefield(
+                P0,
+                &[Prop::GreenWhiteCreature, names::MOUNTAIN, names::MOUNTAIN],
+            );
+            def.name
+        } else {
+            let mut source = Permanent::new(def.name);
+            if ix == FaceIx::BACK {
+                source = source.transformed();
+            }
+            start = start.permanents(P0, Vec::leak(vec![source]));
+            Prop::ColorlessCreature
+        };
+        cases.push(
+            start
+                .hand(P0, Vec::leak(vec![spell]))
+                .actions(Vec::leak(vec![
+                    ME.casts(spell),
+                    THEM.casts(Prop::FlashCreature),
+                    Resolve,
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::Upkeep,
+                    },
+                ])),
+        );
     }
 }

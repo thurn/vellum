@@ -298,6 +298,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     }
     generator.followed_positions();
     generator.late_openings();
+    witness::condition_contrasts(&mut generator);
     generated
 }
 

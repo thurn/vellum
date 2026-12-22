@@ -41,7 +41,7 @@ pub(super) use opening::{
     spent_kind_openings, spent_mana_openings, token_activation_openings, unblocked_return_openings,
 };
 pub(in crate::derive) use opening::{matches, open_recipe};
-pub(super) use permanents::add as add_permanent_openings;
+pub(super) use permanents::{add as add_permanent_openings, counted_permanents, split_casts};
 use permits::casting_permission;
 pub(in crate::derive) use replacement::exiled_instead_openings;
 use replacement::replacement;

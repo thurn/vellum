@@ -20,6 +20,44 @@ mod subjects;
 
 pub(in crate::derive) use subjects::additional_trigger_openings;
 
+/// Keep these after the earlier trigger and sequence openings. A scenario number
+/// may already identify an exported play in an oracle report.
+pub(in crate::derive) fn condition_contrasts(generator: &mut crate::derive::Generator<'_>) {
+    let def = generator.def;
+    let mut openings = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let face = def.face(ix);
+        for (index, ability) in face.abilities.iter().enumerate() {
+            let Some(condition) = ability.condition() else {
+                continue;
+            };
+            if ability.trigger().is_some_and(|t| t.delayed) {
+                continue;
+            }
+            if ability.zones().contains(Zone::Battlefield) {
+                recipe::counted_permanents(def, place, ability, index, &mut openings);
+                contrasts::thresholds(def, place, face, ability, condition, &mut openings);
+            } else if ability.zones().contains(Zone::Graveyard) && ix == FaceIx::FRONT {
+                contrasts::thresholds(
+                    def,
+                    Place::Graveyard,
+                    face,
+                    ability,
+                    condition,
+                    &mut openings,
+                );
+            }
+        }
+    }
+    for opening in openings {
+        generator.play_recipe(&opening);
+    }
+    recipe::split_casts(generator);
+}
+
 fn attacks(ability: &Ability) -> bool {
     ability
         .trigger()

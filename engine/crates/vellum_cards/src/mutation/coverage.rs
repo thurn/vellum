@@ -11,6 +11,7 @@ use crate::{CARDS, derive, tests::fixtures};
 
 mod triggers;
 
+mod conditions;
 mod mana;
 mod targets;
 
