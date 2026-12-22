@@ -8353,6 +8353,7 @@ dependencies = [
  "litemap",
  "log",
  "memchr",
+ "mio",
  "nix",
  "num-traits",
  "objc2 0.6.5",
