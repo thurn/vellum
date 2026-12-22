@@ -62,11 +62,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::CardTypes(n) => out.card_types = Some(n),
                 Measure::TotalManaValue(n) => out.total_mana_value = Some(n),
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
-                // No card table holds a cost with it yet.
-                Measure::ForGenericX => {}
                 Measure::UpTo(n) => out.up_to = Some(n),
-                // No printed cost has it: convoke's part is the rules', not a face's.
-                Measure::ForMana => {}
+                // No card table holds a cost with X's part yet, and no printed cost has the
+                // other: convoke's part is the rules', not a face's.
+                Measure::ForGenericX | Measure::ForMana => {}
             }
             out
         }

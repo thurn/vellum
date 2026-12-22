@@ -162,11 +162,9 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::CardTypes(n) => Some((n, Measure::CardTypes)),
         Measure::TotalManaValue(n) => Some((n, Measure::TotalManaValue)),
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
-        // The X announced is no number of the card's.
-        Measure::ForGenericX => None,
-        // No printed cost has it: convoke's part is the rules', not a face's, and
-        // harmonize's "up to one" is its keyword's.
-        Measure::ForMana | Measure::UpTo(_) => None,
+        // The X announced is no number of the card's. No printed cost has the others: convoke's
+        // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
+        Measure::ForGenericX | Measure::ForMana | Measure::UpTo(_) => None,
     };
     if let Some((count, measure)) = measure_count {
         out.extend(unsigned(count).map(|n| {

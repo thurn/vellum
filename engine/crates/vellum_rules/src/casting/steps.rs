@@ -147,8 +147,9 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     // A permission's "without paying its mana cost" is an alternative cost (see CR 118.9), and
     // so is the one a rule change gives ([`Castings::FREE`]).
-    let free =
-        resolving.unwrap_or(false) || permission.is_some_and(|p| p.terms.waives_mana_cost()) || costs.is_free();
+    let free = resolving.unwrap_or(false)
+        || permission.is_some_and(|p| p.terms.waives_mana_cost())
+        || costs.is_free();
     let kind = CastKind::Spell {
         free,
         resolving: resolving.is_some(),

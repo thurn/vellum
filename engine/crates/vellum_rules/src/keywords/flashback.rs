@@ -35,6 +35,7 @@ pub fn grant<L: Layout>(
         on_adventure: false,
         unavailable_on_turn: None,
         free: false,
+        instead: None,
         plays_land: false,
         status: vellum_card::PermitStatus::None,
         replacement: Some(MoveReplacement::Flashback),

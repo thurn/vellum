@@ -136,7 +136,8 @@ impl Ways {
                             || graveyard
                             || permission.is_some()
                             || s.object(slot).zone() == Zone::Hand),
-                    alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
+                    alternative: permission
+                        .is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
                     increase,
                     free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
                     granted_escape,
@@ -158,7 +159,8 @@ impl Ways {
         let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
         Self {
             plain: permission.is_some() && !foretold,
-            alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
+            alternative: permission
+                .is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
             increase: permission.map_or(0, |p| p.terms.generic()),
             free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
             ..self
