@@ -3080,5 +3080,10 @@
     "label": "Caching element bounds after the first replay coverage query reduced full candidate visits from 16,384 to 383 on 128 separated cards, with identical findings across 130 replay tests and median CPU time of 16.326 seconds before and 16.281 seconds after.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Card checks compare scenario positions directly across slot orders to avoid formatting every trace.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

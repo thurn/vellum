@@ -238,7 +238,7 @@ pub struct PermanentState {
 }
 
 /// A fact about the current position.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Assertion {
     Life {
         player: Seat,

@@ -86,6 +86,7 @@ static MODAL: CardDef = vellum_card::card_with_shape(
 );
 
 mod multiplayer;
+mod traces;
 
 static CARDS: CardTable = CardTable::new(&[&LAND, &OTHER, &BEAR, &CYCLER, &ISLAND, &MODAL]);
 

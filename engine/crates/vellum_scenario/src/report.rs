@@ -31,7 +31,7 @@ impl std::error::Error for Failure {}
 /// open decision and the stack, with the coin flips, taps and forced answers on the way. Oracles
 /// script by turn and step rather than by decision, so the exporters place each action with
 /// this (§17.2).
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Position {
     /// Which game these turn and step numbers belong to.
     #[serde(skip_serializing_if = "is_main_game")]
@@ -188,7 +188,7 @@ pub struct Position {
 }
 
 /// A creature's combat facts at a choice of blockers ([`Position::combatants`]).
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Combatant {
     pub card: &'static str,
     pub trample: bool,
@@ -202,7 +202,7 @@ fn is_main_game(depth: &usize) -> bool {
 }
 
 /// The source, the creature being assigned a share, and the damage still to assign.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DamageChoice {
     pub source: &'static str,
     pub recipient: &'static str,
@@ -211,7 +211,7 @@ pub struct DamageChoice {
 }
 
 /// The damage a creature assigns to each creature it blocks or is blocked by.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DamageSplit {
     pub source: &'static str,
     pub shares: Vec<(&'static str, u64)>,
@@ -221,7 +221,7 @@ pub struct DamageSplit {
 /// to add mana, that mana goes into a player's mana pool."
 ///
 /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ManaMade {
     /// The source by name.
     pub source: &'static str,
@@ -239,7 +239,7 @@ pub struct ManaMade {
 }
 
 /// The mana spent on a mana ability, indexed by the tap that paid its other cost.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct ManaTapPayment {
     pub tap: usize,
     pub spent: [u32; 6],
@@ -247,7 +247,7 @@ pub struct ManaTapPayment {
 
 /// A question with one answer, as the answer a scenario would script, what its prompt was
 /// for, and the turn and step it came in.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Forced {
     pub turn: u16,
     #[serde(serialize_with = "json::variant")]
@@ -298,7 +298,7 @@ pub struct Forced {
 
 /// A coin flip ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "If the call
 /// matches the result, the player wins the flip."
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct CoinFlip {
     #[serde(serialize_with = "json::seat")]
     pub player: Seat,
@@ -307,7 +307,7 @@ pub struct CoinFlip {
 
 /// A die roll (see [CR 706.2](https://yawgatog.com/resources/magic-rules/#R7062)): `player`
 /// rolled a die with `sides` faces and it came up `result`.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DieRoll {
     #[serde(serialize_with = "json::seat")]
     pub player: Seat,
@@ -316,7 +316,7 @@ pub struct DieRoll {
 }
 
 /// A resolving effect put every card it looked at into the player's hand without a pick.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AutomaticTake {
     pub source: &'static str,
     #[serde(serialize_with = "json::seat")]
@@ -327,7 +327,7 @@ pub struct AutomaticTake {
 }
 
 /// A spell or ability on the stack.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct StackItem {
     /// The spell's name, or the name of the ability's source.
     pub name: &'static str,

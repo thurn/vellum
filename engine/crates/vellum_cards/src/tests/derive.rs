@@ -447,12 +447,7 @@ fn generated_casts_return_each_named_payment_candidate() {
         let dealt = vellum_scenario::trace_with(cards, &scenario, Slots::Dealt).unwrap();
         for slots in Slots::ALL {
             let trace = vellum_scenario::trace_with(cards, &scenario, slots).unwrap();
-            assert_eq!(
-                format!("{trace:?}"),
-                format!("{dealt:?}"),
-                "{}",
-                scenario.name
-            );
+            assert_eq!(trace, dealt, "{}", scenario.name);
         }
         returned.insert(card);
     }

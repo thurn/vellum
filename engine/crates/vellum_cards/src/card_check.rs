@@ -234,7 +234,7 @@ pub fn plays_alike_in_every_slot_order(card: &str, scenario: &Scenario) -> Optio
             vellum_scenario::trace_with(&CARDS, scenario, slots)
         }));
         let positions = match run {
-            Ok(Ok(positions)) => format!("{positions:?}"),
+            Ok(Ok(positions)) => positions,
             Ok(Err(e)) => return Some(format!("{card} ({slots:?} slots): {e}")),
             Err(_) => {
                 let name = scenario.name;

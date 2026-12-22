@@ -5,7 +5,7 @@ use vellum_card::{AbilityIx, Castings, DecisionKind, FaceIx, ObjectAbility, Seat
 use crate::Assertion;
 
 /// One step of a scenario.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     /// `player` plays the land card `card` from their hand, at a priority decision.
     PlayLand { player: Seat, card: &'static str },
@@ -130,7 +130,7 @@ impl Action {
 }
 
 /// The answer to a decision.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pick {
     /// Pass priority.
     Pass,
