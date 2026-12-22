@@ -9,7 +9,10 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::CounterKind;
-use crate::zones::{counters, tokens};
+use crate::zones::{
+    counters::{self, Putter},
+    tokens,
+};
 
 /// [`KeywordEffect::Fabricate`](vellum_card::KeywordEffect::Fabricate) ([CR 702.123a]):
 /// "“Fabricate N” means “When this permanent enters, you may put N +1/+1 counters on it. If you
@@ -44,7 +47,13 @@ pub(super) fn instruction<L: Layout>(
         let prompt = Prompt::new(Purpose::Fabricate).most(u16::from(count));
         if choices::yes_no(game, resolution, player, prompt, Bitboard::single(slot))? {
             // Fabricate is the ability's instruction, so an effect puts the counters.
-            counters::add(game, permanent, CounterKind::PlusOne, count.into(), true)?;
+            counters::add(
+                game,
+                permanent,
+                CounterKind::PlusOne,
+                count.into(),
+                Putter::effect(player),
+            )?;
             return Ok(Outcome::acted_on(run.state(), Bitboard::single(slot)));
         }
     }

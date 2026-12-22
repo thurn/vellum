@@ -198,7 +198,7 @@ fn instruction<L: Layout>(table: &Table<'_, L>) -> Msg {
         let spec = match ability.targets_or_modes() {
             Ok(specs) => specs.get(casting.spec.index())?,
             Err(modal) => {
-                let picks = table.shown.spell_modes(entry.spell()?.slot);
+                let picks = table.shown.entry_modes(entry);
                 let (mode, spec) = modal.target(picks, casting.spec)?;
                 mode.targets.get(spec.index())?
             }

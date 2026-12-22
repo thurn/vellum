@@ -40,6 +40,43 @@ impl Scope<'_> {
         checked
     }
 
+    /// The checks of what a modal triggered ability says besides its modes: its intervening
+    /// "if", the instructions it follows whichever mode was chosen, and the amount that says
+    /// how many modes. A modal spell or activated ability has none of these.
+    const fn around_modes(self) -> Checked {
+        if !matches!(self.ability.kind(), crate::AbilityKind::Triggered) {
+            return Ok(());
+        }
+        let outer = Scope {
+            for_a_player: false,
+            for_an_object: false,
+            ..self
+        };
+        let condition = match self.ability.condition() {
+            Some(condition) => outer.condition(condition),
+            None => Ok(()),
+        };
+        let up_to = match self.ability.modes() {
+            Some(crate::Modal {
+                choose:
+                    crate::ModeCount {
+                        up_to: Some(amount),
+                        ..
+                    },
+                ..
+            }) => outer.amount(amount),
+            _ => Ok(()),
+        };
+        let body = match self.ability.body() {
+            Behavior::Data(effect) => match self.effect(effect) {
+                Ok(_) => Ok(()),
+                Err(malformed) => Err(malformed),
+            },
+            Behavior::Custom(_) => Ok(()),
+        };
+        both(both(condition, up_to), body)
+    }
+
     pub(super) const fn ability(self) -> Checked {
         if let Err(error) = both(
             both(
@@ -62,7 +99,7 @@ impl Scope<'_> {
             return Err(error);
         }
         if let Some(modal) = self.ability.modes() {
-            return self.modal(modal);
+            return both(self.modal(modal), self.around_modes());
         }
         let condition = match self.ability.condition() {
             Some(condition) => Scope {
@@ -716,6 +753,12 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     let modes = modal.modes.len();
     if modal.spree {
         return count.min == 1 && count.max as usize == modes;
+    }
+    if count.up_to.is_some() {
+        return count.min == 0
+            && count.max as usize == modes
+            && count.max <= crate::ModePicks::MAX_PICKS
+            && !(modal.repeat || modal.tiered || count.unchosen);
     }
     if count.min == 0 || count.min > count.max || count.max > crate::ModePicks::MAX_PICKS {
         return false;

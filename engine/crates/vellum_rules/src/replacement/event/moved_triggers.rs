@@ -12,7 +12,7 @@ use vellum_kernel::Number as _;
 use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
-use crate::zones::counters::Together;
+use crate::zones::counters::{Putter, Together};
 
 /// Matches graveyard arrival abilities that see the whole batch.
 #[cold]
@@ -61,7 +61,7 @@ pub(super) fn zone_change<L: Layout>(
 /// Matches the counters each permanent of the batch entered with as counters put on it (see
 /// [CR 122.6]): "an object that's given counters as it enters the battlefield." The
 /// permanents entered at once,
-/// so a "one or more" ability about several of them triggers once. Out of line: only a game
+/// and a "one or more" ability triggers once for each of them. Out of line: only a game
 /// with an ability that listens for counters put comes here.
 ///
 /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
@@ -72,7 +72,8 @@ pub(super) fn entered_with_counters<L: Layout>(
     t: &GameTable,
     moves: &[PreparedMove<L>],
 ) -> Result<(), Full> {
-    let mut together = Together::new();
+    // Each event below says who put its counters.
+    let mut together = Together::new(Putter::other(Seat::P0));
     for &(slot, _, dest, entry, _) in moves {
         if dest != Zone::Battlefield || s.permanent_at(slot).is_none() {
             continue;
@@ -86,6 +87,8 @@ pub(super) fn entered_with_counters<L: Layout>(
                 kind,
                 amount,
                 action: CounterAction::Plain,
+                // See CR 122.6a: "the object’s controller puts those counters on it."
+                by: None,
             };
             together.matched(s, t, &e)?;
         }

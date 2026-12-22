@@ -145,7 +145,14 @@ fn attach(g: &mut Game, attachment: Slot, host: Slot) {
 fn add_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
     let permanent = g.s.permanent(g.s.object_ref(slot)).unwrap();
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    counters::add(&mut game, permanent, kind, 1, true).unwrap();
+    counters::add(
+        &mut game,
+        permanent,
+        kind,
+        1,
+        crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+    )
+    .unwrap();
     refresh(g);
 }
 

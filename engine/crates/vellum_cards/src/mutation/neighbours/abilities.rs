@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
-    Effect, Face, Filter, Malformed, ManaSet, Modal, Mode, Subject, Timing, Trigger, TriggerEvent,
+    Effect, Face, Filter, Malformed, ManaSet, Modal, Mode, ModeCount, Subject, Timing, Trigger, TriggerEvent,
     TurnStep, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
@@ -241,6 +241,41 @@ fn mode_neighbours(
     valid: &Placed,
     out: &mut Vec<(String, Kind, String, Ability)>,
 ) {
+    let choosing = |choose| ability.with_modes(leak(Modal { choose, ..*modal }));
+    // A mode chosen before may be chosen again.
+    if modal.choose.unchosen {
+        out.push((
+            format!("{at}, modes"),
+            Kind::TriggerFrequency,
+            "any mode, chosen before or not".to_owned(),
+            choosing(ModeCount {
+                unchosen: false,
+                ..modal.choose
+            }),
+        ));
+    }
+    if let Some(&amount) = modal.choose.up_to {
+        let found = at_node(&format!("{at}, modes"), || {
+            operands::amounts_matching(amount, &|changed| {
+                valid(choosing(ModeCount {
+                    up_to: Some(leak(changed)),
+                    ..modal.choose
+                }))
+                .is_ok()
+            })
+        });
+        for (name, changed) in found {
+            out.push((
+                format!("{at}, modes"),
+                Kind::Amount,
+                format!("up to {name}"),
+                choosing(ModeCount {
+                    up_to: Some(leak(changed)),
+                    ..modal.choose
+                }),
+            ));
+        }
+    }
     for (m, mode) in modal.modes.iter().enumerate() {
         let base = *ability;
         let with_mode = move |changed: Mode| {

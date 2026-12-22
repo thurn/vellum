@@ -154,6 +154,14 @@ impl Effect {
                 }
                 acc
             }
+            // The counters are of any kind; those a permanent is given are usually good.
+            Effect::PutCountersOf { to, .. } => {
+                if is_target_obj(to, target) {
+                    counter_tone(CounterKind::PlusOne, false)
+                } else {
+                    ToneAcc::None
+                }
+            }
             Effect::AddPlayerCounters { player, kind, .. } => {
                 if is_target_player(player, target) {
                     counter_tone(kind, false)

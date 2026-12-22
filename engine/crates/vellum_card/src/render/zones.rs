@@ -696,6 +696,7 @@ impl Ctx {
         let plural = self.is_plural(onto.objects);
         let control = match onto.under {
             None => owners(plural, "control"),
+            Some(Players::EachOpponent) => "an opponent's control".to_owned(),
             Some(player) => {
                 let who = self.player(player);
                 if who == "you" {

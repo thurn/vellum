@@ -1,6 +1,8 @@
-//! A spell or activated ability with modes (CR 700.2).
+//! A spell or ability with modes (CR 700.2).
 
-use crate::{Ability, Condition, Effect, ManaCost, ModeIx, SpecIx, TargetSpec};
+use crate::{
+    Ability, AbilityKind, Amount, Condition, Effect, ManaCost, ModeIx, SpecIx, TargetSpec,
+};
 
 use super::Interface;
 
@@ -23,21 +25,57 @@ pub struct ExtraModes {
 pub struct ModeCount {
     pub min: u8,
     pub max: u8,
+    /// "Choose up to X", where X is this amount, read as the modes are chosen and never more
+    /// than `max` ([`ModeCount::up_to`]).
+    pub up_to: Option<&'static Amount>,
+    /// "Choose one that hasn't been chosen": a mode chosen for the ability before can't be
+    /// chosen again while its source is the same object ([`ModeCount::ONE_UNCHOSEN`]).
+    pub unchosen: bool,
 }
 
 impl ModeCount {
     /// "Choose one —".
     pub const ONE: ModeCount = ModeCount::exactly(1);
 
+    /// "Choose one that hasn't been chosen —", of a triggered ability: Demonic Pact and Zuko,
+    /// Conflicted. The object that has the ability remembers each mode chosen, until it
+    /// changes zones and is a new object ([CR 400.7]). With every mode chosen, none can be, and
+    /// the ability is removed from the stack ([CR 700.2b]).
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
+    pub const ONE_UNCHOSEN: ModeCount = ModeCount {
+        unchosen: true,
+        ..ModeCount::ONE
+    };
+
     /// "Choose two —", "Choose three —": exactly `n` modes.
     pub const fn exactly(n: u8) -> ModeCount {
-        ModeCount { min: n, max: n }
+        ModeCount::range(n, n)
     }
 
     /// From `min` to `max` modes: "Choose one or both —" is `range(1, 2)`, "Choose one or
     /// more —" `range(1, n)` for a spell of `n` modes.
     pub const fn range(min: u8, max: u8) -> ModeCount {
-        ModeCount { min, max }
+        ModeCount {
+            min,
+            max,
+            up_to: None,
+            unchosen: false,
+        }
+    }
+
+    /// "Choose up to X —", where X is `amount`, of a triggered ability of `modes` modes: Bumi,
+    /// King of Three Trials. With X at 0 no mode is chosen, so the ability is removed from the
+    /// stack without asking ([CR 700.2b]): "If no mode is chosen, the ability is removed from
+    /// the stack."
+    ///
+    /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
+    pub const fn up_to(amount: &'static Amount, modes: u8) -> ModeCount {
+        ModeCount {
+            up_to: Some(amount),
+            ..ModeCount::range(0, modes)
+        }
     }
 
     /// Whether the player chooses how many modes, from `min` to `max`.
@@ -46,7 +84,7 @@ impl ModeCount {
     }
 }
 
-/// The instructions for choosing from the bulleted modes of a spell.
+/// The instructions for choosing from the bulleted modes of a spell or ability.
 #[derive(Clone, Copy, Debug)]
 pub struct Modal {
     /// Tiered requires exactly one mode and makes its mana cost an additional cost.
@@ -97,6 +135,19 @@ impl Mode {
     }
 }
 
+/// The rule change a mode of `modal` starts, if one does.
+const fn started(modal: &Modal) -> Option<&'static crate::RuleChange> {
+    let mut rule = None;
+    let mut i = 0;
+    while i < modal.modes.len() {
+        if let Some(change) = modal.modes[i].effect.starts() {
+            rule = Some(change);
+        }
+        i += 1;
+    }
+    rule
+}
+
 impl Ability {
     /// A spell ability that chooses which instructions it will follow as it is cast.
     pub const fn modal(modal: &'static Modal) -> Ability {
@@ -118,18 +169,40 @@ impl Ability {
     /// ([`Ability::rule`]) is that mode's, so the game numbers it. At most one mode may start
     /// one (`vellum_kernel`'s payable check).
     pub const fn activated_modal(cost: crate::Cost, modal: &'static Modal) -> Ability {
-        let mut rule = None;
-        let mut i = 0;
-        while i < modal.modes.len() {
-            if let Some(started) = modal.modes[i].effect.starts() {
-                rule = Some(started);
-            }
-            i += 1;
+        Ability {
+            interface: Interface::Modal(modal),
+            rule: started(modal),
+            ..Ability::activated(cost)
         }
+    }
+
+    /// This triggered ability with modes, which its controller chooses as it is put on the
+    /// stack ([CR 700.2b]): "The controller of a modal triggered ability chooses the mode(s) as
+    /// part of putting that ability on the stack. If one of the modes would be illegal (due to
+    /// an inability to choose legal targets, for example), that mode can’t be chosen. If no
+    /// mode is chosen, the ability is removed from the stack." Momo, Playful Pet's "When Momo
+    /// leaves the battlefield, choose one —".
+    ///
+    /// An effect given before ([`Ability::effect`]) is what the ability does whichever mode was
+    /// chosen, before that mode's instructions: Zuko, Conflicted's "choose one that hasn't been
+    /// chosen and you lose 2 life —". As for [`Ability::activated_modal`], at most one mode may
+    /// start a rule change.
+    ///
+    /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
+    #[must_use]
+    pub const fn choosing(self, modal: &'static Modal) -> Ability {
+        assert!(
+            matches!(self.kind(), AbilityKind::Triggered) && self.targets().is_empty(),
+            "a triggered ability whose targets belong to its modes"
+        );
+        let rule = match started(modal) {
+            Some(rule) => Some(rule),
+            None => self.rule,
+        };
         Ability {
             interface: Interface::Modal(modal),
             rule,
-            ..Ability::activated(cost)
+            ..self
         }
     }
 
@@ -212,6 +285,18 @@ impl ModePicks {
 }
 
 impl Modal {
+    /// "Choose [count] —" and `modes`, with no cost for a mode and none chosen twice.
+    pub const fn new(choose: ModeCount, modes: &'static [Mode]) -> Self {
+        Self {
+            tiered: false,
+            choose,
+            repeat: false,
+            modes,
+            extra: None,
+            spree: false,
+        }
+    }
+
     /// A spell with Tiered chooses and pays for exactly one mode, even if its cost is {0}.
     pub const fn tiered(modes: &'static [Mode]) -> Self {
         Self {

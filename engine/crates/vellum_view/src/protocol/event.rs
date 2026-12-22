@@ -78,6 +78,7 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         words: state::AS_PRINTED,
         spent: Default::default(),
         batch: Default::default(),
+        modes: Default::default(),
     };
     let words = obs.entry_words(&entry);
     stack_item_cast(
@@ -119,6 +120,7 @@ fn counters_event<L: Layout>(e: &Event<L>) -> GameEvent {
             kind,
             amount,
             action,
+            by: _,
         } => GameEvent::CountersAdded {
             slot: ObjectId(object.slot.num()),
             counter: kind.into(),

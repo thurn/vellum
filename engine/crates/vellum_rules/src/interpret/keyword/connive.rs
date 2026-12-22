@@ -14,7 +14,10 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::resolution::Resolution;
 use crate::state::{CounterKind, Zone};
-use crate::zones::{counters, drawing};
+use crate::zones::{
+    counters::{self, Putter},
+    drawing,
+};
 
 /// [`KeywordEffect::Connive`](vellum_card::KeywordEffect::Connive) ([CR 701.50a]): "Certain
 /// spells and abilities instruct a permanent to connive. To do so, that permanent's controller
@@ -101,7 +104,13 @@ fn connive<L: Layout>(
     if let Some(permanent) = permanent.and_then(|p| game.state().permanent(p.into())) {
         let counters_count = L::Count::saturating_from_usize(nonland as usize);
         // Conniving is an effect's instruction, so an effect puts the counters.
-        counters::add(game, permanent, CounterKind::PlusOne, counters_count, true)?;
+        counters::add(
+            game,
+            permanent,
+            CounterKind::PlusOne,
+            counters_count,
+            Putter::effect(player),
+        )?;
     }
     Ok(())
 }

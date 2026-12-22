@@ -1,10 +1,12 @@
 //! The wording of counters-put triggers: "whenever one or more +1/+1 counters are put on this
-//! creature", "whenever a counter is put on another creature you control".
+//! creature", "whenever a counter is put on another creature you control", "whenever you put one
+//! or more +1/+1 counters on a creature".
 
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
 use crate::counter::CounterKind;
+use crate::effect::Players;
 use crate::trigger::{Subject, Trigger};
 
 impl Ctx {
@@ -39,6 +41,17 @@ impl Ctx {
             ),
             Subject::AttackingYouOrYourPlaneswalkers => "a creature".to_owned(),
         };
+        if trigger.whose != Players::EachPlayer {
+            // "Whenever you put one or more +1/+1 counters on a creature": who puts them.
+            let (who, third) = self.trigger_player(trigger.whose);
+            let puts = if third { "puts" } else { "put" };
+            let what = if trigger.batched {
+                format!("one or more {counter}s")
+            } else {
+                with_article(&counter)
+            };
+            return format!("whenever {who} {puts} {what} on {on}");
+        }
         format!("whenever {counters} put on {on}")
     }
 }

@@ -463,10 +463,10 @@ pub enum TriggerEvent {
     /// "Whenever one or more [kind] counters are put on [subject]", or with `None` any kind of
     /// counter: counters put on a permanent, including those it is given as it enters
     /// ([CR 122.6]). Without [`Trigger::batched`] it triggers once for each counter put
-    /// ("whenever a +1/+1 counter is put on"); batched, once for each placement on a
-    /// permanent, and for a subject other than `This`, once for each instruction across
-    /// permanents. The object is the permanent, the player its controller and the amount the
-    /// number of counters put. Sharktocrab's and Emperor of Bones's
+    /// ("whenever a +1/+1 counter is put on"); batched, once for each permanent an
+    /// instruction puts counters on, however many and of however many kinds.
+    /// [`Trigger::whose`] is who puts them. The object is the permanent, the
+    /// player its controller and the amount the number of counters put. Sharktocrab's and Emperor of Bones's
     /// ([`Trigger::counters_put`]).
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226

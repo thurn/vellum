@@ -1,14 +1,45 @@
-//! The modes chosen for a modal spell or activated ability on the stack.
+//! The modes chosen for a modal spell or ability on the stack, and those an object remembers
+//! were chosen for its triggered ability before.
 //!
-//! Implements: none. Stores the modes CR 700.2a has chosen, which the rules choose.
+//! Implements: none. Stores the modes CR 700.2a and CR 700.2b have chosen, which the rules
+//! choose.
 
-use vellum_card::ModePicks;
+use vellum_card::{ModeIx, ModePicks};
 
 use super::{StackEntry, StackItem};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::memos::Memo;
-use crate::state::State;
+use crate::state::{AbilityRef, State, TriggeredAbility};
+
+/// The modes chosen for a modal triggered ability on the stack ([`StackEntry::modes`]), a bit
+/// each by the mode's printed place. A triggered ability chooses each mode at most once (the
+/// card table refuses one that may repeat a mode), so one byte says them all, which fits where
+/// a [`ModePicks`] would make every entry larger.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct TriggerModes(u8);
+
+const _: () = assert!(ModePicks::MAX_MODES == 8);
+
+impl TriggerModes {
+    fn of(picks: ModePicks) -> Self {
+        Self(picks.iter().fold(0, |modes, mode| modes | 1 << mode.get()))
+    }
+
+    /// The modes as picks, in printed order.
+    fn picks(self) -> ModePicks {
+        (0..8)
+            .filter(|mode| self.0 & (1 << mode) != 0)
+            .fold(ModePicks::default(), |picks, mode| {
+                picks.with(ModeIx::new(mode))
+            })
+    }
+
+    #[inline]
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+}
 
 /// Hashes as the derived hash did before an activated ability had modes and a paid object,
 /// and an activated ability's modes only when some were chosen and its paid object only when
@@ -49,21 +80,22 @@ impl<L: Layout> std::hash::Hash for StackItem<L> {
 }
 
 impl<L: Layout> State<L> {
-    /// The modes chosen for the spell or activated ability of `entry`: a spell's object
-    /// remembers them, and an activated ability's entry holds them. None for one that is not
+    /// The modes chosen for the spell or ability of `entry`: a spell's object remembers them,
+    /// and an ability's entry holds them. None for one that is not
     /// modal, or whose modes are not chosen yet.
     pub fn entry_modes(&self, entry: &StackEntry<L>) -> ModePicks {
         match entry.item {
             StackItem::Spell { object, .. } => self.spell_modes(object.slot),
             StackItem::Activated { modes, .. } => modes,
-            StackItem::Triggered { .. } => ModePicks::default(),
+            StackItem::Triggered { .. } => entry.modes.picks(),
         }
     }
 
-    /// Records the modes chosen for the spell or activated ability being cast or activated,
-    /// the top of the stack.
+    /// Records the modes chosen for the spell or ability being cast, activated or put on the
+    /// stack, the top of the stack.
     pub fn choose_modes(&mut self, picks: ModePicks) -> Result<(), Full> {
-        match &mut self.casting_mut().item {
+        let entry = self.casting_mut();
+        match &mut entry.item {
             StackItem::Spell { object, .. } => {
                 let slot = object.slot;
                 self.remember(slot, Memo::Modes(picks))
@@ -72,7 +104,41 @@ impl<L: Layout> State<L> {
                 *modes = picks;
                 Ok(())
             }
-            StackItem::Triggered { .. } => unreachable!("a triggered ability's modes"),
+            StackItem::Triggered { .. } => {
+                entry.modes = TriggerModes::of(picks);
+                Ok(())
+            }
         }
+    }
+
+    /// The modes the source of the triggered ability `of` remembers were chosen for it
+    /// ([`Memo::ModeChosen`]), a bit each by the mode's printed place. None for an ability with
+    /// no source, or whose source has left its zone and is a new object (see CR 400.7).
+    pub fn modes_chosen_before(&self, of: &AbilityRef<L, TriggeredAbility>) -> u8 {
+        let Some(source) = of.source.filter(|&source| self.is_current(source)) else {
+            return 0;
+        };
+        (self.memos(source.slot).iter()).fold(0, |chosen, memo| match memo {
+            Memo::ModeChosen { ability, mode } if ability == of.ability.number() => {
+                chosen | 1 << mode.get()
+            }
+            _ => chosen,
+        })
+    }
+
+    /// Has the source of the triggered ability `of` remember that `picks` were chosen for it.
+    pub fn remember_modes_chosen(
+        &mut self,
+        of: &AbilityRef<L, TriggeredAbility>,
+        picks: ModePicks,
+    ) -> Result<(), Full> {
+        let Some(source) = of.source.filter(|&source| self.permanent(source).is_some()) else {
+            return Ok(());
+        };
+        for mode in picks.iter() {
+            let ability = of.ability.number();
+            self.remember(source.slot, Memo::ModeChosen { ability, mode })?;
+        }
+        Ok(())
     }
 }

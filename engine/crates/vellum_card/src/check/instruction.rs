@@ -379,8 +379,9 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::Permitted),
             Effect::PermitCast { terms, .. } => super::cast_terms(terms),
+            // "An opponent's control" is `EachOpponent`, one of whom the controller chooses.
             Effect::PutOntoBattlefield(PutOnto {
-                under: Some(Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)),
+                under: Some(Players::EachPlayer | Players::EachOther(_)),
                 ..
             })
             | Effect::ReturnTransformed {
@@ -622,6 +623,7 @@ impl Scope<'_> {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

@@ -226,7 +226,14 @@ fn put_counters(g: &mut Game, slot: Slot, kind: CounterKind, n: u8) {
             .state()
             .permanent(game.state().object_ref(slot))
             .unwrap();
-        counters::add(game, permanent, kind, n, true).unwrap();
+        counters::add(
+            game,
+            permanent,
+            kind,
+            n,
+            crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+        )
+        .unwrap();
     });
 }
 

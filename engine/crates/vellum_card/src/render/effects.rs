@@ -468,6 +468,7 @@ impl Ctx {
             Effect::RemoveAllCounters(objects) => self.remove_all_counters(objects),
             Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
             Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),
+            Effect::PutCountersOf { from, to } => self.put_counters_of(from, to),
             Effect::Monstrosity(count) => vec![format!("monstrosity {}", self.amount(count))],
             Effect::Adapt(n) => vec![format!("adapt {n}")],
             Effect::AddMana { player, mana } => self.add_mana(player, mana),

@@ -12,7 +12,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::CounterKind;
-use crate::zones::counters;
+use crate::zones::counters::{self, Putter};
 
 /// [`KeywordEffect::Bolster`](vellum_card::KeywordEffect::Bolster) ([CR 701.39a]): "“Bolster
 /// N” means “Choose a creature you control with the least toughness or tied for least
@@ -55,7 +55,13 @@ pub(super) fn instruction<L: Layout>(
             .permanent_at(slot)
             .expect("a creature on the battlefield");
         // Bolstering is an effect's instruction, so an effect puts the counters.
-        counters::add(game, creature, CounterKind::PlusOne, count, true)?;
+        counters::add(
+            game,
+            creature,
+            CounterKind::PlusOne,
+            count,
+            Putter::effect(player),
+        )?;
         bolstered.insert(slot);
     }
     Ok(Outcome::acted_on(run.state(), bolstered))

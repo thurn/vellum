@@ -211,7 +211,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Amount(
             Amount::Power(Objects::TriggeredOn)
             | Amount::Toughness(Objects::TriggeredOn)
-            | Amount::AllCounters(Objects::TriggeredOn),
+            | Amount::AllCounters(Objects::TriggeredOn)
+            | Amount::Counters(Objects::TriggeredOn, _),
         ) => Capability::ReadsTriggeringController.bit(),
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Filter(_)

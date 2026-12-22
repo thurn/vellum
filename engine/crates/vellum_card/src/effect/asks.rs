@@ -187,6 +187,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -344,6 +345,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

@@ -150,6 +150,9 @@ pub enum Event<L: Layout = Small> {
         kind: CounterKind,
         amount: L::Count,
         action: CounterAction,
+        /// The player who put them, or `None` where the object's controller did (see
+        /// CR 122.6a): what "whenever you put" reads.
+        by: Option<Seat>,
     },
     /// One kind of counter on a player changed to this total.
     PlayerCounters {

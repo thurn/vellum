@@ -150,6 +150,7 @@ impl<L: Layout> State<L> {
                 | Memo::Devoured(_)
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
+                | Memo::ModeChosen { .. }
                 | Memo::ReducedWith(_) => None,
             })
     }

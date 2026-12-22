@@ -213,7 +213,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Kicked(_)
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_) => true,
+            | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. } => true,
         });
         self.settle_ended(done);
     }

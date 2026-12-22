@@ -196,6 +196,14 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     // A permanent has one controller: players that are not one player put nothing there,
     // which the card table refuses to say (`Malformed::Under`).
     let controller = match onto.under {
+        // "Under an opponent's control": the one the controller chooses (see CR 608.2d).
+        Some(Players::EachOpponent) => {
+            let you = run.you();
+            match crate::interpret::choices::choose_opponent(run, you, Players::EachOpponent)? {
+                Some(opponent) => Some(opponent),
+                None => return Ok(Outcome::NOTHING),
+            }
+        }
         Some(players) => match run.scene().players(players).sole() {
             Some(player) => Some(player),
             None => return Ok(Outcome::NOTHING),

@@ -122,6 +122,7 @@ impl Effect {
                 | Effect::RemoveAllCounters(_)
                 | Effect::DoubleCounters { .. }
                 | Effect::MoveCounter { .. }
+                | Effect::PutCountersOf { .. }
                 | Effect::Monstrosity(_)
                 | Effect::Adapt(_)
                 | Effect::MarkAbilityUsed
@@ -181,9 +182,10 @@ impl Effect {
             }
             Effect::PutOntoBattlefield(put) => put.counters.map(|(kind, _)| kind),
             Effect::MoveCounter { kind, .. } => Some(*kind),
-            // Doubling counters only adds counters of a kind already present; removing or paying
-            // counters places none.
+            // Doubling counters, and putting as many as another object has, only adds counters
+            // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
+            | Effect::PutCountersOf { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::MayPayAnyCounters { .. }
@@ -327,6 +329,10 @@ impl Effect {
         }
         if let Some(condition) = operands.condition {
             condition.walk(visit);
+        }
+        // It reads how many counters its objects have, as an amount of any one kind does.
+        if let &Effect::PutCountersOf { from, .. } = self {
+            crate::Amount::Counters(from, CounterKind::PlusOne).walk(visit);
         }
         match self.branches() {
             Branches::Sequence(effects) => {

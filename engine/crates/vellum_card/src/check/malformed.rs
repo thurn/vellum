@@ -53,7 +53,8 @@ pub enum Malformed {
     /// an ability of the face it is printed on.
     Lost,
     /// A battlefield entry under the control of players that may be several ("each player",
-    /// "each opponent"): a permanent has one controller.
+    /// "each other player"): a permanent has one controller. [`crate::PutOnto::under`] reads
+    /// [`crate::Players::EachOpponent`] as "an opponent", whom the controller chooses.
     Under,
     /// A continuous effect that does nothing: no modification, or a
     /// [`Modification::DefinePt`] of neither power nor toughness.
@@ -158,7 +159,8 @@ pub enum Malformed {
     /// A [`crate::ModeCount`] that no wording renders or no casting can choose: a minimum of
     /// zero or above the maximum, a maximum above [`crate::ModePicks::MAX_PICKS`] or the number
     /// of modes (without "the same mode more than once"), or a range other than "one or both"
-    /// (`{1, 2}` of two modes) and "one or more" (`{1, n}` of `n` modes). Spree's count is its
+    /// (`{1, 2}` of two modes), "one or more" (`{1, n}` of `n` modes) and "up to X"
+    /// ([`crate::ModeCount::up_to`] of `n` modes). Spree's count is its
     /// own ([`crate::Modal::spree`]).
     ModeRange,
     /// What an object was, asked after an instruction of the same effect moved it, where the
@@ -393,7 +395,7 @@ impl Malformed {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
             }
             Malformed::ModeRange => {
-                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 4 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 4 modes (\"Choose one or both\" or \"Choose one or more\"): escalate any other count in `data/card-escalations.json`"
+                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 4 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 4 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 4 modes: escalate any other count in `data/card-escalations.json`"
             }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
@@ -402,7 +404,7 @@ impl Malformed {
                 "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive` must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
-                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage or life-gain trigger: name the object or the amount directly here"
+                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage, life-gain or \"one or more\" counters-put trigger: name the object or the amount directly here"
             }
             Malformed::Tally => {
                 "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`"

@@ -1,6 +1,7 @@
-//! Choosing which instructions a modal spell will follow before choosing its targets.
+//! Choosing which instructions a modal spell or ability will follow before choosing its
+//! targets.
 //!
-//! Implements: CR 700.2a, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
+//! Implements: CR 603.3c, CR 700.2a, CR 700.2b, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
 
 use vellum_card::{
     CastingOption, Castings, Face, Modal, ModeIx, ModePicks, Part, Prompt, Purpose, SpecIx,
@@ -11,7 +12,9 @@ use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::state::{CastStep, Casting, StackEntry, StackItem, State, TargetPlaces, placed};
+use crate::state::{
+    CastStep, Casting, PendingTrigger, StackEntry, StackItem, State, TargetPlaces, placed,
+};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, add_mode_costs, base_spell_cost, fit_cost};
@@ -82,6 +85,9 @@ pub(super) fn mode_bounds<L: Layout>(
     if modal.spree {
         return (1, every_mode(modal));
     }
+    if modal.choose.up_to.is_some() {
+        return (0, most_up_to(s, t, modal));
+    }
     let printed = (modal.choose.min, modal.choose.max);
     let Some(extra) = modal.extra else {
         return printed;
@@ -99,6 +105,66 @@ pub(super) fn mode_bounds<L: Layout>(
     } else {
         printed
     }
+}
+
+/// The most modes the triggered ability on top of the stack may choose where it says "choose up
+/// to" an amount ([`vellum_card::ModeCount::up_to`]): the amount, read of the ability as its
+/// modes are chosen, and never more than it has modes, since none is chosen twice (see
+/// CR 700.2d).
+#[cold]
+#[inline(never)]
+fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
+    let entry = top(s);
+    let (Some(&amount), StackItem::Triggered { of, info }) = (modal.choose.up_to, entry.item)
+    else {
+        return modal.choose.max;
+    };
+    let trigger = PendingTrigger {
+        of,
+        info,
+        words: Some(entry.words),
+        batch: entry.batch,
+    };
+    let most = crate::interpret::amount_of_trigger(s, t, &trigger, amount);
+    // An amount too large to read is more than the ability has modes.
+    most.map_or(modal.choose.max, |most| {
+        u8::try_from(most).map_or(modal.choose.max, |most| most.min(modal.choose.max))
+    })
+}
+
+/// The modes of `modal`, the triggered ability of `entry`, that its source remembers were
+/// chosen before and can't be again: none unless it says "that hasn't been chosen"
+/// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]).
+#[inline]
+fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) -> u8 {
+    match &entry.item {
+        StackItem::Triggered { of, .. } if modal.choose.unchosen => s.modes_chosen_before(of),
+        StackItem::Triggered { .. } | StackItem::Spell { .. } | StackItem::Activated { .. } => 0,
+    }
+}
+
+/// Begins choosing the modes of `modal`, the triggered ability just put on the stack ([CR
+/// 700.2b]): "The controller of a modal triggered ability chooses the mode(s) as part of putting
+/// that ability on the stack." `None` where no mode can be chosen, because each is illegal or
+/// was chosen before or because the ability may choose up to none ([CR 603.3c]): "If no mode is
+/// chosen, the ability is removed from the stack."
+///
+/// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
+/// [CR 603.3c]: https://yawgatog.com/resources/magic-rules/#R6033c
+#[cold]
+#[inline(never)]
+pub(super) fn of_trigger<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    modal: &Modal,
+) -> Option<CastStep<L>> {
+    let entry = top(s);
+    let (itself, player) = (Itself::top(entry), entry.controller());
+    let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+    let legal = legal_modes(s, t, modal, player, itself, x) & !chosen_before(s, entry, modal);
+    let (min, max) = mode_bounds(s, t, modal, player, itself);
+    (max > 0 && legal.count_ones() >= u32::from(min.max(1)))
+        .then(|| CastStep::Modes(ModePicks::default()))
 }
 
 /// Whether a player can announce a complete set of legal modes (see CR 601.2b).
@@ -331,8 +397,9 @@ pub(super) fn decision<L: Layout>(
     let done = picks.len() >= min_choose && picks.len() < max_choose;
     // A spree spell, or one that chooses "one or both" or "one or more", offers "Done" first
     // once it has its fewest modes, so a policy that takes the first answer casts it with its
-    // first legal mode only. A spell that may choose more on a condition offers it last.
-    let done_first = modal.spree || modal.choose.is_range();
+    // first legal mode only. A spell that may choose more on a condition offers it last, and so
+    // does an ability that chooses "up to" a number, whose modes cost nothing more.
+    let done_first = modal.spree || (modal.choose.is_range() && modal.choose.up_to.is_none());
     if done && done_first {
         list.push(Opt::Pass)?;
     }
@@ -343,7 +410,7 @@ pub(super) fn decision<L: Layout>(
         c.player,
         itself,
         vellum_kernel::UnsignedNumber::to_u64(entry.x),
-    );
+    ) & !chosen_before(s, entry, modal);
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
     let legal = if costed {
         payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
@@ -383,7 +450,7 @@ pub(super) fn answer<L: Layout>(
     x: bool,
 ) -> Result<CastStep<L>, Full> {
     match option {
-        Some(Opt::Pass) => finish(s, picks, x),
+        Some(Opt::Pass) => finish(s, t, picks, x),
         Some(Opt::Number(n)) => pick(
             s,
             t,
@@ -422,7 +489,7 @@ fn pick<L: Layout>(
             c.player,
             itself,
             vellum_kernel::UnsignedNumber::to_u64(entry.x),
-        );
+        ) & !chosen_before(s, entry, modal);
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
             payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
         } else {
@@ -432,7 +499,7 @@ fn pick<L: Layout>(
             return Ok(CastStep::Modes(picks));
         }
     }
-    finish(s, picks, x)
+    finish(s, t, picks, x)
 }
 
 /// Chooses every mode of the spell being cast, whose entwine cost was chosen, without asking
@@ -455,18 +522,25 @@ pub(super) fn choose_all<L: Layout>(
     let picks = (0..every_mode(modal)).fold(ModePicks::default(), |picks, index| {
         picks.with(ModeIx::new(index))
     });
-    finish(s, picks, x)
+    finish(s, t, picks, x)
 }
 
-/// Locks in the chosen modes and advances to X or targets (see CR 601.2b).
+/// Locks in the chosen modes, which a source whose ability chooses only among those that
+/// haven't been chosen remembers, and advances to X or targets (see CR 601.2b).
 #[cold]
 #[inline(never)]
 pub(super) fn finish<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     picks: ModePicks,
     x: bool,
 ) -> Result<CastStep<L>, Full> {
     s.choose_modes(picks)?;
+    if let StackItem::Triggered { of, .. } = top(s).item
+        && definition(t, top(s)).is_some_and(|modal| modal.choose.unchosen)
+    {
+        s.remember_modes_chosen(&of, picks)?;
+    }
     // A spell with an X to announce announces it after its modes (see CR 601.2b).
     Ok(if x {
         CastStep::X

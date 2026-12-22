@@ -159,6 +159,13 @@ pub(crate) fn perform<L: Layout>(
         CastStep::Modes(picks) => {
             let x = super::super::costs::announces_x(t, top(s), c.free());
             c.step = super::super::modal::answer(s, t, &c, picks, option, x)?;
+            // See CR 603.3c: "If no mode is chosen, the ability is removed from the stack."
+            if c.triggered() && c.step == CastStep::TargetCount && s.entry_modes(top(s)).is_empty()
+            {
+                s.settle_question();
+                super::super::targets::remove_unannounced(s, sink);
+                return Ok(());
+            }
         }
         CastStep::TargetCount => {
             c.step = CastStep::Target {

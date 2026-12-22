@@ -27,7 +27,7 @@ use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_abi
 use super::outcome::ability_ref;
 use super::{AbilityClass, AbilityRef};
 
-/// The modal spell currently being cast, with the modes selected so far.
+/// The modal spell or ability whose modes are being chosen, with the modes selected so far.
 pub fn choosing_modes<'a, L: Layout>(
     t: &GameTable,
     obs: Observation<'a, L>,
@@ -62,7 +62,7 @@ pub fn modal_target<L: Layout>(
     };
     let entry = obs.stack().last()?;
     let modal = entry.ability_in(t)?.modes()?;
-    let picks = obs.shown().spell_modes(entry.spell()?.slot);
+    let picks = obs.shown().entry_modes(entry);
     let (mode, spec) = modal.target(picks, c.spec)?;
     let total = modal
         .chosen(picks)
@@ -159,6 +159,20 @@ fn chosen_modes<L: Layout>(
         .stack()
         .iter()
         .find(|e| e.spell().is_some_and(|spell| spell.slot == slot))?;
+    entry_modes_text(t, obs, entry)
+}
+
+/// The rules text of the modes chosen for the modal spell or ability of `entry`; none before
+/// they are chosen, and for one that is not modal.
+pub(super) fn entry_modes_text<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    entry: &StackEntry<L>,
+) -> Option<String> {
+    let picks = obs.shown().entry_modes(entry);
+    if picks.is_empty() {
+        return None;
+    }
     let modal = entry.ability_in(t)?.modes()?;
     Some(render_chosen_modes(
         t.def(entry.card()),

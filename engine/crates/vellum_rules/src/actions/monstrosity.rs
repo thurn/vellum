@@ -15,7 +15,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number};
 use crate::replacement::event::{Event, EventKind};
 use crate::state::CounterKind;
-use crate::zones::counters;
+use crate::zones::counters::{self, Putter};
 use crate::{continuous::layers, stack::trigger};
 
 /// The permanent becomes monstrous with `count` +1/+1 counters ([CR 701.37a]): "'Monstrosity N'
@@ -44,10 +44,11 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), Bitboard::EMPTY));
     }
     let count = run.scene().amount(amount)?;
+    let by = Putter::effect(run.you());
     let game = run.game();
     // The monstrosity action is an effect's instruction, so an effect puts the counters.
     if !count.is_zero() {
-        counters::add(game, permanent, CounterKind::PlusOne, count, true)?;
+        counters::add(game, permanent, CounterKind::PlusOne, count, by)?;
     }
     // A replacement effect may have moved it as the counters were put on it.
     let Some(permanent) = game.state.permanent(permanent.into()) else {

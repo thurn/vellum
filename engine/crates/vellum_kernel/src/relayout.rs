@@ -281,6 +281,7 @@ impl<L: Layout> Relayout for StackEntry<L> {
                 .expect("mana spent on X, which only a layout that holds it holds"),
             batch: M::Batch::of(self.batch.count(), self.batch.per_member())
                 .expect("batched stack entry, which only a layout that holds it holds"),
+            modes: self.modes,
         }
     }
 }

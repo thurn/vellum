@@ -263,6 +263,7 @@ impl Effect {
             | Effect::MoveCounter {
                 from: objects, to, ..
             }
+            | Effect::PutCountersOf { from: objects, to }
             | Effect::ExchangeControl(objects, to)
             | Effect::Fight(objects, to)
             | Effect::BecomeCopy {

@@ -458,8 +458,8 @@ impl Ability {
     #[must_use]
     pub const fn effect(self, effect: &'static Effect) -> Ability {
         assert!(
-            self.modes().is_none(),
-            "a modal spell's effects belong to its modes"
+            self.modes().is_none() || matches!(self.kind, AbilityKind::Triggered),
+            "the effects of a modal spell or activated ability belong to its modes"
         );
         assert!(
             self.carries_effect(),

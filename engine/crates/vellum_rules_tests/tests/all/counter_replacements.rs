@@ -147,7 +147,13 @@ fn add(t: &GameTable, s: &mut State, x: &mut Scratch, slot: Slot, n: u8) -> Resu
             .state()
             .permanent(game.state().object_ref(slot))
             .unwrap();
-        result = counters::add(game, permanent, CounterKind::PlusOne, n, true);
+        result = counters::add(
+            game,
+            permanent,
+            CounterKind::PlusOne,
+            n,
+            crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+        );
     });
     result
 }
@@ -265,7 +271,13 @@ fn two_hundred_counters_doubled_is_full_in_small() {
             .state()
             .permanent(game.state().object_ref(bear))
             .unwrap();
-        added = counters::add(game, permanent, CounterKind::Lore, 200, true);
+        added = counters::add(
+            game,
+            permanent,
+            CounterKind::Lore,
+            200,
+            crate::facade::zones::counters::Putter::effect(crate::facade::ids::Seat::P0),
+        );
     });
     added.unwrap();
     let ability = PendingTrigger {

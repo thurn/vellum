@@ -315,7 +315,8 @@ fn apply<L: Layout, const GAIN: bool>(
         life::lost(game.state, game.table, player, amount)?;
     }
     if as_counters {
-        damage_counters(game, to, counters_on, amount, keywords)?;
+        let by = source_controller(game.state, source);
+        damage_counters(game, to, counters_on, amount, keywords, by)?;
     }
     let lifelink = match lifelink {
         Some(controller) if GAIN => {
@@ -356,12 +357,26 @@ fn deals_counters(keywords: Keywords) -> bool {
     keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
 }
 
+/// The controller of a source of damage with infect or wither, as it is or as it last existed
+/// (see CR 608.2h): a source with those keywords is there or has last known information.
+#[cold]
+#[inline(never)]
+fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
+    let controller = if s.is_current(source) {
+        s.controller_or_owner(source.slot)
+    } else {
+        s.last_known(source).map(|known| known.derived.controller)
+    };
+    controller.unwrap_or_else(|| s.turn().active())
+}
+
 /// What damage from a source with infect or wither (its `keywords`) does instead of marking
 /// damage or losing life, once its damage event has been noted. A creature dealt it gets that
 /// many -1/-1 counters ([CR 120.3d]): "Damage dealt to a creature by a source with wither
 /// and/or infect causes that source’s controller to put that many -1/-1 counters on that
 /// creature." `counters_on` is that creature, if the permanent was one as it was dealt the
-/// damage, and how many each of its tokens gets, which a stack of tokens divides. A
+/// damage, and how many each of its tokens gets, which a stack of tokens divides. `by` is the
+/// source's controller. A
 /// player dealt damage by a source with infect gets poison counters ([CR 120.3b]): "Damage
 /// dealt to a player by a source with infect causes that source’s controller to give the
 /// player that many poison counters." A player who can't lose life still gets them. Counter
@@ -378,6 +393,7 @@ fn damage_counters<L: Layout>(
     counters_on: CountersOn<L>,
     amount: L::Count,
     keywords: Keywords,
+    by: Seat,
 ) -> Result<(), Full> {
     match to {
         Recipient::Player(player) if keywords.contains(Keywords::INFECT) => {
@@ -388,7 +404,8 @@ fn damage_counters<L: Layout>(
             let Some((permanent, count)) = counters_on else {
                 return Ok(());
             };
-            crate::zones::counters::add(game, permanent, CounterKind::MinusOne, count, false)
+            let by = crate::zones::counters::Putter::other(by);
+            crate::zones::counters::add(game, permanent, CounterKind::MinusOne, count, by)
         }
     }
 }
