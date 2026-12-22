@@ -285,6 +285,9 @@ screen-return-to-game = Return to Game
 # Composed.
 screen-fair-deal = Fair deal
 
+# Composed: the explanation opened by the Fair deal info button.
+screen-fair-deal-info = Vellum looks for a deal where each player has a similar chance to win.
+
 # Composed: the format of fixed decklists between two players.
 screen-constructed = Constructed
 

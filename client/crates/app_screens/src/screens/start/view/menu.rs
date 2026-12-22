@@ -213,20 +213,40 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         &super::effort_label(level),
         Action::new(Message::Effort(level)),
     );
+    let body = card.body().gap(0.0);
+    let width = card.width - 2.0 * (body.style.padding[1] + size::HAIRLINE);
+    let fair_label = words.format(&Msg::screen_fair_deal());
+    let summary = words.format(&Msg::screen_fair_deal_info());
     let fair = card.preference_toggle(
-        &words.format(&Msg::screen_fair_deal()),
+        &fair_label,
         state.fair,
-        None,
+        Some(preferences::Help {
+            action: Action::new(Message::FairDealInfo),
+            words: summary.clone(),
+            open: state.fair_info,
+        }),
         Action::new(Message::FairDeal),
     );
+    let fair_tip = (!state.fair_info && state.open_dropdown().is_none()).then(|| {
+        hover_tip(
+            summary,
+            &preferences::info_name(&fair_label),
+            input.tooltip,
+            TipPlacement {
+                target: Role::Button,
+                side: TipSide::Below,
+            },
+        )
+        .width(width)
+        .background(color::CARD_PANEL)
+        .border((color::SILVER, size::HAIRLINE))
+    });
     // Dandân's players share one deck, so there is no deck to choose.
     let decks = (state.format != FormatPick::Dandan)
         .then(|| [super::deck_pickers(words, state, card), preferences::rule()]);
     // Keep Start in the same scroll and focus order as the fields, so that even a
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
-    let body = card.body().gap(0.0);
-    let width = card.width - 2.0 * (body.style.padding[1] + size::HAIRLINE);
     body.children(decks.into_iter().flatten())
         .children(
             state
@@ -236,6 +256,7 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         .child(effort)
         .child(preferences::rule())
         .child(fair)
+        .children(fair_tip)
         .child(row().grow(1.0).min_height(space::L))
         .children(back.map(|button| action(button).margin([0.0, 0.0, space::M, 0.0])))
         .child(action(start))

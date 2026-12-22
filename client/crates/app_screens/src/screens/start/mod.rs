@@ -100,6 +100,8 @@ pub struct State {
     /// The deck dropdown whose list is open, if any.
     open: Option<Side>,
     fair: bool,
+    /// Whether the Fair deal explanation is pinned open.
+    fair_info: bool,
     /// Only another press for this same session can concede it.
     confirming: Option<SessionId>,
     /// The seed the next game is dealt from, as text, which only a handoff or a test sets: blank,
@@ -177,9 +179,11 @@ pub enum Message {
     OpponentDeck(DeckPick),
     /// Open this side's deck dropdown, or close it if it is open.
     Dropdown(Side),
-    /// Close the open deck dropdown, as a press outside its list or Escape does.
+    /// Close the open setup popup, as a press outside it or Escape does.
     CloseDropdown,
     FairDeal,
+    /// Pin or dismiss the Fair deal explanation.
+    FairDealInfo,
     /// Set the seed the next game is dealt from, as text (`State::seed`).
     Seed(String),
     /// The player's name as the settings hold it, which fills the name field of their seat.
@@ -401,6 +405,7 @@ impl Feature for StartScreen {
             }
             Message::Format(format) => {
                 state.open = None;
+                state.fair_info = false;
                 state.format = *format;
             }
             Message::Opponents(count) => {
@@ -411,15 +416,22 @@ impl Feature for StartScreen {
             Message::Deck(pick) => choose_deck(state, *pick, Side::Own),
             Message::OpponentDeck(pick) => choose_deck(state, *pick, Side::Opponent),
             Message::Dropdown(side) => {
+                state.fair_info = false;
                 state.open = (state.open != Some(*side)).then_some(*side);
             }
             Message::CloseDropdown => {
-                let closed = state.open.take().is_some() | state.amethyst.close_popups();
+                let closed = state.open.take().is_some()
+                    | std::mem::take(&mut state.fair_info)
+                    | state.amethyst.close_popups();
                 if !closed {
                     return reset;
                 }
             }
             Message::FairDeal => state.fair = !state.fair,
+            Message::FairDealInfo => {
+                state.open = None;
+                state.fair_info = !state.fair_info;
+            }
             Message::Seed(text) => state.seed.clone_from(text),
             Message::Restore(form) => restore(state, form),
             // The Multiplayer page's messages went to `multiplayer::update` above.
@@ -462,6 +474,7 @@ impl Default for State {
             opponent_deck: DeckPick::Random,
             open: None,
             fair: true,
+            fair_info: false,
             confirming: None,
             seed: String::new(),
             waiting: Waiting::Nothing,
@@ -513,7 +526,7 @@ impl State {
     /// is currently open.
     #[must_use]
     pub fn has_open_popup(&self) -> bool {
-        self.open.is_some() || self.amethyst.popup_open()
+        self.open.is_some() || self.fair_info || self.amethyst.popup_open()
     }
 
     /// Ephemeral interactive demo state for the Amethyst design system gallery.
@@ -566,6 +579,7 @@ fn navigate(
         }
         _ => {}
     }
+    state.fair_info = false;
     state.amethyst.close_popups();
     context.request(Request::Menu(action));
     reset

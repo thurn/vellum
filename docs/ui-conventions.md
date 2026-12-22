@@ -2026,12 +2026,13 @@ recordings do not show them.
 - **Day and night.** Once a card makes it day or night, a single game-wide badge
   reading "Day" or "Night" stands at the end of the viewer's designation badges'
   row. No recording shows day or night in gameplay.
-- **Dealing a fair game.** Each deck screen of Single Player has Fair deal as an
-  ordinary row and shows no seed: a game's seed comes from the command line or
-  from an earlier version's handoff, and is otherwise dealt from the clock. With
-  Fair deal checked, Single Player shows "Dealing…" while the session judges
-  candidate deals. The game opens when its first view arrives. Arena has no fair
-  deal.
+- **Dealing a fair game.** Each deck screen of Single Player has a Fair deal row
+  with an info button beside its label. Hovering or pressing the button shows
+  one sentence about how Vellum chooses a deal. No seed is displayed. A game's
+  seed comes from the command line or from an earlier version's handoff, and is
+  otherwise dealt from the clock. With Fair deal checked, Single Player shows
+  "Dealing…" while the session judges candidate deals. The game opens when its
+  first view arrives. Arena has no fair deal.
 - **Debug console.** Pressing the Backquote key, or typing \` or ~, opens the
   debug console from any screen, sheet or text field without sending the
   character to the field beneath. On desktop it drops down from the top over 40%

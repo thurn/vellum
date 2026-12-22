@@ -1,9 +1,12 @@
 story table 393x852 phone
-// Constructed's deck screen on a phone held upright.
+// Tapping the info button beside Fair deal pins the explanation open.
 message {"kind":"response","command":"list_agents","value":[{"description":{"id":"agent-pimc72-hidden-30m-anchor-description"},"name":"pimc72-hidden-30m-anchor","title":{"id":"agent-pimc72-hidden-30m-anchor-title"}}]}
 message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
-action nav confirm
+action press button "Single Player"
 action still
 action press button "Constructed"
+action still
+action touch down button "Fair deal info"
+action touch up button "Fair deal info"
 action still

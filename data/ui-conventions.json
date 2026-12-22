@@ -4179,7 +4179,7 @@
     {
       "kind": "not-seen",
       "name": "Dealing a fair game",
-      "rule": "Each deck screen of Single Player has Fair deal as an ordinary row and shows no seed: a game's seed comes from the command line or from an earlier version's handoff, and is otherwise dealt from the clock. With Fair deal checked, Single Player shows \"Dealing…\" while the session judges candidate deals. The game opens when its first view arrives. Arena has no fair deal."
+      "rule": "Each deck screen of Single Player has a Fair deal row with an info button beside its label. Hovering or pressing the button shows one sentence about how Vellum chooses a deal. No seed is displayed. A game's seed comes from the command line or from an earlier version's handoff, and is otherwise dealt from the clock. With Fair deal checked, Single Player shows \"Dealing…\" while the session judges candidate deals. The game opens when its first view arrives. Arena has no fair deal."
     },
     {
       "kind": "not-seen",
