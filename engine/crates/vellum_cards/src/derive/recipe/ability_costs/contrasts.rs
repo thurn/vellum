@@ -369,7 +369,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
             }
             exact.fund(def, &res);
             if let Some(card) = admit_card {
-                exact.admit(def, card);
+                admit_fodder(&mut exact, def, fodder, card);
             }
             exact
                 .stimuli
@@ -390,7 +390,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
                 }
                 short.fund(def, &res);
                 if let Some(card) = admit_card {
-                    short.admit(def, card);
+                    admit_fodder(&mut short, def, fodder, card);
                 }
                 short.stimuli = vec![
                     Stimulus::Act(ME.can_activate(face.name, false)),
@@ -425,26 +425,40 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
     }
 }
 
+fn admit_fodder(out: &mut Opening, def: &CardDef, fodder: Permanent, card: &'static str) {
+    if fodder.token {
+        // The maker must be in the game for the token to exist. Keep it out of play.
+        let setup = &mut out.start.setup.players[P0.index()];
+        setup.library = Vec::leak([setup.library, &[card]].concat());
+    }
+    out.admit(def, card);
+}
+
+/// The setup needs the card that defines the token. Use the source's own definition
+/// before looking for a second card that creates a matching token.
+fn sacrifice_token(
+    def: &CardDef,
+    matches: impl Fn(&CardDef) -> bool,
+) -> Option<(Permanent, Option<&'static str>)> {
+    std::iter::once(def)
+        .chain(CARDS.cards().iter().copied())
+        .find_map(|maker| {
+            let token = maker.tokens.iter().find(|token| matches(token))?;
+            Some((
+                Permanent::token(token.name),
+                (maker.name != def.name).then_some(maker.name),
+            ))
+        })
+}
+
 fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<&'static str>)> {
     match filter {
-        Filter::Token => {
-            let (maker, token) = CARDS.cards().iter().copied().find_map(|c| {
-                if c.name == def.name {
-                    return None;
-                }
-                c.tokens
-                    .iter()
-                    .copied()
-                    .find(|t| {
-                        t.front()
-                            .abilities
-                            .iter()
-                            .all(|a| a.kind() != AbilityKind::Mana)
-                    })
-                    .map(|t| (c.name, t.name))
-            })?;
-            Some((Permanent::token(token), Some(maker)))
-        }
+        Filter::Token => sacrifice_token(def, |t| {
+            t.front()
+                .abilities
+                .iter()
+                .all(|a| a.kind() != AbilityKind::Mana)
+        }),
         Filter::SubtypeWord(word) => {
             let subtype = word.read(&Words::NONE);
             if let Some(card) = CARDS.cards().iter().copied().find(|c| {
@@ -458,17 +472,9 @@ fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<
                 return Some((Permanent::new(card.name), Some(card.name)));
             }
             // Subtypes that appear only on tokens (such as Treasure).
-            let (maker, token) = CARDS.cards().iter().copied().find_map(|c| {
-                if c.name == def.name {
-                    return None;
-                }
-                c.tokens
-                    .iter()
-                    .copied()
-                    .find(|t| t.front().subtypes.read(&Words::NONE).contains(subtype))
-                    .map(|t| (c.name, t.name))
-            })?;
-            Some((Permanent::token(token), Some(maker)))
+            sacrifice_token(def, |t| {
+                t.front().subtypes.read(&Words::NONE).contains(subtype)
+            })
         }
         Filter::Types(types) if types == Types::ARTIFACT => {
             Some((Permanent::new(props::ARTIFACT.card), None))
