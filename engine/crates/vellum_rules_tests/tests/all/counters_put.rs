@@ -182,7 +182,7 @@ fn put(g: &mut Game, slot: Slot, kind: CounterKind, n: u8) {
 fn adapt(g: &mut Game, slot: Slot, n: u8) -> bool {
     let permanent = g.s.permanent_at(slot).expect("a permanent");
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    let adapted = crate::facade::actions::adapt::adapt(&mut game, permanent, n, Seat::P0).unwrap();
+    let adapted = crate::facade::actions::adapt::adapt(&mut game, permanent, n, g.me).unwrap();
     resolve_all(&g.t, &mut g.s, &mut g.x);
     adapted
 }

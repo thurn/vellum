@@ -9,7 +9,7 @@ use super::{fire_through, fires, visit_kind, zone_batch};
 use crate::card::Words;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{Event, EventKind, MatchedEvent};
 use crate::state::{CounterKind, ObjectRef, State, TriggerInfo};
 use crate::table::GameTable;
@@ -39,10 +39,7 @@ pub(crate) type Placement<L> = (
 pub(super) fn put<L: Layout>(
     subject: &MatchSubject<'_, L>,
     wanted: Option<CounterKind>,
-    object: ObjectRef<L>,
-    put: CounterKind,
-    count: L::Count,
-    by: Option<Seat>,
+    (object, put, count, by): Placement<L>,
     whose: impl FnOnce(Seat) -> bool,
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
