@@ -2,8 +2,8 @@
 //! "Determinism": "Positions are functions of time"). Every function here is pure: the same
 //! segments and the same time give the same pose, however the frames before it went.
 
-use arrayvec::ArrayVec;
 use kit_base::pose::{Curve, Follows, Interval, Pose, Segment, Shape};
+use smallvec::SmallVec;
 
 /// The visible fraction of a fade that comes in over `begins` and goes out over `ends`.
 /// A zero-length interval changes immediately at its end.
@@ -53,15 +53,19 @@ pub fn carry_through(segments: &mut [Segment], t: u64, pose: Pose) {
     let Some(latest) = begun.checked_sub(1) else {
         return;
     };
-    let before: ArrayVec<Segment, SEGMENTS> = segments.iter().copied().take(SEGMENTS).collect();
-    segments[latest].through(t, pose);
-    for index in begun..segments.len().min(SEGMENTS) {
-        let start = segments[index].start;
-        let was = pose_at(&before[..index], start);
-        if same_place(segments[index].from, was) {
-            let now = pose_at(&segments[..index], start);
-            segments[index].start_at(now);
+    let (first, later) = segments[latest..]
+        .split_first_mut()
+        .expect("a segment has begun");
+    let mut before = *first;
+    first.through(t, pose);
+    let mut after = *first;
+    for segment in later {
+        let original = *segment;
+        if same_place(segment.from, before.pose_at(segment.start)) {
+            segment.start_at(after.pose_at(segment.start));
         }
+        before = original;
+        after = *segment;
     }
 }
 
@@ -75,20 +79,18 @@ fn same_place(a: Pose, b: Pose) -> bool {
         && (a.turn - b.turn).abs() < NEAR
 }
 
-/// The most segments one object holds at once. A script laid out ahead of time can give one
-/// card several that lie in the future: drawn, held up to be read, then cast and resolved, each
-/// with the slides and holds round it.
+/// The number of segments a track holds inline. Local motions added with `push` stay within
+/// this limit. A compiled script can keep more future segments with `append`.
 pub const SEGMENTS: usize = 16;
 
 /// A track already holds `SEGMENTS` segments and none of them can be dropped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Full;
 
-/// One object's segments, sorted by start, in a fixed array so that adding one never
-/// allocates.
+/// One object's segments, sorted by start, stored inline for ordinary motions.
 #[derive(Clone, Debug, Default)]
 pub struct Track {
-    segments: ArrayVec<Segment, SEGMENTS>,
+    segments: SmallVec<[Segment; SEGMENTS]>,
 }
 
 impl Track {
@@ -213,15 +215,15 @@ impl Track {
     ///
     /// `Full` when the track holds `SEGMENTS` segments and at most one of them has ended.
     pub fn push(&mut self, segment: Segment, now: u64) -> Result<(), Full> {
-        if self.segments.is_full() {
+        if self.segments.len() >= SEGMENTS {
             self.drop_superseded(segment.start);
         }
-        if self.segments.is_full() {
+        if self.segments.len() >= SEGMENTS {
             self.drop_layers(now);
         }
-        if self.segments.is_full() {
+        if self.segments.len() >= SEGMENTS {
             self.drop_ended(now);
-            if self.segments.is_full() {
+            if self.segments.len() >= SEGMENTS {
                 return Err(Full);
             }
         }
@@ -238,25 +240,17 @@ impl Track {
         Ok(())
     }
 
-    /// Appends to a track already cut to the start of `segment`. A full track makes room as
-    /// `push` does, and if no segment has ended, starts over from `segment`.
+    /// Appends a compiled segment after the preceding ones. Earlier segments must still play:
+    /// compiling a long script could fill a token's track with later slides and discard the
+    /// segment that keeps it hidden until it appears.
     pub fn append(&mut self, segment: Segment) {
         debug_assert!(
             self.segments()
                 .last()
                 .is_none_or(|last| last.start <= segment.start)
         );
-        if self.segments.is_full() {
+        if self.segments.len() == self.segments.capacity() {
             self.drop_superseded(segment.start);
-        }
-        if self.segments.is_full() {
-            self.drop_layers(segment.start);
-        }
-        if self.segments.is_full() {
-            self.drop_ended(segment.start);
-            if self.segments.is_full() {
-                self.segments.clear();
-            }
         }
         self.segments.push(segment);
     }

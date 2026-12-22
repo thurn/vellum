@@ -15,6 +15,8 @@ test = false
 [dependencies]
 glam.workspace = true
 arrayvec.workspace = true
+# Replaces the fixed-capacity segment buffer when a script needs a longer track.
+smallvec = "1.16.5"
 kit_base.workspace = true
 
 [dev-dependencies]

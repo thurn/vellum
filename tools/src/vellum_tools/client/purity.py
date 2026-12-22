@@ -69,6 +69,7 @@ SCENE_DEPENDENCIES: set[str] = SCENE_CRATES | {
     "arrayvec",
     "self_cell",
     "smallbox",  # Inline storage for action messages.
+    "smallvec",  # Inline and heap storage for animation tracks.
     "vellum_protocol",
     "vellum_messages",  # The message value views carry: plain data and serde, no clock, thread or file.
     # Formats messages with the English it compiles in. It starts no thread and reads no clock;

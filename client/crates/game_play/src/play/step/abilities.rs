@@ -137,15 +137,12 @@ impl Motion<'_> {
                 opacity: 0.0,
                 ..segment.from
             });
-            let _ = self.ability_tracks[at]
+            self.ability_tracks[at]
                 .1
-                .push(verbs::instant(start, start, 0), 0);
+                .append(verbs::instant(start, start, 0));
         }
         let track = &mut self.ability_tracks[at].1;
         track.cut_after(segment.start);
-        if track.push(segment, segment.start).is_err() {
-            *track = Track::default();
-            let _ = track.push(segment, segment.start);
-        }
+        track.append(segment);
     }
 }

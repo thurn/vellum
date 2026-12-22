@@ -13,15 +13,7 @@ pub(crate) fn add(tracks: &mut Vec<Track>, slot: usize, segment: Segment) {
     if tracks.len() <= slot {
         tracks.resize_with(slot + 1, Track::default);
     }
-    // No segment of the object begins after this one (`Motion::push` cuts them), so any that
-    // ended before this one starts no longer decides a pose and can go to make room.
-    if tracks[slot].push(segment, segment.start).is_err() {
-        // Every segment it holds is still under way as this one starts, which only a script that
-        // moves one object eight times at once can do. The track starts over from this segment,
-        // which decides the object's pose from its start on.
-        tracks[slot] = Track::default();
-        let _ = tracks[slot].push(segment, segment.start);
-    }
+    tracks[slot].append(segment);
 }
 
 /// The first difference between the resting places `a` and `b` give, as a line naming the
