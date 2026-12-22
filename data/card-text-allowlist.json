@@ -661,5 +661,47 @@
     "extra": [
       "target"
     ]
+  },
+  "Bumi Bash": {
+    "reason": "wording",
+    "note": "The renderer says \"creature land\" where Oracle says \"land creature\". Both require the land and creature types.",
+    "diff": [
+      "Bumi Bash: choose one — • ~ deals damage equal to the number of lands you control to target creature . • Destroy target {+creature+} land [-creature-] or nonbasic land ."
+    ]
+  },
+  "Day of Black Sun": {
+    "reason": "wording",
+    "note": "The renderer names the set as \"creatures with mana value X or less\" and then \"them\" where Oracle says \"each creature\" and \"those creatures\". The same creatures lose abilities and are destroyed.",
+    "diff": [
+      "Day of Black Sun: [-each creature-] {+creatures+} with mana value X or less [-loses-] {+lose+} all abilities until end of turn . destroy [-those creatures-] {+them+} ."
+    ]
+  },
+  "Iroh's Demonstration": {
+    "reason": "wording",
+    "note": "The renderer says \"an opponent controls\" after \"each creature\" where Oracle says \"your opponents control\". In a two-player game these name the same creatures.",
+    "diff": [
+      "Iroh's Demonstration: choose one — • ~ deals 1 damage to each creature [-your opponents control-] {+an opponent controls+} . • ~ deals 4 damage to target creature ."
+    ]
+  },
+  "Price of Freedom": {
+    "reason": "wording",
+    "note": "The renderer says \"that player\" for the destroyed permanent's controller where Oracle says \"its controller\". The same player may search.",
+    "diff": [
+      "Price of Freedom: destroy target artifact or land an opponent controls . [-its controller-] {+that player+} may search their library for a basic land card , put it onto the battlefield tapped , then shuffle . draw a card ."
+    ]
+  },
+  "The Fire Nation Drill": {
+    "reason": "wording",
+    "note": "The renderer words an optional tap of the Drill as \"you may have tap ~\" where Oracle says \"you may tap it\". Same optional instruction on the same object.",
+    "diff": [
+      "The Fire Nation Drill: when ~ enters , you may {+have+} tap [-it-] {+~+} . when you do , destroy target creature with power 4 or less ."
+    ]
+  },
+  "Vengeful Villagers": {
+    "reason": "wording",
+    "note": "Oracle says \"choose target creature ... Tap it, then\" and later \"the chosen creature\"; the renderer says \"tap target creature\" and later \"it\". The target is chosen as the ability is put on the stack either way, and it is tapped before the sacrifice.",
+    "diff": [
+      "Vengeful Villagers: whenever ~ attacks , [-choose-] {+tap+} target creature an opponent controls . [-tap it , then-] you may sacrifice an artifact or creature . if you do , put a stun counter on [-the chosen creature-] {+it+} ."
+    ]
   }
 }
