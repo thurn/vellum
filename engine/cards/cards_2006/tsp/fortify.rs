@@ -1,0 +1,45 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Fortify {2}{W}
+//! Instant
+//!
+//! Choose one —
+//! • Creatures you control get +2/+0 until end of turn.
+//! • Creatures you control get +0/+2 until end of turn.
+// End of the generated card header.
+// Phase draft 084ba40db468: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Fortify
+    .abilities(&[Ability::modal(&Modal {
+        tiered: false,
+        choose: ModeCount::ONE,
+        repeat: false,
+        extra: None,
+        modes: &[
+            Mode::new(
+                &modify(
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                    &[Modification::ModifyPt(2, 0)],
+                    Duration::EndOfTurn,
+                ),
+                &[],
+            ),
+            Mode::new(
+                &modify(
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                    &[Modification::ModifyPt(0, 2)],
+                    Duration::EndOfTurn,
+                ),
+                &[],
+            ),
+        ],
+        spree: false,
+    })])
+    .card();
