@@ -140,7 +140,7 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Prop::Artifact, 1),
             ]),
         // Jace's loot discards an Island and the Converter's own loot Oust: the Converter exiles
-        // both. Next turn it returns the land of the two, for a Treasure.
+        // both. Next turn it returns the land and uses the Treasure to pay {W} with no mana left.
         Scenario::new("Currency Converter chooses among its exiled cards")
             .interaction(&[Card::JaceVrynsProdigy])
             // The Converter, the {2} for its loot, and Jace, Vryn's Prodigy to loot too.
@@ -153,7 +153,7 @@ pub mod scenarios {
                     Card::JaceVrynsProdigy,
                 ],
             )
-            .hand(P0, &[Card::Island, Card::Oust])
+            .hand(P0, &[Card::Island, Card::Oust, Prop::Artifact])
             .library(P0, &[Card::Plains, Card::Plains, Card::Plains])
             .library(P1, &[Card::Island, Card::Island])
             .actions(&[
@@ -178,6 +178,11 @@ pub mod scenarios {
                 ME.has(Zone::Exile, Card::Oust, 1),
                 ME.controls(TREASURE_TOKEN, 1),
                 ME.controls(ROGUE_TOKEN, 0),
+                ME.casts(Prop::Artifact),
+                ME.controls(TREASURE_TOKEN, 0),
+                ME.mana(ManaColor::White, 0),
+                Resolve,
+                ME.controls(Prop::Artifact, 1),
             ]),
     ];
 }
