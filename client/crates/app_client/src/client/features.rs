@@ -218,6 +218,8 @@ pub(super) struct Features {
     /// Whether the player just asked to open, join or resume a room, so the next gathering
     /// `Input::Room` should navigate to `Page::Room` even if a room was already open.
     pub awaiting_room: bool,
+    /// The submitted invite, until the session confirms or refuses the join.
+    pub joining_invite: Option<String>,
     pub screen_cards: super::viewing::ScreenCards,
     pub screen: Screen,
     pub music: Option<Music>,
@@ -295,6 +297,7 @@ impl Default for Features {
             faceless: super::faceless::Faceless::default(),
             room: game_hud::hud::waiting::Room::default(),
             awaiting_room: false,
+            joining_invite: None,
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,
             music: None,

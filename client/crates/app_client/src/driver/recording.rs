@@ -24,7 +24,7 @@ use vellum_protocol::ipc::{
     self, CancelRequest, ChooseRequest, ConcedeRequest, FixtureMessage, PassOnRequest,
     SetStopsRequest, UndoRequest,
 };
-use vellum_protocol::multiplayer::LobbyOffer;
+use vellum_protocol::multiplayer::{LobbyOffer, RoomView};
 use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
@@ -355,6 +355,8 @@ impl Recording {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Answer {
     pub reply: Reply,
+    /// The room confirmation delivered after a Join in a screen story.
+    pub room: Option<RoomView>,
     /// Whether the answer plays the recording on to its next views.
     pub plays_on: bool,
 }
@@ -401,6 +403,7 @@ impl Responses {
         if name == WATCH_LOBBIES && !self.queues.contains_key(name) {
             return Ok(Answer {
                 reply: reply(name),
+                room: None,
                 plays_on: false,
             });
         }
@@ -426,6 +429,7 @@ impl Responses {
             }))?;
             return Ok(Answer {
                 reply: Reply::Click(Ok(ClickReply::Answered)),
+                room: None,
                 plays_on: true,
             });
         }
@@ -470,6 +474,7 @@ impl Responses {
             let plays_on = reply == ClickReply::Answered;
             return Ok(Answer {
                 reply: Reply::Click(Ok(reply)),
+                room: None,
                 plays_on,
             });
         }
@@ -489,8 +494,16 @@ impl Responses {
             )),
             _ => reply(name),
         };
+        // A Join can reply before the remote host confirms that the guest has a seat.
+        // A story can supply the later room here to deliver it after the Join press.
+        let room = if name == JOIN {
+            Option::<RoomView>::deserialize(value).map_err(|error| recorded(name, error))?
+        } else {
+            None
+        };
         Ok(Answer {
             reply,
+            room,
             plays_on: name == ipc::CHOOSE,
         })
     }

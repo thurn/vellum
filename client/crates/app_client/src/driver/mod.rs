@@ -667,6 +667,9 @@ impl Page {
                     Err(message) => panic!("{}", self.error(&message)),
                 };
                 self.give_recorded_reply(&command, answer.reply);
+                if let Some(room) = answer.room {
+                    self.give(Input::Room(room));
+                }
                 if answer.plays_on {
                     self.release();
                 }

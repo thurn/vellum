@@ -8,9 +8,11 @@ use game_hud::art::spinner;
 use glam::Vec2;
 use kit_ui::element::{Element, Shown, floats, holder};
 use kit_ui::layout::FloatLook;
+use kit_ui::widgets::FieldState;
 use kit_ui::widgets::amethyst::{PROGRESS_SPINNER, PROGRESS_SPINNER_SIZE};
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
+use crate::client::menu::invite_code;
 use crate::command::OpenRoom;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
@@ -88,6 +90,16 @@ impl Client {
     /// When the room's game has started and its first view is already here, the player goes
     /// to the table; otherwise that view takes them there (`start::Message::Room`).
     pub(crate) fn take_room(&mut self, room: RoomView) {
+        // The host confirms the invite with its room. The field may have been edited while
+        // the connection was pending, so clear it only if it still names that invite.
+        let confirmed = invite_code(&room.invite);
+        if !confirmed.is_empty() && self.features.joining_invite.as_deref() == Some(confirmed) {
+            self.features.joining_invite = None;
+            if invite_code(&self.layer.fields().get(start::INVITE).text) == confirmed {
+                self.layer.set_field(start::INVITE, FieldState::default());
+                self.update_start(&start::Message::Invite(String::new()));
+            }
+        }
         let was_gathering = self.features.room_gathers();
         // The game table also uses the room to show who is away.
         self.features.room.set(room.clone());
@@ -200,6 +212,10 @@ impl Mounted for StartScreen {
                 | start::Command::ResumeHosted
         ) {
             client.features.awaiting_room = true;
+            client.features.joining_invite = match &command {
+                start::Command::Join { invite, .. } => Some(invite_code(invite).to_owned()),
+                _ => None,
+            };
         }
         // Any game the player goes to replaces what Continue offered, which the session
         // offers again once it is worth going back to.

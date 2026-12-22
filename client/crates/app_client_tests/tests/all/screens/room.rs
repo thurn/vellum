@@ -1,6 +1,8 @@
 //! The room's card and the session commands and platform requests its presses send. A frame
 //! check cannot observe a command or a copied link.
 
+mod invite;
+
 use super::page;
 use app_client::command::{Request, SessionCommand};
 use app_client::driver::{OPEN, Page};
@@ -94,6 +96,7 @@ fn multiplayer() -> Page {
             payload: "start".into(),
         },
         FixtureMessage::response("join", &()),
+        FixtureMessage::response("leave_room", &()),
         FixtureMessage::response("open_room", &()),
         FixtureMessage::response("resume_room", &()),
     ]);

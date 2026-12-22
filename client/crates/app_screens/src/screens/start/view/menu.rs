@@ -351,6 +351,7 @@ fn join_row(card: Card, state: &State, input: &Inputs) -> Element {
         .enabled(!state.multiplayer.invite.trim().is_empty())
         .on_press(Message::Join);
     row()
+        .name("invite entry")
         .shrink(0.0)
         .align_items(Align::Center)
         .gap(spacing)

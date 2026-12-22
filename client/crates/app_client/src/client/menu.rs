@@ -15,6 +15,17 @@ use kit_ui::layout::{FocusStop, Layer};
 
 use super::Client;
 
+const INVITE_SCHEME: &str = "vellum://j/";
+const INVITE_LINK: &str = "https://playvellum.com/j#";
+
+/// Identifies an invite in either of its link forms or as a bare code.
+pub(super) fn invite_code(text: &str) -> &str {
+    let text = text.trim();
+    text.strip_prefix(INVITE_LINK)
+        .or_else(|| text.strip_prefix(INVITE_SCHEME))
+        .unwrap_or(text)
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Location {
     Start(Page),
@@ -200,7 +211,7 @@ impl Client {
     pub(super) fn open_invite(&mut self, link: &str) {
         let link = link.trim();
         let code = link
-            .strip_prefix("vellum://j/")
+            .strip_prefix(INVITE_SCHEME)
             .unwrap_or(link)
             .trim_end_matches('/');
         let caret = u32::try_from(code.len()).unwrap_or(u32::MAX);

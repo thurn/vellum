@@ -17,6 +17,12 @@ use vellum_protocol::protocol::Side;
 impl Client {
     /// Shows the notice for `failure` in place of any notice already shown.
     pub(super) fn show_failure(&mut self, failure: Failure) {
+        if matches!(
+            failure,
+            Failure::VersionMismatch | Failure::RoomFull | Failure::GameStarted
+        ) {
+            self.features.joining_invite = None;
+        }
         // A join refused for another version offers Update while a newer one is ready.
         let failure = match failure {
             Failure::VersionMismatch if self.features.update_notice.ready => {
