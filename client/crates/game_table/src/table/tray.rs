@@ -63,7 +63,7 @@ pub(crate) struct TrayMotion {
     /// The cards are sliding within the tray, above its shade.
     pub(super) reordering: bool,
     /// The cards the tray let go that a script took over, which wait where the tray held them
-    /// up until their own step carries them on (`Show::hand_over_tray`).
+    /// up until their own step carries them on. `Show::hand_over_tray` adds them in slot order.
     handed: Vec<usize>,
     /// The `now` of the latest frame.
     now: u64,
@@ -290,6 +290,11 @@ impl Table {
             Some(_) => self.in_tray(slot) && !self.tray_tucked(slot),
             None => !waiting && !self.prompt_covers && takes,
         }
+    }
+
+    /// Whether the playing script took this card over from the tray.
+    pub(super) fn handed_from_tray(&self, slot: usize) -> bool {
+        self.tray.handed.binary_search(&slot).is_ok()
     }
 
     /// Whether a card handed to the playing script still waits where the tray or pointer

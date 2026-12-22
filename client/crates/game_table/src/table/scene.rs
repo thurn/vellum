@@ -621,7 +621,8 @@ impl Table {
         let begun = track.begun(motion.t) || (moves && track.acted(motion.t));
         match (resting, last) {
             (Some(resting), _) if !begun => {
-                if !resting.visible && !uncovered {
+                // A card hidden in its pile at rest can still be waiting in the released tray.
+                if !resting.visible && !uncovered && !self.handed_from_tray(slot) {
                     return None;
                 }
             }

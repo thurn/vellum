@@ -416,14 +416,15 @@ impl Table {
     /// Which cards each pile shows at this moment of `motion`, or at rest without one. A card is
     /// off its pile while a prompt's tray or a box holds it, or the tray or a box moves it at `now`,
     /// while it rests beside the pile, as the cards a look lifts do, while its track carries it,
-    /// and once its track has begun when the script leaves it in another zone or beside the pile.
+    /// once its track has begun when the script leaves it in another zone or beside the pile,
+    /// and while that track holds it at the tray it came from.
     /// Allocates nothing: the table works this out on every frame.
     pub(super) fn piles_now(&self, motion: Option<Motion<'_>>, now: u64) -> PilesNow {
         let mut piles_now = PilesNow::default();
         let tolerance = self.layout().pile.top_tolerance;
         let piles = &self.objects.piles;
-        let lies_on = |object: &SceneObject, index: usize| {
-            object.pose.position.truncate().distance(piles[index].base) <= tolerance
+        let lies_on = |pose: &Pose, index: usize| {
+            pose.position.truncate().distance(piles[index].base) <= tolerance
         };
         // At rest, with no tray up, no box and every pile's top card on its pile rather than
         // lifted beside it by a look, every card lies where `lay_pile` put it.
@@ -440,7 +441,7 @@ impl Table {
                         .copied()
                         .flatten()
                 })
-                .is_some_and(|top| !lies_on(&top, index))
+                .is_some_and(|top| !lies_on(&top.pose, index))
         });
         if motion.is_none() && !tray && !shown && !lifted {
             return piles_now;
@@ -464,14 +465,23 @@ impl Table {
                 continue;
             }
             let index = PileShown::index(side, zone);
-            let off = !lies_on(resting, index);
+            let off = !lies_on(&resting.pose, index);
             let leaves = off
                 || motion.is_some_and(|motion| {
                     let last = motion.finals.cards.get(slot).copied().flatten();
-                    let elsewhere = last
-                        .is_none_or(|last| last.place != resting.place || !lies_on(&last, index));
+                    let elsewhere = last.is_none_or(|last| {
+                        last.place != resting.place || !lies_on(&last.pose, index)
+                    });
                     motion.tracks.get(slot).is_some_and(|track| {
-                        (track.begun(motion.t) || (elsewhere && track.acted(motion.t)))
+                        let left_for_tray = || {
+                            self.handed_from_tray(slot)
+                                && track
+                                    .segments()
+                                    .first()
+                                    .is_some_and(|step| !lies_on(&step.from, index))
+                        };
+                        (track.begun(motion.t)
+                            || (elsewhere && (track.acted(motion.t) || left_for_tray())))
                             && (elsewhere || !track.settled(motion.t))
                     })
                 });
