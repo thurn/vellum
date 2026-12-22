@@ -22,11 +22,7 @@ impl Ctx {
                 [] => modes,
                 first => modes.replacen(" —", &format!(" and {} —", said_of_you(first)), 1),
             };
-            format!(
-                "{}, {}",
-                capitalized(&lead),
-                uncapitalized(&modes)
-            )
+            format!("{}, {}", capitalized(&lead), uncapitalized(&modes))
         } else {
             self.modal(modal, modal.modes.iter())
         }
