@@ -269,6 +269,13 @@ pub enum CastingOption {
     ///
     /// [CR 701.59c]: https://yawgatog.com/resources/magic-rules/#R70159c
     Evidence(u8),
+    /// "As an additional cost to cast this spell, you may [pay]" (see CR 601.2b), a cost no
+    /// keyword names: Flood the Engine's "you may waterbend {2}". The cost is `cost` and
+    /// `parts`. It is offered as a kicker is, and does not make the spell kicked.
+    Additional {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
 }
 
 mod parts;
@@ -318,6 +325,7 @@ pub enum OptionKind {
     Squad,
     Conspire,
     Evidence,
+    Additional,
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -401,6 +409,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Additional { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -461,6 +470,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Additional { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -497,6 +507,7 @@ impl CastingOption {
             CastingOption::Bargain => CastingKind::Bargain,
             CastingOption::Gift => CastingKind::Gift,
             CastingOption::Evidence(_) => CastingKind::Evidence,
+            CastingOption::Additional { .. } => CastingKind::Additional,
             CastingOption::Keyed { keyword, .. } => return keyword.kind(),
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
@@ -560,6 +571,7 @@ impl CastingOption {
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Additional { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -603,6 +615,7 @@ impl CastingOption {
             CastingOption::Squad(_) => OptionKind::Squad,
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,
+            CastingOption::Additional { .. } => OptionKind::Additional,
         }
     }
 
@@ -677,6 +690,7 @@ impl CastingOption {
             | CastingOption::Disturb(cost)
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
+            | CastingOption::Additional { cost, .. }
             | CastingOption::Multikicker(cost)
             | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
@@ -706,6 +720,7 @@ impl CastingOption {
             | CastingOption::Blitz { parts, .. }
             | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
+            | CastingOption::Additional { parts, .. }
             | CastingOption::Kicker { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),

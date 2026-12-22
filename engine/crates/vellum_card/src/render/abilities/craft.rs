@@ -15,6 +15,7 @@ impl Ctx {
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::TotalPower(_)
             | Measure::ForGeneric(_)
+            | Measure::ForGenericX
             | Measure::ForMana
             | Measure::CardTypes(_)
             | Measure::UpTo(_)

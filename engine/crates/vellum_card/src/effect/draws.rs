@@ -113,6 +113,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::Fight(..)
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::ExileLinked(_)
             | Effect::ExileUntil { .. }
             | Effect::ExileUntilThisLeaves(_)

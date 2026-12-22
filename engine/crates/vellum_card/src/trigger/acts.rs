@@ -98,6 +98,19 @@ crate::bit_kinds! {
         /// number, as Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you expend 4" do;
         /// never part of an [`Acts`] set.
         Expend,
+        /// A player airbends ([CR 701.65b]): "An ability that triggers whenever a player airbends
+        /// triggers when that player exiles one or more objects as a result of an instruction to
+        /// airbend." Avatar Aang's "whenever you waterbend, earthbend, firebend, or airbend"
+        /// listens for this act and the three after it, none of which the rules raise yet.
+        ///
+        /// [CR 701.65b]: https://yawgatog.com/resources/magic-rules/#R70165b
+        Airbends,
+        /// A player earthbends (see CR 701.66b).
+        Earthbends,
+        /// A player firebends (see CR 702.189b).
+        Firebends,
+        /// A player waterbends (see CR 701.67c).
+        Waterbends,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u16;
@@ -114,7 +127,14 @@ impl Acts {
     /// The acts a player performs, which no object does.
     pub const PLAYERS: Acts = Acts::of(Act::Scry)
         .or(Acts::of(Act::Surveil))
-        .or(Acts::of(Act::SearchOwnLibrary));
+        .or(Acts::of(Act::SearchOwnLibrary))
+        .or(Acts::BENDS);
+    /// The four bending acts, which "whenever you waterbend, earthbend, firebend, or airbend"
+    /// listens for.
+    pub const BENDS: Acts = Acts::of(Act::Airbends)
+        .or(Acts::of(Act::Earthbends))
+        .or(Acts::of(Act::Firebends))
+        .or(Acts::of(Act::Waterbends));
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
     /// saddled.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)

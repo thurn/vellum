@@ -88,6 +88,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Gift
             | CastingOption::Casualty(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Additional { .. }
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
@@ -246,7 +247,10 @@ pub(super) fn stack_item_cast<L: Layout>(
         granted,
         name,
         triggered,
-        taps_to_pay: matches!(ability.cost().measure(), Some(Measure::ForGeneric(_)))
+        taps_to_pay: matches!(
+            ability.cost().measure(),
+            Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+        )
             .then_some(true),
         chapter,
         crew,

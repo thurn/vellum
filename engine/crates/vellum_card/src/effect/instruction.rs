@@ -356,6 +356,10 @@ pub enum Effect {
         army: crate::Army,
         count: Amount,
     },
+    /// "Airbend [objects]" ([CR 701.65a](https://yawgatog.com/resources/magic-rules/#R70165a)):
+    /// exile them, and while each card stays exiled its owner may cast it by paying {2} rather
+    /// than its mana cost ([`CastTerms::AIRBENT`]).
+    Airbend(Objects),
     /// "Earthbend [count]" of the land `target` names (see CR 701.66a): it becomes a 0/0 land
     /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
     /// ([`crate::EARTHBEND_RETURN`]) returns it tapped when it dies or is put into exile.

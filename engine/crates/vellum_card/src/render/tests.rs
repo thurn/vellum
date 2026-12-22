@@ -5,6 +5,7 @@
 mod attack_keywords;
 mod attack_or_block;
 mod attackers_count;
+mod bending;
 mod block_keywords;
 mod blocked_by;
 mod casting_options;

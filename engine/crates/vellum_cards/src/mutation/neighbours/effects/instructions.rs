@@ -396,6 +396,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             },
             &mut add,
         ),
+        Effect::Airbend(o) => {
+            sacrifice::removal(o, Effect::Airbend, &mut add);
+            add(Kind::FreeCast, "exiled, never cast".to_owned(), Effect::Exile(o));
+        }
         Effect::Earthbend { target, count } => {
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, Effect::Earthbend { target, count });

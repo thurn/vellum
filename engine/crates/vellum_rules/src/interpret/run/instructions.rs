@@ -14,7 +14,7 @@ use vellum_card::{Amount, Effect};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
-    amass, attach, coins, counter, destroy, dice, discard, earthbend, exile, explore, fateseal,
+    airbend, amass, attach, coins, counter, destroy, dice, discard, earthbend, exile, explore, fateseal,
     manifest_dread, meld, mill, regenerate, sacrifice, scry, search, shuffle, surveil, tap,
     transform,
 };
@@ -304,6 +304,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 army,
                 count,
             } => amass::instruction(self, player, army, count)?,
+            Effect::Airbend(objects) => airbend::instruction(self, objects)?,
             Effect::Earthbend { target, count } => earthbend::instruction(self, target, count)?,
             Effect::Subgame => subgame::instruction(self)?,
             Effect::FlipCoin(players) => coins::instruction(self, players)?,
@@ -526,6 +527,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
         effect,
         Effect::Destroy { .. }
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)

@@ -188,6 +188,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
+        | Effect::Airbend(_)
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::MayPayAnyCounters { .. }

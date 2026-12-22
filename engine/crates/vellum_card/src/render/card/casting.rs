@@ -7,7 +7,7 @@ use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order}
 use super::Ctx;
 use super::face_down_line;
 use crate::characteristics::Types;
-use crate::cost::{CastingOption, Cost, CostKeyword, CostPart, ReducingKeyword};
+use crate::cost::{CastingOption, Cost, CostKeyword, CostPart, Measure, ReducingKeyword};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -182,6 +182,7 @@ pub(super) fn casting_line(
             true,
             format!("As an additional cost to cast this spell, you may collect evidence {n}."),
         ),
+        CastingOption::Additional { cost, parts } => (true, additional_line(ctx, cost, parts)),
         CastingOption::Buyback(cost) => (true, format!("Buyback {}", mana_text(cost))),
         CastingOption::Entwine { cost, parts } => (
             false,
@@ -216,6 +217,25 @@ fn keyed_line(keyword: CostKeyword, cost: ManaCost) -> String {
     } else {
         format!("{name} ({reminder})")
     }
+}
+
+/// "As an additional cost to cast this spell, you may waterbend {2}." or "you may pay {2}{R}."
+/// ([`CastingOption::Additional`]).
+fn additional_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) -> String {
+    let whole = Cost::of(cost, parts);
+    let mut actions = ctx.cost_actions(whole);
+    if !cost.is_zero() {
+        let bends = matches!(
+            whole.measure(),
+            Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+        );
+        let verb = if bends { "waterbend" } else { "pay" };
+        actions.insert(0, format!("{verb} {}", mana_text(cost)));
+    }
+    format!(
+        "As an additional cost to cast this spell, you may {}.",
+        list(&actions, "and")
+    )
 }
 
 /// A keyword cost written after a dash, its mana first and each other part capitalized

@@ -64,6 +64,7 @@ pub mod zones;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_costs::BY_CARD,
+    actions::airbend::BY_CARD,
     actions::blight::BY_CARD,
     actions::bolster::BY_CARD,
     actions::connive::BY_CARD,

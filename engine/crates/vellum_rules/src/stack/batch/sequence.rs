@@ -294,6 +294,7 @@ pub(super) fn mutates_self(effect: &Effect) -> bool {
                 ..
             }
             | Effect::Exile(Objects::This)
+            | Effect::Airbend(Objects::This)
             | Effect::Sacrifice(Objects::This)
     )
 }

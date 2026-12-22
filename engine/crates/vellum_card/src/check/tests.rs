@@ -787,6 +787,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
     assert_eq!(BAD_DESIGNATION.check(), Err(Malformed::NeedsSource));
 }
 
+mod bending;
 mod dice;
 mod distinct;
 mod flanking;

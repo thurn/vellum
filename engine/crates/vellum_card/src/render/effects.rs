@@ -311,6 +311,7 @@ impl Ctx {
                     format!("{subtype} {}", c.amount(count))
                 })]
             }
+            Effect::Airbend(objects) => vec![self.acts(("airbend", "airbends"), objects, "")],
             // The keyword action alone: the land it targets is said only by its reminder text.
             Effect::Earthbend { count, .. } => vec![format!("earthbend {}", self.amount(count))],
             // What a player gets, loses or counts out.

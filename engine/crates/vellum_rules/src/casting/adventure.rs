@@ -43,6 +43,7 @@ pub(crate) fn finish_adventure<L: Layout>(
         on_adventure: true,
         unavailable_on_turn: None,
         free: false,
+        instead: None,
         plays_land: false,
         status: vellum_card::PermitStatus::None,
         replacement: None,

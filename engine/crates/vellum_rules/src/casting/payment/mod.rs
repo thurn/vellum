@@ -298,6 +298,7 @@ fn unless_about<L: Layout>(run: &Run<'_, '_, L>, effect: &'static Effect) -> Bit
     let (Effect::Destroy { objects, .. }
     | Effect::Sacrifice(objects)
     | Effect::Exile(objects)
+    | Effect::Airbend(objects)
     | Effect::ReturnToHand(objects)
     | Effect::Counter(objects @ Objects::TriggeredOn)) = *effect
     else {
@@ -553,6 +554,7 @@ fn discards_of<L: Layout>(
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::Exile(_)
+        | Effect::Airbend(_)
         | Effect::ExileUntilThisLeaves(_)
         | Effect::ExileLinked(_)
         | Effect::Sacrifice(_)

@@ -517,7 +517,11 @@ pub(super) fn fires<L: Layout>(
                     | Act::Surveil
                     | Act::SearchOwnLibrary
                     | Act::DayNightChanges
-                    | Act::Expend => None,
+                    | Act::Expend
+                    | Act::Airbends
+                    | Act::Earthbends
+                    | Act::Firebends
+                    | Act::Waterbends => None,
                 };
                 let subject_matches = match about {
                     Some(Some(about)) => subject.matches(about, words),

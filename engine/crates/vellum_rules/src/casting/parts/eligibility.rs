@@ -172,7 +172,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             super::Total::ManaValue(n),
         ),
         // Up to some number is paid with none, as harmonize's tap.
-        Measure::UpTo(_) | Measure::ForGeneric(_) | Measure::ForMana => true,
+        Measure::UpTo(_) | Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => true,
     }
 }
 
@@ -187,7 +187,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         {
             Purpose::Improvise
         }
-        (CostAction::Tap, Measure::ForGeneric(_)) => Purpose::Waterbend,
+        (CostAction::Tap, Measure::ForGeneric(_) | Measure::ForGenericX) => Purpose::Waterbend,
         (CostAction::Exile, Measure::ForGeneric(_)) => Purpose::Delve,
         (CostAction::Exile, Measure::Count(_) | Measure::CardTypes(_)) if chosen.other => {
             Purpose::ExileOtherCost

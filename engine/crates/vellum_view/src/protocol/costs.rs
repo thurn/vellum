@@ -125,6 +125,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Evidence(_)
+                | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 // The half is cast only from a graveyard, and only this way.
@@ -187,7 +188,10 @@ pub(super) fn cost_text(cost: &Cost) -> Msg {
         return Msg::prompt_candidate_crew(Arg::Number(crew.into()));
     }
     let mut parts = Vec::new();
-    if matches!(measure, Some(Measure::ForGeneric(_))) {
+    if matches!(
+        measure,
+        Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+    ) {
         parts.push(Msg::prompt_candidate_waterbend(mana_text(cost.mana)));
     } else if cost.mana != ManaCost::NONE {
         parts.push(Msg::literal(mana_text(cost.mana)));

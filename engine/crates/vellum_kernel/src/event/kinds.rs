@@ -49,6 +49,8 @@ pub enum Reason {
     Companion,
     /// Put into a zone from a hidden choice (see CR 101.4a).
     HiddenPick,
+    /// Exiled by being airbent (see CR 701.65a).
+    Airbent,
 }
 
 vellum_card::bit_kinds! {

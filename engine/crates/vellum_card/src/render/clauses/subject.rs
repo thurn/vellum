@@ -92,6 +92,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::Exile(_)
+        | Effect::Airbend(_)
         | Effect::ExileUntilThisLeaves(_)
         | Effect::ExileLinked(_)
         | Effect::Sacrifice(_)

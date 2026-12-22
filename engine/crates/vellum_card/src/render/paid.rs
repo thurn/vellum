@@ -65,6 +65,10 @@ impl Ctx {
                     "evidence wasn't collected".to_owned()
                 };
             }
+            CastingKind::Additional => {
+                let verb = if paid { "was" } else { "wasn't" };
+                return format!("this spell's additional cost {verb} paid");
+            }
             CastingKind::Foretell | CastingKind::Bargain => {
                 let verb = if paid { "was" } else { "wasn't" };
                 let participle = if matches!(kind, CastingKind::Foretell) {

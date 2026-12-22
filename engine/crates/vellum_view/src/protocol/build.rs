@@ -270,6 +270,7 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
     let mut exile_eot = vellum_engine::Bitboard::EMPTY;
     let mut exile_adventure = vellum_engine::Bitboard::EMPTY;
     let mut exile_warp = vellum_engine::Bitboard::EMPTY;
+    let mut exile_airbent = vellum_engine::Bitboard::EMPTY;
     let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
     let mut exile_foretold = vellum_engine::Bitboard::EMPTY;
     for permission in obs.cast_permissions() {
@@ -295,6 +296,10 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
         {
             if permission.duration == Duration::EndOfTurn {
                 exile_eot.insert(slot);
+            }
+            // Airbend exiles the card face up, so its opponents see the badge too.
+            if terms.is_airbent() {
+                exile_airbent.insert(slot);
             }
             if terms.player == obs.viewer() {
                 if terms.available_on(obs.turn().number()) {
@@ -333,6 +338,8 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
                     object.exile_cast_kind = Some(super::ExileCastKind::Adventure);
                 } else if exile_warp.contains(slot) {
                     object.exile_cast_kind = Some(super::ExileCastKind::Warp);
+                } else if exile_airbent.contains(slot) {
+                    object.exile_cast_kind = Some(super::ExileCastKind::Airbend);
                 }
             }
         }

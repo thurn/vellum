@@ -222,6 +222,7 @@ impl Effect {
             | Effect::Goad(objects)
             | Effect::SetPrepared { objects, .. }
             | Effect::Exile(objects)
+            | Effect::Airbend(objects)
             | Effect::DiscardCards(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::ExileLinked(objects)

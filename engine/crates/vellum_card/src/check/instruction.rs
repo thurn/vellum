@@ -359,6 +359,7 @@ impl Scope<'_> {
                 duration: Duration::UntilYourNextTurn,
                 ..
             } => Err(Malformed::Permitted),
+            Effect::PermitCast { terms, .. } => super::cast_terms(terms),
             Effect::PutOntoBattlefield(PutOnto {
                 under: Some(Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)),
                 ..
@@ -536,6 +537,7 @@ impl Scope<'_> {
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)
@@ -607,7 +609,6 @@ impl Scope<'_> {
             | Effect::Attach { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
-            | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::WinGame(_)

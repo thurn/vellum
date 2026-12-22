@@ -539,6 +539,7 @@ fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
 }
 
 /// The capabilities that come from a face's casting options, costs and permissions.
+#[allow(clippy::too_many_lines)] // One exhaustive match, a line per option.
 fn casting_capabilities(face: &Face) -> Capabilities {
     use vellum_card::CastingOption;
 
@@ -636,6 +637,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain
                 | CastingOption::Evidence(_)
+                | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
