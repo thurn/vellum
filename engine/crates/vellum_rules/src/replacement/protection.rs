@@ -79,23 +79,24 @@ impl<L: Layout> Source<L> {
 
     fn colors(self, s: &State<L>, t: &GameTable) -> Colors {
         match self.face {
-            Some(face) => s.copiable(self.slot).turned(t, face).colors(t),
+            Some(face) => s.spell_characteristics(t, self.slot, face).colors,
             None => s.colors(t, self.slot),
         }
     }
 
     fn types(self, s: &State<L>, t: &GameTable) -> Types {
         match self.face {
-            Some(face) => s.copiable(self.slot).turned(t, face).types(t),
+            Some(face) => s.spell_characteristics(t, self.slot, face).types,
             None => s.types(t, self.slot),
         }
     }
 
     fn has_subtype(self, s: &State<L>, t: &GameTable, subtype: vellum_card::Subtype) -> bool {
         match self.face {
-            Some(face) => {
-                (s.copiable(self.slot).turned(t, face).subtypes(t)).contains(t.subtypes(), subtype)
-            }
+            Some(face) => s
+                .spell_characteristics(t, self.slot, face)
+                .subtypes
+                .contains(t.subtypes(), subtype),
             None => s.has_subtype(t, self.slot, subtype),
         }
     }

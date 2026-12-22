@@ -27,8 +27,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Colors, Condition, Filter, Layer, LayerSpec, Modification, Objects, Players, Subtype,
-    Supertypes, Types, Zone,
+    Colors, Condition, FaceIx, Filter, Layer, LayerSpec, Modification, Objects, Players, Subtype,
+    Supertypes, Types, Words, Zone,
 };
 
 use crate::chosen::ChosenValue;
@@ -146,7 +146,41 @@ impl<L: Layout> State<L> {
             record(None, None, empty);
             return empty;
         }
-        let what = self.copiable(slot);
+        self.layer_elsewhere(
+            t,
+            (slot, self.object(slot).zone()),
+            self.copiable(slot),
+            self.words_of(slot),
+            record,
+        )
+    }
+
+    /// The characteristics a spell would have if cast with `face`. The card's chosen face
+    /// supplies its starting values (see [CR 601.2a]): "It has all the characteristics of
+    /// the card (or the copy of a card) associated with it". Effects that reach the stack
+    /// then modify those values (see CR 613.1).
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    #[cold]
+    #[inline(never)]
+    pub fn spell_characteristics(&self, t: &GameTable, slot: L::Slot, face: FaceIx) -> SoFar {
+        self.layer_elsewhere(
+            t,
+            (slot, Zone::Stack),
+            self.copiable(slot).turned(t, face),
+            Words::NONE,
+            |_, _, _| {},
+        )
+    }
+
+    fn layer_elsewhere(
+        &self,
+        t: &GameTable,
+        at: (L::Slot, Zone),
+        what: Copiable<L>,
+        object_words: Words,
+        mut record: impl FnMut(Option<Reach<L>>, Option<Layer>, SoFar),
+    ) -> SoFar {
         let mut so_far = SoFar {
             types: what.types(t),
             supertypes: what.supertypes(t),
@@ -156,7 +190,7 @@ impl<L: Layout> State<L> {
         record(None, None, so_far);
         let self_static = what.facts(t).has_off_battlefield_static();
         if self_static {
-            self.apply_self_static_types(t, slot, what, &mut so_far);
+            Self::apply_self_static_types(t, what, &object_words, &mut so_far);
             record(None, Some(Layer::Type), so_far);
         }
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
@@ -165,7 +199,7 @@ impl<L: Layout> State<L> {
                 continue;
             };
             if colors_pending && change.layer() >= Layer::Color {
-                so_far.colors = self.colors_without_reach(t, slot);
+                so_far.colors = colors_of(t, what, || object_words);
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
@@ -177,13 +211,13 @@ impl<L: Layout> State<L> {
             let you = self.controller(reach.source);
             // The filter is the source's text, read through the source's words.
             let words = self.words_of(reach.source);
-            if crate::filter::passes_so_far(&filter, self, t, slot, you, &words, &so_far) {
+            if crate::filter::passes_so_far(&filter, self, t, at, you, &words, &so_far) {
                 apply(t, &mut so_far, change);
                 record(Some(reach), Some(change.layer()), so_far);
             }
         }
         if colors_pending {
-            so_far.colors = self.colors_without_reach(t, slot);
+            so_far.colors = colors_of(t, what, || object_words);
             record(None, Some(Layer::Color), so_far);
         }
         so_far
@@ -212,17 +246,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn colors_without_reach(&self, t: &GameTable, slot: L::Slot) -> Colors {
-        let what = self.copiable(slot);
-        let mut colors = what.colors(t);
-        if what.facts(t).has_off_battlefield_static() {
-            let words = self.words_of(slot);
-            for part in self_static_parts(what, t) {
-                if let Modification::AddColorWords(added) = part {
-                    colors = colors.union(added.read(&words));
-                }
-            }
-        }
-        colors
+        colors_of(t, self.copiable(slot), || self.words_of(slot))
     }
 
     #[cold]
@@ -262,23 +286,35 @@ impl<L: Layout> State<L> {
         reason = "this pass applies only the three modifications that can add types and subtypes"
     )]
     fn apply_self_static_types(
-        &self,
         t: &GameTable,
-        slot: L::Slot,
         what: Copiable<L>,
+        words: &Words,
         so_far: &mut SoFar,
     ) {
-        let words = self.words_of(slot);
         for part in self_static_parts(what, t) {
             let change = match part {
                 Modification::AddTypes(types) => LayerChange::AddTypes(types),
-                Modification::AddSubtypeWord(word) => LayerChange::AddSubtype(word.read(&words)),
+                Modification::AddSubtypeWord(word) => LayerChange::AddSubtype(word.read(words)),
                 Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
                 _ => continue,
             };
             apply(t, so_far, change);
         }
     }
+}
+
+/// Reads the characteristic-defining and other color abilities of the face being evaluated.
+fn colors_of<L: Layout>(t: &GameTable, what: Copiable<L>, words: impl FnOnce() -> Words) -> Colors {
+    let mut colors = what.colors(t);
+    if what.facts(t).has_off_battlefield_static() {
+        let words = words();
+        for part in self_static_parts(what, t) {
+            if let Modification::AddColorWords(added) = part {
+                colors = colors.union(added.read(&words));
+            }
+        }
+    }
+    colors
 }
 
 /// The parts of the card's own static abilities that apply outside the battlefield.
@@ -358,7 +394,15 @@ impl<L: Layout> State<L> {
             };
             let so_far = *so_far.get_or_insert_with(|| self.elsewhere(t, slot));
             let words = self.words_of(reach.source);
-            crate::filter::passes_so_far(&filter, self, t, slot, you, &words, &so_far)
+            crate::filter::passes_so_far(
+                &filter,
+                self,
+                t,
+                (slot, self.object(slot).zone()),
+                you,
+                &words,
+                &so_far,
+            )
         })
     }
 

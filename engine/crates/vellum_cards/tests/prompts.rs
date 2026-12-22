@@ -4,7 +4,7 @@
 
 use vellum_cards::props::Prop;
 use vellum_cards::{CARDS, names};
-use vellum_engine::card::{Part, Place, Purpose, Shape};
+use vellum_engine::card::{Colors, Part, Place, Purpose, Shape};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::Pending;
 use vellum_engine::{
@@ -15,7 +15,45 @@ use vellum_engine::{
 mod optional_payment;
 
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, THEM, TurnStep, advance_to, stack};
-use vellum_scenario::{Action, DecisionVisitor, Pick, Scenario, visit_with_layout};
+use vellum_scenario::{Action, Assertion, DecisionVisitor, Pick, Scenario, visit_with_layout};
+
+#[test]
+fn protection_from_a_color_added_on_the_stack_prevents_casting() {
+    const fn unsummon_available(available: bool) -> Action {
+        Action::Assert {
+            assertion: Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Hand,
+                card: names::UNSUMMON,
+                available,
+            },
+        }
+    }
+    const SCENARIO: Scenario =
+        Scenario::new("Painter's Servant makes Unsummon red under Absolute Law")
+            .battlefield(
+                P0,
+                &[
+                    names::ABSOLUTE_LAW,
+                    names::PLAINS,
+                    names::PLAINS,
+                    names::ISLAND,
+                ],
+            )
+            .battlefield(P1, &[names::ROVING_HARPER])
+            .hand(
+                P0,
+                &[names::PAINTERS_SERVANT, names::UNSUMMON, names::PLAINS],
+            )
+            .actions(&[
+                unsummon_available(true),
+                ME.casts(names::PAINTERS_SERVANT),
+                Resolve,
+                ME.chooses_color(Colors::RED),
+                unsummon_available(false),
+            ]);
+    vellum_scenario::run(&CARDS, &SCENARIO).unwrap();
+}
 
 #[test]
 fn generated_evoke_scenarios_answer_the_enters_trigger_in_both_orders() {

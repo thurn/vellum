@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{Objects, Recipients, Stat, StatValue, Subtype, Words};
+use vellum_card::{Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
@@ -305,12 +305,13 @@ pub(crate) fn passes_so_far<L: Layout>(
     filter: &Filter,
     s: &State<L>,
     t: &GameTable,
-    slot: L::Slot,
+    at: (L::Slot, Zone),
     you: Seat,
     words: &Words,
     so_far: &SoFar,
 ) -> bool {
-    let passes = |f: &Filter| passes_so_far(f, s, t, slot, you, words, so_far);
+    let (slot, zone) = at;
+    let passes = |f: &Filter| passes_so_far(f, s, t, at, you, words, so_far);
     match *filter {
         Filter::Types(types) => so_far.types.intersects(types),
         Filter::Supertypes(supertypes) => so_far.supertypes.intersects(supertypes),
@@ -319,6 +320,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::Multicolored => so_far.colors.is_multicolored(),
+        Filter::InZone(expected) => zone == expected,
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
         Filter::AnyOf(fs) => fs.iter().any(passes),
@@ -353,8 +355,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
-        | Filter::SharesColorWithThis
-        | Filter::InZone(_) => filter.matches(s, t, slot, you, words),
+        | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),
     }
 }
 

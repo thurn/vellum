@@ -106,7 +106,7 @@ pub(super) fn player_targetable<L: Layout>(
 /// Reads the ability's source in its original zone, or as it last was there
 /// (see [CR 608.2b]): "If the source of an ability has left the zone it was in, its
 /// last known information is used during this process." A spell is read on the stack
-/// or by the face being cast before it gets there (see CR 709.3b).
+/// or by the characteristics that its chosen face would have there (see CR 709.3b).
 ///
 /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 #[cold]
@@ -129,7 +129,9 @@ fn source_colors<L: Layout>(
     }
     match (itself.preview, itself.spell) {
         (Some(SpellPreview::Copy(colors)), _) => colors,
-        (Some(SpellPreview::Cast(face)), Some(slot)) => s.copiable(slot).turned(t, face).colors(t),
+        (Some(SpellPreview::Cast(face)), Some(slot)) => {
+            s.spell_characteristics(t, slot, face).colors
+        }
         (_, Some(spell)) => s.colors(t, spell),
         (_, None) => Colors::NONE,
     }
