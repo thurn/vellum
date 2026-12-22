@@ -12,7 +12,7 @@
 //! sees it. A scheduled run that fails at night has nobody watching, so [`report_failures`]
 //! files a ticket for it, labelled `schedule:<action id>`, with the end of the run's output.
 //! The ticket's signature is [`CATEGORY`] with the action's ID as its subject, so while it is
-//! open each later failure of the action adds a comment to it instead of filing another (see
+//! open each later report adds a comment to it instead of filing another (see
 //! `filing`). Upkeep closes the ticket by itself once a later run of the action has succeeded
 //! and no run has failed for an hour ([`verdict`], called from `clearing_kinds`).
 //!
@@ -24,13 +24,13 @@
 //! (`RunState::Skipped`, decided in the daemon's `ActionRunner::not_listed`), and a skipped run
 //! files nothing here, so a ticket means the action failed at code that lists it.
 //!
-//! The next tickets the workers closed with nothing to do came from lost runs: runs that the
-//! hub counted as failed because their machine stopped reporting on them, or never took them
-//! (`action_runs::lost`). Each was a daemon restarting in the middle of a run, the next run
-//! succeeded, and the action and its command were fine. A machine that stays silent already
-//! has its own "stopped reporting" ticket from `silent`, so a lost run says nothing about the
-//! action. A lost run therefore files only when the action's run before it also failed, which
-//! catches an action whose run itself stops the daemon or keeps its machine from taking it.
+//! Workers also got tickets when a slow upkeep pass or a reboot kept a machine from
+//! taking two runs in a row. Neither command ran. A missed pickup still appears as a failure
+//! in the run history, but never files a ticket or counts toward a repeat failure. `silent`
+//! already reports machines that stop sending heartbeats.
+//!
+//! A daemon restart can also interrupt a run after pickup. One such loss files nothing,
+//! but if the previous run also failed after pickup, the action may be stopping the daemon.
 
 use std::collections::BTreeSet;
 
@@ -42,7 +42,8 @@ use ignite_core::pins::machine_label;
 use ignite_core::protocol::tickets::{TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{action_runs, fleet, fleet_settings};
+use ignite_store::hub::action_runs::{self, Loss};
+use ignite_store::hub::{fleet, fleet_settings};
 
 use super::clearing_kinds::Verdict;
 use super::filing::{self, Filed, Filing, UPKEEP};
@@ -142,11 +143,8 @@ fn absent_during_shutdown(conn: &Connection, now: Timestamp) -> Result<BTreeSet<
     Ok(absent)
 }
 
-/// Looks at every finished run that upkeep has not yet looked at, and files or adds to the
-/// action's failure ticket for each scheduled run that failed. A run that a person requested,
-/// that succeeded, or that was skipped because its commit does not list the action yet, files
-/// nothing, and neither does a lost run whose previous run did not fail. Each run is looked at
-/// once.
+/// Reviews each finished run once. Only a scheduled run that failed after pickup can
+/// open a ticket or add a comment.
 pub fn report_failures(
     conn: &mut Connection,
     actions: &Actions,
@@ -154,10 +152,7 @@ pub fn report_failures(
 ) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
     for run in action_runs::unreported(conn, now)? {
-        if run.requested_by == SCHEDULE.actor
-            && run.state == RunState::Failed
-            && (!action_runs::lost(&run) || previous_failed(conn, &run)?)
-        {
+        if run.requested_by == SCHEDULE.actor && should_file(conn, &run)? {
             let log = action_runs::log(conn, run.id)?;
             let filing = failure_filing(actions, &run, log.as_deref());
             filed.push(filing::file(conn, UPKEEP, &filing, now)?);
@@ -169,10 +164,19 @@ pub fn report_failures(
     Ok(filed)
 }
 
-/// Whether the run of `run`'s action before it failed, however it was requested.
-fn previous_failed(conn: &Connection, run: &ActionRun) -> Result<bool> {
-    Ok(action_runs::previous_finished(conn, &run.action, run.id)?
-        .is_some_and(|previous| previous.state == RunState::Failed))
+fn should_file(conn: &Connection, run: &ActionRun) -> Result<bool> {
+    if run.state != RunState::Failed {
+        return Ok(false);
+    }
+    match action_runs::loss(run) {
+        Some(Loss::Unclaimed) => Ok(false),
+        Some(Loss::Silent) => Ok(action_runs::previous_finished(conn, &run.action, run.id)?
+            .is_some_and(|previous| {
+                previous.state == RunState::Failed
+                    && action_runs::loss(&previous) != Some(Loss::Unclaimed)
+            })),
+        None => Ok(true),
+    }
 }
 
 fn failure_filing(actions: &Actions, run: &ActionRun, log: Option<&str>) -> Filing {
@@ -200,7 +204,7 @@ fn failure_filing(actions: &Actions, run: &ActionRun, log: Option<&str>) -> Fili
         "Run {id} of the scheduled action `{action}` ({label_text}) on machine {machine} \
          failed at {finished}, at {commit}: {message}. Its schedule requested it at \
          {requested}.\n\n{output}\n\n\
-         While this ticket is open, each later failure of the action adds a comment here. \
+         Upkeep adds a comment here if the command fails again. Missed pickups stay in the run history. \
          Upkeep closes it by itself an hour after a later run of the action succeeds.",
         id = run.id,
         action = run.action,

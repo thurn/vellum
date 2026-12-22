@@ -384,29 +384,35 @@ fn a_failed_scheduled_run_files_one_ticket_and_later_failures_comment() {
     assert_eq!(report.tickets_closed, vec![id.clone()]);
 }
 
-/// A run whose machine never takes it is lost, not failed by its command: alone it files
-/// nothing, because a machine that stays silent has its own "stopped reporting" ticket. A
-/// second lost run in a row files, since then the action itself may be what keeps the machine
-/// from running it.
 #[test]
-fn a_run_nobody_takes_files_only_when_the_run_before_it_failed() {
+fn missed_pickups_never_file_or_count_toward_repeated_failures() {
     let mut conn = hub::open_in_memory().unwrap();
     let t0 = start().now();
     // A future shutdown does not explain an outage before the drain begins.
     plan_shutdown(&mut conn, t0.plus_seconds(5.0 * 3_600.0), t0);
     let mut upkeep = upkeep(vec![action("nightly", Some(60), None)]);
-    assert_eq!(pass(&mut upkeep, &mut conn, t0).len(), 1);
-    // Its machine never takes the run, so the hub counts it as failed after ten minutes.
-    let report = upkeep.pass(&mut conn, t0.plus_seconds(660.0)).unwrap();
-    assert!(report.tickets_filed.is_empty(), "{report:?}");
-    let hour = t0.plus_seconds(3_600.0);
-    assert_eq!(pass(&mut upkeep, &mut conn, hour).len(), 1);
-    let report = upkeep.pass(&mut conn, hour.plus_seconds(660.0)).unwrap();
-    assert_eq!(report.tickets_filed.len(), 1, "{report:?}");
-    let ticket = tickets::load(&conn, &report.tickets_filed[0])
-        .unwrap()
-        .unwrap();
-    assert!(ticket.body.contains("m1 did not start the run"));
+    for at in [t0, t0.plus_seconds(3_600.0)] {
+        let runs = pass(&mut upkeep, &mut conn, at);
+        assert_eq!(runs.len(), 1);
+        let report = upkeep.pass(&mut conn, at.plus_seconds(660.0)).unwrap();
+        assert!(report.tickets_filed.is_empty(), "{report:?}");
+        let run = action_runs::get(&conn, runs[0]).unwrap().unwrap();
+        assert_eq!(run.state, RunState::Failed);
+        assert!(
+            action_runs::unreported(&conn, at.plus_seconds(660.0))
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    // The machine returns but stops reporting after pickup. Only the second such loss files.
+    for (hour, expected) in [(2.0, 0), (3.0, 1)] {
+        let at = t0.plus_seconds(hour * 3_600.0);
+        assert_eq!(pass(&mut upkeep, &mut conn, at).len(), 1);
+        assert_eq!(action_runs::take_orders(&conn, "m1", at).unwrap().len(), 1);
+        let report = upkeep.pass(&mut conn, at.plus_seconds(400.0)).unwrap();
+        assert_eq!(report.tickets_filed.len(), expected, "{report:?}");
+    }
 }
 
 /// A run whose machine stops reporting on it, as when its daemon restarts in the middle, files
@@ -426,7 +432,7 @@ fn a_run_lost_in_a_daemon_restart_files_nothing() {
     assert!(report.tickets_filed.is_empty(), "{report:?}");
     let lost = action_runs::get(&conn, second[0]).unwrap().unwrap();
     assert_eq!(lost.state, RunState::Failed);
-    assert!(action_runs::lost(&lost), "{lost:?}");
+    assert_eq!(action_runs::loss(&lost), Some(action_runs::Loss::Silent));
     // A command that fails is never lost, and files at once.
     let two = t0.plus_seconds(2.0 * 3_600.0);
     let third = pass(&mut upkeep, &mut conn, two);

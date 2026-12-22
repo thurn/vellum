@@ -144,7 +144,7 @@ fn a_late_insert_gets_the_full_delivery_window() {
     );
     let failed = get(&conn, absent.id).unwrap().unwrap();
     assert_eq!(failed.state, RunState::Failed);
-    assert!(lost(&failed));
+    assert_eq!(loss(&failed), Some(Loss::Unclaimed));
     assert_eq!(
         get(&conn, timely.id).unwrap().unwrap().state,
         RunState::Queued
