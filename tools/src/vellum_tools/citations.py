@@ -547,7 +547,7 @@ def run_question(args: argparse.Namespace) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    from . import citation_migrate, citation_shorten, rule_ownership
+    from . import citation_migrate, citation_shorten, rule_ownership, rulesguru
 
     p = sub.add_parser(
         "citations",
@@ -557,6 +557,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     actions = p.add_subparsers(dest="action")
     citation_migrate.register(actions)
     citation_shorten.register(actions)
+    rulesguru.register(actions)
     coverage = actions.add_parser(
         "coverage", help="list the rules no engine module owns"
     )

@@ -608,6 +608,141 @@ def test_judge_question_hashes_trimmed_utf8_and_drafts_once(
     assert question not in path.read_text()
 
 
+def test_rulesguru_filters_missing_cards_skips_known_ids_and_drafts_entries(
+    audit_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from vellum_tools import rulesguru
+
+    q_keep = "Counterspell targets Lightning Bolt. What happens?"
+    digest_keep = hashlib.sha256(q_keep.encode()).hexdigest()[:12]
+    url_keep = "https://rulesguru.org/?10RGBseed"
+    url_known = "https://rulesguru.org/?12RGBoldseed"
+    write(
+        audit_root / rulings.JUDGE_QUESTIONS,
+        json.dumps(
+            {
+                url_known: [
+                    {
+                        "hash": "a" * 12,
+                        "cards": ["Counterspell"],
+                        "cr": "601.2a",
+                        "covered": "cast a spell",
+                    }
+                ]
+            }
+        ),
+    )
+    batches = [
+        [
+            {
+                "id": 10,
+                "level": "3",
+                "complexity": "Intermediate",
+                "url": url_keep,
+                "questionSimple": q_keep,
+                "answerSimpleCited": "Counterspell counters it. (601.2a)",
+                "citedRules": {"601.2a": {"ruleNumber": "601.2a"}},
+                "includedCards": [
+                    {"name": "Counterspell"},
+                    {"name": "Lightning Bolt"},
+                ],
+            },
+            {
+                "id": 12,
+                "level": "2",
+                "complexity": "Simple",
+                "url": "https://rulesguru.org/?12RGBnewseed",
+                "questionSimple": "Already recorded with another template seed.",
+                "answerSimple": "Skipped.",
+                "citedRules": {},
+                "includedCards": [{"name": "Counterspell"}],
+            },
+            {
+                "id": 14,
+                "level": "2",
+                "complexity": "Simple",
+                "url": "https://rulesguru.org/?14RGBtooManyMissing",
+                "questionSimple": "Needs two missing cards.",
+                "answerSimple": "Filtered out.",
+                "citedRules": {},
+                "includedCards": [
+                    {"name": "Lightning Bolt"},
+                    {"name": "Fire"},
+                ],
+            },
+            {
+                "id": 16,
+                "level": "3",
+                "complexity": "Simple",
+                "url": "https://rulesguru.org/?16RGBunlistedCard",
+                "questionSimple": "Mentions a card outside the store.",
+                "answerSimple": "Skipped.",
+                "citedRules": {},
+                "includedCards": [{"name": "Not In Store"}],
+            },
+        ],
+        [],
+    ]
+    monkeypatch.setattr(
+        rulesguru,
+        "fetch_batch",
+        lambda previous_id, levels, **kwargs: batches.pop(0) if batches else [],
+    )
+
+    args = citation_args("rulesguru", "5", "--after", "1", "--max-missing", "1")
+    assert args.func(args) == 0
+    shown = capsys.readouterr().out
+    assert f"#10 (L3, Intermediate) {digest_keep} {url_keep}" in shown
+    assert "Counterspell (has a card file), Lightning Bolt (no card file)" in shown
+    assert "Rules: 601.2a" in shown
+    assert "#12" not in shown
+    assert "#14" not in shown
+    assert "#16" not in shown
+    assert "Last ID: 16" in shown
+    assert url_keep not in json.loads(
+        (audit_root / rulings.JUDGE_QUESTIONS).read_text()
+    )
+
+    batches.extend(
+        [
+            [
+                {
+                    "id": 10,
+                    "level": "3",
+                    "complexity": "Intermediate",
+                    "url": url_keep,
+                    "questionSimple": q_keep,
+                    "answerSimpleCited": "Counterspell counters it. (601.2a)",
+                    "citedRules": {"601.2a": {"ruleNumber": "601.2a"}},
+                    "includedCards": [
+                        {"name": "Counterspell"},
+                        {"name": "Lightning Bolt"},
+                    ],
+                }
+            ],
+            [],
+        ]
+    )
+    args = citation_args(
+        "rulesguru", "5", "--after", "1", "--max-missing", "1", "--add"
+    )
+    assert args.func(args) == 0
+    capsys.readouterr()
+    ledger = json.loads((audit_root / rulings.JUDGE_QUESTIONS).read_text())
+    assert ledger[url_keep] == [
+        {
+            "hash": digest_keep,
+            "cards": ["Counterspell", "Lightning Bolt"],
+            "untestable": "",
+        }
+    ]
+    assert q_keep not in (audit_root / rulings.JUDGE_QUESTIONS).read_text()
+    assert rulings.question_url("https://rulesguru.net/?3518")
+    assert not rulings.question_url("https://rulesguru.org.example/?3518")
+
+
 @pytest.mark.parametrize(
     ("source", "key", "entries", "message"),
     [

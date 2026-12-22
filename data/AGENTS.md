@@ -66,11 +66,14 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   ticket. `waiting` lists the full names of cards whose files the scenario
   needs. `unconfirmed` explains why the outcome could not be established.
 - `judge-questions.json`: examined judge questions, by page URL on Cranial
-  Insertion or Magic's Wizards site. Each entry has a `hash` of the question
-  text, a `cards` list of full names from the card store, a `cr` rule number
-  from the pinned release (optional for `unconfirmed`) and one disposition.
-  `just citations question <url> --add` reads the question from standard input
-  and drafts an entry. The file keeps the hash and metadata only.
+  Insertion, RulesGuru or Magic's Wizards site. Each entry has a `hash` of the
+  question text, a `cards` list of full names from the card store, a `cr` rule
+  number from the pinned release (optional for `unconfirmed`) and one
+  disposition. `just citations question <url> --add` reads the question from
+  standard input and drafts an entry, and
+  `just citations rulesguru [N] --after <id> --add` fetches the next matching
+  batch from RulesGuru's API and drafts their entries. The file keeps the hash
+  and metadata only.
 - `rules-examples.json`: examined example paragraphs, grouped by rule number in
   the release pinned by `rules-version.json`. Each entry has the example's
   `hash`, a `cards` list of full names from the store and one disposition.

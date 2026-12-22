@@ -432,7 +432,15 @@ def question_url(url: str) -> bool:
         return (
             parsed.scheme in {"http", "https"}
             and parsed.hostname
-            in {"cranialinsertion.com", "www.cranialinsertion.com", "magic.wizards.com"}
+            in {
+                "cranialinsertion.com",
+                "www.cranialinsertion.com",
+                "magic.wizards.com",
+                "rulesguru.org",
+                "www.rulesguru.org",
+                "rulesguru.net",
+                "www.rulesguru.net",
+            }
             and parsed.username is None
             and not any(char.isspace() for char in url)
         )
