@@ -1,6 +1,6 @@
 {
   "shadow": {
-    "light": [0.14, 0.5],
+    "light": [0.45, 0.85],
     "darkness": 0.55,
     "contact": {
       "emerging": 4.922,
@@ -28,8 +28,8 @@
     },
     "shadow_map": {
       "size": 2048,
-      "bias": 2,
-      "slope_bias": 2.0
+      "bias": 3,
+      "slope_bias": 2.5
     },
     "bloom": {
       "scale": 0.5,

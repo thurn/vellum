@@ -3,7 +3,7 @@
 //!
 //! The key light points the way the Baseline tier's contact shadows fall: a card at height h
 //! casts its shadow's centre at its own centre moved by `Shadow::fall() * h`, so with the light
-//! of `data/client/lighting.json`, 20 mm up puts it 2.8 mm right of and 10 mm below the card's
+//! of `data/client/lighting.json`, 20 mm up puts it 9 mm right of and 17 mm below the card's
 //! centre.
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
