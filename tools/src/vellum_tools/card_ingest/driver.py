@@ -50,7 +50,6 @@ import argparse
 import hashlib
 import json
 import subprocess
-import tempfile
 import time
 from collections import Counter
 from collections.abc import Sequence
@@ -75,7 +74,7 @@ from .. import (
     store_cards,
     system,
 )
-from . import baseline_cache, checkpoint, marker
+from . import baseline_cache, checkpoint, format as card_format, marker
 from .checkpoint_files import Files
 from .report import InfrastructureError, Report, load, summary_path
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
@@ -298,39 +297,43 @@ def select(
     return Selection(chosen, skipped)
 
 
+def texts(
+    items: Sequence[tuple[Json, draft.Draft]],
+    *,
+    chunk_size: int = card_format.CHUNK_SIZE,
+    workers: int | None = None,
+) -> list[str]:
+    """Formatted, marker-stamped file text for each `(record, proposal)` pair."""
+    raws = [
+        card_header.header(record)
+        + card_new.definition(record, p.expression, p.preamble, scenarios=False)
+        for record, p in items
+    ]
+    formatted = card_format.rustfmt_batch(raws, chunk_size=chunk_size, workers=workers)
+    return [marker.stamp(item) for item in formatted]
+
+
 def text(record: Json, proposal: draft.Draft) -> str:
     """The text of the card file ingest writes for `proposal`: the header, the definition as
     `just card new` writes it without a `scenarios` module, formatted, and the marker line.
     `just card recall` and the `phase-drafts` check compare a marked file with it."""
-    raw = card_header.header(record) + card_new.definition(
-        record, proposal.expression, proposal.preamble, scenarios=False
-    )
-    with tempfile.TemporaryDirectory() as scratch:
-        unformatted = Path(scratch) / "card.rs"
-        unformatted.write_text(raw, encoding="utf-8")
-        # A long name can take a line past rustfmt's width; formatting is best effort. The
-        # file is outside the tree, so the repository's settings are named.
-        card_check.command(
-            [
-                "rustfmt",
-                "--edition",
-                "2024",
-                "--config-path",
-                str(paths.REPO / "rustfmt.toml"),
-                str(unformatted),
-            ]
-        )
-        formatted = unformatted.read_text(encoding="utf-8")
-    return marker.stamp(formatted)
+    return texts([(record, proposal)])[0]
 
 
-def write(record: Json, proposal: draft.Draft, sources: card.Sources) -> Card:
+def write(
+    record: Json,
+    proposal: draft.Draft,
+    sources: card.Sources,
+    *,
+    formatted: str | None = None,
+) -> Card:
     """Writes the card's file (`text`)."""
     groups = set_groups.SetGroups()
     path = groups.card_path(record, sources.cards)
     path.parent.mkdir(parents=True, exist_ok=True)
+    content = text(record, proposal) if formatted is None else formatted
     with path.open("x", encoding="utf-8") as file:
-        file.write(text(record, proposal))
+        file.write(content)
     return Card(engine_name(record), path, groups.group_of(record), proposal, record)
 
 
@@ -626,8 +629,11 @@ def run(
                 resume.baseline = signatures
                 written = resume.prepare(selection, [step.name for step in STEPS])
             else:
-                for record, proposal in selection.chosen:
-                    written.append(write(record, proposal, sources))
+                formatted = texts(selection.chosen)
+                for (record, proposal), content in zip(
+                    selection.chosen, formatted, strict=True
+                ):
+                    written.append(write(record, proposal, sources, formatted=content))
         passed = verify(written, report, args.measure, signatures, resume)
     except BaseException:
         # A file no step finished with is a draft nobody verified: it never stays.

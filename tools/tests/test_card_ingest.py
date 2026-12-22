@@ -1154,9 +1154,7 @@ def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
     events: list[str] = []
     seen_signatures: list[Path | None] = []
     snapshot: Path = tmp_path / "clean-baseline.bin"
-    original_write: Callable[
-        [card_store.Json, draft.Draft, card.Sources], driver.Card
-    ] = driver.write
+    original_write: Callable[..., driver.Card] = driver.write
 
     def tracking_baseline(_: ExitStack[None], stats: object) -> Path:
         events.append("baseline")
@@ -1164,10 +1162,14 @@ def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
         return snapshot
 
     def tracking_write(
-        record: card_store.Json, proposal: draft.Draft, card_sources: card.Sources
+        record: card_store.Json,
+        proposal: draft.Draft,
+        card_sources: card.Sources,
+        *,
+        formatted: str | None = None,
     ) -> driver.Card:
         events.append("write")
-        return original_write(record, proposal, card_sources)
+        return original_write(record, proposal, card_sources, formatted=formatted)
 
     def tracking_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
         events.append("swept")
@@ -1668,3 +1670,64 @@ def test_matching_clean_manifest_runs_reuse_baseline_and_report_setup_time(
         assert "select" in seconds
         assert "write" in seconds
         assert "total" in seconds
+
+
+def test_batched_texts_match_single_card_formatting_and_fallback_on_rustfmt_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.card_ingest import format as card_format
+
+    valid_items = [
+        (
+            creature(f"Batch Bear {index}", TEXT),
+            draft.Draft(
+                f"Printed::Bear.card().with(when_enters(draw(Amount::Fixed({index}))))"
+            ),
+        )
+        for index in range(1, 5)
+    ]
+    single = [driver.text(record, proposal) for record, proposal in valid_items]
+
+    real_command: Callable[..., subprocess.CompletedProcess[str]] = card_check.command
+    rustfmt_calls: list[list[str]] = []
+
+    def spy_command(
+        args: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if args and args[0] == "rustfmt":
+            rustfmt_calls.append(args)
+        return real_command(args, cwd=cwd, env=env)
+
+    monkeypatch.setattr(card_check, "command", spy_command)
+
+    batched = driver.texts(valid_items, chunk_size=2, workers=2)
+    assert batched == single
+    assert [marker.split(item)[1] for item in batched] == [
+        marker.split(item)[1] for item in single
+    ]
+    assert len(rustfmt_calls) == 2
+
+    # When one card in a chunk fails rustfmt, fallback reproduces single-card output
+    # byte for byte for both the valid cards and the failing card.
+    broken = (
+        creature("Broken Syntax Bear", TEXT),
+        draft.Draft("Printed::Bear.card().with(unclosed("),
+    )
+    mixed_items = [valid_items[0], broken, valid_items[1]]
+    rustfmt_calls.clear()
+    expected_mixed = [driver.text(record, proposal) for record, proposal in mixed_items]
+    rustfmt_calls.clear()
+
+    actual_mixed = driver.texts(mixed_items, chunk_size=3, workers=1)
+    assert actual_mixed == expected_mixed
+    assert [marker.split(item)[1] for item in actual_mixed] == [
+        marker.split(item)[1] for item in expected_mixed
+    ]
+    # One failing batch call followed by three single-file fallback calls.
+    assert len(rustfmt_calls) == 4
+
+    cores_file = tmp_path / "cores"
+    cores_file.write_text("4\n", encoding="utf-8")
+    assert card_format.core_grant({"IGNITE_CORES_FILE": str(cores_file)}) == 4
+    assert card_format.core_grant({"IGNITE_CORES": "3"}) == 3
+    assert card_format.core_grant({"IGNITE_CORES": "invalid"}) == 1

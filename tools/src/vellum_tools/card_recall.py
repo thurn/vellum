@@ -103,6 +103,7 @@ def redraft(
     """Each marked file with what the current translator drafts for its card. It writes
     nothing, so an `Unavailable` raised here leaves the tree as it was."""
     out: list[Redraft] = []
+    complete: list[tuple[int, Json, draft.Draft]] = []
     with card_store.Store(sources.store) as store:
         for name, path in sorted(found.items()):
             record = store.card(name)
@@ -110,8 +111,15 @@ def redraft(
                 out.append(Redraft(name, path, None, None, None))
                 continue
             proposal = make.draft(record)
-            text = driver.text(record, proposal) if proposal.complete else None
-            out.append(Redraft(name, path, record, proposal, text))
+            if proposal.complete:
+                complete.append((len(out), record, proposal))
+            out.append(Redraft(name, path, record, proposal, None))
+    if complete:
+        formatted = driver.texts(
+            [(record, proposal) for _, record, proposal in complete]
+        )
+        for (index, _, _), content in zip(complete, formatted, strict=True):
+            out[index].text = content
     return out
 
 

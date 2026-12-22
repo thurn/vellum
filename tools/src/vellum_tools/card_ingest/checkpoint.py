@@ -245,9 +245,12 @@ class Checkpoint:
         from . import driver
 
         if "draft" not in self.reused:
+            formatted = driver.texts(selection.chosen)
             self.texts = {
-                driver.engine_name(record): driver.text(record, found)
-                for record, found in selection.chosen
+                driver.engine_name(record): content
+                for (record, _), content in zip(
+                    selection.chosen, formatted, strict=True
+                )
             }
             self.record(
                 "draft",

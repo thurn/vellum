@@ -2975,5 +2975,10 @@
     "label": "`just set plan --measured` sorts a set's complete Phase drafts by an ingest measurement, so nobody hand-writes a draft that passes, and a draft that is wrong goes to a routine card ticket at the start instead of the leftovers ticket at the end.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Batched `rustfmt` formatting (`rustfmt_batch` in `tools/src/vellum_tools/card_ingest/format.py`, called by `driver.texts`, `card_recall.redraft`, `driver.run`, and `checkpoint.save_drafts`) writes unformatted Phase card drafts into a shared temporary directory and formats bounded chunks in parallel within `IGNITE_CORES` (falling back to single-file formatting when a chunk fails `rustfmt`) instead of spawning one `rustfmt` subprocess per card. On 3,674 marked Phase cards, `source:phase-drafts` dropped from 409.95 s wall / 583.26 s CPU to 73.71 s wall / 75.39 s CPU, with the `rustfmt` stage taking 1.47 s.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

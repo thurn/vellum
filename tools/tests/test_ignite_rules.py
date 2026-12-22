@@ -629,3 +629,83 @@ def test_banned_engine_types_are_rejected_except_in_allowed_files(
     # A different banned name in the scoped exception file still fails.
     write(root, targets, "use std::collections::HashSet;\n")
     fails_at("banned", root, f"{targets}:1")
+
+
+def test_phase_drafts_batches_rustfmt_and_falls_back_on_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from collections.abc import Callable
+
+    from vellum_tools import card_check, card_recall, card_store, draft, set_groups
+    from vellum_tools.card_ingest import driver
+
+    root = repository(tmp_path)
+    names = ["Grizzly Bears", "Runeclaw Bear", "Ashcoat Bear", "Broken Bear"]
+
+    def make_record(name: str) -> card_store.Json:
+        return {
+            "name": name,
+            "oracle_id": name,
+            "scryfall_id": name,
+            "first_set": "lea",
+            "layout": "normal",
+            "faces": [
+                {
+                    "name": name,
+                    "mana_cost": "{1}{G}",
+                    "type_line": "Creature — Bear",
+                    "oracle_text": "When this creature enters, draw a card.",
+                    "power": "2",
+                    "toughness": "2",
+                }
+            ],
+        }
+
+    records: list[card_store.Json] = [make_record(name) for name in names]
+    (root / "data").mkdir(exist_ok=True)
+    card_store.write(
+        root / "data" / "card-store.tsv",
+        [card_store.line("card", str(record["name"]), record) for record in records],
+    )
+    proposals = {
+        "Grizzly Bears": draft.Draft("Printed::A.card().with(when_enters(draw(1)))"),
+        "Runeclaw Bear": draft.Draft("Printed::B.card().with(when_enters(draw(2)))"),
+        "Ashcoat Bear": draft.Draft("Printed::C.card().with(when_enters(draw(3)))"),
+        "Broken Bear": draft.Draft("Printed::D.card().with(unclosed("),
+    }
+    groups = set_groups.SetGroups()
+    # Write each card using single-card `driver.text` so `phase-drafts` proves batched
+    # formatting and marker stamping match single-card output byte for byte.
+    for record in records[:3]:
+        path = groups.card_path(record, root / "engine" / "cards")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(driver.text(record, proposals[str(record["name"])]))
+
+    class Drafter:
+        def draft(self, record: card_store.Json) -> draft.Draft:
+            return proposals[str(record["name"])]
+
+    monkeypatch.setattr(card_recall, "drafter", lambda sources: Drafter())
+
+    real_command: Callable[..., object] = card_check.command
+    rustfmt_calls: list[list[str]] = []
+
+    def spy_command(
+        args: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+    ) -> object:
+        if args and args[0] == "rustfmt":
+            rustfmt_calls.append(args)
+        return real_command(args, cwd=cwd, env=env)
+
+    monkeypatch.setattr(card_check, "command", spy_command)
+    assert passes("phase-drafts", root)
+    assert len(rustfmt_calls) == 1
+
+    # Adding a card whose draft fails rustfmt still matches single-card output via fallback.
+    broken_record = records[3]
+    broken_path = groups.card_path(broken_record, root / "engine" / "cards")
+    broken_path.write_text(driver.text(broken_record, proposals["Broken Bear"]))
+    rustfmt_calls.clear()
+    assert passes("phase-drafts", root)
+    # 1 failing batch call + 4 single-file fallback calls.
+    assert len(rustfmt_calls) == 5

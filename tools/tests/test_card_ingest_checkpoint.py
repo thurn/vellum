@@ -734,12 +734,14 @@ def test_formatting_overlaps_snapshot_but_no_files_appear_on_failure(
     args.measure = True
     formatting: threading.Event = threading.Event()
     snapshotting: threading.Event = threading.Event()
-    original: Callable[[driver.Json, draft.Draft], str] = driver.text
+    original: Callable[..., list[str]] = driver.texts
 
-    def format_card(record: driver.Json, proposal: draft.Draft) -> str:
+    def format_cards(
+        items: list[tuple[driver.Json, draft.Draft]],
+    ) -> list[str]:
         formatting.set()
         assert snapshotting.wait(timeout=30)
-        return original(record, proposal)
+        return original(items)
 
     def fail_snapshot(_: ExitStack[None], stats: object) -> str:
         snapshotting.set()
@@ -747,7 +749,7 @@ def test_formatting_overlaps_snapshot_but_no_files_appear_on_failure(
         assert lea(sources) == ["written_bear.rs"]
         return "snapshot failed"
 
-    monkeypatch.setattr(driver, "text", format_card)
+    monkeypatch.setattr(driver, "texts", format_cards)
     monkeypatch.setattr(ui, "baseline", fail_snapshot)
     failed = run(args, sources, 1)
     assert decisions(failed)["executed"] == ["draft"]
