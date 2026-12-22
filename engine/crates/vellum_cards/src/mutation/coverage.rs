@@ -407,12 +407,13 @@ fn generated_scenarios_show_recipients_and_optional_actions() {
             "without the may",
             "with a graveyard target",
         ),
-        // Food's 3 life goes to the opponent.
+        // Food's 3 life goes to the opponent. Any scenario that creates and activates Food
+        // exposes who gains the life, including the spare-mana contrast openings.
         (
             names::MINTSTROSITY,
             "Food Token: ability 0",
             "Players::EachOpponent",
-            "activate its ability 0",
+            "create Food Token and ",
         ),
         // The shield moves from the targeted player to the opponent.
         (

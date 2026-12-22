@@ -796,5 +796,12 @@
     "scenario": "generated 14: attack on the battlefield with a graveyard target",
     "cr": "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): \"Soulshift is a triggered ability. 'Soulshift N' means 'When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.'\"",
     "reason": "XMage returns the targeted Spirit without asking whether to return it, leaving the scripted affirmative answer unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Torch Courier",
+    "scenario": "generated 24: unavailable on the battlefield without targets",
+    "cr": "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The remainder of the process for activating an ability is identical to the process for casting a spell listed in rules 601.2b-i. Those rules apply to activating an ability just as they apply to casting a spell. An activated ability's analog to a spell's mana cost (as referenced in rule 601.2f) is its activation cost.\"",
+    "reason": "Torch Courier's activated ability says 'Another target creature gains haste until end of turn.' Targets are chosen before costs are paid (CR 601.2c, via CR 602.2b), so with Torch Courier as the only creature on the battlefield there are no legal targets and the ability cannot be activated. Forge's card definition uses `ValidTgts$ Creature` without excluding the source, so Forge reports the ability as available."
   }
 ]

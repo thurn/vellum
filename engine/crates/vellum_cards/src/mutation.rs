@@ -61,6 +61,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the trigger records its source as the unblocked attacker, so both references give the bonus to the same permanent if it is still on the battlefield",
     ),
     (
+        "Deeproot Warrior",
+        "ability 0",
+        "Objects::This",
+        "the trigger fires only when Deeproot Warrior itself becomes blocked, so the object it triggered on and the object it is on are the same permanent",
+    ),
+    (
         "Mindslaver",
         "ability 0",
         "Players::EachPlayer",
