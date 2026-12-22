@@ -210,6 +210,70 @@ def test_token_ability_wording_preserves_the_cost_and_product() -> None:
     ).matches
 
 
+def test_unify_turn_history_writes_one_tense_for_this_turn() -> None:
+    def unified(text: str) -> str:
+        return render_diff.unify_turn_history(text, PLAIN)
+
+    assert unified("if you've gained 3 or more life this turn, draw") == (
+        "if you gained 3 or more life this turn, draw"
+    )
+    assert unified("if you drew two or more cards this turn, draw") == (
+        "if you've drawn two or more cards this turn, draw"
+    )
+    assert unified("If you sacrificed one or more permanents this turn, draw") == (
+        "If you sacrificed a permanent this turn, draw"
+    )
+    # Another turn, or an amount, keeps its words.
+    for text in ("if you've gained life", "cards you drew this turn"):
+        assert unified(text) == text
+
+
+def test_say_what_self_has_covers_counters_on_the_card_itself() -> None:
+    def said(text: str) -> str:
+        return render_diff.say_what_self_has(text, PLAIN)
+
+    assert said("if there are four or more quest counters on ~, draw") == (
+        "if ~ has four or more quest counters on it, draw"
+    )
+    for text in ("there are no ki counters on ~", "there are two ki counters on it"):
+        assert said(text) == text
+
+
+def test_trail_condition_moves_it_after_the_effect() -> None:
+    def trailed(text: str) -> str:
+        return render_diff.trail_condition(text, PLAIN)
+
+    assert trailed("Flying\nAs long as you control a Bird, ~ gets +2/+0.") == (
+        "Flying\n~ gets +2/+0 as long as you control a Bird."
+    )
+    assert trailed("As long as ~ is untapped, it's an artifact creature.") == (
+        "~ is an artifact creature as long as it is untapped."
+    )
+    # "It" is what the condition named, not the card.
+    assert trailed("As long as enchanted land is red, it has haste.") == (
+        "it has haste as long as enchanted land is red."
+    )
+    quoted = 'As long as you control a Bird, ~ has "{T}: Draw a card."'
+    assert trailed(quoted) == quoted
+
+
+def test_pluralize_each_covers_the_permanents_you_control() -> None:
+    def several(text: str) -> str:
+        return render_diff.pluralize_each(text, PLAIN)
+
+    assert several("Each land and Ally you control has flying.") == (
+        "lands and Allies you control have flying."
+    )
+    assert several(
+        "Each creature you control with a +1/+1 counter on it has reach."
+    ) == ("creatures you control with +1/+1 counters on them have reach.")
+    assert several(
+        "Each creature you control with power 4 or greater can't attack."
+    ) == ("creatures you control with power 4 or greater can't attack.")
+    opponents = "Each creature your opponents control has reach."
+    assert several(opponents) == opponents
+
+
 def test_compare_shows_each_differing_paragraph_as_a_word_diff() -> None:
     oracle = [Face("Elf", "Flying\nWhen this creature enters, you may play it.")]
     rendered = [Face("Elf", "Flying\nWhen this creature enters, you may cast it.")]

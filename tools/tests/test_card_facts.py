@@ -124,6 +124,17 @@ def test_keyword_costs_are_written_as_their_keyword() -> None:
     )
     assert cards.ability_text("Gadget", "Own", 0) == "Cycling"
     assert cards.ability_text("Gadget", "Own", 1) == "waterbend {4}"
+    exhausted = ability(
+        0,
+        "Activated",
+        does("Scry"),
+        cost={"mana": "{4}", "parts": [bend]},
+        limit="Exhaust",
+    )
+    assert (
+        gadget(exhausted).ability_text("Gadget", "Own", 0)
+        == "Exhaust &mdash; waterbend {4}"
+    )
 
 
 def test_a_granted_ability_is_found_on_the_one_card_that_grants() -> None:

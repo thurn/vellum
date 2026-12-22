@@ -6,8 +6,8 @@ use super::Ctx;
 use super::designations::roman;
 use super::filters::Kind;
 use super::words::{
-    capitalized, colors, keywords, list, mana_text, protection, pt_change, sentence, supertypes,
-    types, with_article,
+    a_types, capitalized, colors, keywords, land_types, list, mana_text, other_types, plural_types,
+    possessive, protection, pt_change, sentence, supertypes, types, with_article,
 };
 use crate::ability::{Ability, AbilityKind, Behavior, Timing};
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
@@ -400,6 +400,9 @@ impl Ctx {
                 self.is_plural(layer.affected),
             )
         };
+        if let Some(text) = self.becomes_artifact_creature(layer) {
+            return text;
+        }
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
@@ -483,13 +486,19 @@ impl Ctx {
         let verb =
             |single: &'static str, several: &'static str| if plural { several } else { single };
         let (has, is) = (verb("has", "have"), verb("is", "are"));
+        let its = verb("its", "their");
         Part::Predicate(match modification {
             Modification::Control => return Part::Clause(format!("you control {who}")),
             Modification::DefinePt { power, toughness } => {
                 return Part::Clause(self.definition(who, power, toughness));
             }
             Modification::AddTypes(set) => {
-                format!("{is} {} in addition to its other types", a_types(set))
+                let types = if plural {
+                    plural_types(set)
+                } else {
+                    a_types(set)
+                };
+                format!("{is} {types} in addition to {its} other types")
             }
             Modification::RemoveTypes(set) => format!("{is}n't {}", a_types(set)),
             Modification::AddSupertypes(set) => {
@@ -500,9 +509,13 @@ impl Ctx {
             }
             Modification::AddSubtypeWord(word) => {
                 let subtype = word.read(&self.words);
+                let name = if plural {
+                    super::words::plural(subtype.name())
+                } else {
+                    with_article(subtype.name())
+                };
                 format!(
-                    "{is} {} in addition to its other {}",
-                    with_article(subtype.name()),
+                    "{is} {name} in addition to {its} other {}",
                     other_types(subtype)
                 )
             }
@@ -556,7 +569,7 @@ impl Ctx {
                 format!("{is} {}", list(&colors(set.read(&self.words)), "and"))
             }
             Modification::AddColorWords(set) => format!(
-                "{is} {} in addition to its other colors",
+                "{is} {} in addition to {its} other colors",
                 list(&colors(set.read(&self.words)), "and")
             ),
             Modification::Chosen { kind, set } => {
@@ -566,10 +579,7 @@ impl Ctx {
                 format!("{has} {}", self.base_pt(*power, *toughness))
             }
             Modification::SwitchPt => {
-                format!(
-                    "{has} {} power and toughness switched",
-                    verb("its", "their")
-                )
+                format!("{has} {its} power and toughness switched")
             }
         })
     }
@@ -691,19 +701,6 @@ enum Part {
     Predicate(String),
 }
 
-pub(super) fn a_types(set: crate::Types) -> String {
-    with_article(&types(set).join(" "))
-}
-
-/// "Its" for "it", or the phrase with "'s".
-pub(super) fn possessive(who: &str) -> String {
-    if who == "it" {
-        "its".to_owned()
-    } else {
-        format!("{who}'s")
-    }
-}
-
 /// Whether an ability is part of a keyword that a casting option names, whose line says
 /// it: the impending ability's "isn't a creature" and its countdown, offspring's copy, and
 /// evoke's sacrifice, modular's dies trigger, which its replacement's line says, and
@@ -738,29 +735,6 @@ pub(super) fn part_of_keyword(ability: &Ability) -> bool {
             .layer()
             .and_then(|layer| layer.condition.as_ref())
             .is_some_and(keyword)
-}
-
-/// What a subtype is added to: "its other land types" for a land type, "its other types"
-/// for any other.
-pub(super) fn other_types(subtype: crate::Subtype) -> &'static str {
-    if subtype.card_type() == crate::Types::LAND {
-        "land types"
-    } else {
-        "types"
-    }
-}
-
-/// Basic land types as a land becomes them: "a Mountain", or "Mountains" for several lands.
-pub(super) fn land_types(set: crate::BasicLandTypes, plural: bool) -> String {
-    let names: Vec<String> = set
-        .subtypes()
-        .map(|subtype| match (plural, subtype.name()) {
-            (false, name) => with_article(name),
-            (true, name) if name.ends_with('s') => name.to_owned(),
-            (true, name) => format!("{name}s"),
-        })
-        .collect();
-    list(&names, "and")
 }
 
 /// Whether `ability` triggers at a step of each player's turn and its effect refers to the

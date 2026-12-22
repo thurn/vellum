@@ -383,6 +383,27 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
     return None
 
 
+def rule_start(ability: Json, cost: Json, parts: list[Json]) -> tuple[str, str] | None:
+    """How a loyalty or activated ability's text starts in XMage and in Oracle text: its cost,
+    up to the colon, or a keyword and its cost, which has no colon. None for a cost that can't
+    be written and for any other kind of ability."""
+    if ability["kind"] == "Loyalty":
+        # XMage writes a loyalty ability's cost as "+N", "0" or "-N" (CR 606.4), where
+        # the Oracle text writes a minus sign.
+        amount = cast(int, parts[0]["amount"])
+        text = f"+{amount}:" if amount > 0 else f"{amount}:"
+        return text, text.replace("-", "\u2212")
+    if ability["kind"] != "Activated":
+        return None
+    written = cost_text(ability, cost, parts)
+    if written is None:
+        return None
+    # XMage's rule text starts with the keyword of an ability with a limit, as
+    # "Boast &mdash; {1}:" and "Exhaust &mdash; waterbend {20}".
+    oracle = limit_prefix(ability) + written
+    return oracle.replace("\u2014", "&mdash;", 1), oracle
+
+
 def equip_line(paragraphs: list[str], keyword: str) -> str | None:
     """The line of an equip ability among a card's Oracle `paragraphs`, "Equip {7}", or with
     its quality, "Equip legendary creature {3}" (CR 702.6c), which both oracles'

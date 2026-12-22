@@ -1,0 +1,74 @@
+//! Static abilities with a condition, and what several permanents are at once.
+
+use crate::continuous::{LayerSpec, Modification};
+use crate::definition::{CardDef, Face, card};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
+use crate::ids::Zone;
+use crate::render::{render, render_ability};
+use crate::{Ability, CounterKind, Filter, Subtype, Types};
+
+const fn at_least(amount: Amount, n: u8) -> Condition {
+    Condition::Compare(amount, Comparison::AtLeast, Amount::Fixed(n))
+}
+
+#[test]
+fn an_artifact_that_becomes_a_creature_says_both_types() {
+    static BY_COUNTERS: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: Some(at_least(
+            Amount::Counters(Objects::This, CounterKind::Fire),
+            3,
+        )),
+        modifications: &[Modification::AddTypes(Types::CREATURE)],
+    };
+    static BY_TURN: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: Some(at_least(
+            Amount::Tally(Players::You, Tally::CardsDrawn, Span::ThisTurn),
+            2,
+        )),
+        modifications: &[Modification::AddTypes(Types::CREATURE)],
+    };
+    static ARTIFACT: CardDef = card(
+        "Test Engine",
+        &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+            Ability::static_ability(&BY_COUNTERS),
+            Ability::static_ability(&BY_TURN),
+        ])],
+    );
+    assert_eq!(
+        render(&ARTIFACT),
+        "As long as this artifact has three or more fire counters on it, it's an artifact \
+         creature.\n\
+         As long as you've drawn two or more cards this turn, this artifact is an artifact \
+         creature."
+    );
+}
+
+#[test]
+fn several_permanents_take_plural_types() {
+    static LANDS: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::ARTIFACT),
+        },
+        condition: None,
+        modifications: &[Modification::AddTypes(Types::LAND)],
+    };
+    static ELVES: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        },
+        condition: None,
+        modifications: &[Modification::AddSubtype(Subtype::Elf)],
+    };
+    assert_eq!(
+        render_ability(&Ability::static_ability(&LANDS)),
+        "All artifacts are lands in addition to their other types."
+    );
+    assert_eq!(
+        render_ability(&Ability::static_ability(&ELVES)),
+        "All creatures are Elves in addition to their other types."
+    );
+}

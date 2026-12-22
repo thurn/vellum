@@ -16,10 +16,17 @@ impl Ctx {
     ) -> String {
         let when = span_words(span);
         let every = players == Players::EachPlayer;
+        let you = players == Players::You;
         let who = self.player(players);
         match tally {
-            Tally::SpellsCast => format!("the number of spells {who} cast {when}"),
-            Tally::CardsDrawn => format!("the number of cards {who} drew {when}"),
+            Tally::SpellsCast => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!("the number of spells {who}{cast} {when}")
+            }
+            Tally::CardsDrawn => {
+                let drew = has_done(you, span, "drew", "drawn");
+                format!("the number of cards {who}{drew} {when}")
+            }
             Tally::AttackersDeclared => {
                 format!("the number of creatures {who} attacked with {when}")
             }
@@ -42,13 +49,24 @@ impl Ctx {
                 format!("the amount of mana {who} spent to cast spells {when}")
             }
             Tally::PermanentsSacrificed => {
-                format!("the number of permanents {who} sacrificed {when}")
+                let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
+                format!("the number of permanents {who}{sacrificed} {when}")
             }
             Tally::LandsEntered => format!(
                 "the number of lands that entered the battlefield under {} control {when}",
                 self.possessive(players)
             ),
         }
+    }
+}
+
+/// The verb after a player for a tally, with the space or "'ve" before it: "you've drawn" of
+/// this turn, which is still going on, and "you drew" or "that player drew" otherwise.
+pub(in crate::render) fn has_done(you: bool, span: Span, past: &str, participle: &str) -> String {
+    if you && span == Span::ThisTurn {
+        format!("'ve {participle}")
+    } else {
+        format!(" {past}")
     }
 }
 

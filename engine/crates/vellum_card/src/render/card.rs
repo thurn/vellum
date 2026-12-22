@@ -578,6 +578,9 @@ fn printed(ability: &Ability) -> bool {
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
 fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     if before.rule().is_some() && ability.rule().is_some() {
+        if let Some(text) = ctx.combat_only_with(before, ability) {
+            return Some(text);
+        }
         let first = ctx.paragraph(before);
         let second = ctx.paragraph(ability);
         return Some(format!(

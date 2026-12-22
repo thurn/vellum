@@ -2,4 +2,4 @@
 
 mod tally;
 
-pub(super) use tally::span_words;
+pub(super) use tally::{has_done, span_words};

@@ -398,6 +398,97 @@ def inline_earthbend_count(text: str, context: Context) -> str:
     )
 
 
+# "If you've gained 3 or more life this turn", up to the end of the turn it speaks of.
+THIS_TURN = r"(?=[^.,\"\n]* this turn\b)"
+IF_YOU = r"\b([Ii]f|[Aa]s long as|[Uu]nless) you"
+
+
+def unify_turn_history(text: str, context: Context) -> str:
+    """Writes one tense for what you did this turn: Oracle asks "if you gained 3 or more life
+    this turn" on some cards and "if you've gained" on others, for the same life, and the same of
+    life lost, permanents sacrificed and cards drawn. "If you sacrificed one or more permanents"
+    is the same question as "if you sacrificed a permanent". The renderer says "you've drawn",
+    "you gained", "you lost" and "you sacrificed a permanent"."""
+    text = re.sub(
+        rf"{IF_YOU}'ve (gained|lost|sacrificed)\b{THIS_TURN}", r"\1 you \2", text
+    )
+    text = re.sub(rf"{IF_YOU} drew\b{THIS_TURN}", r"\1 you've drawn", text)
+    return re.sub(
+        rf"{IF_YOU} sacrificed one or more permanents\b{THIS_TURN}",
+        r"\1 you sacrificed a permanent",
+        text,
+    )
+
+
+COUNTERS_ON_SELF: re.Pattern[str] = re.compile(
+    r"\bthere are ((?:exactly )?(?!no\b)[\w-]+(?: or (?:more|fewer))? [^ .,]+ counters) on ~(?!')"
+)
+
+
+def say_what_self_has(text: str, context: Context) -> str:
+    """Oracle says "~ has three or more quest counters on it" on some cards and "there are three
+    or more quest counters on ~" on others. This writes the first."""
+    return COUNTERS_ON_SELF.sub(r"~ has \1 on it", text)
+
+
+# "As long as you control an artifact, ~ gets +2/+0.": one condition, then what it allows, with
+# no quoted ability, whose own periods would end the sentence early.
+LEADING_CONDITION: re.Pattern[str] = re.compile(
+    r"^as long as ([^.,\"\n]+), ([^.\"\n]+)\.", flags=re.M | re.I
+)
+
+
+def trail_condition(text: str, context: Context) -> str:
+    """Moves an "as long as" from the start of a static ability to its end: Oracle prints both
+    "As long as you control an artifact, ~ has flying" and "~ has flying as long as you control
+    an artifact", for the same effect (CR 611.3a). Where the condition names the card, "it"
+    goes with the second mention: "As long as ~ is untapped, it has flying" becomes "~ has flying
+    as long as it is untapped"."""
+
+    def trail(match: re.Match[str]) -> str:
+        condition, effect = match.groups()
+        if re.match(r"~ ", condition):
+            condition = "it" + condition[1:]
+            effect = re.sub(r"^it's ", "~ is ", effect)
+            effect = re.sub(r"^it ", "~ ", effect)
+        return f"{effect} as long as {condition}."
+
+    return LEADING_CONDITION.sub(trail, text)
+
+
+# "Each creature you control with a +1/+1 counter on it has", at the start of an ability.
+EACH_YOU_CONTROL: re.Pattern[str] = re.compile(
+    r"^each ([^.,\"\n]+?) you control((?: with [^.,\"\n]+?)?) (has|gets|can't) ",
+    flags=re.M | re.I,
+)
+
+
+def plural(noun: str) -> str:
+    """The plural of a card type or subtype, formed as `words::plural` in the renderer does."""
+    if noun in ("Equipment", "Fish", "Sheep", "Elk", "Plains", "Eldrazi"):
+        return noun
+    if noun in ("Elf", "Dwarf", "Wolf"):
+        return noun[:-1] + "ves"
+    if re.search(r"[^aeiou]y$", noun, flags=re.I):
+        return noun[:-1] + "ies"
+    return noun + ("es" if re.search(r"(?:s|ch|sh)$", noun) else "s")
+
+
+def pluralize_each(text: str, context: Context) -> str:
+    """Writes "each" permanent you control in the plural: Oracle says both "Each land and Ally
+    you control has" and "Creatures and enchantments you control have" of an ability it gives
+    to every one of them, and the renderer says the second."""
+
+    def several(match: re.Match[str]) -> str:
+        nouns, quality, verb = match.groups()
+        nouns = " and ".join(plural(noun) for noun in nouns.split(" and "))
+        quality = re.sub(r"\ban? (\S+ )?counter on it$", r"\1counters on them", quality)
+        verb = {"has": "have", "gets": "get"}.get(verb, verb)
+        return f"{nouns} you control{quality} {verb} "
+
+    return EACH_YOU_CONTROL.sub(several, text)
+
+
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -416,6 +507,10 @@ NORMALIZATIONS: list[Normalization] = [
     join_tap_and_counters,
     count_one_card_in_graveyard,
     inline_earthbend_count,
+    unify_turn_history,
+    say_what_self_has,
+    trail_condition,
+    pluralize_each,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,

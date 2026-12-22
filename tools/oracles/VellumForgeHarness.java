@@ -4438,11 +4438,16 @@ public final class VellumForgeHarness {
                 tapped.put(card, forge.card.mana.ManaCostShard.GENERIC);
             }
             // Vellum taps one more while mana could not pay the rest without it: it offers the
-            // only way left without asking.
+            // only way left without asking. A source gives the most that one of its mana abilities
+            // makes, as City of Traitors gives two.
             int mana = 0;
             for (Card card : player.getCardsIn(ZoneType.Battlefield)) {
-                if (card.isUntapped() && !card.getManaAbilities().isEmpty() && !tapped.containsKey(card)) {
-                    mana++;
+                if (card.isUntapped() && !tapped.containsKey(card)) {
+                    int most = 0;
+                    for (SpellAbility ability : card.getManaAbilities()) {
+                        most = Math.max(most, Math.max(1, ability.amountOfManaGenerated(true)));
+                    }
+                    mana += most;
                 }
             }
             int left = manaCost.getGenericCost() - tapped.size();

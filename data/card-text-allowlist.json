@@ -555,13 +555,6 @@
     ],
     "extra": []
   },
-  "Earth Rumble Wrestlers": {
-    "reason": "wording",
-    "note": "Oracle puts \"~ gets +1/+0 and has trample\" before \"as long as\" and the renderer puts the effect after the condition. Same two-part condition, same +1/+0 and trample.",
-    "diff": [
-      "Earth Rumble Wrestlers: [-~ gets +1/+0 and has trample-] as long as you control a land creature or a land entered the battlefield under your control this turn {+, ~ gets +1/+0 and has trample+} ."
-    ]
-  },
   "Invasion Submersible": {
     "reason": "wording",
     "note": "Oracle says the Vehicle \"becomes an artifact creature. Put three +1/+1 counters on it\"; the renderer adds \"in addition to its other types\" (it keeps being a Vehicle) and names ~ for \"it\". Same instructions.",
@@ -581,13 +574,6 @@
     "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
     "diff": [
       "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
-    ]
-  },
-  "Waterbender Ascension": {
-    "reason": "wording",
-    "note": "Oracle says \"Then if it has four or more quest counters on it\"; the renderer says \"if there are four or more quest counters on ~\". The check happens after the counter is put, in the same order.",
-    "diff": [
-      "Waterbender Ascension: whenever a creature you control deals combat damage to a player , put a quest counter on ~ . [-then-] if [-it has-] {+there are+} four or more quest counters on [-it-] {+~+} , draw a card ."
     ]
   },
   "Watery Grasp": {

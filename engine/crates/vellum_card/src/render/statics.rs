@@ -1,13 +1,13 @@
 //! Wording for static abilities and their conditions.
 
 use crate::{
-    Ability, Amount, Condition, Governed, LayerSpec, Modification, Objects, PlayerDesignation,
-    Players, RuleChange, Types, When, Zone, ZoneSet,
+    Ability, Amount, Comparison, Condition, Governed, LayerSpec, Modification, Objects,
+    PlayerDesignation, Players, RuleChange, Types, When, Zone, ZoneSet,
 };
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::with_article;
+use super::words::{how_many, with_article};
 
 impl Ctx {
     /// Oracle puts the turn after an opponent's restriction ("your opponents can't cast
@@ -131,25 +131,68 @@ impl Ctx {
                     self.this
                 )]
             }
-            Some(condition) => {
-                let condition = self.condition(condition);
-                let clause = if condition.starts_with("any player controls ") {
-                    format!("{text} as long as {condition}")
-                } else {
-                    let names_source =
-                        ability.layer().is_some() && condition.starts_with(&self.this);
-                    let rest = text
-                        .strip_prefix(&self.this)
-                        .filter(|rest| names_source && rest.starts_with(' '));
-                    match rest {
-                        Some(rest) => format!("as long as {condition}, it{rest}"),
-                        None => format!("as long as {condition}, {text}"),
-                    }
-                };
-                vec![clause]
-            }
+            Some(condition) => vec![self.while_condition(ability, condition, &text)],
             None => vec![text],
         }
+    }
+
+    /// `text` of a static ability with the condition it holds under: "as long as you control an
+    /// artifact, this creature has flying", and "it" where the condition names the object first.
+    fn while_condition(&mut self, ability: &Ability, condition: Condition, text: &str) -> String {
+        let layered = ability.layer().is_some();
+        let condition = if layered {
+            self.lasting_condition(condition)
+        } else {
+            self.condition(condition)
+        };
+        if condition.starts_with("any player controls ") {
+            return format!("{text} as long as {condition}");
+        }
+        let names_source = layered && condition.starts_with(&self.this);
+        let rest = text
+            .strip_prefix(&self.this)
+            .filter(|rest| names_source && rest.starts_with(' '));
+        match rest {
+            Some(rest) => match rest.strip_prefix(" is ") {
+                Some(is) => format!("as long as {condition}, it's {is}"),
+                None => format!("as long as {condition}, it{rest}"),
+            },
+            None => format!("as long as {condition}, {text}"),
+        }
+    }
+
+    /// A continuous effect's condition: "as long as this creature has three or more +1/+1
+    /// counters on it", where an "if" says "there are three or more +1/+1 counters on this
+    /// creature".
+    fn lasting_condition(&mut self, condition: Condition) -> String {
+        if let Condition::Compare(
+            Amount::Counters(Objects::This, kind),
+            Comparison::AtLeast,
+            Amount::Fixed(n),
+        ) = condition
+            && n > 1
+        {
+            format!(
+                "{} has {} {} counters on it",
+                self.this_word(),
+                how_many(Comparison::AtLeast, n),
+                kind.name()
+            )
+        } else {
+            self.condition(condition)
+        }
+    }
+
+    /// "This Vehicle is an artifact creature": a noncreature artifact that becomes a creature
+    /// and nothing more says both its card types.
+    pub(super) fn becomes_artifact_creature(&self, layer: &LayerSpec) -> Option<String> {
+        let artifact = self.face.is_some_and(|face| {
+            face.types.contains(Types::ARTIFACT) && !face.types.contains(Types::CREATURE)
+        });
+        (artifact
+            && layer.affected == Objects::This
+            && matches!(layer.modifications, [Modification::AddTypes(added)] if *added == Types::CREATURE))
+        .then(|| format!("{} is an artifact creature", self.this_word()))
     }
 
     /// "As long as [name] isn't on the battlefield, it's a 1/1 Insect creature in
