@@ -443,7 +443,7 @@ fn each_clashing_player_may_put_their_card_on_the_bottom() {
 
 /// Casts the tuck spell at the opponent's creature, checks that its owner is asked, answers, and
 /// returns the game and the creature's slot.
-fn tuck(answer: Opt<Slot>, library: u32) -> (Game, Slot) {
+fn tuck(answer: Opt, library: u32) -> (Game, Slot) {
     let mut g = game(NO_SIDEBOARD);
     let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
     while count(&g, g.them, Zone::Library) > library {
