@@ -1652,5 +1652,32 @@
     "card": "Joo Dee, One of Many",
     "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
     "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 20",
+    "gap": "The random scenario pays the {1} for Transguild Promenade's enters trigger with Buried Ruin. The exporter does not script which land pays a cost during a resolution, so Forge taps Desert of the Fervent, which Vellum taps later to cast Lone Missionary."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 20",
+    "failure": "Can't find ability to activate command: Cast Lone Missionary",
+    "gap": "The random scenario pays the {1} for Transguild Promenade's enters trigger with Buried Ruin. The exporter does not script which land pays a cost during a resolution, so XMage chooses a land itself and cannot cast Lone Missionary with the lands that are left."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 25",
+    "failure": "no untapped Temple of Mystery of PlayerA has {T}: Add {U}",
+    "gap": "The random scenario pays the {1} for Archway Commons's enters trigger with Great Furnace. The exporter does not script which land pays a cost during a resolution, so XMage taps Temple of Mystery, which Vellum taps later to activate Ingenious Skaab."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 59",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The random scenario casts Nocturnal Hunger with Elfhame Palace, Seaside Citadel and Gateway Plaza. The exporter scripts no payment for the cast, so XMage pays it and asks for a choice that the exporter has no answer to."
   }
 ]
