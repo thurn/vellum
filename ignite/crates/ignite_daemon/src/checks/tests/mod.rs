@@ -631,7 +631,7 @@ fn test_resolves_names_by_substring_and_pattern() {
         checks: world.checks.clone(),
         express: None,
     };
-    let reply = verb.run(&world.ctx, &request(&["it:b"]));
+    let reply = verb.run(&world.ctx, &request(&["--all-matches", "it:b"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(world.launcher.commands("runner")[0][1..], ["unit:b"]);
     let reply = verb.run(&world.ctx, &request(&["u*:?"]));
@@ -671,7 +671,7 @@ fn test_finds_a_bare_name_in_a_familys_newest_listing_after_its_inputs_change() 
         checks: world.checks.clone(),
         express: None,
     };
-    let reply = verb.run(&world.ctx, &request(&["it:b"]));
+    let reply = verb.run(&world.ctx, &request(&["--all-matches", "it:b"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     // A change to a file every family reads, as a change to one card is in a game's checkout,
     // leaves no family with a kept listing for the tree's inputs.
@@ -680,7 +680,7 @@ fn test_finds_a_bare_name_in_a_familys_newest_listing_after_its_inputs_change() 
         .set_object("src", Oid::new("e".repeat(40)).unwrap());
     let listers = world.launcher.commands("lister").len();
     let cargo = world.launcher.commands("cargo").len();
-    let reply = verb.run(&world.ctx, &request(&["it:b"]));
+    let reply = verb.run(&world.ctx, &request(&["--all-matches", "it:b"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(
         world.launcher.commands("lister").len(),
@@ -719,7 +719,7 @@ fn test_refuses_a_name_that_cannot_name_a_new_check_without_listing() {
         checks: world.checks.clone(),
         express: None,
     };
-    let reply = verb.run(&world.ctx, &request(&["it:b"]));
+    let reply = verb.run(&world.ctx, &request(&["--all-matches", "it:b"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     // No family keeps a listing for the new inputs, so a new word would list them all.
     world

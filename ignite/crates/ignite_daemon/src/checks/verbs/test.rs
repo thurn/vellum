@@ -69,7 +69,7 @@ impl Verb for TestVerb {
             return explain(reply, &hints);
         }
         let finding = Stopwatch::start(ctx);
-        let mut found = match test_families(&checks, ctx, &tree, &words, &mut run) {
+        let mut found = match test_families(&checks, ctx, &tree, &words, all_matches, &mut run) {
             Ok(found) => found,
             Err(reply) => return explain(reply, &hints),
         };

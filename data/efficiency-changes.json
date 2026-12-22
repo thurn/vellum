@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite rejects unknown family prefixes in named checks before a missing listing can trigger unrelated builds.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
+  },
+  {
     "label": "The card name check recognizes protocol and effect types so Phase workers can keep passing drafts without repeating the landing checks.",
     "metric": "bead.agent-minutes",
     "expect": "down"

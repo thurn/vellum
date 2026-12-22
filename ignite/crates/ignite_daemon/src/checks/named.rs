@@ -70,26 +70,15 @@ fn family_shaped(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// Why `word`, which no listing holds, cannot name a check added since the listings were made,
-/// or `None` when it may. Such a check is most often a test the branch has just written, and its
-/// name is then in a file of the tree. Two kinds of word are known not to be one:
-///
-/// - A word whose text before its first `:` is shaped like a family name but names no family,
-///   such as `rust-test:cards`. Families are renamed (`b3d-test` became `client-test`),
-///   and the old names stay in agents' habits.
-/// - A Rust or Python test name, or a `::` path to one, whose last part no file of the tree
-///   holds (see [`ignite_git::tracked::mentions`]).
-///
-/// Any other word, such as a recording's name, may be made from data, so the families are
-/// listed to find out. On 2026-11-25 `ignite test rust-test:<crate>` listed every family for
-/// 449 s, and `the_plain_card_back_is_brown`, which no file held, for 1040 s, before each said
-/// that no check matches.
+/// A prefix followed by a single colon. A Rust path starts with a double colon.
+fn qualified_prefix(word: &str) -> Option<&str> {
+    let (prefix, rest) = word.split_once(':')?;
+    (!rest.starts_with(':')).then_some(prefix)
+}
+
+/// Why a Rust or Python test name that no listing holds cannot name a check added since.
+/// The last part of the name must appear in the tree (see [`ignite_git::tracked::mentions`]).
 fn absent(tree: &OpenTree, word: &str) -> Option<String> {
-    if let Some((prefix, rest)) = word.split_once(':')
-        && !rest.starts_with(':')
-    {
-        return family_shaped(prefix).then(|| format!("no family is named {prefix}"));
-    }
     let last = located::test_name_tail(word)?;
     match ignite_git::tracked::mentions(&tree.path, last) {
         Ok(false) => Some(format!("no file in the tree holds {last}")),
@@ -238,9 +227,11 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
 }
 
 /// The families whose checks `words` could name, found without building anything. A word with
-/// a known `<family>:` prefix names that family. Any other word is looked up in each family's
-/// kept listing for the tree's inputs or, when it has none, in the newest listing this machine
-/// keeps of it. A change to a file many families read, such as one card, leaves most of them
+/// a known `<family>:` prefix names that family. An unknown family prefix is refused before
+/// reading listings unless the caller asks for a substring search. Other words are looked up
+/// in each family's kept listing for the tree's inputs, or in that family's newest listing
+/// when there is none for these inputs. A change to a file many families read, such as one
+/// card, leaves most of them
 /// without a kept listing for the new inputs, and listing them all again builds every product;
 /// a check is seldom added between two listings, so the newest one answers. The newest listing
 /// may be one that is never kept for its inputs, such as one whose checks carry digests
@@ -284,11 +275,12 @@ pub(crate) fn test_families<'a>(
     ctx: &Context,
     tree: &OpenTree,
     words: &[&str],
+    all_matches: bool,
     run: &mut CheckRun,
 ) -> Result<TestFamilies<'a>, Reply> {
     let prefixed = |w: &str| {
-        w.split_once(':')
-            .and_then(|(f, _)| checks.families().find(|(n, _)| *n == f))
+        qualified_prefix(w)
+            .and_then(|f| checks.families().find(|(n, _)| *n == f))
             .map(|(n, _)| n)
     };
     let mut families: Vec<&str> = words.iter().filter_map(|w| prefixed(w)).collect();
@@ -305,6 +297,19 @@ pub(crate) fn test_families<'a>(
         });
     }
     let all: Vec<(&str, &Family)> = checks.families().collect();
+    if !all_matches
+        && let Some((word, prefix)) = bare.iter().find_map(|&word| {
+            qualified_prefix(word)
+                .filter(|prefix| family_shaped(prefix))
+                .map(|prefix| (word, prefix))
+        })
+    {
+        return Err(no_match(
+            &all,
+            &[word],
+            &[format!("no family is named {prefix}")],
+        ));
+    }
     let reading = Stopwatch::start(ctx);
     let kept = checks.kept_listings(ctx, tree, &all);
     run.slow(ctx, "reading kept listings", reading);

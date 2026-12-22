@@ -24,7 +24,7 @@ fn test_reports_a_failed_listing_build_instead_of_refusing_the_names() {
         checks: world.checks.clone(),
         express: None,
     };
-    let reply = verb.run(&world.ctx, &request(&["it:b"]));
+    let reply = verb.run(&world.ctx, &request(&["--all-matches", "it:b"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     // The tree changes, so no kept listing serves it, and the product every family's `list`
     // needs no longer builds.
@@ -271,12 +271,21 @@ inputs = ["src"]
 /// before the tests ran in 2 s.
 #[test]
 fn a_test_name_builds_only_the_family_whose_packages_define_it() {
+    assert_tool_test_discovery("a_tool_test");
+}
+
+#[test]
+fn a_rust_path_still_builds_the_family_that_defines_it() {
+    assert_tool_test_discovery("kit::a_tool_test");
+}
+
+fn assert_tool_test_discovery(selector: &str) {
     let (world, verb) = three_workspaces();
     *world.launcher.listing.lock().unwrap() = r#"{"rust-suites": {"kit": {"binary-id": "kit", "binary-name": "kit", "package-name": "kit", "testcases": {"a_tool_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#.to_owned();
     *world.launcher.nextest_run.lock().unwrap() =
         "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"kit::kit$a_tool_test\"}\n".to_owned();
 
-    let reply = verb.run(&world.ctx, &test_request(&world, &["a_tool_test"]));
+    let reply = verb.run(&world.ctx, &test_request(&world, &[selector]));
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let ran = reply.json.as_ref().unwrap()["outcomes"].clone();
@@ -413,6 +422,29 @@ inputs = ["src"]
 }
 
 #[test]
+fn an_unknown_family_prefix_stops_a_mixed_request_before_discovery() {
+    let (world, verb) = three_workspaces();
+    let reply = verb.run(
+        &world.ctx,
+        &test_request(&world, &["tool:a_tool_test", "missing:render"]),
+    );
+
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(
+        reply.text.contains("no family is named missing"),
+        "{}",
+        reply.text
+    );
+    assert!(
+        reply.text.contains("families: game, screens, tool"),
+        "{}",
+        reply.text
+    );
+    assert!(world.builds.requests().is_empty());
+    assert!(world.launcher.runs.lock().unwrap().is_empty());
+}
+
+#[test]
 fn an_unknown_whole_family_stops_a_mixed_request_before_discovery() {
     let manifest = format!(
         r#"{MANIFEST}
@@ -430,6 +462,7 @@ inputs = ["src"]
         r#"{{"check":"unit:smoke"}}
 {{"check":"unit:fmt::read"}}
 {{"check":"rust-format:fmt::check"}}
+{{"check":"unit:fmt:read"}}
 {NEXTEST_LISTING}"#
     );
     let verb = TestVerb {
@@ -452,10 +485,18 @@ inputs = ["src"]
     assert_eq!(world.launcher.commands("lister").len(), 2);
     assert!(world.launcher.commands("cargo").is_empty());
 
-    for words in [&["--all-matches", "fmt:"][..], &["fmt::"], &["*fmt::*"]] {
+    for (words, count) in [
+        (&["--all-matches", "fmt:"][..], 3),
+        (&["--all-matches", "fmt:read"][..], 1),
+        (&["fmt::"][..], 2),
+        (&["*fmt::*"][..], 2),
+    ] {
         let reply = test(words);
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-        assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            reply.json.unwrap()["outcomes"].as_array().unwrap().len(),
+            count
+        );
     }
 }
 

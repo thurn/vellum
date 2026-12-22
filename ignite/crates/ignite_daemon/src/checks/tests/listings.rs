@@ -149,7 +149,7 @@ fn a_word_an_unkept_listing_does_not_name_lists_its_family_no_more() {
     );
     // A word the listing names lists the family again, since its listing is not kept.
     let request = Request {
-        args: vec!["it:a".to_owned()],
+        args: vec!["--all-matches".to_owned(), "it:a".to_owned()],
         ..request
     };
     let reply = verb.run(&world.ctx, &request);
