@@ -113,7 +113,7 @@ class Payments:
     ) -> list[str]:
         """The commands that replay `who`'s payment at `at` (XMage's turn and step), which
         tapped `taps` and made `mana`, by each source's name and mana ability, excluding
-        `source`, an activated ability's own tap. XMage pays when the stack is occupied
+        `source`, an activated ability's own tap. XMage usually pays when the stack is occupied
         (`stack`) or the exporter cannot replay how a source made its mana. Sacrificing a
         source for mana of any color needs a choice the trace doesn't record.
         """
@@ -131,13 +131,23 @@ class Payments:
         restricted = any(map(self.cards.restricted_mana, taps))
         if stack and restricted:
             raise Unsupported("a payment with restricted mana onto a stack")
-        if stack or (not restricted and _has_tapped_for_mana_trigger(self.cards)):
+        triggers = not restricted and _has_tapped_for_mana_trigger(self.cards)
+        if stack or triggers:
             if who in self.left_to_xmage and taps:
                 raise Unsupported(
                     "a payment after one XMage chose the sources of, onto a stack"
                 )
-            # XMage chooses these sources, so a later payment may find one already tapped.
-            if any(_any_color_mana(self.cards, t) for t in taps):
+            # Even when Vellum tapped a fixed source, XMage can pick a different
+            # land and ask for a color. Replay the recorded taps unless doing so
+            # would put a trigger on the stack before the action it pays for.
+            if taps and any(
+                _any_color_mana(self.cards, t)
+                for t in self.player_cards.get(who, set()).union(taps)
+            ):
+                if not triggers:
+                    if source in taps:
+                        taps.remove(source)
+                    return self.as_made_taps(who, at, taps, mana)
                 raise Unsupported(
                     "a payment XMage chooses the sources of, with a source that asks "
                     "for a color"
