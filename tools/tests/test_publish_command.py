@@ -354,6 +354,14 @@ def rehearsal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
         dmg.write_bytes(b"signed dmg")
         return dmg
 
+    def reject_symbols(commit: str, files: list[Path], have: secrets.Secrets) -> bool:
+        raise AssertionError("a rehearsal tried to upload symbols")
+
+    def reject_ios(
+        commit: str, serial: int, tree: Path, out: Path, target: Path
+    ) -> pack_ios.Package:
+        raise AssertionError("a desktop rehearsal tried to build iOS")
+
     original: type[release.Release] = release.Release
 
     def make_release(platform: str, cache: Path) -> release.Release:
@@ -364,8 +372,8 @@ def rehearsal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
             repo=tmp_path,
             sign_library=sign,
             pack=pack,
-            upload_symbols=forbidden,
-            build_ios=forbidden,
+            upload_symbols=reject_symbols,
+            build_ios=reject_ios,
         )
 
     monkeypatch.setattr(release, "Release", make_release)
