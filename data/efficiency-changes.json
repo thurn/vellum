@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite rejects unknown whole-family selectors before a typo can trigger unrelated builds and test listings.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Card build scripts preserve generated Rust files when their bytes match, avoiding writes of unchanged output.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

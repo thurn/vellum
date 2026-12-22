@@ -413,6 +413,53 @@ inputs = ["src"]
 }
 
 #[test]
+fn an_unknown_whole_family_stops_a_mixed_request_before_discovery() {
+    let manifest = format!(
+        r#"{MANIFEST}
+[family.rust-format]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister"
+run = "runner {{checks}}"
+inputs = ["src"]
+"#
+    );
+    let world = world(&manifest, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = format!(
+        r#"{{"check":"unit:smoke"}}
+{{"check":"unit:fmt::read"}}
+{{"check":"rust-format:fmt::check"}}
+{NEXTEST_LISTING}"#
+    );
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    let test = |words: &[&str]| verb.run(&world.ctx, &test_request(&world, words));
+
+    let typo = test(&["unit:smoke", "fmt:"]);
+    assert_eq!(typo.exit, Exit::Usage, "{}", typo.text);
+    assert!(typo.text.contains("Unknown family `fmt`"), "{}", typo.text);
+    assert!(typo.text.contains("rust-format:"), "{}", typo.text);
+    assert!(typo.text.contains("--all-matches fmt:"), "{}", typo.text);
+    assert!(world.builds.requests().is_empty());
+    assert!(world.launcher.runs.lock().unwrap().is_empty());
+
+    let fixed = test(&["unit:smoke", "rust-format:"]);
+    assert_eq!(fixed.exit, Exit::Success, "{}", fixed.text);
+    assert_eq!(fixed.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+    assert!(world.launcher.commands("cargo").is_empty());
+
+    for words in [&["--all-matches", "fmt:"][..], &["fmt::"], &["*fmt::*"]] {
+        let reply = test(words);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+    }
+}
+
+#[test]
 fn a_whole_family_name_avoids_unrelated_builds_and_explains_known_matches() {
     let (world, verb) = overlapping_names();
     let scoped = test_request(&world, &["notes"]);

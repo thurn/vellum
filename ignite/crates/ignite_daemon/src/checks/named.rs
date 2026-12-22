@@ -63,6 +63,13 @@ pub(super) fn unlisted_lines(run: &CheckRun, unmatched: &[&str]) -> Vec<(String,
     lines
 }
 
+fn family_shaped(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 /// Why `word`, which no listing holds, cannot name a check added since the listings were made,
 /// or `None` when it may. Such a check is most often a test the branch has just written, and its
 /// name is then in a file of the tree. Two kinds of word are known not to be one:
@@ -81,11 +88,7 @@ fn absent(tree: &OpenTree, word: &str) -> Option<String> {
     if let Some((prefix, rest)) = word.split_once(':')
         && !rest.starts_with(':')
     {
-        let shaped = prefix.starts_with(|c: char| c.is_ascii_lowercase())
-            && prefix
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-        return shaped.then(|| format!("no family is named {prefix}"));
+        return family_shaped(prefix).then(|| format!("no family is named {prefix}"));
     }
     let last = located::test_name_tail(word)?;
     match ignite_git::tracked::mentions(&tree.path, last) {
@@ -502,6 +505,34 @@ pub(crate) fn test_families<'a>(
     })
 }
 
+/// A missing family in a repair command or a typo in `<family>:` would otherwise
+/// make discovery build unrelated products to search for the word as a substring.
+fn family_error(checks: &Checks, word: &str) -> Option<String> {
+    let (name, whole) = match word.split_once(':') {
+        Some((_, rest)) if rest.starts_with(':') => return None, // Rust path
+        Some((prefix, rest)) => (prefix, rest.is_empty()),
+        None => (word, false),
+    };
+    if checks.settings.declared.contains(name)
+        || checks.settings.manifest.families.contains_key(name)
+    {
+        return (!checks.families().any(|(f, _)| f == name)).then(|| {
+            format!("The {name} family is unavailable on this machine under the current policy.")
+        });
+    }
+    if !whole || !family_shaped(name) {
+        return None;
+    }
+    let available = checks
+        .families()
+        .map(|(f, _)| format!("{f}:"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(format!(
+        "Unknown family `{name}`. Available family selectors are {available}."
+    ))
+}
+
 type Selection = (Vec<String>, Vec<(String, String)>);
 
 /// Scope whole family names before the express shortcut or listing discovery. Reading
@@ -515,24 +546,17 @@ pub(super) fn selectors(
     let mut names = Vec::new();
     let mut exact = BTreeSet::new();
     for &word in words {
-        // A repair names its family even when policy or this machine excludes it.
-        // Treating a missing prefix as a bare search built unrelated products on
-        // every retry. A Rust path such as `module::test` is still a bare name.
-        let family = match word.split_once(':') {
-            Some((_, rest)) if rest.starts_with(':') => None,
-            Some((prefix, _)) => Some(prefix),
-            None => Some(word),
-        };
-        if !all_matches
-            && let Some(name) = family
-            && (checks.settings.declared.contains(name)
-                || checks.settings.manifest.families.contains_key(name))
-            && !checks.families().any(|(f, _)| f == name)
-        {
+        // A trailing colon normally anchors the match at the start of the check.
+        // Use the same substring glob for discovery and the final check selection.
+        if all_matches && word.strip_suffix(':').is_some_and(family_shaped) {
+            names.push(format!("*{word}*"));
+            continue;
+        }
+        if !all_matches && let Some(reason) = family_error(checks, word) {
             return Err(Reply::text(
                 Exit::Usage,
                 format!(
-                    "The {name} family is unavailable on this machine under the current policy. Use `ignite test --all-matches {word}` to search for a substring."
+                    "{reason} Use `ignite test --all-matches {word}` to search for a substring."
                 ),
             ));
         }

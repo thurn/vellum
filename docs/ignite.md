@@ -334,35 +334,38 @@ The verbs an agent uses while working:
   dependencies left behind. `ignite start "<summary>"` files a ticket first, for
   a session that was given a task and no ticket.
 
-- `ignite test <names>` runs the checks the agent names, in its tree. A name
-  without a known `<family>:` prefix is looked up in each family's kept listing
-  for the tree's inputs or, when it has none, in the newest listing the machine
-  keeps of it, and only the families that match, or that were never listed on
-  the machine, are listed. A change to one card file changes the inputs of most
-  Rust families, and listing them all again built every product:
-  `ignite test oust` after a one-line comment change in Oust took 39 minutes on
-  2026-11-19. A name that no listing holds may name a check added since, so then
-  every family without a kept listing for the tree's inputs is listed too, in
-  two rounds: first the families that are cheap to list, then, only when some
-  name still matches no check, those whose listing needs a product build. The
-  families left out are named on the `skipped` line described below. On
-  2026-11-24 `ignite test a_turn_past_small_does_not_narrow`, a test the branch
-  had just added to an engine crate, listed all 23 families in 1241 s, most of
-  it waiting for the 3D client and the scenario dump to build, to run two tests
-  that the Rust family's listing found. A name that no family could hold is
-  refused at once with a hint on how checks are named, so a Rust test function
-  name never builds every family. When every family has a listing on the
-  machine, a name that no listing holds is also refused at once if it cannot
-  name a check added since: its text before the first `:` is shaped like a
-  family name but names no family (`rust-test:vellum_card`), or it is a test
-  name or a `::` path to one whose last part no file of the tree holds, tracked
-  or untracked. A new test's name is in the file the branch wrote it in. On
-  2026-11-25 `ignite test rust-test:vellum_card` listed every family for 449 s,
-  and `the_plain_card_back_is_brown`, which no file held, for 1040 s, before
-  each said that no check matches. A name with a declared family's prefix lists
-  just that family. If the machine or the current policy excludes it, Ignite
-  reports that the family is unavailable before building anything. Use
-  `--all-matches` to search for the unavailable name as a substring.
+- `ignite test <names>` runs the checks the agent names, in its tree. A name of
+  the form `<family>:` selects the whole family. If the family is unknown,
+  Ignite shows the available selectors before building or listing anything. Use
+  `--all-matches` to search for that text as a substring. Any other name without
+  a known `<family>:` prefix is looked up in each family's kept listing for the
+  tree's inputs or, when it has none, in the newest listing the machine keeps of
+  it, and only the families that match, or that were never listed on the
+  machine, are listed. A change to one card file changes the inputs of most Rust
+  families, and listing them all again built every product: `ignite test oust`
+  after a one-line comment change in Oust took 39 minutes on 2026-11-19. A name
+  that no listing holds may name a check added since, so then every family
+  without a kept listing for the tree's inputs is listed too, in two rounds:
+  first the families that are cheap to list, then, only when some name still
+  matches no check, those whose listing needs a product build. The families left
+  out are named on the `skipped` line described below. On 2026-11-24
+  `ignite test a_turn_past_small_does_not_narrow`, a test the branch had just
+  added to an engine crate, listed all 23 families in 1241 s, most of it waiting
+  for the 3D client and the scenario dump to build, to run two tests that the
+  Rust family's listing found. A name that no family could hold is refused at
+  once with a hint on how checks are named, so a Rust test function name never
+  builds every family. When every family has a listing on the machine, a name
+  that no listing holds is also refused at once if it cannot name a check added
+  since: its text before the first `:` is shaped like a family name but names no
+  family (`rust-test:vellum_card`), or it is a test name or a `::` path to one
+  whose last part no file of the tree holds, tracked or untracked. A new test's
+  name is in the file the branch wrote it in. On 2026-11-25
+  `ignite test rust-test:vellum_card` listed every family for 449 s, and
+  `the_plain_card_back_is_brown`, which no file held, for 1040 s, before each
+  said that no check matches. A name with a declared family's prefix lists just
+  that family. If the machine or the current policy excludes it, Ignite reports
+  that the family is unavailable before building anything. Use `--all-matches`
+  to search for the unavailable name as a substring.
 
   When no listing says which family holds a name shaped like a Rust test name or
   a `::` path to one, the files of the tree that hold its last part, by their
