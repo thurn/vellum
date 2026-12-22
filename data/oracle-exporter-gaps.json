@@ -1652,5 +1652,29 @@
     "card": "Joo Dee, One of Many",
     "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
     "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deadly Precision",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "The spell's additional cost is a choice between {4} and a sacrifice. The Forge harness does not select the branch Vellum's scripted run paid, so it does not play the sacrifice form of the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deadly Precision",
+    "scenario": "generated 8: cast from hand with regeneration shields",
+    "gap": "The spell's additional cost is a choice between {4} and a sacrifice. The Forge harness does not select the branch Vellum's scripted run paid, so it plays the {4} form and leaves the sacrifice picks unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fire Nation Drill",
+    "scenario": "generated 88: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage asks for a choice while crewing with these partner creatures that the exporter does not script."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Fire Nation Drill",
+    "scenario": "generated 88: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Vellum answers a crew choice that Forge never asks for, and the harness does not handle that purpose."
   }
 ]
