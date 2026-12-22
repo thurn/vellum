@@ -174,6 +174,13 @@ def strip_loyalty_brackets(text: str, context: Context) -> str:
     return re.sub(r"^\[([+-][0-9]+|-X|0)\](?=:)", r"\1", text, flags=re.M)
 
 
+def strip_raid_word(text: str, context: Context) -> str:
+    """Removes the raid ability word from the start of a paragraph. Ability words "have no
+    special rules meaning" (CR 207.2c), and the ability's own "if you attacked this turn" says
+    all that it does, so the renderer prints none for raid."""
+    return re.sub(r"^Raid—", "", text, flags=re.M)
+
+
 # The personal pronouns Oracle uses for a named character, and the one a template uses for any
 # object. "Her" is "its" before a noun ("her loyalty abilities") and "it" otherwise.
 PRONOUNS: list[tuple[str, str]] = [
@@ -399,6 +406,7 @@ NORMALIZATIONS: list[Normalization] = [
     unify_punctuation,
     unify_whitespace,
     strip_loyalty_brackets,
+    strip_raid_word,
     unify_self_reference,
     unify_token_ability,
     neuter_pronouns,

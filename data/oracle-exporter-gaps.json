@@ -1685,5 +1685,23 @@
     "card": "Invasion Submersible",
     "scenario": "generated 14: activate ability 1 on the battlefield with every permanent an enchantment",
     "gap": "The exporter commands the activation as \"waterbend {3}\", which XMage does not find for this exhaust ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cruel Administrator",
+    "scenario": "generated 11: attack a player with less life",
+    "gap": "The setup places Cruel Administrator with a +1/+1 counter, but XMage's run deals 5 combat damage, not 6, so its setup does not keep the counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncle Iroh",
+    "scenario": "generated 15: cast a matching spell on the battlefield",
+    "gap": "The Lesson spell cast as a partner takes a target that the exporter does not queue, so XMage reports a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncle Iroh",
+    "scenario": "generated 16: cast a matching spell on the battlefield",
+    "gap": "The Lesson spell cast as a partner takes a target that the exporter does not queue, so XMage reports a missing target."
   }
 ]

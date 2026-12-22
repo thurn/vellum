@@ -294,3 +294,10 @@ def test_parse_reads_one_card_per_line_and_reports_a_failure() -> None:
     assert render_diff.parse(ok) == [("Elf", [Face("Elf", "Flying")])]
     failed = subprocess.CompletedProcess[str]([], 1, "", 'no card named "Elk"\n')
     assert render_diff.parse(failed) == 'no card named "Elk"'
+
+
+def test_strip_raid_word_removes_only_the_ability_word() -> None:
+    text = "Raid—When ~ enters, draw a card.\nLandfall—Draw a card."
+    assert render_diff.strip_raid_word(text, PLAIN) == (
+        "When ~ enters, draw a card.\nLandfall—Draw a card."
+    )

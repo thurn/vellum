@@ -998,5 +998,54 @@
     "diff": [
       "Wolfbat: whenever you draw your second card each turn , you may pay {B} . if you do , return ~ [-from your graveyard-] to the battlefield {+under your control+} with a finality counter on it ."
     ]
+  },
+  "Azula, On the Hunt": {
+    "reason": "wording",
+    "note": "Oracle joins the two instructions with \"and\"; the renderer says them as two sentences. Same life loss, then the same Clue token.",
+    "diff": [
+      "Azula, On the Hunt: whenever ~ attacks , you lose 1 life [-and-] {+.+} create a Clue token ."
+    ]
+  },
+  "Combustion Technique": {
+    "reason": "wording",
+    "note": "Oracle says \"2 plus the number of Lesson cards\"; the renderer says \"the number of Lesson cards plus 2\". The same sum.",
+    "diff": [
+      "Combustion Technique: ~ deals damage equal to [-2 plus-] the number of Lesson cards in your graveyard {+plus 2+} to target creature . if that creature would die this turn , exile it instead ."
+    ]
+  },
+  "Cruel Administrator": {
+    "reason": "wording",
+    "note": "The renderer says the replacement effect's condition first and prints no raid ability word, which has no rules meaning (CR 207.2c). Same condition and same counter.",
+    "diff": [
+      "Cruel Administrator: {+if you attacked this turn ,+} ~ enters with a +1/+1 counter on it [-if you attacked this turn-] ."
+    ]
+  },
+  "Fire Navy Trebuchet": {
+    "reason": "wording",
+    "note": "The renderer says the token's name before its characteristics, not after \"named\", and says \"it\" for \"that token\". One token is made, so both refer to it.",
+    "diff": [
+      "Fire Navy Trebuchet: whenever you attack , create {+Ballistic Boulder ,+} a 2/1 colorless Construct artifact creature token with flying [-named Ballistic Boulder-] that's tapped and attacking . sacrifice [-that token-] {+it+} at the beginning of the next end step ."
+    ]
+  },
+  "Firebending Lesson": {
+    "reason": "wording",
+    "note": "Oracle says \"it deals 5 damage to that creature instead\"; the renderer says \"instead ~ deals 5 damage to it\". Same source, amount, target and replacement of the 2 damage.",
+    "diff": [
+      "Firebending Lesson: ~ deals 2 damage to target creature . if ~ was kicked , [-it-] {+instead ~+} deals 5 damage to [-that creature instead-] {+it+} ."
+    ]
+  },
+  "Ran and Shaw": {
+    "reason": "wording",
+    "note": "The renderer agrees \"enters\" and \"it\" with one object where the two-character name takes \"enter\" and \"them\", says \"or\" for \"and/or\", which count the same cards, and \"it isn't\" for \"it's not\".",
+    "diff": [
+      "Ran and Shaw: when ~ [-enter-] {+enters+} , if you cast [-them-] {+it+} and there are three or more Dragon [-and/or-] {+or+} Lesson cards in your graveyard , create a token that's a copy of ~ , except [-it's not-] {+it isn't+} legendary ."
+    ]
+  },
+  "Rough Rhino Cavalry": {
+    "reason": "wording",
+    "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
+    "diff": [
+      "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
+    ]
   }
 }
