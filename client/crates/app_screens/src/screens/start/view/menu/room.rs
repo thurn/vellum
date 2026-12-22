@@ -53,9 +53,6 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         body = body.child(panel.name(SEAT_NAMES.get(index).copied().unwrap_or("seat")));
     }
     if gathering && host {
-        if open.is_none() {
-            body = body.child(invitations(card, state, input, room));
-        }
         let range = seat_range(room);
         if range.start() != range.end() {
             body = body.child(
@@ -113,14 +110,8 @@ fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> 
 }
 
 fn invitations(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
-    let available = room.seats.len() < *seat_range(room).end()
-        || room
-            .seats
-            .iter()
-            .any(|seat| seat.player == SeatPlayer::Open);
     let ai = card
         .marked_button(icons::CHIP, &input.words.format(&Msg::screen_add_ai()))
-        .enabled(available)
         .on_press(Message::Room(RoomMessage::AddSeat { agent: true }));
     card.form_pair(invite_button(card, state, input, room), ai)
 }

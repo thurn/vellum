@@ -2520,23 +2520,25 @@ recordings do not show them.
   Constructed and Commander, and picking one opens the room at once, with no
   Create button. The room is the setup page: its format over one row per seat.
   Commander opens with four seats and the others with two. The player's own row
-  holds their name in a text field, which the other players see as they type it;
-  other players' names are labels, and other players' decks are not shown. A
-  ready guest's row is ticked, a guest not yet ready has no mark, and a
-  disconnected guest's name is dimmed, with no words for either. The host gets
-  an X icon button on each seat it may remove, which removes the seat, or
-  empties it when the room is at its fewest seats, and Add seat and Add AI under
-  the seats; Add AI has the AI play an open seat or adds a seat the AI plays,
-  and Dandân's two fixed seats offer only Add AI. Each player picks their own
-  deck in one dropdown under the seats, and a guest has a Ready toggle. The foot
-  has Copy invite link (Share on a phone), whose label says Copied until the
-  next press in the room, and which is disabled and reads Connecting… until the
-  room's connection has opened (if it cannot open, a notice says other players
-  can't reach the room yet while it keeps trying), and for the host Start once
-  every guest is ready, Play again after the game, all one button size. The
-  card's close button leaves the room for a guest. A join the host refuses for
-  another version offers Update in its notice while a newer version is
-  downloaded.
+  holds their name in a text field, which the other players see as they type it,
+  and their deck dropdown (outside Dandân); other players' names are labels, and
+  other players' decks are not shown. A ready guest's row is ticked, a guest not
+  yet ready has no mark, and a disconnected guest's name is dimmed, with no
+  words for either. The host gets an X icon button on each seat it may remove,
+  which removes the seat, or empties it when the room is at its fewest seats.
+  The first open seat shows Copy invite link (Share on a phone, whose label says
+  Copied until the next press in the room, disabled and reading Connecting…
+  until the room's connection has opened) and Add AI, which has the AI play that
+  open seat. Once every seat is filled by a guest or an AI, neither Copy invite
+  link nor Add AI is shown for the host; removing a guest or AI reopens the seat
+  and restores both. Formats that can grow (outside Dandân's two fixed seats)
+  show Add seat under the seats, enabled while the room has fewer than its most
+  seats; adding a seat opens a new vacant seat. A guest has a Ready toggle in
+  its own row and an invite button under the seats. For the host, Start stays in
+  the card footer and is enabled once every guest is connected and ready; Play
+  again appears after the game. The card's close button leaves the room for a
+  guest. A join the host refuses for another version offers Update in its notice
+  while a newer version is downloaded.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns

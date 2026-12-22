@@ -616,3 +616,191 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
         }]
     );
 }
+
+fn two_seat_room(format: &str, second: SeatView) -> RoomView {
+    RoomView {
+        format: format.to_owned(),
+        invite: INVITE.to_owned(),
+        seats: vec![
+            seat(
+                SeatPlayer::Host { name: "Sam".into() },
+                (format != "dandan").then_some("legacy-lands"),
+                false,
+            ),
+            second,
+        ],
+        you: 0,
+        state: RoomState::Gathering,
+    }
+}
+
+#[test]
+fn host_hides_invite_and_add_ai_when_guest_or_ai_fills_the_room_and_restores_them_on_removal() {
+    let open = || two_seat_room("constructed", seat(SeatPlayer::Open, None, false));
+    let guest_ready = two_seat_room(
+        "constructed",
+        seat(
+            SeatPlayer::Guest {
+                name: "Butterfly".into(),
+            },
+            Some("legacy-doomsday"),
+            true,
+        ),
+    );
+    let ai_seat = two_seat_room("constructed", seat(SeatPlayer::Agent, None, true));
+
+    let mut page = in_room(open());
+    page.find("button \"Copy invite link\"");
+    page.find("button \"Add AI\"");
+    assert!(
+        !page
+            .find("button \"Add seat\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+
+    // Guest fills the seat and marks ready: Copy invite link and Add AI disappear.
+    page.give_input(Input::Room(guest_ready));
+    page.still();
+    assert!(page.try_find("button \"Copy invite link\"").is_err());
+    assert!(page.try_find("button \"Copied\"").is_err());
+    assert!(page.try_find("button \"Add AI\"").is_err());
+    assert!(
+        !page
+            .find("button \"Add seat\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    assert!(
+        !page
+            .find("button \"Start\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+
+    // Reopening the seat restores Copy invite link and Add AI.
+    page.give_input(Input::Room(open()));
+    page.still();
+    page.find("button \"Copy invite link\"");
+    page.find("button \"Add AI\"");
+
+    // AI fills the seat: Copy invite link and Add AI disappear, AI row stays compact.
+    page.give_input(Input::Room(ai_seat));
+    page.still();
+    assert!(page.try_find("button \"Copy invite link\"").is_err());
+    assert!(page.try_find("button \"Add AI\"").is_err());
+    assert!(
+        !page
+            .find("button \"Add seat\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    assert!(
+        !page
+            .find("button \"Start\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+    page.find("region \"seat 2\" > button \"Remove seat\"");
+
+    // Removing the AI reopens the seat and restores Copy invite link and Add AI.
+    page.give_input(Input::Room(open()));
+    page.still();
+    page.find("button \"Copy invite link\"");
+    page.find("button \"Add AI\"");
+}
+
+#[test]
+fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
+    // Fixed two-seat Dandân: no Add seat in either state; invite and Add AI only when open.
+    let mut page = in_room(two_seat_room(
+        "dandan",
+        seat(SeatPlayer::Open, None, false),
+    ));
+    page.find("button \"Copy invite link\"");
+    page.find("button \"Add AI\"");
+    assert!(page.try_find("button \"Add seat\"").is_err());
+
+    page.give_input(Input::Room(two_seat_room(
+        "dandan",
+        seat(SeatPlayer::Agent, None, true),
+    )));
+    page.still();
+    assert!(page.try_find("button \"Copy invite link\"").is_err());
+    assert!(page.try_find("button \"Add AI\"").is_err());
+    assert!(page.try_find("button \"Add seat\"").is_err());
+
+    // Commander with a vacancy shows invite and Add AI inside the open seat and Add seat below.
+    let commander_open = RoomView {
+        format: "commander".to_owned(),
+        invite: INVITE.to_owned(),
+        seats: vec![
+            seat(
+                SeatPlayer::Host { name: "Sam".into() },
+                Some("commander-adeline"),
+                false,
+            ),
+            seat(
+                SeatPlayer::Guest {
+                    name: "Alex".into(),
+                },
+                Some("commander-urza"),
+                true,
+            ),
+            seat(SeatPlayer::Open, None, false),
+            seat(SeatPlayer::Agent, None, true),
+        ],
+        you: 0,
+        state: RoomState::Gathering,
+    };
+    page.give_input(Input::Room(commander_open));
+    page.still();
+    page.find("region \"seat 3\" > button \"Copy invite link\"");
+    page.find("region \"seat 3\" > button \"Add AI\"");
+    assert!(
+        !page
+            .find("button \"Add seat\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+
+    // Once the fourth Commander seat fills, invite and Add AI disappear while Add seat remains.
+    let commander_full = RoomView {
+        format: "commander".to_owned(),
+        invite: INVITE.to_owned(),
+        seats: vec![
+            seat(
+                SeatPlayer::Host { name: "Sam".into() },
+                Some("commander-adeline"),
+                false,
+            ),
+            seat(
+                SeatPlayer::Guest {
+                    name: "Alex".into(),
+                },
+                Some("commander-urza"),
+                true,
+            ),
+            seat(
+                SeatPlayer::Guest {
+                    name: "Robin".into(),
+                },
+                Some("commander-adeline"),
+                true,
+            ),
+            seat(SeatPlayer::Agent, None, true),
+        ],
+        you: 0,
+        state: RoomState::Gathering,
+    };
+    page.give_input(Input::Room(commander_full));
+    page.still();
+    assert!(page.try_find("button \"Copy invite link\"").is_err());
+    assert!(page.try_find("button \"Add AI\"").is_err());
+    assert!(
+        !page
+            .find("button \"Add seat\"")
+            .states()
+            .has(StateBits::DISABLED)
+    );
+}
