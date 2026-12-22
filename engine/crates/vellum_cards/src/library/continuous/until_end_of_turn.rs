@@ -2,7 +2,7 @@
 //! basic land type and for effects that keep a creature from blocking, each checked again once
 //! its duration ends ([CR 611](https://yawgatog.com/resources/magic-rules/#R611)).
 
-use vellum_engine::card::{ManaColor, Subtype};
+use vellum_engine::card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
@@ -83,8 +83,12 @@ pub(super) const EVERY_BASIC_LAND_TYPE: &[Scenario] = &[
             ME.has_subtype(names::ISLAND, Subtype::Island, true),
             ME.has_subtype(names::ISLAND, Subtype::Mountain, false),
         ]),
-    Scenario::new("lands with every basic land type pay {W}{W} and an Inn still makes {C}")
-        .interaction(&[names::ADVENTURERS_INN, names::MANA_CRYPT])
+    Scenario::new("Islands with every basic land type pay {W}{W} and the Inn still makes {C}")
+        .interaction(&[
+            names::ADVENTURERS_INN,
+            names::MANA_CRYPT,
+            names::GLARING_FLESHRAKER,
+        ])
         .battlefield(
             P0,
             &[
@@ -93,14 +97,22 @@ pub(super) const EVERY_BASIC_LAND_TYPE: &[Scenario] = &[
                 names::ISLAND,
                 names::ISLAND,
                 names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
             ],
         )
-        .hand(P0, &[names::ENERGYBENDING, FLIER])
+        .hand(
+            P0,
+            &[names::ENERGYBENDING, names::GLARING_FLESHRAKER, FLIER],
+        )
         .actions(&[
             ME.casts(names::ENERGYBENDING),
             Resolve,
-            ME.activates(names::ADVENTURERS_INN, 1),
-            ME.mana(ManaColor::Colorless, 1),
+            // {2}{C}: only the Inn makes {C}.
+            ME.casts(names::GLARING_FLESHRAKER),
+            Resolve,
+            ME.controls(names::GLARING_FLESHRAKER, 1),
+            ME.tapped(names::ADVENTURERS_INN, 1),
             ME.casts(FLIER),
             Resolve,
             ME.controls(FLIER, 1),

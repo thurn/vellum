@@ -66,6 +66,30 @@ def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
     return any(p.rstrip(".") in offers for p in paragraphs)
 
 
+def combination_tap_text(
+    ability: Json, abilities: list[Json], paragraphs: list[str]
+) -> str | None:
+    """The text of `ability`, one of a card's `abilities`, where it is the only one that costs
+    just a tap and makes mana in any combination of colors: "{T}: Add two mana in any
+    combination of colors"."""
+
+    def combines(candidate: Json) -> bool:
+        return (
+            candidate["kind"] == "Mana"
+            and candidate.get("cost") == {"parts": [{"action": "Tap", "of": "This"}]}
+            and cast(Json, candidate["produces"])["amount"] == 0
+        )
+
+    texts = [
+        match[0]
+        for p in paragraphs
+        if (match := re.match(r"\{T\}: Add \w+ mana in any combination of colors", p))
+    ]
+    if len(texts) != 1 or not combines(ability):
+        return None
+    return texts[0] if sum(map(combines, abilities)) == 1 else None
+
+
 def has_priced_mana(abilities: list[Json]) -> bool:
     """Whether any mana ability in `abilities` has a mana cost, such as a Signet."""
     return any(
@@ -173,7 +197,8 @@ def priced_ability_text(
             if sum(p.startswith(prefix) for p in paragraphs) == 1:
                 return prefix
         return None
-    if not removes and parts not in ([tap], [tap, sacrifice]):
+    # No part but mana: "{1}: Add one mana of any color. Activate only once each turn."
+    if not removes and parts not in ([], [tap], [tap, sacrifice]):
         return None
     prefix = cost_text(ability, cost, parts)
     if prefix is None:

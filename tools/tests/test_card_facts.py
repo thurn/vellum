@@ -489,6 +489,35 @@ def test_priced_mana_ability_uses_its_cost_and_production() -> None:
     assert cards.priced_activation_text("Gadget", "Own", 2) == "{1}, {T}: Add {U}"
 
 
+def test_a_mana_ability_that_costs_only_mana_uses_its_cost_and_production() -> None:
+    filters = mana(0, "White", "Blue", "Black", "Red", "Green")
+    filters["cost"] = {"mana": "{1}"}
+    cards = Cards(
+        {"Gadget": card(filters)},
+        {"Gadget": "{1}: Add one mana of any color. Activate only once each turn."},
+    )
+    assert (
+        cards.priced_activation_text("Gadget", "Own", 0)
+        == "{1}: Add one mana of any color"
+    )
+
+
+def test_mana_in_any_combination_is_told_from_the_same_sources_plain_mana() -> None:
+    both = mana(1, amount=0)
+    oracle = (
+        "{T}: Add one mana of any color.\n"
+        "{T}: Add two mana in any combination of colors. "
+        "Spend this mana only to cast Lesson spells."
+    )
+    plain = mana(0, "White", "Blue", "Black", "Red", "Green")
+    cards = Cards({"Gadget": card(plain, both)}, {"Gadget": oracle})
+    assert cards.tap_mana_text("Gadget", "Own", 0) is None
+    assert (
+        cards.tap_mana_text("Gadget", "Own", 1)
+        == "{T}: Add two mana in any combination of colors"
+    )
+
+
 def test_a_cast_restriction_belongs_to_the_face_without_an_ability() -> None:
     text = "Cast this spell only if you've cast another spell this turn."
     assert gadget(cast_condition=text).cast_condition("Gadget", 0) == text
