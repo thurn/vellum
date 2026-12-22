@@ -1,7 +1,7 @@
-//! Host version and bundled asset notices. The fixed header stays available
-//! while a player scrolls past the audio credits to the other licenses.
+//! Host version and bundled asset notices. The header and tool buttons stay
+//! available while a player scrolls through the credits and licenses.
 
-use super::Inputs;
+use super::{Inputs, MenuAction, Page};
 use crate::screens::{Screen, settings, start::Message, tools::note};
 use kit_base::tokens::{color, ratio, shadow, space, type_style};
 use kit_ui::element::{Align, Element, TextAlign, column, row};
@@ -78,6 +78,19 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
                 .iter()
                 .map(|notice| note(&words.format(notice)).margin([space::M, 0.0, space::M, 0.0])),
         ))
+}
+
+pub(super) fn footer(card: Card, input: &Inputs) -> Element {
+    card.footer(
+        [
+            (icons::WRENCH, Page::DeveloperTools),
+            (icons::AMETHYST, Page::Amethyst),
+        ]
+        .map(|(icon, page)| {
+            Card::header_button(icon, &input.words.format(&page.title()))
+                .on_press(Message::Menu(MenuAction::Visit(page)))
+        }),
+    )
 }
 
 pub(super) fn tools(card: Card, input: &Inputs) -> Element {

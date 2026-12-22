@@ -566,6 +566,36 @@ fn the_start_screen_passes_the_checks_at_1440_by_900() {
 }
 
 #[test]
+fn about_keeps_both_tool_buttons_reachable_below_the_scrolling_body() {
+    for (width, height) in [(1440.0, 900.0), (1180.0, 820.0), (375.0, 647.0)] {
+        let mut page = page_at(
+            vec![FixtureMessage::Event {
+                event: OPEN.to_owned(),
+                payload: "start".into(),
+            }],
+            Size { width, height },
+        );
+        page.press("button \"About\"");
+        page.still();
+
+        page.find("region \"menu header\" > text \"About\"");
+        page.find("region \"menu header\" > button \"close\"");
+        let body = page.find("region \"menu body\"").rect;
+        for name in ["Developer Tools", "Amethyst"] {
+            let button = format!("region \"menu footer\" > button \"{name}\"");
+            let target = page.find(&button).rect;
+            assert!(target.y >= body.bottom(), "{name} overlaps the About body");
+            assert!(target.width >= 40.0 && target.height >= 40.0);
+            page.press(&button);
+            page.still();
+            page.find(&format!("region \"menu header\" > text \"{name}\""));
+            page.press("button \"close\"");
+            page.still();
+        }
+    }
+}
+
+#[test]
 fn the_menu_restores_nested_openers_and_keeps_the_form_draft() {
     use kit_ui::input::Nav;
 

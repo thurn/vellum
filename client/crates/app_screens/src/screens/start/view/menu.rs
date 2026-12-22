@@ -53,7 +53,10 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             footer = actions;
             body
         }
-        Page::About => about::view(card, input),
+        Page::About => {
+            footer = Some(about::footer(card, input));
+            about::view(card, input)
+        }
         Page::Amethyst => crate::screens::amethyst::overview(card, state.amethyst(), input),
         Page::AmethystTopic(topic) => {
             crate::screens::amethyst::detail(card, topic, state.amethyst(), input)
@@ -70,19 +73,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let close = Card::header_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .enabled(!state.dealing())
         .on_press(close);
-    let header = if page == Page::About {
-        // The developer tools and Amethyst design system gallery open from header icon buttons
-        // beside the close button, all at the same size.
-        let tools =
-            Card::header_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))
-                .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperTools)));
-        let amethyst = Card::header_button(icons::AMETHYST, &words.format(&Page::Amethyst.title()))
-            .on_press(Message::Menu(MenuAction::Visit(Page::Amethyst)));
-        card.header_tools(&title, [tools, amethyst], close)
-    } else {
-        card.header(&title, close)
-    };
-    card.assemble(header, body, footer)
+    card.assemble(card.header(&title, close), body, footer)
 }
 
 fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element) -> Element {
