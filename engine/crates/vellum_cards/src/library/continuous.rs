@@ -228,7 +228,11 @@ pub const SETTING_LAND_TYPES: &[Scenario] = &[
     // (CR 305.7, CR 613.8a). With only one Mountain on the battlefield, casting two Lightning
     // Bolts on turn 3 proves the Saproling token taps for {R}.
     Scenario::new("Life and Limb before Blood Moon turns a Saproling token into a Mountain")
-        .interaction(&[names::LIFE_AND_LIMB, names::JADE_MAGE])
+        .interaction(&[
+            names::LIFE_AND_LIMB,
+            names::JADE_MAGE,
+            names::LIGHTNING_BOLT,
+        ])
         .battlefield(
             P0,
             &[

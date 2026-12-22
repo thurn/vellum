@@ -1021,6 +1021,7 @@ blood-moon/bojuka-bog-enters-without-exiling-a-graveyard
 blood-moon/dryad-arbor-is-a-11-mountain-creature-that-taps-for-r
 blood-moon/dryad-arbor-under-blood-moon-and-humility-makes-no-mana
 blood-moon/entering-after-urborg-ends-its-swamps
+blood-moon/life-and-limb-before-blood-moon-turns-a-saproling-token-into-a-mountain
 blood-moon/two-urborgs-under-blood-moon-meet-the-legend-rule
 blood-moon/under-opalescence-is-a-33-creature
 blood-moon/urborg-entering-under-it-makes-no-swamps
@@ -1556,6 +1557,7 @@ clever-impersonator/generated-5-cast-from-hand
 clever-impersonator/generated-6-cast-from-hand-with-a-creature-of-ones-own
 clever-impersonator/generated-7-cast-from-hand-with-a-creature-of-ones-own
 clever-impersonator/generated-8-cast-from-hand-with-a-creature-of-ones-own
+clever-impersonator/humility-prevents-clever-impersonator-from-copying-a-creature-as-it-enters
 coalition-skyknight/declining-enlist-deals-2
 coalition-skyknight/does-not-offer-a-summoning-sick-creature-to-enlist
 coalition-skyknight/enlists-a-3-power-creature-and-deals-5
@@ -1618,10 +1620,12 @@ consign-to-memory/one-replicate-payment-lets-consign-counter-both-targets
 consign-to-memory/replicated-consign-counters-the-supplier-and-bowmasters-enters-triggers
 consign-to-memory/replicated-consign-counters-the-supplier-and-bowmasters-enters-triggers-3
 consign-to-memory/replicated-consign-counters-the-supplier-and-bowmasters-enters-triggers-ask-6
+consume-strength/cannot-be-cast-when-the-only-second-creature-is-taxed-past-available-mana
 consume-strength/cannot-be-cast-with-only-one-creature-on-the-battlefield
 consume-strength/gives-22-to-one-creature-and-2-2-to-another
 consume-strength/gives-22-to-one-creature-and-2-2-to-another-0
 consume-strength/gives-22-to-one-creature-and-2-2-to-another-ask-2
+consume-strength/skips-taxed-creature-when-only-two-free-creatures-are-affordable
 consume-strength/still-gives-2-2-when-the-first-target-leaves-in-response
 consuming-aetherborn/s-backup-gives-lifelink-until-end-of-turn-and-the-counter-stays
 consuming-aetherborn/s-backup-gives-lifelink-until-end-of-turn-and-the-counter-stays-0
