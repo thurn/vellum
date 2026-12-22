@@ -271,13 +271,14 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
     ) -> impl Iterator<Item = GrantRef<L>> + 'a {
         let given = self.copiable(slot).given_abilities(t);
-        given.filter_map(|(card, face, grant)| {
-            matches!(
-                t.def(card).face(face).grants[grant.index()].kind(),
-                AbilityKind::Activated | AbilityKind::Mana
-            )
-            .then(|| GrantRef::<L>::on_face(t, card, face, grant))
-        })
+        given
+            .filter(|&(card, face, grant)| {
+                matches!(
+                    t.def(card).face(face).grants[grant.index()].kind(),
+                    AbilityKind::Activated | AbilityKind::Mana
+                )
+            })
+            .map(|(card, face, grant)| GrantRef::<L>::on_face(t, card, face, grant))
     }
 
     /// [`State::copiable_pt`] of an object with a copy effect on it.

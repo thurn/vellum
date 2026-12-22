@@ -469,10 +469,8 @@ fn ability_text<L: Layout>(t: &GameTable, obs: Observation<'_, L>, o: Opt<L>) ->
     super::rules_text::unprinted_read(t, card, face, ability, &words)
 }
 
-/// The card, face and ability of that face that ability `ability` of the object in `slot`
-/// is, if the viewer knows the card: its own face's, the granting face's
-/// ([`ObjectAbility::Granted`]), or that of a card under a merged permanent
-/// ([`ObjectAbility::Merged`]), whose cards are public as the permanent is.
+/// The printed source of an ability the viewer knows. A grant names the granting
+/// face, and a merged permanent exposes each card under it.
 pub(super) fn face_ability<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,

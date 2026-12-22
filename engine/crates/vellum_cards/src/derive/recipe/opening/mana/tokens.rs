@@ -49,6 +49,11 @@ pub(super) fn append_extra_token_product_openings(
                 continue;
             };
             if color == ManaColor::Colorless
+                && let Some(out) = restricted_spell(cards, def, token, ability)
+            {
+                openings.push(out);
+            }
+            if color == ManaColor::Colorless
                 && let Some((spender, spender_ix)) = colorless_ability_spender(cards, def)
             {
                 let created = created_token_count(def, token);
@@ -79,6 +84,40 @@ pub(super) fn append_extra_token_product_openings(
             }
         }
     }
+}
+
+/// An ability payment never checks the restriction on spells. Ask for a
+/// noncreature spell that needs one more mana than the lands can pay after
+/// the token untaps. A restriction changed to creature spells then stops it.
+fn restricted_spell(
+    cards: &CardTable,
+    def: &'static CardDef,
+    token: &CardDef,
+    ability: &Ability,
+) -> Option<Opening> {
+    let restriction = ability.spend()?;
+    let mut out = token_opening(def, token, false, ManaColor::Colorless)?;
+    let lands = out.start.setup.players[P0.index()]
+        .permanents
+        .iter()
+        .filter(|p| {
+            cards
+                .get(p.card)
+                .is_some_and(|c| c.face(p.face).types.contains(Types::LAND))
+        })
+        .count();
+    let price = ManaCost::generic(u8::try_from(lands + 1).ok()?);
+    let spell = cards.cards().iter().find(|card| {
+        card.name != def.name
+            && card.faces.len() == 1
+            && card.front().cost == price
+            && !card.front().types.contains(Types::CREATURE)
+            && super::matches(restriction.cast, card, P0, Zone::Hand)
+    })?;
+    out.label = format!("cast a spell with restricted mana from {}", token.name);
+    out.cast(def, P0, spell.name);
+    out.stimuli.push(Stimulus::Hold);
+    Some(out)
 }
 
 /// A permanent in `cards` (other than `def`) with a battlefield activated ability costing

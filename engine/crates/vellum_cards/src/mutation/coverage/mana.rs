@@ -3,7 +3,7 @@
 use vellum_card::{CardDef, ManaColor, ManaSet};
 use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::ME;
+use vellum_scenario_types::{ME, Resolve, stack};
 
 use super::super::{cards_with_mutant, mutants, result};
 use super::Kind;
@@ -38,7 +38,9 @@ fn mana_amount_neighbours_pay_in_one_chosen_color() {
     const SURPLUS: Scenario = CAST.actions(&[
         ME.deciding(DecisionKind::Priority, 2),
         ME.casts(props::VANILLA.card),
+        stack(1),
         ME.mana(ManaColor::Blue, 1),
+        Resolve,
     ]);
     let birds = CARDS.get(names::BIRDS_OF_PARADISE).unwrap();
     let two = amount_neighbour(birds, 2);
@@ -55,7 +57,9 @@ fn mana_cost_neighbours_require_a_payable_activation() {
         .actions(&[
             ME.casts(props::ARTIFACT.card),
             ME.controls(names::BIRDS_OF_PARADISE, 0),
+            stack(1),
             ME.mana(ManaColor::White, 1),
+            Resolve,
         ]);
     let birds = CARDS.get(names::BIRDS_OF_PARADISE).unwrap();
     let changes: Vec<_> = mutants(birds)
