@@ -14,6 +14,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -63,7 +64,9 @@ class Fakes:
             for check in checks
         }
 
-    def swept(self, names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def swept(
+        self, names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         self.recorded.append(sorted(names))
         faults = (
             [
@@ -101,8 +104,17 @@ def failures(report: Report) -> dict[str, list[str]]:
     }
 
 
+@pytest.fixture
+def clocks(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The fake subprocesses advance CPU and elapsed seconds independently."""
+    times = [0.0, 0.0]
+    monkeypatch.setattr(ui, "cpu_seconds", lambda: times[0])
+    monkeypatch.setattr(ui, "time", SimpleNamespace(monotonic=lambda: times[1]))
+    return times
+
+
 def test_the_step_rejects_failing_moments_missing_moments_and_faults(
-    tmp_path: Path, fakes: Fakes
+    tmp_path: Path, fakes: Fakes, clocks: list[float]
 ) -> None:
     cards = [card(tmp_path, n) for n in (PASSING, SCRIPTED, UNMOVED, CRAMPED)]
     report = Report(["cards_1993"])
@@ -119,7 +131,11 @@ def test_the_step_rejects_failing_moments_missing_moments_and_faults(
         "moments": 6,
         "recordings": 4,
         "tests": 8,
-        "cpu_seconds": pytest.approx(0.0, abs=5.0),
+        "cpu_seconds": 0.0,
+        "stages": {
+            name: {"cpu_ms": 0, "elapsed_ms": 0}
+            for name in ("listing", "script", "recording", "inspection")
+        },
     }
 
 
@@ -139,7 +155,7 @@ def test_measure_skips_cards_with_no_spec_moments(tmp_path: Path, fakes: Fakes) 
 
 
 def test_measure_completes_when_no_card_has_spec_moments(
-    tmp_path: Path, fakes: Fakes
+    tmp_path: Path, fakes: Fakes, clocks: list[float]
 ) -> None:
     cards = [card(tmp_path, UNMOVED)]
     report = Report(["cards_1993"], measure=True)
@@ -151,7 +167,74 @@ def test_measure_completes_when_no_card_has_spec_moments(
         "moments": 0,
         "recordings": 0,
         "tests": 0,
-        "cpu_seconds": pytest.approx(0.0, abs=5.0),
+        "cpu_seconds": 0.0,
+        "stages": {
+            name: {"cpu_ms": 0, "elapsed_ms": 0}
+            for name in ("listing", "script", "recording", "inspection")
+        },
+    }
+
+
+def test_ui_costs_include_retries_but_counts_only_include_finished_sweeps(
+    tmp_path: Path, fakes: Fakes, clocks: list[float], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def build() -> str:
+        clocks[:] = [50.0, 20.0]
+        return ""
+
+    def listed(slugs: list[str]) -> list[str]:
+        clocks[0] += 1
+        clocks[1] += 0.5
+        return fakes.listed(slugs)
+
+    def ran(checks: list[str]) -> dict[str, ui.Result]:
+        clocks[0] += 0.125
+        clocks[1] += 0.25
+        return fakes.ran(checks)
+
+    def record(_: Path, selection: str, *names: str) -> Path:
+        clocks[0] += 2
+        clocks[1] += 1
+        selected = tmp_path / "pack"
+        selected.write_bytes(
+            encode([(name, seat, "[]") for name in names for seat in (0, 1)])
+        )
+        return selected
+
+    attempts = 0
+
+    def inspect(
+        _: Path, selected: Path, *args: str
+    ) -> subprocess.CompletedProcess[str]:
+        nonlocal attempts
+        attempts += 1
+        clocks[0] += 3
+        clocks[1] += 2
+        if attempts == 1:
+            raise ValueError("combined inspection failed")
+        body = {"missing": [], "faults": [], "tests": 4}
+        return subprocess.CompletedProcess([], 0, json.dumps(body), "")
+
+    monkeypatch.setattr(ui, "build", build)
+    monkeypatch.setattr(ui, "listed", listed)
+    monkeypatch.setattr(ui, "ran", ran)
+    monkeypatch.setattr(ui, "swept", ui_sweep)
+    monkeypatch.setattr(ui.pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    cards = [card(tmp_path, name) for name in (PASSING, "Other Bear")]
+    report = Report(["cards_1993"])
+    assert ui.Ui(tmp_path / "clean").run(cards, report, measure=False) == cards
+    assert report.notes["ui"] == {
+        "moments": 4,
+        "recordings": 2,
+        "tests": 8,
+        "cpu_seconds": 16.1,
+        "stages": {
+            "listing": {"cpu_ms": 1000, "elapsed_ms": 500},
+            "script": {"cpu_ms": 125, "elapsed_ms": 250},
+            "recording": {"cpu_ms": 6000, "elapsed_ms": 3000},
+            "inspection": {"cpu_ms": 9000, "elapsed_ms": 6000},
+        },
     }
 
 
@@ -161,7 +244,7 @@ def test_a_fault_no_card_owns_raises_infrastructure_error(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names, signatures=None: ui.Layout(
+        lambda names, signatures=None, measure=None: ui.Layout(
             corpus.Sweep([], ["client:other/x: broke"], 2), 1
         ),
     )
@@ -203,7 +286,9 @@ def test_incomplete_layout_inspection_raises_infrastructure_error(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names, signatures=None: ui.Layout(corpus.Sweep([], [], 0), 2),
+        lambda names, signatures=None, measure=None: ui.Layout(
+            corpus.Sweep([], [], 0), 2
+        ),
     )
     report = Report(["cards_1993"])
     with pytest.raises(InfrastructureError) as exc:
@@ -344,7 +429,9 @@ def test_a_crashing_sweep_rejects_only_the_card_whose_own_sweep_crashes(
     """
     crashing: str = "Crashing Bear"
 
-    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         if crashing in names:
             raise subprocess.CalledProcessError(101, ["vellum_record"], "", "panicked")
         return fakes.swept(names, signatures)
@@ -377,7 +464,9 @@ def test_a_sweep_failing_for_every_card_is_one_setup_failure(
     )
     sweeps: list[list[str]] = []
 
-    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         sweeps.append(names)
         raise ValueError(stale)
 
@@ -399,7 +488,9 @@ def test_a_crashing_recorder_is_a_setup_failure_whatever_its_arguments(
 ) -> None:
     """The recorder's command line lists the cards, so its exit is compared without it."""
 
-    def swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         raise subprocess.CalledProcessError(101, ["/x/record", "--cards", *names])
 
     monkeypatch.setattr(ui, "swept", swept)
@@ -531,8 +622,8 @@ def test_swept_reuses_provided_baseline_and_reports_card_faults(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     baseline_path = tmp_path / "clean-baseline.bin"
-    pack_path = tmp_path / "cards.bin"
-    pack_path.write_bytes(b"")
+    pack_path: Path = tmp_path / "cards.bin"
+    # Only the inspector needs access to the pack. The step can use its count.
     inspected: list[tuple[str, ...]] = []
     seen_signatures: list[Path | None] = []
 
@@ -543,23 +634,26 @@ def test_swept_reuses_provided_baseline_and_reports_card_faults(
         lambda *_: (_ for _ in ()).throw(AssertionError("should not rebuild baseline")),
     )
     monkeypatch.setattr(ui.pack, "record", lambda recorder, *args: pack_path)
-    monkeypatch.setattr(ui.pack, "read", lambda data: [])
 
     def fake_inspect(
         inspector: Path, selected: Path, *args: str
     ) -> subprocess.CompletedProcess[str]:
+        assert selected == pack_path
         inspected.append(args)
-        body = {"missing": [], "faults": [], "tests": 4}
+        body = {"missing": [], "faults": [], "tests": 4, "recordings": 1}
         return subprocess.CompletedProcess([], 0, json.dumps(body), "")
 
     monkeypatch.setattr(corpus, "inspect", fake_inspect)
     layout = ui.swept([PASSING], baseline_path)
+    assert layout.recordings == 1
     assert layout.sweep.tests == 4
     assert inspected == [("--against", str(baseline_path), "--windows", ui.WINDOWS)]
 
     fake: Fakes = Fakes()
 
-    def recording_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def recording_swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         seen_signatures.append(signatures)
         return fake.swept(names, signatures)
 

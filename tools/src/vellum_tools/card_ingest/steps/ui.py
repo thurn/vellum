@@ -25,7 +25,8 @@ code reruns.
    error once and notes it as `ui_setup`. A lone card cannot establish that the
    inspector works for other cards, so a failed sweep also stops that run.
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
-   run, and the CPU-seconds the step's checks spent, its builds left out.
+   run, and the CPU-seconds the step's checks spent, its builds left out. The stages give
+   CPU and elapsed milliseconds for the checks alone, including retries after crashes.
 
 In a `--measure` run every card with at least one spec moment goes to `layout`, whatever `script` found.
 """
@@ -40,7 +41,7 @@ import tempfile
 import time
 from collections.abc import Iterator, Sequence
 from concurrent.futures import Future
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -245,7 +246,11 @@ def finish_baseline(
     return result
 
 
-def swept(names: list[str], signatures: Path | None = None) -> Layout:
+def swept(
+    names: list[str],
+    signatures: Path | None = None,
+    measure: corpus.Measure = nullcontext,
+) -> Layout:
     """The interface sweep of one pack of the named cards in `WINDOWS`, against
     `signatures` or a fresh baseline snapshot."""
     inspector = client_cli.program("client")
@@ -256,21 +261,28 @@ def swept(names: list[str], signatures: Path | None = None) -> Layout:
             if signatures is not None
             else corpus.baseline(inspector, recorder, Path(temp), keep_local=True)
         )
-        selected = pack.record(recorder, "--cards", *sorted(names))
-        recordings = len({e.name for e in pack.read(selected.read_bytes())})
-        done = corpus.inspect(
-            inspector,
-            selected,
-            "--against",
-            str(against),
-            "--windows",
-            WINDOWS,
-        )
-        body = corpus.output(done, (0, 1))
-        try:
-            sweep = corpus.Sweep(**json.loads(body))
-        except (ValueError, TypeError) as error:
-            raise ValueError(f"malformed inspector output: {error}") from error
+        with measure("recording"):
+            selected = pack.record(recorder, "--cards", *sorted(names))
+        with measure("inspection"):
+            done = corpus.inspect(
+                inspector,
+                selected,
+                "--against",
+                str(against),
+                "--windows",
+                WINDOWS,
+            )
+            body = corpus.output(done, (0, 1))
+            try:
+                sweep = corpus.Sweep(**json.loads(body))
+            except (ValueError, TypeError) as error:
+                raise ValueError(f"malformed inspector output: {error}") from error
+            recordings = sweep.recordings
+            if recordings is None:
+                # Older inspectors only returned the number of tests.
+                recordings = len({e.name for e in pack.read(selected.read_bytes())})
+            elif type(recordings) is not int:
+                raise ValueError("malformed inspector recording count")
         return Layout(sweep, recordings)
 
 
@@ -302,6 +314,28 @@ def cpu_seconds() -> float:
     return t.user + t.system + t.children_user + t.children_system
 
 
+class Timings:
+    """One UI run. Integer milliseconds add across shards without rounding short stages away."""
+
+    def __init__(self) -> None:
+        self.stages: dict[str, dict[str, int]] = {
+            name: {"cpu_ms": 0, "elapsed_ms": 0}
+            for name in ("listing", "script", "recording", "inspection")
+        }
+
+    @contextmanager
+    def measure(self, stage: str) -> Iterator[None]:
+        cost = self.stages[stage]
+        start = time.monotonic()
+        cpu = cpu_seconds()
+        try:
+            yield
+        finally:
+            # A failed attempt still spent time before the sweep split the pack.
+            cost["cpu_ms"] += round((cpu_seconds() - cpu) * 1000)
+            cost["elapsed_ms"] += round((time.monotonic() - start) * 1000)
+
+
 class Ui:
     name = "ui"
 
@@ -324,18 +358,22 @@ class Ui:
         if error:
             raise InfrastructureError(self.name, "ui:build", error)
         started = cpu_seconds()
+        timings = Timings()
         failed: set[str] = set()
-        moments, no_moments = self.scripted(cards, report, failed)
+        moments, no_moments = self.scripted(cards, report, failed, timings)
         rest = (
             [c for c in cards if c.name not in no_moments]
             if measure
             else [c for c in cards if c.name not in failed]
         )
-        layout = self.found = self.layout(rest, report, failed) if rest else None
+        layout = self.found = (
+            self.layout(rest, report, failed, timings) if rest else None
+        )
         report.note(
             "ui",
             {
                 "moments": moments,
+                "stages": timings.stages,
                 "recordings": layout.recordings if layout else 0,
                 "tests": layout.sweep.tests if layout else 0,
                 "cpu_seconds": round(cpu_seconds() - started, 1),
@@ -345,13 +383,14 @@ class Ui:
 
     @staticmethod
     def scripted(
-        cards: list[Card], report: Report, failed: set[str]
+        cards: list[Card], report: Report, failed: set[str], timings: Timings
     ) -> tuple[int, set[str]]:
         """Runs the cards' `script` checks, rejecting each card that fails one or has none.
         Returns the number of checks run and the names of cards with no spec moments."""
         by_slug = {script.slug(c.name): c for c in cards}
         try:
-            checks = listed(list(by_slug))
+            with timings.measure("listing"):
+                checks = listed(list(by_slug))
         except (
             RuntimeError,
             ValueError,
@@ -360,7 +399,10 @@ class Ui:
         ) as error:
             raise InfrastructureError(Ui.name, "script:listing", str(error)) from error
         try:
-            results = ran(checks) if checks else {}
+            results: dict[str, Result] = {}
+            if checks:
+                with timings.measure("script"):
+                    results = ran(checks)
         except (
             RuntimeError,
             ValueError,
@@ -406,14 +448,14 @@ class Ui:
         return len(checks), no_moments
 
     def layout(
-        self, cards: list[Card], report: Report, failed: set[str]
+        self, cards: list[Card], report: Report, failed: set[str], timings: Timings
     ) -> Layout | None:
         """Records and inspects the cards' recordings, rejecting each card with a fault.
         A fault no card can be found for rejects every card of its sweep."""
 
         def sweep(group: list[Card]) -> Layout | str:
             try:
-                return swept([c.name for c in group], self.baseline)
+                return swept([c.name for c in group], self.baseline, timings.measure)
             except subprocess.CalledProcessError as error:
                 # Its text lists the command's arguments, the card names among them, which
                 # would keep the errors of two groups from comparing equal.

@@ -263,7 +263,7 @@ def commands(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names, signatures=None: ui.Layout(
+        lambda names, signatures=None, measure=None: ui.Layout(
             corpus.Sweep([], [], len(names)), len(names)
         ),
     )
@@ -434,7 +434,9 @@ def test_measure_runs_ui_and_fuzz_only_over_cards_that_failed_nothing(
     steps only on the cards still clean, as a run without it does."""
     swept: list[list[str]] = []
 
-    def sweep(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def sweep(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         swept.append(list(names))
         return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
 
@@ -1188,7 +1190,9 @@ def test_clean_baseline_is_captured_before_writing_drafts_and_reused(
         events.append("write")
         return original_write(record, proposal, card_sources, formatted=formatted)
 
-    def tracking_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def tracking_swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         events.append("swept")
         seen_signatures.append(signatures)
         return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
@@ -1308,7 +1312,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     monkeypatch.setattr(
         ui,
         "swept",
-        lambda names, signatures=None: ui.Layout(
+        lambda names, signatures=None, measure=None: ui.Layout(
             corpus.Sweep([], [], len(names)), len(names)
         ),
     )
@@ -1541,7 +1545,7 @@ def test_shared_infrastructure_failures_stop_with_diagnostics_and_no_kept_files(
         monkeypatch.setattr(
             ui,
             "swept",
-            lambda names, signatures=None: ui.Layout(
+            lambda names, signatures=None, measure=None: ui.Layout(
                 corpus.Sweep([], [], 0), len(names)
             ),
         )
@@ -1643,7 +1647,9 @@ def test_matching_clean_manifest_runs_reuse_baseline_and_report_setup_time(
         out.write_bytes(b"clean-manifest-baseline")
         return out
 
-    def fake_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def fake_swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         assert signatures is not None
         seen_snapshots.append((signatures, signatures.read_bytes()))
         return ui.Layout(corpus.Sweep([], [], len(names)), len(names))
@@ -1821,7 +1827,9 @@ def test_consecutive_waves_in_different_trees_reuse_baseline_across_hourly_prune
         out.write_bytes(b"wave-clean-baseline")
         return out
 
-    def fake_swept(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def fake_swept(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         assert signatures is not None
         seen_snapshots.append((signatures, signatures.read_bytes()))
         return ui.Layout(corpus.Sweep([], [], len(names)), len(names))

@@ -53,6 +53,32 @@ def test_merge_recomputes_counts_buckets_and_sums_notes() -> None:
     assert merged.notes["fuzz"] == {"games": 10, "failures": 2}
 
 
+def test_ui_stage_costs_merge_with_older_reports_without_changing_totals(
+    tmp_path: Path,
+) -> None:
+    old = shard("cards_a", {"A": []})
+    recent = shard("cards_b", {"B": []})
+    latest = shard("cards_c", {"C": []})
+    counts = {"moments": 2, "recordings": 1, "tests": 4, "cpu_seconds": 0.5}
+    old.note("ui", counts)
+    for report in (recent, latest):
+        report.note(
+            "ui", {**counts, "stages": {"script": {"cpu_ms": 7, "elapsed_ms": 12}}}
+        )
+        report.note("seconds", {"baseline": 5.0, "select": 4.0, "total": 6.0})
+    path = tmp_path / "recent.json"
+    recent.write(path)
+    merged = reports.merge([old, reports.load(path), latest])
+    assert merged.notes["ui"] == {
+        "moments": 6,
+        "recordings": 3,
+        "tests": 12,
+        "cpu_seconds": 1.5,
+        "stages": {"script": {"cpu_ms": 14, "elapsed_ms": 24}},
+    }
+    assert merged.notes["seconds"] == {"baseline": 10.0, "select": 8.0, "total": 22.0}
+
+
 def test_alone_is_unknown_unless_every_input_measured() -> None:
     a = shard("cards_a", {"A": ["build:x"]})
     b = shard("cards_b", {"B": ["build:x"]}, measure=False)

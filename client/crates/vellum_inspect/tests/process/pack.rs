@@ -361,6 +361,48 @@ fn the_every_tick_replay_reports_a_recordings_failure() {
 }
 
 #[test]
+fn a_sweep_reports_signature_errors_then_each_window_in_pack_order() {
+    let dir = scratch("sweep-order");
+    let pack = pack::ensure(&dir, "sweep", &Counting::default()).unwrap();
+    let baseline = dir.join("empty.bin");
+    let empty = postcard::to_stdvec(&Vec::<[u8; 32]>::new()).unwrap();
+    std::fs::write(&baseline, miniz_oxide::deflate::compress_to_vec(&empty, 1)).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_client"))
+        .args(["corpus", "--against"])
+        .arg(baseline)
+        .args(["--windows", "1440x900,375x647"])
+        .env(vellum_inspect::recordings::PACK_ENV, &pack)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["recordings"], 3);
+    assert_eq!(result["tests"], 6);
+    // Two recordings have invalid views. The other recording failed
+    // before it had messages, so it has the lowest scheduling weight.
+    let faults: Vec<_> = result["faults"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f.as_str().unwrap().split_once(": ").unwrap().0)
+        .collect();
+    assert_eq!(
+        faults,
+        [
+            "broken seat 0",
+            "counterspell/cast seat 0",
+            "verbs-zones seat 1",
+            "client:broken/you/1440x900",
+            "client:broken/you/375x647",
+            "client:counterspell/cast/you/1440x900",
+            "client:counterspell/cast/you/375x647",
+            "client:verbs-zones/opponent/1440x900",
+            "client:verbs-zones/opponent/375x647",
+        ]
+    );
+}
+
+#[test]
 fn the_corpus_and_an_on_demand_pack_are_separate() {
     use std::collections::BTreeSet;
 

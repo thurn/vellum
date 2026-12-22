@@ -294,7 +294,7 @@ impl Sha256 {
 
 /// Measures each recording in the selected pack. Retaining failures by name lets a sweep
 /// report other missing signatures even when one recording cannot be decoded.
-type Measured = (&'static str, Result<Shape, String>);
+pub(crate) type Measured = (&'static str, Result<Shape, String>);
 
 /// Whether `name` belongs to the scope named by `prefix`. A prefix with `/` matches by string
 /// prefix (`island/`, `dandn/is-cast`); a bare prefix matches the exact name or `<prefix>/...`,
@@ -316,12 +316,20 @@ pub(crate) fn shapes() -> Result<Vec<Measured>, String> {
     shapes_for(&[], &BTreeSet::new())
 }
 
-fn measure_entries(measure: &mut Measure, entries: &'static [pack::Entry]) -> Measured {
+pub(crate) fn measure_entries(
+    measure: &mut Measure,
+    entries: &'static [pack::Entry],
+    replay: bool,
+) -> Measured {
     let shape = entries.iter().map(|entry| {
-        pack::messages(entry)
-            .and_then(|messages| measure.recording(&messages))
-            .map(|signature| (entry.seat, signature.into_bytes()))
-            .map_err(|error| format!("{} seat {}: {error}", entry.name, entry.seat))
+        if replay {
+            recordings::find(entry.name, entry.seat())
+                .and_then(|messages| measure.recording(&messages))
+        } else {
+            pack::messages(entry).and_then(|messages| measure.recording(&messages))
+        }
+        .map(|signature| (entry.seat, signature.into_bytes()))
+        .map_err(|error| format!("{} seat {}: {error}", entry.name, entry.seat))
     });
     (entries[0].name, shape.collect())
 }
@@ -343,7 +351,7 @@ fn shapes_for(prefixes: &[String], without: &BTreeSet<String>) -> Result<Vec<Mea
         let mut measure = Measure::new(checkout, &windows);
         return Ok(chunks
             .into_iter()
-            .map(|entries| measure_entries(&mut measure, entries))
+            .map(|entries| measure_entries(&mut measure, entries, false))
             .collect());
     }
     let next = AtomicUsize::new(0);
@@ -357,7 +365,7 @@ fn shapes_for(prefixes: &[String], without: &BTreeSet<String>) -> Result<Vec<Mea
             let Some(entries) = chunks.get(index) else {
                 break;
             };
-            local.push((index, measure_entries(&mut measure, entries)));
+            local.push((index, measure_entries(&mut measure, entries, false)));
         }
         let mut guard = results
             .lock()

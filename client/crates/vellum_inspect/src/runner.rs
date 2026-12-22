@@ -293,9 +293,11 @@ pub fn run(tests: &[Test], mode: Mode) -> Vec<Outcome> {
 /// longest start first, those are short.
 #[must_use]
 pub fn run_until(tests: &[Test], mode: Mode, stop: Option<Instant>) -> Vec<Outcome> {
-    run_with(tests, stop, |test| {
-        play(test, mode, true, |page| page.check_all_owned(mode))
-    })
+    run_with(tests, stop, |test| check(test, mode))
+}
+
+pub(crate) fn check(test: Test, mode: Mode) -> Outcome {
+    play(test, mode, true, |page| page.check_all_owned(mode))
 }
 
 /// Counts the audit's scheduled frames for each test at its check times.
@@ -526,17 +528,27 @@ fn spread_by(
 ///
 /// When `f` panics on any item.
 pub fn each<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    each_with(items, || (), |(), item| f(item))
+}
+
+/// Like `each`, with scratch space that each worker reuses across its items.
+pub(crate) fn each_with<T: Sync, R: Send, S>(
+    items: &[T],
+    init: impl Fn() -> S + Sync,
+    f: impl Fn(&mut S, &T) -> R + Sync,
+) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<Option<R>>> = Mutex::new((0..items.len()).map(|_| None).collect());
     let escaped: Mutex<Option<(usize, String)>> = Mutex::new(None);
     let silenced = Silenced::new();
     spread(items.len(), &next, || {
+        let mut scratch = init();
         loop {
             let at = next.fetch_add(1, Ordering::Relaxed);
             let Some(item) = items.get(at) else {
                 break;
             };
-            match caught(|| f(item)) {
+            match caught(|| f(&mut scratch, item)) {
                 Ok(result) => {
                     results
                         .lock()

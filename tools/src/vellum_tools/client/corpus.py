@@ -73,6 +73,8 @@ class Sweep:
     missing: list[str]
     faults: list[str]
     tests: int
+    # A full inspector replay counts names once across seats. Older results omit the count.
+    recordings: int | None = None
 
     def message(self) -> str:
         lines: list[str] = []
@@ -110,6 +112,7 @@ def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
         missing=[m for m in result.missing if recorded_card(m) not in drafted],
         faults=result.faults,
         tests=result.tests,
+        recordings=result.recordings,
     )
 
 

@@ -152,7 +152,9 @@ def comparable(path: Path) -> dict[str, object]:
     notes.pop("baseline", None)
     notes.pop("build_attempts", None)
     notes.pop("checkpoint", None)
-    cast(dict[str, object], notes["ui"]).pop("cpu_seconds")
+    costs = cast(dict[str, object], notes["ui"])
+    costs.pop("cpu_seconds")
+    costs.pop("stages")
     return report
 
 
@@ -211,7 +213,9 @@ def test_setup_failure_preserves_the_previous_checks(
 ) -> None:
     args.measure = measure
 
-    def broken(names: list[str], signatures: Path | None = None) -> ui.Layout:
+    def broken(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
         if fault == "empty":
             return ui.Layout(corpus.Sweep([], [], 0), 0)
         raise ValueError("missing inspector output")

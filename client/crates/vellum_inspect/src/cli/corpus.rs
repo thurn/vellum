@@ -4,8 +4,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app_client::driver::Mode;
+use game_probe::signature::Measure;
 use serde_json::json;
 
 use super::options::{Options, Usage};
@@ -125,38 +127,36 @@ fn sweep(path: &Path, signatures_only: bool, wanted: Option<&str>) -> Result<Pri
         postcard::from_bytes(&bytes).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut missing = Vec::new();
     let mut faults = Vec::new();
-    for (name, shape) in corpus::shapes()? {
+    let listed = if signatures_only {
+        None
+    } else {
+        Some(Listed::read()?)
+    };
+    // Shapes group every seat of a recording under one name. Return that count so the
+    // caller can report it without reading and decoding the pack again.
+    let (shapes, outcomes) = if signatures_only {
+        (corpus::shapes()?, Vec::new())
+    } else {
+        replay(&windows(wanted)?)?
+    };
+    let recordings = shapes.len();
+    for (name, shape) in shapes {
         match shape {
             Ok(shape) if !baseline.contains(&corpus::shape_digest(&shape)) => missing.push(name),
             Ok(_) => {}
             Err(error) => faults.push(error),
         }
     }
-    if signatures_only {
+    let Some(listed) = listed else {
         let fault = !missing.is_empty() || !faults.is_empty();
         let text = format!(
             "{}\n",
             json!({ "missing": missing, "faults": faults, "tests": 0 })
         );
         return Ok(Printed { text, fault });
-    }
-    let windows = windows(wanted)?;
-    let tests: Vec<_> = recordings::entries()?
-        .iter()
-        .flat_map(|entry| {
-            windows.iter().map(|window| runner::Test {
-                recording: entry.name.to_owned(),
-                seat: super::options::side_of(entry.seat()),
-                size: window.size,
-                scale: window.scale,
-                profile: None,
-                locale: crate::locale::Locale::English,
-                font_scale: app_client::settings::FontScale::Normal,
-            })
-        })
-        .collect();
-    let listed = Listed::read()?;
-    for outcome in runner::run(&tests, Mode::EveryTick) {
+    };
+    let tests = outcomes.len();
+    for outcome in outcomes {
         if let Some(ref error) = outcome.error {
             faults.push(format!("{}: {error}", outcome.test.name()));
         }
@@ -175,7 +175,75 @@ fn sweep(path: &Path, signatures_only: bool, wanted: Option<&str>) -> Result<Pri
     let fault = !missing.is_empty() || !faults.is_empty();
     let text = format!(
         "{}\n",
-        json!({ "missing": missing, "faults": faults, "tests": tests.len() })
+        json!({
+            "missing": missing,
+            "faults": faults,
+            "tests": tests,
+            "recordings": recordings,
+        })
     );
     Ok(Printed { text, fault })
+}
+
+/// Measure each recording just before checking its windows. Both calls use the bounded
+/// recording cache, so the replay can reuse the messages decoded for the signature.
+fn replay(
+    windows: &[kit_base::geometry::Window],
+) -> Result<(Vec<corpus::Measured>, Vec<runner::Outcome>), String> {
+    let checkout = crate::data::checkout_ref()?;
+    let all = pages::Windows::All.windows();
+    let pack = recordings::entries()?;
+    let mut groups: Vec<_> = pack.chunk_by(|a, b| a.name == b.name).collect();
+    // Start long recordings first, then restore pack order for faults and missing names.
+    groups.sort_by_cached_key(|group| {
+        std::cmp::Reverse(
+            group
+                .iter()
+                .map(|e| e.messages.map_or(0, <[u8]>::len))
+                .sum::<usize>(),
+        )
+    });
+    let total = pack.len() * windows.len();
+    let finished = AtomicUsize::new(0);
+    let mut rows = runner::each_with(
+        &groups,
+        || Measure::new(checkout, &all),
+        |measure, entries| {
+            let shape = corpus::measure_entries(measure, entries, true);
+            let outcomes = entries
+                .iter()
+                .flat_map(|entry| {
+                    windows.iter().map(|window| runner::Test {
+                        recording: entry.name.to_owned(),
+                        seat: super::options::side_of(entry.seat()),
+                        size: window.size,
+                        scale: window.scale,
+                        profile: None,
+                        locale: crate::locale::Locale::English,
+                        font_scale: app_client::settings::FontScale::Normal,
+                    })
+                })
+                .map(|test| {
+                    let outcome = runner::check(test, Mode::EveryTick);
+                    let done = finished.fetch_add(1, Ordering::Relaxed) + 1;
+                    eprintln!(
+                        "replayed {done}/{total} {} {:.1} s",
+                        outcome.test.name(),
+                        outcome.seconds
+                    );
+                    outcome
+                })
+                .collect::<Vec<_>>();
+
+            (shape, outcomes)
+        },
+    );
+    rows.sort_unstable_by_key(|((name, _), _)| *name);
+    let mut shapes = Vec::with_capacity(rows.len());
+    let mut outcomes = Vec::with_capacity(total);
+    for (shape, tests) in rows {
+        shapes.push(shape);
+        outcomes.extend(tests);
+    }
+    Ok((shapes, outcomes))
 }
