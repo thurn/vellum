@@ -110,3 +110,87 @@ fn hybrid_symbols_in_a_heading_are_drawn_as_whole_discs_on_the_line() {
         );
     }
 }
+
+/// The tree keeps a button's whole name even when the last line lost its mana symbol.
+/// Check the painted disc and the positions of the costs against the actual choices.
+#[test]
+fn choice_costs_are_drawn_with_their_faces() {
+    use kit_base::tokens::symbol;
+    use kit_frame::frame::Material;
+
+    let mut page = super::focus_look::story("story/game_table/choice-offspring");
+    let frame = page.frame();
+    let (left, top, right, bottom) = edges(frame, find(frame, Role::Text, "with offspring {4}"));
+    assert!(
+        frame.draws.iter().any(|draw| {
+            if draw.material != Material::Panel as u8 || draw.tint != symbol::GENERIC {
+                return false;
+            }
+            let clip = frame.view_projection
+                * glam::Vec4::new(draw.model[3], draw.model[7], draw.model[11], 1.0);
+            let x = f32::midpoint(1.0, clip.x / clip.w) * 2560.0;
+            let y = f32::midpoint(1.0, -clip.y / clip.w) * 1440.0;
+            (left..=right).contains(&x) && (top..=bottom).contains(&y)
+        }),
+        "the generic mana disc is on the offspring line"
+    );
+
+    let mut page = super::focus_look::story("story/game_table/choice-loyalty");
+    let frame = page.frame();
+    let costs = ["+1", "−3"].map(|cost| {
+        let label = centre(frame, find(frame, Role::Text, cost));
+        let name = format!("Teferi, Time Raveler: {cost}");
+        let button = centre(frame, find(frame, Role::Button, &name));
+        assert!((label.x - button.x).abs() < 1.0);
+        label.y
+    });
+    assert!((costs[0] - costs[1]).abs() < 1.0);
+}
+
+/// Reachability alone cannot tell if the client sent the other option's index.
+#[test]
+fn choice_buttons_send_the_recorded_options() {
+    use super::flat_layer::pointer;
+    use app_client::command::SessionCommand;
+    use kit_ui::input::PointerPhase;
+    use vellum_protocol::prompt::Click;
+
+    let first = ButtonId::Option { index: 1 };
+    let second = ButtonId::Option { index: 2 };
+    for (story, label, button) in [
+        ("choice-offspring", "Cast Thundertrap Trainer", first),
+        (
+            "choice-offspring",
+            "Cast Thundertrap Trainer with offspring {4}",
+            second,
+        ),
+        ("choice-offspring", "Cancel", ButtonId::Decline),
+        ("choice-loyalty", "Teferi, Time Raveler: +1", first),
+        ("choice-loyalty", "Teferi, Time Raveler: −3", second),
+        ("choice-loyalty", "Cancel", ButtonId::Decline),
+        (
+            "choice-modes",
+            "Flame of Anor deals 5 damage to target creature.",
+            ButtonId::Option { index: 0 },
+        ),
+        ("choice-modes", "Done", ButtonId::Confirm),
+        ("choice-modes", "Cancel", ButtonId::Cancel),
+    ] {
+        let mut page = super::focus_look::story(&format!("story/game_table/{story}"));
+        let frame = page.frame();
+        let at = centre(frame, find(frame, Role::Button, label));
+        let client = page.client_mut();
+        client.handle(pointer(PointerPhase::Down, at));
+        client.handle(pointer(PointerPhase::Up, at));
+        let command = client.next_command();
+        match command {
+            Some(SessionCommand::Cancel(decision)) if button == ButtonId::Cancel => {
+                assert_eq!(decision.seq, 92);
+            }
+            Some(SessionCommand::Click(request)) if button != ButtonId::Cancel => {
+                assert_eq!(request.click, Click::Button { button }, "{story} {label}");
+            }
+            other => panic!("{story} {label} sent {other:?}"),
+        }
+    }
+}

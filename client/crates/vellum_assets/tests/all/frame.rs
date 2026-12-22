@@ -417,6 +417,39 @@ fn each_mode_prints_its_words_over_the_scan_s_rules_box() {
     }
 }
 
+/// Layout checks see the face as a single image. Measure the ink of a short
+/// instruction in both versions of the face. At 124 points wide, ordinary
+/// card text had letters only four points tall in the chooser.
+#[test]
+fn a_short_mode_uses_the_space_in_the_rules_box() {
+    let mut spell = made_up("Preordain", &[], FaceText::default());
+    spell.mode = Some("Scry 2.".to_owned());
+    spell.text.rules.clone_from(&spell.mode);
+    for size in SIZES {
+        let (width, height) = dimensions(size);
+        let scan = [255; 4].repeat((width * height) as usize);
+        for pixels in [mode_over(scan, &spell, size), frame(&spell, size)] {
+            let rows = pixels.chunks_exact(width as usize * 4);
+            let ink = rows
+                .enumerate()
+                .filter(|(y, row)| {
+                    let down = *y as f32 / height as f32;
+                    (0.67..0.87).contains(&down)
+                        && row[width as usize / 2..width as usize * 3]
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .any(|pixel| pixel[..3].iter().all(|&channel| channel < 100))
+                })
+                .count();
+            assert!(
+                ink as f32 * 124.0 / width as f32 >= 8.0,
+                "{size:?}: {ink} rows of ink"
+            );
+        }
+    }
+}
+
 /// A copy whose type line an effect changed, as Mockingbird makes a Zombie a Zombie Bird, prints
 /// the current type line over its scan's type bar, in the bar's own color, and the rest of the
 /// scan, including the set symbol at the bar's right end, is untouched.

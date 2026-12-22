@@ -6,6 +6,7 @@ use glam::Vec2;
 use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
 use kit_base::pose::Curve;
+use vellum_messages::{Arg, ArgName, MessageId, Msg};
 use vellum_protocol::prompt::{
     ButtonId, Click, ModeOption, ModeSelection, PromptButton, PromptView, Purpose, ShapeBody,
     WayCaption, WayDisplay,
@@ -179,7 +180,18 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         }
     }
     let tray_wide = tray.width / per_stage;
-    let displays = displays(prompt);
+    let mut displays = std::borrow::Cow::Borrowed(displays(prompt));
+    for way in &ways {
+        if !displays.iter().any(|display| display.button == way.id)
+            && let Some(caption) = cast_caption(&way.label)
+        {
+            displays.to_mut().push(WayDisplay {
+                button: way.id,
+                captions: vec![caption],
+                level: None,
+            });
+        }
+    }
     let upper = displays
         .iter()
         .map(|way| {
@@ -255,7 +267,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .into_iter()
         .zip(way_faces(prompt, input).map(|face| shown_face(face, input.faces)))
         .map(|(way, face)| {
-            let button = draw_way(way, face, displays, tile, input.words);
+            let button = draw_way(way, face, &displays, tile, input.words);
             if spread { button.width(width) } else { button }
         })
         .collect::<Vec<_>>();
@@ -287,6 +299,35 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     }
     element.anchor = Some(Anchor::Point(Vec2::new(tray.x, top), Vec2::ZERO));
     Some((element, tray))
+}
+
+/// Some additional costs have no dedicated display. Keep the complete cast wording,
+/// fitting the spell name and its options independently above the face.
+fn cast_caption(label: &Msg) -> Option<WayCaption> {
+    let Msg::Id(MessageId::PromptCandidateCastWith, args) = label else {
+        return None;
+    };
+    let (_, card) = args.iter().find(|(key, _)| *key == ArgName::Card)?;
+    let (_, Arg::Msg(options)) = args.iter().find(|(key, _)| *key == ArgName::Options)? else {
+        return None;
+    };
+    Some(WayCaption {
+        heading: Msg::prompt_candidate_cast(card.clone()),
+        name: options.as_ref().clone(),
+        casting: None,
+    })
+}
+
+/// The ability face already names its source. Center the cost below it, as in
+/// 2VW6ZzmS8U4 at 6:24. Keep the full name on the button for navigation.
+fn activation_cost(label: &Msg) -> Option<&Msg> {
+    let Msg::Id(MessageId::PromptCandidateActivateCost, args) = label else {
+        return None;
+    };
+    args.iter().find_map(|(key, value)| match (key, value) {
+        (ArgName::Cost, Arg::Msg(cost)) => Some(cost.as_ref()),
+        _ => None,
+    })
 }
 
 /// Consecutive costs with the same heading share it, even when their mana costs differ.
@@ -327,11 +368,12 @@ fn draw_way(
         .map(|display| {
             caption_lines(display).map(|(caption, starts_group)| {
                 let name = words.format(&caption.name);
+                let name = name.trim();
                 let detail = caption
                     .casting
                     .as_ref()
                     .filter(|cost| !cost.mana.is_empty())
-                    .map_or_else(|| name.clone(), |cost| format!("{name} {}", cost.mana));
+                    .map_or_else(|| name.to_owned(), |cost| format!("{name} {}", cost.mana));
                 let heading = if starts_group {
                     words.format(&caption.heading)
                 } else {
@@ -342,9 +384,12 @@ fn draw_way(
         })
         .map(Iterator::collect::<Vec<_>>);
     let label = words.format(&way.label);
+    let cost = face
+        .and_then(|_| activation_cost(&way.label))
+        .map(|cost| words.format(cost));
     card_button(
         Choice {
-            label: &label,
+            label: cost.as_deref().unwrap_or(&label),
             face,
             enabled: way.enabled,
             badge: None,
@@ -356,6 +401,7 @@ fn draw_way(
             (captions.iter()).map(|(heading, detail)| (heading.as_str(), detail.clone()))
         }),
     )
+    .name(&label)
     .on_press(Mode::message(Click::Button { button: way.id }))
 }
 

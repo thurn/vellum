@@ -658,8 +658,12 @@ fn draw_rules(
         line_height: 1.2,
         color: INK,
     };
-    if let Some(chosen) = face.mode.as_deref().filter(|s| *s != words) {
-        mode::draw_modes(canvas, text, room, style, paper, words, chosen);
+    if let Some(chosen) = face.mode.as_deref() {
+        if chosen == words {
+            mode::draw_choice(canvas, text, room, words, INK);
+        } else {
+            mode::draw_modes(canvas, text, room, style, paper, words, chosen);
+        }
         return;
     }
     let set = text.set_block_to_fit(words, style, (room.width, room.height), false);

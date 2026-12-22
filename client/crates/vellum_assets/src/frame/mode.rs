@@ -59,19 +59,36 @@ pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
             line_height: 1.22,
             color: ink,
         };
-        if let Some(printed) = face.text.rules.as_deref().filter(|s| *s != words) {
-            let pad = 0.015 * card.width;
-            let room = rules.inset(pad, pad, pad, pad);
-            draw_modes(&mut canvas, text, room, style, paper, printed, words);
-            return canvas.pixmap.take();
-        }
-        let pad = 0.04 * card.width;
+        let pad = 0.015 * card.width;
         let room = rules.inset(pad, pad, pad, pad);
-        let set = text.set_block_to_fit(words, style, (room.width, room.height), false);
-        let y = room.y + ((room.height - set.height) / 2.0).max(0.0);
-        canvas.text(&set, (room.x, y));
+        if let Some(printed) = face.text.rules.as_deref().filter(|s| *s != words) {
+            draw_modes(&mut canvas, text, room, style, paper, printed, words);
+        } else {
+            draw_choice(&mut canvas, text, room, words, ink);
+        }
         canvas.pixmap.take()
     })
+}
+
+/// A chooser shows only one instruction, often on a small or dimmed face. Start
+/// large enough for three lines in the rules box and rewrap longer instructions.
+pub(super) fn draw_choice(
+    canvas: &mut Canvas,
+    text: &mut Typesetter,
+    room: Box2,
+    words: &str,
+    ink: Rgb,
+) {
+    let style = TextStyle {
+        font: Font::CrimsonPro,
+        weight: 600.0,
+        size: room.width * 0.13,
+        line_height: 1.1,
+        color: ink,
+    };
+    let set = text.set_block_to_fit(words, style, (room.width, room.height), false);
+    let y = room.y + ((room.height - set.height) / 2.0).max(0.0);
+    canvas.text(&set, (room.x, y));
 }
 
 /// The view gives the announced instructions, including each repetition. Match only

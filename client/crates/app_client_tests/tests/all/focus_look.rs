@@ -8,7 +8,7 @@ use kit_base::palette::Palette;
 use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_ui::input::{Nav, Window};
 
-fn story(name: &str) -> Page {
+pub(super) fn story(name: &str) -> Page {
     let source = (stories::embedded().iter())
         .find(|source| source.name == name)
         .unwrap_or_else(|| panic!("story {name} not found"))
@@ -23,6 +23,7 @@ fn story(name: &str) -> Page {
         capture.seat,
         Window {
             size: parsed.header.window,
+            scale: capture.scale,
             size_class: Some(parsed.header.size_class),
             ..Window::default()
         },

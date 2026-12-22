@@ -100,6 +100,9 @@ impl MatchFace {
             let mut suffix = format!("-mode-{:08x}", fnv(words));
             if let Some(printed) = self.text.rules.as_deref().filter(|s| *s != words) {
                 let _ = write!(suffix, "-stack-{:08x}", fnv(printed));
+            } else {
+                // Older cached choices used the smaller printed rules font.
+                suffix.push_str("-choice-v2");
             }
             self.key.push_str(&suffix);
             if let Some(fallback) = &mut self.fallback {
