@@ -19,13 +19,13 @@ const SCAN_RULES: [f32; 4] = [0.074, 0.926, 0.625, 0.906];
 pub(super) const LIGHT_INK: Rgb = [0xf3, 0xee, 0xe4];
 
 /// `pixels`, a decoded scan of `face` at `size`, with the rules box covered in its own paper
-/// color and the face's modes printed in it. Leaves the scan alone outside the chooser
-/// and the stack.
+/// color and the face's modes and/or declared X printed in it. Leaves the scan alone outside
+/// the chooser and the stack.
 #[must_use]
 pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
-    let Some(words) = &face.mode else {
+    if face.mode.is_none() && face.declared_x.is_none() {
         return pixels;
-    };
+    }
     let (width, height) = dimensions(size);
     let Some(size_of) = tiny_skia::IntSize::from_wh(width, height) else {
         return pixels;
@@ -61,10 +61,24 @@ pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
         };
         let pad = 0.015 * card.width;
         let room = rules.inset(pad, pad, pad, pad);
-        if let Some(printed) = face.text.rules.as_deref().filter(|s| *s != words) {
-            draw_modes(&mut canvas, text, room, style, paper, printed, words);
-        } else {
-            draw_choice(&mut canvas, text, room, words, ink);
+        if let Some(words) = face.mode.as_deref() {
+            if let Some(printed) = face.text.rules.as_deref().filter(|s| *s != words) {
+                draw_modes(
+                    &mut canvas,
+                    text,
+                    room,
+                    style,
+                    paper,
+                    printed,
+                    words,
+                    face.declared_x,
+                );
+            } else {
+                draw_choice(&mut canvas, text, room, words, ink);
+            }
+        } else if let Some(x) = face.declared_x {
+            let printed = face.text.rules.as_deref().unwrap_or("");
+            draw_declared_x(&mut canvas, text, room, style, paper, printed, x);
         }
         canvas.pixmap.take()
     })
@@ -91,10 +105,77 @@ pub(super) fn draw_choice(
     canvas.text(&set, (room.x, y));
 }
 
+/// Arena's blue callout ink for announced values (`X=2`, first chosen mode) in a rules box.
+fn declared_x_style(style: TextStyle, paper: Rgb) -> TextStyle {
+    TextStyle {
+        weight: 750.0,
+        color: if luminance(paper) > 128.0 {
+            [0x0b, 0x43, 0x83]
+        } else {
+            [0x9b, 0xd9, 0xff]
+        },
+        ..style
+    }
+}
+
+/// Draws `face`'s announced modes and/or declared X into `room` when present, returning `true`
+/// if it handled the rules box.
+pub(super) fn draw_rules_overlay(
+    canvas: &mut Canvas,
+    text: &mut Typesetter,
+    room: Box2,
+    style: TextStyle,
+    paper: Rgb,
+    face: &MatchFace,
+) -> bool {
+    let words = face.text.rules.as_deref().unwrap_or("");
+    if let Some(chosen) = face.mode.as_deref() {
+        if chosen == words {
+            draw_choice(canvas, text, room, words, style.color);
+        } else {
+            draw_modes(
+                canvas,
+                text,
+                room,
+                style,
+                paper,
+                words,
+                chosen,
+                face.declared_x,
+            );
+        }
+        return true;
+    }
+    if let Some(x) = face.declared_x {
+        draw_declared_x(canvas, text, room, style, paper, words, x);
+        return true;
+    }
+    false
+}
+
+/// Draws `X=<x>` in Arena's blue ink at the top of the rules box above `printed`, shrinking
+/// every paragraph together to fit `room`.
+pub(super) fn draw_declared_x(
+    canvas: &mut Canvas,
+    text: &mut Typesetter,
+    room: Box2,
+    style: TextStyle,
+    paper: Rgb,
+    printed: &str,
+    x: u64,
+) {
+    let header = format!("X={x}");
+    let mut lines = Vec::with_capacity(1 + printed.lines().count());
+    lines.push((header.as_str(), declared_x_style(style, paper)));
+    lines.extend(printed.lines().map(|line| (line, style)));
+    draw_lines(canvas, text, room, style.size, &lines);
+}
+
 /// The view gives the announced instructions, including each repetition. Match only
 /// complete mode paragraphs. When Oracle and the view word a mode differently, or
 /// a mode was picked twice, show the announced instructions verbatim instead of
 /// guessing which bullets to color or losing the number of repetitions.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_modes(
     canvas: &mut Canvas,
     text: &mut Typesetter,
@@ -103,6 +184,7 @@ pub(super) fn draw_modes(
     paper: Rgb,
     printed: &str,
     announced: &str,
+    declared_x: Option<u64>,
 ) {
     // A choose-one spell retains its heading. A reminder can precede it in print.
     let bulleted = announced.contains("\n• ");
@@ -111,6 +193,7 @@ pub(super) fn draw_modes(
         .filter(|line| !line.is_empty() && (!bulleted || line.starts_with("• ")))
         .map(|line| line.strip_prefix("• ").unwrap_or(line))
         .collect();
+    let header = declared_x.map(|x| format!("X={x}"));
     let mut lines: Vec<_> = printed.lines().map(|line| (line, style)).collect();
     let mut matched = !picks.is_empty();
     for (line, ink) in &mut lines {
@@ -141,15 +224,35 @@ pub(super) fn draw_modes(
         };
     }
     if !matched {
-        let set = text.set_block_to_fit(announced, style, (room.width, room.height), false);
-        canvas.text(
-            &set,
-            (room.x, room.y + (room.height - set.height).max(0.0) / 2.0),
-        );
+        if let Some(header) = header.as_deref() {
+            let mut fallback = Vec::with_capacity(1 + announced.lines().count());
+            fallback.push((header, declared_x_style(style, paper)));
+            fallback.extend(announced.lines().map(|line| (line, style)));
+            draw_lines(canvas, text, room, style.size, &fallback);
+        } else {
+            let set = text.set_block_to_fit(announced, style, (room.width, room.height), false);
+            canvas.text(
+                &set,
+                (room.x, room.y + (room.height - set.height).max(0.0) / 2.0),
+            );
+        }
         return;
     }
+    if let Some(header) = header.as_deref() {
+        lines.insert(0, (header, declared_x_style(style, paper)));
+    }
+    draw_lines(canvas, text, room, style.size, &lines);
+}
+
+fn draw_lines(
+    canvas: &mut Canvas,
+    text: &mut Typesetter,
+    room: Box2,
+    initial_size: f32,
+    lines: &[(&str, TextStyle)],
+) {
     // All paragraphs shrink together, so wrapped lines keep the same weight and size.
-    let mut size = style.size;
+    let mut size = initial_size;
     for attempt in 0..=8 {
         let blocks: Vec<_> = lines
             .iter()

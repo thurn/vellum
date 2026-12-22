@@ -352,3 +352,184 @@ fn announced_modes_use_the_stack_face_for_both_seats() {
     }
     assert_eq!(faces.listed_board_of(&view.objects[2], name).1, Some(1));
 }
+
+#[test]
+fn declared_x_resolves_per_stack_spell_including_zero_and_modes() {
+    use game_table::faces::{Faces, stack_spell_x};
+    use kit_ui::input::FaceSize;
+    use vellum_protocol::protocol::{Side, StackItem, ZoneName};
+
+    let cards = ["Forth Eorlingas!", "Kozilek's Command", "Brainstorm"];
+    let records = card_records_among(cards, TokenMakers::NONE);
+    let mut list = FaceList::from_records(&records);
+    let forth_base = list.find("Forth Eorlingas!").unwrap();
+    let command_base = list.find("Kozilek's Command").unwrap();
+    let brainstorm_base = list.find("Brainstorm").unwrap();
+
+    let chosen_modes = "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Exile up to X target cards from graveyards.";
+    let mut builder = ViewBuilder::new();
+    let forth_two = builder
+        .card(ZoneName::Stack, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let forth_zero = builder
+        .card(ZoneName::Stack, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let brainstorm = builder.card(ZoneName::Stack, Side::YOU, "Brainstorm").slot;
+    let command_obj = builder.card(ZoneName::Stack, Side::OPPONENT, "Kozilek's Command");
+    command_obj.text = Some(chosen_modes.to_owned());
+    let command = command_obj.slot;
+    let mut view = builder.build();
+    let spell = |slot, x| StackItem::Spell {
+        slot,
+        targets: Vec::new(),
+        x,
+        paid: Vec::new(),
+        count: 1,
+    };
+    view.stack = vec![
+        spell(forth_two, 2),
+        spell(forth_zero, 0),
+        spell(brainstorm, 0),
+        spell(command, 2),
+    ];
+
+    assert!(list.sync_view(&view));
+    let face_two = list.find_object_in_view(&view.objects[0], &view).unwrap();
+    let face_zero = list.find_object_in_view(&view.objects[1], &view).unwrap();
+    let face_non_x = list.find_object_in_view(&view.objects[2], &view).unwrap();
+    let face_modal = list.find_object_in_view(&view.objects[3], &view).unwrap();
+    assert_ne!(face_two, forth_base);
+    assert_ne!(face_zero, forth_base);
+    assert_ne!(face_two, face_zero);
+    assert_eq!(face_non_x, brainstorm_base);
+    assert_ne!(face_modal, command_base);
+    assert_eq!(list.get(face_two).unwrap().declared_x, Some(2));
+    assert_eq!(list.get(face_zero).unwrap().declared_x, Some(0));
+    assert_eq!(list.get(face_non_x).unwrap().declared_x, None);
+    let modal_listed = list.get(face_modal).unwrap();
+    assert_eq!(modal_listed.declared_x, Some(2));
+    assert_eq!(modal_listed.mode.as_deref(), Some(chosen_modes));
+
+    let mut faces = Faces::new(list);
+    faces.arrived(forth_base, FaceSize::Board, 1);
+    faces.arrived(face_two, FaceSize::Board, 2);
+    faces.arrived(face_zero, FaceSize::Board, 3);
+    assert_eq!(
+        faces
+            .listed_board_of_with_x(
+                &view.objects[0],
+                "Forth Eorlingas!",
+                stack_spell_x(&view, forth_two),
+            )
+            .1,
+        Some(2)
+    );
+    assert_eq!(
+        faces
+            .listed_board_of_with_x(
+                &view.objects[1],
+                "Forth Eorlingas!",
+                stack_spell_x(&view, forth_zero),
+            )
+            .1,
+        Some(3)
+    );
+}
+
+#[test]
+fn declared_x_waits_for_x_prompt_and_survives_playback() {
+    use game_table::faces::stack_spell_x;
+    use vellum_protocol::DecisionId;
+    use vellum_protocol::prompt::Purpose;
+    use vellum_protocol::protocol::{DecisionView, Kind, Side, StackItem, Status, Why, ZoneName};
+    use vellum_protocol::script::Act;
+    use vellum_protocol::testing;
+
+    let records = card_records_among(["Forth Eorlingas!"], TokenMakers::NONE);
+    let mut builder = ViewBuilder::new();
+    let lower = builder
+        .card(ZoneName::Stack, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let top = builder
+        .card(ZoneName::Stack, Side::YOU, "Forth Eorlingas!")
+        .slot;
+    let mut choosing = builder.build();
+    choosing.stack = vec![
+        StackItem::Spell {
+            slot: lower,
+            targets: Vec::new(),
+            x: 2,
+            paid: Vec::new(),
+            count: 1,
+        },
+        StackItem::Spell {
+            slot: top,
+            targets: Vec::new(),
+            x: 0,
+            paid: Vec::new(),
+            count: 1,
+        },
+    ];
+    choosing.status = Status::Deciding {
+        decision: DecisionView {
+            id: DecisionId {
+                session: vellum_protocol::SessionId(1),
+                seq: 1,
+            },
+            kind: Kind::Priority,
+            candidates: Vec::new(),
+            resolving: None,
+            prompt: Box::new(testing::prompt(
+                Purpose::X,
+                "Select a value for X.",
+                Vec::new(),
+                testing::one_pick(),
+            )),
+            pass_to: None,
+            pass_on: None,
+            source: None,
+            halt: false,
+            cancellable: true,
+            undo: 0,
+            undo_depth: 0,
+            refused: Vec::new(),
+            acting_for: None,
+            shortcuts: Vec::new(),
+        },
+    };
+    assert_eq!(stack_spell_x(&choosing, top), None);
+    assert_eq!(stack_spell_x(&choosing, lower), Some(2));
+
+    let mut playback_list = FaceList::from_records(&records);
+    let mut resolved_builder = ViewBuilder::new();
+    let gy_slot = resolved_builder
+        .card(ZoneName::Graveyard, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let mut resolved = resolved_builder.build();
+    let mut stack_obj = resolved.objects[0].clone();
+    stack_obj.zone = ZoneName::Stack;
+    let mut script = testing::ScriptBuilder::default();
+    script.beat([Act::Fly {
+        from: ZoneName::Hand,
+        why: Why::Cast,
+        object: stack_obj.clone(),
+        at: None,
+        item: Some(StackItem::Spell {
+            slot: gy_slot,
+            targets: Vec::new(),
+            x: 4,
+            paid: Vec::new(),
+            count: 1,
+        }),
+        origin: None,
+    }]);
+    resolved.script = Some(script.build());
+    assert!(playback_list.sync_view(&resolved));
+    let playback_face = playback_list
+        .find_object_with_x(&stack_obj, Some(4))
+        .unwrap();
+    assert_eq!(
+        playback_list.get(playback_face).unwrap().declared_x,
+        Some(4)
+    );
+}

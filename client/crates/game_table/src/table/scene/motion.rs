@@ -1,7 +1,7 @@
 //! What moves on the table while a script plays (`Motion`), and when a card takes a step's
 //! record and resting place (`Turn`).
 
-use vellum_protocol::protocol::{ObjectView, PlayerView, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, StackItem, ZoneName};
 use vellum_protocol::script::{Act, Fact};
 
 use super::Objects;
@@ -153,6 +153,44 @@ impl<'a> Motion<'a> {
             .iter()
             .rev()
             .find_map(|turn| turn.record.and_then(|record| self.record_for(slot, record)))
+    }
+
+    /// The announced X of the stack spell in `slot` at this script time, if a script step or
+    /// the view the script leads to carries one.
+    #[must_use]
+    pub fn stack_x_at(&self, slot: usize) -> Option<u64> {
+        let from_step = self.turns_for(slot).iter().rev().find_map(|turn| {
+            let RecordAt::Step { beat, index } = turn.record? else {
+                return None;
+            };
+            let act = &self
+                .view
+                .script
+                .as_ref()?
+                .beats
+                .get(usize::from(beat))?
+                .get(usize::from(index))?
+                .act;
+            match act {
+                Act::Fly {
+                    item: Some(StackItem::Spell { slot: s, x, .. }),
+                    ..
+                }
+                | Act::Set {
+                    fact:
+                        Fact::Item {
+                            item: StackItem::Spell { slot: s, x, .. },
+                            ..
+                        },
+                } if usize::from(s.0) == slot => Some(*x),
+                _ => None,
+            }
+        });
+        from_step.or_else(|| {
+            u16::try_from(slot)
+                .ok()
+                .and_then(|s| game_art::faces::stack_spell_x(self.view, ObjectId(s)))
+        })
     }
 
     /// The last two zone changes this script has begun for the card in `slot` by its time, the

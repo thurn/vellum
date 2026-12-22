@@ -67,7 +67,7 @@ impl Table {
         &self,
         slot: usize,
         (object, shown, (under_way, mut state), (held_at, landed, left_stack)): Drawn<'_>,
-        (shown_view, faces): (&PlayerView, &Faces),
+        (shown_view, faces, stack_x): (&PlayerView, &Faces, Option<u64>),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
@@ -75,8 +75,11 @@ impl Table {
         let resting = self.objects.cards.get(slot).copied().flatten();
         let earlier = resting.map(|r| &shown_view.objects[r.view_index as usize]);
         let face_record = kept_face(shown, earlier).unwrap_or(shown);
-        let (listed, face) =
-            faces.listed_board_of(face_record, face_record.name.as_deref().unwrap_or(""));
+        let (listed, face) = faces.listed_board_of_with_x(
+            face_record,
+            face_record.name.as_deref().unwrap_or(""),
+            stack_x,
+        );
         state |= card_flags(object, shown);
         // A card the seat can see whose scan has not arrived is drawn from layer 0.
         let loading = face.is_none() && listed.is_some() && state & StateBits::FACE_DOWN == 0;
@@ -85,7 +88,7 @@ impl Table {
         // (`scanOrFrame` in `ui/src/mobile/faces.tsx`).
         let full = (matches!(face_record.zone, ZoneName::Hand | ZoneName::Stack)
             && self.layout.style.full_card_faces)
-            .then(|| faces.full_layers_of_object(face_record))
+            .then(|| faces.full_layers_of_object_with_x(face_record, stack_x))
             .flatten();
         // A copy beneath the top card peeks out too little to be pressed by itself.
         // A pile is pressed through its top card. The tray makes only its own cards pressable.

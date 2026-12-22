@@ -15,7 +15,7 @@ impl FaceList {
             .flat_map(move |zone| {
                 (view.objects.iter())
                     .filter(move |object| object.zone == zone)
-                    .filter_map(|object| self.find_object(object))
+                    .filter_map(|object| self.find_object_in_view(object, view))
             })
     }
 }

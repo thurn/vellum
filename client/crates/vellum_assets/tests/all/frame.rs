@@ -22,6 +22,7 @@ fn made_up(name: &str, colors: &[&str], text: FaceText) -> MatchFace {
         printed_cost: None,
         printed_type_line: None,
         mode: None,
+        declared_x: None,
         adventure: None,
     }
 }
@@ -693,5 +694,70 @@ fn announced_modes_change_the_ink_of_the_selected_bullets() {
             assert!(top.last().unwrap() < middle.first().unwrap());
             assert!(middle.last().unwrap() < last.first().unwrap());
         }
+    }
+}
+
+#[test]
+fn declared_x_is_drawn_in_blue_on_scans_and_frames_alone_and_with_modes() {
+    let mut spell = made_up(
+        "Forth Eorlingas!",
+        &["R", "W"],
+        FaceText {
+            mana_cost: Some("{X}{R}{W}".into()),
+            type_line: "Sorcery".into(),
+            rules: Some(
+                "Create X 2/2 red Human Knight creature tokens with trample and haste.".into(),
+            ),
+            ..FaceText::default()
+        },
+    );
+    let mut modal = made_up(
+        "Kozilek's Command",
+        &[],
+        FaceText {
+            mana_cost: Some("{X}{C}{C}".into()),
+            type_line: "Kindred Instant — Eldrazi".into(),
+            rules: Some(
+                "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens.\n• Target player scries X, then draws a card.\n• Exile up to X target cards from graveyards."
+                    .into(),
+            ),
+            ..FaceText::default()
+        },
+    );
+    modal.mode = Some(
+        "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens.\n• Exile up to X target cards from graveyards."
+            .into(),
+    );
+    for size in SIZES {
+        let (width, height) = dimensions(size);
+        let scan = [240, 240, 240, 255].repeat((width * height) as usize);
+        assert_eq!(mode_over(scan.clone(), &spell, size), scan);
+        let blue_rows = |pixels: &[u8]| {
+            pixels
+                .chunks_exact(width as usize * 4)
+                .enumerate()
+                .skip(height as usize * 3 / 5)
+                .filter(|(_, row)| {
+                    row.as_chunks::<4>()
+                        .0
+                        .iter()
+                        .any(|p| p[2].saturating_sub(p[0]) > 80)
+                })
+                .count()
+        };
+        spell.declared_x = Some(2);
+        let x2_scan = mode_over(scan.clone(), &spell, size);
+        let x2_frame = frame(&spell, size);
+        assert!(blue_rows(&x2_scan) > 0, "{size:?}: scan inks X=2 in blue");
+        assert!(blue_rows(&x2_frame) > 0, "{size:?}: frame inks X=2 in blue");
+        spell.declared_x = Some(0);
+        assert_ne!(mode_over(scan.clone(), &spell, size), x2_scan);
+
+        modal.declared_x = None;
+        let modes_only = mode_over(scan.clone(), &modal, size);
+        modal.declared_x = Some(2);
+        let modes_and_x = mode_over(scan.clone(), &modal, size);
+        assert_ne!(modes_and_x, modes_only);
+        assert!(blue_rows(&modes_and_x) > blue_rows(&modes_only));
     }
 }

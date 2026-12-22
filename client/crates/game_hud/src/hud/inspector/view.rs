@@ -173,7 +173,7 @@ pub struct CardInputs<'a> {
     log_toggle: Option<Rect>,
     extra_height: f32,
     place: Placed,
-    costs: Option<(u64, &'a [PaidCost])>,
+    costs: Option<(Option<u64>, &'a [PaidCost])>,
     printed: Option<[i32; 2]>,
     refused_by: Option<&'a str>,
     /// The original front face shown beside a transformed permanent, headed "Transformed From".
@@ -190,7 +190,7 @@ pub struct CardKey {
     area: Rect,
     card: Card,
     place: Placed,
-    costs: Option<(u64, Vec<PaidCost>)>,
+    costs: Option<(Option<u64>, Vec<PaidCost>)>,
     printed: Option<[i32; 2]>,
     refused_by: Option<String>,
     transformed_from: Option<FaceId>,
@@ -210,9 +210,16 @@ impl<'a> CardInputs<'a> {
             .iter()
             .find(|object| object.slot == inspected.slot)?;
         let name = object.name.as_deref()?;
-        let costs = view.stack.iter().find_map(|item| match item {
-            StackItem::Spell { slot, x, paid, .. } if *slot == object.slot => {
-                Some((*x, paid.as_slice()))
+        let costs = view.stack_with_resolving().find_map(|item| match item {
+            StackItem::Spell { slot, paid, .. } if *slot == object.slot => {
+                let printed_cost = faces
+                    .get(inspected.face)
+                    .and_then(|face| face.text.mana_cost.as_deref());
+                let x = game_art::faces::declared_x(
+                    printed_cost,
+                    game_art::faces::stack_spell_x(view, object.slot),
+                );
+                Some((x, paid.as_slice()))
             }
             _ => None,
         });
@@ -658,7 +665,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
     if object.zone == ZoneName::Stack
         && let Some((x, paid)) = input.costs
     {
-        if x > 0 {
+        if let Some(x) = x {
             lines.push(words.format(&Msg::hud_inspector_x(i64::try_from(x).unwrap_or(i64::MAX))));
         }
         let costs = paid

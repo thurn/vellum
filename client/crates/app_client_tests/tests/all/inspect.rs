@@ -712,3 +712,67 @@ fn the_inspector_clears_mana_on_the_first_frame_back_from_the_menu() {
             .any(|element| frame.name(element.name) == "1 Loyalty Counter")
     );
 }
+
+#[test]
+fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
+    use vellum_protocol::protocol::StackItem;
+
+    let mut view = ViewBuilder::new();
+    view.script(ScriptBuilder::reset().build());
+    let forth_two = view
+        .card(ZoneName::Stack, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let forth_zero = view
+        .card(ZoneName::Stack, Side::OPPONENT, "Forth Eorlingas!")
+        .slot;
+    let bolt = view
+        .card(ZoneName::Stack, Side::OPPONENT, "Lightning Bolt")
+        .slot;
+    let mut update = view.update();
+    update.view.stack = vec![
+        StackItem::Spell {
+            slot: forth_two,
+            targets: Vec::new(),
+            x: 2,
+            paid: Vec::new(),
+            count: 1,
+        },
+        StackItem::Spell {
+            slot: forth_zero,
+            targets: Vec::new(),
+            x: 0,
+            paid: Vec::new(),
+            count: 1,
+        },
+        StackItem::Spell {
+            slot: bolt,
+            targets: Vec::new(),
+            x: 0,
+            paid: Vec::new(),
+            count: 1,
+        },
+    ];
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the view can be read");
+    page.still();
+
+    hover(&mut page, &format!("card #{}", forth_two.0));
+    page.find("text \"X = 2\"");
+
+    hover(&mut page, &format!("card #{}", forth_zero.0));
+    page.find("text \"X = 0\"");
+
+    hover(&mut page, &format!("card #{}", bolt.0));
+    assert!(page.try_find("text \"X = 0\"").is_err());
+}

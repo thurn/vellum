@@ -106,6 +106,7 @@ impl FaceList {
                 printed_cost: None,
                 printed_type_line: None,
                 mode: None,
+                declared_x: None,
                 adventure: entry_adventure(entry, token, AdventureBox::Adventure),
             });
             let hash = name_hash(&adventure.name);

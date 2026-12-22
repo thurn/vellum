@@ -1,7 +1,7 @@
 //! What a verb writes for one step (`StepOut`), and what the verbs of a script have written so
 //! far (`Written`).
 
-use vellum_protocol::protocol::{PlayerDesignation, Side};
+use vellum_protocol::protocol::{PlayerDesignation, Side, StackItem};
 use vellum_protocol::script::{Act, Fact, Subject, Turn as TurnStep, Verb};
 
 use crate::hud::counts::{Count, CountChange};
@@ -213,6 +213,24 @@ impl StepOut<'_> {
                     place: place_of(slot),
                 });
             }
+            return;
+        }
+        if let Act::Set {
+            fact:
+                Fact::Item {
+                    item: StackItem::Spell { slot, .. },
+                    ..
+                },
+        } = act
+        {
+            let slot = usize::from(slot.0);
+            self.written.turns.push(Turn {
+                slot,
+                at: self.own.from,
+                step: self.number,
+                record,
+                place: None,
+            });
         }
     }
 

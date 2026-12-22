@@ -20,6 +20,7 @@ pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
 pub use self::dynamic::stack_items;
 use self::dynamic::{ChangedFace, CustomPlate};
+pub use self::dynamic::{declared_x, stack_spell_x};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
 use vellum_protocol::protocol::{
@@ -64,6 +65,9 @@ pub struct ListedFace {
     /// The option shown in the chooser or the announced modes on the stack. On the stack,
     /// `text.rules` retains the full list so the renderer can fade unchosen modes.
     pub mode: Option<String>,
+    /// The declared value of X for a spell on the stack (including a declared zero), shown as
+    /// `X=<n>` at the top of the rules box.
+    pub declared_x: Option<u64>,
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active for this lookup.
     pub adventure: Option<AdventureFace>,
@@ -252,7 +256,7 @@ impl FaceList {
             match item {
                 StackItem::Spell { slot, .. } => {
                     let object = view.objects.iter().find(|object| object.slot == *slot);
-                    add(object.and_then(|object| self.find_object(object)));
+                    add(object.and_then(|object| self.find_object_in_view(object, view)));
                 }
                 StackItem::Ability {
                     name,
@@ -286,11 +290,7 @@ impl FaceList {
     /// [`Self::sync_view`] has registered a frame face for it, returns that face.
     #[must_use]
     pub fn find_object(&self, object: &ObjectView) -> Option<FaceId> {
-        let base = self.find_printed_object(object)?;
-        if object.type_line.is_some() || object.text.is_some() || object.cost.is_some() {
-            return self.find_changed_object(base, object).or(Some(base));
-        }
-        Some(base)
+        self.find_object_with_x(object, None)
     }
 
     pub(super) fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
@@ -474,6 +474,7 @@ impl FaceList {
                 printed_cost: None,
                 printed_type_line: None,
                 mode: None,
+                declared_x: None,
                 adventure: None,
             });
         }
@@ -705,35 +706,14 @@ impl Faces {
         self.listed_board_at(self.list.printing(ix))
     }
 
-    /// The listed face and board-size layer that draw `shown`. A changed cost, type line or
-    /// choice of modes uses its changed face once that layer is ready.
+    /// The listed face and board-size layer that draw `shown`. A changed cost, type line,
+    /// choice of modes or declared X uses its changed face once that layer is ready.
     pub fn listed_board_of(
         &self,
         shown: &ObjectView,
         name: &str,
     ) -> (Option<&ListedFace>, Option<u16>) {
-        if shown.cost.is_some()
-            || shown.type_line.is_some()
-            || (shown.zone == ZoneName::Stack && shown.text.is_some())
-        {
-            let changed = self.listed_board_at(self.list.find_object(shown));
-            if changed.1.is_some() {
-                return changed;
-            }
-        }
-        if let Some(ix) = shown.printing {
-            let printed = self.listed_board_printing(ix);
-            if printed.1.is_some() {
-                return printed;
-            }
-        }
-        if let Some(key) = shown.token_printing.as_deref() {
-            let token = self.listed_board(key);
-            if token.0.is_some() {
-                return token;
-            }
-        }
-        self.listed_board(name)
+        self.listed_board_of_with_x(shown, name, None)
     }
 
     /// The listed face and its board-size layer, if resident, from one name lookup.
@@ -741,7 +721,7 @@ impl Faces {
         self.listed_board_at(self.list.find(name))
     }
 
-    fn listed_board_at(&self, id: Option<FaceId>) -> (Option<&ListedFace>, Option<u16>) {
+    pub(super) fn listed_board_at(&self, id: Option<FaceId>) -> (Option<&ListedFace>, Option<u16>) {
         id.map_or((None, None), |id| {
             (self.list.get(id), self.board_layer_of(id))
         })
@@ -783,6 +763,6 @@ impl Faces {
     /// the card back, once both have them.
     #[must_use]
     pub fn full_layers_of_object(&self, object: &ObjectView) -> Option<[u16; 2]> {
-        self.full_layers(self.list.find_object(object))
+        self.full_layers_of_object_with_x(object, None)
     }
 }

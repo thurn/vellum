@@ -54,6 +54,10 @@ pub struct MatchFace {
     /// The option in the chooser or the announced modes on the stack. On the stack
     /// `text.rules` holds the full list so both scans and drawn frames can fade the rest.
     pub mode: Option<String>,
+    /// The declared value of X for a spell on the stack (including a declared zero), shown as
+    /// `X=<n>` at the top of the rules box, as Arena draws it (`3mqTSIHm4d4 3:58.5`,
+    /// `FHDdnadkX70 6:20.0`, `0VsYGs88NXA 20:41.5`).
+    pub declared_x: Option<u64>,
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active.
     pub adventure: Option<AdventureFace>,
@@ -88,6 +92,7 @@ impl MatchFace {
             printed_cost,
             printed_type_line: None,
             mode: None,
+            declared_x: None,
             adventure: None,
         }
     }
@@ -110,6 +115,21 @@ impl MatchFace {
             }
         }
         self.mode = mode;
+        self
+    }
+
+    /// Sets the declared value of X for a spell on the stack. Each value has its own rendered
+    /// face, so both cache keys include it.
+    #[must_use]
+    pub fn with_declared_x(mut self, declared_x: Option<u64>) -> Self {
+        if let Some(x) = declared_x {
+            let suffix = format!("-x-{x}");
+            self.key.push_str(&suffix);
+            if let Some(fallback) = &mut self.fallback {
+                fallback.key.push_str(&suffix);
+            }
+        }
+        self.declared_x = declared_x;
         self
     }
 

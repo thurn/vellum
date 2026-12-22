@@ -396,7 +396,7 @@ impl Inspector {
         let name = frame.name(element.name);
         // The card's printing, when its object has one, has the art the table drew it with.
         let face = object
-            .and_then(|object| faces.find_object(object))
+            .and_then(|object| faces.find_object_in_view(object, view))
             .or_else(|| faces.find(name))?;
         let card_x =
             || element.corners.iter().map(|corner| corner.x).sum::<f32>() / f32::from(4_u8);

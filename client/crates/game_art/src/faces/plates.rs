@@ -168,6 +168,7 @@ impl FaceList {
             printed_cost: None,
             printed_type_line: None,
             mode: None,
+            declared_x: None,
             adventure: None,
         };
         if triggered {

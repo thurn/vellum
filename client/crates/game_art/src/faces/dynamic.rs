@@ -9,13 +9,88 @@
 
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::CardRecords;
-use vellum_protocol::prompt::ShapeBody;
+use vellum_protocol::prompt::{Purpose, ShapeBody};
 use vellum_protocol::protocol::{
-    Candidate, CandidateView, CastingName, ObjectView, PlayerView, StackItem, Status, ZoneName,
+    Candidate, CandidateView, CastingName, ObjectId, ObjectView, PlayerView, StackItem, Status,
+    ZoneName,
 };
-use vellum_protocol::script::Act;
+use vellum_protocol::script::{Act, Fact};
 
 use super::{FaceList, Faces, ListedFace, Plate};
+
+/// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
+/// spell), or `None` if `slot` is not a spell on the stack or its controller is still choosing
+/// X for it (`Purpose::X`).
+#[must_use]
+pub fn stack_spell_x(view: &PlayerView, slot: ObjectId) -> Option<u64> {
+    let choosing = matches!(
+        &view.status,
+        Status::Deciding { decision } if decision.prompt.purpose == Purpose::X
+    ) && matches!(
+        view.stack.last(),
+        Some(StackItem::Spell { slot: top, .. }) if *top == slot
+    );
+    if choosing {
+        return None;
+    }
+    view.stack_with_resolving().find_map(|item| match item {
+        StackItem::Spell { slot: s, x, .. } if *s == slot => Some(*x),
+        _ => None,
+    })
+}
+
+/// The declared value of X to display for a spell on the stack, given its printed `mana_cost`
+/// and its `StackItem::Spell::x`. Shows a declared zero for spells whose mana cost includes
+/// `{X}`, and hides X for non-X spells (`x == 0` with no `{X}` in the cost).
+#[must_use]
+pub fn declared_x(mana_cost: Option<&str>, stack_x: Option<u64>) -> Option<u64> {
+    let x = stack_x?;
+    (x > 0 || mana_cost.is_some_and(|cost| cost.contains("{X}"))).then_some(x)
+}
+
+impl Faces {
+    /// Like [`Self::listed_board_of`], also considering a stack spell's `stack_x`.
+    pub fn listed_board_of_with_x(
+        &self,
+        shown: &ObjectView,
+        name: &str,
+        stack_x: Option<u64>,
+    ) -> (Option<&ListedFace>, Option<u16>) {
+        if shown.cost.is_some()
+            || shown.type_line.is_some()
+            || (shown.zone == ZoneName::Stack && (shown.text.is_some() || stack_x.is_some()))
+        {
+            let changed = self.listed_board_at(self.list.find_object_with_x(shown, stack_x));
+            if changed.1.is_some() {
+                return changed;
+            }
+        }
+        if let Some(ix) = shown.printing {
+            let printed = self.listed_board_printing(ix);
+            if printed.1.is_some() {
+                return printed;
+            }
+        }
+        if let Some(key) = shown.token_printing.as_deref() {
+            let token = self.listed_board(key);
+            if token.0.is_some() {
+                return token;
+            }
+        }
+        self.listed_board(name)
+    }
+
+    /// Like [`Self::full_layers_of_object`], also resolving a stack spell's declared X from
+    /// `stack_x`.
+    #[must_use]
+    pub fn full_layers_of_object_with_x(
+        &self,
+        object: &ObjectView,
+        stack_x: Option<u64>,
+    ) -> Option<[u16; 2]> {
+        self.full_layers(self.list.find_object_with_x(object, stack_x))
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ChangedFace {
@@ -24,6 +99,7 @@ pub(super) struct ChangedFace {
     text: Option<String>,
     cost: Option<String>,
     mode: Option<ModeDisplay>,
+    declared_x: Option<u64>,
     face: FaceId,
 }
 
@@ -51,16 +127,18 @@ struct Changed<'a> {
     rules: Option<&'a str>,
     cost: Option<&'a str>,
     mode: Option<ModeDisplay>,
+    declared_x: Option<u64>,
 }
 
 impl<'a> Changed<'a> {
-    fn object(object: &'a ObjectView) -> Self {
+    fn object_with_x(object: &'a ObjectView, declared_x: Option<u64>) -> Self {
         Self {
             type_line: object.type_line.as_deref(),
             rules: object.text.as_deref(),
             cost: object.cost.as_deref(),
             mode: (object.zone == ZoneName::Stack && object.text.is_some())
                 .then_some(ModeDisplay::Stack),
+            declared_x,
         }
     }
 
@@ -71,6 +149,7 @@ impl<'a> Changed<'a> {
             rules: Some(rules),
             cost: None,
             mode: Some(ModeDisplay::Chooser),
+            declared_x: None,
         }
     }
 }
@@ -95,23 +174,15 @@ impl FaceList {
     /// `view` not already in the list. Returns whether any face was added.
     pub fn sync_view(&mut self, view: &PlayerView) -> bool {
         let mut added = self.add_class_sections(view);
-        // A spell that resolves in the same update as its cast may show its modes
-        // only in the script, before its card reaches the graveyard.
-        let spells = view
-            .script
-            .iter()
-            .flat_map(|script| script.beats.iter().flatten())
-            .filter_map(|step| step.act.object())
-            .filter(|object| object.zone == ZoneName::Stack && object.text.is_some());
-        for object in view.objects.iter().chain(spells) {
-            if object.type_line.is_none() && object.text.is_none() && object.cost.is_none() {
-                continue;
-            }
-            let Some(base) = self.find_printed_object(object) else {
-                continue;
-            };
-            added |= self.add_text_face(base, Changed::object(object));
+        for object in &view.objects {
+            let stack_x = (object.zone == ZoneName::Stack)
+                .then(|| stack_spell_x(view, object.slot))
+                .flatten();
+            added |= self.sync_object_face(object, stack_x);
         }
+        // A spell that resolves in the same update as its cast may show its modes or declared
+        // X only in the script, before its card reaches the graveyard.
+        added |= self.sync_script_spells(view);
         if let Status::Deciding { decision } = &view.status
             && let ShapeBody::Mode {
                 about,
@@ -174,9 +245,133 @@ impl FaceList {
         added
     }
 
+    fn sync_script_spells(&mut self, view: &PlayerView) -> bool {
+        let mut added = false;
+        let steps = view
+            .script
+            .iter()
+            .flat_map(|script| script.beats.iter().flatten());
+        let script_x: Vec<(ObjectId, u64)> = steps
+            .clone()
+            .filter_map(|step| match &step.act {
+                Act::Fly {
+                    item: Some(StackItem::Spell { slot, x, .. }),
+                    ..
+                }
+                | Act::Set {
+                    fact:
+                        Fact::Item {
+                            item: StackItem::Spell { slot, x, .. },
+                            ..
+                        },
+                } => Some((*slot, *x)),
+                _ => None,
+            })
+            .collect();
+        for step in steps {
+            if let Some(object) = step.act.object()
+                && object.zone == ZoneName::Stack
+            {
+                let mut registered = false;
+                if let Act::Fly {
+                    item: Some(StackItem::Spell { x, .. }),
+                    ..
+                } = &step.act
+                {
+                    added |= self.sync_object_face(object, Some(*x));
+                    registered = true;
+                }
+                for &(slot, x) in &script_x {
+                    if slot == object.slot {
+                        added |= self.sync_object_face(object, Some(x));
+                        registered = true;
+                    }
+                }
+                if let Some(x) = stack_spell_x(view, object.slot) {
+                    added |= self.sync_object_face(object, Some(x));
+                    registered = true;
+                }
+                if !registered || object.text.is_some() {
+                    added |= self.sync_object_face(object, None);
+                }
+            } else if let Act::Set {
+                fact:
+                    Fact::Item {
+                        item: StackItem::Spell { slot, x, .. },
+                        ..
+                    },
+            } = &step.act
+                && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
+            {
+                added |= self.sync_object_face(object, Some(*x));
+            }
+        }
+        added
+    }
+
+    /// Like [`Self::find_object`], also resolving a stack spell's declared X from `view`.
+    #[must_use]
+    pub fn find_object_in_view(&self, object: &ObjectView, view: &PlayerView) -> Option<FaceId> {
+        let stack_x = (object.zone == ZoneName::Stack)
+            .then(|| stack_spell_x(view, object.slot))
+            .flatten();
+        self.find_object_with_x(object, stack_x)
+    }
+
+    /// Like [`Self::find_object`], resolving a stack spell's declared X from `stack_x`.
+    #[must_use]
+    pub fn find_object_with_x(&self, object: &ObjectView, stack_x: Option<u64>) -> Option<FaceId> {
+        let base = self.find_printed_object(object)?;
+        let declared_x = (object.zone == ZoneName::Stack)
+            .then(|| {
+                let cost = self
+                    .faces
+                    .get(usize::from(base.0))?
+                    .text
+                    .mana_cost
+                    .as_deref();
+                declared_x(cost, stack_x)
+            })
+            .flatten();
+        if object.type_line.is_some()
+            || object.text.is_some()
+            || object.cost.is_some()
+            || declared_x.is_some()
+        {
+            return self
+                .find_changed_object(base, object, declared_x)
+                .or(Some(base));
+        }
+        Some(base)
+    }
+
+    fn sync_object_face(&mut self, object: &ObjectView, stack_x: Option<u64>) -> bool {
+        let Some(base) = self.find_printed_object(object) else {
+            return false;
+        };
+        let printed_cost = self
+            .faces
+            .get(usize::from(base.0))
+            .and_then(|face| face.text.mana_cost.as_deref());
+        let declared_x = declared_x(printed_cost, stack_x);
+        if object.type_line.is_none()
+            && object.text.is_none()
+            && object.cost.is_none()
+            && declared_x.is_none()
+        {
+            return false;
+        }
+        self.add_text_face(base, Changed::object_with_x(object, declared_x))
+    }
+
     /// Zero-allocation lookup of a previously registered text-changed face.
-    pub(super) fn find_changed_object(&self, base: FaceId, object: &ObjectView) -> Option<FaceId> {
-        self.text_face(base, Changed::object(object))
+    pub(super) fn find_changed_object(
+        &self,
+        base: FaceId,
+        object: &ObjectView,
+        declared_x: Option<u64>,
+    ) -> Option<FaceId> {
+        self.text_face(base, Changed::object_with_x(object, declared_x))
     }
 
     /// A copy of the spell's face that shows only one mode, whose words are `rules`.
@@ -228,6 +423,7 @@ impl FaceList {
                 rules: candidate.text.as_deref(),
                 cost,
                 mode: None,
+                declared_x: None,
             },
         ))
     }
@@ -265,6 +461,7 @@ impl FaceList {
                     && entry.text.as_deref() == changed.rules
                     && entry.cost.as_deref() == changed.cost
                     && entry.mode == changed.mode
+                    && entry.declared_x == changed.declared_x
             })
             .map(|entry| entry.face)
     }
@@ -275,6 +472,7 @@ impl FaceList {
             rules,
             cost,
             mode,
+            declared_x,
         } = changed;
         if self.text_face(base, changed).is_some() {
             return false;
@@ -313,6 +511,7 @@ impl FaceList {
             printed.printed_cost = Some(printed.text.mana_cost.take().unwrap_or_default());
             printed.text.mana_cost = Some(cost.to_owned());
         }
+        printed.declared_x = declared_x;
         self.faces.push(printed);
         self.changed_faces.push(ChangedFace {
             base,
@@ -320,6 +519,7 @@ impl FaceList {
             text: rules.map(str::to_owned),
             cost: cost.map(str::to_owned),
             mode,
+            declared_x,
             face: id,
         });
         true
@@ -387,6 +587,7 @@ impl FaceList {
             printed_cost: None,
             printed_type_line: None,
             mode: None,
+            declared_x: None,
             adventure: None,
         });
         self.custom_plates.push(CustomPlate {

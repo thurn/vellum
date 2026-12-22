@@ -333,9 +333,9 @@ fn draw_frame(
     let colors = &face.colors;
     let printed = &face.text;
     let adventure = face.adventure.as_ref();
-    // The phone stack uses board textures. Its modal spells still need the rules box
+    // The phone stack uses board textures. Its modal and X spells still need the rules box
     // while a scan is missing.
-    let g = if face.mode.is_some() {
+    let g = if face.mode.is_some() || face.declared_x.is_some() {
         Geometry::with_variant(size, Variant::Full)
     } else {
         Geometry::new(size)
@@ -643,9 +643,11 @@ fn draw_rules(
     canvas.fill_box(rules, 0.0, fill);
     canvas.edge_outside(rules, 0.0, 0.08 * 0.7 * em, color(palette.rim_lo, 1.0));
     canvas.edge_inside(rules, 0.0, 0.06 * 0.7 * em, color(palette.rim_lo, 0.45));
-    let Some(words) = face.text.rules.as_deref().filter(|w| !w.is_empty()) else {
+    let words = face.text.rules.as_deref().filter(|w| !w.is_empty());
+    if words.is_none() && face.declared_x.is_none() {
         return;
-    };
+    }
+    let words = words.unwrap_or("");
     // `.card-rules`: 0.7em text, padded 0.35em by 0.45em in that em, 1.1em at the foot beside
     // the plaque.
     let size = 0.7 * em;
@@ -658,12 +660,7 @@ fn draw_rules(
         line_height: 1.2,
         color: INK,
     };
-    if let Some(chosen) = face.mode.as_deref() {
-        if chosen == words {
-            mode::draw_choice(canvas, text, room, words, INK);
-        } else {
-            mode::draw_modes(canvas, text, room, style, paper, words, chosen);
-        }
+    if mode::draw_rules_overlay(canvas, text, room, style, paper, face) {
         return;
     }
     let set = text.set_block_to_fit(words, style, (room.width, room.height), false);

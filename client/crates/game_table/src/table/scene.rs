@@ -447,10 +447,17 @@ impl Table {
             let landed =
                 object.place.on_battlefield() && drawn.summoning_sick && self.landed(slot, motion);
             let left = self.toward_stack(slot, (view, drawn), motion);
+            let stack_x = (drawn.zone == ZoneName::Stack)
+                .then(|| {
+                    motion
+                        .and_then(|motion| motion.stack_x_at(slot))
+                        .or_else(|| game_art::faces::stack_spell_x(view, drawn.slot))
+                })
+                .flatten();
             self.write_card(
                 slot,
                 (&object, drawn, (under_way, state), (held_at, landed, left)),
-                (view, faces),
+                (view, faces, stack_x),
                 (back, dress, handed_waiting || between_zones),
                 builder,
             );
