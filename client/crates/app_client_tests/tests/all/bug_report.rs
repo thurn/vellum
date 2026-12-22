@@ -600,9 +600,9 @@ fn a_click_takes_the_whole_window_and_cmd_return_submits_an_ai_play() {
     mouse(&mut page, PointerPhase::Down, Vec2::new(800.0, 450.0));
     mouse(&mut page, PointerPhase::Up, Vec2::new(802.0, 451.0));
     page.still();
-    page.press("toggle \"AI play\"");
+    page.press("toggle \"AI play error?\"");
     assert!(
-        page.find("toggle \"AI play\"")
+        page.find("toggle \"AI play error?\"")
             .states()
             .has(StateBits::SELECTED)
     );
@@ -963,10 +963,10 @@ fn report_panel_drags_clamps_and_resets_on_reopen() {
     page.still();
     assert_eq!(page.find(panel_locator).rect(), bottom_right);
 
-    // Typing, toggling AI play, and submitting still work after moving.
+    // Typing, toggling AI play error?, and submitting still work after moving.
     page.type_text(FIELD, "moved panel report");
     assert_eq!(page.field("description").text, "moved panel report");
-    page.press("toggle \"AI play\"");
+    page.press("toggle \"AI play error?\"");
     page.press(SUBMIT);
     assert!(saves(&mut page).iter().any(|request| matches!(
         request,

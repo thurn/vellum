@@ -331,7 +331,7 @@ screen-submit = Submit
 screen-saved = Saved
 
 # Composed.
-screen-ai-play = AI play
+screen-ai-play = AI play error?
 
 # Composed.
 screen-whole-window = Whole window

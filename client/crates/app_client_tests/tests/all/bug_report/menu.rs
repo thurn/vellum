@@ -56,7 +56,7 @@ fn the_menu_report_chooses_a_region_at_once_and_keeps_a_failed_draft() {
     mouse(&mut page, PointerPhase::Up, from + Vec2::new(400.0, 200.0));
     page.still();
     page.type_text(FIELD, "The label is clipped.");
-    page.press("toggle \"AI play\"");
+    page.press("toggle \"AI play error?\"");
     page.press(SUBMIT);
     let sent = saves(&mut page);
     assert_eq!(
