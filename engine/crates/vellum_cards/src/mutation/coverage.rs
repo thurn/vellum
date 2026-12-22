@@ -9,11 +9,11 @@ use vellum_scenario::{Action, Pick, Scenario};
 use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
 use crate::{CARDS, derive, tests::fixtures};
 
-mod triggers;
-
 mod conditions;
+mod costs;
 mod mana;
 mod targets;
+mod triggers;
 
 pub(super) fn generated_for(card: &str) -> impl Iterator<Item = &'static Scenario> {
     derive::all()

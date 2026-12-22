@@ -15,6 +15,8 @@ use crate::derive::position::{Place, TURN};
 use crate::{names, props};
 
 mod contrasts;
+mod late_contrasts;
+mod targeted;
 
 /// Mana sources that pay `price` with one colorless mana left over, where omitting any
 /// colorless source leaves the player at least one mana short (no choice of payment plan).
@@ -242,6 +244,18 @@ fn append_extra_activation_openings(def: &'static CardDef, openings: &mut Vec<Op
     append_aura_activation_openings(def, openings);
     contrasts::append_power_and_condition_openings(def, openings);
     contrasts::append_sacrifice_cost_openings(def, openings);
+}
+
+/// Additional activation-cost openings appended at the very end of `late_openings()` so
+/// existing scenario numbers in `followed_positions()` and earlier `late_openings()` stay
+/// unchanged.
+pub(in crate::derive) fn late_activation_cost_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    late_contrasts::append_late_power_openings(def, &mut openings);
+    late_contrasts::append_late_sacrifice_cost_openings(def, &mut openings);
+    late_contrasts::append_discard_cost_openings(def, &mut openings);
+    targeted::append_targeted_and_self_cost_openings(def, &mut openings);
+    openings
 }
 
 /// Auras cannot stay on the battlefield unattached, so cast them onto a creature from hand

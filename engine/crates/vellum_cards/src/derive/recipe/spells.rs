@@ -1,14 +1,17 @@
 //! Openings that play spells at the other player: crimes, and a spell copied; and spells whose
 //! resolution is an act of their caster: a scry, a surveil, a search of their library.
 
-use vellum_card::{Act, CardDef, Castings, FaceIx, Seat};
-use vellum_engine::DecisionKind;
-use vellum_scenario::{Action, P0, P1, Pick};
+use vellum_card::{
+    Ability, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx, Filter,
+    ManaCost, Node, Seat, Subject, TargetKind, TriggerEvent, Zone,
+};
+use vellum_engine::{DecisionKind, TurnStep};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 
-use super::opening::Opening;
+use super::opening::{Opening, lands_for_mana_spent, matches};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
-use crate::{names, props};
+use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
+use crate::{CARDS, names, props};
 
 /// Aims the spell `player` is casting at the other player: the first seat of the scenario's
 /// setup, in seat order, that is not `player`.
@@ -206,4 +209,366 @@ pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<s
         step,
         through_damage: false,
     })
+}
+
+/// Openings that exercise casting options (`Conspire`, `Buyback`, `Miracle`, `Foretell`)
+/// when ordinary casting is unavailable or needs extra setup, plus exact-mana `Cascade`
+/// openings where paying for the exiled spell would fail if `free: true` were dropped.
+pub(in crate::derive) fn casting_option_and_free_cast_openings(
+    def: &'static CardDef,
+) -> Vec<Opening> {
+    let front = def.front();
+    let mut openings = Vec::new();
+    let spell = front.spell_ability();
+    let combat_step = spell.and_then(spell_combat_step);
+    let targets_spell = spell.is_some_and(|a| {
+        a.targets()
+            .iter()
+            .any(|t| matches!(t.kind, TargetKind::Spell | TargetKind::SpellOrPermanent))
+    });
+
+    for (option_ix, option) in front.casting.iter().enumerate() {
+        let Ok(option_ix) = u8::try_from(option_ix) else {
+            continue;
+        };
+        match *option {
+            CastingOption::Conspire => {
+                if let Some(opening) = conspire_opening(def, spell, combat_step, option_ix) {
+                    openings.push(opening);
+                }
+            }
+            CastingOption::Buyback(cost) => {
+                if let Some(opening) = buyback_opening(def, spell, cost, option_ix) {
+                    openings.push(opening);
+                }
+            }
+            CastingOption::Miracle(cost) => {
+                openings.extend(miracle_openings(def, spell, cost, option_ix));
+            }
+            CastingOption::Foretell(cost) => {
+                if let Some(opening) = foretell_opening(def, spell, targets_spell, cost, option_ix)
+                {
+                    openings.push(opening);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    if let Some(cascade) = exact_cascade_opening(def, spell) {
+        openings.push(cascade);
+    }
+
+    openings
+}
+
+fn conspire_opening(
+    def: &'static CardDef,
+    spell: Option<&Ability>,
+    combat_step: Option<TurnStep>,
+    option_ix: u8,
+) -> Option<Opening> {
+    let front = def.front();
+    let (first, second) = conspire_creatures(front.colors)?;
+    let fixed = ManaCost { x: 0, ..front.cost };
+    let mut resources = lands_for_mana_spent(fixed, ManaCost::NONE)?;
+    resources.push(Permanent::new(first));
+    resources.push(Permanent::new(second));
+    let mut out = Opening::new(
+        def,
+        Place::Hand,
+        format!("cast with conspire option {option_ix}"),
+    );
+    out.fund(def, &resources);
+    out.admit(def, first);
+    out.admit(def, second);
+    if let Some(spell) = spell {
+        prepare_spell_targets(&mut out, def, spell, true);
+    }
+    let cast = Action::Cast {
+        player: P0,
+        card: def.name,
+        face: FaceIx::FRONT,
+        costs: Castings::only(option_ix),
+    };
+    if let Some(step) = combat_step {
+        // Avoid name collisions between P0's conspire creatures and P1's attackers so target
+        // selection during combat is unambiguous, while ensuring P1 still has an untapped
+        // attacker.
+        let theirs = &mut out.start.setup.players[P1.index()];
+        let mut perms: Vec<Permanent> = theirs
+            .permanents
+            .iter()
+            .copied()
+            .filter(|p| p.card != first && p.card != second)
+            .collect();
+        if perms.len() != theirs.permanents.len() {
+            perms.push(Permanent::new(props::GREEN_CREATURE.card));
+        }
+        theirs.permanents = Vec::leak(perms);
+        out.start = out.start.at(LAST_TURN, P1, TurnStep::PrecombatMain);
+        out.stimuli = vec![
+            Stimulus::PassUntil(LAST_TURN, step),
+            Stimulus::PassPriorityTo(P0),
+            Stimulus::Try(cast),
+        ];
+    } else {
+        out.stimuli.push(Stimulus::Try(cast));
+    }
+    Some(out)
+}
+
+fn buyback_opening(
+    def: &'static CardDef,
+    spell: Option<&Ability>,
+    cost: ManaCost,
+    option_ix: u8,
+) -> Option<Opening> {
+    let combined = add_mana_costs(def.front().cost, cost);
+    let fixed = ManaCost { x: 0, ..combined };
+    let lands = lands_for_mana_spent(fixed, ManaCost::NONE)?;
+    let mut out = Opening::new(
+        def,
+        Place::Hand,
+        format!("cast with buyback option {option_ix}"),
+    );
+    out.fund(def, &lands);
+    if let Some(spell) = spell {
+        prepare_spell_targets(&mut out, def, spell, false);
+    }
+    out.stimuli.push(Stimulus::Try(Action::Cast {
+        player: P0,
+        card: def.name,
+        face: FaceIx::FRONT,
+        costs: Castings::only(option_ix),
+    }));
+    Some(out)
+}
+
+fn miracle_openings(
+    def: &'static CardDef,
+    spell: Option<&Ability>,
+    cost: ManaCost,
+    option_ix: u8,
+) -> Vec<Opening> {
+    let fixed = ManaCost { x: 0, ..cost };
+    let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
+        return Vec::new();
+    };
+    let build = |label: String, funded: &[Permanent]| {
+        let mut out = Opening::new(def, Place::Hand, label);
+        out.start = out.start.at(TURN, P0, TurnStep::Upkeep);
+        out.fund(def, funded);
+        let mine = &mut out.start.setup.players[P0.index()];
+        mine.hand = Vec::leak(
+            mine.hand
+                .iter()
+                .copied()
+                .filter(|&c| c != def.name)
+                .collect(),
+        );
+        let mut lib = Vec::with_capacity(mine.library.len() + 1);
+        lib.push(def.name);
+        lib.extend_from_slice(mine.library);
+        mine.library = Vec::leak(lib);
+        if let Some(spell) = spell {
+            prepare_spell_targets(&mut out, def, spell, false);
+        }
+        out.stimuli = vec![Stimulus::PassUntil(TURN, TurnStep::PrecombatMain)];
+        out
+    };
+    let mut out = vec![build(
+        format!("draw and cast for miracle option {option_ix}"),
+        &lands,
+    )];
+    // With 0 lands, ordinary miracle cannot be paid while mutating `free: false -> true` casts
+    // it for free.
+    if !fixed.is_zero() {
+        let mut no_mana = build(format!("draw miracle option {option_ix} without mana"), &[]);
+        no_mana.stimuli.push(Stimulus::Keep);
+        out.push(no_mana);
+    }
+    out
+}
+
+fn foretell_opening(
+    def: &'static CardDef,
+    spell: Option<&Ability>,
+    targets_spell: bool,
+    cost: ManaCost,
+    option_ix: u8,
+) -> Option<Opening> {
+    let special_ix = def
+        .front()
+        .abilities
+        .iter()
+        .position(Ability::is_special_action)
+        .and_then(|i| u8::try_from(i).ok())?;
+    let fixed = ManaCost { x: 0, ..cost };
+    let mut lands = lands_for_mana_spent(fixed, ManaCost::NONE)?;
+    while lands.len() < 2 {
+        lands.push(Permanent::new(names::PLAINS));
+    }
+    let mut out = Opening::new(
+        def,
+        Place::Hand,
+        format!("foretell and cast with exact mana for option {option_ix}"),
+    );
+    out.start = out.start.at(TURN - 2, P0, TurnStep::PrecombatMain);
+    out.fund(def, &lands);
+    let foretell = Stimulus::Try(Action::activate(P0, def.name, special_ix));
+    if targets_spell {
+        let lead = props::VANILLA.card;
+        out.hand(P1, lead);
+        let theirs = &mut out.start.setup.players[P1.index()];
+        let mut perms = theirs.permanents.to_vec();
+        perms.push(Permanent::new(names::ISLAND));
+        perms.push(Permanent::new(names::ISLAND));
+        theirs.permanents = Vec::leak(perms);
+        out.stimuli = vec![
+            foretell,
+            Stimulus::PassUntil(TURN + 1, TurnStep::PrecombatMain),
+            Stimulus::Act(Action::cast(P1, lead)),
+            Stimulus::TryRespond(
+                P0,
+                Action::Cast {
+                    player: P0,
+                    card: def.name,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(option_ix),
+                },
+            ),
+        ];
+    } else {
+        if let Some(spell) = spell {
+            prepare_spell_targets(&mut out, def, spell, false);
+        }
+        out.stimuli = vec![
+            foretell,
+            Stimulus::PassUntil(TURN, TurnStep::PrecombatMain),
+            Stimulus::CastFrom(P0, def.name, Zone::Exile),
+        ];
+    }
+    Some(out)
+}
+
+fn exact_cascade_opening(def: &'static CardDef, spell: Option<&Ability>) -> Option<Opening> {
+    let front = def.front();
+    let has_cascade = front.abilities.iter().any(|a| {
+        a.trigger()
+            .is_some_and(|t| t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This))
+            && matches!(a.body(), Behavior::Data(effect) if effect.any(&|e| {
+                matches!(e, Effect::MayCast { free: true, .. })
+            }))
+    });
+    if !has_cascade
+        || front.cost.x != 0
+        || front.cost.total(0) < 2
+        || def.name == names::LEONIN_SCIMITAR
+    {
+        return None;
+    }
+    let lands = lands_for_mana_spent(front.cost, ManaCost::NONE)?;
+    let mut out = Opening::new(def, Place::Hand, "cast with exact mana for cascade");
+    out.fund(def, &lands);
+    out.admit(def, names::LEONIN_SCIMITAR);
+    let mine = &mut out.start.setup.players[P0.index()];
+    let mut lib = Vec::with_capacity(mine.library.len() + 1);
+    lib.push(names::LEONIN_SCIMITAR);
+    lib.extend_from_slice(mine.library);
+    mine.library = Vec::leak(lib);
+    if let Some(spell) = spell {
+        prepare_spell_targets(&mut out, def, spell, false);
+    }
+    out.stimuli.push(Stimulus::Try(Action::cast(P0, def.name)));
+    Some(out)
+}
+
+fn add_mana_costs(a: ManaCost, b: ManaCost) -> ManaCost {
+    let mut symbols = a.symbols;
+    for (s, add) in symbols.iter_mut().zip(b.symbols) {
+        *s = s.saturating_add(add);
+    }
+    ManaCost {
+        generic: a.generic.saturating_add(b.generic),
+        symbols,
+        x: a.x.saturating_add(b.x),
+        ..a
+    }
+}
+
+fn conspire_creatures(colors: Colors) -> Option<(&'static str, &'static str)> {
+    let pairs = [
+        (Colors::WHITE, props::FLIER.card, names::SAVANNAH_LIONS),
+        (
+            Colors::BLUE,
+            props::VANILLA.card,
+            names::MERFOLK_OF_THE_PEARL_TRIDENT,
+        ),
+        (
+            Colors::BLACK,
+            props::FLASH_CREATURE.card,
+            names::SCATHE_ZOMBIES,
+        ),
+        (Colors::RED, names::GRAY_OGRE, names::HILL_GIANT),
+        (
+            Colors::GREEN,
+            props::GREEN_CREATURE.card,
+            names::BALDUVIAN_BEARS,
+        ),
+    ];
+    pairs
+        .into_iter()
+        .find(|(c, ..)| colors.intersects(*c))
+        .map(|(_, first, second)| (first, second))
+}
+
+fn spell_combat_step(ability: &Ability) -> Option<TurnStep> {
+    let (mut attacking, mut blocking) = (false, false);
+    for target in ability.targets() {
+        target.filter.walk(&mut |node| match node {
+            Node::Filter(Filter::Attacking) => attacking = true,
+            Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+            _ => {}
+        });
+    }
+    if attacking {
+        Some(TurnStep::DeclareAttackers)
+    } else if blocking {
+        Some(TurnStep::DeclareBlockers)
+    } else {
+        None
+    }
+}
+
+fn prepare_spell_targets(
+    out: &mut Opening,
+    def: &'static CardDef,
+    spell: &Ability,
+    two_graveyard_targets: bool,
+) {
+    if spell.targets().iter().any(|t| {
+        matches!(
+            t.kind,
+            TargetKind::Permanent | TargetKind::PermanentOrPlayer
+        ) && t.filter != Filter::Any
+    }) && let Some(partnered) = with_filter_partners(def, Place::Hand, &out.start)
+    {
+        out.start = partnered;
+    }
+    for target in spell.targets() {
+        if target.kind == TargetKind::GraveyardCard {
+            out.graveyard_target(def, target.filter);
+            if two_graveyard_targets
+                && let Some(card) =
+                    CARDS.cards().iter().copied().find(|c| {
+                        c.name != def.name && matches(target.filter, c, P0, Zone::Graveyard)
+                    })
+            {
+                let setup = &mut out.start.setup.players[P0.index()];
+                setup.graveyard = Vec::leak([setup.graveyard, &[card.name]].concat());
+                out.admit(def, card.name);
+            }
+        }
+    }
 }

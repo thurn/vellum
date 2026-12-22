@@ -425,7 +425,12 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
     }
 }
 
-fn admit_fodder(out: &mut Opening, def: &CardDef, fodder: Permanent, card: &'static str) {
+pub(super) fn admit_fodder(
+    out: &mut Opening,
+    def: &CardDef,
+    fodder: Permanent,
+    card: &'static str,
+) {
     if fodder.token {
         // The maker must be in the game for the token to exist. Keep it out of play.
         let setup = &mut out.start.setup.players[P0.index()];
@@ -436,7 +441,7 @@ fn admit_fodder(out: &mut Opening, def: &CardDef, fodder: Permanent, card: &'sta
 
 /// The setup needs the card that defines the token. Use the source's own definition
 /// before looking for a second card that creates a matching token.
-fn sacrifice_token(
+pub(super) fn sacrifice_token(
     def: &CardDef,
     matches: impl Fn(&CardDef) -> bool,
 ) -> Option<(Permanent, Option<&'static str>)> {
@@ -492,7 +497,7 @@ fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<
     }
 }
 
-fn clear_other_creatures(out: &mut Opening, def: &CardDef) {
+pub(super) fn clear_other_creatures(out: &mut Opening, def: &CardDef) {
     let mine = &mut out.start.setup.players[P0.index()];
     mine.permanents = Vec::leak(
         mine.permanents
@@ -508,7 +513,7 @@ fn clear_other_creatures(out: &mut Opening, def: &CardDef) {
     );
 }
 
-fn clear_p0_non_source(out: &mut Opening, def: &CardDef) {
+pub(super) fn clear_p0_non_source(out: &mut Opening, def: &CardDef) {
     let mine = &mut out.start.setup.players[P0.index()];
     mine.permanents = Vec::leak(
         mine.permanents

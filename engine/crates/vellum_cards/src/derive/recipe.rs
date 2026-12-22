@@ -31,11 +31,11 @@ mod rules;
 mod spells;
 mod stack;
 
-pub(super) use ability_costs::activation_openings;
+pub(super) use ability_costs::{activation_openings, late_activation_cost_openings};
 use attackers::attacker_target_recipes;
 pub(super) use delayed::next_delayed_step;
-pub(super) use graveyard::with_trigger_graveyard_targets;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
+pub(super) use graveyard::{graveyard_casting_option_openings, with_trigger_graveyard_targets};
 pub(super) use opening::{
     Opening, cast_partner, late_mana_openings, priced_mana_openings, product_openings, source_name,
     spent_kind_openings, spent_mana_openings, token_activation_openings, unblocked_return_openings,
@@ -47,6 +47,7 @@ pub(in crate::derive) use replacement::exiled_instead_openings;
 use replacement::replacement;
 pub(super) use rules::rule_openings;
 pub(in crate::derive) use rules::{counted, plain_cards};
+pub(super) use spells::casting_option_and_free_cast_openings;
 pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
 };

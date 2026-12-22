@@ -1,16 +1,17 @@
 //! Scenario recipes and setups that satisfy graveyard conditions.
 
 use vellum_card::{
-    AbilityKind, Amount, CardDef, Castings, Comparison, Condition, FaceIx, Filter, Modification,
-    Objects, Players, Subject, TargetKind, Trigger, TriggerEvent, Types,
+    AbilityKind, Amount, CardDef, CastingOption, Castings, Comparison, Condition, FaceIx, Filter,
+    ManaCost, Modification, Node, Objects, Players, Subject, TargetKind, Trigger, TriggerEvent,
+    Types,
 };
-use vellum_engine::Zone;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 
-use super::opening::{Opening, matches};
+use super::opening::{Opening, lands_for_mana_spent, matches};
 use super::{Recipe, on};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{LAST_TURN, Place, with_filter_partners};
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
@@ -252,4 +253,94 @@ pub(super) fn graveyard(event: Trigger, from: Option<Zone>, filter: Filter) -> V
         None | Some(Zone::Hand) => on(event, |player| Recipe::Discard(player, filter)),
         Some(_) => Vec::new(),
     }
+}
+
+/// Openings that exercise graveyard casting options (`Flashback` and `Escape`) with exact
+/// mana (including costs above the default 10 lands) and any required combat, graveyard or
+/// filtered-permanent targets.
+pub(in crate::derive) fn graveyard_casting_option_openings(def: &'static CardDef) -> Vec<Opening> {
+    let front = def.front();
+    let mut openings = Vec::new();
+    for (option_ix, option) in front.casting.iter().enumerate() {
+        let Ok(option_ix) = u8::try_from(option_ix) else {
+            continue;
+        };
+        let (cost, is_escape) = match *option {
+            CastingOption::Flashback { cost, .. } => (cost, false),
+            CastingOption::Escape { cost, .. } => (cost, true),
+            _ => continue,
+        };
+        let fixed = ManaCost { x: 0, ..cost };
+        let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
+            continue;
+        };
+        let mut out = Opening::new(
+            def,
+            Place::Graveyard,
+            format!("cast graveyard option {option_ix}"),
+        );
+        out.fund(def, &lands);
+        if is_escape {
+            let setup = &mut out.start.setup.players[P0.index()];
+            let mut gy = setup.graveyard.to_vec();
+            for filler in [
+                names::PLAINS,
+                names::ISLAND,
+                names::SWAMP,
+                names::MOUNTAIN,
+                names::FOREST,
+            ] {
+                if gy.len() >= 8 {
+                    break;
+                }
+                gy.push(filler);
+            }
+            setup.graveyard = Vec::leak(gy);
+        }
+        let mut combat_step = None;
+        if let Some(spell) = front.spell_ability() {
+            let (mut attacking, mut blocking) = (false, false);
+            for target in spell.targets() {
+                if target.kind == TargetKind::GraveyardCard {
+                    out.graveyard_target(def, target.filter);
+                }
+                if matches!(
+                    target.kind,
+                    TargetKind::Permanent | TargetKind::PermanentOrPlayer
+                ) && target.filter != Filter::Any
+                    && let Some(partnered) = with_filter_partners(def, Place::Graveyard, &out.start)
+                {
+                    out.start = partnered;
+                }
+                target.filter.walk(&mut |node| match node {
+                    Node::Filter(Filter::Attacking) => attacking = true,
+                    Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+                    _ => {}
+                });
+            }
+            if attacking {
+                combat_step = Some(TurnStep::DeclareAttackers);
+            } else if blocking {
+                combat_step = Some(TurnStep::DeclareBlockers);
+            }
+        }
+        let action = Action::Cast {
+            player: P0,
+            card: def.name,
+            face: FaceIx::FRONT,
+            costs: Castings::only(option_ix),
+        };
+        if let Some(step) = combat_step {
+            out.start = out.start.at(LAST_TURN, P1, TurnStep::PrecombatMain);
+            out.stimuli = vec![
+                Stimulus::PassUntil(LAST_TURN, step),
+                Stimulus::PassPriorityTo(P0),
+                Stimulus::Try(action),
+            ];
+        } else {
+            out.stimuli.push(Stimulus::Try(action));
+        }
+        openings.push(out);
+    }
+    openings
 }

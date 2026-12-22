@@ -517,6 +517,13 @@ impl Generator<'_> {
             self.play_recipe(&opening);
         }
         self.play_followed(witness::aggregates::boundary_followed(def));
+        for opening in recipe::late_activation_cost_openings(def)
+            .into_iter()
+            .chain(recipe::graveyard_casting_option_openings(def))
+            .chain(recipe::casting_option_and_free_cast_openings(def))
+        {
+            self.play_recipe(&opening);
+        }
     }
 
     /// Play the openings again with a card in a graveyard for each triggered ability that
