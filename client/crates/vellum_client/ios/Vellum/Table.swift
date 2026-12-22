@@ -22,6 +22,9 @@ final class TableController: UIViewController {
     /// library is told it as the bottom of the safe area, so that it lays the edited field out
     /// above the keyboard.
     private var keyboard: CGFloat = 0
+    /// The bundled release serial (`CFBundleVersion`) when this build should check AltStore
+    /// Classic / SideStore for updates, or 0 for fixture/stand-in/unversioned runs.
+    private var altStoreSerial: UInt64 = 0
 
     // The table fills the screen. Info.plist's UIStatusBarHidden alone no longer hides it.
     override var prefersStatusBarHidden: Bool { true }
@@ -101,6 +104,10 @@ final class TableController: UIViewController {
         }
         if let app, let language = Locale.preferredLanguages.first {
             language.withCString { _ = vellum_client_language(app, $0) }
+        }
+        if releaseSerial > 0 && fixture == nil && standIn == nil {
+            altStoreSerial = releaseSerial
+            checkForAltStoreUpdate()
         }
         recordPhoneLaunch(in: documents)
         reduceMotionChanged()
@@ -366,6 +373,16 @@ final class TableController: UIViewController {
         vellum_client_lifecycle(app, UInt32(VELLUM_RESUMED))
         attach()
         resume()
+        checkForAltStoreUpdate()
+    }
+
+    private func checkForAltStoreUpdate() {
+        guard altStoreSerial > 0 else { return }
+        AltStoreUpdate.check(currentSerial: altStoreSerial) { [weak self] url in
+            guard let self, let app = self.app else { return }
+            withOptionalCString(url) { _ = vellum_client_update_available(app, $0) }
+            self.resume()
+        }
     }
 
     @objc private func reduceMotionChanged() {

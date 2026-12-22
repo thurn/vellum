@@ -5,11 +5,12 @@
 //! Only the spinner turns on every frame. Changes to the notice itself
 //! remeasure the remaining space for the controls.
 
+use app_screens::screens::start::menu::Page;
 use game_hud::art::spinner;
 use glam::Vec2;
 use kit_base::tokens::{color, size, space, type_style};
-use kit_frame::frame::Wake;
-use kit_ui::element::{Align, Element, Shown, TextAlign, floats, holder, text};
+use kit_frame::frame::{Role, Wake};
+use kit_ui::element::{Align, Element, Justify, Shown, TextAlign, floats, holder, row, text};
 use kit_ui::layout::FloatLook;
 use vellum_messages::Msg;
 
@@ -30,6 +31,12 @@ pub const SPINNER_NAME: &str = "update spinner";
 /// atlas holds the spinner's artwork only at `spinner::SIZE`, so its float is scaled down to this.
 const SPINNER: f32 = 16.0;
 
+/// The message sent when the player presses the main menu's update link.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Message {
+    Open,
+}
+
 /// What the notice shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Shows {
@@ -37,6 +44,7 @@ enum Shows {
     Nothing,
     Updating,
     Updated(u64),
+    Available,
 }
 
 /// What the client knows about updates, and what its notice shows.
@@ -48,6 +56,8 @@ pub struct UpdateNotice {
     pub(super) ready: bool,
     /// The release number the app has just switched to, until its message has had its time.
     updated: Option<u64>,
+    /// The external installer URL for a newer release, when one is available.
+    available_url: Option<String>,
     /// The release number of the version that is running, when the host knows it.
     pub(super) version: Option<u64>,
     /// Client clock (ns) when "Updated to" first showed.
@@ -103,6 +113,21 @@ impl Client {
         self.set_version(serial);
     }
 
+    /// A newer release is available through an external installer at `url`, or none when `None`.
+    pub(super) fn set_update_available(&mut self, url: Option<String>) {
+        self.features.update_notice.available_url = url.filter(|url| !url.is_empty());
+        self.wake = Wake::Now;
+    }
+
+    /// Asks the host to open the external installer URL for the available update.
+    pub(super) fn open_available_update(&mut self) {
+        if let Some(url) = self.features.update_notice.available_url.clone() {
+            self.requests
+                .push_back(crate::command::Request::OpenUrl(url));
+            self.wake = Wake::Now;
+        }
+    }
+
     /// The version that is running has the release number `serial`.
     pub(super) fn set_version(&mut self, serial: u64) {
         self.features.update_notice.version = Some(serial);
@@ -118,6 +143,7 @@ impl Client {
     pub(super) fn place_update_notice(&mut self, now: u64) {
         let on_screen =
             self.notice_card() && self.features.sheet.is_none() && self.features.failure.is_none();
+        let on_home = on_screen && self.menu_page() == Some(Page::Home);
         let notice = &mut self.features.update_notice;
         let updated = notice
             .updated
@@ -136,6 +162,8 @@ impl Client {
             Shows::Updating
         } else if let Some(serial) = updated {
             Shows::Updated(serial)
+        } else if on_home && notice.available_url.is_some() {
+            Shows::Available
         } else {
             Shows::Nothing
         };
@@ -156,10 +184,44 @@ impl Client {
     /// Reserve the same space on either side of the text so translating it
     /// cannot push the spinner outside the card.
     pub(super) fn menu_update(&self) -> Option<Element> {
+        if self.features.update_notice.shown == Shows::Available {
+            if self.menu_page() != Some(Page::Home) {
+                return None;
+            }
+            let label = self.words.format(&Msg::screen_update_available());
+            let mut link = row()
+                .name(&label)
+                .background([0; 4])
+                .border(([0; 4], 0.0))
+                .height(size::TARGET)
+                .min_width(size::TARGET)
+                .grow(1.0)
+                .align_items(Align::Center)
+                .justify_content(Justify::Center)
+                .on_press(Message::Open)
+                .child(
+                    text(&label)
+                        .style(type_style::HELP)
+                        .color(color::GOLD)
+                        .min_width(0.0)
+                        .text_align(TextAlign::Center)
+                        .fit(true)
+                        .passes(true),
+                );
+            link.role = Role::Button;
+            link.style.padding = [0.0, space::M, 0.0, space::M];
+            return Some(
+                holder()
+                    .name(NOTICE)
+                    .height(size::TARGET)
+                    .align_items(Align::Center)
+                    .child(link),
+            );
+        }
         let label = match self.features.update_notice.shown {
             Shows::Updating => Msg::screen_updating(),
             Shows::Updated(serial) => Msg::screen_updated(serial.to_string()),
-            Shows::Nothing => return None,
+            Shows::Available | Shows::Nothing => return None,
         };
         let pad = SPINNER + 2.0 * space::M;
         let mut line = holder()

@@ -494,6 +494,17 @@ impl NativeSurface {
         self.give(Input::Invite(link));
     }
 
+    /// An external installer URL for a newer release, or `None` to clear it, before or after the
+    /// first surface.
+    pub fn update_available(&mut self, url: Option<String>) {
+        let input = Input::UpdateAvailable(url);
+        match &mut self.state {
+            State::Waiting(waiting) => waiting.0.handle(input),
+            State::Running(running) => running.frames.handle(input),
+            State::Moving => unreachable!("a phone host is never left moving"),
+        }
+    }
+
     /// The name the system knows the player by, before or after the surface.
     pub fn player_name(&mut self, name: String) {
         let input = Input::Device(DeviceInput::PlayerName(name));

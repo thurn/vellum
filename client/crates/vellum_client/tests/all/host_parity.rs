@@ -50,6 +50,7 @@ fn input(input: &Input) -> HandledBy {
     match input {
         Input::Device(device) => device_input(device),
         Input::Invite(_) => Interface("vellum_client_invite"),
+        Input::UpdateAvailable(_) => Interface("vellum_client_update_available"),
         Input::Data(_) | Input::DataError(_) => {
             DeveloperHost("Hot editing tuning data is a development tool.")
         }
@@ -145,6 +146,13 @@ fn requests_and_inputs_have_a_host_route() {
         Interface("vellum_client_invite")
     );
     assert!(header.contains("vellum_client_invite"));
+    assert_eq!(
+        input(&Input::UpdateAvailable(Some(
+            "altstore-classic://install?url=https://releases.playvellum.com/Vellum.ipa".into()
+        ))),
+        Interface("vellum_client_update_available")
+    );
+    assert!(header.contains("vellum_client_update_available"));
     for device in [
         Device::Lifecycle(Lifecycle::Focused(false)),
         Device::Lifecycle(Lifecycle::Thermal(Thermal::Nominal)),

@@ -218,6 +218,12 @@ VELLUM_API uint32_t vellum_client_invite(VellumClient *app, const char *utf8) {
     return VELLUM_STATUS_OK;
 }
 
+VELLUM_API uint32_t vellum_client_update_available(VellumClient *app, const char *url) {
+    (void)app;
+    (void)url;
+    return VELLUM_STATUS_OK;
+}
+
 VELLUM_API uint32_t vellum_client_lifecycle(VellumClient *app, uint32_t event) {
     (void)app;
     (void)event;

@@ -448,6 +448,10 @@ screen-updating = Updating
 # to a newer version of itself; the release number of that version.
 screen-updated = Updated to v{ $serial }
 
+# Composed: at the foot of the main menu when a newer release is available through an
+# external installer such as AltStore Classic or SideStore.
+screen-update-available = Update available
+
 # Composed: in the corner of the start screen whenever no update notice shows there;
 # the release number of the version that is running.
 screen-version = v{ $serial }

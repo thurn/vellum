@@ -422,6 +422,7 @@ impl Client {
             element.name == BODY
                 || element.name == kit_ui::widgets::amethyst::FOOTER
                 || element.name == app_screens::failure::NOTICE
+                || element.name == super::update_notice::NOTICE
                 || element.role == Role::Custom("section")
         });
         let popup = self.layer.menu_open();

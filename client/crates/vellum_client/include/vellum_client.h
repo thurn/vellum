@@ -47,7 +47,8 @@
  * takes the VELLUM_THERMAL_ states. */
 /* Since 2.16 a host can opt into drawing the active text control. */
 /* Since 2.17 a mobile host can pass its bundled release serial at startup. */
-#define VELLUM_INTERFACE_MINOR 17
+/* Since 2.18 a host can tell the client about an update available at an external URL. */
+#define VELLUM_INTERFACE_MINOR 18
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -442,10 +443,6 @@ VELLUM_API uint32_t vellum_threads_running(void);
  * names nothing, the recording cannot be read, or starting fails. */
 VELLUM_API VellumClient *vellum_client_new(const VellumConfig *config);
 
-/* As for vellum_client_new, with the mobile bundle's release serial. Pass zero if unknown. */
-VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfig *config,
-                                                               uint64_t serial);
-
 /* VELLUM_STATUS_FAILED once the client has failed, else VELLUM_STATUS_OK. Call it
  * after vellum_client_frame, which returns no status. */
 VELLUM_API uint32_t vellum_client_status(VellumClient *app);
@@ -682,6 +679,16 @@ VELLUM_API uint32_t vellum_client_open_console(VellumClient *app);
  * app with, UTF-8. The client shows the Multiplayer page with the code in its Join
  * game field. */
 VELLUM_API uint32_t vellum_client_invite(VellumClient *app, const char *utf8);
+
+/* Optional since 2.17. As for vellum_client_new, with the mobile bundle's release
+ * serial. Pass zero if unknown. */
+VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfig *config,
+                                                               uint64_t serial);
+
+/* Optional since 2.18. An external installer URL for a newer release (such as an
+ * AltStore Classic or SideStore install link), UTF-8, or NULL to clear it. The main
+ * menu shows an Update available link that opens it. */
+VELLUM_API uint32_t vellum_client_update_available(VellumClient *app, const char *url);
 
 /* Optional since 2.12. The host checks readiness again between frames. Zero
  * defers a swap. Otherwise the result is the current graphics tier to prepare

@@ -214,6 +214,7 @@ impl Client {
             Input::Updating(updating) => self.set_updating(updating),
             Input::UpdateReady(ready) => self.set_update_ready(ready),
             Input::Updated(serial) => self.set_updated(serial),
+            Input::UpdateAvailable(url) => self.set_update_available(url),
             Input::Version(serial) => self.set_version(serial),
             Input::Reply(Reply::PlaygroundFound(text, card)) => {
                 self.update_testing(&testing::Message::Found { text, card });

@@ -40,6 +40,10 @@ pub enum Input {
     /// The app has just switched to a newer version of itself, whose release number (the update
     /// manifest's serial) is this. The start screen says so for ten seconds.
     Updated(u64),
+    /// A newer release is available through an external installer (such as `AltStore` Classic or
+    /// `SideStore`) at this URL, or `None` when none is available. The main menu shows an
+    /// "Update available" link that opens it.
+    UpdateAvailable(Option<String>),
     /// The release number (the update manifest's serial) of the version that is running, which
     /// only a build that can update itself sends. The start screen shows it as "v412"
     /// in its corner while no update notice does.

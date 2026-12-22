@@ -130,3 +130,25 @@ pub unsafe extern "C" fn vellum_client_invite(app: *mut VellumClient, utf8: *con
         })
     }
 }
+
+/// An external installer URL for a newer release (such as an `AltStore` Classic or `SideStore`
+/// install link), UTF-8, or NULL to clear it. May be called before or after the first surface.
+///
+/// # Safety
+///
+/// As for `vellum_client_text`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_update_available(
+    app: *mut VellumClient,
+    url: *const c_char,
+) -> u32 {
+    // SAFETY: the caller's promises.
+    unsafe {
+        with_client(app, VELLUM_STATUS_FAILED, |app| {
+            let url = optional(url).filter(|url| !url.is_empty());
+            app.surface_host.update_available(url);
+            VELLUM_STATUS_OK
+        })
+    }
+}
