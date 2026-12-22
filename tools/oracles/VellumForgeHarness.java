@@ -1263,7 +1263,12 @@ public final class VellumForgeHarness {
                 // An alternative cost no keyword names, as Force of Will's, is a spell Forge
                 // builds from a static ability: one that is not the card's basic spell and has
                 // no keyword's alternative cost.
-                boolean unnamed = sa.getAlternativeCost() == null && !sa.isBasicSpell();
+                // A permission to cast an exiled card for another cost, as airbend gives, is such a
+                // spell too, but Vellum's step names no cost for it: it is the card's plain cast.
+                CardPlayOption permitted = sa.getMayPlayOption();
+                boolean forAnotherCost = card.isInZone(ZoneType.Exile) && sa.getAlternativeCost() == null
+                        && permitted != null && permitted.getAltManaCost() != null;
+                boolean unnamed = sa.getAlternativeCost() == null && !sa.isBasicSpell() && !forAnotherCost;
                 boolean alternative = sa.getAlternativeCost() != null || unnamed;
                 // A plotted card is cast from exile without paying its mana cost: Forge's own
                 // alternative cost for it, taken whenever the step names no cost.
