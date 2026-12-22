@@ -611,7 +611,7 @@ fn give_inputs(
             }
             _ => {}
         }
-        let cards = matches!(input, Input::Cards(_));
+        let cards = matches!(input, Input::Cards(_) | Input::MoreCards(_));
         client.handle(input);
         if cards {
             fill_faces(client);

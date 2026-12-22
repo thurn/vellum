@@ -201,28 +201,14 @@ impl FaceList {
             None,
             PrintedText::default(),
         );
-        for (asked, entry) in &records.cards {
-            list.add_entry(asked, entry, false);
-        }
-        for (asked, entry) in &records.tokens {
-            list.add_entry(asked, entry, true);
-        }
-        list.add_plates();
-        // Printing faces come last, each with a copy of its card's plates over its own
-        // picture, so that an ability is drawn with the printing its source object shows.
-        for (&ix, entry) in &records.printings {
-            list.add_printing(ix, entry);
-        }
-        list.add_printing_plates();
+        list.extend_records(records);
         list
     }
 
     /// Lists the first face of `entry` as the picture of printing `ix`. Its name only labels
     /// the placeholder, so it is not registered for lookup by name.
-    fn add_printing(&mut self, ix: PrintingIx, entry: &CardEntry) {
-        let Some(face) = entry.faces.first() else {
-            return;
-        };
+    pub(super) fn add_printing(&mut self, ix: PrintingIx, entry: &CardEntry) -> Option<FaceId> {
+        let face = entry.faces.first()?;
         let (printed, text) = printed_text(face, false);
         let id = self.add(&face.images.large, Vec::new(), &face.colors, printed, text);
         self.faces[usize::from(id.0)].names.push(entry.name.clone());
@@ -231,6 +217,7 @@ impl FaceList {
                 entry_adventure(entry, false, AdventureBox::Permanent);
         }
         self.printings.insert(ix, id);
+        Some(id)
     }
 
     /// The face of printing `ix`, if the match lists it. Allocates nothing.
@@ -402,7 +389,7 @@ impl FaceList {
         })
     }
 
-    fn add_entry(&mut self, asked: &str, entry: &CardEntry, token: bool) {
+    pub(super) fn add_entry(&mut self, asked: &str, entry: &CardEntry, token: bool) {
         let counted = if entry.layout == "split" {
             entry.faces.len()
         } else {

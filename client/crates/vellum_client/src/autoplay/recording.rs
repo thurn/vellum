@@ -47,6 +47,27 @@ impl Messages {
             Input::Cards(records) => self
                 .0
                 .push(FixtureMessage::response(CARD_RECORDS, records.as_ref())),
+            Input::MoreCards(more) => {
+                if let Some(FixtureMessage::Response { value, .. }) =
+                    self.0.iter_mut().rev().find(|message| {
+                        matches!(
+                            message,
+                            FixtureMessage::Response { command, .. } if command == CARD_RECORDS
+                        )
+                    })
+                    && let Ok(mut records) = serde_json::from_value::<
+                        vellum_protocol::card_records::CardRecords,
+                    >(value.clone())
+                {
+                    records.cards.extend(more.cards.clone());
+                    records.tokens.extend(more.tokens.clone());
+                    records.printings.extend(more.printings.clone());
+                    *value = serde_json::to_value(&records).expect("card records serialize");
+                } else {
+                    self.0
+                        .push(FixtureMessage::response(CARD_RECORDS, more.as_ref()));
+                }
+            }
             Input::Update(update) => self.0.push(FixtureMessage::Event {
                 event: GAME_UPDATE.to_owned(),
                 payload: serde_json::to_value(update.as_ref()).expect("a view serializes"),

@@ -324,7 +324,10 @@ impl<T: Ticks> FrameLoop<T> {
     /// when: the feed sees both, so the frame log can tell an event the system sent late from
     /// one the app took late.
     pub fn handle_stamped(&mut self, input: Input, stamped: Option<Instant>) {
-        let session = matches!(input, Input::Update(_) | Input::Cards(_) | Input::Reply(_));
+        let session = matches!(
+            input,
+            Input::Update(_) | Input::Cards(_) | Input::MoreCards(_) | Input::Reply(_)
+        );
         let started = (self.timing_epoch.is_some() && session).then(Instant::now);
         match input {
             Input::Device(DeviceInput::Lifecycle(Lifecycle::Suspended)) => {

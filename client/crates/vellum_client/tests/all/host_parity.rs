@@ -73,6 +73,7 @@ fn input(input: &Input) -> HandledBy {
         | Input::UiReset => Library("The library supplies the app's data and services."),
         Input::Update(_)
         | Input::Cards(_)
+        | Input::MoreCards(_)
         | Input::Reply(_)
         | Input::Updating(_)
         | Input::UpdateReady(_)

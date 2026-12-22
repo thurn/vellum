@@ -8,6 +8,7 @@
 //! length and prepares.
 
 use kit_ui::input::FaceId;
+use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{
     Candidate, CandidateView, CastingName, ObjectView, PlayerView, StackItem, Status, ZoneName,
@@ -394,9 +395,54 @@ impl FaceList {
     fn next_id(&self) -> Option<FaceId> {
         u16::try_from(self.faces.len()).ok().map(FaceId)
     }
+
+    /// Appends the faces of `records` (cards, tokens, their ability plates, printings and
+    /// printing plates) without changing any [`FaceId`] already in the list. Returns whether
+    /// any new face was appended.
+    pub fn extend_records(&mut self, records: &CardRecords) -> bool {
+        let before = self.faces.len();
+        for (asked, entry) in &records.cards {
+            self.add_entry(asked, entry, false);
+        }
+        for (asked, entry) in &records.tokens {
+            self.add_entry(asked, entry, true);
+        }
+        self.add_plates_from(before);
+        // Printing faces come last, each with a copy of its card's plates over its own
+        // picture, so that an ability is drawn with the printing its source object shows.
+        let mut added_printings = Vec::new();
+        for (&ix, entry) in &records.printings {
+            if self.printings.contains_key(&ix) {
+                continue;
+            }
+            if let Some(printed) = self.add_printing(ix, entry) {
+                added_printings.push((ix, printed));
+            }
+        }
+        self.add_printing_plates_for(&added_printings);
+        self.faces.len() > before
+    }
 }
 
 impl Faces {
+    /// Appends the faces of `records` to the match's list, keeping every existing face's
+    /// [`FaceId`] and uploaded board- and full-size layers. [`Self::number`] stays the same so
+    /// the host grows its face arrays around the faces already uploaded (`extend_faces`) rather
+    /// than rebuilding them from placeholders. If the list is still empty, starts a new list
+    /// instead.
+    pub fn extend_records(&mut self, records: &CardRecords) {
+        if self.list.faces.is_empty() {
+            self.replace(FaceList::from_records(records));
+            return;
+        }
+        if self.list.extend_records(records) {
+            let count = self.list.faces.len();
+            self.board.resize(count, None);
+            self.full.resize(count, None);
+            self.asked.resize(count, false);
+        }
+    }
+
     /// Registers any text-changed card face or custom-text ability plate in `view`. New faces
     /// are appended with no layer yet, and every face listed before keeps its layers: the host
     /// sees the longer list, prepares only the new faces and grows its arrays around the faces

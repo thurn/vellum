@@ -10,11 +10,15 @@ use app_client::Input;
 use app_client::{Client, Config};
 use app_screens::screens::Screen;
 use game_table::faces::CARD_BACK;
+use kit_frame::frame::{Role, StateBits};
 use kit_ui::element::Action;
 use kit_ui::input::{FaceId, FaceSize};
 use vellum_art::Origins;
 use vellum_host::{Assets, Scans, When};
+use vellum_protocol::GameUpdate;
 use vellum_protocol::card_records::CardRecords;
+use vellum_protocol::protocol::{SessionId, Side, ZoneName};
+use vellum_protocol::testing::ViewBuilder;
 use vellum_render::{Limits, Renderer};
 
 /// No host, so that a scan the empty cache lacks fails at once.
@@ -27,6 +31,7 @@ struct Host {
     /// One message each time a worker sent a face, or the service woke the host after a frame.
     wakes: Receiver<()>,
     dir: PathBuf,
+    remove_dir: bool,
     /// The client's clock, a frame further on each `frame`.
     now: u64,
 }
@@ -36,6 +41,10 @@ impl Host {
         let dir =
             std::env::temp_dir().join(format!("vellum-host-faces-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
+        Self::in_dir(dir, true)
+    }
+
+    fn in_dir(dir: PathBuf, remove_dir: bool) -> Self {
         let (woke, wakes) = mpsc::channel();
         let renderer = Renderer::headless(Limits::Default, crate::test_data::data().lighting)
             .expect("a GPU adapter and device");
@@ -48,6 +57,7 @@ impl Host {
             assets,
             wakes,
             dir,
+            remove_dir,
             now: 0,
         }
     }
@@ -94,7 +104,9 @@ impl Host {
 
 impl Drop for Host {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
+        if self.remove_dir {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
     }
 }
 
@@ -255,4 +267,145 @@ fn a_face_added_during_play_keeps_the_faces_uploaded() {
         host.client.handle(Input::Nudge);
     }
     assert_eq!(host.client.last_frame().faceless_cards(), 0);
+}
+
+fn assert_guest_hand_frame(host: &Host, expected_layers: &[(&str, u16)], hidden_count: usize) {
+    let frame = host.client.last_frame();
+    for &(name, expected) in expected_layers {
+        let card = frame
+            .resolved
+            .iter()
+            .find(|el| el.role == Role::Card && frame.name(el.name) == name)
+            .unwrap_or_else(|| panic!("{name} missing from frame"));
+        assert_eq!(
+            card.face,
+            Some(expected),
+            "{name} reverted to a placeholder or wrong layer"
+        );
+        assert_eq!(
+            card.state.0 & StateBits::FACE_DOWN,
+            0,
+            "{name} must stay face-up"
+        );
+    }
+    let face_down_cards = frame
+        .resolved
+        .iter()
+        .filter(|el| el.role == Role::Card && el.state.0 & StateBits::FACE_DOWN != 0)
+        .count();
+    assert_eq!(
+        face_down_cards, hidden_count,
+        "the opponent's face-down hand cards must stay hidden"
+    );
+}
+
+fn verify_guest_draw_transition(dir: &std::path::Path) {
+    const OPENING_HAND: [&str; 6] = [
+        "Force of Will",
+        "Swords to Plowshares",
+        "Ponder",
+        "Thundertrap Trainer",
+        "Island",
+        "Prismatic Vista",
+    ];
+    let mut host = Host::in_dir(dir.to_path_buf(), false);
+    let mut builder = ViewBuilder::new();
+    for name in OPENING_HAND {
+        builder.card(ZoneName::Hand, Side::YOU, name);
+    }
+    builder.card(ZoneName::Battlefield, Side::YOU, "Flooded Strand");
+    builder.card(ZoneName::Battlefield, Side::OPPONENT, "Tundra");
+    for _ in 0..7 {
+        builder.card(ZoneName::Hand, Side::OPPONENT, "");
+    }
+    let opening = vellum_card_records::card_records_among(
+        OPENING_HAND.into_iter().chain(["Flooded Strand", "Tundra"]),
+        vellum_card_records::TokenMakers::NONE,
+    );
+    host.client.handle(Input::Cards(Box::new(opening)));
+    host.client.handle(Input::Update(Box::new(GameUpdate {
+        session: SessionId(1),
+        view: builder.build(),
+    })));
+
+    let uploaded = |host: &Host, count: usize| {
+        (0..count).all(|at| {
+            let face = FaceId(at as u16);
+            host.board_layer(face).is_some()
+                && host.renderer.layer_uploaded(FaceSize::Board, face.0)
+        })
+    };
+    let count = host.client.faces().faces().len();
+    while !uploaded(&host, count) {
+        host.frame();
+        if uploaded(&host, count) {
+            break;
+        }
+        host.wait_for_delivery();
+        host.client.handle(Input::Nudge);
+    }
+
+    let generation = host.client.face_generation();
+    let expected_layers: Vec<(&str, u16)> = OPENING_HAND
+        .iter()
+        .map(|&name| {
+            let layer = host.client.face_layers().board_layer(name).unwrap();
+            assert_ne!(layer, CARD_BACK.0, "{name} must not use layer 0");
+            (name, layer)
+        })
+        .collect();
+
+    // Turn 3 draw: the guest discovers a card not in the opening face list.
+    builder.card(ZoneName::Hand, Side::YOU, "Scalding Tarn");
+    let drawn = vellum_card_records::card_records_among(
+        ["Scalding Tarn"],
+        vellum_card_records::TokenMakers::NONE,
+    );
+    host.client.handle(Input::MoreCards(Box::new(drawn)));
+    host.client.handle(Input::Update(Box::new(GameUpdate {
+        session: SessionId(1),
+        view: builder.build(),
+    })));
+    assert_eq!(host.client.face_generation(), generation);
+    let grown = host.client.faces().faces().len();
+    assert!(grown > count, "Scalding Tarn extends the face list");
+    assert!(host.client.take_faceless().is_empty());
+
+    loop {
+        host.frame();
+        assert!(
+            uploaded(&host, count),
+            "existing opening-hand faces lost their uploaded layers during draw"
+        );
+        assert_guest_hand_frame(&host, &expected_layers, 7);
+        if uploaded(&host, grown) {
+            break;
+        }
+        host.wait_for_delivery();
+        host.client.handle(Input::Nudge);
+    }
+
+    let tarn_layer = host
+        .client
+        .face_layers()
+        .board_layer("Scalding Tarn")
+        .expect("Scalding Tarn uploaded");
+    assert!(usize::from(tarn_layer) >= count);
+    assert!(host.renderer.layer_uploaded(FaceSize::Board, tarn_layer));
+    assert_eq!(host.client.last_frame().faceless_cards(), 0);
+}
+
+/// When a multiplayer guest draws a card whose record was not yet in the face list,
+/// `Input::MoreCards` appends it without rebuilding the face arrays. Every card already in hand
+/// keeps its rendered face across every frame on both a cold and a warm scan cache, while the
+/// opponent's hidden hand stays face-down.
+#[test]
+fn guest_draw_keeps_uploaded_hand_faces_warm_and_cold() {
+    let dir = std::env::temp_dir().join(format!("vellum-host-guest-draw-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    // Cold cache: nothing on disk yet.
+    verify_guest_draw_transition(&dir);
+    // Warm cache: the encoded face cache on disk is now populated from the first run.
+    verify_guest_draw_transition(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
 }

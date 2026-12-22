@@ -16,8 +16,14 @@ impl FaceList {
     /// Lists a plate face for each paragraph of each face's rules text that says a triggered
     /// or an activated ability.
     pub fn add_plates(&mut self) {
+        self.add_plates_from(0);
+    }
+
+    /// Lists a plate face for each paragraph of each face in `from..` whose rules text says a
+    /// triggered or an activated ability.
+    pub(super) fn add_plates_from(&mut self, from: usize) {
         let sources = self.faces.len();
-        for at in 0..sources {
+        for at in from..sources {
             if self.faces[at].is_adventure_active() {
                 continue;
             }
@@ -48,17 +54,12 @@ impl FaceList {
         }
     }
 
-    /// Lists a plate face for each plate of the ordinary face of each printing's card, over the
-    /// printing's picture. The plates copy the ordinary face's paragraphs, so a printing's
-    /// abilities are numbered (`StackItem::Ability`'s `nth`) as the card's are even where the
-    /// printing's own text is worded or broken into lines differently.
-    pub(super) fn add_printing_plates(&mut self) {
-        let printings: Vec<(PrintingIx, FaceId)> = self
-            .printings
-            .iter()
-            .map(|(&ix, &face)| (ix, face))
-            .collect();
-        for (_, printed) in printings {
+    /// Lists a plate face for each plate of the ordinary face of each printing in `printings`,
+    /// over that printing's picture. The plates copy the ordinary face's paragraphs, so a
+    /// printing's abilities are numbered (`StackItem::Ability`'s `nth`) as the card's are even
+    /// where the printing's own text is worded or broken into lines differently.
+    pub(super) fn add_printing_plates_for(&mut self, printings: &[(PrintingIx, FaceId)]) {
+        for &(_, printed) in printings {
             let Some(name) = self.faces[usize::from(printed.0)].names.first() else {
                 continue;
             };

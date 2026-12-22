@@ -574,6 +574,9 @@ impl Apps {
                 player.last = Some(view);
             }
             Input::Cards(records) => player.faces = FaceList::from_records(&records),
+            Input::MoreCards(records) => {
+                player.faces.extend_records(&records);
+            }
             Input::Failure(failure) => return Err(format!("{who:?} was told {failure:?}")),
             _ => {}
         }

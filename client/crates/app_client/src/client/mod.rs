@@ -266,11 +266,8 @@ impl Client {
                 }
             }
             Input::Device(event) => self.handle_device(event),
-            Input::Cards(records) => {
-                let list = FaceList::from_records(&records);
-                self.show.faces_mut().replace(list);
-                self.features.faceless.replaced();
-            }
+            Input::Cards(records) => self.replace_cards(&records),
+            Input::MoreCards(records) => self.extend_cards(&records),
             Input::GameStarted { game, resumed, .. } => {
                 self.draw_table_scene(game.as_deref());
                 self.handle_game_started(resumed);
@@ -298,6 +295,17 @@ impl Client {
         }
         self.follow_entry();
         self.wake = Wake::Now;
+    }
+
+    fn replace_cards(&mut self, records: &vellum_protocol::card_records::CardRecords) {
+        let list = FaceList::from_records(records);
+        self.show.faces_mut().replace(list);
+        self.features.faceless.replaced();
+    }
+
+    fn extend_cards(&mut self, records: &vellum_protocol::card_records::CardRecords) {
+        self.show.faces_mut().extend_records(records);
+        self.features.faceless.replaced();
     }
 
     fn handle_game_started(&mut self, resumed: bool) {

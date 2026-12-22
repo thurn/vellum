@@ -682,10 +682,9 @@ impl Assets {
         self.added = None;
         renderer.set_faces(&placeholders);
         self.match_table = self.table_for(client.locale());
-        self.results = Some(self.faces.prepare_match(
-            match_faces_with_table(client.faces(), self.match_table.as_deref()),
-            &[placeholders.format],
-        ));
+        let mut faces = match_faces_with_table(client.faces(), self.match_table.as_deref());
+        faces.faces.truncate(placeholders.layers.len());
+        self.results = Some(self.faces.prepare_match(faces, &[placeholders.format]));
         self.full.fill(None);
         client.face_arrays_made();
         self.active = Some(active);

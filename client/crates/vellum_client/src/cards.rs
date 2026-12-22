@@ -12,7 +12,9 @@
 //! too.
 //!
 //! Each `Input::Cards` replaces the client's face list, and the host then prepares every face of
-//! the new list again, so the feed sends one only when a view names a card the list lacks.
+//! the new list again. When a later view in the same game names a card the list lacks, the feed
+//! sends only the newly found records as `Input::MoreCards`, which appends them so the host grows
+//! its face arrays around the faces already uploaded instead of resetting them to placeholders.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -38,9 +40,9 @@ struct Given {
     /// The decklists, main decks then sideboards, whose records were last given in full; none
     /// when the list was built only from views.
     decks: Option<Vec<Vec<(u8, String)>>>,
-    /// The records last sent, and the face list the client made of them, which says, as the
-    /// client would, which cards of a view it can draw. None before any were sent.
-    sent: Option<(CardRecords, FaceList)>,
+    /// The face list the client made from the records sent so far, which says, as the client
+    /// would, which cards of a view it can draw. None before any were sent.
+    sent: Option<FaceList>,
     /// The names asked for by view since `sent` was last replaced, each asked for once, so that
     /// a name the card store does not know is not asked for on every view.
     asked: BTreeSet<String>,
@@ -71,10 +73,10 @@ impl CardFeed {
         }
         let records = records();
         let faces = FaceList::from_records(&records);
-        self.inbox.send(Input::Cards(Box::new(records.clone())));
+        self.inbox.send(Input::Cards(Box::new(records)));
         *given = Given {
             decks: Some(lists),
-            sent: Some((records, faces)),
+            sent: Some(faces),
             asked: BTreeSet::new(),
         };
     }
@@ -88,15 +90,16 @@ impl CardFeed {
         self.inbox.send(Input::Update(Box::new(update)));
     }
 
-    /// Adds to the records given the records of each card `view` names that the face list made
-    /// from them lacks, and sends the whole when any was added. A token is asked for by its
+    /// Sends the records of each card `view` names that the client's face list lacks: as
+    /// `Input::Cards` for the first records of a game, and as `Input::MoreCards` once a list is
+    /// active so existing faces keep their uploaded layers. A token is asked for by its
     /// printing's key too when it has one (`ObjectView::token_printing`), as the table draws it.
     fn cover(&self, given: &mut Given, view: &PlayerView) {
         let missing: BTreeSet<String> = view
             .objects
             .iter()
             .filter(|object| {
-                (given.sent.as_ref()).is_none_or(|(_, faces)| faces.faceless_object(object))
+                (given.sent.as_ref()).is_none_or(|faces| faces.faceless_object(object))
             })
             .flat_map(|object| {
                 (object.name.as_deref().into_iter()).chain(object.token_printing.as_deref())
@@ -114,18 +117,16 @@ impl CardFeed {
             &vellum_cards::CARDS,
         );
         given.asked.extend(missing);
-        let records = match given.sent.take() {
-            Some((mut records, _)) => {
-                records.cards.extend(found.cards);
-                records.tokens.extend(found.tokens);
-                records.printings.extend(found.printings);
-                records
+        if let Some(faces) = given.sent.as_mut() {
+            if !found.cards.is_empty() || !found.tokens.is_empty() || !found.printings.is_empty() {
+                faces.extend_records(&found);
+                self.inbox.send(Input::MoreCards(Box::new(found)));
             }
-            None => found,
-        };
-        let faces = FaceList::from_records(&records);
-        self.inbox.send(Input::Cards(Box::new(records.clone())));
-        given.sent = Some((records, faces));
+        } else {
+            let faces = FaceList::from_records(&found);
+            self.inbox.send(Input::Cards(Box::new(found)));
+            given.sent = Some(faces);
+        }
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Given> {

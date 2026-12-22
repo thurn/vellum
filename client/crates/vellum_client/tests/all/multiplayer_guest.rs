@@ -190,7 +190,7 @@ fn a_name_first_shown_after_the_opening_view_is_given_before_that_view() {
         .unwrap();
     assert!(matches!(next(&inputs), Input::Cards(_)));
     assert_eq!(next(&inputs), Input::Update(Box::new(opening)));
-    builder.card(ZoneName::Hand, Side::YOU, "Swords to Plowshares");
+    builder.card(ZoneName::Hand, Side::YOU, "Force of Will");
     builder.card(ZoneName::Battlefield, Side::YOU, "Goblin");
     let later = GameUpdate {
         session: SessionId(3),
@@ -199,11 +199,97 @@ fn a_name_first_shown_after_the_opening_view_is_given_before_that_view() {
     outbox
         .send(&Message::Update(Box::new(later.clone())))
         .unwrap();
-    let Input::Cards(records) = next(&inputs) else {
-        panic!("new names are given before their view");
+    let Input::MoreCards(records) = next(&inputs) else {
+        panic!("new names are appended without replacing the face list");
     };
-    assert!(records.cards.contains_key("Swords to Plowshares"));
+    assert!(records.cards.contains_key("Force of Will"));
     assert_eq!(next(&inputs), Input::Update(Box::new(later)));
+    remote.end();
+}
+
+/// Repeating the guest opening hand: once the opening cards have uploaded layers, drawing a new
+/// card sends `Input::MoreCards`, keeps the client's face generation and every existing card's
+/// layer intact, and leaves the opponent's hand hidden.
+#[test]
+fn guest_opening_hand_keeps_uploaded_faces_when_later_card_is_drawn() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let connection = joined(&mut remote, &inputs, &host);
+    let outbox = connection.outbox();
+
+    let mut builder = ViewBuilder::new();
+    let opening_hand = [
+        "Force of Will",
+        "Swords to Plowshares",
+        "Ponder",
+        "Thundertrap Trainer",
+        "Island",
+        "Prismatic Vista",
+    ];
+    for name in opening_hand {
+        builder.card(ZoneName::Hand, Side::YOU, name);
+    }
+    for _ in 0..7 {
+        builder.card(ZoneName::Hand, Side::OPPONENT, "");
+    }
+    let opening = GameUpdate {
+        session: SessionId(3),
+        view: builder.build(),
+    };
+    outbox
+        .send(&Message::Update(Box::new(opening.clone())))
+        .unwrap();
+
+    let mut client = app_client::Client::new(crate::test_data::data(), app_client::Config::LARGEST);
+    let first = next(&inputs);
+    assert!(matches!(first, Input::Cards(_)));
+    client.handle(first);
+    let opening_update = next(&inputs);
+    assert_eq!(opening_update, Input::Update(Box::new(opening)));
+    client.handle(opening_update);
+    for ready in client.faces().all_ready().collect::<Vec<_>>() {
+        client.handle(Input::Device(kit_ui::input::Input::Assets(ready)));
+    }
+    let generation = client.face_generation();
+    let expected: Vec<(&str, u16)> = opening_hand
+        .iter()
+        .map(|&name| {
+            let layer = client
+                .face_layers()
+                .board_layer(name)
+                .expect("opening card has a board layer");
+            (name, layer)
+        })
+        .collect();
+
+    builder.card(ZoneName::Hand, Side::YOU, "Scalding Tarn");
+    let later = GameUpdate {
+        session: SessionId(3),
+        view: builder.build(),
+    };
+    outbox
+        .send(&Message::Update(Box::new(later.clone())))
+        .unwrap();
+
+    let more = next(&inputs);
+    assert!(
+        matches!(more, Input::MoreCards(_)),
+        "a new card drawn mid-game must extend rather than replace the face list"
+    );
+    client.handle(more);
+    let later_update = next(&inputs);
+    assert_eq!(later_update, Input::Update(Box::new(later)));
+    client.handle(later_update);
+
+    assert_eq!(client.face_generation(), generation);
+    for (name, layer) in expected {
+        assert_eq!(
+            client.face_layers().board_layer(name),
+            Some(layer),
+            "{name} must keep its uploaded board layer"
+        );
+    }
+    assert!(client.faces().find("Scalding Tarn").is_some());
+    assert!(client.take_faceless().is_empty());
     remote.end();
 }
 

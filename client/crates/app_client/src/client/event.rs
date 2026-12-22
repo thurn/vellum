@@ -25,6 +25,10 @@ pub enum Input {
     /// client makes the match's list of faces (`Client::faces`) when the match loads. Boxed
     /// because it is far larger than every other input.
     Cards(Box<CardRecords>),
+    /// Card records discovered during an ongoing match (such as a card a multiplayer guest
+    /// just drew or saw revealed). Appended to the existing face list without replacing it, so
+    /// already-uploaded faces keep their layers and never revert to placeholders.
+    MoreCards(Box<CardRecords>),
     Device(kit_ui::input::Input),
     /// The session's answer to a `SessionCommand`.
     Reply(Reply),
