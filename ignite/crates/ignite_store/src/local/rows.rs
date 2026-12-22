@@ -67,8 +67,14 @@ crate::tables! {
         machine: Option<String>,
     }
 
-    /// A check family's listing, by family and listing hash.
+    /// A check listing stored by an older daemon.
     Listing = "listings" { family: String, hash: String, listing: String, at: String }
+
+    /// A listing key and the SHA-256 of its text.
+    ListingKey = "listing_keys" { family: String, hash: String, digest: String, at: String }
+
+    /// One copy of each check listing.
+    ListingText = "listing_texts" { digest: String, listing: String }
 
     Pass = "passes" {
         family: String,

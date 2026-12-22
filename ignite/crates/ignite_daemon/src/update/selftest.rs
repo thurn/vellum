@@ -132,7 +132,14 @@ const FULL_COPY_TABLES: &[&str] = &[
 /// Large cache and history tables whose schema is copied into the in-memory selftest database
 /// without their rows. On long-lived machines these tables reach gigabytes, which caused
 /// `VACUUM INTO` in a temporary folder to fail with `database or disk is full`.
-const OMITTED_DATA_TABLES: &[&str] = &["results", "handles", "listings", "check_sightings"];
+const OMITTED_DATA_TABLES: &[&str] = &[
+    "results",
+    "handles",
+    "listings",
+    "listing_keys",
+    "listing_texts",
+    "check_sightings",
+];
 
 /// Maximum number of rows copied from any table outside [`FULL_COPY_TABLES`] and
 /// [`OMITTED_DATA_TABLES`], so a new table that grows large cannot exhaust memory during selftest.

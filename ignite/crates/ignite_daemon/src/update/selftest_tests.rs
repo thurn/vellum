@@ -162,6 +162,8 @@ fn the_in_memory_copy_omits_large_cache_tables_and_keeps_all_cli_rows() {
             [],
         )
         .unwrap();
+        ignite_store::local::listings::put(&conn, "rust", "new", "[]", "2026-01-01T00:00:00Z")
+            .unwrap();
         conn.execute(
             "INSERT INTO check_sightings (session, check_name, verb, outcome, at) \
              VALUES ('s-1', 'c', 'test', 'pass', '2026-01-01T00:00:00Z')",
@@ -194,7 +196,14 @@ fn the_in_memory_copy_omits_large_cache_tables_and_keeps_all_cli_rows() {
         })
         .unwrap()
     };
-    for table in OMITTED_DATA_TABLES {
+    for table in [
+        "results",
+        "handles",
+        "listings",
+        "listing_keys",
+        "listing_texts",
+        "check_sightings",
+    ] {
         assert_eq!(count(table), 0, "{table} rows should be omitted");
     }
     assert_eq!(count("passes"), OTHER_TABLE_ROW_LIMIT as i64);
