@@ -33,6 +33,7 @@ mod repeats;
 mod retarget;
 mod sacrifice;
 mod self_reference;
+mod statics;
 mod then_joins;
 mod turn_points;
 mod upkeep;

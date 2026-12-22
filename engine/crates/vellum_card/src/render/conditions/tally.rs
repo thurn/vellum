@@ -1,12 +1,12 @@
 //! Conditions that compare a turn tally ([`Amount::Tally`]) with a number, as Oracle text
 //! says them: "you gained 3 or more life this turn", "no spells were cast last turn", "a
 //! player cast two or more spells last turn", "you descended this turn", "a creature died
-//! this turn", "you've committed a crime this turn". Revolt's and bloodthirst's yes-or-no
+//! this turn", "you've cast two or more spells this turn". Revolt's and bloodthirst's yes-or-no
 //! tallies read as their keywords' conditions do.
 
 use crate::effect::{Amount, Comparison, Players, Span, Tally};
 
-use super::super::amounts::span_words;
+use super::super::amounts::{has_done, span_words};
 use super::super::words::how_many;
 use super::Ctx;
 
@@ -148,8 +148,14 @@ impl Ctx {
             Comparison::LessThan => format!("less than {n}"),
         };
         Some(match tally {
-            Tally::SpellsCast => format!("{who} cast {many} spells {when}"),
-            Tally::CardsDrawn => format!("{who} drew {many} cards {when}"),
+            Tally::SpellsCast => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!("{who}{cast} {many} spells {when}")
+            }
+            Tally::CardsDrawn => {
+                let drew = has_done(you, span, "drew", "drawn");
+                format!("{who}{drew} {many} cards {when}")
+            }
             Tally::AttackersDeclared => format!("{who} attacked with {many} creatures {when}"),
             Tally::LifeLost => format!("{who} lost {life} life {when}"),
             Tally::LifeGained => format!("{who} gained {life} life {when}"),
@@ -214,8 +220,18 @@ impl Ctx {
 fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     let when = span_words(span);
     match tally {
-        Tally::SpellsCast => format!("{who} cast a spell {when}"),
-        Tally::CardsDrawn => format!("{who} drew a card {when}"),
+        Tally::SpellsCast => {
+            format!(
+                "{who}{} a spell {when}",
+                has_done(you, span, "cast", "cast")
+            )
+        }
+        Tally::CardsDrawn => {
+            format!(
+                "{who}{} a card {when}",
+                has_done(you, span, "drew", "drawn")
+            )
+        }
         Tally::AttackersDeclared => format!("{who} attacked {when}"),
         Tally::LifeLost => format!("{who} lost life {when}"),
         Tally::LifeGained => format!("{who} gained life {when}"),
@@ -236,7 +252,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
-        Tally::PermanentsSacrificed => format!("{who} sacrificed one or more permanents {when}"),
+        Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
     }
 }
 

@@ -8,12 +8,12 @@ use vellum_card::effect::build::{
     add_counters, create_tapped_tokens, create_tokens, draw, exile, explore, gain_life, land,
     lose_life, permit_cast, scry, search, sequence, target, this, those, top_of_library, you,
 };
-use vellum_card::phrases::{creature_you_control, whenever_attacks};
+use vellum_card::phrases::{blocked_by, creature_you_control, whenever_attacks};
 use vellum_card::{
-    Ability, AlsoPays, Amount, Army, CardDef, CastTerms, Condition, Cost, CostPart, CounterKind,
-    Duration, Effect, Filter, Found, KeywordEffect, Keywords, LayerSpec, ManaColor, ManaCost,
-    ManaRestriction, ManaSet, Modification, Objects, Players, Subtype, Supertypes, TargetSpec,
-    Trigger, Types, Zone, card, card_with_shape,
+    Ability, AlsoPays, Amount, Army, BlockedBy, CardDef, CastTerms, Condition, Cost, CostPart,
+    CounterKind, Duration, Effect, Filter, Found, Governed, KeywordEffect, Keywords, LayerSpec,
+    ManaColor, ManaCost, ManaRestriction, ManaSet, Modification, Objects, Players, RuleChange,
+    Subtype, Supertypes, TargetSpec, Trigger, Types, When, Zone, card, card_with_shape,
 };
 
 /// A token's name where the effect creating it gives none
@@ -659,3 +659,27 @@ pub const RABBIT_TOKEN: &str = "Rabbit Token";
 
 /// The 1/1 white Rabbit creature token that Jacked Rabbit and Carrot Cake create.
 pub static RABBIT: CardDef = Token::RabbitToken.card();
+
+// Token printings as made by: Foggy Swamp Spirit Keeper
+
+const SPIRITS: Filter = Filter::Subtype(Subtype::Spirit);
+
+/// The 1/1 colorless Spirit creature token of Avatar: The Last Airbender, with "This token can't
+/// block or be blocked by non-Spirit creatures."
+pub static SPIRIT_AMONG_SPIRITS: CardDef = Token::SpiritToken
+    .abilities(&[
+        Ability::rule_change(&blocked_by(
+            Objects::This,
+            BlockedBy::OnlyMatching(&SPIRITS),
+        )),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BlocksOnly {
+                blockers: Objects::This,
+                attackers: &SPIRITS,
+            },
+            when: When::AsUsual,
+        })
+        .in_paragraph_before(),
+    ])
+    .card();

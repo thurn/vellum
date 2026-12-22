@@ -2,8 +2,8 @@
 //! changing the targets of a spell or ability.
 
 use super::Ctx;
-use super::abilities::other_types;
 use super::filters::Kind;
+use super::words::other_types;
 use super::words::with_article;
 use crate::effect::{Amount, Arrival, CopyChange, Objects, Players};
 use crate::filter::Filter;

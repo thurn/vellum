@@ -677,7 +677,7 @@ impl Ctx {
                 if who == "you" {
                     "your control".to_owned()
                 } else {
-                    format!("{} control", super::abilities::possessive(&who))
+                    format!("{} control", super::words::possessive(&who))
                 }
             }
         };

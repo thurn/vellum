@@ -1,0 +1,21 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Great Divide Guide {1}{G}
+//! Creature — Human Scout Ally, 2/3
+//!
+//! Each land and Ally you control has "{T}: Add one mana of any color."
+// End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::GreatDivideGuide
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::AnyOf(&[Filter::Types(Types::LAND), Filter::Subtype(Subtype::Ally)]),
+            yours(),
+        ])),
+        condition: None,
+        modifications: &[Modification::grant(0)],
+    })])
+    .grants(&[Ability::tap_for_mana(ManaSet::any_color(1))])
+    .card();

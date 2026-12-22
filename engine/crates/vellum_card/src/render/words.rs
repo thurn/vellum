@@ -504,3 +504,45 @@ pub(super) fn source_bound(bound: crate::continuous::SourceBound, this: &str) ->
         (true, true) => format!("for as long as you control {this} and {this} remains tapped"),
     }
 }
+
+/// "A land", "an artifact creature": what one object is.
+pub(super) fn a_types(set: crate::Types) -> String {
+    with_article(&types(set).join(" "))
+}
+
+/// "Lands", "artifact creatures": what several objects are.
+pub(super) fn plural_types(set: crate::Types) -> String {
+    plural(&types(set).join(" "))
+}
+
+/// "Its" for "it", or the phrase with "'s".
+pub(super) fn possessive(who: &str) -> String {
+    if who == "it" {
+        "its".to_owned()
+    } else {
+        format!("{who}'s")
+    }
+}
+
+/// What a subtype is added to: "its other land types" for a land type, "its other types"
+/// for any other.
+pub(super) fn other_types(subtype: crate::Subtype) -> &'static str {
+    if subtype.card_type() == crate::Types::LAND {
+        "land types"
+    } else {
+        "types"
+    }
+}
+
+/// Basic land types as a land becomes them: "a Mountain", or "Mountains" for several lands.
+pub(super) fn land_types(set: crate::BasicLandTypes, plural: bool) -> String {
+    let names: Vec<String> = set
+        .subtypes()
+        .map(|subtype| match (plural, subtype.name()) {
+            (false, name) => with_article(name),
+            (true, name) if name.ends_with('s') => name.to_owned(),
+            (true, name) => format!("{name}s"),
+        })
+        .collect();
+    list(&names, "and")
+}

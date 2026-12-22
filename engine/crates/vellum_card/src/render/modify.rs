@@ -5,11 +5,11 @@
 //! [`Effect::Modify`]: crate::Effect::Modify
 
 use super::Ctx;
-use super::abilities::{a_types, land_types, other_types, possessive};
 use super::filters::{Kind, zone_name};
 use super::references::mentions_owner;
 use super::words::{
-    colors, keywords, list, number, plural, protection, pt_change, types, with_article,
+    a_types, colors, keywords, land_types, list, number, other_types, plural, plural_types,
+    possessive, protection, pt_change, types, with_article,
 };
 use crate::characteristics::Types;
 use crate::continuous::{Modification, PtSigns};
@@ -551,10 +551,12 @@ fn add_card_types(set: Types, plural: bool) -> String {
     } else {
         ("becomes", "its")
     };
-    format!(
-        "{verb} {} in addition to {possessive} other types",
+    let types = if plural {
+        plural_types(set)
+    } else {
         a_types(set)
-    )
+    };
+    format!("{verb} {types} in addition to {possessive} other types")
 }
 
 /// Whether the effect sets the card types and something more that a card says in the same

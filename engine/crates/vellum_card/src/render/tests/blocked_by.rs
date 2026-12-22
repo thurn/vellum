@@ -4,12 +4,13 @@
 
 use super::render_creature_rule;
 use crate::continuous::{BlockedBy, Duration, RuleChange};
+use crate::definition::{CardDef, Face, card};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
 use crate::filter::stat::power_at_most;
 use crate::ids::Zone;
 use crate::phrases::blocked_by;
-use crate::render::render_ability;
+use crate::render::{render, render_ability};
 use crate::target::TargetSpec;
 use crate::{Ability, Keywords, Subtype, Types};
 
@@ -80,5 +81,83 @@ fn a_resolved_restriction_lasts_this_turn() {
     assert_eq!(
         render_ability(&Ability::spell().target(&CREATURE).effect(&THIS_TURN)),
         "Target creature can't be blocked this turn by more than one creature."
+    );
+}
+
+/// How many may block is counted for each attacker, so Oracle says "each creature".
+#[test]
+fn a_count_of_blockers_is_said_of_each_attacker() {
+    static LARGE: Filter = Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&crate::Players::You),
+        crate::filter::stat::power_at_least(4),
+    ]);
+    static ONE: RuleChange = blocked_by(
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: LARGE,
+        },
+        BlockedBy::AtMost(1),
+    );
+    assert_eq!(
+        render_creature_rule(&ONE),
+        "Each creature you control with power 4 or greater can't be blocked by more than one \
+         creature."
+    );
+}
+
+/// The pair of rules that keeps a creature's combat among one creature type is one sentence,
+/// on a creature and in the quoted ability of a token.
+#[test]
+fn blocking_and_blocked_by_one_type_is_one_sentence() {
+    static SPIRITS: Filter = Filter::Subtype(Subtype::Spirit);
+    static WALLS: Filter = Filter::Subtype(Subtype::Wall);
+    static BLOCKED: RuleChange = blocked_by(Objects::This, BlockedBy::OnlyMatching(&SPIRITS));
+    const fn blocks_only(attackers: &'static Filter) -> RuleChange {
+        RuleChange {
+            players: crate::Players::You,
+            what: crate::Governed::BlocksOnly {
+                blockers: Objects::This,
+                attackers,
+            },
+            when: crate::When::AsUsual,
+        }
+    }
+    static BLOCKS: RuleChange = blocks_only(&SPIRITS);
+    static BLOCKS_WALLS: RuleChange = blocks_only(&WALLS);
+    static FACES: [Face; 2] = [
+        Face {
+            power: Some(1),
+            toughness: Some(1),
+            ..Face::EMPTY
+        }
+        .types(Types::CREATURE)
+        .subtypes(crate::Subtypes::of(&[Subtype::Spirit]))
+        .abilities(&[
+            Ability::rule_change(&BLOCKED),
+            Ability::rule_change(&BLOCKS).in_paragraph_before(),
+        ]),
+        Face::EMPTY.types(Types::CREATURE).abilities(&[
+            Ability::rule_change(&BLOCKED),
+            Ability::rule_change(&BLOCKS_WALLS).in_paragraph_before(),
+        ]),
+    ];
+    static TOKEN: CardDef = card("Spirit Token", FACES.split_at(1).0);
+    static OTHER: CardDef = card("Test Fighter", FACES.split_at(1).1);
+    static CREATE: Effect = crate::effect::build::create_tokens(crate::Players::You, &TOKEN, 1);
+    assert_eq!(
+        render(&TOKEN),
+        "This creature can't block or be blocked by non-Spirit creatures."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&CREATE)),
+        "Create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked \
+         by non-Spirit creatures.\""
+    );
+    // Two different types stay two rules.
+    assert_eq!(
+        render(&OTHER),
+        "This creature can't be blocked except by Spirit creatures and this creature can block \
+         only Wall creatures."
     );
 }

@@ -20,9 +20,9 @@ from .mana_symbols import (
     nonmana_paragraphs,
     SELF_REFERENCE,
     SYMBOLS,
-    cost_text,
     has_variable_mana_tap,
     limit_prefix,
+    rule_start,
     priced_ability_text,
     priced_made_text,
     removes_counter,
@@ -267,23 +267,12 @@ class Cards:
         if ability.get("channel"):
             # XMage's selector matches the raw HTML ability word and printed cost.
             return f"<i>Channel</i> &mdash; {cost['mana']}, Discard this card"
-        if ability["kind"] == "Loyalty":
-            # XMage writes a loyalty ability's cost as "+N", "0" or "-N" (CR 606.4), where
-            # the Oracle text writes a minus sign.
-            amount = cast(int, parts[0]["amount"])
-            text = f"+{amount}:" if amount > 0 else f"{amount}:"
-            oracle = text.replace("-", "\u2212")
-        elif ability["kind"] == "Activated":
-            cost_written = cost_text(ability, cost, parts)
-            if cost_written is None or not cost_written.endswith(":"):
-                return cost_written
-            text = oracle = cost_written
-            if keyword := limit_prefix(ability):
-                # XMage's rule text starts with the keyword, as "Boast &mdash; {1}:".
-                oracle = keyword + cost_written
-                text = keyword.replace("\u2014", "&mdash;") + cost_written
-        else:
+        start = rule_start(ability, cost, parts)
+        if start is None:
             return None
+        text, oracle = start
+        if not text.endswith(":"):
+            return text
         # A full cost ends at its colon, where another permanent's ability of the same cost
         # would match too, as a land's "{T}: Add" does an ability "{T}: Draw", or Teferi's
         # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:

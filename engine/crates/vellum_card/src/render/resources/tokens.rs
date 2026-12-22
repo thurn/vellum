@@ -3,8 +3,9 @@
 
 use super::super::Ctx;
 use super::super::words::{self, with_article};
+use crate::ability::Ability;
 use crate::characteristics::{Keywords, Types};
-use crate::definition::CardDef;
+use crate::definition::{CardDef, Face};
 use crate::effect::Amount;
 
 impl Ctx {
@@ -110,14 +111,7 @@ impl Ctx {
             // token ("Sacrifice this token: Add {C}."), not the spell that creates it.
             let spell_this = std::mem::replace(&mut self.this, "this token".to_owned());
             // The size is said as its power and toughness ("an X/X"), not quoted.
-            keywords.extend(
-                (face.abilities.iter())
-                    .filter(|ability| {
-                        !ability.is_sized_by_x()
-                            && !crate::render::block_keywords::said_by_keywords(face, ability)
-                    })
-                    .map(|ability| self.quoted(ability)),
-            );
+            keywords.extend(self.token_abilities(face));
             self.this = spell_this;
             let with = if keywords.is_empty() {
                 String::new()
@@ -161,5 +155,29 @@ impl Ctx {
             );
         }
         self.count_of(count, &one, &many)
+    }
+    /// Each ability of a token as the text creating it quotes it. Two rules that Oracle says
+    /// as one sentence ([`Ctx::combat_only_with`]) are one quotation.
+    fn token_abilities(&mut self, face: &Face) -> Vec<String> {
+        let mut said = Vec::new();
+        let mut previous: Option<&Ability> = None;
+        for ability in face.abilities {
+            if ability.is_sized_by_x()
+                || crate::render::block_keywords::said_by_keywords(face, ability)
+            {
+                continue;
+            }
+            let both = previous
+                .filter(|_| ability.shares_paragraph())
+                .and_then(|before| self.combat_only_with(before, ability));
+            if let Some(both) = both {
+                said.pop();
+                said.push(format!("\"{both}\""));
+            } else {
+                said.push(self.quoted(ability));
+            }
+            previous = Some(ability);
+        }
+        said
     }
 }

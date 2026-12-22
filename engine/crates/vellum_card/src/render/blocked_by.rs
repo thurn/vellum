@@ -2,8 +2,10 @@
 //! ([`crate::Governed::BlockedBy`]), as Oracle prints them.
 
 use super::Ctx;
+use super::abilities::sentences;
 use super::words::{number, plural};
-use crate::continuous::BlockedBy;
+use crate::ability::Ability;
+use crate::continuous::{BlockedBy, Governed};
 use crate::effect::Objects;
 use crate::filter::Filter;
 
@@ -19,10 +21,16 @@ impl Ctx {
         by: BlockedBy,
         when: &str,
     ) -> String {
-        // "Creatures you control can't be blocked ...": the creatures a filter accepts, with no
-        // "all".
+        // "Each creature you control can't be blocked by more than one creature.": how many may
+        // block is counted for each attacker. A quality of the blockers is said of them together,
+        // "Creatures you control can't be blocked ...", with no "all".
+        let counted = matches!(by, BlockedBy::AtLeast(_) | BlockedBy::AtMost(_));
         let attackers = if let Objects::All { zone, filter } = attackers {
-            self.every_object(zone, filter, true)
+            if counted {
+                format!("each {}", self.every_object(zone, filter, false))
+            } else {
+                self.every_object(zone, filter, true)
+            }
         } else {
             self.objects(attackers)
         };
@@ -41,5 +49,42 @@ impl Ctx {
             BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
         };
         format!("{attackers} can't be blocked{when} {blockers}")
+    }
+
+    /// "This token can't block or be blocked by non-Spirit creatures.": the two rules that
+    /// let a creature fight only creatures of one type, listed in either order. `None` of any
+    /// other pair of rules.
+    pub(super) fn combat_only_with(&mut self, first: &Ability, second: &Ability) -> Option<String> {
+        if first.condition().is_some() || second.condition().is_some() {
+            return None;
+        }
+        let ((
+            Governed::BlockedBy {
+                attackers: Objects::This,
+                by: BlockedBy::OnlyMatching(blockers @ Filter::SubtypeWord(_)),
+            },
+            Governed::BlocksOnly {
+                blockers: Objects::This,
+                attackers,
+            },
+        )
+        | (
+            Governed::BlocksOnly {
+                blockers: Objects::This,
+                attackers,
+            },
+            Governed::BlockedBy {
+                attackers: Objects::This,
+                by: BlockedBy::OnlyMatching(blockers @ Filter::SubtypeWord(_)),
+            },
+        )) = (first.rule()?.what, second.rule()?.what)
+        else {
+            return None;
+        };
+        (attackers == blockers).then(|| {
+            let others = self.creatures_matching(Filter::Not(blockers));
+            let this = self.this_word();
+            sentences(&[format!("{this} can't block or be blocked by {others}")])
+        })
     }
 }

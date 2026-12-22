@@ -221,8 +221,7 @@ fn conditions_name_the_permanents_sacrificed_and_the_zone_cast_from() {
                 .only_if(&SACRIFICED)
                 .effect(&DRAW)
         ),
-        "At the beginning of your end step, if you sacrificed one or more permanents this turn, \
-         draw a card."
+        "At the beginning of your end step, if you sacrificed a permanent this turn, draw a card."
     );
     assert_eq!(
         render_ability(&when_enters(&DRAW).only_if(&FROM_HAND)),
