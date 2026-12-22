@@ -77,6 +77,7 @@ mod own;
 mod phase_drawer;
 mod pickup;
 mod piles;
+mod plaque;
 mod pointer;
 mod pointer_source;
 mod primary_key;

@@ -698,7 +698,7 @@ impl<L: Layout> Copiable<L> {
     /// 707.9b): "The final set of values for that characteristic becomes part of the copiable
     /// values of the copy." For values with no exception, one test.
     #[inline]
-    pub(crate) fn excepted_pt(self, t: &GameTable) -> Option<(i8, i8)> {
+    pub fn excepted_pt(self, t: &GameTable) -> Option<(i8, i8)> {
         if self.additions.is_empty() {
             None
         } else {

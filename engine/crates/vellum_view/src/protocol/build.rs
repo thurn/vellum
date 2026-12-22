@@ -543,6 +543,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let derived = characteristics(t, obs, slot);
     let types = derived.map_or(Types::NONE, |d| d.types);
     let creature = types.contains(Types::CREATURE);
+    let permanent_pt = derived.filter(|_| creature).map(|d| (d.power, d.toughness));
     let (text, type_line) = super::rules_text::object_rules(t, obs, slot);
     let (owner, controller) = owner_and_controller(obs, slot);
     let chosen = obs.shown().chosen(slot);
@@ -583,12 +584,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
             .map(|&(_, ty)| ty)
             .collect(),
         impending: on_battlefield && !creature && impending(obs, slot),
-        pt: super::defined_pt::shown(
-            t,
-            obs,
-            slot,
-            derived.filter(|_| creature).map(|d| (d.power, d.toughness)),
-        ),
+        pt: super::defined_pt::shown(t, obs, slot, permanent_pt),
+        copy_pt: super::defined_pt::copy(t, obs, slot),
         ward: face_down_ward(t, obs, slot),
         keywords: derived.map_or_else(Vec::new, |d| {
             Keyword::ALL

@@ -367,6 +367,8 @@ fn offspring_first(asked: &[Asked]) -> usize {
         v.objects
             .iter()
             .filter(|o| o.token && o.zone == ZoneName::Battlefield && o.controller == Side::YOU)
+            // The only tokens in this game are the Trainers' 1/1 offspring.
+            .inspect(|o| assert_eq!(o.copy_pt, Some([1, 1])))
             .count()
     };
     let mut checked = 0;

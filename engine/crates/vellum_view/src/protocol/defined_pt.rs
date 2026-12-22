@@ -1,5 +1,4 @@
-//! The power and toughness the view tells of a creature card outside the battlefield whose
-//! ability defines them.
+//! Power and toughness set by copy effects on the battlefield or by abilities in other zones.
 
 use vellum_card::Modification;
 use vellum_engine::card::Types;
@@ -57,4 +56,21 @@ pub(super) fn shown<L: Layout>(
         Some((power, toughness)) => Some(PowerToughness { power, toughness }),
         None => of(t, obs, slot),
     }
+}
+
+/// The numbers that replace printed power and toughness for a face-up copy ([CR 707.9b]).
+/// "The final set of values for that characteristic becomes part of the copiable values of the copy."
+///
+/// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+pub(super) fn copy<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<[i8; 2]> {
+    let object = obs.object(slot);
+    if !object.on_battlefield() || object.face().is_face_down() {
+        return None;
+    }
+    let (power, toughness) = obs.copiable(slot)?.excepted_pt(t)?;
+    Some([power, toughness])
 }

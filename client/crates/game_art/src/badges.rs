@@ -307,7 +307,12 @@ pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, 
     };
     let mut label = Label::default();
     if let Some(pt) = object.pt {
-        let printed = face.and_then(|face| face.printed);
+        // A copy that sets its own stats also replaces any printed asterisks.
+        let face = face.filter(|_| object.copy_pt.is_none());
+        let printed = object
+            .copy_pt
+            .map(|pt| pt.map(i32::from))
+            .or_else(|| face.and_then(|face| face.printed));
         let (power_ink, power) = stat(
             pt.power,
             printed.map(|[n, _]| n),

@@ -182,6 +182,7 @@ impl Builder<'_> {
             now.types.clone_from(&next.types);
             now.keywords.clone_from(&next.keywords);
             now.pt = next.pt;
+            now.copy_pt = next.copy_pt;
             self.emit(
                 Act::Flip {
                     object: now.clone(),
@@ -255,6 +256,7 @@ impl Builder<'_> {
                 set_counters(&mut now.counters, counter, count);
                 // A counter's badge and the stats it changes show together.
                 now.pt = next.pt;
+                now.copy_pt = next.copy_pt;
                 let object = now.clone();
                 let tally = Tally::Counters {
                     counter,
@@ -272,6 +274,7 @@ impl Builder<'_> {
         if now.pt != next.pt {
             now.types.clone_from(&next.types);
             now.pt = next.pt;
+            now.copy_pt = next.copy_pt;
             let object = now.clone();
             let tally = Tally::Stats { object };
             self.emit(Act::Count { tally }, None);
@@ -294,6 +297,7 @@ impl Builder<'_> {
             object.impending = next.impending;
             object.types.clone_from(&next.types);
             object.pt = next.pt;
+            object.copy_pt = next.copy_pt;
             object.summoning_sick = next.summoning_sick;
             *now = object.clone();
             self.table.objects.insert(next.slot, now.clone());

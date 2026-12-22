@@ -436,6 +436,10 @@ pub struct ObjectView {
     /// Power and toughness of a creature permanent after continuous effects. For a visible
     /// creature card elsewhere, the values an ability of that card sets there.
     pub pt: Option<PowerToughness>,
+    /// A copy effect can set the numbers that take the place of the printed power and
+    /// toughness. The plaque compares `pt` with those numbers before counters and other effects.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_pt: Option<[i8; 2]>,
     /// On the battlefield: the keyword abilities it has after continuous effects, printed and
     /// gained alike ([CR 613.1f](https://yawgatog.com/resources/magic-rules/#R6131f): "Layer
     /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that

@@ -119,6 +119,7 @@ impl ObjectView {
             class_bars: Vec::new(),
             types: Vec::new(),
             pt: None,
+            copy_pt: None,
             keywords: Vec::new(),
             ward: None,
             devotion: None,
