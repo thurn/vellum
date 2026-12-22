@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import KEEP_BY_TYPE, Json
+from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json
 from .xmage_java import STEPS, java_string
 from .xmage_trace import (
     FORCED_ASKED,
@@ -125,7 +125,7 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         who = exporter.player(answer["player"])
         # A search of identical cards (Beseech the Mirror's, of a library of Islands) is
         # asked as a target even when Vellum had one card to find (CR 701.23a).
-        if answer.get("purpose") == "search" and searching(exporter, top):
+        if answer.get("purpose") in SEARCH_PURPOSES and searching(exporter, top):
             exporter.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")
             return
         turn = exporter.turn(cast(int, answer["turn"]))

@@ -98,7 +98,7 @@ impl Held {
             // A search can offer finding and casting the same card. Separate buttons keep
             // those actions distinct, and the usual search tray handles the picks afterward.
             Shape::Pick
-                if purpose == Purpose::Search
+                if purpose.is_search()
                     && decision
                         .candidates
                         .iter()

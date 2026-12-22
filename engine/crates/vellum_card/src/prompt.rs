@@ -147,6 +147,13 @@ mod purposes;
 pub use purposes::Purpose;
 
 impl Purpose {
+    pub const fn is_search(self) -> bool {
+        matches!(
+            self,
+            Self::Search | Self::SearchPair | Self::SearchDifferentNames
+        )
+    }
+
     /// [`Purpose::Learn`]'s option to reveal a Lesson card from outside the game.
     pub const LEARN_LESSON: u8 = 0;
     /// [`Purpose::Learn`]'s option to discard a card, then draw a card.

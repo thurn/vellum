@@ -228,3 +228,23 @@ def drop_inert_grants(cards: Cards, setup: Json, actions: Sequence[Json]) -> Non
         for name, granted in cards.grants
         if name not in dormant or json.dumps(name) in written
     ]
+
+
+def most_targets(cards: Cards, card: str) -> int:
+    """The most targets the first targeted ability of `card` may choose."""
+    for ability in cards.abilities(card):
+        targets = cast(list[Json], ability.get("targets", []))
+        if targets:
+            return cast(int, targets[0]["count"])
+    return 0
+
+
+def forces_target_to_block(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` makes its target block if able, as provoke does, a block
+    XMage declares itself before the scripted ones (`TestPlayer.selectBlockers`)."""
+    return any(
+        i["kind"] == "ChangeRule"
+        and i.get("rule") == "BlocksIfAble"
+        and str(i.get("objects", "")).startswith("Target")
+        for i in cards.instructions(source)
+    )

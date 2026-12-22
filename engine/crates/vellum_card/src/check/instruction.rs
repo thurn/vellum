@@ -153,6 +153,25 @@ impl Scope<'_> {
             Ok(())
         };
         let entry = match effect {
+            Effect::Search {
+                filter,
+                count,
+                found: crate::Found::RevealOneOfEachToHand,
+                ..
+            } if !matches!(
+                (filter, count),
+                (crate::Filter::AnyOf([_, _]), crate::Amount::Fixed(2))
+            ) =>
+            {
+                Err(Malformed::SearchRestriction)
+            }
+            Effect::SearchZones {
+                found:
+                    crate::Found::RevealOneOfEachToHand
+                    | crate::Found::DifferentNamesOpponentSplit { .. }
+                    | crate::Found::OntoBattlefieldTappedWithoutShuffle,
+                ..
+            } => Err(Malformed::SearchRestriction),
             Effect::Keyword(keyword) => keyword.check(),
             Effect::CreateSizedTokens(sized) => sized_token(sized.token),
             Effect::OnStack(crate::StackEffect::Ward) => {
@@ -519,6 +538,7 @@ impl Scope<'_> {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)

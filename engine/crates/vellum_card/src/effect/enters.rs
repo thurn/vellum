@@ -105,6 +105,8 @@ impl Effect {
                     Found::OntoBattlefield
                         | Found::ThatCardOntoBattlefield
                         | Found::OntoBattlefieldTapped
+                        | Found::OntoBattlefieldTappedWithoutShuffle
+                        | Found::DifferentNamesOpponentSplit { .. }
                 )
                     && !requires_basic(filter)
             }
@@ -118,6 +120,7 @@ impl Effect {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }

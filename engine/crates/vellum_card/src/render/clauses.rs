@@ -402,14 +402,12 @@ impl Ctx {
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
-        if let Some(clauses) = Self::choose_exiled_to_play(effects) {
-            return clauses;
-        }
-
-        if let Some(clauses) = self.exile_until_then_bottom(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self.exile_run(effects) {
+        if let Some(clauses) = self
+            .optional_cost(effects)
+            .or_else(|| Self::choose_exiled_to_play(effects))
+            .or_else(|| self.exile_until_then_bottom(effects))
+            .or_else(|| self.exile_run(effects))
+        {
             return clauses;
         }
         if let Some(clauses) = self.revealed_to_hand(effects) {

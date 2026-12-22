@@ -425,7 +425,7 @@ fn up_to<L: Layout>(
     if d.prompt.purpose == Purpose::OpeningHand {
         return Some(1);
     }
-    if d.prompt.purpose == Purpose::Search {
+    if d.prompt.purpose.is_search() {
         Some(1 + p.in_hand(slot).max(0))
     } else if zone == Zone::Library {
         let value = p.in_hand(slot);

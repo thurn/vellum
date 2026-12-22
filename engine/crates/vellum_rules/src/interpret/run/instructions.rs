@@ -218,11 +218,16 @@ impl<L: Layout> Run<'_, '_, L> {
                 distinct_types,
                 other,
             } => sacrifice::chosen_instruction(self, player, filter, count, distinct_types, other)?,
+            Effect::KeepByPowerSacrificeRest {
+                players,
+                among,
+                limit,
+            } => sacrifice::keep_instruction(self, players, among, &[], Some(limit))?,
             Effect::KeepByTypeSacrificeRest {
                 players,
                 among,
                 types,
-            } => sacrifice::keep_by_type_instruction(self, players, among, types)?,
+            } => sacrifice::keep_instruction(self, players, among, types, None)?,
             Effect::ReturnToHand(objects) => zones::return_to_hand_instruction(self, objects)?,
             Effect::PutIntoGraveyard(objects) => {
                 zones::put_into_graveyard_instruction(self, objects)?
@@ -532,6 +537,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)

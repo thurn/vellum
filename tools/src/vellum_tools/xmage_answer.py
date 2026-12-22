@@ -6,7 +6,14 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import KEEP_BY_TYPE, Cards, Json, Unsupported, printed_mode
+from .card_facts import (
+    KEEP_BY_TYPE,
+    SEARCH_PURPOSES,
+    Cards,
+    Json,
+    Unsupported,
+    printed_mode,
+)
 from .trigger_facts import (
     first_trigger_text,
     is_batched_trigger,
@@ -40,6 +47,7 @@ from .xmage_take import (
     choice_command,
     conditionally_takes,
     look_take,
+    keep_by_power,
     take,
 )
 from .xmage_trace import (
@@ -49,7 +57,6 @@ from .xmage_trace import (
 )
 
 if TYPE_CHECKING:
-    from .card_facts import Cards
     from .xmage import Exporter
 
 
@@ -263,7 +270,9 @@ def queue_answer(
         # The last target each spell or ability was given, for a change of it Vellum does
         # not ask (`unchanged_targets`).
         exporter.targeted[source] = pick
-    if source is not None and forces_target_to_block(exporter.cards, source):
+    if source is not None and xmage_guards.forces_target_to_block(
+        exporter.cards, source
+    ):
         required = exporter.combat.required.setdefault(p.turn, {})
         if kind == "Target" and card is not None:
             required[source] = card
@@ -309,6 +318,9 @@ def queue_answer(
         if exporter.last_answer != (source, kind):
             exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "No");')
     exporter.last_answer = (source, kind)
+    if purpose_of(action, p) == "keep-by-power":
+        keep_by_power(exporter, who, card, p)
+        return
     if kind == "ChooseUpTo" and purpose_of(action, p) == "pair":
         # XMage's soulbond asks whether to use it, and for the ability of the creature that
         # entered with soulbond, then which creature to pair it with.
@@ -331,7 +343,7 @@ def queue_answer(
         return
     if (
         kind == "ChooseUpTo"
-        and action.get("purpose", p.purpose) != "search"
+        and action.get("purpose", p.purpose) not in SEARCH_PURPOSES
         and hidden_picks_as_one_choice(exporter, source)
     ):
         # Vellum asks for the cards one pick after another, and asks again after a Done;
@@ -348,7 +360,7 @@ def queue_answer(
         return
     if (
         kind == "ChooseUpTo"
-        and action.get("purpose", p.purpose) != "search"
+        and action.get("purpose", p.purpose) not in SEARCH_PURPOSES
         and exporter.cards.hidden_pick(source)
     ):
         # XMage asks each player whether to put a card, then which, from the hand.
@@ -505,7 +517,9 @@ def queue_answer(
         n = cast(int, pick["n"])
         if n == 0:
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-        elif source is not None and n < most_targets(exporter.cards, source):
+        elif source is not None and n < xmage_guards.most_targets(
+            exporter.cards, source
+        ):
             exporter.targets_short = n
     elif kind in (
         "Attacker",
@@ -774,23 +788,3 @@ def forced_answers(exporter: Exporter, p: Position) -> None:
     for answer in p.forced[forced:]:
         exporter.forced(answer, p)
     unchanged_targets(exporter, p)
-
-
-def most_targets(cards: Cards, card: str) -> int:
-    """The most targets the first targeted ability of `card` may choose."""
-    for ability in cards.abilities(card):
-        targets = cast(list[Json], ability.get("targets", []))
-        if targets:
-            return cast(int, targets[0]["count"])
-    return 0
-
-
-def forces_target_to_block(cards: Cards, source: str) -> bool:
-    """Whether resolving `source` makes its target block if able, as provoke does, a block
-    XMage declares itself before the scripted ones (`TestPlayer.selectBlockers`)."""
-    return any(
-        i["kind"] == "ChangeRule"
-        and i.get("rule") == "BlocksIfAble"
-        and str(i.get("objects", "")).startswith("Target")
-        for i in cards.instructions(source)
-    )

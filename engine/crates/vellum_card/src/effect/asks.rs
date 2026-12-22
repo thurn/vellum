@@ -52,6 +52,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
@@ -254,6 +255,7 @@ impl Effect {
             // With none to choose among, the instructions after it still run, as Doomsday's
             // loss of life does.
             Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::Sequence(_)

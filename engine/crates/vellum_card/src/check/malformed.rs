@@ -13,6 +13,8 @@ use crate::{
 /// What is wrong with a definition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Malformed {
+    /// A library search restriction cannot be satisfied by this search instruction.
+    SearchRestriction,
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
     /// A single-faced card or meld component defines a different number of faces.
@@ -306,6 +308,9 @@ impl Malformed {
             }
             Malformed::FlankingGrant => {
                 "a grant of flanking has both halves: list `Modification::AddKeywords(Keywords::FLANKING)` beside a `Modification::grant(n)` of an `Ability::flanking()` in the face's `.grants(...)`, or neither"
+            }
+            Malformed::SearchRestriction => {
+                "use a library search for a constrained search, with two alternatives and count two for one of each"
             }
             Malformed::ZeroDivisor => "`Amount::DividedBy` requires a positive divisor in `by`",
             Malformed::ExpectedOneFace => {

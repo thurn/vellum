@@ -4,11 +4,76 @@
 //! "[Instruction]. If this spell was kicked, [alternative] instead." of an instruction that
 //! depends on a cost paid as the spell was cast.
 
+use std::fmt::Write as _;
+
 use super::super::Ctx;
 use crate::cost::CastingKind;
 use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players};
 
 impl Ctx {
+    /// A voluntary action followed by the consequence of accepting or declining it.
+    pub(super) fn optional_cost(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        use crate::{Amount, Found, LibraryPosition, Recipients};
+        let [
+            Effect::May { player, effect },
+            Effect::If {
+                condition,
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        match (*player, *effect, condition, *then) {
+            (
+                Players::ControllerOf(object),
+                Effect::DealDamage {
+                    to: Recipients::Players(recipient),
+                    amount: Amount::Power(Objects::This),
+                },
+                Condition::Not(Condition::Did),
+                Effect::Destroy {
+                    objects,
+                    regeneration,
+                },
+            ) if player == recipient && object == *objects => {
+                let mut clauses = self.destroy(*objects, *regeneration);
+                write!(
+                    clauses.first_mut()?,
+                    " unless its controller has {} deal damage to them equal to his power",
+                    self.this
+                )
+                .ok()?;
+                Some(clauses)
+            }
+            (
+                Players::You,
+                Effect::Search {
+                    found: Found::OntoBattlefieldTappedWithoutShuffle,
+                    ..
+                },
+                Condition::Did,
+                Effect::Sequence(
+                    [
+                        Effect::PutIntoLibrary {
+                            objects: Objects::This,
+                            position: LibraryPosition::Bottom,
+                        },
+                        Effect::Shuffle {
+                            player: Players::You,
+                        },
+                    ],
+                ),
+            ) => {
+                let mut clauses = self.effect(&effects[0]);
+                clauses.push(format!("if you search your library this way, put {} on the bottom of its owner's library, then shuffle", self.this));
+                Some(clauses)
+            }
+            _ => None,
+        }
+    }
+
     /// "[Instruction]. If this spell was kicked, [alternative] instead." of "if kicked,
     /// [alternative], otherwise [instruction]": the instruction is written first, so that it
     /// introduces the target, and the alternative names it again as "that creature" with
@@ -27,6 +92,23 @@ impl Ctx {
             return None;
         };
         let mut clauses = self.effect(instruction);
+        if matches!(
+            then,
+            Effect::Search {
+                found: crate::Found::RevealOneOfEachToHand,
+                ..
+            }
+        ) && matches!(
+            instruction,
+            Effect::Search {
+                found: crate::Found::RevealToHand,
+                ..
+            }
+        ) {
+            // Both branches share the reveal, move and shuffle after the search.
+            let first = clauses.first_mut()?;
+            first.truncate(first.find(", reveal")?);
+        }
         let condition = self.condition(condition);
         let mut alternative = self.effect(then);
         let first = alternative.first_mut()?;

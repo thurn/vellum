@@ -666,3 +666,41 @@ pub fn hidden_pick<L: Layout>(
     let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
     resolution.answer_hidden(game, &d)
 }
+
+/// When several opponents qualify, the controller chooses one while applying
+/// the effect (CR 608.2d): "the player announces these while applying the effect."
+pub(crate) fn choose_opponent<L: Layout>(
+    run: &mut super::Run<'_, '_, L>,
+    you: Seat,
+    opponents: vellum_card::Players,
+) -> Result<Option<Seat>, Stop> {
+    let mut them = run.in_turn_order(opponents).filter(|&player| player != you);
+    match (them.next(), them.clone().next()) {
+        (None, _) => Ok(None),
+        (Some(only), None) => Ok(Some(only)),
+        (Some(first), Some(_)) => Ok(Some(ask_opponent(run, you, first, them)?)),
+    }
+}
+
+/// Asks the controller which of several opponents to make the choice.
+#[cold]
+#[inline(never)]
+fn ask_opponent<L: Layout>(
+    run: &mut super::Run<'_, '_, L>,
+    you: Seat,
+    first: Seat,
+    rest: impl Iterator<Item = Seat>,
+) -> Result<Seat, Stop> {
+    let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
+    for player in std::iter::once(first).chain(rest) {
+        list.push(Opt::Player(player))?;
+    }
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let d = Decision::options(you, DecisionKind::ChooseObject, list, prompt);
+    let answer = resolution.answer(game, &d)?;
+    match d.candidates.option(answer) {
+        Some(Opt::Player(player)) => Ok(player),
+        _ => Ok(first),
+    }
+}

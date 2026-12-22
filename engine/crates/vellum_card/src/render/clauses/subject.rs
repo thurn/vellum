@@ -13,7 +13,8 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::Repeat { body, .. } => subject_of(body),
         Effect::SearchZones { searcher, .. } => Some(searcher),
         Effect::RollDie(crate::Roll { player, .. }) => Some(*player),
-        Effect::KeepByTypeSacrificeRest { players, .. } => Some(players),
+        Effect::KeepByPowerSacrificeRest { players, .. }
+        | Effect::KeepByTypeSacrificeRest { players, .. } => Some(players),
         Effect::Choose { player, .. }
         | Effect::ChooseCards { player, .. }
         | Effect::SacrificeChosen { player, .. }

@@ -129,6 +129,7 @@ pub fn prompt_view<L: Layout>(
     }
     word_revealed_pick(&mut view, &holes, worded_as, obs, d.player);
     word_hand_pick(&mut view, &holes);
+    word_selection(&mut view, t, obs, d, &holes);
     if matches!(
         d.prompt.purpose,
         Purpose::Room
@@ -156,6 +157,45 @@ pub fn prompt_view<L: Layout>(
         view.title = modal_target_title(subject.as_deref(), pick, total);
     }
     view
+}
+
+/// Say what limits the picks, or what happens to the permanent on a decline.
+fn word_selection<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    holes: &Holes<'_>,
+) {
+    match d.prompt.purpose {
+        Purpose::May
+            if d.prompt.places[1] == Place::Graveyard
+                && let (Some(slot), Some(source)) = (d.about.sole(), holes.source)
+                && let Some(target) = obs.copiable(slot) =>
+        {
+            view.title = Msg::prompt_accept_damage(source, i64::from(d.prompt.count));
+            view.subtitle = Msg::prompt_destroy_otherwise(target.name(t));
+        }
+        Purpose::Choose if d.prompt.places == [Place::Graveyard, Place::Battlefield] => {
+            view.subtitle = Msg::prompt_choose_graveyard();
+        }
+        Purpose::SearchPair
+            if let Some(ability) = obs.resolving_ability(t)
+                && let Some(vellum_card::Filter::AnyOf([a, b])) =
+                    d.filter.and_then(|ix| ability.filter_at(ix)) =>
+        {
+            let words = obs
+                .stack()
+                .last()
+                .map_or(vellum_card::Words::NONE, |entry| obs.entry_words(entry));
+            let name = |kind| vellum_card::render::render_card_filter(kind, &words);
+            view.title = Msg::prompt_search_pair(name(*a), name(*b));
+        }
+        Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
+            view.title = Msg::prompt_search_distinct(filter);
+        }
+        _ => {}
+    }
 }
 
 /// Unavailable modes keep their rules text, but have no decision index to answer with.

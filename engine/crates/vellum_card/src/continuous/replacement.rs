@@ -693,6 +693,9 @@ impl ChosenKind {
             | Purpose::LegendRule
             | Purpose::Look
             | Purpose::Search
+            | Purpose::SearchPair
+            | Purpose::SearchDifferentNames
+            | Purpose::KeepByPower
             | Purpose::Untap
             | Purpose::ManifestDread
             | Purpose::ExileCost

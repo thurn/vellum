@@ -247,11 +247,12 @@ fn choose_by_type<L: Layout>(
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
 #[cold]
 #[inline(never)]
-pub(crate) fn keep_by_type_instruction<L: Layout>(
+pub(crate) fn keep_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     among: Filter,
     types: &[Types],
+    limit: Option<u8>,
 ) -> Result<Outcome<L>, Stop> {
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
@@ -264,6 +265,9 @@ pub(crate) fn keep_by_type_instruction<L: Layout>(
         let mut pool = run.scene().passing(ours, among);
         let (game, resolution) = run.resolving();
         let mut keep = Bitboard::EMPTY;
+        if let Some(max) = limit {
+            keep = keep_by_power(game, resolution, player, pool, max)?;
+        }
         for &category in types {
             let candidates =
                 pool.filter(|slot| game.state.types(game.table, slot).intersects(category));
@@ -294,4 +298,49 @@ pub(crate) fn keep_by_type_instruction<L: Layout>(
     let found = run.with_piles(to_sacrifice);
     sacrifice_all(run.game(), permanents)?;
     Ok(run.left_the_battlefield(found))
+}
+
+/// Any number includes zero (see CR 107.1c): "any positive number or zero."
+/// A negative power counts toward the total (see CR 107.1b): "If a calculation
+/// or comparison needs to use a negative value, it does so." A pick above the
+/// limit must leave enough negative power to finish, and cannot end the run.
+#[cold]
+fn keep_by_power<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut crate::resolution::Resolution<'_, L>,
+    player: Seat,
+    pool: Bitboard<L::Slot>,
+    max: u8,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    use vellum_kernel::Number as _;
+    let mut chosen = Bitboard::EMPTY;
+    let mut total = 0_i128;
+    let limit = i128::from(max);
+    loop {
+        let left = pool & !chosen;
+        let power = |slot| i128::from(game.state.power(game.table, slot).to_i64());
+        let minimum = left.fold(total, |sum, slot| {
+            sum.saturating_add(power(slot).min(0) * i128::from(game.state.multiplicity(slot)))
+        });
+        let offered = left.filter(|slot| minimum + power(slot).max(0) <= limit);
+        if offered.is_empty() {
+            break;
+        }
+        let most = u16::try_from(game.state.count_objects(offered)).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::KeepByPower)
+            .count(u16::from(max))
+            .most(most);
+        let slot = if total > limit {
+            choices::pick(game, resolution, player, offered, prompt.most(1))?
+        } else {
+            let Some(slot) = choices::pick_or_end(game, resolution, player, offered, prompt)?
+            else {
+                break;
+            };
+            slot
+        };
+        total += i128::from(game.state.power(game.table, slot).to_i64());
+        chosen.insert(slot);
+    }
+    Ok(chosen)
 }

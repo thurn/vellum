@@ -1,7 +1,8 @@
 //! The picks of a graveyard cost that asks for card types among the cards exiled, as
 //! Nethergoyf's escape does: which cards the picks may add, and the types they have.
 
-use vellum_engine::card::Types;
+use vellum_card::DistinctTypes;
+use vellum_engine::card::{Purpose, Types};
 
 use super::{Objects, card};
 use crate::prompt::ObjectId;
@@ -49,5 +50,31 @@ impl Objects {
         cards.iter().copied().filter(move |&slot| {
             !self.picked.contains(&card(slot)) && !self.types_taken(Some(slot))
         })
+    }
+}
+
+impl Objects {
+    /// Cards that cannot be assigned a type distinct from the cards already picked.
+    pub(super) fn blocked_by_picks(
+        &self,
+        matching: DistinctTypes,
+    ) -> impl Iterator<Item = ObjectId> + '_ {
+        self.type_picks.iter().filter_map(move |&(slot, types)| {
+            (self.purpose == Purpose::TakeByType
+                && !self.picked.contains(&card(slot))
+                && !matching.accepts(types))
+            .then_some(slot)
+        })
+    }
+
+    pub(super) fn matched_types(&self) -> DistinctTypes {
+        let mut matching = DistinctTypes::default();
+        for &(slot, types) in &self.type_picks {
+            if self.purpose == Purpose::TakeByType && self.picked.contains(&card(slot)) {
+                let added = matching.try_add(types);
+                debug_assert!(added);
+            }
+        }
+        matching
     }
 }

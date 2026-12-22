@@ -48,12 +48,34 @@ pub fn search_library<L: Layout>(
     n: u32,
     x: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    library_picks(
+        game,
+        resolution,
+        (player, owner),
+        filter,
+        n,
+        x,
+        Purpose::Search,
+    )
+}
+
+fn library_picks<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    (player, owner): (Seat, Seat),
+    filter: Filter,
+    n: u32,
+    x: u32,
+    purpose: Purpose,
+) -> Result<Bitboard<L::Slot>, Stop> {
     let min = if filter == Filter::Any { n } else { 0 };
-    let prompt = Prompt::new(Purpose::Search).most(u16::try_from(n).unwrap_or(u16::MAX));
+    let prompt = Prompt::new(purpose).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.
     let found = resolution.described_by(filter, |resolution| {
-        if game.table.can(Capability::CastWhileSearching) && player == owner && n != 0 {
-            return search_with_casts(game, resolution, player, filter, min, n, prompt, x);
+        if purpose != Purpose::Search
+            || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
+        {
+            return search_one_at_a_time(game, resolution, player, filter, min, n, prompt, x);
         }
         let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
         zones::look_at(game, player, library);
@@ -91,7 +113,9 @@ fn searched<L: Layout>(game: &mut Game<'_, L>, player: Seat, owner: Seat) -> Res
     Ok(())
 }
 
-/// A card in the player's own library can permit a cast before any card has been found.
+/// Recompute the eligible cards after each pick when the search restricts the
+/// whole set. A card in the player's own library can also permit a cast before
+/// any card has been found.
 /// See [CR 608.2g]: "That spell becomes the topmost object on the stack, and the currently
 /// resolving spell or ability continues to resolve". The cast or its payment can change
 /// the library, so each question uses the cards that are still there.
@@ -104,7 +128,7 @@ fn searched<L: Layout>(game: &mut Game<'_, L>, player: Seat, owner: Seat) -> Res
     reason = "reads each face the player may cast while searching"
 )]
 #[allow(clippy::too_many_arguments)]
-fn search_with_casts<L: Layout>(
+fn search_one_at_a_time<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
@@ -120,8 +144,17 @@ fn search_with_casts<L: Layout>(
         let words = resolution.words(game);
         let found = filter.select_x(game.state, game.table, library, player, &words, x);
         let must_find = min > 0 && !found.is_empty();
-        let pick =
-            choices::search_pick(game, resolution, player, found, library, must_find, prompt)?;
+        let pick = if game.table.can(Capability::CastWhileSearching) {
+            choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
+        } else {
+            if found.is_empty() {
+                return Ok(Bitboard::EMPTY);
+            }
+            let Some(slot) = choices::pick_or_end(game, resolution, player, found, prompt)? else {
+                return Ok(Bitboard::EMPTY);
+            };
+            Opt::Object(slot)
+        };
         if let Opt::Cast { slot, face, .. } = pick {
             if cfg!(debug_assertions) {
                 let def = game
@@ -142,6 +175,59 @@ fn search_with_casts<L: Layout>(
             return Ok(Bitboard::EMPTY);
         };
         let first = Bitboard::single(slot);
+        // CR 701.23a: "find a card that matches the given description."
+        // An overlapping card can satisfy either kind, leaving the other one open.
+        if prompt.purpose == Purpose::SearchPair
+            && let Filter::AnyOf([a, b]) = filter
+        {
+            let group =
+                |kind: Filter| kind.select_x(game.state, game.table, found, player, &words, x);
+            let (a, b) = (group(*a), group(*b));
+            let mut allowed = Bitboard::EMPTY;
+            if a.contains(slot) {
+                allowed |= b;
+            }
+            if b.contains(slot) {
+                allowed |= a;
+            }
+            let rest = choices::pick_up_to(
+                game,
+                resolution,
+                player,
+                allowed & !first,
+                0,
+                1,
+                prompt.most(1),
+            )?;
+            return Ok(first | rest);
+        }
+        if prompt.purpose == Purpose::SearchDifferentNames {
+            let mut chosen = first;
+            while chosen.count() < n {
+                // See CR 201.2a: "Two or more objects have the same name if they have
+                // at least one name in common". Compare both halves of split cards.
+                let left = (found & !chosen).filter(|candidate| {
+                    let names = game.state.copiable(candidate).names(game.table);
+                    !chosen.any(|old| {
+                        names
+                            .into_iter()
+                            .flatten()
+                            .any(|name| game.state.has_name(game.table, old, name))
+                    })
+                });
+                if left.is_empty() {
+                    break;
+                }
+                let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+                let Some(next) =
+                    choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+                else {
+                    break;
+                };
+                chosen.insert(next);
+            }
+            return Ok(chosen);
+        }
         let rest = choices::pick_up_to(
             game,
             resolution,
@@ -179,7 +265,32 @@ pub(crate) fn instruction<L: Layout>(
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let cards = search_library(game, resolution, player, player, filter, count, x)?;
+        let restriction = match found {
+            Found::RevealOneOfEachToHand => Purpose::SearchPair,
+            Found::DifferentNamesOpponentSplit { .. } => Purpose::SearchDifferentNames,
+            Found::OntoBattlefieldTappedWithoutShuffle
+            | Found::ToHand
+            | Found::ItToHand
+            | Found::RevealToHand
+            | Found::OntoBattlefield
+            | Found::ThatCardOntoBattlefield
+            | Found::OntoBattlefieldTapped
+            | Found::IntoGraveyard
+            | Found::OnTopAfterShuffle
+            | Found::RevealOnTopAfterShuffle
+            | Found::Exile
+            | Found::Split { .. }
+            | Found::ExileFaceDown => Purpose::Search,
+        };
+        let cards = library_picks(
+            game,
+            resolution,
+            (player, player),
+            filter,
+            count,
+            x,
+            restriction,
+        )?;
         match found {
             Found::ToHand | Found::ItToHand => {
                 for &slot in game.state.in_game_order(game.table, cards)?.iter() {
@@ -187,15 +298,26 @@ pub(crate) fn instruction<L: Layout>(
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
                 }
             }
-            Found::RevealToHand => {
-                for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+            Found::DifferentNamesOpponentSplit { to_graveyard } => {
+                opponent_split(run, player, cards, to_graveyard)?;
+            }
+            Found::RevealToHand | Found::RevealOneOfEachToHand => {
+                let order = game.state.in_game_order(game.table, cards)?;
+                for &slot in order.iter() {
                     reveal::reveal(game, player, slot);
+                }
+                for &slot in order.iter() {
                     let card = game.state.object_ref(slot);
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
                 }
             }
             Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
                 zones::put_onto_battlefield_by(game, player, cards)?;
+            }
+            Found::OntoBattlefieldTappedWithoutShuffle => {
+                zones::put_onto_battlefield_tapped(game, player, cards)?;
+                all |= cards;
+                continue;
             }
             Found::OntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
@@ -216,7 +338,7 @@ pub(crate) fn instruction<L: Layout>(
                 continue;
             }
         }
-        shuffle::shuffle(game, player)?;
+        shuffle::shuffle(run.game(), player)?;
         all |= cards;
     }
     Ok(Outcome::acted_on(run.state(), all))
@@ -325,6 +447,9 @@ pub(crate) fn zones_instruction<L: Layout>(
     // own browser (Arena's "Exile").
     let place = match found {
         Found::Exile | Found::ExileFaceDown => prompt::Place::Exile,
+        Found::DifferentNamesOpponentSplit { .. }
+        | Found::RevealOneOfEachToHand
+        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::ToHand
         | Found::ItToHand
         | Found::RevealToHand
@@ -346,6 +471,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         searched(game, searcher, owner)?;
     }
     match found {
+        Found::DifferentNamesOpponentSplit { .. }
+        | Found::RevealOneOfEachToHand
+        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
         Found::ExileFaceDown => {
             zones::exile_face_down_by(game, searcher, cards, Reason::Effect)?;
@@ -377,6 +505,43 @@ pub(crate) fn zones_instruction<L: Layout>(
         shuffle::shuffle(game, owner)?;
     }
     Ok(Outcome::acted_on(game.state, cards))
+}
+
+/// The revealed cards remain in the library until the opponent finishes choosing
+/// (see CR 608.2c): "The controller of the spell or ability follows its instructions
+/// in the order written." With too few cards, do as much as possible (see CR 609.3).
+#[cold]
+fn opponent_split<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<(), Stop> {
+    for &slot in run.in_game_order(cards)?.iter() {
+        reveal::reveal(run.game(), player, slot);
+    }
+    let chosen = if cards.count() <= u32::from(count) {
+        cards
+    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose)
+            .most(u16::from(count))
+            .places(prompt::Place::Graveyard, prompt::Place::Battlefield);
+        choices::pick_up_to(
+            game,
+            resolution,
+            chooser,
+            cards,
+            count.into(),
+            count.into(),
+            prompt,
+        )?
+    } else {
+        Bitboard::EMPTY
+    };
+    zones::move_all_by(run.game(), player, chosen, Zone::Graveyard, Reason::Effect)?;
+    zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
+    Ok(())
 }
 
 /// [`Found::Split`]: "put one [first] and the other [rest]", as Cultivate's "put one onto the

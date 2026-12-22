@@ -135,6 +135,7 @@ impl Effect {
             | Effect::Keyword(_)
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)

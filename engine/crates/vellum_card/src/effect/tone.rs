@@ -309,6 +309,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::ChangeText { .. }
             | Effect::Choose { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::LookAt { .. }

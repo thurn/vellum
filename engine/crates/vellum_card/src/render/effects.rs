@@ -193,6 +193,13 @@ impl Ctx {
                 distinct_types,
                 other,
             } => self.sacrifice_chosen(player, filter, count, distinct_types, other),
+            Effect::KeepByPowerSacrificeRest {
+                players,
+                among,
+                limit,
+            } => {
+                vec![self.keep_by_power(players, among, limit)]
+            }
             Effect::KeepByTypeSacrificeRest {
                 players,
                 among,

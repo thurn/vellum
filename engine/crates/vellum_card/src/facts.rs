@@ -144,6 +144,7 @@ impl Effect {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
@@ -460,13 +461,17 @@ impl Effect {
                     | Effect::Search {
                         found: Found::OntoBattlefield
                             | Found::ThatCardOntoBattlefield
-                            | Found::OntoBattlefieldTapped,
+                            | Found::OntoBattlefieldTapped
+                            | Found::OntoBattlefieldTappedWithoutShuffle
+                            | Found::DifferentNamesOpponentSplit { .. },
                         ..
                     }
                     | Effect::SearchZones {
                         found: Found::OntoBattlefield
                             | Found::ThatCardOntoBattlefield
-                            | Found::OntoBattlefieldTapped,
+                            | Found::OntoBattlefieldTapped
+                            | Found::OntoBattlefieldTappedWithoutShuffle
+                            | Found::DifferentNamesOpponentSplit { .. },
                         ..
                     }
             )

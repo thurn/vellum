@@ -72,6 +72,24 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             add(Kind::EffectObjects, name, with_filter(changed));
         }
     }
+    if let Effect::KeepByPowerSacrificeRest {
+        players,
+        among,
+        limit,
+    } = effect
+    {
+        for (name, players) in chooser(players) {
+            add(
+                Kind::EffectPlayers,
+                name,
+                Effect::KeepByPowerSacrificeRest {
+                    players,
+                    among,
+                    limit,
+                },
+            );
+        }
+    }
     if let Effect::KeepByTypeSacrificeRest {
         players,
         among,

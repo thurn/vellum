@@ -136,7 +136,7 @@ impl RolloutPolicy {
             // its controller's win goals ([`GameTable::relevance`]), the lowest card index of
             // equals, by fixed scores, which cost one pass too.
             DecisionKind::ChooseObject
-                if d.prompt.purpose == Purpose::Search
+                if d.prompt.purpose.is_search()
                     && let Some(first) = beyond_library(obs, d) =>
             {
                 if self.rules.goals {

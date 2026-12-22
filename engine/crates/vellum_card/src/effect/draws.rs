@@ -161,6 +161,7 @@ impl Effect {
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::Sacrifice(_)
+            | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::Scry { .. }

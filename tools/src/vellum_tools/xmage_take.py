@@ -137,3 +137,22 @@ def refuse_unfinished_take(exporter: Exporter, trace: list[Position]) -> None:
     last = trace[-1] if trace else None
     if last is not None and last.kind == "ChooseObject" and last.purpose == "arrange":
         raise Unsupported("a look at the top of a library left unordered at the end")
+
+
+def keep_by_power(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
+    """XMage asks for an explicit stop if there are creatures left but none fit.
+    Vellum ends the choice automatically there. Offer the stop only after the
+    last pick, since a choice can include several creatures of the same name.
+    """
+    if card is None:
+        exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        return
+    exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if not following or (following[0].purpose, following[0].decider) != (
+        p.purpose,
+        p.decider,
+    ):
+        exporter.emit(
+            f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+        )

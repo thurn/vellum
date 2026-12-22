@@ -378,12 +378,15 @@ impl Holes<'_> {
                 ),
                 ..Said::picks(Msg::prompt_search_up_to_one()).declining()
             },
-            Purpose::Search => Said::picks(named(
-                what,
-                |what| Msg::prompt_search_title(what),
-                Msg::prompt_search_unnamed(),
-            ))
-            .declining(),
+            Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
+            Purpose::Search | Purpose::SearchPair | Purpose::SearchDifferentNames => {
+                Said::picks(named(
+                    what,
+                    |what| Msg::prompt_search_title(what),
+                    Msg::prompt_search_unnamed(),
+                ))
+                .declining()
+            }
             Purpose::Untap => Said::picks(Msg::prompt_untap_title(most)),
             // Composed: the untap step's choice of what stays tapped, as Arena's pick of lands
             // to untap is said, answered by "Submit" and the number picked.

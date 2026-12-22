@@ -483,4 +483,10 @@ purposes! {
     ///
     /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
     Enlist = "enlist" => Pick,
+    /// Keep any number of creatures with total power up to the prompt count.
+    KeepByPower = "keep-by-power" => Pick,
+    /// Find up to one card from each of the filter's two alternatives.
+    SearchPair = "search-pair" => Pick,
+    /// Find cards that do not share a name with any previous pick.
+    SearchDifferentNames = "search-different-names" => Pick,
 }

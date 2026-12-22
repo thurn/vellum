@@ -400,6 +400,14 @@ pub enum LibraryRest {
 /// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Found {
+    /// Find one card of each of two kinds in the search filter's disjunction.
+    /// Reveal the cards and put them into hand before shuffling.
+    RevealOneOfEachToHand,
+    /// Reveal cards with different names. An opponent chooses the indicated number
+    /// for the graveyard and the rest enter tapped before the shuffle.
+    DifferentNamesOpponentSplit { to_graveyard: u8 },
+    /// The following instruction handles the shuffle, even if the search found nothing.
+    OntoBattlefieldTappedWithoutShuffle,
     /// "Put that card into your hand", without revealing it
     /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
     /// contains the search instruction doesn't also contain instructions to reveal the found

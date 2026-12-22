@@ -357,7 +357,8 @@ impl Effect {
                 count,
                 ..
             } => Operands::of_players(player).objects(among).amount(count),
-            Effect::KeepByTypeSacrificeRest { players, among, .. } => {
+            Effect::KeepByPowerSacrificeRest { players, among, .. }
+            | Effect::KeepByTypeSacrificeRest { players, among, .. } => {
                 Operands::of_players(players).filter(Some(among))
             }
             Effect::SacrificeChosen {

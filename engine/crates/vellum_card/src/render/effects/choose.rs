@@ -11,6 +11,15 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    pub(super) fn keep_by_power(&mut self, players: Players, among: Filter, limit: u8) -> String {
+        self.clause(players, ("choose", "chooses"), |ctx| {
+            let pool = ctx.noun(among, Kind::Permanent).plural(Kind::Permanent);
+            let control = if players == Players::You { "you control" } else { "they control" };
+            let sacrifice = ctx.verb("sacrifice", "sacrifices");
+            format!("any number of {pool} {control} with total power {limit} or less, then {sacrifice} all other {pool} {control}")
+        })
+    }
+
     /// "Each opponent chooses an artifact and a creature from among the nonland permanents
     /// they control, then sacrifices the rest."
     pub(super) fn keep_by_type(

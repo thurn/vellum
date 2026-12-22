@@ -286,6 +286,15 @@ impl Ctx {
         // A player searches their own library, so what you find is yours.
         self.those_yours = player == Players::You;
         vec![self.clause(player, ("search", "searches"), |c| {
+            if found == Found::RevealOneOfEachToHand && let Filter::AnyOf(kinds) = filter {
+                let cards = kinds.iter().map(|&kind| {
+                    let noun = c.noun(kind, Kind::Card(None)).singular(Kind::Card(None));
+                    with_article(&noun)
+                }).collect::<Vec<_>>();
+                let cards = list(&cards, "and");
+                let whose = c.possessive(player);
+                return format!("{whose} library for {cards}. Reveal those cards, put them into {whose} hand, then shuffle");
+            }
             let noun = c.noun(filter, Kind::Card(None));
             let (one, many) = (
                 noun.singular(Kind::Card(None)),
@@ -309,6 +318,13 @@ impl Ctx {
             let shuffle = verb("shuffle", "shuffles");
             let put = verb("put", "puts");
             let found = match found {
+                Found::OntoBattlefieldTappedWithoutShuffle => {
+                    return format!("{library} library for {cards} and {put} {it} onto the battlefield tapped");
+                }
+                Found::DifferentNamesOpponentSplit { to_graveyard } => {
+                    let n = super::words::number(to_graveyard);
+                    return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
+                }
                 Found::OnTopAfterShuffle => {
                     return format!(
                         "{library} library for {cards}, then {shuffle} and {put} {that} on top"
@@ -323,7 +339,7 @@ impl Ctx {
                 Found::IntoGraveyard => format!("{put} {that} into {library} graveyard"),
                 Found::ToHand => format!("{put} {that} into {library} hand"),
                 Found::ItToHand => format!("{put} {it} into {library} hand"),
-                Found::RevealToHand => format!(
+                Found::RevealToHand | Found::RevealOneOfEachToHand => format!(
                     "{} {it}, {} {it} into {library} hand",
                     verb("reveal", "reveals"),
                     put
@@ -375,12 +391,14 @@ impl Ctx {
             let cards = c.count_of(count, &one, &many);
             let it = if several { "them" } else { "it" };
             let found = match found {
+                Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::DifferentNamesOpponentSplit { .. } => unreachable!("library search only"),
                 Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
                 Found::ToHand | Found::ItToHand => {
                     format!("{} {it} into {whose} hand", c.verb("put", "puts"))
                 }
-                Found::RevealToHand => format!(
+                Found::RevealToHand | Found::RevealOneOfEachToHand => format!(
                     "{} {it}, {} {it} into {whose} hand",
                     c.verb("reveal", "reveals"),
                     c.verb("put", "puts")

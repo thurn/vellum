@@ -16,6 +16,7 @@ pub mod chosen;
 pub mod coins;
 pub mod combat;
 pub mod combat_roles;
+mod constrained_choices;
 pub mod continuous;
 pub mod copies;
 pub mod costs;
@@ -86,6 +87,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     block_triggers::BY_CARD,
     casting::BY_CARD,
     choices::BY_CARD,
+    constrained_choices::BY_CARD,
     chosen::BY_CARD,
     coins::BY_CARD,
     combat::BY_CARD,

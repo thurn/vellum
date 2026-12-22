@@ -47,6 +47,7 @@ CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 
 # Separate from sacrifice picks: the answer is a permanent that stays on the battlefield.
 KEEP_BY_TYPE = "keep-by-type"
+SEARCH_PURPOSES = ("search", "search-pair", "search-different-names")
 _SPELL_TARGET_KINDS = ("Spell", "SpellOrPermanent", "SpellOrTriggeredAbility")
 
 # How many words of an ability's effect follow its cost in the text that names it: enough to

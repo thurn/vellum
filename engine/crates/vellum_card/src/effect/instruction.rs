@@ -693,6 +693,12 @@ pub enum Effect {
     MarkAbilityUsed,
     /// Adds [amount] mana of one color the player chooses on resolution (CR 608.2d).
     AddManaOfOneColor { player: Players, amount: Amount },
+    /// Choose any number with total power at most the limit, then sacrifice the rest.
+    KeepByPowerSacrificeRest {
+        players: Players,
+        among: Filter,
+        limit: u8,
+    },
     /// Each player keeps one permanent of `among` per type in `types`, then sacrifices the rest.
     KeepByTypeSacrificeRest {
         players: Players,

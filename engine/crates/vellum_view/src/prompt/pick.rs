@@ -8,6 +8,7 @@
 
 mod damage;
 mod evidence;
+mod limits;
 mod offered;
 mod priority;
 mod tabs;
@@ -16,7 +17,6 @@ mod types;
 mod untap;
 mod zone;
 
-use vellum_card::DistinctTypes;
 use vellum_engine::card::{Part, Purpose, Types};
 use vellum_engine::{Layout, SlotId as _, target_takes};
 use vellum_messages::Msg;
@@ -159,6 +159,7 @@ pub struct Objects {
     /// The number of card types a graveyard cost requires, if it counts types.
     types_need: Option<u8>,
     evidence: Option<evidence::Evidence>,
+    limit: limits::Limit,
     least: u16,
     most: u16,
     picked: Vec<Subject>,
@@ -309,6 +310,7 @@ impl Objects {
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,
+            limit: limits::Limit::None,
             least,
             most,
             picked: Vec::new(),
@@ -379,6 +381,7 @@ impl Objects {
         Objects {
             purpose,
             title: prompt.title.clone(),
+            limit: limits::Limit::open(table, &eligible),
             eligible,
             tray,
             tabs: None,
@@ -473,6 +476,9 @@ impl Objects {
 
     /// What the button that answers with what is picked says with `picked` of them picked.
     fn confirm_label(&self, picked: usize) -> Msg {
+        if let Some((total, limit)) = self.limit.power(&self.picked) {
+            return Msg::prompt_submit_power(total, limit);
+        }
         // A browser of one zone at a time may have words of its own.
         if let Some(words) = (self.tabs.as_ref()).and_then(|tabs| tabs.confirm(picked, self.most)) {
             return words;
@@ -502,6 +508,9 @@ impl Objects {
 
     /// Whether what is picked answers the prompt.
     fn ready(&self) -> bool {
+        if let Some((total, limit)) = self.limit.power(&self.picked) {
+            return total <= limit;
+        }
         if let Some(evidence) = &self.evidence {
             return (self.picked.is_empty() && self.ends) || evidence.ready(&self.picked);
         }
@@ -520,27 +529,6 @@ impl Objects {
         enough || self.alone()
     }
 
-    /// Cards that cannot be assigned a type distinct from the cards already picked.
-    fn blocked_by_picks(&self, matching: DistinctTypes) -> impl Iterator<Item = ObjectId> + '_ {
-        self.type_picks.iter().filter_map(move |&(slot, types)| {
-            (self.purpose == Purpose::TakeByType
-                && !self.picked.contains(&card(slot))
-                && !matching.accepts(types))
-            .then_some(slot)
-        })
-    }
-
-    fn matched_types(&self) -> DistinctTypes {
-        let mut matching = DistinctTypes::default();
-        for &(slot, types) in &self.type_picks {
-            if self.purpose == Purpose::TakeByType && self.picked.contains(&card(slot)) {
-                let added = matching.try_add(types);
-                debug_assert!(added);
-            }
-        }
-        matching
-    }
-
     fn pick(&mut self, on: Subject) -> Clicked {
         if !self.eligible.contains(&on)
             || (self.tabs.as_ref()).is_some_and(|tabs| tabs.picks_shown_only() && !tabs.shows(on))
@@ -551,7 +539,8 @@ impl Objects {
             self.picked.remove(at);
             return Clicked::Changed;
         }
-        if self.blocked_by_types().any(|slot| card(slot) == on)
+        if self.limit.blocked(&self.picked).any(|id| card(id) == on)
+            || self.blocked_by_types().any(|slot| card(slot) == on)
             || self
                 .evidence
                 .as_ref()
@@ -686,6 +675,7 @@ impl Objects {
             .filter(|&slot| (hand || self.tabs.is_some()) && !self.eligible.contains(&card(slot)))
             .collect();
         let mut blocked: Vec<_> = (self.blocked_by_picks(self.matched_types()))
+            .chain(self.limit.blocked(&self.picked))
             .chain(self.blocked_by_types())
             .chain(self.blocked_by_evidence())
             .collect();

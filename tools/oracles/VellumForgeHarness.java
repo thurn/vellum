@@ -832,6 +832,40 @@ public final class VellumForgeHarness {
             return null;
         }
 
+        /**
+         * A single search for one of each kind can ask for the two kinds in either
+         * order. Match only picks from this search, leaving other answers in place.
+         */
+        boolean orderSearchPair(Player player, List<?> options) {
+            JsonObject first = null;
+            for (int i = next; i < steps.size(); i++) {
+                JsonObject step = steps.get(i);
+                if (op(step).equals("assert")) {
+                    continue;
+                }
+                if (!isAnswerFor(step, player, "search-pair")) {
+                    break;
+                }
+                JsonObject pick = step.getAsJsonObject("pick");
+                if (!pick.has("card")) {
+                    return first == null;
+                }
+                String name = pick.get("card").getAsString();
+                if (options.stream().anyMatch(option -> option instanceof Card card && named(card, name))) {
+                    if (first != null) {
+                        step.add("pick", first.getAsJsonObject("pick"));
+                        first.add("pick", pick);
+                    }
+                    return true;
+                }
+                if (first != null) {
+                    break;
+                }
+                first = step;
+            }
+            return false;
+        }
+
         /** Forge can settle a type with one legal permanent before asking for the other types. */
         void takeForcedSacrifice(Player player, Card permanent) {
             for (int i = next; i < steps.size() && isAnswerFor(steps.get(i), player, "sacrifice"); i++) {
@@ -3743,6 +3777,10 @@ public final class VellumForgeHarness {
                     : null;
             if (options.isEmpty()) {
                 // Nothing to pick: the next answer is for a later question.
+                return new ArrayList<>();
+            }
+            if ("search-pair".equals(purpose) && max == 1 && run.isAnswerFor(firstStep, player, purpose)
+                    && !run.orderSearchPair(player, options) && min == 0) {
                 return new ArrayList<>();
             }
             JsonObject pick = run.take(player, firstKinds, question + " from " + options);

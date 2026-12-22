@@ -103,7 +103,7 @@ impl Objects {
         // A search whose cards lie in two zones shows one at a time, behind a tab for each,
         // except one that exiles what it finds: Arena's "Exile" fans the cards of all the zones
         // searched together (`tovCPHl-gOM 40:24.0`).
-        let exiles = purpose == Purpose::Search && table.record.places[0] == Place::Exile;
+        let exiles = purpose.is_search() && table.record.places[0] == Place::Exile;
         let tabs = (searched && !exiles)
             .then(|| Tabs::zones(table, &tray))
             .flatten();
@@ -122,6 +122,7 @@ impl Objects {
         } else {
             prompt.words.confirm.clone()
         };
+        let eligible: Vec<_> = takes.iter().copied().map(card).collect();
         Some(Objects {
             purpose,
             title: if types_need.is_some() {
@@ -129,7 +130,8 @@ impl Objects {
             } else {
                 prompt.title.clone()
             },
-            eligible: takes.iter().copied().map(card).collect(),
+            limit: super::limits::Limit::open(table, &eligible),
+            eligible,
             tray,
             tabs,
             type_picks,
@@ -332,6 +334,6 @@ fn searches<L: Layout>(
     let elsewhere = |slot: &ObjectId| {
         (table.object(*slot)).is_some_and(|o| o.zone != lies.zone || o.owner != lies.player)
     };
-    let several = purpose == Purpose::Search && offered.iter().any(elsewhere);
+    let several = purpose.is_search() && offered.iter().any(elsewhere);
     (lies.zone == ZoneName::Library || several) && table.record.count == 0
 }

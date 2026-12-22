@@ -54,6 +54,17 @@ pub(super) fn instruction<L: Layout>(
     // with mana value 1 or less?").
     let mut described = Filter::Any;
     let (prompt, about) = match *effect {
+        Effect::DealDamage {
+            to: vellum_card::Recipients::Players(who @ Players::ControllerOf(objects)),
+            amount: amount @ Amount::Power(vellum_card::Objects::This),
+        } if run.one(who) == Some(player) => {
+            let damage = run.scene().count_amount(amount)?;
+            (
+                MAY.places(Place::None, Place::Graveyard)
+                    .count(u16::try_from(damage).unwrap_or(u16::MAX)),
+                run.scene().objects(objects),
+            )
+        }
         Effect::Exile(cards) | Effect::ExileLinked(cards) => {
             let cards = run.elsewhere_than(cards, Zone::Exile);
             if cards.is_empty() {
@@ -128,6 +139,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
+        | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::LookAt { .. }
@@ -251,7 +263,21 @@ pub(super) fn instruction<L: Layout>(
         // effect replaces every draw.
         //
         // [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-        if matches!(effect, Effect::Draw { .. }) {
+        // See CR 118.12a: "If [that player doesn't], [do something]."
+        // Accepting damage pays the cost even if it is prevented. Searching
+        // with a stated quality can find nothing (see CR 701.23b).
+        if matches!(
+            effect,
+            Effect::Draw { .. }
+                | Effect::DealDamage {
+                    to: vellum_card::Recipients::Players(Players::ControllerOf(_)),
+                    amount: Amount::Power(vellum_card::Objects::This)
+                }
+                | Effect::Search {
+                    found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,
+                    ..
+                }
+        ) {
             run.count_as_done();
         }
         Ok(())

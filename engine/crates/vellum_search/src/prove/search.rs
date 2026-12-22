@@ -42,8 +42,8 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use vellum_engine::card::{
-    Ability, Behavior, Effect, Found as Destination, ObjectAbility, Purpose, Quantities,
-    Replacement, ShortcutDef, Types,
+    Ability, Behavior, Effect, Found as Destination, ObjectAbility, Quantities, Replacement,
+    ShortcutDef, Types,
 };
 use vellum_engine::profile::Limits;
 use vellum_engine::table::ManaFace;
@@ -272,7 +272,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 self.fetch(s, d)
             }
             DecisionKind::ChooseUpTo
-                if self.order == Order::FetchFirst && d.prompt.purpose == Purpose::Search =>
+                if self.order == Order::FetchFirst && d.prompt.purpose.is_search() =>
             {
                 self.source(s, d)
             }
@@ -482,7 +482,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         if !open.is_empty() && offered.all(|slot| open.contains(&slot)) {
             return Role::Arrange;
         }
-        if d.prompt.purpose == Purpose::Search
+        if d.prompt.purpose.is_search()
             && offered.any(|slot| s.object(slot).zone() == Zone::Library)
         {
             return Role::Pick;

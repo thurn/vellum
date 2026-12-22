@@ -630,3 +630,16 @@ prompt-zones-browser =
     .subtitle = Click a zone name on the left to view that zone. Choose a card by clicking it.
     .confirm = Done
     .counted = Done { $count }/{ $most }
+
+# Composed from the power instruction and Submit on pE4XSNi-nZc 28:21.5.
+prompt-keep-power = Choose creatures to keep with total power { $limit } or less.
+prompt-submit-power = Submit { $power }/{ $limit }
+
+# Composed for a search with two different kinds or different names.
+prompt-search-pair = Search for { $first } and { $second }.
+prompt-search-distinct = Search for { $what } with different names.
+prompt-choose-graveyard = Choose cards to put into their owner's graveyard.
+
+# Composed for a choice between taking damage and losing a permanent.
+prompt-accept-damage = Have { $source } deal { $damage } damage to you?
+prompt-destroy-otherwise = Otherwise, destroy { $permanent }.

@@ -583,7 +583,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
     match effect {
         Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]),
         Effect::DealDamage { .. } => out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]),
-        Effect::KeepByTypeSacrificeRest { .. } => out.push(&KEEP_CHOICES),
+        Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
+            out.push(&KEEP_CHOICES);
+        }
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
         Effect::SkipNextUntap(_) => out.push(&TAPPED_CREATURE),
         Effect::DealDamageFrom { .. } | Effect::Fight(..) => out.push(&FIGHT_PAIR),

@@ -534,6 +534,7 @@ fn discards_of<L: Layout>(
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
+        | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
