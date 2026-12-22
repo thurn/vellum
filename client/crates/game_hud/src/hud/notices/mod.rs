@@ -20,6 +20,7 @@ use vellum_protocol::script::Notice;
 
 use crate::art::orb;
 use game_play::notice::{Announced, NoticeRun, Place};
+use game_table::profiles::TableBands;
 use game_table::table::{HudAnchor, Table};
 use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
@@ -293,46 +294,9 @@ impl NoticeFloats {
                     HudAnchor::Middle.at(Vec2::new(0.5, 0.0), Vec2::new(0.5, 1.0), slide)
                 }
                 (Place::Pill(player), Some(bands)) => {
-                    let end = Vec2::new(1.0, 0.5);
-                    let back = match player {
-                        Side::YOU => bands.your_back,
-                        _ => bands.opponent_back,
-                    };
-                    let life = table.life_centre(player);
-                    let half =
-                        Vec2::new(orb::ART[2], orb::ART[3]) * layout.play.life.orb_scale / 2.0;
-                    let pill = layer.float_size(id).unwrap_or_default();
-                    let width = bands.right - bands.left;
-                    if pill.x * scale > width {
-                        scale = width / pill.x;
-                    }
-                    let drawn = pill * scale;
-                    // Keep the pill at the end of the lands. If that edge lacks room beside
-                    // the orb, move the pill just past the nearest edge of its artwork.
-                    let delta = back.middle() - life.y;
-                    let clear = half.y + space::S + drawn.y / 2.0;
-                    let overlap =
-                        bands.right - drawn.x < life.x + half.x + space::S && delta.abs() < clear;
-                    let mut y = if overlap {
-                        clear.copysign(delta) - delta
-                    } else {
-                        0.0
-                    };
-                    // The viewer's dock sits at the right end of `your_strip`, overlapping the
-                    // lower half of `your_back`, so move the viewer's pill above it (and above
-                    // the orb if it reaches left into the orb's art).
-                    if player == Side::YOU {
-                        let dock_clear = -(drawn.y / 2.0 + space::S);
-                        if y > dock_clear {
-                            let pill_top = back.middle() + dock_clear - drawn.y / 2.0;
-                            let hits_orb = bands.right - drawn.x < life.x + half.x + space::S
-                                && pill_top < life.y + half.y + space::S;
-                            y = if hits_orb { -clear - delta } else { dock_clear };
-                        }
-                    }
-                    // Floats scale around their centres. Restore the right edge after fitting.
-                    let x = (pill.x - drawn.x) / 2.0;
-                    HudAnchor::BackStrip(player).at(end, end, Vec2::new(x, y))
+                    let (anchor, fitted) = banded_pill(layer, table, (id, scale), player, bands);
+                    scale = fitted;
+                    anchor
                 }
                 (Place::Banner | Place::Coin, _) => {
                     HudAnchor::Middle.at(Vec2::splat(0.5), Vec2::splat(0.5), slide)
@@ -429,6 +393,76 @@ fn clear_inspector(
         clear
     })
     .unwrap_or(Vec2::ZERO)
+}
+
+/// The pill of a banded layout, at the end of its player's lands, and the scale at which it fits
+/// between the bands' edges.
+fn banded_pill(
+    layer: &Layer,
+    table: &Table,
+    (id, mut scale): (FloatId, f32),
+    player: Side,
+    bands: TableBands,
+) -> (Anchor, f32) {
+    let layout = table.layout();
+    let end = Vec2::new(1.0, 0.5);
+    let back = match player {
+        Side::YOU => bands.your_back,
+        _ => bands.opponent_back,
+    };
+    let life = table.life_centre(player);
+    let half = Vec2::new(orb::ART[2], orb::ART[3]) * layout.play.life.orb_scale / 2.0;
+    let pill = layer.float_size(id).unwrap_or_default();
+    let width = bands.right - bands.left;
+    if pill.x * scale > width {
+        scale = width / pill.x;
+    }
+    let drawn = pill * scale;
+    // Keep the pill at the end of the lands. If that edge lacks room beside
+    // the orb, move the pill just past the nearest edge of its artwork.
+    let delta = back.middle() - life.y;
+    let clear = half.y + space::S + drawn.y / 2.0;
+    let overlap = bands.right - drawn.x < life.x + half.x + space::S && delta.abs() < clear;
+    let mut y = if overlap {
+        clear.copysign(delta) - delta
+    } else {
+        0.0
+    };
+    // The viewer's dock sits at the right end of `your_strip`, overlapping the
+    // lower half of `your_back`, so move the viewer's pill above it (and above
+    // the orb if it reaches left into the orb's art).
+    if player == Side::YOU {
+        let dock_clear = -(drawn.y / 2.0 + space::S);
+        if y > dock_clear {
+            let pill_top = back.middle() + dock_clear - drawn.y / 2.0;
+            let hits_orb = bands.right - drawn.x < life.x + half.x + space::S
+                && pill_top < life.y + half.y + space::S;
+            y = if hits_orb { -clear - delta } else { dock_clear };
+        }
+    }
+    // A life change floats off the orb through the column the pill's left end
+    // reaches, so "Scry: 1 top, 0 bottom." was drawn through "+3". The pill
+    // stands a gap past the change, on the side toward the middle.
+    if let Some(change) = life_change_rect(layer, table, player) {
+        let middle = back.middle() + y;
+        let reach = drawn.y / 2.0 + space::S;
+        if bands.right - drawn.x < change.right() + space::S
+            && middle - reach < change.bottom()
+            && middle + reach > change.y
+        {
+            y = if player == Side::YOU {
+                change.y - reach
+            } else {
+                change.bottom() + reach
+            } - back.middle();
+        }
+    }
+    // Floats scale around their centres. Restore the right edge after fitting.
+    let x = (pill.x - drawn.x) / 2.0;
+    (
+        HudAnchor::BackStrip(player).at(end, end, Vec2::new(x, y)),
+        scale,
+    )
 }
 
 /// The pill faces the middle of the table, clear of the orb artwork. A life gain can
