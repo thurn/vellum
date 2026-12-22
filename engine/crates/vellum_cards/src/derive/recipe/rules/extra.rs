@@ -127,9 +127,8 @@ fn player_rule_openings(
     }
 }
 
-/// Exercise `Governed::ExtraLandPlays(extra)`: player 0 plays `extra + 1` lands with one more
-/// left in hand (and asserts only `Pass` remains when `def` has no activated ability), and
-/// player 1 plays 1 land with a second left in hand and asserts only `Pass` remains.
+/// Exercise `Governed::ExtraLandPlays(extra)`. Each player uses all their land plays
+/// with one more land in hand so an incorrect limit changes the available actions.
 fn extra_land_play_openings(
     def: &'static CardDef,
     place: Place,
@@ -149,18 +148,19 @@ fn extra_land_play_openings(
             format!("play {plays} land(s) with one left in hand as {player}"),
         );
         opening.own_turn(player);
+        // Play a land absent from the library. A landfall trigger can mill the top
+        // card and make a land of the same name playable from the graveyard.
+        let land = names::FOREST;
+        let mut hand = vec![land; plays + 1];
         // Keep one castable artifact in hand so priority is not auto-passed when land plays are
         // exhausted: 2 candidates (`Pass` + `Cast(Artifact)`) vs 3 when another land play is legal.
-        let mut hand = vec![names::ISLAND; plays + 1];
         hand.push(props::ARTIFACT.card);
         opening.start.setup.players[player.index()].hand = Vec::leak(hand);
         opening.admit(def, props::ARTIFACT.card);
         opening.permanent(player, names::ISLAND);
+        let play = Action::PlayLand { player, card: land };
         for _ in 0..plays {
-            opening.stimuli.push(Stimulus::Try(Action::PlayLand {
-                player,
-                card: names::ISLAND,
-            }));
+            opening.stimuli.push(Stimulus::Try(play));
         }
         if player == P1 || !has_activated {
             opening
