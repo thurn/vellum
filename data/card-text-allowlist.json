@@ -143,6 +143,13 @@
       "Doomsday: search your library and graveyard for five cards [-and exile the rest-] . put [-the chosen cards-] {+them+} on top of [-your library-] {+their owners' libraries+} in any order {+. exile your library and graveyard other than those+} . you lose half your life , rounded up ."
     ]
   },
+  "Earth Kingdom Soldier": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"each of\" before the targeted creatures. Each of up to two targets gets one counter either way.",
+    "diff": [
+      "Earth Kingdom Soldier: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures you control ."
+    ]
+  },
   "Earthbender Ascension": {
     "reason": "wording",
     "note": "The search follows earthbend in the same ability. The reflexive ability in both texts checks for four or more quest counters on its source.",
@@ -209,12 +216,26 @@
       "Jace, Wielder of Mysteries: -8 : draw seven cards . [-then-] if your library has no cards in it , you win the game ."
     ]
   },
+  "Jet, Freedom Fighter": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"each of\" before the targeted creatures. Each of up to two targets gets one counter either way.",
+    "diff": [
+      "Jet, Freedom Fighter: when ~ dies , put a +1/+1 counter on [-each of-] up to two target creatures ."
+    ]
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "Oracle says \"During your turn, as long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature\"; the renderer says \"as long as it's your turn and Kaito has a loyalty counter on it, Kaito is a creature and loses all other card types, is a Ninja in addition to its other types, has base power and toughness 3/4\". Same condition (his controller's turn and at least one loyalty counter) and same changes: the type is replaced by creature, with the Ninja subtype and a base 3/4. The 0 ability renders its two sentences without Oracle's \"Then\"; the draw follows the surveil either way.",
     "diff": [
       "Kaito, Bane of Nightmares: [-during your turn ,-] as long as {+it's your turn and+} ~ has [-one or more-] {+a+} loyalty [-counters-] {+counter+} on it , [-it's-] {+~ is+} a {+creature and loses all other card types , is a Ninja in addition to its other types , has base power and toughness+} 3/4 [-Ninja creature-] {+,+} and has hexproof .",
       "Kaito, Bane of Nightmares: 0 : surveil 2 . [-then-] draw a card for each opponent who lost life this turn ."
+    ]
+  },
+  "Kyoshi Battle Fan": {
+    "reason": "wording",
+    "note": "The renderer starts a new sentence where Oracle says \", then attach\". Same instructions in the same order.",
+    "diff": [
+      "Kyoshi Battle Fan: when ~ enters , create a 1/1 white Ally creature token [-, then-] {+.+} attach ~ to it ."
     ]
   },
   "Kyoshi Island Plaza": {
@@ -410,6 +431,13 @@
       "Springleaf Drum: {T} , Tap [-an untapped-] {+a+} creature [-you control-] : add one mana of any color ."
     ]
   },
+  "Suki, Courageous Rescuer": {
+    "reason": "wording",
+    "note": "\"If it's your turn\" for \"during your turn\": the turn cannot change while the ability is on the stack, so it triggers and resolves in the same cases.",
+    "diff": [
+      "Suki, Courageous Rescuer: whenever another permanent you control leaves the battlefield [-during-] {+, if it's+} your turn , create a 1/1 white Ally creature token . this ability triggers only once each turn ."
+    ]
+  },
   "Surgical Extraction": {
     "reason": "wording",
     "note": "Oracle's first sentence chooses the target (\"Choose target card in a graveyard other than a basic land card\") and the second searches. The renderer puts the target's restriction in one clause of the search sentence (\"target card that isn't a basic land card\") and says \"that card's owner\" for \"its owner\". The target is chosen as the spell is cast and the same cards are searched and exiled, then the same player shuffles.",
@@ -424,6 +452,13 @@
       "Swift Reconfiguration: enchanted permanent is [-a Vehicle-] {+an+} artifact [-with crew 5-] and [-it-] loses all other card types .",
       "Swift Reconfiguration: {+enchanted permanent is a Vehicle in addition to its other types .+}",
       "Swift Reconfiguration: {+enchanted permanent has crew 5 .+}"
+    ]
+  },
+  "Teo, Spirited Glider": {
+    "reason": "wording",
+    "note": "\"Whenever you attack with one or more creatures with flying\" is the same event as \"whenever one or more creatures you control with flying attack\". One card is discarded, so \"one or more nonland cards\" counts at most that card.",
+    "diff": [
+      "Teo, Spirited Glider: whenever {+you attack with+} one or more creatures [-you control-] with flying [-attack-] , draw a card , then discard a card . when you discard [-a-] {+one or more+} nonland [-card-] {+cards+} this way , put a +1/+1 counter on target creature you control ."
     ]
   },
   "Urza, Lord High Artificer": {
@@ -529,6 +564,13 @@
     "note": "Oracle says \"It deals 1 damage to any target\" where the renderer says \"~ deals 1 damage\". Both name the permanent whose ability is activated, which is also the object the counter was removed from.",
     "diff": [
       "Walking Ballista: remove a +1/+1 counter from ~ : [-it-] {+~+} deals 1 damage to any target ."
+    ]
+  },
+  "Wartime Protestors": {
+    "reason": "wording",
+    "note": "\"And it gains haste\" and \". That creature gains haste\" give the same creature haste in the same order.",
+    "diff": [
+      "Wartime Protestors: whenever another Ally you control enters , put a +1/+1 counter on that creature [-and it-] {+. that creature+} gains haste until end of turn ."
     ]
   },
   "Wild Nacatl": {
