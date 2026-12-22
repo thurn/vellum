@@ -279,6 +279,16 @@ impl<T: Copy> Router<T> {
             .and_then(|active| active.source)
     }
 
+    /// The target and starting point of a finger that has yet to drag or lift.
+    /// A hold can suppress the tap without ending the capture.
+    pub fn resting_touch(&self) -> Option<(T, Vec2)> {
+        let active = self.active?;
+        if active.pointer.0 != PointerKind::Touch || active.direction.is_some() {
+            return None;
+        }
+        Some((active.source?, active.origin))
+    }
+
     pub fn mouse(&self) -> Option<Vec2> {
         self.mouse
     }

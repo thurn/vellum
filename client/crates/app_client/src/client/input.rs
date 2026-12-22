@@ -364,13 +364,15 @@ impl Client {
             }) = source
             && let Ok(slot) = u16::try_from(slot)
         {
-            // The card shows enlarged while the finger stays down. The finger keeps its press,
-            // so that it can still drag the card, but lifting it does not use the card.
-            self.features
-                .inspect(&game_hud::hud::inspector::Message::Pin(Some(ObjectId(
-                    slot,
-                ))));
-            self.routes.zoomed = true;
+            // A card already raised in the hand needs no second copy. In either case
+            // the finger can still drag the card, but lifting it must not play it.
+            if self.hand_touch().is_none() {
+                self.features
+                    .inspect(&game_hud::hud::inspector::Message::Pin(Some(ObjectId(
+                        slot,
+                    ))));
+                self.routes.zoomed = true;
+            }
             self.routes.router.suppress_press();
             false
         } else {

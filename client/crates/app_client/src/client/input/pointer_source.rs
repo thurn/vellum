@@ -1,9 +1,8 @@
 //! One source of where the pointer is, for everything that reads the pointer's position to
 //! decide what is hovered: the enlarged card, the hand card that lifts, aim arrows, the payment
-//! suggestion. While the keyboard
-//! focus highlight shows, that position is the focused thing's press point (`Focus::press`);
-//! otherwise it is the mouse. Confirm and Inspect act on the focused thing as a click and a
-//! secondary click on it do.
+//! suggestion. Keyboard focus supplies its press point while highlighted. A finger resting
+//! on the hand fan supplies the table hover point until it lifts or starts a drag.
+//! Otherwise hover follows the mouse.
 //!
 //! Confirm sends its press and release to `Client::point`, the path real pointer events take
 //! after `point_hiding_focus`, so that it does exactly what a click there does and does not
@@ -20,6 +19,8 @@ use super::super::Client;
 use super::{Node, ScenePoint};
 use app_screens::screens::Screen;
 use game_hud::hud::inspector::Message;
+use game_play::pointer::rows::scroller_of;
+use game_table::table::Scroller;
 
 impl Client {
     /// Where a card picked up by Confirm is held (`super::super::pickup`), else the focused
@@ -69,6 +70,23 @@ impl Client {
             .pile_still_hovered(&mut self.frame, point)
     }
 
+    /// In the desktop hand fan a finger raises the card where it touched down. Cards in
+    /// a prompt or the opening hand and cards on the phone still use the full inspector.
+    pub(super) fn hand_touch(&self) -> Option<Vec2> {
+        let (target, at) = self.routes.router.resting_touch()?;
+        let Node::Card(slot) = target.node else {
+            return None;
+        };
+        let table = self.show.table();
+        (self.features.screen == Screen::Game
+            && self.features.sheet.is_none()
+            && scroller_of(target.container?) == Some(Scroller::Hand)
+            && table.layout().bands.is_none()
+            && !table.in_box(slot)
+            && !table.in_tray(slot))
+        .then_some(at)
+    }
+
     /// Finds what the pointer position is over in the frame just drawn (`Show::point`). While
     /// the bug report is open the table keeps the position it had when the report opened.
     pub(in crate::client) fn point_hover(&mut self, table_now: u64) -> bool {
@@ -79,8 +97,8 @@ impl Client {
             return false;
         }
         if !self.bug_open() {
-            let focus = self.focus_point();
-            self.show.pointer_mut().follow(focus);
+            let point = self.focus_point().or_else(|| self.hand_touch());
+            self.show.pointer_mut().follow(point);
         }
         self.show.point(&mut self.frame, table_now)
     }

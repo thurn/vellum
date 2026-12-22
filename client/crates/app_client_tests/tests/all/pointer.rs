@@ -3,14 +3,11 @@
 
 use app_client::Input;
 use app_client::driver::{Duration, Page, Recording};
-use app_client::{Client, Config};
 use glam::Vec2;
 use kit_frame::frame::{Frame, Material, Role, StateBits};
 use kit_probe::agent::checks::reachable;
 use kit_probe::agent::fault::Context;
-use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase};
-use kit_ui::input::{Rect, Size};
+use kit_ui::input::{Insets, PointerPhase, Rect, Size};
 use vellum_messages::Msg;
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::prompt::{
@@ -274,40 +271,12 @@ fn a_card_that_flies_under_a_still_pointer_is_hovered_when_it_lands() {
 }
 
 #[test]
-fn a_touch_hovers_nothing() {
-    let mut client = Client::new(
-        crate::test_data::data(),
-        Config {
-            elements: 2048,
-            draws: 2048,
-            name_bytes: 65_536,
-            native_text_entry: false,
-        },
-    );
-    client.handle(Input::Device(DeviceInput::Surface {
-        size: WINDOW,
-        scale: 2.0,
-        safe_area: Insets::default(),
-    }));
-    client.handle(Input::Update(Box::new(sample().update())));
-    let card = client
-        .frame(0)
-        .resolved
-        .iter()
-        .find(|element| element.role == Role::Card && element.interactive)
-        .map(|element| (element.corners.iter().copied().sum::<Vec2>()) / 4.0)
-        .expect("an interactive card");
+fn a_touch_outside_the_hand_hovers_nothing() {
+    let mut page = page(&[sample()]);
+    let at = super::touch::on(page.frame(), "Serra Angel");
     for phase in [PointerPhase::Down, PointerPhase::Move] {
-        client.handle(Input::Device(DeviceInput::Pointer(Pointer {
-            id: 1,
-            kind: PointerKind::Touch,
-            phase,
-            position: card,
-            button: Button::Primary,
-            wheel: Vec2::ZERO,
-            modifiers: Modifiers::default(),
-        })));
-        let frame = client.frame(1_000_000);
+        page.give_input(super::touch::finger(1, phase, at));
+        let frame = page.frame();
         assert!(
             frame
                 .resolved

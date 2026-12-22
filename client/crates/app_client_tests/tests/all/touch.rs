@@ -313,16 +313,16 @@ fn a_finger_held_still_shows_its_card_until_it_lifts_and_its_lift_does_nothing()
     let mut client = paying();
     let zoom = client.data().pointer.touch.zoom_ms;
     let frame = client.frame(16 * MS).clone();
-    let at = on(&frame, "Counterspell");
+    let at = on(&frame, "Serra Angel");
     client.handle(finger(1, PointerPhase::Down, at));
     // The hold is timed from the first frame after the finger went down.
     client.frame(20 * MS);
     let early = client.frame((19 + zoom) * MS).clone();
     assert_eq!(inspected(&early), None, "shown before the hold time");
     let held = client.frame((20 + zoom) * MS).clone();
-    assert_eq!(inspected(&held).as_deref(), Some("Counterspell"));
+    assert_eq!(inspected(&held).as_deref(), Some("Serra Angel"));
     let later = client.frame(1200 * MS).clone();
-    assert_eq!(inspected(&later).as_deref(), Some("Counterspell"));
+    assert_eq!(inspected(&later).as_deref(), Some("Serra Angel"));
     client.handle(finger(1, PointerPhase::Up, at));
     let lifted = client.frame(1216 * MS).clone();
     assert_eq!(clicks(&mut client), Vec::new(), "the lift clicked the card");
@@ -375,9 +375,10 @@ fn a_finger_held_on_a_hand_card_can_still_carry_it_off() {
     client.handle(finger(1, PointerPhase::Down, at));
     client.frame(20 * MS);
     let held = client.frame((40 + zoom) * MS).clone();
-    assert_eq!(inspected(&held).as_deref(), Some("Counterspell"));
-    // Dragging the card puts the enlarged card away and carries the card, which is played
-    // where it is let go over the table.
+    let (index, _) = card(&held, "Counterspell");
+    assert!(held.resolved[index as usize].state.has(StateBits::RAISED));
+    assert_eq!(inspected(&held), None);
+    // The drag carries the raised card and plays it where it is let go over the table.
     let out = at - Vec2::new(0.0, 200.0);
     client.handle(finger(1, PointerPhase::Move, out));
     let carried = client.frame((60 + zoom) * MS).clone();
@@ -664,9 +665,8 @@ fn two_finger_double_tap(client: &mut Client, at: Vec2, now: u64) {
     two_finger_tap(client, at);
 }
 
-/// The captured Dandân game on the reporting player's iPad.
-fn ipad_bug_report_game() -> Page {
-    let source = include_str!("../../../game_table/stories/ipad-bug-double-tap.story");
+/// Plays an iPad capture at the reported moment and scale.
+fn ipad_game(source: &str) -> Page {
     let Body::Capture { capture, .. } = Story::parse(source).expect("the story parses").body else {
         panic!("the story is a capture");
     };
@@ -689,6 +689,31 @@ const IPAD: Size = Size {
     height: 820.0,
 };
 
+// A static story check cannot compare the same card before and after the hold timer fires.
+#[test]
+fn pressing_a_hand_card_on_ipad_raises_it_in_place_until_release() {
+    let mut page = ipad_game(include_str!(
+        "../../../game_table/stories/ipad-hand-press.story"
+    ));
+    let land = "card \"Ancient Tomb\"";
+    let rest = page.find(land).rect();
+    let at = on(page.frame(), "Ancient Tomb");
+    page.give_input(finger(1, PointerPhase::Down, at));
+    page.step(Duration(120 * MS));
+    let raised = page.find(land).rect();
+    assert!(
+        raised.height > rest.height * 1.2 && raised.bottom() < rest.bottom() - 10.0,
+        "the land rose from {rest:?} to {raised:?}"
+    );
+    page.step(Duration(300 * MS));
+    assert_eq!(page.find(land).rect(), raised);
+    assert_eq!(inspected(page.frame()), None);
+    page.give_input(finger(1, PointerPhase::Up, at));
+    page.step(Duration(200 * MS));
+    assert_eq!(page.find(land).rect(), rest);
+    assert!(clicks(page.client_mut()).is_empty());
+}
+
 fn bug_save_requests(client: &mut Client) -> Vec<Request> {
     std::iter::from_fn(|| client.next_request())
         .filter(|request| matches!(request, Request::SaveBug { .. }))
@@ -698,7 +723,9 @@ fn bug_save_requests(client: &mut Client) -> Vec<Request> {
 #[test]
 fn a_second_two_finger_double_tap_reports_the_whole_window() {
     for during_capture in [false, true] {
-        let mut page = ipad_bug_report_game();
+        let mut page = ipad_game(include_str!(
+            "../../../game_table/stories/ipad-bug-double-tap.story"
+        ));
         let start = page.now();
         let client = page.client_mut();
         let at = Vec2::new(150.0, 150.0);
