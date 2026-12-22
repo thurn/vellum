@@ -20,6 +20,7 @@ from vellum_tools import (
     card_header,
     card_store,
     count_relative,
+    draft,
     paths,
     provisional,
     rulings,
@@ -27,8 +28,9 @@ from vellum_tools import (
     set_debt,
     set_plan,
 )
-from vellum_tools.card_ingest import marker
-from vellum_tools.card_ingest.steps import build
+from vellum_tools.card_ingest import driver, marker
+from vellum_tools.card_ingest.report import Report
+from vellum_tools.card_ingest.steps import build, render
 
 from .test_card_ingest import (
     BROKEN,
@@ -314,3 +316,33 @@ def test_look_reuses_the_cli_that_build_just_compiled(
     with ExitStack() as resources:
         set_check.look(cards, set_check.Verdicts(report), False, resources)
     assert seen == [True]
+
+
+def test_a_card_file_that_names_its_card_wrongly_is_the_only_one_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A double-faced card's file that uses the constant of both faces builds a card whose name
+    is not the one it is checked by. The renderer stops at it, and the others still render.
+    """
+
+    def record(name: str) -> dict[str, object]:
+        return {"name": name, "faces": [{"name": name, "oracle_text": "Flying"}]}
+
+    def renderer(
+        args: list[str], *_: object, **__: object
+    ) -> subprocess.CompletedProcess[str]:
+        if LOSING in args:
+            said = f'vellum_scenario: no card named "{LOSING}"'
+            return subprocess.CompletedProcess(args, 2, "", said)
+        faces = {"name": KEPT, "faces": [{"name": KEPT, "text": "Flying"}]}
+        return subprocess.CompletedProcess(args, 0, json.dumps(faces) + "\n", "")
+
+    monkeypatch.setattr(card_check, "command", renderer)
+    cards = [
+        driver.Card(name, Path(name), "cards", draft.Draft(""), record(name))
+        for name in (LOSING, KEPT)
+    ]
+    report = Report(["cards"])
+    passed = render.Render(scenario=["vellum_scenario"]).run(cards, report, True)
+    assert [c.name for c in passed] == [KEPT]
+    assert [f["bucket"] for f in report.failures[LOSING]] == ["render:name"]

@@ -61,6 +61,12 @@ different cards never edit the same list:
 Do this in the session, from a tree of your own (`ignite start "Plan the <set>
 epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
 
+0. **Claim the set** before you read anything, so that no other session plans or
+   lands its cards. Title the ticket `Plan the <set> (<code>) epic`, label it
+   `set-epic`, and close it only when the top epic, which has the same label, is
+   filed. Tell the open `EAB13` ticket that coordinates its landings
+   (`ignite tell`), and read the manifest of any landing shard that is running
+   (`ignite artifact list`): a card in it lands without you.
 1. **The oracles and Phase.** Check that the pinned XMage and Forge
    (`tools/src/vellum_tools/oracles.py`) have the set's cards, and that the
    pinned Phase release drafts some of them (`just set plan <code>`). When one
@@ -70,10 +76,13 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
 2. **The cards.** `just census`, then `just set plan <code>`, which covers every
    card printed under the code, reprints included. Commander decks, bonus sheets
    and special guests have codes of their own: add one only if the user named
-   it. The JSON it writes has each card's tier.
+   it. The JSON it writes has each card's tier. The tier says what Phase's
+   translator can write, not what Vellum's vocabulary can: in one set, 70 of 95
+   `vocabulary` cards needed no new vocabulary, and 25 of 80 `composed` cards did.
 
    Then measure the `drafted` tier. A complete draft is not a card that will
-   land: about one draft in five passes `just card ingest`. Pass
+   land: about one draft in five passes `just card ingest`, and far fewer once
+   earlier rounds have landed the good ones (one in 31 in one set). Pass
    `--measured <report>` to `just set plan`, once for each report, oldest first.
    `ignite artifact list` names the reports of earlier measuring runs, and the
    newest merged one may hold most of the set. The plan writes the drafts that no
@@ -108,16 +117,30 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    mechanics: those that many cards have, or that players will judge the set by.
    For each mechanic, find what Vellum already has by searching
    `engine/crates/vellum_card/src` and the cards that do something close.
-5. **The long tail.** Group the clauses of the `vocabulary` tier, and those of
-   `mechanism` that are not a mechanic of the set, by the engine module they
-   change, each with the cards that need them. A group has up to six clauses when
-   the epic is one set, and up to ten when several sets are filed together. State
-   the size in the epic. Then check the `composed` cards and the `rework` group,
-   since their tier only guesses that the vocabulary is enough: for every clause
-   the draft left open, name the vocabulary entry or the written card that says it.
-   A clause with neither joins a group, and its card goes with it.
+5. **The long tail.** Find out for every unwritten card, whatever its tier, which
+   of its clauses the vocabulary cannot say. This is what the whole graph rests on.
+
+   - *Read.* Give each of about five Sonnet subagents 45 cards with their Oracle
+     text. For every clause that is not routine, it names the vocabulary entry or
+     the written card that says it, or what is missing and in which module. This
+     takes about five minutes. Keep the answers as JSON, since the tickets quote
+     them.
+   - *Compile the riskiest.* Reading reports too much as possible. Have the 30 cards
+     whose answers look least certain written as definitions, and run
+     `just set check --fast` on them once or twice, for measurement only. In one set
+     six of 32 passed, 16 differed only in how the renderer words a clause, and seven
+     needed engine work after all: five of them because the layers refuse a
+     condition or an amount (`unapplied` in the `play` step), which no reading
+     showed. Keep the files outside the repository, and put each definition that
+     compiled in its card's ticket.
+   - *Group* the missing clauses by the engine module they change, each with the
+     cards that need them. A group has up to six clauses when the epic is one set,
+     and up to ten when several sets are filed together. State the size in the epic.
+     A phrase that only the renderer words differently is no clause: it goes to the
+     Wordings ticket (section 3), with its cards.
 6. **Arena.** If the set is on Arena, look for recordings with `just video card`
-   and `just video find`, and add two to four with the `arena-recordings` skill
+   (which recordings show a card) and `just video find <video id> <pattern>` (where
+   in one recording), and add two to four with the `arena-recordings` skill
    where they are missing. Note the ids you added, since only those are deleted
    later. For each headline mechanic find at least two clips and write down
    recording, time and what Arena shows. That is a first pass: the ticket does
@@ -132,13 +155,24 @@ Write it into the Design field of each child epic, as the `ignite` skill's tagge
 sections, because a `design:` label resolves only in the ticket's immediate
 parent. The Playable epic has:
 
-- `common`: how a card lands (above), the batch loop, the UI rules, the CPU rules
-  and what to do with a failure. Copy the texts below.
+- `common`: what every ticket needs and no more, since each one is shown it: how a
+  card lands (above), the CPU rules, the UI rules, the IDs of the leftovers and
+  Wordings tickets, and that a contract is built as written, with a correction to
+  its section when it proves wrong. Copy the texts below.
+- `cards`: the batch loop and what to do with a failure, for the tickets that write
+  cards (`design:cards`). Copy the texts below.
 - one section per mechanic: the vocabulary entry with its exact Rust shape and
   doc comment, the rules cited by number, where its state lives (K4), what it
   costs a game that does not use it, the decisions it raises, and the interface
-  contract below.
+  contract below. Read each rule you cite in the pinned text
+  (`$VELLUM_CACHE/rules/`) first: two of 29 written from memory were wrong.
 - one section per clause group, in the same form but shorter.
+- `wordings`: each phrase that the renderer must word as Oracle text does.
+
+The Proven epic has a `common` section of its own, because a label does not
+resolve in a grandparent: the table of debts above, that a landed Phase draft's
+`phase-draft` line is no debt to settle, and that a ticket works one word at a
+time over all its cards, since one gap in a script often settles ten.
 
 **The interface contract of a mechanic** is what lets the engine ticket and the
 UI ticket run at once. For each decision it gives the `Purpose`, the options and
@@ -146,7 +180,10 @@ which are offered, the prompt's exact words, what is highlighted, where the
 choice is made (on the table, in a tray, on a button), what the default and the
 cancel do, and what each player sees. For each effect it gives the script step,
 what moves from where to where, and what stays still. For lasting state it gives
-where a player reads it and how the opponent does.
+where a player reads it and how the opponent does. Then go through the cases that
+a first draft leaves out: several objects at once, a spell on the stack, a token, a
+land, a double-faced card, an object whose owner does not control it, the
+opponent's screen, a choice that cannot be paid for now, and Baseline graphics.
 
 Use what Vellum has before anything new: name the existing prompt or animation
 that each decision and effect reuses. Only a headline mechanic may have a new
@@ -160,14 +197,22 @@ words?
 An AI rollout policy for a card is written only where the default answer would
 wreck the game, such as paying life to death.
 
-### Texts for `common`
+### Texts for `common` and `cards`
 
-**Batch loop.**
+**Batch loop** (`cards`).
 
+> Use the `card-writing` skill for how a definition is composed. Where it differs
+> from this section, this section holds, because the cards land provisionally and in
+> batches: use `just set check`, not `just card check`. Stop after two attempts.
+> Write no scenario for a mutant, no rulings entry and no corpus entry. A blocked
+> card goes in a comment on the leftovers ticket, whose worker writes the entry in
+> `data/card-escalations.json` if the card stays blocked.
+>
 > 1. Skip a card that has a file by now: an ingest or another ticket landed it.
 > 2. Name every card of the batch in one `just card new`, and again in one
->    `just card brief`: each builds once for all of them. Write every definition
->    before you test any.
+>    `just card brief`: each builds once for all of them. Print the brief to a file
+>    and read it in parts: six cards print 32 KB. Write every definition before you
+>    test any.
 > 3. `just set check --fast` until each compiles, renders and plays, then
 >    `just set check --mark`. Fix everything one run reports before the next run.
 > 4. A card that still fails after two attempts leaves the batch: delete its new
@@ -180,10 +225,10 @@ wreck the game, such as paying life to death.
 >    rulings ledger or add to the interface corpus: the Proven epic does.
 >
 > This ticket changes only card files, their scenarios, the scripts that drive
-> XMage and Forge, and data files. It changes nothing else under `engine/crates/`,
-> not even one new enum entry: every engine change costs over an hour of builds,
-> tests and `just count-gate`, and a vocabulary ticket pays that once for many
-> clauses.
+> XMage and Forge, `tools/src/vellum_tools/render_diff.py` with its test, and data
+> files. It changes nothing under `engine/crates/`, not even one new enum entry: every
+> engine change costs over an hour of builds, tests and `just count-gate`, and a
+> vocabulary ticket pays that once for many clauses.
 >
 > A card that needs such a change leaves the batch: delete its new file, and comment
 > on the leftovers ticket with the clause, the function or type it needs changed,
@@ -224,7 +269,9 @@ wreck the game, such as paying life to death.
 > hub then refuses comments from a cloud session.
 >
 > When the only failure is `render` and both texts give the same instructions in
-> the same order, the card is right and only the phrasing differs. Add a
+> the same order, the card is right and only the phrasing differs. Never bend the
+> definition to get the words. If a Wordings ticket lists the phrase and has landed,
+> rebase and run the check again. Otherwise add a
 > `"reason": "wording"` entry to `data/card-text-allowlist.json` with the exact
 > diff line and a note that says why they mean the same. If three or more cards
 > of the set would need the same entry, add a step to `NORMALIZATIONS` in
@@ -232,7 +279,7 @@ wreck the game, such as paying life to death.
 > the card has one, such as two damage instructions for damage dealt at the same
 > time, are not a difference of phrasing.
 
-**CPU.**
+**CPU** (`common`).
 
 > `just set check` is the only heavy command a card ticket runs. Never run
 > `just card check` in a loop, `just fuzz`, a full window matrix, `just count-gate`
@@ -246,7 +293,7 @@ wreck the game, such as paying life to death.
 > `tools/`. `just set check` runs neither, and a landing that stops on one has
 > already spent its builds.
 
-**UI.**
+**UI** (`common`).
 
 > Fixing the interface of an older card is in scope when this work shows a problem
 > with it. A fault in a shared prompt or layout is fixed in the shared code, not on
@@ -260,9 +307,10 @@ Children of the Playable epic, in the order they can start:
 
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
-| Foundation | nothing | high | one: shared types, purposes, prompt shapes and stubs of every mechanic |
-| Ingest | nothing | light | one, if any draft is in `passes`: `just card ingest --manifest` over that group |
-| Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group |
+| Foundation | nothing | high | one: shared types, purposes and prompt shapes, and the plainest case of each new mechanic with one card |
+| Wordings | nothing | high | one per ten phrases that the renderer words unlike Oracle text, with the cards that need only that |
+| Ingest | nothing | light | one, if five or more drafts are in `passes`: `just card ingest --manifest` over that group. Fewer go in a routine ticket |
+| Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group. Fewer than ten go in a routine ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
@@ -285,11 +333,13 @@ Children of the Playable epic, in the order they can start:
 - **A `rework` card** goes in a routine ticket with what the plan says is wrong with
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.
-- **Clause groups start first.** Give them a higher priority than the card tickets,
-  since their cards wait for them. They run beside the card tickets, which never
-  depend on them.
+- **Clause groups and Wordings start first.** Give them a higher priority than the
+  card tickets, since their cards wait for them. They run beside the card tickets,
+  which never depend on them.
 - **The leftovers ticket** is filed first, and each card ticket gives its ID, since
-  its comments are the list of clauses that card tickets found missing. Its worker
+  its comments are the list of clauses that card tickets found missing. An ID exists
+  only once a ticket is filed, so file the epics, the leftovers and the Wordings in
+  one batch, and everything that names them in a second. Its worker
   adds the clauses that never filled a group, with their cards.
 - **Keep card tickets eligible for the cloud.** A card ticket may name
   `ignite ticket list --ancestor <epic>` and `ignite ticket dep add <id> <on>`
@@ -299,12 +349,14 @@ Children of the Playable epic, in the order they can start:
   tickets off the cloud.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
-- **Keep the critical path at four**: foundation, mechanic, its cards, sweep. Land the
+- **Keep the critical path at five**: foundation, mechanic, its cards, leftovers, last
+  sweep. Every other sweep waits only for the tickets it looks at. Land the
   foundation small, since most of the graph waits for it. Accept merge conflicts
   rather than adding an edge. An edge needs a result, not a shared file.
 - **A card with two new mechanics** goes with the one that lands last.
-- **The UI ticket does not wait for its engine ticket.** It builds against the
-  foundation's stubs and a fixture, and its acceptance names a real card. Whichever
+- **The UI ticket does not wait for its engine ticket.** Specs and films need a real
+  card, so the foundation gives a new mechanic its plainest case and lands one card
+  with it. The UI ticket builds on that card. Whichever
   of the two lands second checks that card end to end.
 - **UI depth.** A headline mechanic's UI ticket films Arena's clips and Vellum side by
   side from both seats and both layouts, and fixes the largest difference first, for
@@ -352,9 +404,16 @@ Acceptance of the Playable epic, for the hub to measure:
 
 1. Write the batch as a script in the scratchpad that builds the JSON, so that the card
    lists are checked and not typed.
-2. Check: every unwritten card is in exactly one ticket, every `design:` label resolves
-   in the ticket's parent, every ticket has a tier and an estimate, and nothing waits
-   for a person.
+2. Check with the script: every unwritten card is in exactly one ticket, every
+   `design:` label resolves in the ticket's parent, and every ticket has a tier and an
+   estimate. Every path the tickets name is a full path that exists, and every
+   `Type::Name` is in the code or is one that the design adds. Nothing waits for a
+   person.
+   Then give one card batch and one UI ticket, each with only its text and the design
+   sections that its labels name, to two fresh Sonnet subagents that may only read. Ask
+   what they would do first, where they would have to guess, what they could not find,
+   and which clues are wrong. Fix the cause in the design or in the script. This takes
+   about two minutes.
 3. `ignite ticket batch <file>`, then `ignite plan check` on all three epics, and fix
    what it finds. Leave the allocation at zero: the user or a vizier round releases
    the epic.

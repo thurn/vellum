@@ -2,10 +2,15 @@
 (`render_diff.compare`). No entry of `data/card-text-allowlist.json` applies: that list pins
 the differences of cards someone read. `just set check`, whose cards an agent wrote, passes
 `pins=True` and accepts them. Every card renders in one call. A rejected card's
-bucket is the first difference found, as `'removed' -> 'added'` words."""
+bucket is the first difference found, as `'removed' -> 'added'` words.
+
+A card file that calls its card by another name, such as both faces' names for a double-faced
+card, leaves the renderer without the card. That card alone is rejected, as `render:name`.
+"""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from ... import card_check, render_diff
@@ -14,6 +19,9 @@ from ..report import InfrastructureError
 if TYPE_CHECKING:
     from ..driver import Card
     from ..report import Report
+
+# What `vellum_scenario render` prints before it stops at a name that no built card has.
+UNKNOWN: re.Pattern[str] = re.compile(r'no card named "(.+)"')
 
 
 class Render:
@@ -37,6 +45,18 @@ class Render:
         except (KeyError, TypeError, ValueError) as error:
             raise InfrastructureError(self.name, "render:failed", str(error)) from error
         if isinstance(found, str):
+            unknown = UNKNOWN.search(found)
+            named = [c for c in cards if unknown and c.name == unknown[1]]
+            if named:
+                report.reject(
+                    named[0],
+                    "render",
+                    f"the file's `Card::` constant is not the one for {named[0].name!r}. "
+                    "A double-faced card is named by its front face alone.",
+                    "render:name",
+                )
+                rest = [c for c in cards if c is not named[0]]
+                return self.run(rest, report, measure)
             raise InfrastructureError(self.name, "render:failed", found)
         by_name = dict(found)
         passed: list[Card] = []

@@ -3095,5 +3095,10 @@
     "label": "Reusing the compiled registry in `vellum_cards` unit tests cut mean CPU from 9.20 to 8.36 seconds (9.1%) across four warm Swamp scenario edits on arm64 macOS, including dependencies, both test binaries and the four `library_lists` and `agree` tests.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `set-epic` skill (`.agents/skills/set-epic/SKILL.md`) now has every unwritten card read against the vocabulary and the riskiest compiled before the tickets are written, gives renderer wordings a ticket of their own, and shows the batch loop only to tickets that write cards (about 7 KB less for each of the others). `just set check` rejects a card file with the wrong `Card::` constant by itself, where it stopped the whole batch.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

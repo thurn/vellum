@@ -123,7 +123,8 @@ def preview_one(name: str) -> str:
             )
             shot = str(folder / f"{n}.jpg")
             size = "scale=960:540:force_original_aspect_ratio=decrease"
-            size += ",pad=960:540:-1:-1"
+            # The JPEG encoder refuses the limited-range colors that some videos have.
+            size += ",pad=960:540:-1:-1,format=yuvj420p"
             video.ffmpeg("-i", str(clip), "-frames:v", "1", "-vf", size, shot)
 
         times = [length * part for part in MOMENTS]
