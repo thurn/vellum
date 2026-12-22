@@ -4,10 +4,10 @@
 use app_client::command::Request;
 use app_client::{Client, Input};
 use glam::Vec2;
-use kit_frame::frame::Wake;
+use kit_frame::frame::{AnchorBox, Role, Wake};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{
-    Button, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase,
+    Button, Insets, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase, Size,
 };
 
 use crate::swap::{SEC, client_on_start};
@@ -103,22 +103,45 @@ fn about_shows_the_running_version_even_while_an_update_is_downloading() {
 #[test]
 fn the_main_menu_shows_an_update_available_link_that_opens_its_url() {
     let mut client = client_on_start();
+    client.handle(Input::Device(DeviceInput::Platform {
+        mac: false,
+        handheld: true,
+    }));
+    client.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 393.0,
+            height: 852.0,
+        },
+        scale: 3.0,
+        safe_area: Insets {
+            top: 59.0,
+            bottom: 34.0,
+            ..Insets::default()
+        },
+    }));
     let url = "altstore-classic://install?url=https://releases.playvellum.com/Vellum-123.ipa";
     client.handle(Input::UpdateAvailable(Some(url.to_owned())));
     let frame = client.frame(SEC);
     let link = frame
         .resolved
         .iter()
-        .find(|element| frame.name(element.name) == "Update available")
+        .find(|element| {
+            element.role == Role::Button && frame.name(element.name) == "Update available"
+        })
         .expect("Update available link is shown on the main menu");
-    let width = link.corners[2].x - link.corners[0].x;
-    let height = link.corners[2].y - link.corners[0].y;
+    let bounds = AnchorBox::around(link.corners).rect();
     assert!(
-        width >= 40.0 && height >= 40.0,
-        "link target should meet phone touch size: {:?}",
-        link.corners
+        bounds.width >= 40.0 && bounds.height >= 40.0,
+        "link target should meet phone touch size: {bounds:?}"
     );
-    let position = (link.corners[0] + link.corners[2]) * 0.5;
+    let position = bounds.centre();
+    // The menu can request music as it opens. Opening the installer requires a tap.
+    while let Some(request) = client.next_request() {
+        assert!(
+            !matches!(request, Request::OpenUrl(_)),
+            "the update link opened before the tap: {request:?}"
+        );
+    }
     for phase in [PointerPhase::Down, PointerPhase::Up] {
         client.handle(Input::Device(DeviceInput::Pointer(Pointer {
             id: 1,
@@ -134,7 +157,8 @@ fn the_main_menu_shows_an_update_available_link_that_opens_its_url() {
     let requests: Vec<_> = std::iter::from_fn(|| client.next_request()).collect();
     assert_eq!(requests, vec![Request::OpenUrl(url.to_owned())]);
 
-    // Sub-pages do not show the main menu's update link.
+    // Apply menu changes without fading out the outgoing page.
+    client.handle(Input::Device(DeviceInput::ReduceMotion(true)));
     client.apply_handoff(&serde_json::json!({"screen":"start","menu":{"route":"about"}}));
     assert!(!shows(&mut client, 3 * SEC, "Update available"));
 
