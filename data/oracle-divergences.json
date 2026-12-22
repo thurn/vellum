@@ -803,5 +803,12 @@
     "scenario": "generated 24: unavailable on the battlefield without targets",
     "cr": "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The remainder of the process for activating an ability is identical to the process for casting a spell listed in rules 601.2b-i. Those rules apply to activating an ability just as they apply to casting a spell. An activated ability's analog to a spell's mana cost (as referenced in rule 601.2f) is its activation cost.\"",
     "reason": "Torch Courier's activated ability says 'Another target creature gains haste until end of turn.' Targets are chosen before costs are paid (CR 601.2c, via CR 602.2b), so with Torch Courier as the only creature on the battlefield there are no legal targets and the ability cannot be activated. Forge's card definition uses `ValidTgts$ Creature` without excluding the source, so Forge reports the ability as available."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cathartic Parting",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written.\"",
+    "reason": "With no graveyard card targeted, XMage skips the choice to shuffle. The card's ruling (2024-09-20) says you may target zero cards in your graveyard and still choose to shuffle your library, so the instruction \"you may shuffle\" is still followed and its choice is still asked."
   }
 ]
