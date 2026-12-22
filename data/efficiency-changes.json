@@ -2965,5 +2965,10 @@
     "label": "`just set plan --measured` sorts a set's complete Phase drafts by an ingest measurement, so nobody hand-writes a draft that passes, and a draft that is wrong goes to a routine card ticket at the start instead of the leftovers ticket at the end.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A card batch adds vocabulary that changes no existing signature or type itself, and files larger vocabulary at once with any code already written, so a card no longer waits for a second session that pays for its own setup, build and landing.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
