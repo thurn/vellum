@@ -1159,24 +1159,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Dread Return",
-    "scenario": "Dread Return flashed back by sacrificing three creatures is exiled",
-    "gap": "XMage's test command \"Cast <card>\" finds no ability to activate for a card in the graveyard whose flashback cost is sacrificing creatures, so the exporter cannot cast it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rite of the Moth",
-    "scenario": "generated 2: cast with options 1 from the graveyard with a creature card in your graveyard",
-    "gap": "The exporter sends XMage the test command \"Cast <card>\" for a card cast from the graveyard for its own flashback cost, but XMage names that ability \"Flashback {cost}\", so it finds nothing to activate. The exporter uses the right name only for flashback that another card grants."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Cabal Therapy",
-    "scenario": "Cabal Therapy flashed back by sacrificing a creature is exiled",
-    "gap": "XMage's test command \"Cast <card>\" finds no ability to activate for a card in the graveyard whose flashback cost is sacrificing creatures, so the exporter cannot cast it."
-  },
-  {
-    "oracle": "xmage",
     "card": "The Tabernacle at Pendrell Vale",
     "scenario": "declining the payment destroys the creature but not the lands",
     "gap": "XMage asks whether to pay the granted upkeep trigger's cost as a choice that its test commands cannot script at the upkeep step, which the exporter does not answer."
@@ -1312,18 +1294,6 @@
     "card": "Sylvan Library",
     "scenario": "Sylvan Library under Notion Thief puts back the one card drawn",
     "gap": "XMage asks the player to select the card drawn this turn even when only one was drawn, where Vellum chooses it without asking, and the exporter answers the next yes or no where XMage wants a card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Dread Return",
-    "scenario": "Dread Return flashed back returns Griselbrand and is exiled",
-    "gap": "XMage's test command \"Cast <card>\" finds no ability to activate for a card in the graveyard whose flashback cost is sacrificing creatures, so the exporter cannot cast it."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Cabal Therapy",
-    "scenario": "Cabal Therapy flashed back by sacrificing Bloodghast, which returns",
-    "gap": "XMage's test command \"Cast <card>\" finds no ability to activate for a card in the graveyard whose flashback cost is sacrificing creatures, so the exporter cannot cast it."
   },
   {
     "oracle": "xmage",

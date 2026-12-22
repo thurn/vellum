@@ -7,7 +7,7 @@ import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
-from .xmage_java import java_string
+from .xmage_java import activate_on_stack, java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -15,12 +15,22 @@ if TYPE_CHECKING:
 
 
 def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool:
-    """Casts a card for an option XMage activates as an ability of its own, a foretold card's
-    foretell cost or a harmonize cost, and says whether it did."""
+    """Casts a card for an option XMage activates as an ability of its own — a foretold
+    card's foretell cost, a harmonize cost, or a card's printed flashback cost — and says
+    whether it did."""
     card = cast(str, action["card"])
-    for keyword, cast_with in (("Foretell", foretold), ("Harmonize", harmonize)):
+    costs = cast(int, action["costs"])
+    for keyword, cast_with in (
+        ("Foretell", foretold),
+        ("Harmonize", harmonize),
+        ("Flashback", printed_flashback),
+    ):
         bit = ex.cards.casting_bit(card, keyword, face)
-        if bit is not None and action["costs"] == 1 << bit:
+        if bit is not None and costs & (1 << bit):
+            if costs != 1 << bit:
+                raise Unsupported(
+                    f"{keyword.lower()} of {card} with another casting option"
+                )
             cast_with(ex, action, p)
             return True
     return False
@@ -72,6 +82,39 @@ def foretold(ex: Exporter, action: Json, p: Position) -> None:
     ex.pay(who, p, None)
     text = java_string(f"Foretell {found.group(1)}")
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
+
+
+def _flashback_prefix(oracle: str) -> str | None:
+    """The prefix of XMage's `FlashbackAbility.toString()` for a card's printed flashback
+    ability. `CastFromGraveyardAbility` sets `name` to `"Flashback " + cost.getText()`, so
+    a mana or mana-plus-other cost starts with `"Flashback {mana}"` and a non-mana cost
+    starts with `"Flashback "`."""
+    mana = re.search(r"(?m)^Flashback(?: |—)(\{[^\s(,]*)", oracle)
+    if mana is not None:
+        return f"Flashback {mana.group(1)}"
+    if re.search(r"(?m)^Flashback—", oracle) is not None:
+        return "Flashback "
+    return None
+
+
+def printed_flashback(ex: Exporter, action: Json, p: Position) -> None:
+    """Casts a card from its owner's graveyard for its own printed flashback cost, which
+    XMage activates as the card's `FlashbackAbility` rather than `Cast <card>`. Targets and
+    non-mana cost choices follow in the player's queues."""
+    who = ex.player(action["player"])
+    card = cast(str, action["card"])
+    face = cast(int, action["face"])
+    face_name = ex.cards.cast_face(card, face)
+    prefix = _flashback_prefix(ex.faces.oracle.get(face_name, ""))
+    if prefix is None:
+        raise Unsupported(f"printed flashback of {card} without a flashback cost")
+    if ex.cards.targets_in_cast(card, face) or ex.cards.targets_abilities(card, face):
+        raise Unsupported(f"printed flashback of {card} with inline cast targets")
+    if p.stack and p.spell_on_top() is None:
+        raise Unsupported(f"printed flashback of {card} onto a stack of abilities")
+    ex.prepare(who, p, starts=True)
+    ex.pay(who, p, None)
+    ex.emit(activate_on_stack(ex.at(p), who, f"{card}\t{prefix}", p.spell_on_top()))
 
 
 def flashback(ex: Exporter, action: Json, p: Position, face: str) -> None:

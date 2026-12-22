@@ -2587,3 +2587,142 @@ def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:
     assert export.body == [
         'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
     ]
+
+
+@pytest.mark.parametrize(
+    ("card", "oracle_text", "expected_selector"),
+    [
+        (
+            "Rite of the Moth",
+            "Return target creature card from your graveyard to the battlefield with a "
+            "finality counter on it.\nFlashback {3}{W}{W}{B}",
+            r"Rite of the Moth\tFlashback {3}{W}{W}{B}",
+        ),
+        (
+            "Dread Return",
+            "Return target creature card from your graveyard to the battlefield.\n"
+            "Flashback—Sacrifice three creatures.",
+            r"Dread Return\tFlashback ",
+        ),
+        (
+            "Chainer's Edict",
+            "Target player sacrifices a creature.\nFlashback—{1}{B}, Pay 3 life.",
+            r"Chainer's Edict\tFlashback {1}{B}",
+        ),
+    ],
+)
+def test_printed_flashback_cast_activates_flashback_ability(
+    card: str, oracle_text: str, expected_selector: str
+) -> None:
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [
+            {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": 1}
+        ],
+        "cards": {
+            card: {
+                "faces": [
+                    {
+                        "name": card,
+                        "casting": [
+                            {"bit": 0, "keyword": "Flashback", "alternative": True}
+                        ],
+                    }
+                ]
+            }
+        },
+    }
+    faces = xmage_java.Faces(
+        back={},
+        land_back={},
+        loyalty={},
+        defense={},
+        mana_cost={card: "{1}{B}"},
+        sagas=set(),
+        oracle={card: oracle_text},
+        toughness={},
+    )
+    export = xmage_java.Export(card=card, scenario="flashback", method="flashback")
+    writer = xmage.Exporter(entry, faces, export)
+    pos = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "purpose": "priority",
+            "stack": [],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.trace = [pos]
+    writer.index = 0
+    writer.cast(cast(list[card_facts.Json], entry["actions"])[0], pos)
+    assert export.body == [
+        "waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN, playerA);",
+        f'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{expected_selector}");',
+    ]
+
+
+def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> None:
+    card = "Rite of the Moth"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [
+            {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": 3}
+        ],
+        "cards": {
+            card: {
+                "faces": [
+                    {
+                        "name": card,
+                        "casting": [
+                            {"bit": 0, "keyword": "Flashback", "alternative": True},
+                            {"bit": 1, "keyword": "Kicker", "alternative": False},
+                        ],
+                    }
+                ]
+            }
+        },
+    }
+    faces = xmage_java.Faces(
+        back={},
+        land_back={},
+        loyalty={},
+        defense={},
+        mana_cost={card: "{1}{W}{B}{B}"},
+        sagas=set(),
+        oracle={card: "Flashback {3}{W}{W}{B}"},
+        toughness={},
+    )
+    export = xmage_java.Export(card=card, scenario="flashback", method="flashback")
+    writer = xmage.Exporter(entry, faces, export)
+    pos = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "purpose": "priority",
+            "stack": [],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.trace = [pos]
+    writer.index = 0
+    with pytest.raises(card_facts.Unsupported, match="another casting option"):
+        writer.cast(cast(list[card_facts.Json], entry["actions"])[0], pos)
+
+    ability_stack = replace(
+        pos, stack=[{"name": "Snapcaster Mage", "spell": False, "controller": 0}]
+    )
+    writer.trace = [ability_stack]
+    with pytest.raises(card_facts.Unsupported, match="stack of abilities"):
+        writer.cast(
+            {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": 1},
+            ability_stack,
+        )
