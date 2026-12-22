@@ -967,6 +967,10 @@ blackblade-reforged/generated-10-activate-ability-1-on-the-battlefield-with-cont
 blackblade-reforged/generated-11-activate-ability-2-on-the-battlefield-with-contrasting-creatures-of-your-own
 blackblade-reforged/generated-12-activate-ability-2-on-the-battlefield-with-contrasting-creatures-of-your-own
 blackblade-reforged/generated-13-activate-ability-2-on-the-battlefield-with-contrasting-creatures-of-your-own
+blackblade-reforged/generated-14-pay-exact-targeted-cost-for-ability-1-on-the-battlefield
+blackblade-reforged/generated-15-one-mana-short-for-ability-1-on-the-battlefield
+blackblade-reforged/generated-16-pay-exact-targeted-cost-for-ability-2-on-the-battlefield
+blackblade-reforged/generated-17-pay-exact-targeted-cost-for-ability-2-on-the-battlefield
 blackblade-reforged/generated-2-cast-from-hand-with-filter-partners
 blackblade-reforged/generated-2-cast-from-hand-with-filter-partners-next-turn
 blackblade-reforged/generated-2-cast-from-hand-with-filter-partners-pass
@@ -3926,6 +3930,8 @@ knight-of-grace/generated-2-cast-from-hand-with-filter-partners
 knight-of-grace/generated-3-cast-from-hand-with-contrasting-creatures-of-your-own
 knight-of-grace/generated-4-static-condition-with-0-counted
 knight-of-grace/generated-5-static-condition-with-1-counted
+knight-of-grace/generated-6-static-condition-with-1-hired-blade-under-0-on-the-battlefield
+knight-of-grace/generated-7-static-condition-with-1-hired-blade-under-1-on-the-battlefield
 knight-of-grace/gets-one-extra-power-from-multiple-black-permanents
 knight-of-grace/has-printed-power-when-no-permanent-is-black
 knight-of-grace/snuff-out-can-target-two-other-creatures-but-not-knight-of-grace
@@ -6009,6 +6015,7 @@ speedway-fanatic/crews-smugglers-copter-which-attacks-the-turn-it-entered
 speedway-fanatic/smugglers-copter-gains-haste-after-speedway-fanatic-dies
 speedway-fanatic/the-vehicles-haste-from-speedway-fanatic-ends-with-the-turn
 spell-snare/generated-3-respond-to-an-expensive-spell-from-hand
+spell-snare/generated-4-respond-to-wetland-sambar-spell-from-hand
 spellrune-painter/it-transforms-after-a-turn-with-no-spells-and-returns-after-two-spells
 spellseeker/generated-1-cast-from-hand
 spellseeker/generated-1-cast-from-hand-0
@@ -6028,6 +6035,9 @@ spellseeker/generated-20-search-for-a-matching-card-as-the-source-enters-from-ha
 spellseeker/generated-21-search-for-a-matching-card-as-the-source-enters-from-hand
 spellseeker/generated-22-search-for-a-matching-card-as-the-source-enters-from-hand
 spellseeker/generated-23-search-for-a-matching-card-as-the-source-enters-from-hand
+spellseeker/generated-24-search-with-2-distinct-matching-cards-in-library-from-hand
+spellseeker/generated-26-search-with-only-near-miss-cards-in-library-from-hand
+spellseeker/generated-27-search-with-only-near-miss-cards-in-library-from-hand
 spellseeker/generated-3-cast-from-hand
 spellseeker/generated-4-cast-from-hand
 spellseeker/generated-5-play-a-land-on-the-battlefield
