@@ -186,7 +186,8 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
 - Whoever files an epic settles its design: the design and the contract between
   its tickets are written in the epic, and no ticket's work is to figure out the
   design. File the epic with allocation zero, because the user decides when the
-  worker pool starts on it (`/ignite <plan>` and the `ignite` skill).
+  worker pool starts on it (`/ignite <plan>` and the `ignite` skill). A vizier
+  round may release a set epic when its policy says so.
 - Each ticket names the files, helpers and tests it needs by path, so that its
   session can read them all in its first message, and has a tier: `tier:high`
   for design, new rules mechanics, kernel work and changes to shared layout or

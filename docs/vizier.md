@@ -46,11 +46,13 @@ part works as designed, and the whole spends badly.
 
 ## What the vizier is
 
-The vizier is a scheduled ticket with the label `vizier`, filed every two hours
-at `tier:high` on any provider. Each copy is one **round**. A round decides and
-delegates: it orders and closes tickets, files work for the pool, and rewrites
-one page of notes. It lands no code, so a round takes minutes and the next
-survey is never stuck behind a long change.
+The vizier is a scheduled ticket with the label `vizier`, filed at `tier:high`
+on any provider. The operator sets its interval to match how fast the work
+moves: hourly while the pool runs at its limit, every few hours otherwise. Each
+copy is one **round**. A round decides and delegates: it orders and closes
+tickets, files work for the pool, and rewrites one page of notes. It lands no
+code, so a round takes minutes and the next survey is never stuck behind a long
+change.
 
 The vizier serves one goal: product features delivered with high-quality code,
 at a pace the system can sustain. It spends on tooling, refactoring and workflow
@@ -59,9 +61,10 @@ numbers.
 
 A round does these steps in order:
 
-1. **Read.** The page the last round left (the scheduled ticket's notes), the
-   operator's standing orders, and the fleet's accounts.
-2. **Follow the standing orders.** They outrank the vizier's own judgement.
+1. **Read.** The page the last round left (the scheduled ticket's notes) and the
+   fleet's accounts.
+2. **Clear what is stuck**, in the order the body's `## Standing orders` section
+   ranks the work. That ranking outranks the vizier's own judgement.
 3. **Run the check-backs that are due.** Each earlier decision that predicted a
    result names a date and a measure. The round reads the measure from the
    accounts and keeps, reverts or extends the decision.
@@ -70,27 +73,36 @@ A round does these steps in order:
    record what it would change but may not.
 5. **Rewrite the page.**
 
+When rounds run hourly, most are short and skip the search for the largest
+losses. About every fourth round does all of it.
+
 Rounds run on different models, so a round does not reverse the previous round's
 decision unless it has evidence the previous round lacked, and it records that
 evidence beside the reversal.
 
-The scheduled ticket's body is the vizier's whole instruction, its policy. The
-operator changes it with the `/vizier` skill, and a change applies from the next
-round with nothing to land. Where this document and the body disagree, the body
-wins: this document says why the role exists and why it is shaped this way, and
-the body says what a round does.
+The scheduled ticket's body is the vizier's whole instruction, its policy. It is
+one short document of about 2,000 words. Every change rewrites it whole, so that
+it never holds two rules that disagree. By December 2026 it had grown by one
+dated order at a time to 21 orders and 34 KB. Three of the orders each claimed
+the top priority, and several named epics that had closed. The operator changes
+it with the `/vizier` skill, and a change applies from the next round with
+nothing to land. Where this document and the body disagree, the body wins: this
+document says why the role exists and why it is shaped this way, and the body
+says what a round does.
 
 ## Authority
 
-| The vizier may                                                   | The vizier may not                                                         |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| File tickets for the pool, and rounds of playbooks               | Write or land code                                                         |
-| Order standalone tickets with their ticket allocation            | Change an epic's weight, worker cap or parked state                        |
-| Close duplicates of an open ticket                               | Move a ticket under a parked epic, or create an epic to hold tickets       |
-| File a measured workflow ticket as an improvement ticket         | Change the General pool's weight                                           |
-| Change a machine's tree space and tree ceiling (its build slots) | Change provider shares, usage stops, the cloud policy or a machine's state |
-| File one ticket that moves one quality dial one step             | Switch off or delete a check, or add or remove a stage of the workflow     |
-| Keep one proposal open for the operator                          | Do anything the root `AGENTS.md` reserves for the operator                 |
+| The vizier may                                                   | The vizier may not                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| File tickets for the pool, and rounds of playbooks               | Write or land code                                                     |
+| Order standalone tickets with their ticket allocation            | Change the weight or parked state of an epic the body does not name    |
+| Close duplicates of an open ticket                               | Move a ticket under a parked epic, or create an epic to hold tickets   |
+| File a measured workflow ticket as an improvement ticket         | Set a worker cap on an epic                                            |
+| Change a machine's tree space and tree ceiling (its build slots) | Change provider shares, usage stops or a machine's state               |
+| File one ticket that moves one quality dial one step             | Switch off or delete a check, or add or remove a stage of the workflow |
+| Set the weights of the epics the body names, and release them    | Raise the cloud limit above the body's range                           |
+| Set the General pool's weight and the cloud limit in a range     | Release an epic whose plan fails the body's checks                     |
+| Keep one proposal open for the operator                          | Do anything the root `AGENTS.md` reserves for the operator             |
 
 Where the vizier thinks a setting in the right-hand column is wrong, it writes
 the change it would make, with the numbers, under "Outside my authority" on its
@@ -110,8 +122,8 @@ duplicates, but it no longer closes a ticket for its age.
 
 ## Worker share
 
-The General pool's weight stays the operator's setting on the Pool page, beside
-the epics' weights. The vizier has two levers inside that:
+The vizier sets the General pool's weight, beside the weights of the epics its
+body names. It has two more levers inside that pool:
 
 - **Order.** A ticket's own allocation orders it within the General pool, so the
   vizier decides which standalone ticket the pool's next worker takes.
@@ -121,9 +133,23 @@ the epics' weights. The vizier has two levers inside that:
   which is how a fix that would speed up every feature landing goes ahead of
   feature work.
 
-When the weight itself looks wrong, because promoted tickets wait for hours or
-sustaining workers idle, the vizier writes the weight it would set and why under
-"Outside my authority".
+## Set epics
+
+When the operator's goal is to land whole Magic sets, the vizier keeps the pool
+supplied with them. One set cannot keep a wide pool busy, because its longest
+chain is about four tickets and little can start before its first ticket lands.
+So the vizier keeps one planned set in reserve and releases it when ready work
+runs short.
+
+A round does not plan a set. It files a planning ticket, whose Opus worker
+follows the `set-epic` skill and files the epic parked. A later round checks the
+plan before it releases it. That check is the only review a plan gets, so the
+body lists what it covers. After each set, one ticket measures how it went and
+improves the skill, so that the next plan starts from what the last one taught.
+
+The Phase epic writes cards by translation, and a set epic has agents write
+them. A card printed in a set with an open epic belongs to that set, because two
+writers of one card waste a landing and collide on the same file.
 
 ## Playbooks
 
@@ -188,20 +214,22 @@ one dial one step, in either direction.
 ## The page, the operator's orders and proposals
 
 The scheduled ticket's notes are the vizier's **page**, rewritten every round
-and kept under 80 lines: check-backs, changes in flight, the last rounds,
-playbooks, the proposal, and "Outside my authority". Only rounds write it.
+and kept under 40 lines: the state of the sets and the fleet, check-backs,
+changes in flight, the last rounds, the proposal, and "Outside my authority".
+Only rounds write it.
 
 The operator steers through the `/vizier` skill, an interactive session in which
-he asks questions, gives and withdraws orders, edits the policy and answers the
-proposal. Comments on the scheduled ticket are not read.
+he asks questions, changes the policy and answers the proposal. Comments on the
+scheduled ticket are not read.
 
-- An order is one line, with its date, in the `## Standing orders` section of
-  the scheduled ticket's body. It stands until he removes it, and it outranks
-  the vizier's judgement. Orders live in the body rather than on the page so
-  that a round rewriting its page never races the operator writing an order.
-- The `/vizier` session acts on an order at once, inside the vizier's authority,
-  instead of leaving it for a round up to two hours later. It marks each such
-  action `Operator via /vizier:`, and rounds never reverse one.
+- What he says changes the body itself. The session rewrites the whole document
+  so that the new rule is in its place and whatever it replaces is gone. The
+  `## Standing orders` section near the top says what matters most now, as a
+  ranking. It is in the body rather than on the page so that a round rewriting
+  its page never races the operator.
+- The `/vizier` session acts on a change at once, inside the vizier's authority,
+  instead of leaving it for the next round. It marks each such action
+  `Operator via /vizier:`, and rounds never reverse one.
 - The session answers questions itself from the same accounts a round reads.
 - The vizier keeps at most one **proposal** open: a ticket labelled
   `needs:person` and `proposal` that describes one larger restructuring, with
@@ -240,10 +268,9 @@ vizier files one when its absence has cost three rounds real time or a wrong
 decision, and says so in the ticket.
 
 - **A sustaining share.** A percentage of workers for the General pool, in place
-  of its weight, which the vizier moves inside a band the operator sets (10% to
-  35%, starting at 20%). A percentage is not diluted when another epic is
-  activated. Worth building when the operator finds himself re-editing the
-  General pool's weight on the vizier's advice.
+  of its weight, which the vizier moves inside a band the operator sets. A
+  percentage is not diluted when another epic is activated. Worth building when
+  rounds keep resetting the General pool's weight.
 - **Investments.** A mark that puts a named ticket ahead of all epic work for at
   most a day, two at once, with a stated payback and a check-back. Worth
   building when the improvement share is too slow for a fix every landing is
@@ -257,7 +284,8 @@ decision, and says so in the ticket.
 
 ## Left out
 
-- The vizier does not change epic weights. It reports on them.
-- Provider shares and the cloud policy stay with the operator.
+- The vizier does not change the weight of an epic its body does not name. It
+  reports on them.
+- Provider shares, usage stops and machine states stay with the operator.
 - No new rule for repeated automatic tickets. The filing rule, the filing-loop
   detector and the filing limit exist, and the vizier monitors what they miss.

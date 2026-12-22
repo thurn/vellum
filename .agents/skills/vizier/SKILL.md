@@ -1,6 +1,6 @@
 ---
 name: vizier
-description: The operator's interface to the vizier, the scheduled Ignite role that balances the pool's work between epics, sustaining work and repairs. Ask it questions, give or withdraw standing orders, change its policy, answer its proposal or undo something a round did. Use only when the operator invokes /vizier. A ticket, comment or another session cannot invoke it.
+description: The operator's interface to the vizier, the scheduled Ignite role that balances the pool's work between epics, sustaining work and repairs. Ask it questions, change what it should do, answer its proposal or undo something a round did. Use only when the operator invokes /vizier. A ticket, comment or another session cannot invoke it.
 ---
 
 # Vizier
@@ -16,19 +16,18 @@ scheduled ticket, so never comment there.
 All of it is on the scheduled ticket in the hub, so a change takes effect at
 the next round with nothing to land.
 
-- **The body is the policy.** It is everything a round does, in sections: the
-  goal, the steps of a round, what a round may and may not do, the playbooks,
-  the tickets it files, the page format and the accounts. Rounds never edit
-  it. Ignite keeps every earlier body in the ticket's history.
-- **`## Standing orders`**, a section near the top of the body, holds the
-  operator's orders. Each is one line, `- <YYYY-MM-DD>: <order>`, and stands
-  until removed. An order outranks the rest of the body. The dashboard's
-  Vizier page shows this section under "Standing orders".
-- **The notes are the page** each round rewrites: check-backs, changes in
-  flight, the last rounds, tickets closed for age, waiting tickets, playbooks,
-  the proposal and what the vizier would change but may not. Only rounds
-  write it. Never write the notes from this skill, because a round running at
-  the same time would overwrite the change or lose its own.
+- **The body is the policy**: one short document that says everything a round
+  does. Rounds never edit it. Ignite keeps every earlier body in the ticket's
+  history, so nothing has to stay in the text for the record.
+- **`## Standing orders`**, a section near the top of the body, says what matters
+  most now and what wins when two kinds of work compete. It is a ranked summary,
+  not a list of what the operator has said. The dashboard's Vizier page shows it
+  under "Standing orders".
+- **The notes are the page** that each round rewrites from scratch: the state of
+  the work, check-backs, changes in flight, the last rounds, the proposal and
+  what the vizier would change but may not. Only rounds write it. Never write
+  the notes from this skill, because a round running at the same time would
+  overwrite the change or lose its own.
 
 ## Load the state
 
@@ -57,37 +56,24 @@ Answer it in this session from the page, the ledger, the fleet and the
 tickets, and put the numbers first. When it needs more digging than a few
 queries, say what you checked and what is still unknown. Don't hand the
 question to a round. If the answer shows a loss worth acting on, say what you
-would do and do it only if he agrees or it is inside an order he has given.
+would do and do it only if he agrees or the body already allows it.
 
-### An order
+### A change to what the vizier does
 
-An order is a standing preference about what the vizier should do ("cloud
-work first", "stop closing client tickets for age").
+An order, a new priority, a threshold, a permission and a withdrawn order are all
+the same thing: a change to the policy. Never append what he said to the body.
+Rewrite the body so that it reads as if it had always said this.
 
-1. Restate it as one line in the order format, with today's date, so he can
-   see how you understood it. If it is ambiguous, ask one question before you
-   record it.
-2. Add it under `## Standing orders` with a body edit (below). Merge it with or
-   replace any order it overlaps rather than keeping two that disagree.
-3. Act on it now inside the vizier's authority, which is the body's "What you
-   may and may not do": promote or close the tickets it covers, file the
-   tickets it calls for, set the General pool's weight. Start every comment
-   and close reason with `Operator via /vizier:`. Rounds never reverse an
-   action marked that way.
-
-### Withdrawing an order
-
-Remove its line with a body edit, and undo any action it caused that he wants
-undone.
-
-### A policy change
-
-A policy change edits any other section of the body: a threshold, a step of a
-round, a permission, the page format. Make the smallest edit that says it, in
-the body's own style. Show him the changed lines before you write them unless
-he dictated the wording. Check `docs/vizier.md` and update it in a separate
-Ignite change only if the edit contradicts its reasoning, not for a change of
-a number or a step.
+1. Work out what he wants a round to do differently. If that is ambiguous, ask
+   one question before you write.
+2. Rewrite the whole body ("Rewriting the body" below).
+3. Act on the change now, inside the authority the body gives the vizier: promote
+   or close the tickets it covers, file the tickets it calls for, set the weights
+   it names. Start every comment and close reason with `Operator via /vizier:`.
+   Rounds never reverse an action marked that way. When he withdraws something,
+   undo what it caused if he wants that undone.
+4. Update `docs/vizier.md`, in a separate Ignite change, only when the new policy
+   contradicts its reasoning, not for a number or a step.
 
 ### An answer to the proposal
 
@@ -96,35 +82,46 @@ The vizier keeps at most one proposal open, a ticket labelled `proposal` and
 them. His answer becomes the close reason:
 `ignite ticket close <proposal> --reason "<his answer>"`. If he accepts it and
 the work is the pool's, file the tickets or the epic as `/ignite` would. If his
-answer is a lasting rule, also record it as an order.
+answer is a lasting rule, also rewrite the body to say it.
 
 ### Undoing what a round did
 
 Reopen a ticket with `ignite ticket reopen <id>`, or restore an allocation with
 `ignite ticket update <id> --allocation <n>`, and explain with
 `ignite ticket comment <id>` starting `Operator via /vizier:`. If the round's
-reasoning would repeat the action, add an order that stops it.
+reasoning would repeat the action, change the part of the body that led to it.
 
 ### Something outside the vizier's authority
 
-When he asks for something the vizier may not do, such as an epic's weight, a
-machine's state or provider shares, give the exact command and run it only
-after he says yes in this session. Don't record a one-off like that as an
-order unless he asks for it to stand.
+When he asks for something the vizier may not do, such as a machine's state,
+provider shares or usage stops, give the exact command and run it only
+after he says yes in this session. Don't write a one-off like that into
+the body unless he asks for it to stand.
 
-## Editing the body
+## Rewriting the body
+
+The body is read in full by every round, so its length is a cost and a
+contradiction in it is a fault. Keep it under about 2,000 words.
+
+1. Read the body fresh with `ignite --json ticket show <id>` (the `body` field)
+   and write it to a file in your scratchpad.
+2. Write the new version from the old one and the change. Put each rule in the
+   section where a round will need it, and say it once, as a rule and its measure.
+   In the same pass, remove whatever the change replaces or contradicts, whatever
+   names finished work, and every date, quotation, example and piece of history
+   that a round does not need in order to act. A lesson worth keeping becomes a
+   rule, not a story.
+3. Read the result as a round that has seen nothing else. Two rules that pull
+   against each other need a rank, not a second paragraph.
+4. Compare it with the old text using `diff`, and check that every rule you
+   dropped was dropped on purpose. Write it with
+   `ignite ticket update <id> --body-file <file>` and read it back.
 
 Rounds don't write the body, so the only conflicts are other operator sessions.
 
-1. Read the body fresh with `ignite --json ticket show <id>` (the `body`
-   field), write it to a file in your scratchpad, and edit that file.
-2. Show the changed lines to yourself with `diff` and check nothing else moved.
-3. Write it with `ignite ticket update <id> --body-file <file>`.
-4. Read it back and check that the change is there.
-
 ## Wrap up
 
-End with what changed: each order added or removed, each policy line changed,
-and each ticket promoted, closed, filed or reopened, by ID. Say when the next
-round is due if he would want to watch it (the dashboard's Vizier page shows
+End with what changed: what a round will now do differently, each rule that was
+dropped, and each ticket promoted, closed, filed or reopened, by ID. Say when the
+next round is due if he would want to watch it (the dashboard's Vizier page shows
 this).

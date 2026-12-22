@@ -10,6 +10,10 @@ enjoys, in the least wall-clock time. Time matters most, then CPU, then LLM
 tokens. This session designs everything and files one complete graph. No
 ticket's work is to figure out a design, and nothing waits for the user.
 
+The user asks for a set by name, or a worker holds a ticket `Plan the <set>
+(<code>) epic` that a vizier round filed. That ticket stands for the user's
+request, and the approvals below cover it.
+
 Read the `ignite` skill's Plan section and the `card-writing` skill first. Their
 rules hold here except where this skill says otherwise.
 
@@ -84,6 +88,19 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    The `drafts` field of the plan then has four groups, which the graph uses:
    `passes`, `provisional` (wrong in no step, but owing what a provisional card may
    owe), `rework` (with what is wrong) and `unmeasured`, which should be empty.
+   **Whose cards they are.** From the moment planning starts, every card printed
+   in the set belongs to the set's epic, and the Phase epic (`EAB13`) leaves those
+   names out of its landing manifests. Hand a card back to it only when an open
+   ticket of that epic already fixes the exact thing its draft fails on. List
+   those cards in the top epic's body under `Handed to Phase`, each with the ID
+   of that ticket. Nothing waits for them: when the leftovers ticket starts, it
+   writes every handed card that still has no file.
+
+   **What other epics are adding.** Read the Design of every open set epic
+   (`ignite ticket list --label set-epic`) and the titles of `EAB13`'s open
+   vocabulary tickets. Do not file a clause or mechanic that one of them already
+   adds. Put its cards in the leftovers ticket, with the ID of the ticket that
+   adds the vocabulary.
 3. **Escalations.** Read `data/card-escalations.json` for the set's cards and
    any other card a new mechanic would release.
 4. **The mechanics.** Read the set's release notes and mechanics article, and
@@ -252,7 +269,7 @@ Children of the Playable epic, in the order they can start:
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
 | Clause groups | foundation, only if they use its types | high | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
-| Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, and the drafts that ingest rejected |
+| Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
 | UI sweeps | the card tickets they look at, and the leftovers for the last one | high | 40 to 60 cards each |
 | Random games | every card ticket | light | one |
 | Videos | sweeps and mechanic UI tickets | light | one, on a Mac |
@@ -314,7 +331,9 @@ Children of the Proven epic, which depends on the Playable epic:
 3. Round three: one ticket after that. It lists what still remains, with the reason, on
    the top epic, and closes. A remainder is not a failure.
 
-Labels: `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
+Labels: `set-epic` on the top epic, with the set's code in its title, such as
+`Implement The Hobbit (hob)`. The vizier and the Phase epic find the sets by that
+label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
 label. Recent sets took a card ticket about 45 minutes and a UI ticket about 60 from
@@ -324,7 +343,7 @@ batch at 60 to 120. Put the likely follow-ups of the sweeps in `unfiled_minutes`
 Acceptance of the Playable epic, for the hub to measure:
 
 - `just set debt <code>` lists no `unwritten` card, except those named in the epic with
-  their reason, and none that owes `ui`.
+  their reason, and none that owes `ui`. Waiting for Phase is not a reason.
 - `just count-gate` passes with no bar raised by 1% or more.
 - A game that plays a card of each headline mechanic from a client built as the installed
   app builds it (see the `ignite` skill, "The graph").
@@ -337,10 +356,12 @@ Acceptance of the Playable epic, for the hub to measure:
    in the ticket's parent, every ticket has a tier and an estimate, and nothing waits
    for a person.
 3. `ignite ticket batch <file>`, then `ignite plan check` on all three epics, and fix
-   what it finds. Leave the allocation at zero.
+   what it finds. Leave the allocation at zero: the user or a vizier round releases
+   the epic.
 4. Report to the user: the epic, the cards per kind of ticket, the headline mechanics,
    the critical path in tickets and minutes, the total agent hours, the ids of the
    recordings you added, and what the oracles or Phase do not know. Give how many
    sessions the graph can use at once beside how many the pool can run
    (`[pool.cloud]` and the machines' ceilings in `ignite.toml` and `ignite fleet`).
-   When the pool is the smaller number, say so: only the operator can raise it.
+   When the pool is the smaller number, say so: only the operator can raise it, apart
+   from the cloud limit, which a vizier round moves inside its policy's range.
