@@ -89,6 +89,17 @@ use kit_frame::frame::FrameBuilder;
 use kit_fx::effects::{self, EffectRun};
 use kit_text::text::{Glyphs, Text};
 
+/// An update whose hands and prompt agree on card order. The router reads it before
+/// playback starts, while the table still shows the previous prompt's resting places.
+pub struct ArrangedUpdate(Box<GameUpdate>);
+
+impl ArrangedUpdate {
+    #[must_use]
+    pub fn update(&self) -> &GameUpdate {
+        &self.0
+    }
+}
+
 /// How many spans, streaks and effects the show holds before holding more allocates.
 const LIGHTS: usize = 256;
 
@@ -468,11 +479,26 @@ impl Show {
     /// played. It is compiled now, against the view the table will show when its turn comes, and
     /// plays after every script that arrived before it.
     pub fn push(&mut self, update: Box<GameUpdate>, timings: Vec<StepTiming>) {
-        self.push_timed(update, Some(timings));
+        let arranged = self.arrange_update(update);
+        self.push_timed(arranged, Some(timings));
     }
 
     /// Takes a session update using the timings it carries beside the script.
     pub fn push_update(&mut self, update: Box<GameUpdate>) {
+        let arranged = self.arrange_update(update);
+        self.push_arranged(arranged);
+    }
+
+    /// Record this view's draws before the router copies the session's prompt.
+    #[must_use]
+    pub fn arrange_update(&mut self, mut update: Box<GameUpdate>) -> ArrangedUpdate {
+        self.hands.arrange(&mut update.view);
+        ArrangedUpdate(update)
+    }
+
+    /// Queue the update once the router has taken its prompt.
+    pub fn push_arranged(&mut self, arranged: ArrangedUpdate) {
+        let update = arranged.update();
         if let Some(script) = &update.view.script {
             debug_assert_eq!(
                 script.timing.len(),
@@ -480,12 +506,15 @@ impl Show {
                 "the session sends one timing per step"
             );
         }
-        self.push_timed(update, None);
+        self.push_timed(arranged, None);
     }
 
-    fn push_timed(&mut self, mut update: Box<GameUpdate>, timings: Option<Vec<StepTiming>>) {
+    fn push_timed(
+        &mut self,
+        ArrangedUpdate(update): ArrangedUpdate,
+        timings: Option<Vec<StepTiming>>,
+    ) {
         let timings = self.quicken(&update, timings);
-        self.hands.arrange(&mut update.view);
         self.prepared = None;
         let number = self.given;
         self.given += 1;

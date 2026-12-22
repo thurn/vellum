@@ -290,13 +290,21 @@ fn a_card_put_back_from_the_hand_is_dropped_on_the_librarys_top_place() {
         library.right() <= hand.x + 1.0,
         "the library lies left of the hand: {library:?} and {hand:?}"
     );
-    // As the player did: a click on the first Counterspell puts it on the library.
+    // The generic checks allow cards to trade places. The session's reply lists the
+    // hand by slot again, but picking a Counterspell must leave its neighbours in order.
+    let remaining = |page: &mut Page| {
+        let mut cards = [6, 9, 10, 17, 20]
+            .map(|slot| (slot, page.find(&format!("card #{slot}")).rect().centre().x));
+        cards.sort_by(|a, b| a.1.total_cmp(&b.1));
+        cards.map(|(slot, _)| slot)
+    };
+    let before = remaining(&mut page);
     page.press("card #3");
     page.step(Duration::from_millis(600));
-    // The pointer, left where the Counterspell lay, would raise the Tundra now there over the
-    // fan: move it off the cards first.
+    // Move the pointer away so it does not raise the next card over the fan.
     page.move_to(Vec2::new(SIZE.width / 2.0, 20.0));
     page.still();
+    assert_eq!(remaining(&mut page), before);
     let counterspell = page.find("card #3").rect();
     assert!(
         inside(counterspell, library),

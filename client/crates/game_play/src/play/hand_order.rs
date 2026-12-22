@@ -10,7 +10,7 @@
 //! order, then each card that came to a hand later, the latest last. Every placement of the
 //! view, at rest or while a script plays over it (`table::arrival`), then reads that order.
 
-use vellum_protocol::prompt::{PlaceName, ShapeBody};
+use vellum_protocol::prompt::{PlaceName, PromptView, ShapeBody};
 use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Act;
 
@@ -117,7 +117,33 @@ impl HandOrder {
                 view.objects.swap(at, least);
             }
         }
-        put_back_in_hand_order(view);
+        if let Status::Deciding { decision } = &mut view.status {
+            self.order_prompt(&mut decision.prompt);
+        }
+    }
+
+    /// Only the source hand follows arrival order. The player chooses the order
+    /// of the cards already moved to the destination pile.
+    fn order_prompt(&self, prompt: &mut PromptView) {
+        let hand = prompt.from.is_some_and(|from| from.zone == ZoneName::Hand);
+        let cards = match &mut prompt.body {
+            ShapeBody::Split { piles } => {
+                let [onto, rest] = piles.as_mut_slice() else {
+                    return;
+                };
+                if rest.place.is_some() || !(hand || onto.place == Some(PlaceName::OnTop)) {
+                    return;
+                }
+                &mut rest.cards
+            }
+            ShapeBody::Pick { tray, .. } if hand => tray,
+            _ => return,
+        };
+        let turn = |slot: &ObjectId| self.turns.get(usize::from(slot.0)).copied().unwrap_or(0);
+        // A search can fan several zones together. Leave that browser in search order.
+        if cards.iter().all(|slot| turn(slot) != 0) {
+            cards.sort_unstable_by_key(turn);
+        }
     }
 }
 
@@ -159,28 +185,10 @@ fn moved_into_hand(view: &PlayerView, moved: &mut Vec<Moved>) {
     }
 }
 
-/// Lists the hand's pile of an open put-back (a split whose first pile goes on top of the
-/// library and whose second stays in the hand) in the order `view` lists the hand, as the
-/// web's `inHandOrder` does. The session lists that pile in slot order, so its cards would
-/// trade places as they rise from the hand into the prompt's tray.
-fn put_back_in_hand_order(view: &mut PlayerView) {
-    let Status::Deciding { decision } = &mut view.status else {
-        return;
-    };
-    let ShapeBody::Split { piles } = &mut decision.prompt.body else {
-        return;
-    };
-    let [onto, hand] = &mut piles[..] else {
-        return;
-    };
-    if onto.place != Some(PlaceName::OnTop) || hand.place.is_some() {
-        return;
+impl super::Show {
+    /// A click can revise the prompt without sending another view. The session
+    /// still lists the remaining cards by slot, even after the first pick.
+    pub fn order_hand_prompt(&self, prompt: &mut PromptView) {
+        self.hands.order_prompt(prompt);
     }
-    let place = |slot: &ObjectId| {
-        (view.objects.iter())
-            .filter(|object| object.zone == ZoneName::Hand)
-            .position(|object| object.slot == *slot)
-            .unwrap_or(usize::MAX)
-    };
-    hand.cards.sort_by_key(place);
 }

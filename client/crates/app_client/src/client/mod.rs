@@ -451,11 +451,14 @@ impl Client {
                 );
             }
         }
+        self.features.prompts.finish_play(&update, &mut self.show);
+        let arranged = self.show.arrange_update(update);
+        let update = arranged.update();
         self.features
             .prompts
-            .take_view(&update, self.views, &mut self.show);
+            .take_view(update, self.views, &self.show);
         self.prepare_pill(&update.view);
-        self.receive_stops(&update);
+        self.receive_stops(update);
         // The same view sent again says nothing new happened.
         let again = self
             .show
@@ -469,7 +472,7 @@ impl Client {
             view: &update.view,
             words: &self.words,
         });
-        self.show.push_update(update);
+        self.show.push_arranged(arranged);
         // Prepare count labels and notices before playback.
         self.prepare_counts();
         self.prepare_notices();

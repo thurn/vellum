@@ -448,3 +448,36 @@ fn an_open_sheet_hides_the_tables_target_arrow() {
         "no arrow is drawn under the open sheet"
     );
 }
+
+/// The generic checks allow two cards to cross. Here the two copies of Day's Undoing
+/// already in hand must stay left of the three draws, even as the tray lifts the hand.
+#[test]
+fn the_put_back_tray_keeps_the_drawn_hand_in_order() {
+    use app_client::driver::Duration;
+
+    let window = Size {
+        width: 1180.0,
+        height: 820.0,
+    };
+    let Ok(Scene::Recording(mut page)) = Scene::open(
+        "story/game_table/put-back-hand-order",
+        Side::YOU,
+        None,
+        window,
+        2.0,
+    ) else {
+        panic!("the captured hand plays as a recording");
+    };
+    page.seek(&"prompt:1".parse().unwrap()).unwrap();
+    // Follow each copy by slot. The two Islands were drawn in descending slot order.
+    for tick in 0..=25 {
+        let xs =
+            [41, 59, 37, 36, 35].map(|slot| page.find(&format!("card #{slot}")).rect().centre().x);
+        assert!(
+            xs.windows(2).all(|pair| pair[0] < pair[1]),
+            "hand positions at tick {tick}: {xs:?}"
+        );
+        page.step(Duration::from_millis(16));
+    }
+    page.find("region \"Hand\"");
+}
