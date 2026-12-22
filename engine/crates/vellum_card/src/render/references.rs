@@ -179,8 +179,13 @@ impl Ctx {
         .to_owned()
     }
 
-    /// A player's whole zone or the matching cards in it.
+    /// A player's whole zone or the matching cards in it, or the permanents they control:
+    /// "creatures target player controls".
     fn objects_in_zone(&mut self, zone: Zone, players: Players, filter: Filter) -> String {
+        if zone == Zone::Battlefield {
+            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!("{noun} {}", self.controls(players, true));
+        }
         let owner = self.possessive(players);
         let zone = zone_name(zone);
         if filter == Filter::Any {
