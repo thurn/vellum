@@ -945,6 +945,12 @@ public final class VellumForgeHarness {
                     // here until Forge asks it in the untap step.
                     return null;
                 }
+                if (purpose.equals("modes") && !phases.getPhase().isMain()) {
+                    // The modes of an ability that triggers as a later step begins, such as "at the
+                    // beginning of your first main phase", where Vellum gives no priority that only
+                    // passes in the steps between: pass here until Forge asks.
+                    return null;
+                }
                 if (phases.getPhase() == PhaseType.END_OF_TURN
                         && isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
                     // Vellum can skip the remaining end step passes. Forge still gives

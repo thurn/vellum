@@ -204,7 +204,9 @@ def queue_answer(
         return
     mode = printed_mode(action)
     if mode is not None:
-        exporter.modes.append((who, mode))
+        # XMage numbers only the modes that haven't been chosen, where the ability says so.
+        gone = cast("list[int]", action.get("modes_gone", p.modes_gone))
+        exporter.modes.append((who, mode - sum(1 for g in gone if g < mode)))
         max_modes = action.get("mode_max")
         if max_modes is None:
             max_modes = p.mode_max
