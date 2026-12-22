@@ -23,6 +23,8 @@ use vellum_engine::{
 use vellum_exhaust::{Bounds, exhaust, exhaust_position, invariants};
 use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Scenario, outcome_with};
 
+mod payment;
+
 /// The default bounds: the whole corpus in a few seconds of a debug build.
 const BOUNDS: Bounds = Bounds {
     depth: 3,
@@ -59,10 +61,13 @@ fn bounds() -> Bounds {
 /// library and graveyard; or those of the one card `VELLUM_EXHAUST_CARD` names, by its whole name
 /// (`Fire // Ice`) or by the name of one face (`Fire`), which is all a card file's header holds.
 fn scenarios() -> Vec<(&'static str, &'static Scenario)> {
-    let card = var("VELLUM_EXHAUST_CARD");
+    scenarios_for(var("VELLUM_EXHAUST_CARD").as_deref())
+}
+
+fn scenarios_for(card: Option<&str>) -> Vec<(&'static str, &'static Scenario)> {
     let mut chosen = Vec::new();
     let wanted = |name: &str| {
-        card.as_deref().is_none_or(|c| {
+        card.is_none_or(|c| {
             c.eq_ignore_ascii_case(name)
                 || name.split(" // ").any(|face| c.eq_ignore_ascii_case(face))
         })
@@ -70,6 +75,7 @@ fn scenarios() -> Vec<(&'static str, &'static Scenario)> {
     for &(name, scenarios) in vellum_cards::scenarios()
         .iter()
         .chain(vellum_cards::derive::all())
+        .chain(payment::scenarios())
     {
         if wanted(name) {
             chosen.extend(scenarios.iter().map(|scenario| (name, scenario)));
