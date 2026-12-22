@@ -44,7 +44,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTriggeringController,
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
-        Capability::ReadsSourcePower,
+        Capability::ReadsSourceStats,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -64,8 +64,8 @@ pub(crate) fn match_look_back<L: Layout>(
         if t.can(Capability::ReadsPaid) {
             keep_paid_objects(s, leaving.clone().map(to))?;
         }
-        if t.can(Capability::ReadsSourcePower) {
-            keep_power_sources(s, leaving.clone().map(to))?;
+        if t.can(Capability::ReadsSourceStats) {
+            keep_source_stats(s, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsSaddled) {
             keep_saddled_sources(s, leaving.map(to))?;
@@ -310,15 +310,15 @@ fn keep_paid_objects<L: Layout>(
 }
 
 /// Keeps the last-known information of a departing source whose ability is waiting or on the
-/// stack, in a game where an ability reads its source's power or toughness. Mentor's target
-/// filter reads power, and a token-creating effect may use power to determine the number of
-/// tokens. See [CR 608.2h]: "if it's no longer in that zone ... the effect uses the object's
+/// stack, in a game where an ability reads its source's power, toughness or counters.
+/// An upkeep trigger can still be waiting when the legend rule puts its source into the
+/// graveyard. See [CR 608.2h]: "if it's no longer in that zone ... the effect uses the object's
 /// last known information."
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]
 #[inline(never)]
-fn keep_power_sources<L: Layout>(
+fn keep_source_stats<L: Layout>(
     s: &mut State<L>,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {

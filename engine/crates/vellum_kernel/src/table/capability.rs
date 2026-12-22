@@ -164,8 +164,9 @@ pub enum Capability {
     /// ([`crate::Memo::Cast`]).
     RemembersCast,
     /// A target filter compares with its source's power, or an effect reads its source's
-    /// power or toughness. An unresolved ability keeps those values if its source leaves.
-    ReadsSourcePower,
+    /// power, toughness or counters. An unresolved ability keeps those values if its source
+    /// leaves.
+    ReadsSourceStats,
     /// An activated ability's effect reads the mana spent on its X
     /// ([`Effect::MayCast`] with `within_x`), so paying an ability's cost records it on the
     /// ability's stack entry ([`crate::state::SpentMana`]).

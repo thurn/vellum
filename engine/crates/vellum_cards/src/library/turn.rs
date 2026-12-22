@@ -1,10 +1,13 @@
 //! Turn structure ([CR 500](https://yawgatog.com/resources/magic-rules/#R500)).
 
 use vellum_card::TimeOfDay;
+use vellum_engine::card::ManaColor;
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, it_is};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, it_is, stack};
 
+use crate::names::{ISLAND, PLAINS, TEFERIS_PROTECTION, THE_ONE_RING};
 use crate::{names, props};
 
 /// "The affected player is controlled during the entire turn" ([CR 724.1]).
@@ -298,9 +301,51 @@ pub const ATTACKED_THIS_STEP: &[Scenario] = &[Scenario::new(
     THEM.pt(props::FLIER.card, 3, 1),
 ])];
 
+// Both Rings have a burden counter, so whichever one leaves, its trigger must count it.
+const RINGS: Scenario =
+    Scenario::new("Both copies of The One Ring cost life when one phases in beside the other")
+        .interaction(&[THE_ONE_RING])
+        .hand(P0, &[TEFERIS_PROTECTION, THE_ONE_RING])
+        .permanents(
+            P0,
+            &[Permanent::new(THE_ONE_RING).counters(CounterKind::Burden, 1)],
+        )
+        .battlefield(P0, &[PLAINS; 7])
+        .library(P0, &[ISLAND; 8])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.activates(PLAINS, 0),
+            ME.mana(ManaColor::White, 7),
+            ME.casts(TEFERIS_PROTECTION),
+            Resolve,
+            ME.mana(ManaColor::White, 4),
+            ME.casts(THE_ONE_RING),
+            Resolve,
+            Resolve,
+            ME.activates(THE_ONE_RING, 2),
+            Resolve,
+            advance_to(2, TurnStep::End),
+            THEM.passes(),
+            ME.picks(THE_ONE_RING),
+            ME.controls(THE_ONE_RING, 1),
+            ME.chooses(DecisionKind::TriggerOrder, THE_ONE_RING),
+            stack(2),
+            Resolve,
+            ME.life(19),
+            Resolve,
+            ME.life(18),
+        ]);
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TEFERIS_PROTECTION, &[RINGS]),
     (names::MINDSLAVER, CONTROLLED_TURN),
     (names::ISLAND, FIRST_DRAW),
     (names::ISLAND, LAND_PLAY),

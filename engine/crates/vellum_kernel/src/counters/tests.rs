@@ -303,7 +303,7 @@ fn a_full_table_returns_full_and_a_wide_one_grows() {
 /// CR 608.2h: what an object's counters were is still known once it has moved.
 #[test]
 fn the_counters_an_object_held_outlive_it() {
-    let (_, mut s, slots) = bears(1);
+    let (t, mut s, slots) = bears(1);
     let (first, second) = table_kinds();
     let _ = s
         .add_counters(current(&s, slots[0]), second, 2, false)
@@ -312,6 +312,10 @@ fn the_counters_an_object_held_outlive_it() {
         .add_counters(current(&s, slots[0]), CounterKind::MinusOne, 1, false)
         .unwrap();
     let held = s.counters(slots[0]).held();
+    derive(&t, &mut s);
+    let source = s.object_ref(slots[0]);
+    s.record_last_known(s.permanent_at(slots[0]).unwrap())
+        .unwrap();
     s.move_object(&mut Sink::off(), slots[0], Zone::Exile, Place::Top)
         .unwrap();
     assert_eq!(
@@ -321,5 +325,52 @@ fn the_counters_an_object_held_outlive_it() {
             held.get(CounterKind::MinusOne)
         ),
         (0, 2, 1)
+    );
+    let large: State<Large> = s.widen();
+    let saved = &large.last_known(source.relayout()).unwrap().counters;
+    assert_eq!(saved.get(first), 0);
+    assert_eq!(saved.get(second), 2);
+    assert_eq!(saved.get(CounterKind::MinusOne), 1);
+    assert_eq!(large.try_relayout::<Small>(&t).unwrap(), s);
+}
+
+/// A third kind must widen the game before any count can be lost (see CR 608.2h).
+#[test]
+fn last_known_counters_widen_for_more_kinds() {
+    let (t, mut small, slots) = bears(1);
+    let slot = slots[0];
+    let (first, second) = table_kinds();
+    for kind in [first, second, CounterKind::PlusOne] {
+        let _ = small
+            .add_counters(current(&small, slot), kind, 1, false)
+            .unwrap();
+    }
+    derive(&t, &mut small);
+    assert!(
+        small
+            .record_last_known(small.permanent_at(slot).unwrap())
+            .is_err()
+    );
+    assert!(small.last_known_rows().is_empty());
+    let mut large: State<Large> = small.widen();
+    let slot = slot.to::<LargeSlot>().unwrap();
+    let source = large.object_ref(slot);
+    large
+        .record_last_known(large.permanent_at(slot).unwrap())
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)
+        .unwrap();
+    let saved = &large.last_known(source).unwrap().counters;
+    for kind in [first, second, CounterKind::PlusOne] {
+        assert_eq!(saved.get(kind), 1);
+    }
+    assert_eq!(
+        large.fits::<Small>(&t),
+        Err(Misfit::ListTooLong {
+            list: "last known counters",
+            len: 3,
+            capacity: 2,
+        })
     );
 }

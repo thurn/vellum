@@ -170,9 +170,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             value: StatValue::SourcePower,
             ..
         })
-        | Node::Amount(Amount::Power(Objects::This) | Amount::Toughness(Objects::This)) => {
-            Capability::ReadsSourcePower.bit()
-        }
+        | Node::Amount(
+            Amount::Power(Objects::This)
+            | Amount::Toughness(Objects::This)
+            | Amount::Counters(Objects::This, _),
+        ) => Capability::ReadsSourceStats.bit(),
         Node::Filter(
             Filter::Stat {
                 value: StatValue::Amount(_),

@@ -165,12 +165,14 @@ impl<L: Layout> Relayout for LastKnown<L> {
 
     fn relayout<M: Layout>(&self) -> LastKnown<M> {
         LastKnown {
-            object: self.object.relayout(),
+            references: crate::last_known::KnownReferences::new(
+                self.object().relayout(),
+                self.attached_to().map(|r| r.relayout()),
+            ),
             derived: self.derived.relayout(),
             counters: self.counters.relayout(),
             flags: self.flags,
             copiable: self.copiable.relayout(),
-            attached_to: self.attached_to.map(|r| r.relayout()),
         }
     }
 }

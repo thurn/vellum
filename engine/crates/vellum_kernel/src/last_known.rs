@@ -9,7 +9,7 @@
 //!
 //! Each row is keyed by the [`ObjectRef`] that left or phased out. A new incarnation is a new
 //! object (see [CR 400.7]). The rules record a row when a trigger looks back at a leaving
-//! permanent, an unresolved ability can copy its departing source ([`State::record_last_known`]),
+//! permanent, an unresolved ability can copy or read its source ([`State::record_last_known`]),
 //! or a source with deathtouch, infect or wither stops being available
 //! ([`State::record_damage_source`], see CR 702.2e). A waiting trigger, stack entry or delayed trigger reads a row by the
 //! object it names ([`State::last_known`]). Rows that none of them name are forgotten between
@@ -25,7 +25,7 @@
 use vellum_card::{Keywords, Zone};
 
 use crate::bitboard::Bitboard;
-use crate::counters::Counters;
+use crate::counters::KnownCounters;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Queue, Small};
@@ -39,19 +39,67 @@ use crate::table::{Capability, GameTable};
 /// look back than this stalls the game into [`crate::Large`], whose table grows.
 pub const LAST_KNOWN: usize = 16;
 
-/// A permanent's last layer results, field counters, token status, copiable values and
+/// A permanent's last layer results, counters, token status, copiable values and
 /// attachment. For a source recorded outside the battlefield, the characteristics reflect
 /// the effects that applied to it in that zone.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LastKnown<L: Layout = Small> {
-    /// The object that left its zone or phased out.
-    pub object: ObjectRef<L>,
+    pub(crate) references: KnownReferences<L>,
     pub derived: Derived<L>,
-    pub counters: Counters<L>,
+    pub counters: KnownCounters<L>,
     /// Whether it was a token and was saddled.
     pub flags: KnownFlags,
     pub copiable: Copiable<L>,
-    pub attached_to: Option<ObjectRef<L>>,
+}
+
+impl Copy for LastKnown<Small> {}
+
+/// Keeping both slots together saves the two padding bytes between slots and incarnations
+/// in two separate `ObjectRef` values in `Small`. The counter snapshot uses those bytes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct KnownReferences<L: Layout> {
+    slot: L::Slot,
+    host: Option<L::Slot>,
+    incarnation: u16,
+    host_incarnation: u16,
+}
+
+impl<L: Layout> KnownReferences<L> {
+    pub(crate) fn new(object: ObjectRef<L>, attached_to: Option<ObjectRef<L>>) -> Self {
+        Self {
+            slot: object.slot,
+            host: attached_to.map(|r| r.slot),
+            incarnation: object.incarnation,
+            host_incarnation: attached_to.map_or(0, |r| r.incarnation),
+        }
+    }
+
+    fn object(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.slot,
+            incarnation: self.incarnation,
+        }
+    }
+
+    fn attached_to(self) -> Option<ObjectRef<L>> {
+        self.host.map(|slot| ObjectRef {
+            slot,
+            incarnation: self.host_incarnation,
+        })
+    }
+}
+
+/// Hash the two references in their original positions so packing them together leaves
+/// the benchmark positions unchanged.
+impl<L: Layout> std::hash::Hash for LastKnown<L> {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.object().hash(h);
+        self.derived.hash(h);
+        self.counters.hash(h);
+        self.flags.hash(h);
+        self.copiable.hash(h);
+        self.attached_to().hash(h);
+    }
 }
 
 /// What else a [`LastKnown`] row says of the permanent, a bit each in one byte: the byte a
@@ -90,6 +138,16 @@ impl KnownFlags {
 }
 
 impl<L: Layout> LastKnown<L> {
+    /// The object that left its zone or phased out.
+    pub fn object(&self) -> ObjectRef<L> {
+        self.references.object()
+    }
+
+    /// What it was attached to as it left.
+    pub fn attached_to(&self) -> Option<ObjectRef<L>> {
+        self.references.attached_to()
+    }
+
     /// Whether it was a token.
     #[inline]
     pub fn is_token(&self) -> bool {
@@ -106,10 +164,11 @@ impl<L: Layout> LastKnown<L> {
     /// two triggers of one ability on two such objects are alike in what they read.
     #[inline]
     pub fn alike(&self, other: &LastKnown<L>) -> bool {
-        LastKnown {
-            object: other.object,
-            ..*self
-        } == *other
+        self.derived == other.derived
+            && self.counters == other.counters
+            && self.flags == other.flags
+            && self.copiable == other.copiable
+            && self.attached_to() == other.attached_to()
     }
 }
 
@@ -180,7 +239,7 @@ impl<L: Layout> State<L> {
     /// The snapshot of `object` kept when it left its zone or phased out.
     #[inline]
     pub fn last_known(&self, object: ObjectRef<L>) -> Option<&LastKnown<L>> {
-        self.last_known.iter().find(|row| row.object == object)
+        self.last_known.iter().find(|row| row.object() == object)
     }
 
     /// The rows of last-known information, in the order they were written.
@@ -321,12 +380,11 @@ impl<L: Layout> State<L> {
             ..derived
         };
         let row = LastKnown {
-            object,
+            references: KnownReferences::new(object, o.attached_to.map(|to| self.object_ref(to))),
             derived,
-            counters: o.counters,
+            counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
             copiable: self.copiable(slot),
-            attached_to: o.attached_to.map(|to| self.object_ref(to)),
         };
         self.last_known.push(row)
     }
@@ -474,9 +532,9 @@ impl<L: Layout> State<L> {
                 })
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
-        for row in self.last_known.iter().filter(|row| named(row.object)) {
+        for row in self.last_known.iter().filter(|row| named(row.object())) {
             // A subset of a queue of the same capacity.
-            kept.push_bounded(*row);
+            kept.push_bounded(row.clone());
         }
         self.last_known = kept;
     }
@@ -489,9 +547,9 @@ impl<L: Layout> State<L> {
         }
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
         for row in self.last_known.iter() {
-            if !(slots.contains(row.object.slot) && self.is_current(row.object)) {
+            if !(slots.contains(row.object().slot) && self.is_current(row.object())) {
                 // A subset of a queue of the same capacity.
-                kept.push_bounded(*row);
+                kept.push_bounded(row.clone());
             }
         }
         self.last_known = kept;
@@ -502,12 +560,12 @@ impl<L: Layout> State<L> {
         let rows = self.last_known.as_slice();
         for (i, row) in rows.iter().enumerate() {
             check(
-                !self.is_current(row.object) || self.object(row.object.slot).is_phased_out(),
+                !self.is_current(row.object()) || self.object(row.object().slot).is_phased_out(),
                 "last-known information of a current object that is phased in",
                 None,
             )?;
             check(
-                rows[..i].iter().all(|other| other.object != row.object),
+                rows[..i].iter().all(|other| other.object() != row.object()),
                 "two rows of last-known information of one object",
                 None,
             )?;
