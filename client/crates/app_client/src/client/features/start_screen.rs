@@ -159,6 +159,7 @@ impl Mounted for StartScreen {
         let page = features.menu.as_ref()?.page;
         let build = start::menu::Build {
             version: features.update_notice.version,
+            uninstall: features.uninstall,
             commit: features.settings_state().short_commit(),
         };
         let update_notice = features.update_notice.showing()

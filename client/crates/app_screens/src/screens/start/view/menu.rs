@@ -53,6 +53,9 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             footer = actions;
             body
         }
+        Page::ConfirmUninstall(uninstall) => {
+            return about::confirm_uninstall(card, input, uninstall);
+        }
         Page::About => {
             footer = Some(about::footer(card, input));
             about::view(card, input)

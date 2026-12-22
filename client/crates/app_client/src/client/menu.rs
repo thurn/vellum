@@ -317,6 +317,22 @@ impl Client {
         }
     }
 
+    /// The installed desktop host can remove the game after the window closes.
+    pub fn set_uninstall_available(&mut self, available: bool) {
+        use start::menu::Uninstall;
+        self.features.uninstall = if !available {
+            None
+        } else if cfg!(target_os = "macos") {
+            Some(Uninstall::Mac)
+        } else if cfg!(windows) {
+            Some(Uninstall::Windows)
+        } else if cfg!(target_os = "linux") {
+            Some(Uninstall::Linux)
+        } else {
+            None
+        };
+    }
+
     pub(super) fn navigate_menu(&mut self, action: MenuAction) -> bool {
         if self.features.sheet.is_some() {
             return false;
@@ -330,6 +346,15 @@ impl Client {
             self.features.screen = Screen::Game;
             return true;
         }
+        if action == MenuAction::Uninstall {
+            if let Page::ConfirmUninstall(uninstall) = parent
+                && self.features.uninstall == Some(uninstall)
+                && !self.quit_pending()
+            {
+                self.requests.push_back(crate::command::Request::Uninstall);
+            }
+            return false;
+        }
         if action == MenuAction::Quit {
             if parent == Page::Home && !self.quit_pending() {
                 self.requests.push_back(crate::command::Request::Quit);
@@ -341,6 +366,11 @@ impl Client {
         };
         match action {
             MenuAction::Visit(page) => {
+                if let Page::ConfirmUninstall(uninstall) = page
+                    && self.features.uninstall != Some(uninstall)
+                {
+                    return false;
+                }
                 let tool = matches!(page, Page::Tool(tool) if tool.opens_from(parent));
                 if !tool
                     && !matches!(
@@ -350,7 +380,10 @@ impl Client {
                             Page::SinglePlayer | Page::Multiplayer | Page::About,
                         ) | (Page::SinglePlayer, Page::Format(_) | Page::Draft)
                             | (Page::Multiplayer, Page::HostGame)
-                            | (Page::About, Page::DeveloperTools | Page::Amethyst)
+                            | (
+                                Page::About,
+                                Page::DeveloperTools | Page::Amethyst | Page::ConfirmUninstall(_)
+                            )
                             | (Page::Amethyst, Page::AmethystTopic(_))
                     )
                 {
@@ -367,7 +400,7 @@ impl Client {
                 }
                 menu.returning = true;
             }
-            MenuAction::Quit => unreachable!(),
+            MenuAction::Quit | MenuAction::Uninstall => unreachable!(),
         }
         menu.editing_tool = None;
         self.features.screen = menu.page.screen();

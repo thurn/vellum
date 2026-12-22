@@ -8,7 +8,7 @@ use super::request_kinds::{
     VELLUM_REQUEST_ATTENTION, VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_COPY,
     VELLUM_REQUEST_END_TEXT_ENTRY, VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL,
     VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT, VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR,
-    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
+    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP, VELLUM_REQUEST_UNINSTALL,
     VELLUM_REQUEST_UPDATE_TEXT_ENTRY, VELLUM_REQUEST_USE_VERSION, VELLUM_TEXT_ENTRY_MULTILINE,
 };
 use std::ffi::{CString, c_char, c_void};
@@ -25,7 +25,7 @@ use kit_ui::input::{
 pub const VELLUM_INTERFACE_MAJOR: u32 = 2;
 /// The interface's minor version: raised for each new function. A host looks up every function
 /// added after minor 0 by name, so it works with a library of a higher minor.
-pub const VELLUM_INTERFACE_MINOR: u32 = 18;
+pub const VELLUM_INTERFACE_MINOR: u32 = 19;
 
 /// Returned by a function that did what it was asked.
 pub const VELLUM_STATUS_OK: u32 = 0;
@@ -593,6 +593,7 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
         }
         // Only the desktop host handles clipboard requests, quitting and library swaps.
         Request::Quit => out.kind = VELLUM_REQUEST_QUIT,
+        Request::Uninstall => out.kind = VELLUM_REQUEST_UNINSTALL,
         Request::Copy(copied) => {
             out.kind = VELLUM_REQUEST_COPY;
             out.text = set_text(copied);

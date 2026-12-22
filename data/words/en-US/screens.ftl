@@ -34,6 +34,21 @@ screen-quit-game = Quit Game
 # Composed: the application information page.
 screen-about = About
 
+# Composed for the desktop About page and the confirmation button.
+screen-uninstall = Uninstall
+
+# Composed for the desktop confirmation.
+screen-uninstall-title = Uninstall Vellum?
+
+# Composed for macOS, where uninstalling also clears the player's local data.
+screen-uninstall-mac = This will quit Vellum and permanently delete the app and all local data, including saved games, decks, and settings.
+
+# Composed for Windows.
+screen-uninstall-windows = This will quit Vellum and remove the app. Your saved games, decks, and settings will stay on this computer.
+
+# Composed for Linux.
+screen-uninstall-linux = This will quit Vellum and remove the game and its updates. Removing the system launcher affects all users and may require administrator approval. Your saved games, decks, and settings will stay on this computer.
+
 # Composed: the directory of utilities under About.
 screen-developer-tools = Developer Tools
 

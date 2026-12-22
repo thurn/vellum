@@ -394,6 +394,21 @@ the per-user data directory. Older installs and unpacked archives without this
 flag still use the per-user update folder. Running `vellum --reinstall` offers
 the saved location and installs the game there or in a new location.
 
+### Uninstalling from About
+
+Desktop hosts from interface 2.19 accept an uninstall request after the player
+confirms it in About. Cancel returns to About. The host closes the game and
+checks for another running profile before removing files. On macOS this uses
+the same uninstaller as the application menu and deletes local player data.
+Windows uses the uninstaller registered with Windows Apps. Windows and Linux
+keep player data.
+
+On Linux the host removes the running installation and its updates. If the
+launcher points to this installation, Vellum asks for administrator approval
+through `pkexec` to remove the system package before deleting local files.
+A standalone installation removes its own desktop entry. The host leaves
+unrelated files in the chosen directory alone.
+
 ### Signed manifests
 
 The library polls at startup and every 5 minutes when built with an update

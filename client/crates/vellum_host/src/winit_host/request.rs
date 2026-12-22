@@ -57,6 +57,7 @@ pub(super) fn carry_out(
         | Request::Reload(_)
         | Request::UseVersion(_)
         | Request::UpdateNow
+        | Request::Uninstall
         | Request::Quit => {}
     }
     None

@@ -6,6 +6,31 @@ use std::path::{Path, PathBuf};
 
 use crate::confined;
 
+/// The text of the desktop entry that starts `host`. A path with a space is quoted as the
+/// Desktop Entry specification's `Exec` rules say.
+#[must_use]
+pub fn linux_menu_entry(host: &Path) -> String {
+    let mut quoted = String::from("\"");
+    for ch in host.to_string_lossy().chars() {
+        // Inside a quoted argument these characters need a backslash, and a backslash itself
+        // needs two because the file is unescaped once before `Exec` is parsed.
+        match ch {
+            '\\' => quoted.push_str("\\\\\\\\"),
+            '"' | '`' | '$' => {
+                quoted.push_str("\\\\");
+                quoted.push(ch);
+            }
+            '%' => quoted.push_str("%%"),
+            _ => quoted.push(ch),
+        }
+    }
+    quoted.push('"');
+    format!(
+        "[Desktop Entry]\nType=Application\nName=Vellum\nComment=Magic: The Gathering\n\
+         Exec={quoted}\nIcon=com.playvellum\nTerminal=false\nCategories=Game;CardGame;\n"
+    )
+}
+
 /// The update folder and the player data used to recover interrupted games.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {

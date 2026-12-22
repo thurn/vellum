@@ -112,16 +112,23 @@ pub enum Outcome {
     Exit,
 }
 
+/// Use the same deferred removal as the Windows Apps control panel.
+#[cfg(windows)]
+pub fn uninstall_running() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    win::uninstall(&win::install_paths()?, Some(&exe))
+}
+
 /// Runs Windows self-install or `--uninstall` before any window opens.
 #[cfg(windows)]
 pub fn maybe_run() -> Result<Outcome, String> {
+    if std::env::args_os().skip(1).any(|arg| arg == "--uninstall") {
+        uninstall_running()?;
+        return Ok(Outcome::Exit);
+    }
     let paths = win::install_paths()?;
     let current_exe =
         std::env::current_exe().map_err(|error| format!("current executable unknown: {error}"))?;
-    if std::env::args_os().skip(1).any(|arg| arg == "--uninstall") {
-        win::uninstall(&paths, Some(&current_exe))?;
-        return Ok(Outcome::Exit);
-    }
 
     let mut file = File::open(&current_exe).map_err(|error| {
         format!(

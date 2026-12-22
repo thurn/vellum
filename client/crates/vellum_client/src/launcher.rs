@@ -21,30 +21,6 @@ pub fn data_home(xdg: Option<&str>, home: Option<&str>) -> Option<PathBuf> {
     }
 }
 
-/// The text of the desktop entry that starts `host`. A path with a space is quoted as the
-/// Desktop Entry specification's `Exec` rules say.
-fn entry_text(host: &Path) -> String {
-    let mut quoted = String::from("\"");
-    for ch in host.to_string_lossy().chars() {
-        // Inside a quoted argument these characters need a backslash, and a backslash itself
-        // needs two because the file is unescaped once before `Exec` is parsed.
-        match ch {
-            '\\' => quoted.push_str("\\\\\\\\"),
-            '"' | '`' | '$' => {
-                quoted.push_str("\\\\");
-                quoted.push(ch);
-            }
-            '%' => quoted.push_str("%%"),
-            _ => quoted.push(ch),
-        }
-    }
-    quoted.push('"');
-    format!(
-        "[Desktop Entry]\nType=Application\nName=Vellum\nComment=Magic: The Gathering\n\
-         Exec={quoted}\nIcon=com.playvellum\nTerminal=false\nCategories=Game;CardGame;\n"
-    )
-}
-
 /// Writes the entry and the icon under `data_home` when the entry is missing or names another
 /// host, or the icon has changed, and leaves up-to-date files untouched. `icon` is the version's
 /// `icon.png`; without it only the entry is written. Returns whether anything was written.
@@ -54,7 +30,7 @@ fn entry_text(host: &Path) -> String {
 pub fn install(data_home: &Path, host: &Path, icon: Option<&Path>) -> std::io::Result<bool> {
     let entry = data_home.join("applications").join(ENTRY_NAME);
     let icon_target = data_home.join("icons/hicolor/256x256/apps/com.playvellum.png");
-    let text = entry_text(host);
+    let text = vellum_update::paths::linux_menu_entry(host);
     let mut wrote = false;
     if std::fs::read_to_string(&entry).ok().as_deref() != Some(text.as_str()) {
         write_file(&entry, text.as_bytes())?;

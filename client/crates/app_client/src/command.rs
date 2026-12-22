@@ -194,6 +194,8 @@ pub enum Request {
     },
     /// Quit the app.
     Quit,
+    /// The player confirmed removal in About. Close the client before uninstalling.
+    Uninstall,
     /// Replay the recording `name` from its start as `seat` sees it, in place of whatever
     /// feeds the client now, as the app's `--fixture` does. Sent from the testing screen, which
     /// only a tools build reaches.

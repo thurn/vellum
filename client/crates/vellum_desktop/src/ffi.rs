@@ -23,7 +23,7 @@ pub const INTERFACE_MAJOR: u32 = 2;
 
 /// The interface minor this host was built against, which it reports to the library in
 /// `VellumConfig.host_interface` so that a later library knows what this host can do.
-pub const INTERFACE_MINOR: u32 = 18;
+pub const INTERFACE_MINOR: u32 = 19;
 
 pub const VELLUM_STATUS_FAILED: u32 = 1;
 
@@ -185,6 +185,7 @@ pub const VELLUM_REQUEST_SET_TITLE: u32 = 13;
 pub const VELLUM_REQUEST_USE_VERSION: u32 = 14;
 pub const VELLUM_REQUEST_SHARE_TEXT: u32 = 15;
 pub const VELLUM_REQUEST_UPDATE_TEXT_ENTRY: u32 = 16;
+pub const VELLUM_REQUEST_UNINSTALL: u32 = 17;
 #[cfg(any(test, target_os = "macos"))]
 pub const VELLUM_TEXT_ENTRY_MULTILINE: u32 = 1;
 
@@ -649,6 +650,7 @@ mod tests {
                 .unwrap()
         };
         let ours = [
+            ("VELLUM_REQUEST_UNINSTALL", VELLUM_REQUEST_UNINSTALL),
             (
                 "VELLUM_REQUEST_UPDATE_TEXT_ENTRY",
                 VELLUM_REQUEST_UPDATE_TEXT_ENTRY,

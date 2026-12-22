@@ -5,11 +5,31 @@ use super::FormatPick;
 use crate::screens::{Screen, amethyst::Topic as AmethystTopic, tools::Tool};
 use vellum_messages::Msg;
 
+/// What the installed host removes after the player confirms.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Uninstall {
+    Mac,
+    Windows,
+    Linux,
+}
+
+impl Uninstall {
+    #[must_use]
+    pub fn warning(self) -> Msg {
+        match self {
+            Self::Mac => Msg::screen_uninstall_mac(),
+            Self::Windows => Msg::screen_uninstall_windows(),
+            Self::Linux => Msg::screen_uninstall_linux(),
+        }
+    }
+}
+
 /// Details supplied by the running host. An unpackaged build may provide
 /// just a commit, and a story need not specify either value.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Build {
     pub version: Option<u64>,
+    pub uninstall: Option<Uninstall>,
     pub commit: Option<&'static str>,
 }
 
@@ -31,6 +51,7 @@ pub enum Page {
     /// The room of a game with several human players, which the host and each guest see.
     Room,
     About,
+    ConfirmUninstall(Uninstall),
     /// The top-level overview page of the Amethyst design system gallery.
     Amethyst,
     /// A topic detail page linked from the Amethyst design system gallery.
@@ -62,6 +83,7 @@ impl Page {
             Self::HostGame => Msg::screen_host_game(),
             Self::Room => Msg::screen_room(),
             Self::About => Msg::screen_about(),
+            Self::ConfirmUninstall(_) => Msg::screen_uninstall_title(),
             Self::Amethyst => Msg::screen_amethyst(),
             Self::AmethystTopic(topic) => topic.title(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
@@ -74,6 +96,7 @@ impl Page {
 pub enum MenuAction {
     Visit(Page),
     Quit,
+    Uninstall,
     Back,
 }
 

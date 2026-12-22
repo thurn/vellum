@@ -93,6 +93,7 @@ fn each_request_crosses_with_its_kind_rectangle_and_text() {
     let recovery = Request::Reload(Some("asked"));
     for (request, kind, expected) in [
         (Request::Quit, VELLUM_REQUEST_QUIT, None),
+        (Request::Uninstall, VELLUM_REQUEST_UNINSTALL, None),
         (Request::Copy("a".into()), VELLUM_REQUEST_COPY, Some("a")),
         (
             Request::ShareText("vellum://j/abc".into()),

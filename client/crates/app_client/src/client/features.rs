@@ -233,6 +233,7 @@ pub(super) struct Features {
     pub result_fx: game_hud::screens::game_over::fx::ResultFx,
     /// The route of the open sheet, shared by the settings and bug report.
     pub sheet: Option<Sheet>,
+    pub uninstall: Option<start::menu::Uninstall>,
     /// What the client knows about updates of the app, and what its update notice shows.
     pub update_notice: super::update_notice::UpdateNotice,
     /// Client clock (ns) when the dealing progress spinner began turning.
@@ -304,6 +305,7 @@ impl Default for Features {
             layer_open: false,
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
+            uninstall: None,
             update_notice: super::update_notice::UpdateNotice::default(),
             dealing_spinner_since: None,
             bug_hint: super::bug_hint::BugHint::default(),

@@ -626,7 +626,7 @@ impl Feed for AppFeed {
                     audio.levels(*master, *music, *effects, *muted);
                 }
             }
-            Request::Quit => {
+            Request::Quit | Request::Uninstall => {
                 self.exit.quit = true;
                 if let Some(swap) = &mut self.swap {
                     swap.request(request);

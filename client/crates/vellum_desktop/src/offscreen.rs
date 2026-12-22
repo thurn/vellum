@@ -285,7 +285,7 @@ fn drain_requests(client: &mut Client, clipboard: &mut Clipboard) -> Step {
         match carry_out(None, clipboard, request) {
             Outcome::Done | Outcome::UseVersion(_) => {}
             Outcome::Paste(text) => client.paste(&text),
-            Outcome::Quit => return Step::Quit,
+            Outcome::Quit | Outcome::Uninstall => return Step::Quit,
             Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
             Outcome::Reload(reason) => asked = Some(Kind::Reload(reason)),
         }

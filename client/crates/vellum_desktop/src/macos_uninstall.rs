@@ -2,22 +2,16 @@
 //! per-user Vellum state under `~/Library/` (`Application Support`, `Caches`, `Logs`,
 //! `Preferences`, and `Saved Application State`).
 //!
-//! Invoked either from the `Vellum → Uninstall Vellum…` application menu item (after a native
-//! confirmation alert and clean shutdown of the game library) or from the command line via
-//! `--uninstall`.
+//! The application menu and About each ask for confirmation before closing the game.
+//! The command line also accepts `--uninstall`.
 
-use std::fs::{self, File, TryLockError};
+use crate::uninstall::ERROR_PREFIX;
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 /// The app's macOS bundle identifier, which names its folders under `~/Library/`.
 pub const BUNDLE_ID: &str = "com.playvellum";
-
-/// Error message returned when `--uninstall` is run while another Vellum instance holds a lock.
-pub const RUNNING_ERROR: &str = "Quit Vellum before uninstalling.";
-
-/// Prefix for uninstall failures so startup error formatting passes them through unchanged.
-pub const ERROR_PREFIX: &str = "Vellum could not finish uninstalling:";
 
 /// Every on-disk path removed by a macOS uninstall.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,31 +65,6 @@ pub fn app_bundle_for_exe(exe: &Path) -> Option<PathBuf> {
         return None;
     }
     Some(bundle.to_path_buf())
-}
-
-/// Refuses to uninstall if another Vellum process currently holds the `.lock` file in `data_dir`
-/// or any named profile under `data_dir/profiles/`. Does not create any files or directories.
-pub fn ensure_not_running(data_dir: &Path) -> Result<(), String> {
-    check_lock_file(&data_dir.join(".lock"))?;
-    let profiles = data_dir.join("profiles");
-    if let Ok(entries) = fs::read_dir(&profiles) {
-        for entry in entries.flatten() {
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                check_lock_file(&entry.path().join(".lock"))?;
-            }
-        }
-    }
-    Ok(())
-}
-
-fn check_lock_file(path: &Path) -> Result<(), String> {
-    let Ok(file) = File::options().write(true).open(path) else {
-        return Ok(());
-    };
-    match file.try_lock() {
-        Err(TryLockError::WouldBlock) => Err(RUNNING_ERROR.to_owned()),
-        Ok(()) | Err(TryLockError::Error(_)) => Ok(()),
-    }
 }
 
 /// Hard-removes every existing path in `targets`. Attempts all targets even if one fails, and
@@ -394,33 +363,5 @@ mod tests {
 
         // Running a second time when nothing exists still succeeds.
         uninstall(&resolved).unwrap();
-    }
-
-    #[test]
-    fn ensure_not_running_detects_active_lock_without_creating_data_dir() {
-        let scratch = crate::support::Scratch::new("macos-uninstall-lock");
-        let missing = scratch.path().join("never-created");
-        ensure_not_running(&missing).unwrap();
-        assert!(!missing.exists());
-
-        // Default profile lock blocks uninstall.
-        let held = crate::instance::lock(&missing).unwrap().unwrap();
-        assert_eq!(ensure_not_running(&missing).unwrap_err(), RUNNING_ERROR);
-        drop(held);
-        ensure_not_running(&missing).unwrap();
-
-        // Named profile lock also blocks uninstall.
-        let profile_dir = missing.join("profiles/seat-1");
-        fs::create_dir_all(&profile_dir).unwrap();
-        let profile_lock = File::options()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(profile_dir.join(".lock"))
-            .unwrap();
-        profile_lock.try_lock().unwrap();
-        assert_eq!(ensure_not_running(&missing).unwrap_err(), RUNNING_ERROR);
-        drop(profile_lock);
-        ensure_not_running(&missing).unwrap();
     }
 }

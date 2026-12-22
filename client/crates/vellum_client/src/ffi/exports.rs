@@ -127,12 +127,20 @@ impl VellumClient {
 /// `VELLUM_REQUEST_ATTENTION` and `VELLUM_REQUEST_SET_TITLE`: 2.7.
 const HOST_CARRIES_WINDOW_REQUESTS: u32 = 2 << 16 | 7;
 
+/// Interface 2.19 added the uninstall request.
+pub(super) const HOST_CAN_UNINSTALL: u32 = 0x0002_0013;
+
 /// Whether a host that reports `host_interface` carries out `request`. A host older than
 /// minor 7 would drop the cursor and attention kinds as unknown, so they are not sent to it.
 fn host_carries_out(host_interface: u32, request: &app_client::command::Request) -> bool {
     use app_client::command::Request;
-    !matches!(request, Request::SetCursor(_) | Request::Attention)
-        || host_interface >= HOST_CARRIES_WINDOW_REQUESTS
+    match request {
+        Request::SetCursor(_) | Request::Attention => {
+            host_interface >= HOST_CARRIES_WINDOW_REQUESTS
+        }
+        Request::Uninstall => host_interface >= HOST_CAN_UNINSTALL,
+        _ => true,
+    }
 }
 
 const INTERFACE_VERSION: u32 = (VELLUM_INTERFACE_MAJOR << 16) | VELLUM_INTERFACE_MINOR;
@@ -724,6 +732,12 @@ mod gate_tests {
     use app_client::command::{Cursor, Request};
 
     use super::host_carries_out;
+
+    #[test]
+    fn uninstall_requires_a_host_that_understands_it() {
+        assert!(!host_carries_out(0x0002_0012, &Request::Uninstall));
+        assert!(host_carries_out(0x0002_0013, &Request::Uninstall));
+    }
 
     #[test]
     fn a_host_below_minor_7_is_sent_no_cursor_or_attention_request() {

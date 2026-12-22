@@ -55,6 +55,6 @@ impl Client {
     pub fn quit_pending(&self) -> bool {
         self.requests
             .iter()
-            .any(|request| matches!(request, Request::Quit))
+            .any(|request| matches!(request, Request::Quit | Request::Uninstall))
     }
 }

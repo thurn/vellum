@@ -140,3 +140,63 @@ fn tool_shortcuts_respect_rebindings_and_only_open_from_the_directory() {
     page.still();
     page.find("region \"testing\"");
 }
+
+#[test]
+fn uninstall_requires_confirmation_and_cancel_returns_to_about() {
+    use app_client::command::Request;
+    let mut page = home();
+    page.press("button \"About\"");
+    page.still();
+    for cancel in [true, false] {
+        page.press("button \"Uninstall\"");
+        page.still();
+        page.find("text \"Uninstall Vellum?\"");
+        page.assert_focus("Cancel");
+        assert!(!page.client_mut().quit_pending());
+        if cancel {
+            page.press("button \"Cancel\"");
+        } else {
+            page.nav(Nav::Cancel);
+        }
+        page.still();
+        page.find("text \"Credits\"");
+        assert!(!page.client_mut().quit_pending());
+    }
+    page.press("button \"Uninstall\"");
+    page.still();
+    page.press("button \"Uninstall\"");
+    page.still();
+    let exits: Vec<_> = std::iter::from_fn(|| page.next_request())
+        .filter(|request| matches!(request, Request::Quit | Request::Uninstall))
+        .collect();
+    assert_eq!(exits, vec![Request::Uninstall]);
+}
+
+#[test]
+fn about_omits_uninstall_on_an_older_host() {
+    let mut page = home();
+    page.client_mut().set_uninstall_available(false);
+    page.press("button \"About\"");
+    page.still();
+    page.find("button \"Developer Tools\"");
+    assert!(page.try_find("button \"Uninstall\"").is_err());
+}
+
+#[test]
+fn compact_about_has_no_uninstall_action() {
+    let mut page = home();
+    page.resize(Window {
+        size: Size {
+            width: 390.0,
+            height: 844.0,
+        },
+        safe_area: Insets::default(),
+        scale: page.scale(),
+        size_class: Some(super::COMPACT),
+    });
+    page.still();
+    page.press("button \"About\"");
+    page.still();
+    page.find("button \"Developer Tools\"");
+    assert!(page.try_find("button \"Uninstall\"").is_err());
+}

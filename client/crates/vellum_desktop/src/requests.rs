@@ -15,7 +15,7 @@ use crate::ffi::{
     VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_COPY, VELLUM_REQUEST_END_TEXT_ENTRY,
     VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL, VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT,
     VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
-    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP,
+    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SHARE_TEXT, VELLUM_REQUEST_SWAP, VELLUM_REQUEST_UNINSTALL,
     VELLUM_REQUEST_UPDATE_TEXT_ENTRY, VELLUM_REQUEST_USE_VERSION, VellumRequest,
 };
 
@@ -104,6 +104,7 @@ pub enum Request {
     Haptic,
     OpenUrl(String),
     Quit,
+    Uninstall,
     Copy(String),
     Paste,
     /// Swap to the version built from this commit.
@@ -154,6 +155,7 @@ impl Request {
             VELLUM_REQUEST_HAPTIC => Request::Haptic,
             VELLUM_REQUEST_OPEN_URL => Request::OpenUrl(text()?),
             VELLUM_REQUEST_QUIT => Request::Quit,
+            VELLUM_REQUEST_UNINSTALL => Request::Uninstall,
             VELLUM_REQUEST_COPY => Request::Copy(text()?),
             VELLUM_REQUEST_PASTE => Request::Paste,
             VELLUM_REQUEST_SWAP => Request::Swap(text()?),
@@ -175,6 +177,8 @@ pub enum Outcome {
     Paste(String),
     /// End the app.
     Quit,
+    /// End the app and then run the platform uninstaller.
+    Uninstall,
     /// Swap to the version built from this commit, once the requests are drained.
     Swap(String),
     /// Start the running version again, once the requests are drained, with an optional reload
@@ -226,6 +230,7 @@ pub fn carry_out(
             }
         }
         Request::Quit => return Outcome::Quit,
+        Request::Uninstall => return Outcome::Uninstall,
         Request::Swap(commit) => return Outcome::Swap(commit),
         Request::Reload(reason) => return Outcome::Reload(reason),
         Request::UseVersion(target) => return Outcome::UseVersion(target),
@@ -570,6 +575,10 @@ mod tests {
         assert_eq!(
             carry_out(None, &mut clipboard, Request::Quit),
             Outcome::Quit
+        );
+        assert_eq!(
+            carry_out(None, &mut clipboard, Request::Uninstall),
+            Outcome::Uninstall
         );
         assert_eq!(
             carry_out(None, &mut clipboard, Request::Swap("abc".into())),

@@ -48,7 +48,8 @@
 /* Since 2.16 a host can opt into drawing the active text control. */
 /* Since 2.17 a mobile host can pass its bundled release serial at startup. */
 /* Since 2.18 a host can tell the client about an update available at an external URL. */
-#define VELLUM_INTERFACE_MINOR 18
+/* Since 2.19 the desktop host can uninstall after the player confirms in About. */
+#define VELLUM_INTERFACE_MINOR 19
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -358,6 +359,8 @@ enum {
     VELLUM_REQUEST_SHARE_TEXT = 15,
     /* Since 2.16. */
     VELLUM_REQUEST_UPDATE_TEXT_ENTRY = 16,
+    /* Desktop only, host_interface >= 2 << 16 | 19. Close the app before removing it. */
+    VELLUM_REQUEST_UNINSTALL = 17,
 };
 
 enum {

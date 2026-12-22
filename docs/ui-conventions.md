@@ -2619,6 +2619,9 @@ recordings do not show them.
   exactly one tier, so choosing another tier replaces the first. The player can
   change the tier before confirming with Submit 1. Arena shows no Tiered card.
   The watching player sees the cast spell and its chosen mode on the stack.
+- **Uninstalling the desktop app.** The About footer opens a confirmation with
+  Cancel first. It explains which files the platform removes before the player
+  chooses Uninstall.
 - **Vanishing and time counters.** The time counters of a permanent with
   vanishing are the counter badge, as fade counters are. The upkeep removal and
   the sacrifice when the last counter goes are the existing trigger and

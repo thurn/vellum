@@ -78,6 +78,7 @@ mod stub_tests;
 #[path = "../tests/support.rs"]
 mod support;
 mod swap;
+mod uninstall;
 mod wake;
 mod window;
 mod window_settings;
@@ -328,8 +329,7 @@ fn run() -> Result<(), String> {
     };
     #[cfg(target_os = "macos")]
     if options.uninstall {
-        macos_uninstall::ensure_not_running(&data_dir)?;
-        return macos_uninstall::run(data_dir);
+        return uninstall::run(&data_dir);
     }
     log_panics(&data_dir.join("logs").join("vellum.log"));
     let lock = if options.fixture.is_none() && !options.offscreen {
@@ -400,10 +400,9 @@ fn run() -> Result<(), String> {
             },
         )
     };
-    #[cfg(target_os = "macos")]
     if matches!(result, Ok(window::Exit::Uninstall)) {
         drop(lock);
-        return macos_uninstall::run(data_dir);
+        return uninstall::run(&data_dir);
     }
     // A clean offscreen run is recorded as the window's is (`window::App::exiting`), which
     // records its own, since on macOS Cmd+Q never returns here.
@@ -445,14 +444,8 @@ fn offscreen_plan(
     }
 }
 
-#[cfg(target_os = "macos")]
 fn is_uninstall_error(error: &str) -> bool {
-    error == macos_uninstall::RUNNING_ERROR || error.starts_with(macos_uninstall::ERROR_PREFIX)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_uninstall_error(_error: &str) -> bool {
-    false
+    error == uninstall::RUNNING_ERROR || error.starts_with(uninstall::ERROR_PREFIX)
 }
 
 /// Appends the host's own panics to `log`, the error log the library also writes, then runs the

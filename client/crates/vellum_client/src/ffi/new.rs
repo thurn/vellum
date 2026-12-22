@@ -137,6 +137,9 @@ impl VellumClient {
         let in_recovery = recovery.is_some();
         let data = crate::data::embedded()?;
         let mut client = Client::new(Arc::clone(&data), client_config);
+        client.set_uninstall_available(
+            computer && host_interface >= super::exports::HOST_CAN_UNINSTALL,
+        );
         client.set_build_commit(env!("VELLUM_COMMIT"));
         if let Some(serial) = release_serial {
             client.handle(app_client::Input::Version(serial));

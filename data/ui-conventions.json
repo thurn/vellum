@@ -4748,6 +4748,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Uninstalling the desktop app",
+      "rule": "The About footer opens a confirmation with Cancel first. It explains which files the platform removes before the player chooses Uninstall."
+    },
+    {
+      "kind": "not-seen",
       "name": "Vanishing and time counters",
       "rule": "The time counters of a permanent with vanishing are the counter badge, as fade counters are. The upkeep removal and the sacrifice when the last counter goes are the existing trigger and sacrifice motion. No recording shows vanishing."
     },

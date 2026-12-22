@@ -202,6 +202,7 @@ impl Page {
         if let Some(font) = &self.fallback_font {
             self.client.register_font_bytes(Arc::clone(font))?;
         }
+        self.client.set_uninstall_available(true);
         self.client.set_words(self.words.clone());
         if self.capture != Capture::None {
             self.client.record();

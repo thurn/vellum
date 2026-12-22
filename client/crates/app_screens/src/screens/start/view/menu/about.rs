@@ -2,6 +2,7 @@
 //! available while a player scrolls through the credits and licenses.
 
 use super::{Inputs, MenuAction, Page};
+use crate::screens::start::menu::Uninstall;
 use crate::screens::{Screen, settings, start::Message, tools::note};
 use kit_base::tokens::{color, ratio, shadow, space, type_style};
 use kit_ui::element::{Align, Element, TextAlign, column, row};
@@ -89,7 +90,32 @@ pub(super) fn footer(card: Card, input: &Inputs) -> Element {
         .map(|(icon, page)| {
             Card::header_button(icon, &input.words.format(&page.title()))
                 .on_press(Message::Menu(MenuAction::Visit(page)))
-        }),
+        })
+        .into_iter()
+        .chain(
+            input
+                .build
+                .uninstall
+                .filter(|_| input.column.is_none())
+                .map(|uninstall| {
+                    card.button(&input.words.format(&Msg::screen_uninstall()))
+                        .on_press(Message::Menu(MenuAction::Visit(Page::ConfirmUninstall(
+                            uninstall,
+                        ))))
+                }),
+        ),
+    )
+}
+
+pub(super) fn confirm_uninstall(card: Card, input: &Inputs, uninstall: Uninstall) -> Element {
+    let words = input.words;
+    card.short_question(
+        &words.format(&input.page.title()),
+        &words.format(&uninstall.warning()),
+        card.button(&words.format(&Msg::prompt_cancel()))
+            .on_press(Message::Menu(MenuAction::Back)),
+        card.button(&words.format(&Msg::screen_uninstall()))
+            .on_press(Message::Menu(MenuAction::Uninstall)),
     )
 }
 

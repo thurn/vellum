@@ -243,7 +243,7 @@ impl SwapWatch {
     /// moment on the start screen.
     pub fn request(&mut self, request: &Request) {
         match request {
-            Request::Quit => {
+            Request::Quit | Request::Uninstall => {
                 self.quit = true;
                 self.pending = None;
                 self.next_wake = Wake::Never;

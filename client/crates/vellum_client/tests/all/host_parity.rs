@@ -26,6 +26,7 @@ fn request(request: &Request) -> HandledBy {
         Request::Haptic(_) => Interface("VELLUM_REQUEST_HAPTIC"),
         Request::OpenUrl(_) => Interface("VELLUM_REQUEST_OPEN_URL"),
         Request::Quit => Interface("VELLUM_REQUEST_QUIT"),
+        Request::Uninstall => Interface("VELLUM_REQUEST_UNINSTALL"),
         Request::SwapLibrary(_) => Interface("VELLUM_REQUEST_SWAP"),
         Request::Reload(_) => Interface("VELLUM_REQUEST_RELOAD"),
         Request::SetCursor(_) => Interface("VELLUM_REQUEST_SET_CURSOR"),

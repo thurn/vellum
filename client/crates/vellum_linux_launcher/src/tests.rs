@@ -321,3 +321,62 @@ fn rejects_tampered_host_or_signature_before_publishing() {
     assert!(!folder.0.join("Games/Vellum/vellum_desktop").exists());
     assert!(!folder.0.join("config/launcher.json").exists());
 }
+
+#[test]
+fn uninstall_only_removes_the_installed_game_after_authorization() {
+    let folder = Folder::new("uninstall");
+    let config = folder.0.join("config");
+    let dir = folder.0.join("Other Drive/Vellum");
+    let data = folder.0.join("share/com.playvellum");
+    let exe = dir.join("vellum_desktop");
+    Config {
+        install_dir: dir.clone(),
+    }
+    .save(&config)
+    .unwrap();
+    run(&folder, HOST, SIGNATURE).unwrap();
+    fs::create_dir_all(&data).unwrap();
+    fs::write(data.join("save"), "deck").unwrap();
+    fs::write(dir.join("keep"), "other").unwrap();
+    let denied = crate::uninstall::remove(&exe, &data, &config, &folder.0, || {
+        Err(io::Error::from(io::ErrorKind::PermissionDenied))
+    });
+    assert!(denied.is_err());
+    assert!(exe.exists());
+    assert!(dir.join("update/current.json").exists());
+    assert!(config.join("launcher.json").exists());
+    crate::uninstall::remove(&exe, &data, &config, &folder.0, || Ok(())).unwrap();
+    assert!(!config.join("launcher.json").exists());
+    assert!(!dir.join(HOST_VERSION).exists());
+    assert!(!exe.exists());
+    assert!(!dir.join("update").exists());
+    assert!(data.join("save").exists());
+    assert!(dir.join("keep").exists());
+}
+
+#[test]
+fn uninstall_of_an_archive_keeps_another_install_and_removes_its_own_shortcut() {
+    let folder = Folder::new("archive-uninstall");
+    let config = folder.0.join("config");
+    let dir = folder.0.join("50% off");
+    let base = folder.0.join("share");
+    let data = base.join("com.playvellum");
+    let exe = dir.join("vellum_desktop");
+    let entry = base.join("applications/com.playvellum.desktop");
+    run(&folder, HOST, SIGNATURE).unwrap();
+    fs::create_dir_all(data.join("update/store")).unwrap();
+    fs::create_dir_all(entry.parent().unwrap()).unwrap();
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(&entry, vellum_update::paths::linux_menu_entry(&exe)).unwrap();
+    fs::write(&exe, HOST).unwrap();
+    fs::write(dir.join(HOST_VERSION), r#"{"serial":7,"commit":"abc"}"#).unwrap();
+    crate::uninstall::remove(&exe, &data, &config, &folder.0, || {
+        panic!("different installation")
+    })
+    .unwrap();
+    assert!(!dir.exists());
+    assert!(!entry.exists());
+    assert!(!data.join("update").exists());
+    assert!(config.join("launcher.json").exists());
+    assert!(Config::read(&config, &folder.0).unwrap().installed());
+}

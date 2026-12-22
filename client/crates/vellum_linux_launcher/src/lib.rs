@@ -4,6 +4,10 @@
 #[cfg(unix)]
 mod config;
 #[cfg(unix)]
+mod uninstall;
+#[cfg(unix)]
+pub use uninstall::uninstall;
+#[cfg(unix)]
 mod install;
 #[cfg(unix)]
 mod launcher;

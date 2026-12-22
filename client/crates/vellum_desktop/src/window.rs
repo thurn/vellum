@@ -34,9 +34,7 @@ use attachment::attach;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Exit {
     Quit,
-    /// The player confirmed an in-app uninstall; the host should wipe local state and the bundle
-    /// once the client and instance lock are released.
-    #[cfg(target_os = "macos")]
+    /// The player confirmed removal. Release the client and instance lock first.
     Uninstall,
 }
 
@@ -97,7 +95,6 @@ pub fn run(event_loop: EventLoop<UserEvent>, launch: Launch) -> Result<Exit, Str
         clock: Clock::start(),
         running: None,
         error: None,
-        #[cfg(target_os = "macos")]
         uninstall: false,
     };
     // On macOS, winit's run-loop observers and its `sendEvent:` override stay installed after
@@ -117,14 +114,11 @@ pub fn run(event_loop: EventLoop<UserEvent>, launch: Launch) -> Result<Exit, Str
     #[cfg(not(target_os = "macos"))]
     let ran = event_loop.run_app(&mut app);
     ran.map_err(|error| format!("the event loop failed: {error}"))?;
-    #[cfg(target_os = "macos")]
     let exit = if app.uninstall {
         Exit::Uninstall
     } else {
         Exit::Quit
     };
-    #[cfg(not(target_os = "macos"))]
-    let exit = Exit::Quit;
     app.error.map_or(Ok(exit), Err)
 }
 
@@ -136,7 +130,6 @@ struct App {
     clock: Clock,
     running: Option<Running>,
     error: Option<String>,
-    #[cfg(target_os = "macos")]
     uninstall: bool,
 }
 
@@ -306,6 +299,10 @@ impl App {
                 Outcome::Done => {}
                 Outcome::Paste(text) => running.client.paste(&text),
                 Outcome::Quit => event_loop.exit(),
+                Outcome::Uninstall => {
+                    self.uninstall = true;
+                    event_loop.exit();
+                }
                 Outcome::Swap(commit) => {
                     asked.get_or_insert(Kind::Swap(commit));
                 }
