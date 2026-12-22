@@ -576,19 +576,19 @@ codex = "high"
 # Update the IDs here when a new model is released; tier labels on tickets do not change.
 # A ticket without a tier runs on its provider's `light` model.
 [pool.models.claude]
-high = "claude-opus-5-5"
-light = "claude-sonnet-5-5"
-opus = "claude-opus-5-5"
-sonnet = "claude-sonnet-5-5"
+high = "claude-opus-5-6"
+light = "claude-sonnet-5-6"
+opus = "claude-opus-5-6"
+sonnet = "claude-sonnet-5-6"
 # The cheapest model, for the one short turn that starts a cloud session (`[pool.cloud]`).
 haiku = "claude-haiku-5-5"
 
 # The Claude CLI on an API key, billed per token, with the same models as `claude`.
 [pool.models.claude-api]
-high = "claude-opus-5-5"
-light = "claude-sonnet-5-5"
-opus = "claude-opus-5-5"
-sonnet = "claude-sonnet-5-5"
+high = "claude-opus-5-6"
+light = "claude-sonnet-5-6"
+opus = "claude-opus-5-6"
+sonnet = "claude-sonnet-5-6"
 
 # `light` runs Sol because the operator does not trust Terra's results, and Codex usage is far
 # below its weekly limit. `tier:terra` still names Terra. The newest Terra that Codex runs with a
@@ -609,6 +609,7 @@ helium = "gemini-helium"
 hydrogen = "gemini-4-hydrogen"
 flash = "gemini-3.8-flash"
 
+# Antigravity offers no newer Claude than Opus 5.5 and Sonnet 5.5 (`agy models` lists them).
 [pool.models.agy-claude]
 high = "claude-opus-5-5"
 light = "claude-sonnet-5-5"

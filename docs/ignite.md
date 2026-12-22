@@ -6384,7 +6384,7 @@ to request.
 program = "claude"
 
 [pool.models.claude]
-sonnet = "claude-sonnet-5-5"
+sonnet = "claude-sonnet-5-6"
 ```
 
 The provider's name identifies its sessions, probes, and model table. It uses
