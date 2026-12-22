@@ -206,7 +206,14 @@ pub const ONCE_EACH_TURN: &[Scenario] =
                     names::PLAINS,
                 ],
             )
-            .hand(P0, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
+            .hand(
+                P0,
+                &[
+                    names::LIGHTNING_BOLT,
+                    names::LIGHTNING_BOLT,
+                    props::COLORLESS_CREATURE.card,
+                ],
+            )
             .library(P0, &[names::PLAINS; 3])
             .library(P1, &[names::PLAINS; 3])
             .actions(&[
@@ -220,8 +227,8 @@ pub const ONCE_EACH_TURN: &[Scenario] =
                 ME.targets_player(THEM),
                 Resolve,
                 THEM.life(17),
-                // Only passing is legal: the other Plains can't become {R} this turn.
-                ME.deciding(DecisionKind::Priority, 1),
+                // Passing or the free Ornithopter: the other Plains can't become {R} this turn.
+                ME.deciding(DecisionKind::Priority, 2),
                 advance_to(3, TurnStep::PrecombatMain),
                 ME.plays(names::PLAINS),
                 ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
