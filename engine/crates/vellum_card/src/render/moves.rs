@@ -213,9 +213,8 @@ impl Ctx {
         if objects == Objects::Each
             && let Some(each) = &self.each
             && each.yours
-            && each.reference == super::EXILED_CARD
         {
-            return vec![format!("put {} into your hand", super::EXILED_CARD)];
+            return vec![format!("put {} into your hand", each.reference)];
         }
         let to = owners(self.is_plural(objects), "hand");
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]

@@ -70,9 +70,9 @@ pub(crate) use entry::{
 pub(crate) static CASCADE: Effect = Effect::Sequence(&[
     Effect::ExileUntil {
         player: Players::You,
-        matching: ExileMatch::ManaValueBelow {
+        matching: ExileMatch::Card {
             filter: nonland(),
-            below: Amount::ManaValue(Objects::This),
+            below: Some(Amount::ManaValue(Objects::This)),
         },
         when_found: &Effect::MayCast {
             player: Players::You,

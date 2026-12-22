@@ -328,13 +328,6 @@
       "Splinter Twin: enchanted creature has \" {T} : create a token that's a copy of ~ , except it has haste . exile [-that token-] {+it+} at the beginning of the next end step . \""
     ]
   },
-  "Springleaf Drum": {
-    "reason": "wording",
-    "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints.",
-    "diff": [
-      "Springleaf Drum: {T} , Tap [-an untapped-] {+a+} creature [-you control-] : add one mana of any color ."
-    ]
-  },
   "Surgical Extraction": {
     "reason": "wording",
     "note": "Oracle's first sentence chooses the target (\"Choose target card in a graveyard other than a basic land card\") and the second searches. The renderer puts the target's restriction in one clause of the search sentence (\"target card that isn't a basic land card\") and says \"that card's owner\" for \"its owner\". The target is chosen as the spell is cast and the same cards are searched and exiled, then the same player shuffles.",
@@ -353,9 +346,8 @@
   },
   "Urza, Lord High Artificer": {
     "reason": "wording",
-    "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints. It says \"shuffle\" for the controller's own library and ends that sentence before the exile, and it names the library only once it has said \"the top card\": the same instructions in the same order.",
+    "note": "The renderer says \"shuffle\" for the controller's own library and ends that sentence before the exile, and it names the library only once it has said \"the top card\": the same instructions in the same order.",
     "diff": [
-      "Urza, Lord High Artificer: tap an [-untapped-] artifact [-you control-] : add {U} .",
       "Urza, Lord High Artificer: {5} : shuffle [-your library , then-] {+.+} exile the top card {+of your library+} . you may play that card without paying its mana cost until end of turn ."
     ]
   },
@@ -658,7 +650,7 @@
     "reason": "wording",
     "note": "\"That much damage\" refers to the number of permanents you sacrificed this turn, which the condition just named and the renderer says again.",
     "diff": [
-      "Sawblade Skinripper: at the beginning of your end step , if you sacrificed one or more permanents this turn , ~ deals [-that much-] damage {+equal to the number of permanents you sacrificed this turn+} to any target ."
+      "Sawblade Skinripper: at the beginning of your end step , if you sacrificed one or more permanents this turn , ~ deals [-that much-] damage {+equal to the number of permanents you've sacrificed this turn+} to any target ."
     ]
   },
   "Splitskin Doll": {

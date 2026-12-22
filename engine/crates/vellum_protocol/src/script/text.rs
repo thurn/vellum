@@ -455,9 +455,13 @@ impl Display for Notice {
                 "surveil {} {top} top {graveyard} graveyard",
                 wire(player)
             ),
-            Notice::TopOrBottom { player, top } => {
-                let end = if top { "top" } else { "bottom" };
-                write!(f, "end {} {end}", wire(player))
+            Notice::TopOrBottom { player, from_top } => {
+                let player = wire(player);
+                match from_top {
+                    None => write!(f, "end {player} bottom"),
+                    Some(0 | 1) => write!(f, "end {player} top"),
+                    Some(n) => write!(f, "end {player} {n} from top"),
+                }
             }
             Notice::Chosen { player, ref value } => {
                 write!(f, "chosen {} {value}", wire(player))

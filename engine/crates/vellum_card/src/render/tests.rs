@@ -33,6 +33,7 @@ mod retarget;
 mod sacrifice;
 mod self_reference;
 mod then_joins;
+mod triggers_and_effects;
 mod turn_points;
 mod upkeep;
 mod ward;

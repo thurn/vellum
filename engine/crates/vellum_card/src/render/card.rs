@@ -614,12 +614,14 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     {
         return None;
     }
-    let enters_and_draws =
-        first.is_this(TriggerEvent::Enters) && matches!(second.event, TriggerEvent::Draws(_));
-    if !of_this && !same_other && !enters_and_draws {
+    // "When this enchantment enters and at the beginning of your upkeep, ..."
+    let enters_and_later = first.is_this(TriggerEvent::Enters)
+        && matches!(second.event, TriggerEvent::Draws(_) | TriggerEvent::Step(_));
+    if !same_other && !enters_and_later && !of_this {
         return None;
     }
     ctx.begin(ability.targets(), ability.trigger());
+    let of_this = of_this && !enters_and_later;
     let lead = if of_this {
         let word = if ctx.trigger_text(first).starts_with("whenever ")
             || ctx.trigger_text(second).starts_with("whenever ")

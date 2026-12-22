@@ -24,10 +24,9 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             i64::from(*top),
             i64::from(*graveyard),
         ))),
-        Notice::TopOrBottom { top, .. } => pill(&words.format(&if *top {
-            Msg::hud_notices_top()
-        } else {
-            Msg::hud_notices_bottom()
+        Notice::TopOrBottom { from_top, .. } => pill(&words.format(&match from_top {
+            Some(n) => Msg::hud_notices_top(i64::from(*n)),
+            None => Msg::hud_notices_bottom(),
         })),
         Notice::Chosen { value, .. } => chosen_pill(value),
         Notice::Coin { player, won, .. } => {

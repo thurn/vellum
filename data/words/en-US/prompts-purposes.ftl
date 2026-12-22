@@ -54,6 +54,13 @@ prompt-answer-top = TOP
 # Arena: IHPV6yRaFlk 19:58.0, jD7VqaT8VC8 29:41.5 ("BOTTOM"), a scry's pile.
 prompt-answer-bottom = BOTTOM
 
+# Composed: the yes of Lost Days' "second from the top or on the bottom", as `prompt-answer-top`.
+prompt-answer-from-top =
+    { $n ->
+        [2] SECOND FROM TOP
+       *[other] { $n } FROM TOP
+    }
+
 # Composed: a scry's browser under the asker's name, with its piles ("Subtlety"); `.unnamed`
 # where no name is known.
 prompt-top-or-bottom =

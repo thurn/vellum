@@ -80,6 +80,7 @@ impl Effect {
             | Effect::PutIntoLibrary {
                 position:
                     LibraryPosition::TopOrBottom
+                    | LibraryPosition::FromTopOrBottom(_)
                     | LibraryPosition::TopAnyOrder
                     | LibraryPosition::BottomAnyOrder,
                 ..

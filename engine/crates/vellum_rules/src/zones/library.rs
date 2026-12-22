@@ -483,7 +483,8 @@ pub(crate) fn put_instruction<L: Layout>(
         // CR 401.7: with "fewer than N cards in it, the player puts that card on the bottom
         // of that library."
         LibraryPosition::FromTop(n) => Place::UnderTop(n - 1),
-        LibraryPosition::TopOrBottom => return put_at_owners_choice(run, objects),
+        LibraryPosition::TopOrBottom => return put_at_owners_choice(run, objects, 1),
+        LibraryPosition::FromTopOrBottom(n) => return put_at_owners_choice(run, objects, n),
         LibraryPosition::TopAnyOrder => return put_in_any_order(run, objects, Place::Top),
         LibraryPosition::BottomAnyOrder => return put_in_any_order(run, objects, Place::Bottom),
     };
@@ -491,7 +492,8 @@ pub(crate) fn put_instruction<L: Layout>(
 }
 
 /// [`LibraryPosition::TopOrBottom`]: "Its owner puts it on their choice of the top or bottom
-/// of their library." Each card's owner is asked as the instruction is reached
+/// of their library." [`LibraryPosition::FromTopOrBottom`] offers the place `from_top` cards
+/// down, 1 being the top itself, instead of the top. Each card's owner is asked as the instruction is reached
 /// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)), a yes for the top, and
 /// the card goes there before the next is asked about. A card in a shared graveyard has no
 /// owner, and the player who performs the instruction is asked instead. The outcome is the
@@ -499,11 +501,20 @@ pub(crate) fn put_instruction<L: Layout>(
 fn put_at_owners_choice<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    from_top: u8,
 ) -> Result<Outcome<L>, Stop> {
     let objects = run.scene().objects(objects);
     run.remember(objects)?;
-    let top_or_bottom =
+    let mut top_or_bottom =
         Prompt::new(Purpose::TopOrBottom).places(prompt::Place::Top, prompt::Place::Bottom);
+    // CR 401.7: with "fewer than N cards in it, the player puts that card on the bottom
+    // of that library."
+    let near_top = if from_top > 1 {
+        top_or_bottom = top_or_bottom.count(u16::from(from_top));
+        Place::UnderTop(from_top - 1)
+    } else {
+        Place::Top
+    };
     let taker = run.taker();
     for &slot in run.in_game_order(objects)?.iter() {
         let (game, resolution) = run.resolving();
@@ -515,9 +526,12 @@ fn put_at_owners_choice<L: Layout>(
             game,
             owner,
             object,
-            if top { Place::Top } else { Place::Bottom },
+            if top { near_top } else { Place::Bottom },
         )?;
-        game.sink.note(Event::TopOrBottom { player: owner, top });
+        game.sink.note(Event::TopOrBottom {
+            player: owner,
+            from_top: top.then_some(from_top),
+        });
     }
     Ok(run.now_in(objects, Zone::Library))
 }

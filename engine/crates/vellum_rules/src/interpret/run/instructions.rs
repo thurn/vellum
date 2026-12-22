@@ -346,7 +346,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
             } => counters::add_player_instruction(self, player, kind, count)?,
             Effect::Proliferate => proliferate::instruction(self)?,
-            Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. }
+            Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. } | Effect::MayCast { .. }
                 if self.optional_action_taken_already() =>
             {
                 Outcome::default()
@@ -436,9 +436,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 copy,
                 face,
                 within_x,
-            } => start::may_cast_instruction(
-                self, player, card, free, free_below, copy, face, within_x,
-            )?,
+            } => {
+                let outcome = start::may_cast_instruction(
+                    self, player, card, free, free_below, copy, face, within_x,
+                )?;
+                self.optional_taken(outcome)?
+            }
             Effect::UntapUpTo {
                 player,
                 count,

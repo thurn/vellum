@@ -8,10 +8,29 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::number;
-use crate::effect::{Choose, LibraryRest, Players, PutTo, Revealed};
+use crate::effect::{Choose, LibraryRest, Objects, Players, PutTo, Revealed};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "The owner of target creature or enchantment puts it into their library second from the
+    /// top or on the bottom": what each object's owner does with it, at a place they choose.
+    pub(super) fn owner_puts(&mut self, objects: Objects, plural: bool, place: &str) -> String {
+        let (owner, library) = if plural {
+            ("the owners of", "libraries")
+        } else {
+            ("the owner of", "library")
+        };
+        let (puts, it) = if plural {
+            ("put", "them")
+        } else {
+            ("puts", "it")
+        };
+        let what = self.objects(objects);
+        self.plural = plural;
+        self.other_subject = true;
+        format!("{owner} {what} {puts} {it} into their {library} {place}")
+    }
+
     /// The pick of a [`crate::Taken::Choose`] that no older wording covers: "put up to two
     /// creature cards with mana value 3 or less from among them onto the battlefield", "you
     /// may put a land card from among them onto the battlefield tapped", "exile any number of

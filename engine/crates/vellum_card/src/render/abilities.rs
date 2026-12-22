@@ -277,6 +277,13 @@ impl Ctx {
             // to you."
             || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
                 && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            // "At the beginning of your end step, if Katara is tapped, put a +1/+1 counter on
+            // her."
+            || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::AddCounters { objects: Objects::This, .. })
+                ))
             // "When this Spacecraft enters, it deals damage equal to ...", and "When this
             // creature dies, it deals damage equal to its power ...", where no intervening "if"
             // has called it "it" already.

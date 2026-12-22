@@ -65,7 +65,16 @@ impl Ctx {
     /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
     /// from your library", "whenever an instant or sorcery card leaves your graveyard".
     pub(super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {
-        let kind = Kind::Card(None);
+        // "Whenever a land you control is put into a graveyard from the battlefield": what was a
+        // permanent is named as one.
+        let kind = if let TriggerEvent::PutIntoGraveyard {
+            from: Some(Zone::Battlefield),
+        } = trigger.event
+        {
+            Kind::Permanent
+        } else {
+            Kind::Card(None)
+        };
         let (word, card) = match self.batched_subject(trigger, kind) {
             Some(card) => ("whenever", card),
             None => match trigger.subject {

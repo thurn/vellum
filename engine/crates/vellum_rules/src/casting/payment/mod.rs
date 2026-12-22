@@ -323,7 +323,9 @@ fn unless_life_about<L: Layout>(
         LibraryPosition::Bottom
         | LibraryPosition::BottomRandom
         | LibraryPosition::BottomAnyOrder => Place::Bottom,
-        LibraryPosition::TopOrBottom | LibraryPosition::FromTop(_) => {
+        LibraryPosition::TopOrBottom
+        | LibraryPosition::FromTopOrBottom(_)
+        | LibraryPosition::FromTop(_) => {
             return (UNLESS_LIFE, Bitboard::EMPTY);
         }
     };

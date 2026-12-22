@@ -437,6 +437,16 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
                 ..
             }
         ) | (
+            // "You lose 1 life and create a Clue token."
+            Effect::LoseLife {
+                player: Players::You,
+                ..
+            },
+            Effect::CreateTokens {
+                player: Players::You,
+                ..
+            }
+        ) | (
             Effect::CreateTokens {
                 player: Players::You,
                 ..

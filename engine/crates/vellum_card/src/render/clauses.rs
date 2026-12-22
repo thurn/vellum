@@ -6,7 +6,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::joins::{joined_by_and, joined_by_then, starts_sentence_with_then};
 use super::words::{colors, list};
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
+use crate::effect::{Amount, Condition, Effect, LibraryPosition, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::target::TargetKind;
@@ -15,6 +15,7 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 mod chosen;
 mod exile;
 mod instead;
+mod named_x;
 mod subject;
 
 pub(super) use subject::subject_of;
@@ -363,42 +364,6 @@ impl Ctx {
         }
     }
 
-    /// An optional cast from the cards the previous instruction made available.
-    pub(super) fn cast_offer(
-        &mut self,
-        player: Players,
-        card: Objects,
-        free: bool,
-        free_below: Option<Amount>,
-    ) -> Vec<String> {
-        self.may = true;
-        vec![self.clause(player, ("cast", "casts"), |c| {
-            let name = c.objects(card);
-            let mut cast = if matches!(card, Objects::ExceptThose(&Objects::ExiledWithThis)) {
-                format!("a spell from among {name}")
-            } else if card == Objects::ExiledWithThis && c.linked_this_way {
-                "a spell from among cards exiled this way".to_owned()
-            } else {
-                name
-            };
-            if free {
-                cast.push_str(" without paying its mana cost");
-            }
-            match free_below {
-                // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
-                // the largest mana value allowed.
-                Some(Amount::Fixed(below)) if below > 0 => {
-                    format!("{cast} if that spell's mana value is {} or less", below - 1)
-                }
-                Some(below) => {
-                    let limit = c.amount(below);
-                    format!("{cast} if the resulting spell's mana value is less than {limit}")
-                }
-                None => cast,
-            }
-        })]
-    }
-
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
@@ -407,6 +372,9 @@ impl Ctx {
         }
 
         if let Some(clauses) = self.exile_until_then_bottom(effects) {
+            return clauses;
+        }
+        if let Some(clauses) = self.counters_named_x(effects) {
             return clauses;
         }
         if let Some(clauses) = self.exile_run(effects) {
@@ -609,6 +577,32 @@ impl Ctx {
                     last.push_str(" if it wasn't cast this way");
                 }
                 clauses
+            }
+            // "If you don't cast that card this way, put it into your hand": the cast was offered
+            // only within a mana value, so "if you don't" could be of an offer never made.
+            (
+                Some(Effect::MayCast {
+                    card,
+                    free_below: Some(_),
+                    ..
+                }),
+                Effect::If {
+                    condition: Condition::Not(Condition::Did),
+                    then,
+                    otherwise: None,
+                },
+            ) => self.unless_cast(*card, then),
+            // "The owner of target creature puts it into their library second from the top or on
+            // the bottom. You create a Clue token."
+            (
+                Some(Effect::PutIntoLibrary {
+                    position: LibraryPosition::FromTopOrBottom(_),
+                    ..
+                }),
+                _,
+            ) => {
+                self.state_you = true;
+                self.effect(effect)
             }
             (
                 _,

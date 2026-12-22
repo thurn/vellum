@@ -109,6 +109,17 @@ static CLASH: CardDef = card(
     ])],
 );
 
+static SECOND_OR_BOTTOM: Effect = put_into_library(target(), LibraryPosition::FromTopOrBottom(2));
+
+/// "The owner of target creature puts it into their library second from the top or on the
+/// bottom."
+static TUCK: CardDef = card(
+    "Test Tuck",
+    &[sorcery(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&SECOND_OR_BOTTOM)])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &CONNIVER,
@@ -119,6 +130,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LEARNING,
     &LESSON,
     &CLASH,
+    &TUCK,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -129,6 +141,7 @@ const DECK: &Decklist = &[
     (1, "Test Mass Connive"),
     (1, "Test Learning"),
     (1, "Test Clash"),
+    (1, "Test Tuck"),
 ];
 const SIDEBOARD: &Decklist = &[(1, "Test Lesson")];
 const NO_SIDEBOARD: &Decklist = &[];
@@ -426,4 +439,48 @@ fn each_clashing_player_may_put_their_card_on_the_bottom() {
     assert_eq!(g.s.library(g.me).first().copied(), Some(mine));
     assert_eq!(g.s.library(g.them).first().copied(), Some(theirs));
     assert_ne!(g.s.library(g.them).last().copied(), Some(theirs));
+}
+
+/// Casts the tuck spell at the opponent's creature, checks that its owner is asked, answers, and
+/// returns the game and the creature's slot.
+fn tuck(answer: Opt<Slot>, library: u32) -> (Game, Slot) {
+    let mut g = game(NO_SIDEBOARD);
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    while count(&g, g.them, Zone::Library) > library {
+        let top = *g.s.library(g.them).last().expect("a card");
+        g.s.move_object(
+            &mut crate::facade::replacement::event::Sink::off(),
+            top,
+            Zone::Exile,
+            Place::Top,
+        )
+        .unwrap();
+    }
+    cast(&mut g, TUCK.name);
+    g.pick_object(bear);
+    g.pass_both();
+    let d = g.decide();
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::TopOrBottom, g.them));
+    assert_eq!(
+        d.prompt.count, 2,
+        "the prompt says how far down the card goes"
+    );
+    g.pick(answer);
+    (g, bear)
+}
+
+#[test]
+fn an_owner_puts_a_card_second_from_the_top_or_on_the_bottom() {
+    let (g, bear) = tuck(Opt::Yes, 5);
+    assert_eq!(g.s.library(g.them).iter().rev().nth(1), Some(&bear));
+    let (g, bear) = tuck(Opt::No, 5);
+    assert_eq!(g.s.library(g.them).first(), Some(&bear));
+}
+
+/// CR 401.7: with "fewer than N cards in it, the player puts that card on the bottom of that
+/// library."
+#[test]
+fn second_from_the_top_of_an_empty_library_is_its_only_card() {
+    let (g, bear) = tuck(Opt::Yes, 0);
+    assert_eq!(g.s.library(g.them), [bear]);
 }

@@ -1,11 +1,12 @@
 //! Templates for instructions that move objects between zones by naming where they go: into
 //! a library, onto the battlefield, and whose zone that is (CR 400.3).
 
-use super::Ctx;
+use super::cast_offer::FOUND_CARD;
 use super::filters::Kind;
 use super::moves::dig_rest_place;
 use super::references::mentions_owner;
 use super::words::{counted, number, ordinal, plural, with_article, zone_name};
+use super::{Ctx, EachObject};
 use crate::effect::{
     Amount, Choose, Effect, ExileMatch, LibraryPosition, LibraryRest, Objects, Players, PutOnto,
     PutTo, Taken,
@@ -385,11 +386,15 @@ impl Ctx {
         let exile = self.clause(player, ("exile", "exiles"), |c| {
             let library = c.possessive(player);
             match matching {
-                ExileMatch::ManaValueBelow { filter, below } => {
+                ExileMatch::Card { filter, below } => {
                     let kind = Kind::Card(None);
                     let matched = with_article(&c.noun(filter, kind).singular(kind));
-                    let limit = c.amount(below);
-                    format!("cards from the top of {library} library until you exile {matched} whose mana value is less than {limit}")
+                    let mut cards = format!("cards from the top of {library} library until you exile {matched}");
+                    if let Some(below) = below {
+                        cards.push_str(" whose mana value is less than ");
+                        cards.push_str(&c.amount(below));
+                    }
+                    cards
                 }
                 ExileMatch::SharesTypeWithTriggeringSpell => {
                     format!("it, then exiles cards from the top of {library} library until they exile a card that shares a card type with it")
@@ -398,7 +403,22 @@ impl Ctx {
         });
         self.plural = false;
         let mut clauses = vec![exile];
-        let mut found = self.effect(when_found);
+        let mut found = match *when_found {
+            // The one card it stopped at is "that card", with no "for each".
+            Effect::ForEachObject {
+                objects: Objects::Those,
+                effect,
+            } => {
+                let saved = self.each.replace(EachObject {
+                    yours: player == Players::You,
+                    reference: FOUND_CARD,
+                });
+                let clauses = self.effect(effect);
+                self.each = saved;
+                clauses
+            }
+            _ => self.effect(when_found),
+        };
         if matches!(matching, ExileMatch::SharesTypeWithTriggeringSpell)
             && let Some(clause) = found.first_mut()
         {
@@ -547,6 +567,10 @@ impl Ctx {
                 objects,
                 &format!(" into {library} {} from the top", ordinal(n)),
             )],
+            LibraryPosition::FromTopOrBottom(n) => {
+                let place = format!("{} from the top or on the bottom", ordinal(n));
+                vec![self.owner_puts(objects, plural, &place)]
+            }
             LibraryPosition::TopOrBottom => {
                 // "Choose up to one target creature spell. Its owner puts it on their choice
                 // of the top or bottom of their library": the target is said first.
