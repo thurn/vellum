@@ -16,6 +16,9 @@ use events::{add_mana_for, equip_ability, has_subtype, with_targets};
 
 mod contrasts;
 mod events;
+mod subjects;
+
+pub(in crate::derive) use subjects::additional_trigger_openings;
 
 fn attacks(ability: &Ability) -> bool {
     ability

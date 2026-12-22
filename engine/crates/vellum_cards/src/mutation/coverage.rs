@@ -6,10 +6,10 @@ use vellum_card::Types;
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, Pick};
 
-use super::neighbours::Kind;
-use super::{Seen, expected, killed, killed_as, mutants};
-use crate::tests::fixtures;
-use crate::{CARDS, derive};
+use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
+use crate::{CARDS, derive, tests::fixtures};
+
+mod triggers;
 
 mod mana;
 

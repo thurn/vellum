@@ -1,0 +1,290 @@
+//! Later trigger openings. Keep these after the existing plays because the
+//! oracle exporters identify generated scenarios by number.
+
+use vellum_card::{
+    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Subject, Subtype,
+    Trigger, TriggerEvent, TurnStep, Types, Zone,
+};
+use vellum_engine::DecisionKind;
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
+
+use super::super::combat;
+use super::events::{add_mana_for, has_subtype, repeated_casts, with_targets};
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, TURN, partners};
+use crate::derive::recipe::{Opening, players, source_name};
+use crate::{names, props};
+
+pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let face = def.face(ix);
+        repeated_casts(def, place, face, true, &mut out);
+        for ability in face.abilities {
+            let Some(t) = ability.trigger() else { continue };
+            if t.delayed || !ability.zones().contains(Zone::Battlefield) {
+                continue;
+            }
+            match (t.event, t.subject) {
+                (TriggerEvent::AttacksWith(n), Subject::This)
+                    if face.types.contains(Types::CREATURE)
+                        && !face.keywords.contains(vellum_card::Keywords::DEFENDER) =>
+                {
+                    out.extend(combat::above_count(def, place, n, true));
+                }
+                (TriggerEvent::PlayerAttacks(n), _) if n != Declared::ANY => {
+                    out.extend(combat::above_count(def, place, n, false));
+                }
+                (TriggerEvent::Enters | TriggerEvent::EntersUntapped, _) => {
+                    enters(def, place, face, t, &mut out);
+                }
+                (TriggerEvent::Attacks, Subject::This) => {
+                    out.extend(crew_attack(def, place, face));
+                }
+                (TriggerEvent::Sacrifices, Subject::Another(_) | Subject::A(_)) => {
+                    sacrifices(def, place, face, &mut out);
+                }
+                (
+                    TriggerEvent::Dies | TriggerEvent::Leaves,
+                    Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter),
+                ) => {
+                    for exclusive in partners::exclusive_subjects(filter) {
+                        super::filtered_departure(def, place, face, exclusive, &mut out);
+                    }
+                }
+                (TriggerEvent::Casts, Subject::A(Filter::Not(part)))
+                    if *part == Filter::Types(Types::CREATURE) =>
+                {
+                    for &player in players(t.whose) {
+                        let mut opening = Opening::new(def, place, "cast a noncreature artifact");
+                        opening.own_turn(player);
+                        add_mana_for(&mut opening, player, props::EQUIPMENT.card, 1);
+                        opening.cast(def, player, props::EQUIPMENT.card);
+                        opening.stimuli.push(Stimulus::Keep);
+                        out.push(opening);
+                    }
+                }
+                (TriggerEvent::BecomesUntapped, Subject::A(_)) => {
+                    let mut opening = Opening::new(def, place, "untap a different permanent");
+                    opening.start = opening.start.at(TURN - 1, P1, TurnStep::PostcombatMain);
+                    let mine = &mut opening.start.setup.players[P0.index()];
+                    mine.permanents = Vec::leak(
+                        [
+                            mine.permanents,
+                            &[Permanent::new(props::GREEN_CREATURE.card).tapped()],
+                        ]
+                        .concat(),
+                    );
+                    opening.stimuli =
+                        vec![Stimulus::PassUntil(TURN, TurnStep::Upkeep), Stimulus::Keep];
+                    out.push(opening);
+                }
+                _ => damage(def, place, face, t, &mut out),
+            }
+        }
+    }
+    out
+}
+
+/// An Aura must still be attached when the second permanent enters.
+/// An artifact trigger may need another creature to target.
+fn enters(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &mut Vec<Opening>) {
+    match (t.event, t.subject) {
+        (TriggerEvent::Enters | TriggerEvent::EntersUntapped, Subject::This)
+            if has_subtype(face, Subtype::Aura)
+                && face.abilities.iter().any(|a| {
+                    a.targets()
+                        .iter()
+                        .any(|target| target.filter == Filter::Types(Types::LAND))
+                }) =>
+        {
+            let mut opening = Opening::new(
+                def,
+                Place::Hand,
+                "play a land after enchanting another land",
+            );
+            add_mana_for(&mut opening, P0, def.name, 1);
+            opening.cast(def, P0, def.name);
+            opening.aim(P0, props::NONBASIC_LAND.card);
+            opening.stimuli.push(Stimulus::Try(
+                vellum_scenario_types::ME.plays(names::PLAINS),
+            ));
+            out.push(opening);
+        }
+        (
+            TriggerEvent::Enters,
+            Subject::ThisOr(Filter::All(parts))
+            | Subject::A(Filter::All(parts))
+            | Subject::Another(Filter::All(parts)),
+        ) if parts.contains(&Filter::Types(Types::ARTIFACT)) => {
+            for player in [P0, P1] {
+                let mut opening =
+                    Opening::new(def, place, "resolve an artifact beside a legal target");
+                opening.permanent(P0, props::GREEN_CREATURE.card);
+                with_targets(def, place, &mut opening, face.abilities);
+                opening.own_turn(player);
+                opening.cast(def, player, props::EQUIPMENT.card);
+                opening.stimuli.push(Stimulus::Keep);
+                out.push(opening);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A Vehicle cannot attack before crew resolves. Give it enough power to
+/// crew with one creature and make the defending player have less life.
+fn crew_attack(def: &'static CardDef, place: Place, face: &Face) -> Option<Opening> {
+    let index = face.abilities.iter().position(Ability::is_crew)?;
+    let mut opening = Opening::new(def, place, "crew and attack the player with less life");
+    opening.permanent(P0, names::CRAW_WURM);
+    opening.admit(def, names::CRAW_WURM);
+    opening.start.setup.players[P1.index()].life = 17;
+    opening.stimuli.extend([
+        Stimulus::Try(Action::activate(
+            P0,
+            source_name(def, place),
+            u8::try_from(index).ok()?,
+        )),
+        Stimulus::AttackThrough(TURN),
+        Stimulus::Keep,
+    ]);
+    Some(opening)
+}
+
+/// Sacrificing a land pays a cost without sacrificing a creature. Destroying
+/// a creature instead puts it in the graveyard without a sacrifice.
+fn sacrifices(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Opening>) {
+    for player in [P0, P1] {
+        let mut opening = Opening::new(def, place, "sacrifice a land targeting itself");
+        with_targets(def, place, &mut opening, face.abilities);
+        opening.permanent(player, names::STRIP_MINE);
+        opening.admit(def, names::STRIP_MINE);
+        opening.own_turn(player);
+        opening.stimuli.push(Stimulus::Try(Action::activate(
+            player,
+            names::STRIP_MINE,
+            1,
+        )));
+        opening.aim(player, names::STRIP_MINE);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+    let mut opening = Opening::new(def, place, "destroy a creature without sacrificing it");
+    opening.permanent(P0, props::GREEN_CREATURE.card);
+    opening.cast(def, P0, names::GET_LOST);
+    opening.aim(P0, props::GREEN_CREATURE.card);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
+/// Vary the controller and the counter independently. With two counters
+/// on separate attackers the first hit must not consume the trigger. Let
+/// them attack again after untapping on the next turn of the same player.
+fn counter_damage(def: &'static CardDef, place: Place, kind: CounterKind, out: &mut Vec<Opening>) {
+    for (player, counted) in [(P0, true), (P0, false), (P1, true)] {
+        let mut opening = Opening::new(def, place, "attack with and without counters");
+        opening.start = opening.start.at(TURN, player, TurnStep::BeginningOfCombat);
+        for setup in &mut opening.start.setup.players {
+            setup.hand = &[];
+        }
+        opening.start.setup.players[P1.index()].permanents = &[];
+        let setup = &mut opening.start.setup.players[player.index()];
+        let mut board = setup.permanents.to_vec();
+        let mut attacker = Permanent::new(props::VANILLA.card);
+        if counted {
+            attacker = attacker.counters(kind, 1);
+        }
+        board.push(attacker);
+        if counted && player == P0 {
+            board.push(Permanent::new(props::GREEN_CREATURE.card).counters(kind, 1));
+        }
+        setup.permanents = board.leak();
+        opening.stimuli = vec![
+            Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+            Stimulus::Keep,
+        ];
+        if counted && player == P0 {
+            opening
+                .stimuli
+                .insert(1, Stimulus::PassUntil(TURN + 2, TurnStep::EndOfCombat));
+        }
+        out.push(opening);
+    }
+}
+
+fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &mut Vec<Opening>) {
+    match (t.event, t.subject) {
+        (
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::Player,
+                ..
+            },
+            _,
+        ) => {
+            for player in [P0, P1] {
+                let mut opening = Opening::new(def, place, "deal noncombat damage to a player");
+                opening.cast(def, P0, names::LIGHTNING_BOLT);
+                opening.stimuli.extend([
+                    Stimulus::Aim(Action::answer(
+                        P0,
+                        DecisionKind::Target,
+                        Pick::Player { player },
+                    )),
+                    Stimulus::Keep,
+                ]);
+                out.push(opening);
+            }
+        }
+        (
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::Permanent,
+                ..
+            },
+            Subject::This,
+        ) => {
+            let mut opening = Opening::new(def, place, "deal damage to a different creature");
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            opening.cast(def, P0, names::LIGHTNING_BOLT);
+            opening.aim(P0, props::GREEN_CREATURE.card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+        (
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Player,
+                ..
+            },
+            Subject::A(Filter::All(parts)) | Subject::Another(Filter::All(parts)),
+        ) => {
+            if let Some(kind) = parts.iter().find_map(|part| match part {
+                Filter::WithCounter(kind) => Some(kind.unwrap_or(CounterKind::PlusOne)),
+                _ => None,
+            }) {
+                counter_damage(def, place, kind, out);
+            }
+        }
+        (
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Player,
+                ..
+            },
+            Subject::This,
+        ) if face.types.contains(Types::CREATURE) => {
+            let mut opening =
+                Opening::new(def, place, "deal combat damage with a different creature");
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            opening.start.setup.players[P1.index()].permanents = &[];
+            opening.stimuli.extend([
+                Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+                Stimulus::Keep,
+            ]);
+            out.push(opening);
+        }
+
+        _ => {}
+    }
+}

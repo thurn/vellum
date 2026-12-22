@@ -47,7 +47,7 @@ mod trigger;
 
 pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use effects::{effect_openings, recipient_openings, sequence_openings};
-pub(super) use trigger::{trigger_contrasts, trigger_openings};
+pub(super) use trigger::{additional_trigger_openings, trigger_contrasts, trigger_openings};
 
 use combat::FIGHT_PAIR;
 pub(super) use followed::followed;

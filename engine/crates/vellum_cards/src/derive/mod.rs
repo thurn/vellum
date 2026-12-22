@@ -494,6 +494,7 @@ impl Generator<'_> {
         for opening in witness::trigger_contrasts(def)
             .into_iter()
             .chain(witness::sequence_openings(def))
+            .chain(witness::additional_trigger_openings(def))
         {
             self.play_recipe(&opening);
         }

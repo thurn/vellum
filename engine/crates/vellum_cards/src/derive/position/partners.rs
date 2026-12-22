@@ -139,6 +139,17 @@ fn narrowed(filter: Filter) -> Vec<Filter> {
     rewrites(filter, &|_, _, any_of| any_of.then_some(None))
 }
 
+/// A partner that meets only one alternative of an "or", including one
+/// nested in a restriction on the object's type or controller.
+pub(in crate::derive) fn exclusive_subjects(filter: Filter) -> impl Iterator<Item = Filter> {
+    narrowed(filter).into_iter().map(move |reduced| {
+        Filter::All(super::leak(vec![
+            filter,
+            Filter::Not(Box::leak(Box::new(reduced))),
+        ]))
+    })
+}
+
 fn type_other(types: Types) -> Types {
     if types.contains(Types::CREATURE) {
         Types::ARTIFACT

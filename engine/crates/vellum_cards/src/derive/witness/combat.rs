@@ -2,12 +2,16 @@
 //! flanking, the evasion keywords, and infect and wither tell apart, and the other attackers
 //! that "attacks alone" and "at least two other creatures attack" need.
 
-use vellum_card::{DealtTo, Declared, Governed, Keywords, Modification};
+use vellum_card::{DealtTo, Declared, Face, Governed, Keywords, Modification, TurnStep, Types};
 use vellum_engine::card::{Ability, CardDef, TriggerEvent};
-use vellum_scenario::Permanent;
+use vellum_scenario::{P0, P1, Permanent};
+use vellum_scenario_types::ME;
 
 use super::Witness;
-use crate::names;
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, TURN};
+use crate::derive::recipe::{Opening, source_name};
+use crate::{names, props};
 
 /// `Effect::Fight`: player 0 gets Balduvian Bears and player 1 Wind Drake, a 2/2 flier (so a
 /// filter of fliers has a target), and Craw Wurm, a 6/4, so that which creature fights which
@@ -392,4 +396,82 @@ fn changes_matched_damage(def: &CardDef) -> bool {
             matches!(r.replaces, vellum_card::Replaced::Damage(matching)
                 if *matching != vellum_card::DamageMatch::ANY)
         })
+}
+
+const EXTRA_ATTACKERS: &[&str] = &[
+    props::VANILLA.card,
+    props::GREEN_CREATURE.card,
+    props::GREEN_WHITE_CREATURE.card,
+    props::FLIER.card,
+];
+
+/// Provide `n + 1` attackers for `AttacksWith(n)` / `PlayerAttacks(n)` so branches attack with
+/// both `n` and `n + 1` creatures (e.g. "attacks alone" vs "one or more").
+pub(super) fn attacker_counts(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    out: &mut Vec<Opening>,
+) {
+    let needed = face
+        .abilities
+        .iter()
+        .filter_map(Ability::trigger)
+        .filter(|t| !t.delayed)
+        .filter_map(|t| match t.event {
+            TriggerEvent::AttacksWith(d) | TriggerEvent::PlayerAttacks(d) if d.number() >= 1 => {
+                Some(d.number())
+            }
+            _ => None,
+        })
+        .max();
+    let Some(n) = needed else {
+        return;
+    };
+    let want = usize::from(n) + 1;
+    let mut opening = Opening::new(def, place, "attack with multiple creatures");
+    let already = usize::from(face.types.contains(Types::CREATURE));
+    for &card in EXTRA_ATTACKERS.iter().take(want.saturating_sub(already)) {
+        opening.permanent(P0, card);
+    }
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+        Stimulus::Keep,
+    ]);
+    out.push(opening);
+}
+
+/// Declare one more attacker than the printed count. Exploring choices of
+/// attackers can stop before the last creature joins the attack. Only a
+/// trigger on the source attacking requires it to join the group. A player
+/// can attack even when the source has defender.
+pub(super) fn above_count(
+    def: &'static CardDef,
+    place: Place,
+    declared: Declared,
+    source_attacks: bool,
+) -> Option<Opening> {
+    let mut opening = Opening::new(def, place, "attack above the printed count");
+    opening.start = opening.start.at(TURN, P0, TurnStep::BeginningOfCombat);
+    opening.start.setup.players[P1.index()].permanents = &[];
+    for player in &mut opening.start.setup.players {
+        player.hand = &[];
+    }
+    opening.stimuli.clear();
+    let mut count = usize::from(declared.number()) + 1;
+    if source_attacks {
+        opening
+            .stimuli
+            .push(Stimulus::Act(ME.attacks_with(source_name(def, place))));
+        count -= 1;
+    }
+    for &card in EXTRA_ATTACKERS.get(..count)? {
+        opening.permanent(P0, card);
+        opening.stimuli.push(Stimulus::Act(ME.attacks_with(card)));
+    }
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
+        Stimulus::Keep,
+    ]);
+    Some(opening)
 }

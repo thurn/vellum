@@ -13,7 +13,7 @@ use vellum_scenario_types::ME;
 
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
-use crate::derive::recipe::{Opening, cast_partner, players, source_name};
+use crate::derive::recipe::{self, Opening, cast_partner, players, source_name};
 use crate::{CARDS, names, props};
 
 pub(super) fn subject_and_event_openings(def: &'static CardDef) -> Vec<Opening> {
@@ -33,11 +33,11 @@ pub(super) fn subject_and_event_openings(def: &'static CardDef) -> Vec<Opening> 
         equipment_triggers(def, place, face, source, &mut out);
         dies_vs_leaves(def, place, face, &mut out);
         combat_damage_graveyard(def, place, face, &mut out);
-        repeated_casts(def, place, face, &mut out);
+        repeated_casts(def, place, face, false, &mut out);
         repeated_steps(def, place, face, &mut out);
         counters_put(def, place, face, source, &mut out);
         batched_discards(def, place, face, &mut out);
-        attacker_counts(def, place, face, &mut out);
+        super::super::combat::attacker_counts(def, place, face, &mut out);
         tally_conditions_battlefield(def, place, face, &mut out);
     }
     out
@@ -427,15 +427,22 @@ fn combat_damage_graveyard(
     out.push(opening);
 }
 
-/// Cast two matching untargeted spells in one turn for repeatable cast triggers so `next time`
-/// (`delayed`) and `Discards` mutations are distinguished.
-fn repeated_casts(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Opening>) {
+/// A second cast in the same turn tests the turn limit. A cast on the
+/// player's next turn distinguishes that limit from a one-shot trigger.
+pub(super) fn repeated_casts(
+    def: &'static CardDef,
+    place: Place,
+    face: &Face,
+    across_turns: bool,
+    out: &mut Vec<Opening>,
+) {
     let mut seen_cards = Vec::new();
     for ability in face.abilities {
         let Some(t) = ability.trigger() else {
             continue;
         };
         if t.delayed
+            || (across_turns && !ability.is_once_each_turn())
             || t.cast_number.is_some()
             || !matches!(
                 t.event,
@@ -450,7 +457,7 @@ fn repeated_casts(def: &'static CardDef, place: Place, face: &Face, out: &mut Ve
             _ => Filter::Any,
         };
         for &player in players(t.whose) {
-            let Some(card) = cast_partner(def, player, filter, Zone::Stack).filter(|name| {
+            let partner = cast_partner(def, player, filter, Zone::Stack).filter(|name| {
                 CARDS.get(name).is_some_and(|c| {
                     let f = c.front();
                     !has_subtype(f, Subtype::Aura)
@@ -458,6 +465,15 @@ fn repeated_casts(def: &'static CardDef, place: Place, face: &Face, out: &mut Ve
                             .iter()
                             .all(|a| a.kind() != AbilityKind::Spell || a.targets().is_empty())
                 })
+            });
+            // The first matching spell may need a target that the first cast
+            // removes. Try an untargeted artifact in the appended games.
+            let Some(card) = partner.or_else(|| {
+                let card = CARDS.get(props::EQUIPMENT.card)?;
+                (across_turns
+                    && card.name != def.name
+                    && recipe::matches(filter, card, player, Zone::Stack))
+                .then_some(card.name)
             }) else {
                 continue;
             };
@@ -465,18 +481,29 @@ fn repeated_casts(def: &'static CardDef, place: Place, face: &Face, out: &mut Ve
                 continue;
             }
             seen_cards.push((player, card));
-            let mut opening = Opening::new(def, place, "cast two matching spells");
+            let label = if across_turns {
+                "cast matching spells on successive turns"
+            } else {
+                "cast two matching spells"
+            };
+            let mut opening = Opening::new(def, place, label);
             with_targets(def, place, &mut opening, face.abilities);
             opening.permanent(P0, props::GREEN_CREATURE.card);
             opening.own_turn(player);
             let setup = &mut opening.start.setup.players[player.index()];
-            setup.hand = Vec::leak([setup.hand, &[card, card]].concat());
+            let copies = [card; 3];
+            let count = if across_turns { 3 } else { 2 };
+            setup.hand = Vec::leak([setup.hand, &copies[..count]].concat());
             opening.admit(def, card);
             add_mana_for(&mut opening, player, card, 2);
-            opening.stimuli.extend([
-                Stimulus::Try(Action::cast(player, card)),
-                Stimulus::Try(Action::cast(player, card)),
-            ]);
+            let cast = Stimulus::Try(Action::cast(player, card));
+            opening.stimuli.extend([cast, cast]);
+            if across_turns {
+                let turn = if player == P0 { TURN } else { LAST_TURN };
+                opening
+                    .stimuli
+                    .extend([Stimulus::PassUntil(turn + 2, TurnStep::PrecombatMain), cast]);
+            }
             out.push(opening);
         }
     }
@@ -609,43 +636,6 @@ fn batched_discards(def: &'static CardDef, place: Place, face: &Face, out: &mut 
         .stimuli
         .push(Stimulus::Try(Action::cast(P0, names::THIRST_FOR_DISCOVERY)));
     opening.stimuli.push(Stimulus::Keep);
-    out.push(opening);
-}
-
-/// Provide `n + 1` attackers for `AttacksWith(n)` / `PlayerAttacks(n)` so branches attack with
-/// both `n` and `n + 1` creatures (e.g. "attacks alone" vs "one or more").
-fn attacker_counts(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Opening>) {
-    let needed = face
-        .abilities
-        .iter()
-        .filter_map(Ability::trigger)
-        .filter(|t| !t.delayed)
-        .filter_map(|t| match t.event {
-            TriggerEvent::AttacksWith(d) | TriggerEvent::PlayerAttacks(d) if d.number() >= 1 => {
-                Some(d.number())
-            }
-            _ => None,
-        })
-        .max();
-    let Some(n) = needed else {
-        return;
-    };
-    let extras = [
-        props::VANILLA.card,
-        props::GREEN_CREATURE.card,
-        props::GREEN_WHITE_CREATURE.card,
-        props::FLIER.card,
-    ];
-    let want = usize::from(n) + 1;
-    let mut opening = Opening::new(def, place, "attack with multiple creatures");
-    let already = usize::from(face.types.contains(Types::CREATURE));
-    for &card in extras.iter().take(want.saturating_sub(already)) {
-        opening.permanent(P0, card);
-    }
-    opening.stimuli.extend([
-        Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
-        Stimulus::Keep,
-    ]);
     out.push(opening);
 }
 
