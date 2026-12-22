@@ -877,7 +877,10 @@ startup. The result is logged with the median and the slowest draw. Repeated
 animation frames that are late because they wait on the GPU step down to
 Baseline for the rest of the run. On iOS and Android the probe uses the mobile
 Enhanced profile and measures five draws instead of 30 to limit startup time.
-Both use the same threshold of one third of the refresh interval. When the OS
+Both use the same threshold of 60% of the refresh interval (`share` in
+`data/client/tier-probe.json`): the probe draws a 255-permanent stress board
+synchronously, so GPUs that finish well within a frame budget start in Enhanced
+and fall back through the rate rule if real play ever runs late. When the OS
 reports serious or critical heat, Automatic drops Enhanced to Baseline without
 lowering the frame rate. Choosing Baseline or Enhanced explicitly fixes the tier
 when the renderer supports it. Settings disables Enhanced when the renderer

@@ -104,7 +104,12 @@ fn mobile_automatic_reports_the_probe_and_background_frame_timings() {
         .slowest_ms
         .expect("the probe recorded its slowest frame");
     assert!(slowest >= median);
-    let (expected, expected_raster) = if median < tier.interval_ms * f64::from(0.3333_f32) {
+    let probe: Value = serde_json::from_str(include_str!(
+        "../../../../../../data/client/tier-probe.json"
+    ))
+    .expect("tier-probe.json is valid JSON");
+    let share = probe["share"].as_f64().expect("tier-probe.json has share") as f32;
+    let (expected, expected_raster) = if median < tier.interval_ms * f64::from(share) {
         ("enhanced", [680, 510])
     } else {
         ("baseline", output)

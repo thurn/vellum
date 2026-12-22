@@ -311,21 +311,38 @@ mod tests {
     fn the_mobile_probe_uses_the_display_interval_and_tolerates_two_slow_draws() {
         let tuning = crate::data::embedded().unwrap().tier_probe;
         assert_eq!(tuning.mobile_frames.unwrap().get(), 5);
-        let times = [4, 8, 4, 10, 4].map(Duration::from_millis);
+        let times = [6, 12, 6, 14, 6].map(Duration::from_millis);
         let at = |hz| judge(&times, Duration::from_secs_f64(1.0 / hz), tuning.share);
         let measurement = at(60.0);
         assert_eq!(measurement.chosen, Tier::Enhanced);
-        assert_eq!(measurement.median, Some(Duration::from_millis(4)));
-        assert_eq!(measurement.slowest, Some(Duration::from_millis(10)));
+        assert_eq!(measurement.median, Some(Duration::from_millis(6)));
+        assert_eq!(measurement.slowest, Some(Duration::from_millis(14)));
         assert_eq!(at(120.0).chosen, Tier::Baseline);
     }
 
-    /// The bar at 120 Hz with the repository's share: a third of 8.33 ms, about 2.8 ms.
+    #[test]
+    fn sixty_hz_probe_chooses_enhanced_at_7_28_ms_and_baseline_when_slow() {
+        let tuning = crate::data::embedded().unwrap().tier_probe;
+        let interval = Duration::from_secs_f64(1.0 / 60.0);
+        let ipad_times = [7_100, 7_200, 7_280, 7_500, 7_764].map(Duration::from_micros);
+        let ipad = judge(&ipad_times, interval, tuning.share);
+        assert_eq!(ipad.chosen, Tier::Enhanced);
+        assert_eq!(ipad.median, Some(Duration::from_micros(7_280)));
+
+        let slow_times = [10_200, 10_500, 11_000, 11_400, 12_000].map(Duration::from_micros);
+        assert_eq!(
+            judge(&slow_times, interval, tuning.share).chosen,
+            Tier::Baseline
+        );
+    }
+
+    /// The bar at 120 Hz with the repository's share (60% of 8.33 ms, 5.0 ms).
     fn verdict(over: usize) -> Tier {
+        let share = crate::data::embedded().unwrap().tier_probe.share;
         let interval = Duration::from_secs_f64(1.0 / 120.0);
         let mut times = vec![Duration::from_micros(1500); 30 - over];
         times.extend(std::iter::repeat_n(Duration::from_millis(9), over));
-        judge(&times, interval, 0.3333).chosen
+        judge(&times, interval, share).chosen
     }
 
     #[test]
