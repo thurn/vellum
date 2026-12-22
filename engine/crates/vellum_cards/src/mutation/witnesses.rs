@@ -167,11 +167,16 @@ fn tapped_cost(maker: &'static str, source: &'static str) -> Scenario {
 }
 
 fn treasure(maker: &'static str) -> Scenario {
-    Scenario::new("a Treasure can pay for a white spell and is sacrificed")
+    Scenario::new("a Treasure pays for a white spell but cannot pay for a two-mana creature")
         .permanents(P0, leak(vec![Permanent::token(TREASURE_TOKEN)]))
-        .hand(P0, &[PORTABLE_HOLE])
+        .hand(P0, &[PORTABLE_HOLE, Prop::Vanilla])
         .hand(P1, leak(vec![maker]))
-        .actions(leak(vec![ME.casts(PORTABLE_HOLE)]))
+        .actions(leak(vec![
+            // The only choices are to pass or pay {W}. The creature costs {1}{U}.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(PORTABLE_HOLE),
+            ME.controls(TREASURE_TOKEN, 0),
+        ]))
 }
 
 const CAVERN: Scenario = Scenario::new("the chosen type can be cast using white mana")
