@@ -54,12 +54,16 @@ pub mod scenarios {
                 ME.face_down(ANCIENTS, 1),
                 ME.pt(ANCIENTS, 2, 2),
             ]),
+        // The mana could pay for the opponent's creature, but the offer reads only your hand.
         table("Illusionary Mask offers no card that less mana spent on X could not pay for")
+            .interaction(&[Card::SavannahLions])
+            .hand(P1, &[Card::SavannahLions])
             .actions(&[
                 ME.activates(MASK, 0),
                 ME.x(2),
                 Resolve,
                 ME.has(Zone::Hand, ANCIENTS, 1),
+                THEM.has(Zone::Hand, Card::SavannahLions, 1),
                 stack(0),
             ]),
         Scenario::new("The kinds of mana spent on X count, not only how much")
