@@ -3075,5 +3075,10 @@
     "label": "Ignite cuts release trains hourly so landings spend less time waiting to enter verification.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Caching element bounds after the first replay coverage query reduced full candidate visits from 16,384 to 383 on 128 separated cards, with identical findings across 130 replay tests and median CPU time of 16.326 seconds before and 16.281 seconds after.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

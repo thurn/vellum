@@ -2,6 +2,7 @@
 
 use glam::Vec2;
 use kit_frame::frame::{Frame, Resolved};
+use kit_ui::input::Rect;
 
 use super::{
     Grid, Prepared, Scratch, Shear, catches_anywhere, everything, grid_area, is_within, redirect,
@@ -17,7 +18,9 @@ pub fn covered_more_than(frame: &Frame, index: u32, threshold: f32) -> bool {
 /// Exact coverage queries that share the candidate list and reuse grid storage for one frame.
 pub struct Coverage<'a> {
     frame: &'a Frame,
-    all: Vec<u32>,
+    near: Vec<u32>,
+    boxes: Vec<(u32, Rect)>,
+    visits: usize,
     grid: Grid,
     overlapping: Vec<(u32, bool)>,
     cells: Vec<(Vec2, f32)>,
@@ -29,25 +32,63 @@ impl<'a> Coverage<'a> {
     pub fn new(frame: &'a Frame) -> Self {
         Self {
             frame,
-            all: everything(frame),
+            near: everything(frame),
+            boxes: Vec::new(),
+            visits: 0,
             grid: Grid::default(),
             overlapping: Vec::new(),
             cells: Vec::new(),
         }
     }
 
+    /// The number of elements passed to the grid or used to build the bounds
+    /// cache. Scanning a cached box alone does not visit the frame element.
+    #[must_use]
+    pub fn candidate_visits(&self) -> usize {
+        self.visits
+    }
+
+    fn select_candidates(&mut self, area: Rect) {
+        // Use the full list directly for a single query. On the second, save its
+        // boxes in index order before reusing the list for nearby elements.
+        if self.visits != 0 {
+            if self.boxes.is_empty() {
+                self.visits += self.near.len();
+                self.boxes.extend(self.near.iter().map(|&other| {
+                    (
+                        other,
+                        Shear::NONE.bounds(&self.frame.resolved[other as usize]),
+                    )
+                }));
+            }
+            // Even a transparent or pass-through element can cut the grid. Use
+            // its whole box, leaving clips and empty areas to the exact grid.
+            self.near.clear();
+            self.near
+                .extend(self.boxes.iter().filter_map(|&(other, b)| {
+                    (b.x < area.right()
+                        && b.right() > area.x
+                        && b.y < area.bottom()
+                        && b.bottom() > area.y)
+                        .then_some(other)
+                }));
+        }
+        self.visits += self.near.len();
+    }
+
     /// Whether [`super::covered`] exceeds `threshold`. Equality leaves the element visible.
     #[must_use]
     pub fn covered_more_than(&mut self, index: u32, threshold: f32) -> bool {
         let frame = self.frame;
-        let grid = &mut self.grid;
         self.cells.clear();
         let element = &frame.resolved[index as usize];
         let area = grid_area(frame, index);
+        self.select_candidates(area);
+        let grid = &mut self.grid;
         grid.build_candidates(
             frame,
             index,
-            &self.all,
+            &self.near,
             area,
             Shear::NONE,
             &mut self.overlapping,

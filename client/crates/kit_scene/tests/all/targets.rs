@@ -274,6 +274,61 @@ fn strict_coverage_matches_the_full_grid_at_adjacent_thresholds() {
     }
 }
 
+#[test]
+fn a_clipped_panel_that_passes_presses_still_cuts_the_grid() {
+    use glam::{Mat2, Vec2};
+    use kit_base::geometry::Rect;
+    use kit_frame::frame::StateBits;
+
+    let mut frame = crowded_table(135.75, true);
+    // The lifted card is in front of the row. Show the blocker above it so
+    // that part of the rotated card is obscured.
+    frame.resolved[8].state = StateBits(StateBits::SHOWN);
+    let centre = Vec2::new(148.0, 307.0);
+    for corner in &mut frame.resolved[0].corners {
+        *corner = centre + Mat2::from_angle(0.31) * (*corner - centre);
+    }
+    let panel = &mut frame.resolved[9];
+    panel.state = StateBits(StateBits::PASSES);
+    panel.clip = Some(Rect {
+        x: 300.0,
+        y: 300.0,
+        width: 20.0,
+        height: 20.0,
+    });
+    let without_edge = covered(&frame, 0);
+    // The clip stays outside the card. Moving only the left edge changes where
+    // the grid samples the rotated card, even though the panel catches no press.
+    for corner in [0, 3] {
+        frame.resolved[9].corners[corner].x = 143.125;
+    }
+    assert!((covered(&frame, 0) - without_edge).abs() > f32::EPSILON);
+    check_coverage(&frame);
+}
+
+#[test]
+fn sparse_cards_share_the_work_of_finding_nearby_candidates() {
+    const CARDS: u32 = 128;
+    let mut frame = Frame::with_capacity(CARDS as usize, 0, 4096);
+    let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+    for n in 0..CARDS {
+        let x = (n % 16) as f32 * 120.0;
+        let y = (n / 16) as f32 * 150.0;
+        builder.resolved("card", table_card(n + 1, x, y, 1.0));
+    }
+    builder.finish();
+    let mut coverage = Coverage::new(&frame);
+    for index in 0..CARDS {
+        assert_eq!(
+            coverage.covered_more_than(index, 0.0),
+            covered(&frame, index) > 0.0
+        );
+    }
+    // Allow a full scan, one visit per card to cache its bounds and one
+    // candidate per query after that.
+    assert!(coverage.candidate_visits() <= (3 * CARDS) as usize);
+}
+
 fn on_table(element: &kit_frame::frame::Resolved) -> Option<kit_scene::targets::TableTarget> {
     (element.role == kit_frame::frame::Role::Card).then_some(kit_scene::targets::TableTarget {
         group: 0,
