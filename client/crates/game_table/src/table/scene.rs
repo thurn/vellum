@@ -519,12 +519,18 @@ impl Table {
             Vec3::new(0.0, 0.0, -cloth.depth),
         );
         // A table whose players share one library tells the renderer where that library's top
-        // card is seen, so the clockwork under the glass can turn a wheel made for it beneath.
+        // card is seen and how high the shared graveyard reaches, so the clockwork under the
+        // glass can arrange its vertical shared-deck column beneath the piles.
         let floor = if shared {
             let count = self.pile_count(PileShown::index(None, ZoneName::Library));
             let top = self.pile_top_pose(None, ZoneName::Library, count);
             let seen = self.camera.project(top.position).truncate();
-            Draw::cradled_tabletop(cloth_transform, [255; 4], seen)
+            let graveyard_count = self.pile_count(PileShown::index(None, ZoneName::Graveyard));
+            let graveyard = self.pile_top_pose(None, ZoneName::Graveyard, graveyard_count);
+            let half_height = self.camera.data.card.height * 0.5 * graveyard.scale;
+            let outer = graveyard.position + graveyard.rotation * Vec3::new(0.0, half_height, 0.0);
+            let graveyard_top = self.camera.project(outer).y;
+            Draw::cradled_tabletop(cloth_transform, [255; 4], seen, graveyard_top)
         } else {
             let mut surface = Draw::tabletop(cloth_transform, [255; 4]);
             surface.params[0] = self.upper_left_inset();

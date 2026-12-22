@@ -4,6 +4,8 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec3, vec3};
 
+mod shared;
+
 // The material numbers match the finishes in observatory.wgsl.
 const DIAL: f32 = 0.;
 const BRASS: f32 = 1.;
@@ -25,35 +27,64 @@ const IDLER: i32 = 32;
 const CROWN: i32 = 60;
 const TRANSFER: i32 = 24;
 const OUTER: i32 = 36;
+const SATELLITE: i32 = 36;
+const RIGHT_SATELLITE: i32 = 24;
 const MODULE: f32 = 1.48;
 const PITCH: f32 = MODULE * PI;
 const RADIUS: f32 = WHEEL as f32 * MODULE / 2.;
 const SMALL: f32 = PINION as f32 * MODULE / 2.;
+const SATELLITE_RADIUS: f32 = SATELLITE as f32 * MODULE / 2.;
+const BAY_CORNER: f32 = 48.;
 /// The height of the cradle's platter, which a shared library stands over.
 pub(super) const PLATTER: f32 = -19.2;
 
-/// The wheel made for a shared library: whether it turns on the table's left side or its right,
-/// and how many rack teeth outward of the usual axle, so that its platter lies under
-/// the library pile. A whole number of teeth keeps the pinions meshed with the rack.
+/// The clockwork arrangement for a shared-deck (Dandân) table: which side holds the shared
+/// pile column, how many rack teeth outward of the usual axle the central library platter sits,
+/// the half-height of the tall vertical bay enclosing library, graveyard and exile, and whether
+/// a transfer pinion links the library wheel to the graveyard and exile wheels on tall layouts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Cradle {
     left: bool,
     teeth: i32,
+    bay_half: u16,
+    linked: bool,
 }
 
 impl Cradle {
-    /// The cradle under a library at `x` across the table, in model units.
-    pub(super) fn under(x: f32) -> Self {
+    /// The shared-deck arrangement under a library at `x` across the table whose graveyard
+    /// reaches `graveyard_top` above the midline, both in model units.
+    pub(super) fn under(x: f32, graveyard_top: f32) -> Self {
         // The wheel keeps clear of the leaf's arch inward and of the rack's end outward.
         let teeth = ((x.abs() - AXLE) / PITCH).round().clamp(-12., 30.);
+        let linked = graveyard_top > 122.;
+        let min_bay = if linked { 168. } else { 136. };
+        let bay_half = (((graveyard_top + 26.).max(min_bay).min(320.) / 4.).ceil() as u16) * 4;
         Self {
             left: x < 0.,
             teeth: teeth as i32,
+            bay_half,
+            linked,
         }
+    }
+
+    pub(super) fn bay_half(self) -> f32 {
+        f32::from(self.bay_half)
     }
 
     fn axle(self) -> f32 {
         AXLE + self.teeth as f32 * PITCH
+    }
+
+    fn satellite_y(self) -> f32 {
+        if self.linked {
+            RADIUS + 2. * SMALL + SATELLITE_RADIUS
+        } else {
+            RADIUS + SATELLITE_RADIUS
+        }
+    }
+
+    fn rack_line(self) -> f32 {
+        self.satellite_y() + SATELLITE_RADIUS + 2. * SMALL
     }
 }
 
@@ -335,26 +366,16 @@ impl Movement {
     // The upper pinion meshes with the sliding rack. The smooth lower
     // rail guides the other end of the leaf.
     fn rack(&mut self, side: f32) {
-        let line = RADIUS + 2. * SMALL;
+        self.rack_at(side, RADIUS + 2. * SMALL, HALF_HEIGHT);
+    }
+
+    fn rack_at(&mut self, side: f32, line: f32, half_height: f32) {
         let left = AXLE - 68. * PITCH;
         let right = AXLE + 40. * PITCH;
-        self.panel(
-            side * left,
-            side * right,
-            line + 1.8,
-            HALF_HEIGHT - 2.,
-            -21.,
-            STEEL,
-        );
+        let outer = (line + 10.).min(half_height - 2.);
+        self.panel(side * left, side * right, line + 1.8, outer, -21., STEEL);
         self.panel(side * left, side * right, line + 2., line + 3., -20.8, GOLD);
-        self.panel(
-            side * left,
-            side * right,
-            -HALF_HEIGHT + 2.,
-            -line - 2.,
-            -21.,
-            STEEL,
-        );
+        self.panel(side * left, side * right, -outer, -line - 2., -21., STEEL);
         self.panel(
             side * left,
             side * right,
@@ -380,40 +401,37 @@ impl Movement {
             }
         }
         for sign in [-1., 1.] {
-            let foot = vec3(side * 369., sign * (HALF_HEIGHT - 5.), -21.);
+            let foot = vec3(side * 369., sign * (outer - 3.), -21.);
             self.turn(foot, 20, &[(3., 0., BRONZE), (3., 19., BED)]);
         }
     }
 
-    fn wheel_race(&mut self, center: Vec3, inner: f32) {
+    fn wheel_race(&mut self, center: Vec3, radius: f32, inner: f32, screws: bool) {
         // The annular gear rides on a fixed race, leaving the clock
-        // wheel free to turn on the central staff. The race does not
-        // turn, but its brushed finish centres on the staff.
-        for i in 0..8 {
-            let a = i as f32 * TAU / 8.;
-            self.screw(center + ray(a) * (inner + 6.) + Vec3::Z, 2.3, a);
+        // wheel or platter free at the centre. The race does not turn,
+        // but its brushed finish centres on the staff.
+        if screws {
+            for i in 0..8 {
+                let a = i as f32 * TAU / 8.;
+                self.screw(center + ray(a) * (inner + 6.) + Vec3::Z, 2.3, a);
+            }
         }
         self.joint = [center.x, center.y, 0., 0.];
         self.turn(
             center,
             160,
             &[
-                (RADIUS - 5., -17., BRONZE),
-                (RADIUS - 5., -5., STEEL),
+                (radius - 5., -17., BRONZE),
+                (radius - 5., -5., STEEL),
                 (inner - 1., -5., BRONZE),
                 (inner - 1., -17., BED),
             ],
         );
     }
 
-    fn gear_teeth(&mut self, center: Vec3, teeth: i32, radius: f32, reversed: bool) {
+    fn gear_teeth(&mut self, center: Vec3, teeth: i32, radius: f32, reversed: bool, contact: f32) {
         let pitch = TAU / teeth as f32;
         let phase = if reversed { 0.5 } else { 0. };
-        let contact = if center.y >= 0. {
-            -FRAC_PI_2
-        } else {
-            FRAC_PI_2
-        };
         let direction = |t: f32| ray(contact + (phase + t) * pitch);
         let profile = [
             (-0.5, -1.8),
@@ -447,8 +465,17 @@ impl Movement {
     // All gears share the rack pitch. A tooth on the large wheel faces
     // a gap in each pinion at zero travel.
     fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
-        let radius = teeth as f32 * MODULE / 2.;
         let reversed = matches!(teeth, PINION | TRANSFER | IDLER);
+        let contact = if center.y >= 0. {
+            -FRAC_PI_2
+        } else {
+            FRAC_PI_2
+        };
+        self.gear_meshed(center, teeth, arms, reversed, contact);
+    }
+
+    fn gear_meshed(&mut self, center: Vec3, teeth: i32, arms: i32, reversed: bool, contact: f32) {
+        let radius = teeth as f32 * MODULE / 2.;
         let ratio = if reversed { -1. } else { 1. };
         let (rack, clock) = match teeth {
             CLOCK => (0., center.x.signum()),
@@ -456,7 +483,7 @@ impl Movement {
             _ => (ratio / radius, 0.),
         };
         self.joint = [center.x, center.y, rack, clock];
-        self.gear_teeth(center, teeth, radius, reversed);
+        self.gear_teeth(center, teeth, radius, reversed, contact);
         let inner = radius * 0.78 - 1.;
         self.turn(
             center,
@@ -470,11 +497,11 @@ impl Movement {
                 (inner, -5., BED),
             ],
         );
+        if arms == 0 {
+            self.wheel_race(center, radius, inner, teeth == WHEEL);
+            return;
+        }
         if teeth == WHEEL {
-            if arms == 0 {
-                self.wheel_race(center, inner);
-                return;
-            }
             // The winding button turns the steel balance inside the
             // brass rim. The rim stays engaged with the sliding rack.
             self.joint = [center.x, center.y, 0., center.x.signum()];
@@ -573,49 +600,8 @@ impl Movement {
         self.jewel(side);
     }
 
-    // On a table whose players share one library, the wheel under it holds
-    // a cradle in place of the clock wheel, its bridges and the jewel: a
-    // platter for the library pile, with an amethyst at each end of the line
-    // between the two players.
-    fn cradle(&mut self, side: f32, axle: f32) {
-        let c = vec3(side * axle, 0., -21.);
-        self.gear(c, WHEEL, 0);
-        self.pinions(side, c, true);
-        self.joint = [c.x, c.y, 0., 0.];
-        let top = PLATTER - c.z;
-        self.turn(
-            c,
-            96,
-            &[
-                (43., -5., BRONZE),
-                (43., top - 0.8, GOLD),
-                (41.5, top, BRASS),
-                (39., top, GOLD),
-                (37.5, top - 0.6, BRASS),
-                (30., top - 0.6, GOLD),
-                (29., top - 0.6, BRASS),
-                (16., top - 0.6, GOLD),
-                (15., top - 0.6, BRASS),
-                (0., top - 0.6, BRASS),
-            ],
-        );
-        for sign in [-1., 1.] {
-            self.turn(
-                c + vec3(0., sign * 40.2, top),
-                16,
-                &[
-                    (2.4, -1., GOLD),
-                    (2.4, 0.2, GOLD),
-                    (1.7, 0.8, AMETHYST),
-                    (0., 1.1, AMETHYST),
-                ],
-            );
-        }
-        self.joint = [0.; 4];
-    }
-
     // The upper pinion drives the wheel. The lower one follows it
-    // on the double bridge and the library cradle.
+    // on the double bridge and the shared-deck balance.
     fn pinions(&mut self, side: f32, c: Vec3, lower: bool) {
         for sign in [-1., 1.] {
             let y = sign * (HALF_HEIGHT - 2.);
@@ -632,7 +618,7 @@ impl Movement {
     }
 }
 
-/// The table's mesh, with the wheel made for a shared library on its side when there is one.
+/// The table's mesh, rearranged for a shared-deck (Dandân) table when `cradle` is `Some`.
 pub(super) fn instruments(cradle: Option<Cradle>) -> Vec<Vertex> {
     let mut m = Movement::default();
     // The first quad is drawn last and never casts into the shadow map.
@@ -641,14 +627,15 @@ pub(super) fn instruments(cradle: Option<Cradle>) -> Vec<Vertex> {
     // then rejects every hidden fragment before it is shaded. Drawn bottom up, the bed and
     // the gears were shaded across the window and then covered, which added about two screens
     // of fragments to every frame.
-    m.deck();
-    for side in [-1., 1.] {
-        m.leaf(side);
-    }
-    for side in [-1., 1.] {
-        match cradle.filter(|cradle| cradle.left == (side < 0.)) {
-            Some(cradle) => m.cradle(side, cradle.axle()),
-            None => m.train(side),
+    if let Some(cradle) = cradle {
+        m.shared_instruments(cradle);
+    } else {
+        m.deck();
+        for side in [-1., 1.] {
+            m.leaf(side);
+        }
+        for side in [-1., 1.] {
+            m.train(side);
         }
     }
     m.panel(-1600., 1600., -5000., 5000., -38., BED);

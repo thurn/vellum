@@ -817,10 +817,15 @@ it, then the glass. The side panels make space for visible permanents at their
 resting positions, even when the pointer carries one. Cards in hand and spells
 on the stack reserve no space. Baseline draws the panels at rest. Enhanced uses
 the ambient clock to ease the panels into place and turn the inner wheels. On a
-table whose players share one library, the tabletop record also asks for a
-cradle where that library's top card is seen. The large wheel on that side then
-turns under the library, and a platter for the pile takes the place of its clock
-wheel and jewel.
+table whose players share one library, the tabletop record also names where that
+library's top card is seen and how high the shared graveyard reaches. The
+clockwork reconfigures into a dedicated shared-deck layout: the shared side
+opens into a tall vertical stadium bay enclosing the library, graveyard and
+exile piles over a meshed vertical gear column with three stationary platters
+(brass for the library, steel-trimmed for the graveyard and bronze-trimmed for
+exile), the upper-left cutout is omitted, and the opposite side switches to a
+symmetric twin-satellite balance escapement with a brass pointer along the
+centre seam.
 
 ### The Baseline tier
 

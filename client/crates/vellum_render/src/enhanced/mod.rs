@@ -141,6 +141,7 @@ impl Lit {
         floor: Option<f32>,
     ) -> Self {
         let shade = observatory::placement(frame, floor, tuning.shadow.darkness);
+        let bay_half = table.as_deref().map_or(0., observatory::Scene::bay_half);
         let mut upper = [0.; 4];
         let travel = table.map_or([0.; 4], |scene| {
             scene.travel(frame, shade[1], floor, &mut upper)
@@ -159,7 +160,7 @@ impl Lit {
             gaps: frame.table_gaps.map(|row| row.map(|x| x.unwrap_or(1e6))),
             wheels: floor.map_or([0.; 4], |_| {
                 let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
-                [shift, frame.winding[0], frame.winding[1], 0.]
+                [shift, frame.winding[0], frame.winding[1], bay_half]
             }),
             mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),

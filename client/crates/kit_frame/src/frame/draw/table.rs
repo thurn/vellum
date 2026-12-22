@@ -27,13 +27,24 @@ impl Draw {
         draw
     }
 
-    /// Marks the plane of the glass cover, and asks for the clockwork under it to hold a cradle
-    /// beneath `cradle`, a point on the screen in normalized device coordinates, such as where
-    /// something resting on the glass is seen.
+    /// Marks the plane of the glass cover, and asks for the clockwork under it to arrange a
+    /// vertical cradle column beneath `cradle` (a point on the screen in normalized device
+    /// coordinates), spanning vertically up to `column_top` (the column's outer edge in
+    /// normalized device `y`).
     #[must_use]
-    pub fn cradled_tabletop(transform: Affine3A, tint: [u8; 4], cradle: Vec2) -> Self {
+    pub fn cradled_tabletop(
+        transform: Affine3A,
+        tint: [u8; 4],
+        cradle: Vec2,
+        column_top: f32,
+    ) -> Self {
         let mut draw = Self::tabletop(transform, tint);
-        draw.params = [cradle.x, cradle.y, -1.0, 1.0];
+        draw.params = [
+            cradle.x,
+            cradle.y,
+            -1.0,
+            (column_top - cradle.y).max(0.01),
+        ];
         draw
     }
 
@@ -43,6 +54,13 @@ impl Draw {
     pub fn cradle(&self) -> Option<Vec2> {
         (self.is_tabletop() && self.params[3] > 0.0)
             .then(|| Vec2::new(self.params[0], self.params[1]))
+    }
+
+    /// The vertical distance in normalized device coordinates from the cradle's centre to the
+    /// column's outer edge, or `None` for a plain tabletop.
+    #[must_use]
+    pub fn cradle_span(&self) -> Option<f32> {
+        (self.is_tabletop() && self.params[3] > 0.0).then_some(self.params[3])
     }
 
     /// Whether this record locates the table surface.

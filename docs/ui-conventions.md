@@ -2356,11 +2356,16 @@ recordings do not show them.
   two players' creature rows, the graveyard above it and the exile pile below
   it. The battlefield rows beside the column start right of it, and the phone's
   prompt pill keeps clear of it. The per-player pile places stay empty. The
-  clockwork table rearranges for the shared library: the large wheel on the
-  column's side turns under the library, holding a brass platter with a ruby
-  toward each player in place of its clock wheel and jewel, so the library
-  stands on a mechanism made for it. A table where each player has a library
-  keeps the usual gear train on both sides (BZ551).
+  clockwork table reconfigures for a shared-deck game: the left side opens into
+  a tall vertical stadium bay that encloses all three shared piles, holding a
+  meshed vertical gear column with a brass library platter in the centre (with
+  an amethyst toward each player), a steel-trimmed graveyard platter above it
+  and a bronze-trimmed exile platter below it, linked directly on desktop and
+  tablet layouts or through transfer pinions on tall phone layouts. The
+  upper-left cutout is omitted, and the right side switches to a symmetric
+  twin-satellite balance escapement with mirrored steel bridges and a brass
+  pointer aimed along the centre seam. A table where each player has a library
+  keeps the usual gear trains and upper-left cutout (BZ551, BP7WH).
 - **Shield counters.** A shield counter is a grey disc down the permanent's
   right edge, placed like a stun counter, with a shield before its count. Damage
   it prevents uses the prevention motion, and the counter leaving uses the

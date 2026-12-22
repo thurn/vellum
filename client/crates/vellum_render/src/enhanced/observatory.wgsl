@@ -123,37 +123,41 @@ fn brushed_steel(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
 fn dial(local: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
     // Only the fixed plate grows between the two openings. Keep its grain at
     // the same pitch and measure the engraving from the nearer wheel.
+    let shared_bay = lit.wheels.w > 0. && local.x < 0.;
+    let bay_half = select(lit.upper.w, lit.wheels.w, shared_bay);
+    let corner = select(bay_half, 48., shared_bay);
+    let straight = bay_half - corner;
     let p = vec2<f32>(abs(local.x)-select(lit.wheels.x,0.,leaf),local.y);
-    let q = vec2<f32>(max(440.-p.x,0.),abs(p.y));
+    let q = vec2<f32>(max(360.+corner-p.x,0.),max(abs(p.y)-straight,0.));
     let r = length(q);
     let a = atan2(q.y,q.x);
-    let radius = lit.upper.w;
-    let edge = 1.-smoothstep(radius,radius+112.,r);
+    let edge = 1.-smoothstep(corner,corner+112.,r);
     let body = brushed_steel(local,pixel,grain);
     // A burnished line in the fixed deck marks the slot. The minute
     // marks travel with the moving leaf.
-    let slot = vec2<f32>(p.x-316.,abs(p.y)-radius);
+    let slot = vec2<f32>(p.x-316.,abs(p.y)-bay_half);
     let rail = (line_at(slot.y-3.,0.55,pixel)+0.45*line_at(slot.y-6.,0.32,pixel))
         *smoothstep(-2.,26.,slot.x);
-    let corner = abs(slot.x-4.)+abs(slot.y-4.);
-    let stud = line_at(corner-5.,0.6,pixel)+0.76*line_at(corner,2.5,pixel);
+    let corner_stud = abs(slot.x-4.)+abs(slot.y-4.);
+    let stud = line_at(corner_stud-5.,0.6,pixel)+0.76*line_at(corner_stud,2.5,pixel);
     let fan = abs(slot.x+3.)+abs(slot.y-3.);
     let scroll = line_at(fan-18.,0.46,pixel)+0.58*line_at(fan-22.,0.34,pixel);
     let turn = smoothstep(0.,4.,max(-slot.x,slot.y))*smoothstep(-5.,1.,slot.y-slot.x+14.);
-    let seam = line_at(p.x-315.,0.55,pixel)*(1.-smoothstep(radius-12.,radius+2.,abs(p.y)));
+    let seam = line_at(p.x-315.,0.55,pixel)*(1.-smoothstep(bay_half-12.,bay_half+2.,abs(p.y)));
     let silver = vec3<f32>(0.31,0.33,0.35)*(0.72+grain*0.15+0.21*cos(a*5.));
     if (!leaf) {
         let frame = 0.48*rail+0.72*stud+0.35*scroll*turn;
         return body*(1.-0.14*edge-0.36*seam)+silver*frame;
     }
-    let arc = line_at(r-radius-4.,0.55,pixel)+0.52*line_at(r-radius-15.,0.35,pixel);
+    let arc = line_at(r-corner-4.,0.55,pixel)+0.52*line_at(r-corner-15.,0.35,pixel);
     let index = round(a*60./6.2831853);
     let major = index % 5. == 0.;
+    let tick_mask = smoothstep(0.,2.,q.x)*select(1.,smoothstep(0.,2.,q.y),shared_bay);
     let tick = line_at((a-index*6.2831853/60.)*r,select(0.38,0.85,major),pixel)
-        *smoothstep(radius+5.,radius+6.,r)
-        *(1.-smoothstep(radius+select(9.,12.,major),radius+select(10.,13.,major),r))
-        *smoothstep(0.,2.,q.x);
-    let color = body*(0.68+0.32*smoothstep(radius,radius+47.,r));
+        *smoothstep(corner+5.,corner+6.,r)
+        *(1.-smoothstep(corner+select(9.,12.,major),corner+select(10.,13.,major),r))
+        *tick_mask;
+    let color = body*(0.68+0.32*smoothstep(corner,corner+47.,r));
     return color + silver*(0.47*arc+select(0.43,0.95,major)*tick);
 
 }
@@ -184,7 +188,9 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let k = input.kind;
     let p = input.local;
     let world = input.point.xy/lit.shade.y;
-    let q = vec2<f32>(abs(world.x)-458.-lit.wheels.x,world.y);
+    let shared_bay = lit.wheels.w > 0. && world.x < 0.;
+    let bay_y = select(world.y, max(abs(world.y)-(lit.wheels.w-80.),0.)*sign(world.y), shared_bay);
+    let q = vec2<f32>(abs(world.x)-458.-lit.wheels.x,bay_y);
     let plate_radius = length(q);
     let axle_radius = length(input.radial);
     let r = select(plate_radius,axle_radius,world.y > lit.upper.w+2.);

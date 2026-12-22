@@ -224,29 +224,30 @@ impl Scene {
         }
     }
 
-    /// Follows `frame`'s table: on a table whose players share one library, the wheel on the
-    /// library's side holds a cradle under it (`model::Cradle`).
+    /// Follows `frame`'s table: on a table whose players share one library, the left side opens
+    /// into a tall vertical bay holding the three-pile shared column (`model::Cradle`).
     pub(crate) fn arrange(&mut self, device: &wgpu::Device, frame: &Frame) {
-        let library = frame
+        let column = frame
             .draws
             .iter()
             .take(frame.opaque as usize)
-            .find_map(kit_frame::frame::Draw::cradle);
+            .find_map(|draw| draw.cradle().zip(draw.cradle_span()));
         let [_, scale, _, z] = placement(frame, floor(frame), 0.);
-        // The platter goes where the line of sight through the library's top card meets it,
-        // so the pile stands on the platter however the camera leans.
-        let cradle = library.filter(|_| scale > 0.).map(|seen| {
+        // The platters go where the lines of sight through the shared piles meet the platter
+        // plane, so both library and graveyard sit cleanly inside the mechanism on every layout.
+        let cradle = column.filter(|_| scale > 0.).map(|(seen, span)| {
             let height = z + model::PLATTER * scale.min(1.);
-            let unproject = |depth: f32| {
-                frame
-                    .view_projection
-                    .inverse()
-                    .project_point3(seen.extend(depth))
+            let inv = frame.view_projection.inverse();
+            let onto_platter = |ndc: glam::Vec2| {
+                let near = inv.project_point3(ndc.extend(0.));
+                let far = inv.project_point3(ndc.extend(1.));
+                let t = (height - near.z) / (far.z - near.z);
+                glam::Vec2::new(near.x + (far.x - near.x) * t, near.y + (far.y - near.y) * t)
             };
-            let (near, far) = (unproject(0.), unproject(1.));
-            let x = near.x + (far.x - near.x) * (height - near.z) / (far.z - near.z);
+            let lib = onto_platter(seen);
+            let gy_top = onto_platter(seen + glam::Vec2::new(0., span));
             let (_, shift, _) = kit_frame::frame::clockwork_fit(frame.view_projection);
-            model::Cradle::under(x / scale - x.signum() * shift)
+            model::Cradle::under(lib.x / scale - lib.x.signum() * shift, gy_top.y / scale)
         });
         self.arranged = cradle.is_some();
         if let Some(cradle) = cradle
@@ -258,6 +259,14 @@ impl Scene {
             let (vertices, count, id) = mesh(device, Some(cradle));
             self.shared = Some((cradle, vertices, count, id));
         }
+    }
+
+    /// Half-height of the shared-pile vertical bay in model units, or `0.` on a standard table.
+    pub(super) fn bay_half(&self) -> f32 {
+        self.shared
+            .as_ref()
+            .filter(|_| self.arranged)
+            .map_or(0., |(cradle, ..)| cradle.bay_half())
     }
 
     /// Puts the racks back to unknown, so the next frame starts them at rest (`Motion::travel`).
