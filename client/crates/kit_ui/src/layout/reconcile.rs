@@ -19,6 +19,7 @@ fn text_leaf(element: &Element) -> Option<TextLeaf> {
         spans: element.spans.clone(),
         fit: element.style.fit,
         truncate: element.style.truncate,
+        single_line: element.role == kit_frame::frame::Role::Field && !element.multiline,
     })
 }
 
@@ -136,6 +137,7 @@ impl Layer {
             reshaped: false,
             scroll_room: glam::Vec2::ZERO,
             scroll: glam::Vec2::ZERO,
+            field_scroll: 0.0,
             fitted: None,
             tracks: super::motion::Tracks::default(),
             hovering: false,
@@ -170,7 +172,8 @@ impl Layer {
             || node.element.spans != element.spans
             || node.element.style.fit != element.style.fit
             || node.element.style.fit_least.to_bits() != element.style.fit_least.to_bits()
-            || node.element.style.truncate != element.style.truncate;
+            || node.element.style.truncate != element.style.truncate
+            || node.element.multiline != element.multiline;
         if text_changed || node.pending_tip_text {
             if matches!(element.anchor, Some(Anchor::Tip(Some(_)))) {
                 // Phase rows change during playback. Hidden tooltips need no text layout.

@@ -17,7 +17,7 @@ use kit_text::text::Run;
 use crate::widgets::{FieldState, Fields};
 
 /// The width of the caret, in logical points.
-const CARET_WIDTH: f32 = 1.5;
+pub(super) const CARET_WIDTH: f32 = 1.5;
 /// The thickness of the line under an input method's composing text, in logical points.
 const UNDERLINE: f32 = 1.5;
 
@@ -484,7 +484,8 @@ impl Layer {
             self.editing = None;
             return;
         };
-        let width = Some(node.content.width + 0.01);
+        let single_line = node.single_line_field();
+        let width = (!single_line).then_some(node.content.width + 0.01);
         editing.editor.set_width(width);
         let (fonts, layouts) = self.text.contexts();
         editing.editor.refresh_layout(fonts, layouts);
@@ -518,9 +519,8 @@ impl Layer {
                     .map(|(bounds, _)| rect_of(bounds)),
             );
         }
-        marks.caret = (selection.is_collapsed())
-            .then(|| editing.editor.cursor_geometry(CARET_WIDTH).map(rect_of))
-            .flatten();
+        let focus_caret = editing.editor.cursor_geometry(CARET_WIDTH).map(rect_of);
+        marks.caret = selection.is_collapsed().then_some(focus_caret).flatten();
         let layout = editing.editor.try_layout().expect("laid out above");
         let raw = editing.editor.raw_text();
         node.block = if raw.is_empty() {
@@ -542,6 +542,25 @@ impl Layer {
             };
             Some(self.text.plain_block(layout, base, width))
         };
+        if single_line {
+            if raw.is_empty() {
+                node.field_scroll = 0.0;
+            } else {
+                let max = node.max_field_scroll();
+                let mut scroll = node.field_scroll.clamp(0.0, max);
+                if let Some(caret) = focus_caret {
+                    let view = node.content.width;
+                    if caret.x < scroll {
+                        scroll = caret.x;
+                    } else if caret.right() > scroll + view {
+                        scroll = caret.right() - view;
+                    }
+                }
+                node.field_scroll = scroll.clamp(0.0, max);
+            }
+        } else {
+            node.field_scroll = 0.0;
+        }
         if let Some(block) = &node.block {
             let shadows = &node.element.style.drop_shadow;
             self.glyphs.want_with(block, self.window.scale, shadows);
@@ -553,20 +572,21 @@ impl Layer {
         let Some(node) = find_mut(&mut self.screen, id) else {
             return;
         };
-        let width = Some(node.content.width + 0.01);
+        let width = (!node.single_line_field()).then_some(node.content.width + 0.01);
         node.block = (node.element.text.as_ref()).map(|words| {
             let style = node.element.style.text;
             (self.text.block(words, style, &node.element.spans, width)).clone()
         });
+        node.clamp_field_scroll();
     }
 
     /// Where the top left corner of the text field `id`'s laid-out text stands on the window,
-    /// as `write` draws it: at the top left of its content box, moved by the node's transition
-    /// and its ancestors' scroll.
+    /// as `write` draws it: at the top left of its content box, moved by the node's transition,
+    /// its ancestors' scroll and its own horizontal field scroll.
     fn text_origin(&self, id: ElementId) -> Option<Vec2> {
         let node = self.find(id)?;
         let point = self.origin_of(id)? + node.offset();
-        Some(point + Vec2::new(node.content.x, node.content.y))
+        Some(point + Vec2::new(node.content.x - node.field_scroll, node.content.y))
     }
 
     /// Where the tree that the screen node `id`'s box is laid out in stands on the window: the
@@ -590,6 +610,35 @@ impl Layer {
             None => Vec2::ZERO,
         };
         search(screen, id, origin)
+    }
+}
+
+impl Node {
+    pub(super) fn single_line_field(&self) -> bool {
+        self.element.role == kit_frame::frame::Role::Field && !self.element.multiline
+    }
+
+    pub(super) fn field_empty(&self) -> bool {
+        self.element
+            .field
+            .as_ref()
+            .is_none_or(|field| field.text.is_empty())
+    }
+
+    pub(super) fn max_field_scroll(&self) -> f32 {
+        if !self.single_line_field() {
+            return 0.0;
+        }
+        let width = self.block.as_ref().map_or(0.0, |block| block.width);
+        (width + CARET_WIDTH - self.content.width).max(0.0)
+    }
+
+    pub(super) fn clamp_field_scroll(&mut self) {
+        if self.single_line_field() && !self.field_empty() {
+            self.field_scroll = self.field_scroll.clamp(0.0, self.max_field_scroll());
+        } else {
+            self.field_scroll = 0.0;
+        }
     }
 }
 

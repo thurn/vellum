@@ -78,6 +78,7 @@ struct TextLeaf {
     fit: bool,
     /// How the text is cut to its box (`Style::truncate`).
     truncate: Option<Truncate>,
+    single_line: bool,
 }
 
 /// One kept element, with its layout.
@@ -116,6 +117,8 @@ struct Node {
     scroll_room: glam::Vec2,
     /// How far its children are scrolled, for an element that scrolls (`scroll`).
     scroll: glam::Vec2,
+    /// Horizontal scroll offset for a single-line text field's own text, in logical points.
+    field_scroll: f32,
     /// For text that shrinks to fit (`fit`), the content box width its block was fitted to.
     fitted: Option<f32>,
     /// Visual tracks sampled on the client's clock.
@@ -559,8 +562,13 @@ impl Layer {
             self.fit(node);
         } else if let Some(words) = &node.element.text {
             // A little room past the measured width, so that breaking at exactly that width
-            // never wraps the last word for a rounding error.
-            let limit = Some(node.content.width + 0.01);
+            // never wraps the last word for a rounding error. Single-line text fields stay on
+            // one line and scroll horizontally instead of wrapping.
+            let limit = if node.single_line_field() {
+                None
+            } else {
+                Some(node.content.width + 0.01)
+            };
             let centered = node.element.style.text_align == crate::element::TextAlign::Center
                 && node.element.style.truncate.is_none();
             if node
@@ -579,6 +587,7 @@ impl Layer {
                 });
             }
         }
+        node.clamp_field_scroll();
         // A child that entered or changed size, or holds a descendant in its flow that did, takes
         // its new box at once, since sizes do not transition, so siblings that slide toward
         // their new places would start inside it: in
@@ -673,7 +682,11 @@ fn compute(
                         AvailableSpace::MinContent => Some(0.0),
                         AvailableSpace::MaxContent => None,
                     };
-                    let limit = if leaf.fit { None } else { limit };
+                    let limit = if leaf.fit || leaf.single_line {
+                        None
+                    } else {
+                        limit
+                    };
                     let (width, height) = match leaf.truncate.filter(|_| !leaf.fit) {
                         Some(truncate) => {
                             let block = text.truncated(
@@ -686,6 +699,15 @@ fn compute(
                             (block.width, block.height)
                         }
                         None => text.measure(&leaf.text, leaf.style, &leaf.spans, limit),
+                    };
+                    let width = if leaf.single_line {
+                        match available.width {
+                            AvailableSpace::Definite(avail) => width.min(avail),
+                            AvailableSpace::MinContent => 0.0,
+                            AvailableSpace::MaxContent => width,
+                        }
+                    } else {
+                        width
                     };
                     taffy::Size {
                         width: known.width.unwrap_or(width),

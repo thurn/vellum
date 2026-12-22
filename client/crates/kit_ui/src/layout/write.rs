@@ -339,10 +339,20 @@ impl Layer {
         &self,
         node: &Node,
         (index, state): (u32, StateBits),
-        shown: Look<'_>,
+        mut shown: Look<'_>,
         builder: &mut FrameBuilder,
         camera: &ScreenPlane,
     ) {
+        // Clip a text field's text and editing marks to its content box so long text,
+        // selection highlights, and the caret stay inside the field border.
+        if node.element.role == Role::Field {
+            let content = shown.zoom.rect(moved(node.content, shown.point));
+            let clip = ScreenClip::cut(content, shown.clip.map(|(clip, _)| clip));
+            shown.clip = Some((
+                clip,
+                builder.screen_clip(clip, self.window.scale).unwrap_or(0),
+            ));
+        }
         let edited = (self.editing.as_ref()).filter(|editing| editing.id == node.id);
         // The host draws the text and all editing marks. Keep the layer's placeholder
         // when empty so the host never has to copy or translate it.
@@ -553,20 +563,20 @@ impl Layer {
         );
         let origin = look.point
             + Vec2::new(
-                node.content.x
+                node.content.x - node.field_scroll
                     + match element.style.text_align {
                         TextAlign::Center if !block.centered => free.x / 2.0,
                         TextAlign::Start | TextAlign::Center => 0.0,
                     },
                 node.content.y + text_top(node, block.height),
             );
-        // The words of each line are kept only while the frame is `looking`, so that no frame
-        // of the app builds them.
-        let source = match self
+        let editing = self
             .editing
             .as_ref()
-            .filter(|editing| editing.id == node.id)
-        {
+            .filter(|editing| editing.id == node.id);
+        // The words of each line are kept only while the frame is `looking`, so that no frame
+        // of the app builds them.
+        let source = match editing {
             Some(editing) => editing.shown(node),
             None => (block.shown.as_deref())
                 .or(element.text.as_deref())
@@ -577,14 +587,30 @@ impl Layer {
         } else {
             Cow::Borrowed("")
         };
+        let clipped_field = node.single_line_field()
+            && match editing {
+                Some(editing) => !editing.empty(),
+                None => !node.field_empty(),
+            };
+        let content_box = clipped_field.then(|| look.zoom.rect(moved(node.content, look.point)));
         for line in &block.lines {
+            let rect = look.zoom.rect(Rect {
+                x: origin.x + line.rect.x,
+                y: origin.y + line.rect.y,
+                ..line.rect
+            });
+            let rect = match content_box {
+                Some(bounds) => {
+                    let Some(visible) = intersection(rect, bounds) else {
+                        continue;
+                    };
+                    visible
+                }
+                None => rect,
+            };
             builder.line(
                 index,
-                look.zoom.rect(Rect {
-                    x: origin.x + line.rect.x,
-                    y: origin.y + line.rect.y,
-                    ..line.rect
-                }),
+                rect,
                 block.base.style.size,
                 origin.y + line.baseline,
                 line.words(&words),
@@ -625,7 +651,7 @@ fn write_marks(
     camera: &ScreenPlane,
 ) {
     // A field's text starts at the top of its content box, as `write_text` draws it.
-    let origin = look.point + Vec2::new(node.content.x, node.content.y);
+    let origin = look.point + Vec2::new(node.content.x - node.field_scroll, node.content.y);
     let clip = look.clip.map_or(0, |(_, entry)| entry);
     let mut mark = |rect: Rect, tint: [u8; 4]| {
         let rect = moved(rect, origin);
@@ -747,37 +773,7 @@ impl Layer {
     }
 }
 
-/// The part of the window that both `a` and `b` cover, if any.
-pub(super) fn intersection(a: Rect, b: Rect) -> Option<Rect> {
-    let (left, top) = (a.x.max(b.x), a.y.max(b.y));
-    let right = a.right().min(b.right());
-    let bottom = a.bottom().min(b.bottom());
-    (right > left && bottom > top).then_some(Rect {
-        x: left,
-        y: top,
-        width: right - left,
-        height: bottom - top,
-    })
-}
-
-/// A rectangle in logical points as physical pixels, at `scale` pixels to the point.
-pub(super) fn scaled(rect: Rect, scale: f32) -> Rect {
-    Rect {
-        x: rect.x * scale,
-        y: rect.y * scale,
-        width: rect.width * scale,
-        height: rect.height * scale,
-    }
-}
-
-/// `rect` moved by `offset`.
-pub(super) fn moved(rect: Rect, offset: Vec2) -> Rect {
-    Rect {
-        x: rect.x + offset.x,
-        y: rect.y + offset.y,
-        ..rect
-    }
-}
+pub(super) use super::geometry::{intersection, moved, scaled};
 
 /// The filter functions drawn on the element and its children. A backdrop filter applies
 /// behind the element instead.

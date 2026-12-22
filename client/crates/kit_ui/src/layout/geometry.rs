@@ -4,9 +4,41 @@ use glam::{Affine3A, Vec2};
 use kit_base::geometry::plane::{ScreenPlane, Zoom};
 use kit_frame::frame::{Draw, ScreenClip, StateBits};
 
-use super::{Layer, Node, panel::mask_of, write::moved};
+use super::{Layer, Node, panel::mask_of};
 use crate::element::{Gradient, Overflow};
 use crate::input::Rect;
+
+/// The part of the window that both `a` and `b` cover, if any.
+pub(super) fn intersection(a: Rect, b: Rect) -> Option<Rect> {
+    let (left, top) = (a.x.max(b.x), a.y.max(b.y));
+    let right = a.right().min(b.right());
+    let bottom = a.bottom().min(b.bottom());
+    (right > left && bottom > top).then_some(Rect {
+        x: left,
+        y: top,
+        width: right - left,
+        height: bottom - top,
+    })
+}
+
+/// A rectangle in logical points as physical pixels, at `scale` pixels to the point.
+pub(super) fn scaled(rect: Rect, scale: f32) -> Rect {
+    Rect {
+        x: rect.x * scale,
+        y: rect.y * scale,
+        width: rect.width * scale,
+        height: rect.height * scale,
+    }
+}
+
+/// `rect` moved by `offset`.
+pub(super) fn moved(rect: Rect, offset: Vec2) -> Rect {
+    Rect {
+        x: rect.x + offset.x,
+        y: rect.y + offset.y,
+        ..rect
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct Geometry {

@@ -96,12 +96,13 @@ impl Client {
         if self.capture_key(key) || self.bug_key(key) {
             return;
         }
-        // The native keyboard's Done key submits the invite and dismisses the keyboard.
+        // Enter (or the mobile keyboard's Done key) submits the invite and leaves the field.
         // The focused field has no press action because a pointer tap edits it.
         if key.phase == KeyPhase::Down
             && key.code == KeyCode::Enter
             && key.modifiers == Modifiers::default()
-            && self.layer.editing_native_field(start::INVITE)
+            && !self.layer.editing_composing()
+            && self.layer.edited_id().and_then(|id| self.layer.name_of(id)) == Some(start::INVITE)
         {
             self.layer.focus(None);
             self.update_start(&start::Message::Join);

@@ -5,8 +5,11 @@ use super::page;
 use app_client::command::{Request, SessionCommand};
 use app_client::driver::{OPEN, Page};
 use app_client::{Failure, Input};
-use kit_frame::frame::StateBits;
+use kit_base::geometry::Window;
+use kit_base::tokens::color;
+use kit_frame::frame::{Material, StateBits};
 use kit_ui::input::Input as DeviceInput;
+use kit_ui::input::{Insets, KeyCode, Size};
 use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView, SeatPlayer, SeatView};
 
@@ -442,4 +445,174 @@ fn two_seat_room_top_aligns_roster_and_sizes_start_button_comfortably() {
     page.still();
     page.find("button \"Copied\"");
     page.find("button \"Add AI\"");
+}
+
+// Generic UI checks verify overlap and reachability, not that Host game stays
+// balanced with the Join row instead of scaling into a giant navigation strip.
+#[test]
+fn multiplayer_controls_balance_host_with_the_join_row_across_sizes() {
+    for (width, height, scale, bottom) in [
+        (2560.0, 1440.0, 1.5, 0.0),
+        (1180.0, 820.0, 2.0, 25.0),
+        (780.0, 360.0, 2.0, 0.0),
+    ] {
+        let mut page = multiplayer();
+        page.resize(Window {
+            size: Size { width, height },
+            scale,
+            safe_area: Insets {
+                bottom,
+                ..Insets::default()
+            },
+            size_class: None,
+        });
+        page.still();
+        let host = page.find("button \"Host game\"").rect();
+        let field = page.find("field \"invite\"").rect();
+        let join = page.find("button \"Join\"").rect();
+        assert!(
+            (host.height - join.height).abs() <= 4.0,
+            "Host game ({host:?}) should match the Join row ({join:?}) at {width}x{height}@{scale}",
+        );
+        assert!(
+            (host.height - field.height).abs() <= 4.0,
+            "Host game ({host:?}) should match the invite field ({field:?}) at {width}x{height}@{scale}",
+        );
+        assert!(host.height >= 40.0 && join.height >= 40.0);
+
+        // Rejoin, Resume and Open games sit cleanly below the Join row.
+        page.give_input(Input::Multiplayer {
+            rejoin: Some("Sam".into()),
+            resumable: true,
+        });
+        page.give_input(Input::Lobbies(vec![LobbyOffer {
+            invite: "dandan-invite".into(),
+            host: "Sam".into(),
+            format: "dandan".into(),
+            open_seats: 1,
+            seats: 2,
+        }]));
+        page.still();
+        let rejoin = page.find("button \"Rejoin Sam\"").rect();
+        let resume = page.find("button \"Resume\"").rect();
+        let open = page.find("text \"Open games\"").rect();
+        assert!(rejoin.y >= join.bottom());
+        assert!(resume.y >= rejoin.bottom());
+        assert!(open.y >= resume.bottom());
+    }
+}
+
+fn assert_invite_contained(page: &mut Page, stage: &str) {
+    let field = page.find("field \"invite\"");
+    let rect = field.rect();
+    let index = field.index;
+    let frame = page.frame();
+    let mut saw_line = false;
+    for line in &frame.lines {
+        if line.element == index {
+            saw_line = true;
+            assert!(
+                rect.encloses(line.rect, 0.5),
+                "{stage}: line {:?} escapes field {:?}",
+                line.rect,
+                rect
+            );
+        }
+    }
+    assert!(saw_line, "{stage}: expected a visible text line in field");
+    let clip_count = frame.clips.len();
+    for draw in &frame.draws[frame.layer as usize..] {
+        if draw.material == Material::Panel as u8
+            && (draw.tint == color::TYPE || draw.tint == color::CYAN_SOFT)
+        {
+            assert!(
+                draw.clip() > 0 && (draw.clip() as usize) <= clip_count,
+                "{stage}: editing mark must be clipped to the field content box"
+            );
+        }
+    }
+}
+
+// Generic checks cannot verify that editing and submitting a scrolled invite
+// preserves the complete value across keyboard and pointer submission.
+#[test]
+fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
+    let mut page = multiplayer();
+    page.resize(Window {
+        size: Size {
+            width: 1180.0,
+            height: 820.0,
+        },
+        scale: 2.0,
+        safe_area: Insets {
+            bottom: 25.0,
+            ..Insets::default()
+        },
+        size_class: None,
+    });
+    page.still();
+    let before_height = page.find("field \"invite\"").rect().height;
+    page.press("field \"invite\"");
+    page.give_input(Input::Device(DeviceInput::Paste(INVITE.to_owned())));
+    page.still();
+
+    let field_rect = page.find("field \"invite\"").rect();
+    let join_rect = page.find("button \"Join\"").rect();
+    assert!(
+        (field_rect.height - before_height).abs() <= 1.0,
+        "a single-line invite field should not wrap taller: {before_height} -> {}",
+        field_rect.height
+    );
+    assert!(field_rect.right() < join_rect.x);
+
+    assert_invite_contained(&mut page, "pasted at end");
+    page.key(KeyCode::Home);
+    page.still();
+    assert_invite_contained(&mut page, "scrolled to start");
+    page.key(KeyCode::End);
+    page.chord("Shift+ArrowLeft");
+    page.chord("Shift+ArrowLeft");
+    page.still();
+    assert_invite_contained(&mut page, "selected at end");
+
+    // Edit at the end and submit with Enter (keyboard submission).
+    page.key(KeyCode::ArrowRight);
+    page.key(KeyCode::Backspace);
+    page.give_input(Input::Device(DeviceInput::Text(
+        kit_ui::input::TextChange::Insert("Z".to_owned()),
+    )));
+    page.still();
+    let edited = format!("{}Z", &INVITE[..INVITE.len() - 1]);
+    assert_eq!(page.field("invite").text, edited);
+    assert_invite_contained(&mut page, "edited at end");
+
+    page.key(KeyCode::Enter);
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![
+            SessionCommand::WatchLobbies(false),
+            SessionCommand::Join {
+                invite: edited.clone(),
+                name: String::new(),
+            },
+        ]
+    );
+
+    // Re-focus, restore the original full value, unfocus, and submit via the Join button.
+    page.press("field \"invite\"");
+    page.chord("Cmd+A");
+    page.give_input(Input::Device(DeviceInput::Paste(INVITE.to_owned())));
+    page.key(KeyCode::Escape);
+    page.still();
+    assert_invite_contained(&mut page, "unfocused with full invite");
+    page.press("button \"Join\"");
+    page.still();
+    assert_eq!(
+        page.take_commands(),
+        vec![SessionCommand::Join {
+            invite: INVITE.into(),
+            name: String::new(),
+        }]
+    );
 }

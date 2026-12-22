@@ -370,14 +370,17 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
     let rejoin = state.multiplayer.rejoin.as_ref().map(|host| {
         card.action(&words.format(&Msg::screen_rejoin(host.as_str())))
+            .min_height(size::ICON_BUTTON)
             .on_press(Message::Rejoin)
     });
     let resume = state.multiplayer.resumable.then(|| {
         card.action(&words.format(&Msg::screen_resume()))
+            .min_height(size::ICON_BUTTON)
             .on_press(Message::ResumeHosted)
     });
     let host = card
-        .navigation(&words.format(&Page::HostGame.title()))
+        .action(&words.format(&Page::HostGame.title()))
+        .min_height(size::ICON_BUTTON)
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
     card.body()
         .gap(space::L)
