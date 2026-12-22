@@ -84,7 +84,6 @@ pub const UP_TO: &[Scenario] = &[
         Resolve,
         mode(ME, 0),
         mode(ME, 2),
-        ME.targets(names::FOREST),
         stack(1),
         Resolve,
         ME.counters(BUMI, CounterKind::PlusOne, 3),
@@ -126,15 +125,14 @@ pub const UNCHOSEN: &[Scenario] = &[
         .library(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
         .library(P1, &[names::ISLAND, names::ISLAND])
         .actions(&[
-            ME.passes(),
-            THEM.passes(),
-            advance_to(1, TurnStep::PrecombatMain),
             ME.deciding(DecisionKind::Mode, 4),
             mode(ME, 1),
             Resolve,
             ME.counters(ZUKO, CounterKind::PlusOne, 1),
             ME.life(18),
-            advance_to(3, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::Draw),
             ME.deciding(DecisionKind::Mode, 3),
             mode(ME, 2),
             Resolve,
@@ -146,14 +144,11 @@ pub const UNCHOSEN: &[Scenario] = &[
         .library(P0, &[names::ISLAND, names::ISLAND])
         .library(P1, &[names::ISLAND, names::ISLAND])
         .actions(&[
-            ME.passes(),
-            THEM.passes(),
-            advance_to(1, TurnStep::PrecombatMain),
             mode(ME, 3),
             Resolve,
             THEM.controls(ZUKO, 1),
             ME.life(18),
-            advance_to(2, TurnStep::PrecombatMain),
+            advance_to(2, TurnStep::Draw),
             THEM.deciding(DecisionKind::Mode, 4),
             mode(THEM, 0),
             Resolve,

@@ -23,16 +23,17 @@ const GROWTH: &str = names::BATTLEGROWTH;
 /// and Hei Bai's target as many as Hei Bai had.
 pub const COUNTERS_OF: &[Scenario] = &[
     Scenario::new("Buzzard-Wasp Colony gets each kind of counter a creature died with")
-        .interaction(&[BOLT])
+        .interaction(&[BOLT, GROWTH])
         .permanents(
             P0,
-            &[Permanent::new(CREATURE)
-                .counters(CounterKind::PlusOne, 1)
-                .counters(CounterKind::Flying, 1)],
+            &[Permanent::new(CREATURE).counters(CounterKind::Flying, 1)],
         )
-        .battlefield(P0, &[COLONY, names::MOUNTAIN])
-        .hand(P0, &[BOLT])
+        .battlefield(P0, &[COLONY, names::MOUNTAIN, names::FOREST])
+        .hand(P0, &[BOLT, GROWTH])
         .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(CREATURE),
+            Resolve,
             ME.casts(BOLT),
             ME.targets(CREATURE),
             Resolve,
@@ -97,7 +98,6 @@ pub const YOU_PUT: &[Scenario] = &[
         .battlefield(P1, &[names::FOREST])
         .hand(P1, &[GROWTH])
         .actions(&[
-            ME.passes(),
             THEM.casts(GROWTH),
             Resolve,
             stack(0),

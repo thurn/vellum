@@ -710,5 +710,12 @@
     "extra": [
       "card"
     ]
+  },
+  "Hei Bai, Spirit of Balance": {
+    "reason": "wording",
+    "note": "Oracle says \"another creature or artifact\" and the renderer says \"another artifact or creature\". Both name any artifact or creature you control but Hei Bai.",
+    "diff": [
+      "Hei Bai, Spirit of Balance: whenever ~ enters or attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , put two +1/+1 counters on ~ ."
+    ]
   }
 }

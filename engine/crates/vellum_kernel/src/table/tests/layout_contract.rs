@@ -187,6 +187,13 @@ fn numbers() {
         (Memo::TributePaid, 44),
         (Memo::Resolutions(0, 1), 45),
         (Memo::Damaged, 46),
+        (
+            Memo::ModeChosen {
+                ability: 0,
+                mode: vellum_card::ModeIx::new(0),
+            },
+            47,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

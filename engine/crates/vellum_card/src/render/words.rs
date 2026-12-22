@@ -424,7 +424,7 @@ pub(super) fn step_name(step: TurnStep) -> &'static str {
         TurnStep::Untap => "untap step",
         TurnStep::Upkeep => "upkeep",
         TurnStep::Draw => "draw step",
-        TurnStep::PrecombatMain => "precombat main phase",
+        TurnStep::PrecombatMain => "first main phase",
         TurnStep::BeginningOfCombat => "combat",
         TurnStep::DeclareAttackers => "declare attackers step",
         TurnStep::DeclareBlockers => "declare blockers step",

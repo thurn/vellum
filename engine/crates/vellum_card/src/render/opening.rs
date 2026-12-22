@@ -60,7 +60,7 @@ impl Ctx {
         // Before the first turn, a player's next upkeep or main phase is their first, as
         // Devourer of Destiny's "at the beginning of your first upkeep" says.
         let rest = sentences(&rest)
-            .replace("your next precombat main phase", "your first main phase")
+            .replace("your next first main phase", "your first main phase")
             .replace("your next ", "your first ");
         format!("{action} If you do, {}", uncapitalized(&rest))
     }
