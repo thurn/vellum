@@ -11,20 +11,46 @@ use crate::index::AbilityIx;
 use crate::trigger::TriggerEvent;
 
 impl Ctx {
+    /// A delay that refers to the tokens the previous instruction created.
+    pub(super) fn delay_for_tokens(&mut self, ability: AbilityIx, count: Amount) -> Vec<String> {
+        self.delay(
+            ability,
+            Some(Objects::Those),
+            Some(count != Amount::Fixed(1)),
+        )
+    }
+
     /// The delayed triggered ability an [`Effect::Delay`] makes, from its face.
-    pub(super) fn delay(&mut self, ability: AbilityIx, tokens: Option<bool>) -> Vec<String> {
-        let delayed = self
+    pub(super) fn delay(
+        &mut self,
+        ability: AbilityIx,
+        object: Option<Objects>,
+        tokens: Option<bool>,
+    ) -> Vec<String> {
+        let Some(delayed) = self
             .face
-            .and_then(|face| face.abilities.get(ability.index()));
-        match delayed {
-            Some(delayed) => {
-                let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
-                let clauses = self.delayed(delayed);
-                self.carried_tokens_plural = saved;
-                clauses
-            }
-            None => vec!["[delayed ability]".to_owned()],
+            .and_then(|face| face.abilities.get(ability.index()))
+        else {
+            return vec!["[delayed ability]".to_owned()];
+        };
+        // The spell chooses the object now. The delayed trigger can have separate
+        // targets that are chosen only when the event happens.
+        let target = if let Some(Objects::Target(spec)) = object
+            && delayed
+                .trigger()
+                .is_some_and(|t| matches!(t.subject, crate::Subject::Carried(_)))
+        {
+            self.target(spec)
+        } else {
+            None
+        };
+        let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
+        let mut clauses = self.delayed(delayed);
+        self.carried_tokens_plural = saved;
+        if let Some(target) = target {
+            clauses.insert(0, format!("choose {target}"));
         }
+        clauses
     }
 
     /// A delayed triggered ability with a stated duration ([`Effect::GrantTrigger`]), its

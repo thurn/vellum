@@ -554,7 +554,7 @@ impl Ctx {
                 },
             ) => {
                 self.carried_the_tokens = true;
-                let clauses = self.delay(*ability, Some(*count != Amount::Fixed(1)));
+                let clauses = self.delay_for_tokens(*ability, *count);
                 self.carried_the_tokens = false;
                 clauses
             }
@@ -565,7 +565,7 @@ impl Ctx {
                     object: Some(Objects::Those),
                     ..
                 },
-            ) => self.delay(*ability, Some(*count != Amount::Fixed(1))),
+            ) => self.delay_for_tokens(*ability, *count),
             (
                 Some(Effect::CreateTokens { token, .. }),
                 Effect::Reflexive {

@@ -15,6 +15,29 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Put
 use crate::ids::{TurnStep, Zone};
 use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
+/// Whether `ability` triggers at a step of each player's turn and its effect refers to the
+/// active player as "that player".
+pub(super) fn names_the_steps_player(ability: &crate::Ability) -> bool {
+    let Some(trigger) = ability.trigger() else {
+        return false;
+    };
+    if !matches!(
+        trigger.event,
+        TriggerEvent::Step(_) | TriggerEvent::FirstStep(_) | TriggerEvent::MainPhase
+    ) || trigger.whose != Players::EachPlayer
+        || trigger.delayed
+        || trigger.next_turn
+        || trigger.exact_turn
+    {
+        return false;
+    }
+    let mut found = false;
+    ability.walk(&mut |node| {
+        found |= matches!(node, crate::walk::Node::Players(Players::ThatPlayer));
+    });
+    found
+}
+
 /// Whether the trigger supplies the antecedent of "it" in its first instruction.
 pub(super) fn names_itself_again(
     trigger: &Trigger,
