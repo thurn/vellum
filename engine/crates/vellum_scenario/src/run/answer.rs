@@ -277,7 +277,7 @@ pub fn describe<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>) -> Stri
 }
 
 /// The mode's symbols let an oracle pre-float the right colors before choosing the mode.
-pub(super) fn mode_costs<L: Layout>(
+fn mode_costs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     purpose: Option<Purpose>,
@@ -293,13 +293,22 @@ pub(super) fn mode_costs<L: Layout>(
         .map(|mode| vellum_card::render::mana_text(mode.cost))
 }
 
-/// The printed places of the modes the ability on top of the stack can't choose because they
-/// were chosen before ([`vellum_card::ModeCount::unchosen`]): an oracle may number only the rest.
-pub(super) fn modes_gone<L: Layout>(
+/// The costs of the modes of a choice among them ([`mode_costs`]) and the modes chosen before
+/// ([`modes_gone`]).
+pub(super) fn modes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     purpose: Option<Purpose>,
-) -> Vec<u8> {
+) -> (Vec<String>, Vec<u8>) {
+    (
+        mode_costs(s, t, purpose).collect(),
+        modes_gone(s, t, purpose),
+    )
+}
+
+/// The printed places of the modes the ability on top of the stack can't choose because they
+/// were chosen before ([`vellum_card::ModeCount::unchosen`]): an oracle may number only the rest.
+fn modes_gone<L: Layout>(s: &State<L>, t: &GameTable, purpose: Option<Purpose>) -> Vec<u8> {
     let gone = purpose
         .filter(|&purpose| purpose == Purpose::Modes)
         .and_then(|_| s.stack().last())
