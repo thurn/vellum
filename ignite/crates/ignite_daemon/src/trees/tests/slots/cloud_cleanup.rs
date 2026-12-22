@@ -106,16 +106,16 @@ fn cloud_checkout_under_severe_disk_pressure_escalates_and_invalidates_built_com
 fn cloud_checkout_falls_back_to_nominal_ceiling_when_free_space_is_unknown() {
     let f = Fixture::checkout_only(1);
     let (lease, profile) = populate_checkout(&f);
+    let outputs = [lease.path.join("out")];
+    // The nominal ceiling counts private bytes, which can include a whole disk block for
+    // each fixture file. Set the ceiling just below the measured size so one cache can make
+    // enough room while the compiled library stays intact.
+    let ceiling = disk::Size::Private.measure(&outputs).unwrap() - 1;
 
     f.trees
-        .prepare_checkout_build(&lease.tree, 180, None, 100, &|| false)
+        .prepare_checkout_build(&lease.tree, ceiling, None, 100, &|| false)
         .unwrap();
-    assert!(
-        disk::Size::Logical
-            .measure(&[lease.path.join("out")])
-            .unwrap()
-            < 180
-    );
+    assert!(disk::Size::Private.measure(&outputs).unwrap() < ceiling);
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
     assert_eq!(
         f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
