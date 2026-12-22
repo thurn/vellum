@@ -1,6 +1,6 @@
 //! The facts about a position that a scenario's own assertions may leave out.
 
-use vellum_card::{Ability, Behavior, CostPart, Effect, Players};
+use vellum_card::{Ability, Behavior, CostPart, Effect, Players, TargetKind};
 use vellum_engine::card::{AbilityKind, ObjectAbility, Subtypes, Types};
 use vellum_engine::chance::Chance;
 use vellum_engine::chosen::ANOTHER;
@@ -471,7 +471,19 @@ impl<L: Layout> Runner<L> {
         if d.kind != DecisionKind::Target {
             return None;
         }
-        // An ability can name its source on the battlefield, but targets the stack entry.
+        // XMage takes mixed spell and permanent targets in the cast command. Its
+        // separate queue for ordinary permanent targets only needs the scripted name.
+        let entry = self.s.stack().last()?;
+        if entry.spell().is_none()
+            || !entry
+                .ability_in(&self.t)?
+                .targets()
+                .iter()
+                .any(|target| target.kind == TargetKind::SpellOrPermanent)
+        {
+            return None;
+        }
+        // A stack ability may name its source on the battlefield. Only take objects.
         let slot = d
             .candidates
             .object(choice)
