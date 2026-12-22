@@ -7278,12 +7278,12 @@ build as it was and says why on the command's output.
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
 (`tools/cloud/cloud-pack.timer`). It skips the target pack build if the hub
 already has a pack for the `staging` tip or received a completed target pack in
-the last hour. When it builds a pack, it uploads the pack before starting the
-1 to 10 minute build of the release `ignite` binary. On 2026-12-04
-the pack of `8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting
-for the timer, 10 for the `ignite` build, 47 for the builds (the count gate's
-alone took 20), 2 for packing and the upload to the hub. The mirror's share is
-not in the machine's journal.
+the last hour. When it builds a pack, it uploads the pack before starting the 1
+to 10 minute build of the release `ignite` binary. On 2026-12-04 the pack of
+`8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting for the
+timer, 10 for the `ignite` build, 47 for the builds (the count gate's alone took
+20), 2 for packing and the upload to the hub. The mirror's share is not in the
+machine's journal.
 
 **Tokens and routes.** The first command is
 `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`. It trades
