@@ -1613,12 +1613,5 @@
     "card": "Saw",
     "scenario": "Saw sacrifices neither the attacker nor itself, and draws a card",
     "gap": "XMage asks once for zero or one permanents to sacrifice. Vellum first asks whether to sacrifice, and the exporter queues that yes, which XMage reads as an invalid permanent."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ajani, Nacatl Pariah",
-    "scenario": "Command Tower can produce red from Ajani's back face",
-    "failure": "Error in unit tests: Choice key [vellum:manaColor:3] not found in [White, Red]",
-    "gap": "Command Tower offers White and Red in XMage. Its choice requires the color name, but the exporter sends the numeric mana color key for red."
   }
 ]

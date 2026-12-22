@@ -590,9 +590,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean choose(Outcome outcome, Choice choice, Game game) {
-            int manaColor = choice instanceof ChoiceColor ? queuedManaColor() : -1;
+            int manaColor = choice.isManaColorChoice() ? queuedManaColor() : -1;
             if (manaColor >= 0) {
-                getChoices().set(0, ChoiceColor.getBaseColors().get(manaColor));
+                String color = ChoiceColor.getBaseColors().get(manaColor);
+                boolean offered = choice.isKeyChoice() ? choice.getKeyChoices().containsKey(color)
+                        : choice.getChoices().contains(color);
+                if (offered || choice instanceof ChoiceColor) {
+                    getChoices().set(0, color);
+                }
             }
             if (payment != null && payment.convoker != null
                     && choice.getMessage().startsWith("Choose mana color to reduce from ")) {
