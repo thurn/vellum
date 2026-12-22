@@ -667,5 +667,75 @@
     "diff": [
       "Splitskin Doll: when ~ enters , draw a card . [-then discard a card unless-] {+if+} you {+don't+} control another creature with power 2 or less {+, discard a card+} ."
     ]
+  },
+  "Accumulate Wisdom": {
+    "reason": "wording",
+    "note": "The renderer says \"them\" for \"those cards\" and words the replacement as \"instead put three of them ...\" with the three cards looked at, which is each of those cards. Same cards to the same zones.",
+    "diff": [
+      "Accumulate Wisdom: look at the top three cards of your library . put one of [-those cards-] {+them+} into your hand and the rest on the bottom of your library in any order . [-put each of those cards into your hand instead-] if there are three or more Lesson cards in your graveyard {+, instead put three of them into your hand and the rest on the bottom of your library in any order+} ."
+    ]
+  },
+  "Boomerang Basics": {
+    "reason": "wording",
+    "note": "\"that permanent\" and \"it\" both name the returned permanent.",
+    "diff": [
+      "Boomerang Basics: return target nonland permanent to its owner's hand . if you controlled [-that permanent-] {+it+} , draw a card ."
+    ]
+  },
+  "Ember Island Production": {
+    "reason": "wording",
+    "note": "The renderer puts the exceptional power and toughness before \"token\" as well and writes \"it isn't\" for \"it's not\". The copy exceptions are the same.",
+    "diff": [
+      "Ember Island Production: choose one — • Create a {+4/4+} token [-that's a-] copy of target creature you control , except [-it's not-] {+it isn't+} legendary and it's a [-4/4-] Hero in addition to its other types . • Create a {+2/2+} token [-that's a-] copy of target creature an opponent controls , except [-it's not-] {+it isn't+} legendary and it's a [-2/2-] Coward in addition to its other types ."
+    ]
+  },
+  "Fancy Footwork": {
+    "reason": "wording",
+    "note": "The renderer says \"up to two\" for \"one or two\", but the definition's target range has a minimum of one, so zero targets cannot be chosen. \"them\" and \"they\" name the same creatures.",
+    "diff": [
+      "Fancy Footwork: untap [-one or-] {+up to+} two target creatures . [-they-] {+them+} each get +2/+2 until end of turn ."
+    ]
+  },
+  "Seismic Sense": {
+    "reason": "wording",
+    "note": "The renderer puts the count of lands where Oracle text defines X afterward. Same number of cards looked at.",
+    "diff": [
+      "Seismic Sense: look at the top [-X cards of your library , where X is-] the number of lands you control {+cards of your library+} . you may reveal a creature or land card from among them and put it into your hand . put the rest on the bottom of your library in a random order ."
+    ]
+  },
+  "Sokka's Haiku": {
+    "reason": "wording",
+    "note": "The renderer writes \"then\" as a new sentence. The draw still comes before the mill.",
+    "diff": [
+      "Sokka's Haiku: counter target spell . draw a card [-, then-] {+.+} mill three cards . untap target land ."
+    ]
+  },
+  "Twin Blades": {
+    "reason": "wording",
+    "note": "\"that creature\" and \"it\" both name the creature the Equipment was attached to.",
+    "diff": [
+      "Twin Blades: when ~ enters , attach it to target creature you control . [-that creature-] {+it+} gains double strike until end of turn ."
+    ]
+  },
+  "Ty Lee, Chi Blocker": {
+    "reason": "wording",
+    "note": "\"it\" and \"that creature\" both name the tapped creature.",
+    "diff": [
+      "Ty Lee, Chi Blocker: when ~ enters , tap up to one target creature . [-it-] {+that creature+} doesn't untap during its controller's untap step for as long as you control ~ ."
+    ]
+  },
+  "Yip Yip!": {
+    "reason": "wording",
+    "note": "The renderer drops \"also\"; the flying is still added to the +2/+2.",
+    "diff": [
+      "Yip Yip!: target creature you control gets +2/+2 until end of turn . if that creature is an Ally , it [-also-] gains flying until end of turn ."
+    ]
+  },
+  "Zuko's Conviction": {
+    "reason": "wording",
+    "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
+    "diff": [
+      "Zuko's Conviction: return target creature card from your graveyard to your hand . if ~ was kicked , instead [-put that card onto-] {+return it to+} the battlefield tapped {+under its owner's control+} ."
+    ]
   }
 }
