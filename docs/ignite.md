@@ -6019,18 +6019,18 @@ over after a restore. The hub keeps 14 days of those counts and the three newest
 listings per family per machine. Snapshots keep release train evidence because
 earlier failures can still require a check to run in a later generation.
 
-Upkeep removes abandoned staging directories before writing
-backups. A snapshot needs room on the backup volume for the raw copy and the
-archive, with 4 GiB of headroom for live writes. The hub keeps the newest 6
-snapshots and the newest of each day for 7 days when space permits. To fit the
-next snapshot or stay within the 48 GiB retention cap, it drops extra hourly
-copies before daily copies and preserves the newest verified snapshot. A daily
-export is every ticket with its comments and history, as zstd-compressed JSON,
-and the newest 7 are kept. Upkeep gives the pages that deleted rows free back to
-the filesystem, 16 MiB a pass, and a hub that starts with more than 2 GiB and
-more than half of its database free rewrites the file with `VACUUM` before it
-serves anything. Every daemon also keeps a ticket mirror, an append-only copy of
-every version of every ticket in `mirror.db` beside its own database.
+Upkeep removes abandoned staging directories before writing backups. A snapshot
+needs room on the backup volume for the raw copy and the archive, with 4 GiB of
+headroom for live writes. The hub keeps the newest 6 snapshots and the newest of
+each day for 7 days when space permits. To fit the next snapshot or stay within
+the 48 GiB retention cap, it drops extra hourly copies before daily copies and
+preserves the newest verified snapshot. A daily export is every ticket with its
+comments and history, as zstd-compressed JSON, and the newest 7 are kept. Upkeep
+gives the pages that deleted rows free back to the filesystem, 16 MiB a pass,
+and a hub that starts with more than 2 GiB and more than half of its database
+free rewrites the file with `VACUUM` before it serves anything. Every daemon
+also keeps a ticket mirror, an append-only copy of every version of every ticket
+in `mirror.db` beside its own database.
 
 - An empty mirror notes the hub's feed position, then copies every ticket
   through `GET /export`, one page of 200 a round. Afterwards it long-polls the
