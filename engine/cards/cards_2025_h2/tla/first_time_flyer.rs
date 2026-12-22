@@ -5,6 +5,7 @@
 //! Flying
 //! This creature gets +1/+1 as long as there's a Lesson card in your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

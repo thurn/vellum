@@ -948,5 +948,12 @@
     "diff": [
       "Tolls of War: whenever you sacrifice a permanent [-during-] {+, if it's+} your turn , create a 1/1 white Ally creature token . this ability triggers only once each turn ."
     ]
+  },
+  "Earth Rumble Wrestlers": {
+    "reason": "wording",
+    "note": "Oracle puts \"~ gets +1/+0 and has trample\" before \"as long as\" and the renderer puts the effect after the condition. Same two-part condition, same +1/+0 and trample.",
+    "diff": [
+      "Earth Rumble Wrestlers: [-~ gets +1/+0 and has trample-] as long as you control a land creature or a land entered the battlefield under your control this turn {+, ~ gets +1/+0 and has trample+} ."
+    ]
   }
 }
