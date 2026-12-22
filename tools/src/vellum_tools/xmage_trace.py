@@ -60,6 +60,16 @@ class AutomaticTake:
         )
 
 
+def priced_mana(t: Json) -> list[Json]:
+    """A trace entry's recorded mana. The mana of a tap with a mana cost also carries
+    `spent`, how much of each color Vellum paid that cost with."""
+    spent = {p["tap"]: p["spent"] for p in cast(list[Json], t.get("tap_payments", []))}
+    return [
+        {**m, "spent": spent[m["tap"]]} if m.get("tap") in spent else m
+        for m in cast(list[Json], t.get("mana", []))
+    ]
+
+
 @dataclass
 class Position:
     turn: int
@@ -245,7 +255,7 @@ class Position:
             flips=cast(list[Json], t["flips"]),
             rolls=cast(list[Json], t.get("rolls", [])),
             taps=cast(list[str], t["taps"]),
-            mana=cast(list[Json], t.get("mana", [])),
+            mana=priced_mana(t),
             forced=[
                 as_their_own(f, f.get("decides_for"))
                 for f in cast(list[Json], t["forced"])

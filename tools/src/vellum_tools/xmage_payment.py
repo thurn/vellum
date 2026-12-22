@@ -292,7 +292,7 @@ class Payments:
             )
         land_types_change = self.cards.change_land_types()
         lines: list[str] = []
-        for name, produced in zip(taps, made_for_taps(taps, mana), strict=True):
+        for name, produced in _feeding_prices(taps, mana):
             made = made_by(name, list(produced))
             priced = self.cards.priced_made_text(name, produced)
             if priced is not None and not land_types_change:
@@ -362,6 +362,27 @@ class Payments:
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True
         return lines
+
+
+def _feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[Json]]]:
+    """Each tap with the mana it made, in an order that leaves XMage no choice of what
+    pays a tap's mana cost: the taps that made the mana Vellum spent on it, then that tap,
+    then the rest. In trace order XMage can spend a color the spell still needs.
+    """
+    waiting = list(zip(taps, made_for_taps(taps, mana), strict=True))
+    ordered: list[tuple[str, list[Json]]] = []
+    for pair in list(waiting):
+        spent = next((m["spent"] for m in pair[1] if "spent" in m), None)
+        if spent is None or pair not in waiting:
+            continue
+        waiting.remove(pair)
+        for color, count in zip(SYMBOLS, cast(list[int], spent), strict=True):
+            feeders = [f for f in waiting if any(m["color"] == color for m in f[1])]
+            for feeder in feeders[:count]:
+                waiting.remove(feeder)
+                ordered.append(feeder)
+        ordered.append(pair)
+    return ordered + waiting
 
 
 def split_mana_ability(text: str, colors: list[str]) -> str:
