@@ -115,6 +115,12 @@ pub(super) fn counter_rewrites(
                         .map(|n| (n.to_string(), Amount::Fixed(n)))
                         .collect(),
                 ),
+                // An entry replacement accepts a fixed count but no arithmetic expression.
+                Amount::TimesKicked => here(
+                    "Amount",
+                    n,
+                    vec![("one counter".to_owned(), Amount::Fixed(1))],
+                ),
                 other => operands::amounts(other),
             };
             for (name, n) in neighbours {

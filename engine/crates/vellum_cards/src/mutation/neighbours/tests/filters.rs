@@ -145,3 +145,59 @@ fn emerge_changes_which_permanent_can_be_sacrificed() {
     }
     assert!(changed);
 }
+
+#[test]
+fn casting_conditions_change_one_term_or_one_operand_at_a_time() {
+    use vellum_card::{CastingOption, Comparison, Condition, Span, Tally};
+
+    let stand = card("Defiant Stand");
+    let Some(Condition::All([during, attacked])) = stand.front().cast_condition else {
+        panic!("expected two casting restrictions");
+    };
+    let changes = mutants(stand);
+    assert!(changes.iter().any(|m| matches!(m.def.front().cast_condition,
+        Some(Condition::All([Condition::Not(time), rest])) if *time == during && rest == attacked
+    )));
+    assert!(
+        changes
+            .iter()
+            .any(|m| m.def.front().cast_condition == Some(during))
+    );
+    assert!(
+        !changes
+            .iter()
+            .any(|m| m.def.front().cast_condition == Some(attacked))
+    );
+    let retainers = card("Hewed Stone Retainers");
+    assert!(mutants(retainers).iter().any(|m| matches!(
+        m.def.front().cast_condition,
+        Some(Condition::Compare(
+            Amount::Tally(Players::You, Tally::SpellsCast, Span::LastTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1)
+        ))
+    )));
+    let snuff = card("Snuff Out");
+    assert!(mutants(snuff).iter().any(|m| matches!(
+        m.def.front().casting,
+        [CastingOption::Alternative {
+            condition: Some(Condition::Compare(
+                Amount::Count(_),
+                Comparison::AtLeast,
+                Amount::Fixed(2)
+            )),
+            parts: [vellum_card::CostPart::Life(4)],
+            ..
+        }]
+    )));
+    for def in [stand, retainers, snuff] {
+        let gaps = unmutated(def);
+        assert!(
+            !gaps
+                .iter()
+                .any(|line| line.contains("Condition::") || line.contains("Amount::")),
+            "{}: {gaps:?}",
+            def.name
+        );
+    }
+}

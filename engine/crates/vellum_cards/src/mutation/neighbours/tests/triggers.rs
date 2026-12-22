@@ -14,6 +14,27 @@ fn alternative_events_survive_the_listener_and_card_checks() {
             TriggerEvent::CastsFrom(Zone::Graveyard),
         ),
         ("Fleshtaker", 0, TriggerEvent::TappedForMana),
+        ("Sanguine Bond", 0, TriggerEvent::LosesLife),
+        ("Marauding Mako", 0, TriggerEvent::GainsLife),
+        (
+            "Shark Typhoon",
+            2,
+            TriggerEvent::PutIntoGraveyard {
+                from: Some(Zone::Library),
+            },
+        ),
+        (
+            "Terminus",
+            1,
+            TriggerEvent::PutIntoGraveyard {
+                from: Some(Zone::Hand),
+            },
+        ),
+        (
+            "Emrakul, the Aeons Torn",
+            3,
+            TriggerEvent::BecomesBlocked { by: None },
+        ),
         (
             "Culling Drone",
             0,
@@ -118,6 +139,35 @@ fn keyword_links_fix_only_the_required_trigger_fields() {
             !mutants(def)
                 .iter()
                 .any(|m| m.node == format!("{node} event")),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn attacks_can_require_another_attacker_without_losing_the_combat_role() {
+    for name in ["Deputized Protester", "Grenzo's Cutthroat"] {
+        let def = card(name);
+        let original = def.front().abilities[0].trigger().unwrap();
+        assert!(
+            mutants(def).iter().any(|m| {
+                let ability = &m.def.front().abilities[0];
+                m.node == "ability 0, trigger event"
+                    && ability.trigger().is_some_and(|t| {
+                        t.event == original.event
+                            && t.whose == original.whose
+                            && matches!(t.subject, Subject::This)
+                    })
+                    && ability.condition_at_trigger_only()
+                    && ability.condition().is_some()
+            }),
+            "{name}"
+        );
+        assert!(
+            !unmutated(def)
+                .iter()
+                .any(|line| line.ends_with("TriggerEvent::Attacks")
+                    || line.ends_with("Amount::PlayersAttacked")),
             "{name}"
         );
     }

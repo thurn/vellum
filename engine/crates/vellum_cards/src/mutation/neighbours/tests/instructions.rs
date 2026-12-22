@@ -605,3 +605,110 @@ fn x_carried_storm_cascade_divided_and_bloodthirst_amounts_mutate() {
         );
     }
 }
+
+#[test]
+fn an_optional_clash_keeps_the_branch_that_reads_its_result() {
+    use vellum_card::{Condition, KeywordEffect};
+    let def = card("Whirlpool Whelm");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 0, step 0"
+            && matches!(
+                m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Sequence([
+                    Effect::May {
+                        player: Players::You,
+                        effect: Effect::Keyword(KeywordEffect::Clash {
+                            opponent: Players::EachOpponent
+                        }),
+                    },
+                    Effect::If {
+                        condition: Condition::WonClash,
+                        ..
+                    },
+                    ..
+                ]))
+            )
+    }));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("KeywordEffect::Clash"))
+    );
+}
+
+#[test]
+fn extort_can_gain_one_more_life_than_the_opponents_lost() {
+    use vellum_card::{Amount, Condition};
+    let def = card("Syndic of Tithes");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 0, step 1, then, step 1"
+            && matches!(
+                m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Sequence([
+                    Effect::MayPay { .. },
+                    Effect::If {
+                        condition: Condition::Did,
+                        then: Effect::Sequence([
+                            Effect::LoseLife {
+                                amount: Amount::Fixed(1),
+                                ..
+                            },
+                            Effect::GainLife {
+                                amount: Amount::Plus(1, Amount::ThatMany),
+                                ..
+                            },
+                        ]),
+                        ..
+                    },
+                ]))
+            )
+    }));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("Amount::ThatMany"))
+    );
+}
+
+#[test]
+fn squad_can_change_the_copy_count_independently_of_its_condition() {
+    use vellum_card::Amount;
+    let def = card("Powder Ganger");
+    let original = def.front().abilities[0].condition();
+    assert!(mutants(def).iter().any(|m| {
+        let ability = &m.def.front().abilities[0];
+        ability.condition() == original
+            && matches!(
+                ability.body(),
+                Behavior::Data(Effect::CreateCopies {
+                    count: Amount::Plus(1, Amount::TimesKicked),
+                    ..
+                })
+            )
+    }));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("Amount::TimesKicked"))
+    );
+}
+
+#[test]
+fn a_reflexive_trigger_can_carry_a_smaller_target_limit() {
+    use vellum_card::{Amount, Condition};
+    let def = card("Miasma Demon");
+    assert!(mutants(def).iter().any(|m| {
+        m.node == "ability 0, step 1"
+            && matches!(m.def.front().abilities[0].body(),
+                Behavior::Data(Effect::Sequence([_, Effect::Reflexive {
+                    condition: Some(Condition::Did),
+                    ability,
+                    carrying: Some(Amount::Half { of: Amount::ThatMany, round_up: false }),
+                }])) if ability.index() == 1)
+    }));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("Amount::ThatMany"))
+    );
+}

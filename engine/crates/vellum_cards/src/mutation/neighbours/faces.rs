@@ -1,8 +1,8 @@
 //! Neighbours of a face's keywords and casting costs.
 
-use vellum_card::{Ability, CastingOption, Cost, Face, Keywords, Node};
+use vellum_card::{Ability, CastingOption, Condition, Cost, Face, Keywords, Node};
 
-use super::{Kind, at, costs, leak_slice, record, with};
+use super::{Kind, at, costs, leak, leak_slice, operands, record, with};
 
 /// `face` with its `i`th ability (or granted ability, if `granted`) replaced by `changed`,
 /// dropping `Keywords::FLANKING` if the last flanking ability was replaced by a non-flanking one.
@@ -22,9 +22,26 @@ pub(super) fn with_ability(face: &Face, granted: bool, i: usize, changed: Abilit
 }
 
 /// Each neighbour of `face`'s own parts, its nodes recorded as starting with `prefix`.
-pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String, Face)> {
+pub(super) fn neighbours(
+    face: &Face,
+    prefix: &str,
+    valid: &dyn Fn(Face) -> bool,
+) -> Vec<(String, Kind, String, Face)> {
     let copy = || with(face, face.abilities, face.grants);
     let mut out = Vec::new();
+    if let Some(condition) = face.cast_condition {
+        let build = |c| Face {
+            cast_condition: Some(leak(c)),
+            ..copy()
+        };
+        out.extend(conditions(
+            prefix,
+            "cast condition",
+            *condition,
+            build,
+            valid,
+        ));
+    }
     for (index, option) in face.casting.iter().enumerate() {
         let node = format!("casting option {index}");
         let mut remaining = face.casting.to_vec();
@@ -39,6 +56,28 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
             },
         ));
         casting_option_parts(face, index, option, prefix, &node, &mut out);
+        if let CastingOption::Alternative {
+            condition: Some(condition),
+            cost,
+            parts,
+        } = *option
+        {
+            let build = |c| {
+                let mut casting = face.casting.to_vec();
+                casting[index] = CastingOption::alternative_if(leak(c), cost, parts);
+                Face {
+                    casting: leak_slice(casting),
+                    ..copy()
+                }
+            };
+            out.extend(conditions(
+                prefix,
+                &format!("{node}, condition"),
+                *condition,
+                build,
+                valid,
+            ));
+        }
     }
     if !face.additional_cost.is_empty() {
         out.push((
@@ -70,6 +109,23 @@ pub(super) fn neighbours(face: &Face, prefix: &str) -> Vec<(String, Kind, String
     }
     out.extend(keywords(face, prefix));
     out
+}
+
+/// A casting restriction is checked before the choice of costs. An alternative cost
+/// checks its condition in its own scope, so rebuild the face before counting either.
+fn conditions(
+    prefix: &str,
+    node: &str,
+    condition: Condition,
+    build: impl Fn(Condition) -> Face,
+    valid: &dyn Fn(Face) -> bool,
+) -> Vec<(String, Kind, String, Face)> {
+    at(&format!("{prefix}{node}"), || {
+        operands::conditions_matching(condition, &|c| valid(build(c)))
+            .into_iter()
+            .map(|(name, c)| (node.to_owned(), Kind::AbilityCondition, name, build(c)))
+            .collect()
+    })
 }
 
 fn casting_option_parts(

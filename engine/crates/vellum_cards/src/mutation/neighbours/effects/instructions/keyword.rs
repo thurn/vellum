@@ -1,12 +1,13 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
-use vellum_card::{Effect, KeywordEffect, Objects};
+use vellum_card::prelude::may;
+use vellum_card::{Effect, KeywordEffect, Objects, Players};
 
 use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
 
-pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
-    match effect {
+pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match *effect {
         KeywordEffect::Bolster { player, count } => player_count(
             player,
             count,
@@ -45,9 +46,14 @@ pub(super) fn keyword(effect: KeywordEffect, add: &mut impl FnMut(Kind, String, 
                 }
             }
         }
-        // Clashing with anyone but an opponent is no card's text, and exploit has no field to
-        // change. Soulbond's builders fix which two objects become paired.
-        KeywordEffect::Clash { .. } | KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
+        // Make the clash optional. A later WonClash still reads this clash's result.
+        KeywordEffect::Clash { .. } => add(
+            Kind::Keyword,
+            "may clash".to_owned(),
+            may(Players::You, leak(Effect::Keyword(effect))),
+        ),
+        // Exploit has no field to change. Soulbond fixes which two objects become paired.
+        KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
         KeywordEffect::BecomeRenowned(objects_now) => {

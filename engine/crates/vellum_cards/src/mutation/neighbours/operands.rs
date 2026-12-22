@@ -661,7 +661,7 @@ pub(super) fn player_count(
             vec![("X plus one".to_owned(), Amount::Plus(1, &Amount::X))],
         )
     } else {
-        amounts(count)
+        amounts_matching(count, &|n| super::effects::accepted(build(player, n)))
     };
     for (name, count) in counts {
         add(Kind::Amount, name, build(player, count));

@@ -36,7 +36,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
     let mut add = |kind, name: String, changed: Effect| out.push((kind, name, changed));
     super::operands::instruction_players(*effect, &mut add);
     match *effect {
-        Effect::Keyword(effect) => keyword::keyword(*effect, &mut add),
+        Effect::Keyword(effect) => keyword::keyword(effect, &mut add),
         Effect::Subgame => add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING),
         Effect::Sequence(effects) => {
             for i in 0..effects.len() {
@@ -469,7 +469,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 except,
                 arrival,
             };
-            for (name, count) in amounts(count) {
+            for (name, count) in super::operands::amounts_matching(count, &|n| super::accepted(copies(of, n))) {
                 add(Kind::Amount, name, copies(of, count));
             }
             objects_of(of, |of| copies(of, count), &mut add);

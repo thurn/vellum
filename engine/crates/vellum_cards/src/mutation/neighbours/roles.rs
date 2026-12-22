@@ -134,10 +134,60 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
     })
 }
 
+/// Changing an event can also change where it is heard or whether it comes in batches.
+/// Check the listener with those settings. The final card check counts surviving changes.
+pub(super) fn event_change(
+    ability: &Ability,
+    trigger: &Trigger,
+    candidate: Option<TriggerEvent>,
+    valid: &Placed,
+) -> (Option<(String, Ability)>, bool) {
+    use vellum_card::{Amount, Comparison, Condition, Objects};
+
+    // Only Attacks records how many players were attacked or tests for the player
+    // with the most life. Narrow the event to attacks alongside another creature.
+    if trigger.event == TriggerEvent::Attacks
+        && (ability.is_melee() || trigger.whose == Players::MostLife)
+        && ability.condition().is_none()
+    {
+        const TOGETHER: Condition = Condition::Compare(
+            Amount::Count(&Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Attacking,
+            }),
+            Comparison::AtLeast,
+            Amount::Fixed(2),
+        );
+        return (
+            Some((
+                "attack with another creature".to_owned(),
+                ability.triggers_while(&TOGETHER),
+            )),
+            false,
+        );
+    }
+    let (event, fixed) = alternative_event(ability, trigger, candidate, valid);
+    let changed = event.and_then(|event| {
+        let mut other = Trigger { event, ..*trigger };
+        // Life gain carries the amount in a single event, as a discard batch does.
+        if trigger.event == TriggerEvent::Discards && trigger.batched {
+            other.batched = false;
+        }
+        let mut changed = ability.with_trigger(leak(other));
+        // The reveal fires directly in hand. Graveyard arrivals listen in the new zone.
+        if trigger.event == TriggerEvent::Miracle {
+            changed = changed.in_zones(ZoneSet::GRAVEYARD);
+        }
+        listens_to(&other, changed.zones()).ok()?;
+        Some((format!("{event:?}"), changed))
+    });
+    (changed, fixed)
+}
+
 /// If the normal event loses information the listener or effect reads, try one that
 /// retains it. Only a constraint that requires the original event fixes the site.
 /// All alternatives still go through the listener and whole-card checks.
-pub(super) fn event_change(
+fn alternative_event(
     ability: &Ability,
     trigger: &Trigger,
     candidate: Option<TriggerEvent>,
@@ -162,6 +212,8 @@ pub(super) fn event_change(
     if !matches!(
         trigger.event,
         Event::Casts
+            | Event::Attacks
+            | Event::GainsLife
             | Event::Sacrifices
             | Event::TappedForMana
             | Event::Acts(_)
@@ -196,6 +248,9 @@ pub(super) fn event_change(
         _ => {}
     }
     let fallback = match trigger.event {
+        // Both life changes carry the amount and can be limited to the first this turn.
+        Event::GainsLife => Event::LosesLife,
+        Event::Attacks => Event::BecomesBlocked { by: None },
         // A cast alone can test the targets or mana value of the spell.
         Event::Casts => Event::CastsFrom(Zone::Graveyard),
         // Both name the permanent and the player who acted on it.

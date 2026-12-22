@@ -165,7 +165,19 @@ fn compound_parts(
 ) -> Neighbours<Condition> {
     let mut out = Vec::new();
     for (i, &part) in parts.iter().enumerate() {
-        let dropped = if parts.len() > 1 {
+        // BeenAttackedThisStep already requires the declare attackers step. Dropping
+        // the time restriction would leave the same legal casts, so negate it instead.
+        let implied =
+            !any && matches!(
+                part,
+                Condition::During {
+                    turn: None,
+                    point: vellum_card::TurnPoint::Step(vellum_card::TurnStep::DeclareAttackers),
+                }
+            ) && parts
+                .iter()
+                .any(|c| matches!(c, Condition::BeenAttackedThisStep(_)));
+        let dropped = if parts.len() > 1 && !implied {
             let mut rest = parts.to_vec();
             rest.remove(i);
             let candidate = build_compound(rest, any);

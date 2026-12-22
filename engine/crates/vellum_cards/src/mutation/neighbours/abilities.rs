@@ -121,13 +121,7 @@ fn own_neighbours(
                 }
             }
         }
-        AbilityKind::Triggered => {
-            for (field, kind, name, trigger) in triggers(ability, at, valid) {
-                if listens_to(&trigger, ability.zones()).is_ok() {
-                    add(field, kind, name, ability.with_trigger(leak(trigger)));
-                }
-            }
-        }
+        AbilityKind::Triggered => trigger_neighbours(ability, at, valid, &mut add),
         AbilityKind::Static | AbilityKind::Replacement => {
             let found = at_node(at_ability, || continuous::abilities(ability));
             for (field, kind, name, changed) in found {
@@ -564,6 +558,20 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         .collect()
 }
 
+/// Vary who was dealt the damage or whether it was combat damage.
+fn damage_event(dealing: Dealing, to: DealtTo) -> TriggerEvent {
+    match (dealing, to) {
+        (_, DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_))
+        | (Dealing::Any | Dealing::Noncombat, DealtTo::Player) => {
+            Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
+        }
+        (Dealing::Combat | Dealing::Noncombat, DealtTo::Anything) => Trigger::DEALS_DAMAGE.event,
+        (Dealing::Combat, DealtTo::Player) | (Dealing::Any, DealtTo::Anything) => {
+            TriggerEvent::BecomesTarget
+        }
+    }
+}
+
 /// The neighbouring event of a trigger's, or `None` for an event that has none.
 fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     use TriggerEvent as Event;
@@ -598,6 +606,7 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Turned sideways, or upright again.
         Event::BecomesTapped => Event::BecomesUntapped,
         Event::BecomesUntapped => Event::BecomesTapped,
+        Event::Discards if trigger.batched => Event::GainsLife,
         Event::PlayerAttacks(_)
         | Event::PlaysLand
         | Event::CreatesTokens
@@ -613,28 +622,19 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,
         Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
+        // A discard listener requires a filter. A card can instead watch its own
+        // arrival in the graveyard from the library, or from the hand on a discard.
+        Event::Cycles if matches!(trigger.subject, Subject::This) => Event::PutIntoGraveyard {
+            from: Some(vellum_card::Zone::Library),
+        },
+        Event::Miracle => Event::PutIntoGraveyard { from: Some(vellum_card::Zone::Hand) },
         // Cycling discards the card: any discard, cycling or not.
         Event::Casts | Event::Cycles => Event::Discards,
-        // One trigger for the batch, or one for each creature of it; any damage to a player,
-        // or combat damage only; damage to a creature, or to a player.
-        Event::DealsDamage {
-            to: DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_),
-            ..
-        }
-        | Event::DealsDamage {
-            dealing: Dealing::Any | Dealing::Noncombat,
-            to: DealtTo::Player,
-        }
-        | Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
-        // Only combat or noncombat damage, or any.
-        Event::DealsDamage {
-            dealing: Dealing::Combat | Dealing::Noncombat,
-            to: DealtTo::Anything,
-        } => Trigger::DEALS_DAMAGE.event,
+        Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        Event::DealsDamage { dealing, to } => damage_event(dealing, to),
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell
-        | Event::DealsDamage { .. }
         | Event::Mutates
         | Event::BecomesMonstrous
         | Event::TurnedFaceUp => Event::BecomesTarget,
@@ -690,23 +690,26 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         }
         // At the next end step instead of immediately after the instruction.
         Event::Reflexive => Event::Step(TurnStep::End),
-        // Miracle fires on the reveal and a room on entry.
-        Event::Miracle | Event::Room(_) | Event::DiesOrExiled => return None,
+        Event::Room(_) | Event::DiesOrExiled => return None,
     })
 }
 
-fn triggers(
+fn trigger_neighbours(
     ability: &Ability,
     at: &str,
     valid: &Placed,
-) -> Vec<(&'static str, Kind, String, Trigger)> {
+    add: &mut impl FnMut(&str, Kind, String, Ability),
+) {
     let trigger = ability.trigger().expect("triggered ability");
+    let (event, fixed_event) =
+        super::roles::event_change(ability, trigger, neighbour_event(trigger), valid);
+    if let Some((name, changed)) = event {
+        add("trigger event", Kind::TriggerEvent, name, changed);
+    }
     let player = super::roles::trigger_player(trigger, ability.zones());
     let subject =
         super::roles::subject_change(ability, trigger, trigger_subject(trigger, ability), valid);
     let fixed_subject = subject.is_none() && !matches!(trigger.subject, Subject::Carried(_));
-    let (event, fixed_event) =
-        super::roles::event_change(ability, trigger, neighbour_event(trigger), valid);
     if super::recording() {
         super::roles::trigger_sites(at, ability, player, fixed_subject, fixed_event);
     }
@@ -717,14 +720,6 @@ fn triggers(
             Kind::TriggerPlayer,
             format!("Players::{whose:?}"),
             trigger.whose(whose),
-        ));
-    }
-    if let Some(event) = event {
-        out.push((
-            "trigger event",
-            Kind::TriggerEvent,
-            format!("{event:?}"),
-            Trigger { event, ..*trigger },
         ));
     }
     if let Some(subject) = subject {
@@ -787,5 +782,9 @@ fn triggers(
             },
         ));
     }
-    out
+    for (field, kind, name, changed) in out {
+        if listens_to(&changed, ability.zones()).is_ok() {
+            add(field, kind, name, ability.with_trigger(leak(changed)));
+        }
+    }
 }

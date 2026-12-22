@@ -139,17 +139,26 @@ pub(super) fn reflexive(
             add(Kind::EffectCondition, name, build(changed));
         }
     }
-    for (name, amount) in carrying.map(|a| amounts(*a)).unwrap_or_default() {
-        let carrying = Some(leak(amount));
-        add(
-            Kind::Amount,
-            name,
-            Effect::Reflexive {
-                condition,
-                ability,
-                carrying,
-            },
-        );
+    let Some(amount) = carrying else { return };
+    let build = |n| Effect::Reflexive {
+        condition,
+        ability,
+        carrying: Some(leak(n)),
+    };
+    // A larger "up to that many" still permits every original choice of targets.
+    // Carry half the count instead, so choosing the original maximum distinguishes it.
+    let changes = if *amount == Amount::ThatMany {
+        let half = Amount::Half {
+            of: amount,
+            round_up: false,
+        };
+        let found = accepted(build(half)).then(|| ("half that many".to_owned(), half));
+        here("Amount", amount, found.into_iter().collect())
+    } else {
+        operands::amounts_matching(*amount, &|n| accepted(build(n)))
+    };
+    for (name, changed) in changes {
+        add(Kind::Amount, name, build(changed));
     }
 }
 

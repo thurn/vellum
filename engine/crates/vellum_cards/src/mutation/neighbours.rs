@@ -517,7 +517,11 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
         let found = covered(
             &format!("{face_name}face"),
             |visit| faces::face_walk(face, visit),
-            || faces::neighbours(face, &face_name),
+            || {
+                faces::neighbours(face, &face_name, &|changed| {
+                    with_face(def, f, changed).check().is_ok()
+                })
+            },
         );
         for (node, kind, neighbour, changed) in found {
             out.push(Mutant {
