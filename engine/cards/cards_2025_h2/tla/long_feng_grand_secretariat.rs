@@ -5,6 +5,7 @@
 //! Whenever another creature you control or a land you control is put into a graveyard from the
 //! battlefield, put a +1/+1 counter on target creature you control.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

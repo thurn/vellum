@@ -15,7 +15,7 @@ use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// An instant card of `colors` with no mana cost and `abilities`.
 macro_rules! instant {
@@ -78,8 +78,8 @@ static COUNTER: CardDef = instant!(
         .target(&TargetSpec::spell())
         .effect(&counter(target()))]
 );
-/// "Whenever you cast a spell that's one or more colors, you may cast a card named Test Once
-/// Colorless from your hand without paying its mana cost. Do this only once each turn."
+/// "Whenever you cast a spell that's one or more colors, you may cast a colorless spell from
+/// your hand without paying its mana cost. Do this only once each turn."
 static FREE_CASTER: CardDef = card(
     "Test Free Caster",
     &[Face {
@@ -91,11 +91,7 @@ static FREE_CASTER: CardDef = card(
                     &const {
                         may_cast_free(
                             Players::You,
-                            cards_in(
-                                vellum_card::Zone::Hand,
-                                &Players::You,
-                                Filter::Named("Test Once Colorless"),
-                            ),
+                            cards_in(vellum_card::Zone::Hand, &Players::You, Filter::Colorless),
                         )
                     },
                 )
@@ -303,9 +299,9 @@ fn do_once_needs_a_choice() {
     assert_eq!(CORNUCOPIA.check(), Ok(()));
 }
 
-/// Casts a red spell of mine and answers the free cast its trigger offers: with a card named in
-/// the offer, or with none. Returns whether the cast was offered.
-fn offered_cast(g: &mut Game, take: Option<Slot>) -> bool {
+/// Casts a red spell of mine and takes or declines the free cast its trigger offers. Returns
+/// whether the cast was offered.
+fn offered_cast(g: &mut Game, take: bool) -> bool {
     cast_mine(g, RED.name, None);
     let mut offered = false;
     for _ in 0..64 {
@@ -313,16 +309,13 @@ fn offered_cast(g: &mut Game, take: Option<Slot>) -> bool {
             return offered;
         }
         let d = g.current();
-        match (d.kind, take) {
-            (DecisionKind::CastOffer, Some(card)) => {
-                offered = true;
-                g.pick_object(card);
-            }
-            (DecisionKind::CastOffer, None) => {
-                offered = true;
-                g.pick(Opt::Done);
-            }
-            _ => g.pick(Opt::Pass),
+        let pass = index_of(&d, Opt::Pass).expect("a pass");
+        if d.kind == DecisionKind::CastOffer {
+            offered = true;
+            let cast = Choice(1);
+            g.choose(if take { cast } else { pass });
+        } else {
+            g.choose(pass);
         }
     }
     panic!("the stack never emptied");
@@ -334,10 +327,16 @@ fn offered_cast(g: &mut Game, take: Option<Slot>) -> bool {
 fn a_free_cast_is_taken_once_and_declining_it_takes_nothing() {
     let mut g = game();
     g.give(g.me, FREE_CASTER.name, Zone::Battlefield);
-    let free = g.give(g.me, COLORLESS.name, Zone::Hand);
-    let kept = g.give(g.me, COLORLESS.name, Zone::Hand);
-    assert!(offered_cast(&mut g, None));
-    assert!(offered_cast(&mut g, Some(free)), "declining took no action");
-    assert!(!offered_cast(&mut g, Some(kept)), "the cast was the action");
-    assert_eq!(g.s.object(kept).zone(), Zone::Hand);
+    let free = [(); 2].map(|()| g.give(g.me, COLORLESS.name, Zone::Hand));
+    let in_hand = |g: &Game| {
+        free.iter()
+            .filter(|&&s| g.s.object(s).zone() == Zone::Hand)
+            .count()
+    };
+    assert!(offered_cast(&mut g, false));
+    assert_eq!(in_hand(&g), 2);
+    assert!(offered_cast(&mut g, true), "declining took no action");
+    assert_eq!(in_hand(&g), 1);
+    assert!(!offered_cast(&mut g, true), "the cast was the action");
+    assert_eq!(in_hand(&g), 1);
 }

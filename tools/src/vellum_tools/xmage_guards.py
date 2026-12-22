@@ -228,3 +228,17 @@ def drop_inert_grants(cards: Cards, setup: Json, actions: Sequence[Json]) -> Non
         for name, granted in cards.grants
         if name not in dormant or json.dumps(name) in written
     ]
+
+
+# "You may cast that card without paying its mana cost. Do this only once each turn."
+CASTS_ONCE_EACH_TURN: re.Pattern[str] = re.compile(
+    r"[Yy]ou may cast [^\n]*Do this only once each turn\."
+)
+
+
+def casts_once_each_turn(oracle: str) -> bool:
+    """Whether a trigger with this text offers a cast and says "Do this only once each turn".
+    XMage makes such a trigger optional (`TriggeredAbilityImpl.setDoOnlyOnceEachTurn`), so it
+    asks whether to use the ability before the ability offers the cast. A declined cast is the
+    no to that first question, and an accepted one needs a yes to each."""
+    return CASTS_ONCE_EACH_TURN.search(oracle) is not None

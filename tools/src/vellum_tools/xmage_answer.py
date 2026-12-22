@@ -288,6 +288,10 @@ def queue_answer(
         # XMage asks which card to cast first when two or more of the offered cards can be
         # cast, and Vellum's pick of the card is its answer. With one, it asks no such thing.
         choices.insert(0, cast_card_choice(exporter, who, p, cast(str, pick["card"])))
+        if xmage_guards.casts_once_each_turn(
+            exporter.faces.oracle.get(source or "", "")
+        ):
+            choices.insert(0, f"setChoice({who}, true);")
         exporter.payments.float_for_offer(
             who, exporter.at(p), p, exporter.payment(), exporter.lines
         )

@@ -456,8 +456,8 @@ fn tuck(answer: Opt, library: u32) -> (Game, Slot) {
         )
         .unwrap();
     }
+    // The only creature is the target.
     cast(&mut g, TUCK.name);
-    g.pick_object(bear);
     g.pass_both();
     let d = g.decide();
     assert_eq!((d.prompt.purpose, d.player), (Purpose::TopOrBottom, g.them));

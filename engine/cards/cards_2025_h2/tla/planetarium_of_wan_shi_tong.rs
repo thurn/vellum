@@ -7,6 +7,7 @@
 //! without paying its mana cost. Do this only once each turn. (Look at the card after you scry or
 //! surveil.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
