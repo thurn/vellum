@@ -337,7 +337,16 @@ class Payments:
                 text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
             if text is None:
                 raise Unsupported(f"tapping {name} for mana no ability text names")
-            if land_types_change and text.endswith("any color"):
+            if land_types_change and (
+                text.endswith("any color")
+                # XMage gives such a land one ability for mana of any color in place of the
+                # ones of its basic land types.
+                or (
+                    _gives_every_basic_land_type(self.cards)
+                    and text == "{T}: Add " + SYMBOLS[cast(str, made["color"])]
+                    and made["color"] != "Colorless"
+                )
+            ):
                 color = cast(str, made["color"])
                 priced = priced_mana_text(
                     self.cards.abilities(name), self.cards.paragraphs(name)
@@ -474,10 +483,21 @@ _ADDED_BASIC_LAND_TYPE: re.Pattern[str] = re.compile(
 )
 
 
+def _gives_every_basic_land_type(cards: Cards) -> bool:
+    """Whether a card of the scenario gives lands all five basic land types."""
+    return any(
+        "gain all basic land types" in paragraph
+        for name in cards.faces
+        for paragraph in cards.paragraphs(name)
+    )
+
+
 def _added_basic_land_colors(cards: Cards) -> set[str]:
     """The mana colors of basic land types added to all lands by cards in the
     scenario that change land types (e.g. Forest adds Green, Swamp adds Black).
     """
+    if _gives_every_basic_land_type(cards):
+        return set(_BASIC_LAND_COLORS.values())
     colors: set[str] = set()
     for name in cards.faces:
         if not any(a.get("changes_land_types") for a in cards.abilities(name)):

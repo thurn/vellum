@@ -62,7 +62,16 @@ if TYPE_CHECKING:
 
 def split_mana_choice(exporter: Exporter, text: str) -> str:
     """Use explicit color answers to select XMage's corresponding fixed ability."""
-    colors: list[str] = []
+    colors = [COLORS[n] for n in take_color_answers(exporter)]
+    if not colors:
+        raise Unsupported("a split mana ability without recorded color choices")
+    return split_mana_ability(text, colors)
+
+
+def take_color_answers(exporter: Exporter) -> list[int]:
+    """The numbers of the colors that answer the mana ability being activated, in order. They
+    are taken, not queued again."""
+    colors: list[int] = []
     for action, position in zip(
         exporter.actions[exporter.index + 1 :],
         exporter.trace[exporter.index + 1 :],
@@ -74,11 +83,19 @@ def split_mana_choice(exporter: Exporter, text: str) -> str:
         pick = cast(Json, action["pick"])
         if pick["pick"] != "Number":
             raise Unsupported("a mana color choice without a color number")
-        colors.append(COLORS[cast(int, pick["n"])])
+        colors.append(cast(int, pick["n"]))
         exporter.taken.add(id(action))
+    return colors
+
+
+def combination_choice(exporter: Exporter, who: str) -> str:
+    """XMage asks once how much mana of each color a combination has, where Vellum asks for
+    the color of each mana."""
+    colors = take_color_answers(exporter)
     if not colors:
-        raise Unsupported("a split mana ability without recorded color choices")
-    return split_mana_ability(text, colors)
+        raise Unsupported("a combination of colors without recorded color choices")
+    amounts = ", ".join(str(colors.count(n)) for n in range(len(COLORS)))
+    return f"setChoiceAmount({who}, {amounts});"
 
 
 @dataclass

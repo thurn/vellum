@@ -694,7 +694,10 @@ class Exporter:
                 self.pay(who, p, card)
                 if " or " in mana:
                     mana = xmage_answer.split_mana_choice(self, mana)
-            return self.emit(self.cards.tap_source(self.at(p), who, card, mana))
+            self.emit(self.cards.tap_source(self.at(p), who, card, mana))
+            if mana.endswith("in any combination of colors"):
+                self.emit(xmage_answer.combination_choice(self, who))
+            return None
         text = xmage_costs.ability_text(self.cards, written, how, index)
         if text is None:
             raise Unsupported(f"{card}'s ability {how} {index}")
