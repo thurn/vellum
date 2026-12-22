@@ -52,8 +52,8 @@ pub struct VerdictAges {
 pub struct FamilyVerdictAge {
     pub family: String,
     pub check: CheckName,
-    /// When that check last had a verdict: for a result at the key `master` lists, the later
-    /// of its storing and the promotion; otherwise its newest result at any input hash.
+    /// When the wait for a verdict began. A promotion that reuses a cached result or
+    /// restores a previously absent check starts the wait at promotion time.
     pub newest: Timestamp,
     /// How many of the family's listed checks have a cached result.
     pub checks: usize,

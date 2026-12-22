@@ -5033,18 +5033,23 @@ head: every key its last generation required or deferred. A check with a stored
 result at its exact key there has a verdict at that `master`, dated from the
 later of the result and the promotion. A check without one is dated from the
 later of its verdict at an earlier retained promoted train (where its exact key
-had a stored result) and its newest result at any input hash. A check whose
-cached results were all pruned is not counted. For each family the figure names
-the check with the oldest verdict. `GET /fleet` carries it as
-`train.verdict_ages`, `ignite fleet` and `ignite train show` print the families
-past 24 hours (or the oldest family when none is), and the Trains page lists
-every family with its state. Upkeep files one P1 ticket for each family past 24
-hours, naming its oldest check, and closes it once the family's oldest verdict
-is within the bound again. Before December 17 the figure counted every check
-that was on. That included names `master` no longer lists, such as renamed
-tests, nightly families that no train lists, and checks whose results `master`
-reused from days earlier. As a result it showed 17 families over a day, up to 72
-hours, while every listed check had a verdict within 19 hours.
+had a stored result) and its newest result at any input hash. If a check was
+absent from the previous promotion on that platform, its wait starts when the
+check returns. On December 21, both checks for a generated scenario appeared
+over a day late just 27 minutes after they returned. The cache still held their
+December 19 results. Upkeep remembers when each such wait began until a newer
+result arrives, even after the previous listing is pruned. A check whose cached
+results were all pruned is not counted. For each family the figure names the
+check with the oldest verdict. `GET /fleet` carries it as `train.verdict_ages`,
+`ignite fleet` and `ignite train show` print the families past 24 hours (or the
+oldest family when none is), and the Trains page lists every family with its
+state. Upkeep files one P1 ticket for each family past 24 hours, naming its
+oldest check, and closes it once the family's oldest verdict is within the bound
+again. Before December 17 the figure counted every check that was on. That
+included names `master` no longer lists, such as renamed tests, nightly families
+that no train lists, and checks whose results `master` reused from days earlier.
+As a result it showed 17 families over a day, up to 72 hours, while every listed
+check had a verdict within 19 hours.
 
 ### Repairs, deferral and reverts
 

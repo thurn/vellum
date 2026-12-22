@@ -9,8 +9,9 @@
 //! key there has a verdict at that `master`, from the later of the result's storing and the
 //! promotion. One without has the later of its verdict at an earlier retained promoted train
 //! (where its exact key had a stored result) and its newest result at any input hash. For each
-//! family the figure names the check whose verdict is oldest, so a reader can see that the
-//! bound holds.
+//! family the figure names the check that has waited longest. A check absent from the
+//! preceding listing could not run in that sweep. Its wait starts when it returns, even
+//! if the cache holds a much older result for the same name.
 //!
 //! Without checking earlier retained promoted trains, a newly promoted train that changed a
 //! deferred check's inputs immediately dated that check from when its previous input hash was
@@ -30,7 +31,7 @@
 //! all pruned, because nobody looked any of them up for three days (`results::KEEP_DAYS`), is
 //! not counted: the cache cannot say when it last ran.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -45,6 +46,12 @@ use crate::Result;
 
 /// The metadata key that holds the last [`VerdictAges`].
 const KEY: &str = "family_verdict_ages";
+
+// A generated check with a two-day-old cached result triggered an alert 27 minutes after
+// promotion. Remember when it became eligible until it runs, even after the hub prunes the
+// train evidence that showed the gap. Only checks whose cache predates their return need this.
+const WAITS: &str = "verdict_waits";
+type Waits = Vec<((String, String), String)>;
 
 /// How long a measurement is shown before upkeep measures again.
 pub const EVERY_SECONDS: f64 = 3_600.0;
@@ -61,7 +68,10 @@ pub fn refresh(conn: &Connection, now: Timestamp) -> Result<bool> {
     if stored(conn)?.is_some_and(|ages| now.seconds_since(ages.measured_at) < EVERY_SECONDS) {
         return Ok(false);
     }
-    meta::put(conn, KEY, &measure(conn, now)?)?;
+    let mut waits = Vec::new();
+    let ages = measure_with_waits(conn, now, &mut waits)?;
+    meta::put(conn, WAITS, &waits)?;
+    meta::put(conn, KEY, &ages)?;
     Ok(true)
 }
 
@@ -87,15 +97,11 @@ fn shipped(conn: &Connection) -> Result<Vec<(i64, i64, String)>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Each listed check of the newest shipped generation `shipped[0]`, with when it last had a
-/// verdict at a `master` (see the module documentation). Checks without a result yet at the
-/// newest shipped generation's key also check earlier retained promoted generations in
-/// `shipped[1..]`.
-fn listed_at_master(
-    conn: &Connection,
-    shipped: &[(i64, i64, String)],
-) -> Result<Vec<(String, String, Option<String>)>> {
-    let (train, generation, promoted) = &shipped[0];
+type ListedResult = (String, String, Option<String>, Option<String>);
+
+/// Read the name, platform, exact verdict and newest cached result for each listed key.
+fn current_results(conn: &Connection, shipped: &(i64, i64, String)) -> Result<Vec<ListedResult>> {
+    let (train, generation, promoted) = shipped;
     // Each lookup reads a prefix of the cache's primary key `(check_name, hash, platform)`.
     let mut select = conn.prepare(
         "WITH listed(name, hash, platform) AS (
@@ -122,13 +128,30 @@ fn listed_at_master(
             row.get::<_, Option<String>>(3)?,
         ))
     })?;
-    let current: Vec<_> = rows.collect::<rusqlite::Result<_>>()?;
-    let missing: HashSet<(&str, &str)> = current
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Each listed check of the newest shipped generation `shipped[0]`, with when it last had a
+/// verdict at a `master` (see the module documentation). Checks without a result yet at the
+/// newest shipped generation's key also check earlier retained promoted generations in
+/// `shipped[1..]`.
+fn listed_at_master(
+    conn: &Connection,
+    shipped: &[(i64, i64, String)],
+    waits: &mut Waits,
+) -> Result<Vec<(String, String, Option<String>)>> {
+    let current = current_results(conn, &shipped[0])?;
+    let mut missing: HashMap<_, _> = current
         .iter()
-        .filter(|(_, _, at_master, _)| at_master.is_none())
-        .map(|(name, platform, _, _)| (name.as_str(), platform.as_str()))
+        .enumerate()
+        .filter(|(_, (_, _, at_master, newest))| at_master.is_none() && newest.is_some())
+        .map(|(i, (name, platform, _, _))| ((name.as_str(), platform.as_str()), i))
         .collect();
-    let mut earlier: HashMap<(String, String), String> = HashMap::new();
+    let mut starts: HashMap<_, _> = meta::get::<Waits>(conn, WAITS)?
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    let mut earlier = vec![None; current.len()];
     if !missing.is_empty() && shipped.len() > 1 {
         let mut prev = conn.prepare(
             "WITH listed(name, hash, platform) AS (
@@ -146,7 +169,9 @@ fn listed_at_master(
                      WHERE r.check_name = l.name AND r.hash = l.hash AND r.platform = l.platform)
              FROM listed l",
         )?;
-        for (prev_train, prev_gen, prev_promoted) in &shipped[1..] {
+        for pair in shipped.windows(2) {
+            let (prev_train, prev_gen, prev_promoted) = &pair[1];
+            let mut seen = vec![false; current.len()];
             let prev_rows =
                 prev.query_map(params![prev_train, prev_gen, prev_promoted], |row| {
                     Ok((
@@ -157,40 +182,41 @@ fn listed_at_master(
                 })?;
             for row in prev_rows {
                 let (name, platform, at_master) = row?;
-                let Some(at_master) = at_master else {
-                    continue;
-                };
-                if !missing.contains(&(name.as_str(), platform.as_str())) {
-                    continue;
+                if let Some(&i) = missing.get(&(name.as_str(), platform.as_str())) {
+                    seen[i] = true;
+                    earlier[i] = earlier[i].take().max(at_master);
                 }
-                earlier
-                    .entry((name, platform))
-                    .and_modify(|best| {
-                        if at_master > *best {
-                            best.clone_from(&at_master);
-                        }
-                    })
-                    .or_insert(at_master);
+            }
+            // Walk back only through consecutive listings of the same name and platform.
+            // A changed input hash alone never starts a new wait.
+            missing.retain(|&(name, platform), i| {
+                if !seen[*i] {
+                    starts.insert((name.to_owned(), platform.to_owned()), pair[0].2.clone());
+                }
+                seen[*i]
+            });
+            if missing.is_empty() {
+                break;
             }
         }
     }
+    drop(missing);
     let mut listed = Vec::with_capacity(current.len());
-    for (check, platform, at_master, newest) in current {
+    for ((check, platform, at_master, newest), previous) in current.into_iter().zip(earlier) {
         let family = parse::<CheckName>("check name", &check)?
             .family()
             .to_owned();
-        let verdict = match at_master {
-            Some(at) => Some(at),
-            None => match (earlier.get(&(check.clone(), platform)), newest) {
-                (Some(prev), Some(any)) => Some(if prev.as_str() >= any.as_str() {
-                    prev.clone()
-                } else {
-                    any
-                }),
-                (Some(prev), None) => Some(prev.clone()),
-                (None, any) => any,
-            },
-        };
+        let verdict = at_master.or_else(|| {
+            let latest = previous.max(newest)?;
+            let key = (check.clone(), platform);
+            if let Some(start) = starts.remove(&key)
+                && start > latest
+            {
+                waits.push((key, start.clone()));
+                return Some(start);
+            }
+            Some(latest)
+        });
         listed.push((family, check, verdict));
     }
     Ok(listed)
@@ -209,11 +235,15 @@ fn every_check(conn: &Connection) -> Result<Vec<(String, String, Option<String>)
 
 /// Each family's oldest verdict as the result cache holds it now, the oldest family first.
 pub fn measure(conn: &Connection, now: Timestamp) -> Result<VerdictAges> {
+    measure_with_waits(conn, now, &mut Vec::new())
+}
+
+fn measure_with_waits(conn: &Connection, now: Timestamp, waits: &mut Waits) -> Result<VerdictAges> {
     let shipped = shipped(conn)?;
     let rows = if shipped.is_empty() {
         every_check(conn)?
     } else {
-        listed_at_master(conn, &shipped)?
+        listed_at_master(conn, &shipped, waits)?
     };
     let mut oldest: BTreeMap<String, Oldest> = BTreeMap::new();
     for (family, check, newest) in rows {
@@ -420,5 +450,73 @@ mod tests {
         // Dated from train 1's promotion (hour 30, 7 h ago), not from when `h1` was first
         // stored (hour 1, 36 h ago).
         assert_eq!(ages.families[0].newest.to_string(), hour(30.0));
+    }
+
+    #[test]
+    fn a_returning_check_waits_from_its_promotion_even_after_the_gap_is_pruned() {
+        let conn = hub::open_in_memory().unwrap();
+        let hour = |h: f64| Timestamp::EPOCH.plus_seconds(h * 3600.0);
+        for name in ["unit:returning", "slow:continuous"] {
+            conn.execute(
+                "INSERT INTO results(check_name, hash, platform, outcome, machine, record, at,
+                 last_lookup) VALUES (?1, 'old', '', 'pass', 'm-1', 1, ?2, ?2)",
+                params![name, hour(1.0).to_string()],
+            )
+            .unwrap();
+        }
+        for train in 1..=3 {
+            let mut deferred = vec![serde_json::json!({"check": "slow:continuous", "hash": "new"})];
+            if train > 1 {
+                deferred.push(serde_json::json!({"check": "unit:returning", "hash": "new"}));
+            }
+            conn.execute(
+                "INSERT INTO train_records(id, record_json) VALUES (?1, '{}')",
+                [train],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO train_phases(train, generation, phase, at) VALUES (?1, 1, 'promoting', ?2)",
+                params![train, hour(24.0 + 6.0 * f64::from(train)).to_string()],
+            ).unwrap();
+            conn.execute(
+                "INSERT INTO train_evidence(train, generation, platform, evidence_json)
+                 VALUES (?1, 1, 'macos', ?2)",
+                params![
+                    train,
+                    serde_json::json!({"required": [], "deferred": deferred}).to_string()
+                ],
+            )
+            .unwrap();
+            if train == 2 {
+                refresh(&conn, hour(37.0)).unwrap();
+                let ages = stored(&conn).unwrap().unwrap();
+                assert_eq!(ages.families[1].newest, hour(36.0));
+                conn.execute("DELETE FROM train_evidence WHERE train = 1", [])
+                    .unwrap();
+            }
+        }
+        refresh(&conn, hour(61.0)).unwrap();
+        let ages = stored(&conn).unwrap().unwrap();
+        assert_eq!(ages.families[0].check.as_str(), "slow:continuous");
+        assert_eq!(ages.families[0].newest, hour(1.0));
+        assert_eq!(ages.families[1].check.as_str(), "unit:returning");
+        assert_eq!(ages.families[1].newest, hour(36.0));
+
+        conn.execute(
+            "UPDATE results SET hash = 'new', at = ?1 WHERE check_name = 'unit:returning'",
+            [hour(62.0).to_string()],
+        )
+        .unwrap();
+        refresh(&conn, hour(63.0)).unwrap();
+        assert_eq!(
+            stored(&conn).unwrap().unwrap().families[1].newest,
+            hour(62.0)
+        );
+        assert!(
+            meta::get::<Waits>(&conn, WAITS)
+                .unwrap()
+                .unwrap()
+                .is_empty()
+        );
     }
 }

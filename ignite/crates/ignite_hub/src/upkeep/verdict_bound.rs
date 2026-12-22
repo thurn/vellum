@@ -65,7 +65,7 @@ fn alert(ages: &VerdictAges, age: &FamilyVerdictAge) -> Filing {
     let family = &age.family;
     let body = format!(
         "The `{family}` family has gone {:.1} hours without a verdict at `master`, past the \
-         {VERDICT_BOUND_HOURS:.0}-hour bound. Its oldest check is `{}`, last verdict at {} \
+         {VERDICT_BOUND_HOURS:.0}-hour bound. Its oldest check, `{}`, has waited since {} \
          (measured at {}); {} of the family's listed checks have a cached result.\n\n\
          The newest promoted train listed these checks and deferred them, so only the sweep of \
          deferred checks at the shipped `master` runs them (\"Deferred checks after promotion\" \
