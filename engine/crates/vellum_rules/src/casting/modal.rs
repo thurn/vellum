@@ -1,7 +1,7 @@
 //! Choosing which instructions a modal spell or ability will follow before choosing its
 //! targets.
 //!
-//! Implements: CR 603.3c, CR 700.2a, CR 700.2b, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
+//! Implements: CR 700.2a, CR 700.2b, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
 
 use vellum_card::{
     CastingOption, Castings, Face, Modal, ModeIx, ModePicks, Part, Prompt, Purpose, SpecIx,
@@ -143,10 +143,10 @@ fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) 
     }
 }
 
-/// Begins choosing the modes of `modal`, the triggered ability just put on the stack ([CR
-/// 700.2b]): "The controller of a modal triggered ability chooses the mode(s) as part of putting
+/// Begins choosing the modes of `modal`, the triggered ability just put on the stack
+/// ([CR 700.2b]): "The controller of a modal triggered ability chooses the mode(s) as part of putting
 /// that ability on the stack." `None` where no mode can be chosen, because each is illegal or
-/// was chosen before or because the ability may choose up to none ([CR 603.3c]): "If no mode is
+/// was chosen before or because the ability may choose up to none (see [CR 603.3c]): "If no mode is
 /// chosen, the ability is removed from the stack."
 ///
 /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b

@@ -465,7 +465,7 @@ pub(crate) fn move_one<L: Layout>(
 
 /// [`Effect::PutCountersOf`](vellum_card::Effect::PutCountersOf): "Put [from]'s counters on
 /// [to]". Each permanent of `to` is given as many counters of each kind as the objects of `from`
-/// have, or for one that has left the battlefield had as it last existed there ([CR 608.2h]):
+/// have, or for one that has left the battlefield had as it last existed there (see [CR 608.2h]):
 /// "if it’s no longer in that zone ... the effect uses the object’s last known information." No
 /// counter leaves `from`, so nothing is moved (see CR 122.5). The counters are put by an effect
 /// and at once, so a "one or more" ability triggers once for them. The outcome is the counters

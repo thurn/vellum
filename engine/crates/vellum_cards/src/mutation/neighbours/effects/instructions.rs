@@ -570,23 +570,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        // The counters of another object, put on another object.
-        Effect::PutCountersOf { from, to } => {
-            for (name, from) in objects_in(from, &|from| Effect::PutCountersOf { from, to }) {
-                add(
-                    Kind::EffectObjects,
-                    format!("counters of {name}"),
-                    Effect::PutCountersOf { from, to },
-                );
-            }
-            for (name, to) in objects_in(to, &|to| Effect::PutCountersOf { from, to }) {
-                add(
-                    Kind::EffectObjects,
-                    format!("counters on {name}"),
-                    Effect::PutCountersOf { from, to },
-                );
-            }
-        }
+        Effect::PutCountersOf { from, to } => counters::counters_of(from, to, &mut add),
         // The counter moves the other way, or from or onto other objects.
         Effect::MoveCounter { kind, from, to } => {
             add(

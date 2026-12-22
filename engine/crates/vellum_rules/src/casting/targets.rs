@@ -691,7 +691,7 @@ pub(crate) fn target_trigger<L: Layout>(
 }
 
 /// Removes from the stack the triggered ability on top of it, for which no legal mode or target
-/// was chosen as it was put there (see CR 603.3c and CR 603.3d).
+/// was chosen as it was put there (see CR 603.3c and see CR 603.3d).
 #[cold]
 pub(super) fn remove_unannounced<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) {
     s.take_top_of_stack();

@@ -31,6 +31,7 @@ mod gift;
 mod graveyard_returns;
 mod growth;
 mod hideaway;
+mod modal;
 pub(super) mod keywords;
 mod permanent_costs;
 mod soulbond;
@@ -59,34 +60,6 @@ impl Ctx {
             (self.this, self.in_graveyard) = (this, false);
         }
         text
-    }
-
-    /// A modal ability's paragraph: "Choose one —" and its modes, after the cost of an
-    /// activated one ("{2}, Sacrifice this artifact: Choose one —").
-    fn modal_paragraph(&mut self, ability: &Ability, modal: &crate::Modal) -> String {
-        if ability.kind() == AbilityKind::Activated {
-            let cost = self.cost_text(ability.cost());
-            format!("{cost}: {}", self.modal(modal, modal.modes.iter()))
-        } else if let Some(trigger) = ability.trigger() {
-            self.begin(&[], ability.trigger());
-            let lead = self.trigger_text(trigger);
-            let lead = self.trigger_condition(lead, ability);
-            // "Choose one that hasn't been chosen and you lose 2 life —": what the ability does
-            // whichever mode is chosen is said before the dash.
-            let first = self.body(ability.body());
-            let modes = self.modal(modal, modal.modes.iter());
-            let modes = match first.as_slice() {
-                [] => modes,
-                first => modes.replacen(" —", &format!(" and {} —", said_of_you(first)), 1),
-            };
-            format!(
-                "{}, {}",
-                super::words::capitalized(&lead),
-                super::words::uncapitalized(&modes)
-            )
-        } else {
-            self.modal(modal, modal.modes.iter())
-        }
     }
 
     pub(super) fn paragraph_here(&mut self, ability: &Ability) -> String {
@@ -188,23 +161,6 @@ impl Ctx {
         };
         sentences(&clauses)
     }
-}
-
-/// Instructions to you as clauses with their subject, as they follow another instruction:
-/// "you lose 2 life".
-fn said_of_you(clauses: &[String]) -> String {
-    let said: Vec<_> = clauses
-        .iter()
-        .map(|clause| {
-            let clause = super::words::uncapitalized(clause);
-            if clause.starts_with("you ") {
-                clause
-            } else {
-                format!("you {clause}")
-            }
-        })
-        .collect();
-    said.join(" and ")
 }
 
 /// Whether `cost` names the source object, so its effect refers to it as "it".

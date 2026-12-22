@@ -1,8 +1,7 @@
 //! The modes chosen for a modal spell or ability on the stack, and those an object remembers
 //! were chosen for its triggered ability before.
 //!
-//! Implements: none. Stores the modes CR 700.2a and CR 700.2b have chosen, which the rules
-//! choose.
+//! Implements: none. Stores the modes CR 700.2a has chosen, which the rules choose.
 
 use vellum_card::{ModeIx, ModePicks};
 

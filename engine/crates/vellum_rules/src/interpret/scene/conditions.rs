@@ -122,8 +122,8 @@ impl<L: Layout> Scene<'_, L> {
                     && objects.all(|slot| self.s.was_damaged(slot))
                     && moved.all(|known| known.damaged)
             }
-            // See CR 608.2h: "if it had counters on it" is asked of the permanent the ability
-            // triggered on as it last existed, from the row kept as it left the battlefield.
+            // Whether the permanent the ability triggered on had counters as it last existed is
+            // read from the row kept as it left the battlefield (see CR 608.2h).
             Condition::Is(Objects::TriggeredOn, Filter::WithCounter(kind))
                 if let Some(known) = self.departed_triggered_on_row() =>
             {

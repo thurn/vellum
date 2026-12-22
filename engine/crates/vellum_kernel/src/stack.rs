@@ -236,8 +236,7 @@ pub struct StackEntry<L: Layout = Small> {
     /// The mana spent on an activated ability's X, where its effect reads it ([`spent`]).
     pub spent: L::Spent,
     pub batch: L::Batch,
-    /// The modes chosen for a modal triggered ability as it was put on the stack (see
-    /// CR 700.2b), read with [`State::entry_modes`].
+    /// The modes of a modal triggered ability (see CR 700.2b; [`State::entry_modes`]).
     pub modes: TriggerModes,
 }
 

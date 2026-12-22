@@ -29,7 +29,7 @@ pub(crate) type Placement<L> = (
 /// it's on the battlefield and also to an object that's given counters as it enters the
 /// battlefield." The object is the permanent,
 /// the player its controller and the amount the counters put. `whose` tests who put them:
-/// `by`, or with `None` the permanent's controller ([CR 122.6a]): "If the effect doesn’t
+/// `by`, or with `None` the permanent's controller (see [CR 122.6a]): "If the effect doesn’t
 /// specify a player, the object’s controller puts those counters on it."
 ///
 /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
