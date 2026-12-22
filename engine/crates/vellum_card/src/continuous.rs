@@ -391,6 +391,11 @@ impl Modification {
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
             Modification::AddKeywords(keywords) => Some(keywords.landwalk()),
+            Modification::AddEveryBasicLandType => Some(
+                BasicLandTypes::ALL
+                    .subtypes()
+                    .fold(Subtypes::NONE, Subtypes::with),
+            ),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -412,7 +417,6 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
-            | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => None,
         }

@@ -151,6 +151,9 @@ impl Ctx {
                     text.push(' ');
                     text.push_str(&self.spend_only(restriction));
                 }
+                if ability.is_once_each_turn() {
+                    text.push_str(" Activate only once each turn.");
+                }
                 if ability.timing() == Timing::AsInstant {
                     text.push_str(" Activate only as an instant.");
                 }

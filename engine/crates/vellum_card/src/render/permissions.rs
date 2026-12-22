@@ -198,6 +198,12 @@ impl Ctx {
         {
             return vec![format!("{} this turn", self.rule_change(rule))];
         }
+        // "Target creature can't block this turn."
+        if matches!(rule.what, Governed::Block(Objects::Target(_)))
+            && duration == Duration::EndOfTurn
+        {
+            return vec![format!("{} this turn", self.rule_change(rule))];
+        }
         // "Target creature must be blocked this turn if able."
         if let (Governed::MustBeBlocked(objects), Duration::EndOfTurn) = (rule.what, duration) {
             let attackers = self.objects(objects);
