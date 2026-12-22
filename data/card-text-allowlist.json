@@ -312,6 +312,15 @@
       "Sphinx of False Conclusions: when ~ dies , if it isn't a token , create a token that's a copy of [-it-] {+~+} ."
     ]
   },
+  "Spiked Pit Trap": {
+    "reason": "wording",
+    "note": "The renderer names the target in the first row of the table. The player chooses one creature on activation. On resolution, the Trap rolls the die and deals damage to that creature in either row.",
+    "diff": [
+      "Spiked Pit Trap: {5} , {T} , Sacrifice ~ : [-choose target creature , then-] roll a d20 .",
+      "Spiked Pit Trap: 1 — 9 | [-~-] {+It+} deals 5 damage to [-that-] {+target+} creature .",
+      "Spiked Pit Trap: 10 — 20 | [-~-] {+It+} deals 5 damage to [-that creature-] {+it+} . create a Treasure token ."
+    ]
+  },
   "Splinter Twin": {
     "reason": "wording",
     "note": "Oracle says \"Exile that token\"; the renderer says \"exile it\" for the same token the granted ability created.",

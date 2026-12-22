@@ -4,9 +4,9 @@
 use vellum_engine::TurnStep;
 use vellum_engine::Zone;
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::ME;
+use vellum_scenario_types::{ME, Resolve, THEM};
 
-use crate::names;
+use crate::{names, props, tokens};
 
 /// A flip won ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "If the call
 /// matches the result, the player wins the flip." What the effect does on a loss does not
@@ -83,9 +83,46 @@ pub const ROLL_D20_TABLE: &[Scenario] = &[Scenario::new("A d20 runs the row its 
         ME.has_cards(Zone::Hand, 2),
     ])];
 
+const TRAP: &str = names::SPIKED_PIT_TRAP;
+
+const TARGET_BEFORE_ROLL: &[Scenario] = &[
+    // The first Trap loses its target. Only the second ability resolves, so it uses
+    // the first roll and creates a Treasure.
+    Scenario::new("Spiked Pit Trap chooses its target before it rolls")
+        .rolls(&[10, 9])
+        .battlefield(P0, &[TRAP, TRAP, props::VANILLA.card])
+        .permanents(P0, &[Permanent::new(names::ISLAND); 10])
+        .battlefield(
+            P1,
+            &[
+                props::FLIER.card,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P1, &[props::REMOVAL.card])
+        .actions(&[
+            ME.activates(TRAP, 0),
+            ME.targets(props::VANILLA.card),
+            ME.passes(),
+            THEM.casts(props::REMOVAL.card),
+            THEM.targets(props::VANILLA.card),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, props::VANILLA.card, 1),
+            ME.controls(tokens::TREASURE_TOKEN, 0),
+            ME.activates(TRAP, 0),
+            Resolve,
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+            ME.controls(tokens::TREASURE_TOKEN, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MANA_CRYPT, SCENARIOS),
     (names::ARCANE_INVESTIGATOR, ROLL_D20_TABLE),
+    (TRAP, TARGET_BEFORE_ROLL),
 ];

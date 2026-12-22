@@ -1064,7 +1064,7 @@
     {
       "published_at": "2024-11-08",
       "hash": "11c10a6628c2",
-      "untestable": "Vellum plays no Two-Headed Giant games: no team shares a life total."
+      "unconfirmed": "The Pridemate scenario distinguishes the player gaining life from another player. It cannot check a teammate gaining life because the available formats have no shared team life total."
     },
     {
       "published_at": "2024-11-08",
@@ -1084,7 +1084,9 @@
     {
       "published_at": "2024-11-08",
       "hash": "4da1a62a10b0",
-      "covered": "Effect::GainLife"
+      "scenario": [
+        "Dwarven Priest gives Ajani's Pridemate one counter for two life"
+      ]
     }
   ],
   "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger": [
@@ -1113,12 +1115,16 @@
     {
       "published_at": "2024-06-07",
       "hash": "e2037650b455",
-      "covered": "Effect::KeepByTypeSacrificeRest"
+      "scenario": [
+        "Ajani's opponents choose in turn order and sacrifice together"
+      ]
     },
     {
       "published_at": "2024-06-07",
       "hash": "960f5acac5c6",
-      "untestable": "Vellum has no Commander format and does not use color identity."
+      "scenario": [
+        "Command Tower can produce red from Ajani's back face"
+      ]
     },
     {
       "published_at": "2024-06-07",
@@ -1138,7 +1144,9 @@
     {
       "published_at": "2024-06-07",
       "hash": "80ab99159502",
-      "untestable": "No implemented external transform effect turns Ajani over in place."
+      "scenario": [
+        "Waxing Moon transforms Ajani in place with no loyalty"
+      ]
     },
     {
       "published_at": "2024-06-07",
@@ -1159,7 +1167,9 @@
     {
       "published_at": "2024-06-07",
       "hash": "bdb8dee5e9f0",
-      "untestable": "The State mana value query uses the front face for every transforming double-faced card, and scenarios cannot assert a permanent's mana value directly."
+      "scenario": [
+        "Clever Impersonator copies transformed Jace"
+      ]
     },
     {
       "published_at": "2024-06-07",
@@ -1179,12 +1189,16 @@
     {
       "published_at": "2024-06-07",
       "hash": "052d2cb9577f",
-      "untestable": "The card store supplies the color indicator as printed face data."
+      "scenario": [
+        "Ajani returns red and white when another Cat dies"
+      ]
     },
     {
       "published_at": "2024-06-07",
       "hash": "f2ea768c195d",
-      "covered": "Effect::ReturnTransformed"
+      "scenario": [
+        "Phantasmal Image copying Ajani stays in exile after a Cat dies"
+      ]
     }
   ],
   "Akroan Skyguard": [
@@ -1198,12 +1212,17 @@
     {
       "published_at": "2013-09-15",
       "hash": "579d840299fb",
-      "covered": "Trigger::casts"
+      "scenario": [
+        "Common Bond targets Akroan Skyguard twice but triggers heroic once"
+      ]
     },
     {
       "published_at": "2013-09-15",
       "hash": "b9179d14b4a6",
-      "covered": "Trigger::casts"
+      "scenario": [
+        "A copy of Giant Growth targeting Akroan Skyguard does not trigger heroic",
+        "Redirecting Giant Growth to Akroan Skyguard does not trigger heroic"
+      ]
     }
   ],
   "Alaborn Veteran": [
@@ -1320,7 +1339,9 @@
     {
       "published_at": "2017-07-14",
       "hash": "99783ed97980",
-      "covered": "Ability::afflict"
+      "scenario": [
+        "Afflict costs a planeswalker's controller life through Glacial Chasm"
+      ]
     },
     {
       "published_at": "2017-07-14",
@@ -1346,7 +1367,10 @@
     {
       "published_at": "2023-07-28",
       "hash": "394f68ac9cfb",
-      "covered": "Players::DefendingPlayer"
+      "scenario": [
+        "Afflict costs a planeswalker's controller life through Glacial Chasm",
+        "Afflict costs the battle's protector life when its controller attacks it"
+      ]
     }
   ],
   "Ancient Cornucopia": [
@@ -1416,14 +1440,18 @@
     {
       "published_at": "2016-06-08",
       "hash": "171921fac83e",
-      "untestable": "The White Knight scenario checks that protection doesn't apply in the graveyard. Shroud is absent from the permanent keyword vocabulary."
+      "scenario": [
+        "Animate Dead returns and enchants Citanul Centaurs despite shroud"
+      ]
     }
   ],
   "Arbor Colossus": [
     {
       "published_at": "2013-09-15",
       "hash": "523bac8f9365",
-      "covered": "Effect::Monstrosity"
+      "scenario": [
+        "Arbor Colossus cannot become monstrous after leaving the battlefield"
+      ]
     },
     {
       "published_at": "2013-09-15",
@@ -1435,7 +1463,9 @@
     {
       "published_at": "2013-09-15",
       "hash": "916ac426ad92",
-      "covered": "Condition::Monstrous"
+      "scenario": [
+        "Arbor Colossus stays monstrous while Dress Down removes its abilities"
+      ]
     }
   ],
   "Arcane Investigator": [
@@ -1457,42 +1487,57 @@
     {
       "published_at": "2021-07-23",
       "hash": "707ca0eabbc6",
-      "covered": "Effect::RollDie"
+      "scenario": [
+        "Arcane Investigator rolling 20 with two cards left takes one of them"
+      ]
     },
     {
       "published_at": "2021-07-23",
       "hash": "d9d7955e745b",
-      "untestable": "Arcane Investigator's table has no \"roll again\" row, and no implemented card has one"
+      "waiting": [
+        "Delina, Wild Mage"
+      ]
     },
     {
       "published_at": "2021-07-23",
       "hash": "4cbf3ce823a8",
-      "untestable": "no implemented card modifies a die roll, so the natural result is always the result"
+      "waiting": [
+        "Diviner's Portent",
+        "Netherese Puzzle-Ward"
+      ]
     },
     {
       "published_at": "2021-07-23",
       "hash": "925e0861a158",
-      "untestable": "Vellum plays no Planechase games, so there is no planar die"
+      "waiting": [
+        "Brazen Dwarf",
+        "Netherese Puzzle-Ward"
+      ]
     },
     {
       "published_at": "2021-07-23",
       "hash": "27aa450bd876",
-      "untestable": "a tournament rule about physical dice, outside the game's rules"
+      "untestable": "Tournament procedures for physical dice apply outside the game."
     },
     {
       "published_at": "2021-07-23",
       "hash": "585b3ce08e51",
-      "untestable": "Arcane Investigator's ability has no target, so nothing is chosen before the roll"
+      "scenario": [
+        "Spiked Pit Trap chooses its target before it rolls"
+      ]
     },
     {
       "published_at": "2021-07-23",
       "hash": "07ab41abba69",
-      "covered": "Effect::RollDie"
+      "untestable": "A scripted roll cannot establish whether a physical die or its digital substitute gives every face equal probability."
     },
     {
       "published_at": "2021-07-23",
       "hash": "88b2938b1978",
-      "untestable": "no implemented card replaces a roll with rolling extra dice"
+      "waiting": [
+        "Pixie Guide",
+        "Brazen Dwarf"
+      ]
     }
   ],
   "Arcane Proxy": [

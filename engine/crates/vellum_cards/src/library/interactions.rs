@@ -2,8 +2,8 @@
 
 use vellum_card::{Colors, CounterKind, ManaColor, Subtype, Zone};
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
     AUSTERE_COMMAND, CHAINS_OF_MEPHISTOPHELES, DAMPING_SPHERE, DEAFENING_CLARION, DIVINATION,
@@ -12,7 +12,7 @@ use crate::names::{
     METALLURGEON, MOLDERVINE_CLOAK, MOUNTAIN, PAINTERS_SERVANT, PLAINS, PONDER, SHOW_AND_TELL,
     SLIMEFOOT_THE_STOWAWAY, SLIP_OUT_THE_BACK, URZAS_SAGA,
 };
-use crate::props;
+use crate::{names, props};
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SHOW_AND_TELL, &[HALL]),
@@ -24,6 +24,11 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (MAGUS_OF_THE_MOON, &[CHAPTERS]),
     (PAINTERS_SERVANT, &[LAYERS]),
     (DEAFENING_CLARION, &[LIFELINK]),
+    (names::AJANIS_PRIDEMATE, &[PRIEST]),
+    (PARIAH, &[SACRIFICES, IDENTITY, TRANSFORM, INDICATOR, IMAGE]),
+    (SKYGUARD, &[TWICE, COPY, RETARGET]),
+    (AMMIT, &[WALKER, BATTLE]),
+    (names::ANIMATE_DEAD, &[SHROUD]),
 ];
 
 pub(crate) const HALL: Scenario =
@@ -198,4 +203,221 @@ const LIFELINK: Scenario =
             Resolve,
             ME.life(22),
             THEM.life(19),
+        ]);
+
+const PRIEST: Scenario =
+    Scenario::new("Dwarven Priest gives Ajani's Pridemate one counter for two life")
+        .interaction(&[names::DWARVEN_PRIEST])
+        .battlefield(P0, &[names::AJANIS_PRIDEMATE])
+        .battlefield(P1, &[names::AJANIS_PRIDEMATE])
+        .permanents(P0, &[Permanent::new(PLAINS); 4])
+        .hand(P0, &[names::DWARVEN_PRIEST])
+        .actions(&[
+            ME.casts(names::DWARVEN_PRIEST),
+            Resolve,
+            Resolve,
+            ME.life(22),
+            stack(1),
+            Resolve,
+            ME.counters(names::AJANIS_PRIDEMATE, CounterKind::PlusOne, 1),
+            THEM.counters(names::AJANIS_PRIDEMATE, CounterKind::PlusOne, 0),
+        ]);
+
+const PARIAH: &str = names::AJANI_NACATL_PARIAH;
+const AVENGER: &str = "Ajani, Nacatl Avenger";
+const VANILLA: &str = props::VANILLA.card;
+const FLIER: &str = props::FLIER.card;
+
+// Deathgreeter must see the other opponent's sacrifice even though its controller
+// chooses first and sacrifices Deathgreeter itself.
+const SACRIFICES: Scenario =
+    Scenario::new("Ajani's opponents choose in turn order and sacrifice together")
+        .seats(3)
+        .interaction(&[names::DEATHGREETER])
+        .permanents(
+            P0,
+            &[Permanent::new(PARIAH)
+                .transformed()
+                .counters(CounterKind::Loyalty, 5)],
+        )
+        .battlefield(P1, &[VANILLA, names::DEATHGREETER])
+        .battlefield(P2, &[FLIER, props::GREEN_CREATURE.card])
+        .actions(&[
+            ME.activates(AVENGER, 2),
+            Resolve,
+            THEM.chooses(DecisionKind::ChooseObject, VANILLA),
+            THEM.controls(names::DEATHGREETER, 1),
+            Player(P2).chooses(DecisionKind::ChooseObject, FLIER),
+            THEM.has(Zone::Graveyard, names::DEATHGREETER, 1),
+            Player(P2).has(Zone::Graveyard, props::GREEN_CREATURE.card, 1),
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::Yes),
+            THEM.life(21),
+        ]);
+
+const IDENTITY: Scenario = Scenario::new("Command Tower can produce red from Ajani's back face")
+    .format(GameFormat::Commander)
+    .interaction(&[names::COMMAND_TOWER, names::REKI_THE_HISTORY_OF_KAMIGAWA])
+    .command_zone(P0, &[PARIAH])
+    .command_zone(P1, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+    .battlefield(P0, &[names::COMMAND_TOWER])
+    .actions(&[
+        ME.activates(names::COMMAND_TOWER, 0),
+        ME.chooses_color(Colors::RED),
+        ME.tapped(names::COMMAND_TOWER, 1),
+        ME.mana(ManaColor::Red, 1),
+    ]);
+
+const TRANSFORM: Scenario = Scenario::new("Waxing Moon transforms Ajani in place with no loyalty")
+    .interaction(&[names::WINGS_OF_VELIS_VEL, names::WAXING_MOON])
+    .battlefield(P0, &[PARIAH, ISLAND, ISLAND, FOREST, FOREST])
+    .hand(P0, &[names::WINGS_OF_VELIS_VEL, names::WAXING_MOON])
+    .actions(&[
+        ME.casts(names::WINGS_OF_VELIS_VEL),
+        Resolve,
+        ME.has_subtype(PARIAH, Subtype::Werewolf, true),
+        ME.casts(names::WAXING_MOON),
+        ME.target_count(1),
+        Resolve,
+        ME.has(Zone::Graveyard, PARIAH, 1),
+        ME.controls(AVENGER, 0),
+    ]);
+
+const INDICATOR: Scenario = Scenario::new("Ajani returns red and white when another Cat dies")
+    .interaction(&[names::SAVANNAH_LIONS, names::FIRE_MAGIC])
+    .battlefield(P0, &[PARIAH, names::SAVANNAH_LIONS, MOUNTAIN])
+    .hand(P0, &[names::FIRE_MAGIC])
+    .actions(&[
+        ME.colored(Zone::Battlefield, PARIAH, Colors::WHITE),
+        ME.casts(names::FIRE_MAGIC),
+        Resolve,
+        Resolve,
+        ME.answers(DecisionKind::YesNo, Pick::Yes),
+        ME.colored(Zone::Battlefield, AVENGER, Colors::RED.union(Colors::WHITE)),
+    ]);
+
+const IMAGE: Scenario =
+    Scenario::new("Phantasmal Image copying Ajani stays in exile after a Cat dies")
+        .interaction(&[names::PHANTASMAL_IMAGE, names::FIRE_MAGIC])
+        .battlefield(P0, &[ISLAND, ISLAND, MOUNTAIN])
+        .battlefield(P1, &[PARIAH])
+        .hand(P0, &[names::PHANTASMAL_IMAGE, names::FIRE_MAGIC])
+        .actions(&[
+            ME.casts(names::PHANTASMAL_IMAGE),
+            Resolve,
+            ME.picks_up_to(PARIAH),
+            Resolve,
+            ME.controls("Cat Warrior Token", 1),
+            ME.casts(names::FIRE_MAGIC),
+            Resolve,
+            Resolve,
+            ME.answers(DecisionKind::YesNo, Pick::Yes),
+            ME.has(Zone::Exile, names::PHANTASMAL_IMAGE, 1),
+            ME.controls(AVENGER, 0),
+            THEM.controls(PARIAH, 1),
+        ]);
+
+const SKYGUARD: &str = names::AKROAN_SKYGUARD;
+const TWICE: Scenario =
+    Scenario::new("Common Bond targets Akroan Skyguard twice but triggers heroic once")
+        .interaction(&[names::COMMON_BOND])
+        .battlefield(P0, &[SKYGUARD, VANILLA, FOREST, PLAINS, PLAINS])
+        .hand(P0, &[names::COMMON_BOND])
+        .actions(&[
+            ME.casts(names::COMMON_BOND),
+            ME.targets(SKYGUARD),
+            ME.targets(SKYGUARD),
+            stack(2),
+            Resolve,
+            ME.counters(SKYGUARD, CounterKind::PlusOne, 1),
+            Resolve,
+            ME.counters(SKYGUARD, CounterKind::PlusOne, 3),
+        ]);
+
+const COPY: Scenario =
+    Scenario::new("A copy of Giant Growth targeting Akroan Skyguard does not trigger heroic")
+        .interaction(&[names::GIANT_GROWTH, names::FORK])
+        .battlefield(P0, &[SKYGUARD, VANILLA, FOREST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[names::GIANT_GROWTH, names::FORK])
+        .actions(&[
+            ME.casts(names::GIANT_GROWTH),
+            ME.targets(VANILLA),
+            ME.casts(names::FORK),
+            Resolve,
+            ME.targets(SKYGUARD),
+            stack(2),
+            Resolve,
+            ME.pt(SKYGUARD, 4, 4),
+            Resolve,
+            ME.pt(VANILLA, 5, 4),
+        ]);
+
+const RETARGET: Scenario =
+    Scenario::new("Redirecting Giant Growth to Akroan Skyguard does not trigger heroic")
+        .interaction(&[names::GIANT_GROWTH, names::REDIRECT])
+        .battlefield(P0, &[SKYGUARD, VANILLA, FOREST, ISLAND, ISLAND])
+        .hand(P0, &[names::GIANT_GROWTH, names::REDIRECT])
+        .actions(&[
+            ME.casts(names::GIANT_GROWTH),
+            ME.targets(VANILLA),
+            ME.casts(names::REDIRECT),
+            Resolve,
+            ME.targets(SKYGUARD),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.counters(SKYGUARD, CounterKind::PlusOne, 0),
+            ME.pt(SKYGUARD, 4, 4),
+            ME.pt(VANILLA, 2, 1),
+        ]);
+
+const AMMIT: &str = names::AMMIT_ETERNAL;
+const WALKER: Scenario =
+    Scenario::new("Afflict costs a planeswalker's controller life through Glacial Chasm")
+        .interaction(&[names::GLACIAL_CHASM])
+        .battlefield(P0, &[AMMIT])
+        .battlefield(
+            P1,
+            &[props::PLANESWALKER.card, names::GLACIAL_CHASM, VANILLA],
+        )
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(AMMIT),
+            ME.chooses(DecisionKind::AttackTarget, props::PLANESWALKER.card),
+            THEM.chooses(DecisionKind::Blocker, VANILLA),
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.life(17),
+            THEM.has_loyalty(props::PLANESWALKER.card, 3),
+            ME.life(20),
+        ]);
+
+const BATTLE: Scenario =
+    Scenario::new("Afflict costs the battle's protector life when its controller attacks it")
+        .interaction(&[names::INVASION_OF_ZENDIKAR])
+        .battlefield(P0, &[AMMIT, names::INVASION_OF_ZENDIKAR])
+        .battlefield(P1, &[VANILLA])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(AMMIT),
+            ME.chooses(DecisionKind::AttackTarget, names::INVASION_OF_ZENDIKAR),
+            THEM.chooses(DecisionKind::Blocker, VANILLA),
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.life(17),
+            ME.life(20),
+            ME.counters(names::INVASION_OF_ZENDIKAR, CounterKind::Defense, 3),
+        ]);
+
+const SHROUD: Scenario =
+    Scenario::new("Animate Dead returns and enchants Citanul Centaurs despite shroud")
+        .interaction(&[names::CITANUL_CENTAURS])
+        .hand(P0, &[names::ANIMATE_DEAD])
+        .battlefield(P0, &[names::SWAMP; 2])
+        .graveyard(P1, &[names::CITANUL_CENTAURS, VANILLA])
+        .actions(&[
+            ME.casts(names::ANIMATE_DEAD),
+            ME.targets(names::CITANUL_CENTAURS),
+            Resolve,
+            Resolve,
+            ME.controls(names::ANIMATE_DEAD, 1),
+            ME.pt(names::CITANUL_CENTAURS, 5, 3),
         ]);
