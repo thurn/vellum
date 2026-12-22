@@ -20,6 +20,8 @@ pub(crate) struct Menu {
     pipeline: wgpu::RenderPipeline,
     buffer: wgpu::Buffer,
     instances: Vec<Instance>,
+    has_shadow_casters: bool,
+    has_emission: bool,
 }
 
 impl Menu {
@@ -39,19 +41,38 @@ impl Menu {
             pipeline,
             buffer,
             instances: Vec::with_capacity(LAYER_ELEMENTS),
+            has_shadow_casters: false,
+            has_emission: false,
         }
     }
 
     pub(crate) fn write(&mut self, queue: &wgpu::Queue, frame: &Frame, display: [u32; 2]) {
         self.instances.clear();
+        self.has_shadow_casters = false;
+        self.has_emission = false;
         let light = frame.menu_light.map_or([0.0; 3], |light| {
             [light.position.x, light.position.y, light.intensity]
         });
         let faces = frame.menu_faces.iter().zip(frame.menu_seats());
         for (face, seat) in faces.take(LAYER_ELEMENTS) {
-            self.instances.push(instance(face, display, light, seat));
+            let inst = instance(face, display, light, seat);
+            if !face.bare {
+                self.has_shadow_casters = true;
+            }
+            if inst[3][0] > 0.0 || light[2] > 0.0 {
+                self.has_emission = true;
+            }
+            self.instances.push(inst);
         }
         queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&self.instances));
+    }
+
+    pub(crate) fn has_shadow_casters(&self) -> bool {
+        self.has_shadow_casters
+    }
+
+    pub(crate) fn has_emission(&self) -> bool {
+        self.has_emission
     }
 
     /// Project the whole stack in paint order for shadow and emission.

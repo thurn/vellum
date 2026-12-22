@@ -1,6 +1,8 @@
 //! The tabletop is resolved before the menu takes over its depth map and
 //! bloom targets. The next frame clears both before sampling either again.
 
+use wgpu::util::DeviceExt;
+
 use super::Enhanced;
 use crate::count::{self, FragmentCounter};
 use crate::draw::Draws;
@@ -10,6 +12,7 @@ pub(super) struct Passes {
     cast: wgpu::RenderPipeline,
     emit: wgpu::RenderPipeline,
     shade: wgpu::RenderPipeline,
+    empty_bloom: wgpu::BindGroup,
 }
 
 impl Passes {
@@ -24,15 +27,62 @@ impl Passes {
                 concat!(include_str!("../menu.wgsl"), include_str!("menu.wgsl")).into(),
             ),
         });
+        let bloom_layout = super::bloom::layout(device);
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("menu bloom and key"),
-            bind_group_layouts: &[Some(&super::bloom::layout(device)), Some(lit)],
+            bind_group_layouts: &[Some(&bloom_layout), Some(lit)],
             immediate_size: 0,
+        });
+        let black = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("empty menu bloom"),
+                size: wgpu::Extent3d {
+                    width: 1,
+                    height: 1,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let uniforms = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("empty menu bloom"),
+            contents: bytemuck::bytes_of(&<super::bloom::Uniforms as bytemuck::Zeroable>::zeroed()),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("empty menu bloom"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let empty_bloom = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("empty menu bloom"),
+            layout: &bloom_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniforms.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&black),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
         });
         Self {
             cast: pipeline(device, &shader, format, None, Pass::Shadow),
             emit: pipeline(device, &shader, format, None, Pass::Emission),
             shade: pipeline(device, &shader, format, Some(&layout), Pass::Lit),
+            empty_bloom,
         }
     }
 
@@ -79,8 +129,8 @@ impl Lighting<'_> {
 }
 
 impl Enhanced {
-    /// Casts `menu`'s faces into the shadow map and their emission into the bloom targets, which
-    /// the faces then read when they are shaded (`menu_lighting`).
+    /// Casts `menu`'s faces into the shadow map when any face is on a panel or popup, and their
+    /// emission into the bloom targets when any face emits light, which `menu_lighting` then binds.
     pub(crate) fn prepare_menu(
         &mut self,
         device: &wgpu::Device,
@@ -88,33 +138,49 @@ impl Enhanced {
         draws: &Draws,
         counter: Option<&FragmentCounter>,
     ) -> u32 {
-        let Some(menu) = draws.menu else { return 0 };
+        let Some(menu) = draws.menu else {
+            self.menu_bloomed = false;
+            return 0;
+        };
         let passes = self
             .menu
             .get_or_insert_with(|| Passes::new(device, self.format, &self.layout));
-        // Metal can finish filtering emission before it starts drawing the shadow map.
-        self.shadow.invalidate();
-        passes.shadows(
-            encoder,
-            menu,
-            &self.shadow.view,
-            counter,
-            draws.timestamps(crate::GpuPass::Menu),
-        );
-        1 + self.bloom.menu(
-            encoder,
-            menu,
-            &passes.emit,
-            counter,
-            draws.timestamps(crate::GpuPass::Menu),
-        )
+        let mut draw_calls = 0;
+        if menu.has_shadow_casters() {
+            // Metal can finish filtering emission before it starts drawing the shadow map.
+            self.shadow.invalidate();
+            passes.shadows(
+                encoder,
+                menu,
+                &self.shadow.view,
+                counter,
+                draws.timestamps(crate::GpuPass::Menu),
+            );
+            draw_calls += 1;
+        }
+        self.menu_bloomed = menu.has_emission();
+        if self.menu_bloomed {
+            draw_calls += self.bloom.menu(
+                encoder,
+                menu,
+                &passes.emit,
+                counter,
+                draws.timestamps(crate::GpuPass::Menu),
+            );
+        }
+        draw_calls
     }
 
     pub(crate) fn menu_lighting(&self, draws: &Draws) -> Option<Lighting<'_>> {
         draws.menu?;
+        let passes = self.menu.as_ref()?;
         Some(Lighting {
-            shade: &self.menu.as_ref()?.shade,
-            bloom: self.bloom.composite(),
+            shade: &passes.shade,
+            bloom: if self.menu_bloomed {
+                self.bloom.composite()
+            } else {
+                &passes.empty_bloom
+            },
             key: self.groups.get(draws.slot.index)?,
             vfx: self.vfx.layer(),
         })

@@ -627,9 +627,17 @@ impl Renderer {
                     panel,
                 );
             } else {
-                draw_calls += self
-                    .backdrop
-                    .apply(&self.queue, &mut encoder, &backdrop, view);
+                draw_calls += self.backdrop.apply(
+                    crate::backdrop::Apply {
+                        device: &self.device,
+                        queue: &self.queue,
+                        encoder: &mut encoder,
+                        output: view,
+                        timestamps: draws.timestamps(crate::GpuPass::PanelBlur),
+                        counter,
+                    },
+                    &backdrop,
+                );
             }
             let over_draws = Draws {
                 width: output_size[0],

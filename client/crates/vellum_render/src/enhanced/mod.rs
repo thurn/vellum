@@ -191,6 +191,7 @@ pub(crate) struct Enhanced {
     shadow: Shadow,
     bloom: Bloom,
     menu: Option<menu::Passes>,
+    menu_bloomed: bool,
     comparison: wgpu::Sampler,
     /// Bind group 1 for each of the renderer's slots, by `Slot::index`: each names the `Lit`
     /// in that slot's uniform buffer.
@@ -260,6 +261,7 @@ impl Enhanced {
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
             bloom: Bloom::new(device, format, layout, tuning.enhanced.bloom),
             menu: None,
+            menu_bloomed: false,
             comparison,
             groups: Vec::new(),
             targets: None,

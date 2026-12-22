@@ -116,3 +116,39 @@ fn a_second_of_slow_work_keeps_the_enhanced_tier() {
     let text = include_str!("pacing/gallery-uploads.txt");
     assert_eq!(replay_in(text, false, true), vec![(60, Step::Rate(60.0))]);
 }
+
+/// On a 60 Hz iPad in Enhanced mode, sustained 50 ms frames from a heavy full-screen backdrop
+/// blur step the rate rule down to 30 Hz after `misses` late frames, whereas frames that stay
+/// within the 16.67 ms budget keep 60 Hz throughout.
+#[test]
+fn sixty_hz_stays_at_sixty_within_budget_and_drops_on_sustained_gpu_overload() {
+    const MS: u64 = 1_000_000;
+    let mut steady = RateRule::new(60.0, f32::INFINITY, false, THRESHOLDS);
+    for _ in 0..300 {
+        let step = steady.frame(Paced {
+            gap: 16_666_667,
+            work: 3 * MS,
+            previous: 5 * MS,
+            previous_work: 3 * MS,
+            gpu: Some(9 * MS),
+        });
+        assert_eq!(step, None);
+    }
+    assert!((steady.hz() - 60.0).abs() < f32::EPSILON);
+
+    let mut overloaded = RateRule::new(60.0, f32::INFINITY, false, THRESHOLDS);
+    let mut dropped = None;
+    for index in 0..100 {
+        if let Some(step) = overloaded.frame(Paced {
+            gap: 50 * MS,
+            work: 3 * MS,
+            previous: 20 * MS,
+            previous_work: 3 * MS,
+            gpu: Some(40 * MS),
+        }) {
+            dropped = Some((index, step));
+            break;
+        }
+    }
+    assert_eq!(dropped, Some((59, Step::Rate(30.0))));
+}

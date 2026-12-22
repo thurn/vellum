@@ -42,6 +42,10 @@ fn cast_shadow(s: Surface) {
 // their planes sets the penumbra of the area key. A small depth bias keeps
 // a flat surface from darkening itself.
 fn visibility(s: Surface, z: f32, grain: f32) -> f32 {
+    // Bare faces float over the table with no panel beneath them and skip the shadow map.
+    if s.base.w > 0.5 {
+        return 1.0;
+    }
     let uv = s.uv + fall * z * s.texel;
     let size = vec2<i32>(textureDimensions(depth_map));
     let pixel = clamp(vec2<i32>(uv * vec2<f32>(size)), vec2<i32>(0), size - 1);
@@ -161,25 +165,26 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let diffuse = max(0.0, dot(n, key));
     let local_spec = reflectance(n, normalize(light_vector(s)), 35.0);
     let base = pow((s.base.rgb + 0.055) / 1.055, vec3<f32>(2.4));
+    let emph = emphasis(s);
     let shade = select(0.90 - 0.48 * uv.y, 1.0 - 0.16 * uv.y, panel);
-    var ink = base * (1.0 - 0.26 * emphasis(s)) * (shade - select(0.0, 0.21, field)) * (0.48 + 0.77 * diffuse);
+    var ink = base * (1.0 - 0.26 * emph) * (shade - select(0.0, 0.21, field)) * (0.48 + 0.77 * diffuse);
     ink += silver * 0.024 * exp2(-abs(d + 2.0) / 3.4);
     // A soft pool of the pointer's light on a control's face, not only its
     // rim. A panel or popup behind the controls takes no pool.
-    let control = s.shape.z == 1.0 || field;
+    let control = select(0.0, 1.0, s.shape.z == 1.0 || field);
     let pool = s.light.z * spot(s.point - s.light.xy, vec2<f32>(80.0)) * (1.0 - s.state.z)
-        * select(0.0, 1.0, control);
+        * control;
     let lift = raised(s);
     ink += tone(s) * local * (0.039 + 0.032 * local_spec)
         + mix(vec3<f32>(0.08, 0.05, 0.21), vec3<f32>(0.06, 0.07, 0.10), lift) * pool * reached(s);
     ink += mix(vec3<f32>(0.16, 0.10, 0.42), vec3<f32>(0.14, 0.15, 0.20), lift) * ripple(s)
-        * select(0.0, 1.0, control);
+        * control;
     // As the face sinks below its resting height it loses the broad key.
     // Leave the bevel and the reflection at the contact point legible.
     ink *= 1.0 - 0.64 * s.state.w;
     let bevel = silver * (0.40 + 0.40 * diffuse + 0.20 * uv.y) * (1.0 + 0.25 * lift);
     let highlight = vec3<f32>(0.84, 0.81, 1.0) * local * (0.21 + 1.6 * local_spec);
-    ink = mix(ink, mix(bevel, vec3<f32>(0.62, 0.49, 1.0), 0.7 * emphasis(s)) + highlight, rim);
+    ink = mix(ink, mix(bevel, vec3<f32>(0.62, 0.49, 1.0), 0.7 * emph) + highlight, rim);
     let inset = select(0.0, 1.0 - smoothstep(0.15, 1.05, abs(d + 7.0)), panel);
     ink = mix(ink, silver, inset * 0.10);
     ink *= (0.26 + 0.74 * light) * (1.0 - 0.61 * s.state.z);
@@ -189,8 +194,8 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let spread = textureSampleLevel(blurred, linear_sampler, s.uv, 0.0).rgb * bloom.strength;
     let reach = clamp(2.0 + 0.55 * s.shape.y - 1.3 * s.state.w, 1.6, 5.8);
     let spark = catches(s, d);
-    let glow = (violet * 0.09 * emphasis(s) + tone(s) * 0.04 * local) * exp2(-abs(d) / reach)
-        + spread * min(1.0, emphasis(s) + local + spark) + vec3<f32>(spark * 0.64);
+    let glow = (violet * 0.09 * emph + tone(s) * 0.04 * local) * exp2(-abs(d) / reach)
+        + spread * min(1.0, emph + local + spark) + vec3<f32>(spark * 0.64);
     let color = srgb(ink + glow) + 0.011 * (grain - 0.5);
     let floor_shadow = select(0.0, 0.30 * (1.0 - light), floor);
     // A bare face floats over the table with no panel to receive its shadow in the map, so it
