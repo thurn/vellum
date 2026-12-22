@@ -6,6 +6,8 @@ use kit_base::data::light::Arrow;
 use kit_frame::frame::{Band, Draw, FrameBuilder, LineStyle, vfx};
 use kit_space::camera::Camera;
 
+use crate::lines::along;
+
 /// How many tapered, mitred ribbon quads make up one procedural line.
 pub const RIBBON: usize = 20;
 
@@ -109,15 +111,17 @@ pub fn write(camera: &Camera, line: &LineDraw<'_>, builder: &mut FrameBuilder<'_
     if line.opacity <= 0.0 {
         return;
     }
-    let Some((mut cuts, whole)) = cut(&line.points, line.style, line.turn_weight) else {
+    let original = samples(&line.points);
+    let length = original[FINE].1;
+    if length <= 0.0 {
         return;
-    };
+    }
     let (base_half, base_head_w) = dimensions(line.style);
     let ribbon_half = base_half * line.unit_scale;
     // Shrink ribbon and head proportionally on very short curves so the spearhead never overwhelms
     // tight arches.
     let raw_head_len = base_head_w * line.unit_scale * vfx::LINE_HEAD_ASPECT;
-    let shrink = (whole / (raw_head_len * 2.8).max(1.0)).clamp(0.42, 1.0);
+    let shrink = (length / (raw_head_len * 2.8).max(1.0)).clamp(0.42, 1.0);
     let head_w = base_head_w * line.unit_scale * shrink;
     let head_len = head_w * vfx::LINE_HEAD_ASPECT;
     let half_scale = ribbon_half * shrink.sqrt();
@@ -125,12 +129,12 @@ pub fn write(camera: &Camera, line: &LineDraw<'_>, builder: &mut FrameBuilder<'_
     let dashes = line
         .dashes
         .filter(|cues| cues.half_width > 0.0)
-        .map(|cues| cues.measure(whole));
-    let tip_dir = seat_head(
-        &mut cuts,
-        whole,
-        dashes.map_or(head_len, |cues| cues.head_length() * cues.half_width),
-    );
+        .map(|cues| cues.measure(length));
+    let reach = dashes.map_or(head_len, |cues| cues.head_length() * cues.half_width);
+    let Some((shaft, tip_dir)) = seat_head(line.points, &original, reach) else {
+        return;
+    };
+    let (cuts, whole) = cut(&shaft, line.points[3], line.style, line.turn_weight);
     let pattern = dashes.map(|cues| {
         let shaft_end = 1.0 - cues.head_length() * cues.half_width / whole;
         let period = cues.period() * cues.half_width / whole;
@@ -164,7 +168,7 @@ pub fn write(camera: &Camera, line: &LineDraw<'_>, builder: &mut FrameBuilder<'_
         let centre = from.at.lerp(to.at, 0.5);
         let v_start = cuts[index].1 / whole;
         let v_end = cuts[index + 1].1 / whole;
-        if pattern.is_some_and(|(shaft_end, _, _)| v_start >= shaft_end) {
+        if pattern.is_some_and(|(shaft_end, _, _)| index == RIBBON - 1 || v_start >= shaft_end) {
             break;
         }
         let mut draw = Draw::vfx_line_ribbon(
@@ -182,72 +186,61 @@ pub fn write(camera: &Camera, line: &LineDraw<'_>, builder: &mut FrameBuilder<'_
         builder.draw(line.band, draw);
     }
 
-    if let Some(tip_dir) = tip_dir {
-        let tip = cuts[RIBBON].0;
-        if let Some(cues) = dashes {
-            let mut draw = cues.head(camera, tip, tip_dir, line);
-            draw.uv[3] |= palette;
-            builder.draw(line.band, draw);
-            return;
-        }
-        let head_centre = tip - tip_dir * (0.5 * head_len);
-        let quad_size = Vec2::new(
-            head_len * (1.0 + vfx::LINE_HEAD_PAD[0]),
-            head_w * (1.0 + vfx::LINE_HEAD_PAD[1]),
-        );
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "small hashed seed value fits f32 precision"
-        )]
-        let seed = ((line.seed_id.wrapping_mul(2_654_435_761)) >> 16) as f32 / 65_536.0;
-        let mut draw = Draw::vfx_line_head(
-            camera.screen_transform(head_centre, quad_size, tip_dir),
-            line.opacity,
-            line.style,
-            [line.time_s, 1.0, seed, vfx::LINE_HEAD_ASPECT],
-        );
+    let tip = cuts[RIBBON].0;
+    if let Some(cues) = dashes {
+        let mut draw = cues.head(camera, tip, tip_dir, line);
         draw.uv[3] |= palette;
         builder.draw(line.band, draw);
+        return;
     }
+    let head_centre = tip - tip_dir * (0.5 * head_len);
+    let quad_size = Vec2::new(
+        head_len * (1.0 + vfx::LINE_HEAD_PAD[0]),
+        head_w * (1.0 + vfx::LINE_HEAD_PAD[1]),
+    );
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "small hashed seed value fits f32 precision"
+    )]
+    let seed = ((line.seed_id.wrapping_mul(2_654_435_761)) >> 16) as f32 / 65_536.0;
+    let mut draw = Draw::vfx_line_head(
+        camera.screen_transform(head_centre, quad_size, tip_dir),
+        line.opacity,
+        line.style,
+        [line.time_s, 1.0, seed, vfx::LINE_HEAD_ASPECT],
+    );
+    draw.uv[3] |= palette;
+    builder.draw(line.band, draw);
 }
 
-/// The spearhead is straight, so the ribbon needs a straight approach where the two overlap.
-/// On a tight bend, using only the last segment can put the shaft through the head's side.
-fn seat_head(cuts: &mut [Sample; RIBBON + 1], whole: f32, head_len: f32) -> Option<Vec2> {
-    let tip = cuts[RIBBON].0;
-    let last_segment = whole - cuts[RIBBON - 1].1;
-    // Keep room for a bend on short arrows and include the whole final quad.
-    let reach = head_len.min(whole * 0.5).max(last_segment);
-    let transition = (reach * 2.5).min(whole);
-    let axis_arc = whole - f32::midpoint(reach, transition);
-    let [from, to] = cuts
-        .array_windows::<2>()
-        .rfind(|[from, _]| from.1 <= axis_arc)?;
-    let axis_start = from.0.lerp(to.0, (axis_arc - from.1) / (to.1 - from.1));
-    let direction = (tip - axis_start).try_normalize()?;
+/// Reserve a straight segment under the head before distributing the ribbon cuts.
+/// Projecting the last few cuts onto a line after tessellation puts most of the
+/// turn in the two quads just behind the head.
+fn seat_head(
+    [start, first, second, tip]: [Vec2; 4],
+    original: &[Sample; FINE + 1],
+    head_len: f32,
+) -> Option<([Vec2; 4], Vec2)> {
+    let whole = original[FINE].1;
+    let reach = head_len.min(whole * 0.5);
+    let end = whole - reach;
+    let (index, [before, after]) = original
+        .array_windows()
+        .enumerate()
+        .find(|(_, pair)| pair[1].1 >= end)?;
+    let share = (end - before.1) / (after.1 - before.1);
+    #[expect(clippy::cast_precision_loss, reason = "a small sample index")]
+    let t = (index as f32 + share) / FINE as f32;
 
-    // Ease out the sideways offset over the approach. Keep each cut's distance along the
-    // spearhead's axis so straightening the ribbon does not bunch up its segments.
-    for (at, arc, _) in cuts.iter_mut().rev().skip(1) {
-        let back = whole - *arc;
-        if back >= transition {
-            break;
-        }
-        let delta = *at - tip;
-        let straight = tip + direction * delta.dot(direction);
-        let t = ((back - reach) / (transition - reach)).max(0.0);
-        *at = straight.lerp(*at, t * t * (3.0 - 2.0 * t));
-    }
-    Some(direction)
-}
-
-/// Evaluates the cubic Bezier curve `points` at `t` in `[0, 1]`.
-fn along(points: &[Vec2; 4], t: f32) -> Vec2 {
-    let u = 1.0 - t;
-    points[0] * (u * u * u)
-        + points[1] * (3.0 * u * u * t)
-        + points[2] * (3.0 * u * t * t)
-        + points[3] * (t * t * t)
+    // Subdivide the cubic at the end of the shaft. Keep the two controls
+    // of the first subcurve and place its endpoint on the line from the
+    // last control to the tip. The head then follows the shaft's tangent.
+    let a = start.lerp(first, t);
+    let b = a.lerp(first.lerp(second, t), t);
+    let axis = tip - b;
+    let direction = axis.try_normalize()?;
+    let rear = tip - direction * reach.min(axis.length());
+    Some(([start, a, b, rear], direction))
 }
 
 /// A shared cross-section of two adjacent ribbon quads. The half-width is measured along the
@@ -295,13 +288,7 @@ pub fn slant(along: Vec2, halves: Vec2) -> f32 {
 
 type Sample = (Vec2, f32, f32);
 
-/// Samples `RIBBON + 1` cuts along `points` weighted by arc length and bend curvature, storing
-/// each point's Enhanced width multiplier in `Sample.2`.
-fn cut(
-    points: &[Vec2; 4],
-    style: LineStyle,
-    turn_weight: f32,
-) -> Option<([Sample; RIBBON + 1], f32)> {
+fn samples(points: &[Vec2; 4]) -> [Sample; FINE + 1] {
     let mut fine: [Sample; FINE + 1] = [(Vec2::ZERO, 0.0, 0.0); FINE + 1];
     let mut arc = 0.0;
     for number in 0..=FINE {
@@ -313,10 +300,18 @@ fn cut(
         }
         fine[number] = (at, arc, 0.0);
     }
-    let whole = arc;
-    if whole <= 0.0 {
-        return None;
-    }
+    fine
+}
+
+/// Distribute all but the straight final quad by length and curvature along the shaft.
+fn cut(
+    shaft: &[Vec2; 4],
+    tip: Vec2,
+    style: LineStyle,
+    turn_weight: f32,
+) -> ([Sample; RIBBON + 1], f32) {
+    let mut fine = samples(shaft);
+    let whole = fine[FINE].1 + shaft[3].distance(tip);
     for point in &mut fine {
         point.2 = taper(style, point.1 / whole);
     }
@@ -334,9 +329,9 @@ fn cut(
     }
     let mut cuts: [Sample; RIBBON + 1] = [(Vec2::ZERO, 0.0, 0.0); RIBBON + 1];
     let mut below = 0;
-    for (number, cut_at) in cuts.iter_mut().enumerate() {
+    for (number, cut_at) in cuts[..RIBBON - 1].iter_mut().enumerate() {
         #[expect(clippy::cast_precision_loss, reason = "a small count")]
-        let goal = measure[FINE] * number as f32 / RIBBON as f32;
+        let goal = measure[FINE] * number as f32 / (RIBBON - 1) as f32;
         while below < FINE - 1 && measure[below + 1] < goal {
             below += 1;
         }
@@ -347,12 +342,17 @@ fn cut(
             0.0
         };
         let (from, to) = (fine[below], fine[below + 1]);
+        // Evaluate the curve itself so adjacent cuts in the same sampling interval
+        // still follow the bend.
+        #[expect(clippy::cast_precision_loss, reason = "a small sample index")]
+        let t = (below as f32 + share) / FINE as f32;
         *cut_at = (
-            from.0.lerp(to.0, share),
+            along(shaft, t),
             from.1 + (to.1 - from.1) * share,
             from.2 + (to.2 - from.2) * share,
         );
     }
-    cuts[RIBBON] = fine[FINE];
-    Some((cuts, whole))
+    cuts[RIBBON - 1] = fine[FINE];
+    cuts[RIBBON] = (tip, whole, taper(style, 1.0));
+    (cuts, whole)
 }

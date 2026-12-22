@@ -232,12 +232,109 @@ fn the_tablet_hand_stays_centred_under_the_life_orb() {
     }
 }
 
+fn ribbon_point(
+    frame: &kit_frame::frame::Frame,
+    size: Size,
+    draw: &kit_frame::frame::Draw,
+    along: f32,
+) -> glam::Vec2 {
+    use glam::{Vec2, Vec4};
+    let Size { width, height } = size;
+    let m = &draw.model;
+    let world = Vec4::new(
+        m[0] * along + m[3],
+        m[4] * along + m[7],
+        m[8] * along + m[11],
+        1.0,
+    );
+    let clip = frame.view_projection * world;
+    let ndc = clip.truncate() / clip.w;
+    Vec2::new((1.0 + ndc.x) * width, (1.0 - ndc.y) * height) * 0.5
+}
+
+/// The generic checks see the original curve. A kink introduced when the renderer
+/// fits a straight head is visible only in the directions of the drawn segments.
+#[test]
+fn two_target_arcs_turn_smoothly_into_their_heads() {
+    use app_client::driver::{Duration, Moment};
+    use kit_frame::frame::{LineStyle, Vfx};
+    use kit_scene::SizeClass;
+    use kit_ui::input::Tier;
+
+    let size = Size {
+        width: 1180.0,
+        height: 820.0,
+    };
+    let Scene::Recording(mut page) = Scene::open_in_tier(
+        "story/game_table/two-target-arcs",
+        Side::YOU,
+        Some(SizeClass::Regular),
+        size,
+        2.0,
+        Tier::Enhanced,
+    )
+    .unwrap() else {
+        panic!("expected the captured game")
+    };
+    let at = page.now();
+    let mut last_frame = [Vec::new(), Vec::new()];
+    let mut fading = [false; 2];
+    let mut settled = [false; 2];
+    // Each arrow fades in over 33 ms. Sample at 60 Hz through both fades
+    // and include the settled frame the player reported.
+    for time in (0..=at).step_by(16_666_667).chain([at]) {
+        page.seek(&Moment::At(Duration(time))).unwrap();
+        let frame = page.frame();
+        for (index, style) in [LineStyle::FriendlyTarget, LineStyle::HostileTarget]
+            .into_iter()
+            .enumerate()
+        {
+            let draws = |kind: Vfx| {
+                frame.draws.iter().filter(move |draw| {
+                    draw.is_vfx()
+                        && draw.uv[3] == u16::from(style as u8)
+                        && draw.tint[3] > 0
+                        && draw.uv[0] == kind as u16
+                })
+            };
+            let Some(head) = draws(Vfx::LineHead).next() else {
+                assert!(last_frame[index].is_empty(), "{style:?} vanished at {time}");
+                continue;
+            };
+            fading[index] |= head.tint[3] < u8::MAX;
+            settled[index] |= time == at && head.tint[3] == u8::MAX;
+
+            let direction = |draw| {
+                (ribbon_point(frame, size, draw, 0.5) - ribbon_point(frame, size, draw, -0.5))
+                    .normalize()
+            };
+            let segments: Vec<_> = draws(Vfx::LineRibbon).map(direction).collect();
+            for [a, b] in segments.array_windows() {
+                // The reported bend took almost 20 degrees in one join.
+                let turn = a.angle_to(*b).abs().to_degrees();
+                assert!(turn < 10.0, "{style:?} turns {turn} degrees at {time}");
+            }
+            let last = segments.last().expect("shaft behind the head");
+            assert!(
+                last.dot(direction(head)) > 0.9999,
+                "{style:?} head points away from its shaft"
+            );
+            // The targets stay still while the arrows fade in.
+            for (a, b) in segments.iter().zip(&last_frame[index]) {
+                assert!(a.dot(*b) > 0.9999, "{style:?} changes direction at {time}");
+            }
+            last_frame[index] = segments;
+        }
+    }
+    assert_eq!(fading, [true, true]);
+    assert_eq!(settled, [true, true]);
+}
+
 /// The generic checks see the arrow's control points but cannot see where its rendered
 /// ribbon enters the spearhead. Project the actual Enhanced draw records to check that join.
 #[test]
 fn the_battlefield_target_ribbon_meets_the_spearhead() {
-    use glam::{Vec2, Vec4};
-    use kit_frame::frame::{Draw, LineStyle, Material, Role, Vfx, vfx};
+    use kit_frame::frame::{LineStyle, Material, Role, Vfx, vfx};
     use kit_scene::SizeClass;
     use kit_ui::input::Tier;
 
@@ -268,18 +365,7 @@ fn the_battlefield_target_ribbon_meets_the_spearhead() {
                     && draw.tint[3] > 0
             })
         };
-        let project = |draw: &Draw, along: f32| {
-            let m = &draw.model;
-            let world = Vec4::new(
-                m[0] * along + m[3],
-                m[4] * along + m[7],
-                m[8] * along + m[11],
-                1.0,
-            );
-            let clip = frame.view_projection * world;
-            let ndc = clip.truncate() / clip.w;
-            Vec2::new((1.0 + ndc.x) * width, (1.0 - ndc.y) * height) * 0.5
-        };
+        let project = |draw, along| ribbon_point(frame, Size { width, height }, draw, along);
 
         let head = draws(Vfx::LineHead).next().expect("one spearhead");
         let end = 0.5 / (1.0 + vfx::LINE_HEAD_PAD[0]);
