@@ -105,8 +105,7 @@ code as a source for a definition.
 Keep edits to card files, shared compositions in the prelude, shared scenario
 props where needed, and the ledger, escalation and render entries described
 here. The divergence command can record a verified oracle fault. Engine,
-vocabulary variant, renderer and tooling changes belong in their own work,
-unless your ticket says to add small vocabulary with the cards.
+vocabulary variant, renderer and tooling changes belong in their own work.
 Keep each check in place and fix the definition or scenario it exposes.
 
 ## Checking coverage

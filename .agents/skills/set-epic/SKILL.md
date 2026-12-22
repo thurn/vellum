@@ -93,7 +93,12 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    `engine/crates/vellum_card/src` and the cards that do something close.
 5. **The long tail.** Group the clauses of the `vocabulary` tier, and those of
    `mechanism` that are not a mechanic of the set, by the engine module they
-   change, four to six clauses to a group, each with the cards that need them.
+   change, each with the cards that need them. A group has up to six clauses when
+   the epic is one set, and up to ten when several sets are filed together. State
+   the size in the epic. Then check the `composed` cards and the `rework` group,
+   since their tier only guesses that the vocabulary is enough: for every clause
+   the draft left open, name the vocabulary entry or the written card that says it.
+   A clause with neither joins a group, and its card goes with it.
 6. **Arena.** If the set is on Arena, look for recordings with `just video card`
    and `just video find`, and add two to four with the `arena-recordings` skill
    where they are missing. Note the ids you added, since only those are deleted
@@ -150,40 +155,33 @@ wreck the game, such as paying life to death.
 >    `just set check --mark`. Fix everything one run reports before the next run.
 > 4. A card that still fails after two attempts leaves the batch: delete its new
 >    file and add its name, with the first failing output, as a comment on the
->    leftovers ticket. Never hold the other cards for it. A card that fails for
->    want of vocabulary follows the rule below instead.
+>    leftovers ticket. Never hold the other cards for it.
 > 5. For a card neither oracle played, start a fresh subagent with only the Oracle
 >    text, the rulings and the definition. It writes what the card would do. Fix
 >    each difference from the Oracle text, and write one scenario from its reading.
 > 6. Land the batch as one commit. Do not write scenarios to kill mutants, fill the
 >    rulings ledger or add to the interface corpus: the Proven epic does.
 >
-> When a clause needs new vocabulary, check the epic's open tickets
-> (`ignite ticket list --ancestor <epic>`) and the leftovers ticket's comments
-> (`ignite ticket show <leftovers> --comments`) before you write any code. The
-> comments also record clauses that sessions are building in their own batches.
+> This ticket changes only card files, their scenarios, the scripts that drive
+> XMage and Forge, and data files. It changes nothing else under `engine/crates/`,
+> not even one new enum entry: every engine change costs over an hour of builds,
+> tests and `just count-gate`, and a vocabulary ticket pays that once for many
+> clauses.
 >
-> - Another ticket or batch covers the clause. Comment on the leftovers ticket
->   with the clause and your card's name, and on the vocabulary ticket if there
->   is one. The card leaves the batch.
-> - The clause needs a change to an existing function signature or type, or to
->   `engine/crates/vellum_kernel/`: file a `tier:high` vocabulary ticket at once,
->   with `--parent <this epic> --independent` so that it does not wait for your
->   batch. It names the clause, the function or type, and the waiting cards, which
->   it also writes. The card leaves the batch. A new entry in an existing enum
->   is not such a change.
-> - Otherwise, comment on the leftovers ticket that you are taking the clause,
->   then add the vocabulary in this ticket, with its rendering and a test.
+> A card that needs such a change leaves the batch: delete its new file, and comment
+> on the leftovers ticket with the clause, the function or type it needs changed,
+> and the card's name. Read that ticket's comments first
+> (`ignite ticket show <leftovers> --comments`):
 >
-> Never throw away vocabulary that works. If `just set check` and
-> `just count-gate` pass, land it with the batch, even if it changed more than you
-> expected. If the card still fails after two attempts, file the vocabulary ticket
-> with the diff and the failing output, so that the next session continues from
-> there, and only then remove that work from the batch.
->
-> Whenever you file a vocabulary ticket, comment on the leftovers ticket with
-> the clause and the new ticket's ID. Make the leftovers ticket depend on it
-> with `ignite ticket dep add <leftovers> <vocab-ticket>`.
+> - A vocabulary ticket has the clause: comment on that ticket too, with the card's
+>   name.
+> - Your comment brings the clauses that have no ticket up to the epic's group size:
+>   file one `tier:high` vocabulary ticket for all of them, with
+>   `--parent <this epic> --independent` so that it does not wait for your batch. It
+>   names each clause, what it changes and the waiting cards, which it also writes.
+>   Put its ID in a comment on the leftovers ticket, and run
+>   `ignite ticket dep add <leftovers> <vocabulary ticket>`.
+> - Otherwise the comment is enough.
 >
 > To find how a clause is written, search the `//!` headers of the card files.
 > They wrap at 100 columns, so a plain `grep` misses most clauses. This joins the
@@ -252,9 +250,9 @@ Children of the Playable epic, in the order they can start:
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
-| Clause groups | foundation, only if they use its types | high | 4 to 6 clauses and all the cards that need only them |
+| Clause groups | foundation, only if they use its types | high | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
-| Leftovers | every card ticket and the ingest | high | the cards the others dropped for anything but vocabulary, and the drafts that ingest rejected |
+| Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, and the drafts that ingest rejected |
 | UI sweeps | the card tickets they look at, and the leftovers for the last one | high | 40 to 60 cards each |
 | Random games | every card ticket | light | one |
 | Videos | sweeps and mechanic UI tickets | light | one, on a Mac |
@@ -270,10 +268,12 @@ Children of the Playable epic, in the order they can start:
 - **A `rework` card** goes in a routine ticket with what the plan says is wrong with
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.
+- **Clause groups start first.** Give them a higher priority than the card tickets,
+  since their cards wait for them. They run beside the card tickets, which never
+  depend on them.
 - **The leftovers ticket** is filed first, and each card ticket gives its ID, since
-  its comments are the list of clauses taken. Its own text says to start by writing
-  any card that waited for a clause that has landed, and to make itself depend on
-  each vocabulary ticket on the list that is still open.
+  its comments are the list of clauses that card tickets found missing. Its worker
+  adds the clauses that never filled a group, with their cards.
 - **Keep card tickets eligible for the cloud.** A card ticket may name
   `ignite ticket list --ancestor <epic>` and `ignite ticket dep add <id> <on>`
   for a regular blocking dependency within its epic without needing `fleet`.

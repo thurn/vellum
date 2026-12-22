@@ -2967,7 +2967,7 @@
     "expect": "down"
   },
   {
-    "label": "A card batch adds vocabulary that changes no existing signature or type itself, and files larger vocabulary at once with any code already written, so a card no longer waits for a second session that pays for its own setup, build and landing.",
+    "label": "Card batches change no engine code, and the vocabulary their cards need goes into shared tickets of up to six clauses (ten when several sets are filed together), so one engine rebuild, test run and count gate serves many clauses instead of one batch.",
     "metric": "bead.agent-minutes",
     "expect": "down"
   },
