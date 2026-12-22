@@ -358,7 +358,9 @@ pub enum Effect {
     },
     /// "Airbend [objects]" ([CR 701.65a](https://yawgatog.com/resources/magic-rules/#R70165a)):
     /// exile them, and while each card stays exiled its owner may cast it by paying {2} rather
-    /// than its mana cost ([`CastTerms::AIRBENT`]).
+    /// than its mana cost ([`CastTerms::AIRBENT`]). X is then zero, no other alternative cost can
+    /// be paid, and additional costs such as a kicker can. A token ceases to exist, and a land is
+    /// exiled and can be neither cast nor played. The rules carry it out for permanents only.
     Airbend(Objects),
     /// "Earthbend [count]" of the land `target` names (see CR 701.66a): it becomes a 0/0 land
     /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
