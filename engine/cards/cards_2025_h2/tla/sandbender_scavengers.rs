@@ -10,25 +10,33 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SandbenderScavengers
-    .abilities(&[
-        Ability::triggered(
-            &const { Trigger::sacrifices(Players::You, vellum_card::Subject::Another(Filter::Any)) },
+pub static CARD: CardDef =
+    Printed::SandbenderScavengers
+        .abilities(
+            &[
+                Ability::triggered(
+                    &const {
+                        Trigger::sacrifices(
+                            Players::You,
+                            vellum_card::Subject::Another(Filter::Any),
+                        )
+                    },
+                )
+                .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+                Ability::triggered(&Trigger::DIES).effect(&sequence(&[
+                    may(you(), &exile(Objects::TriggeredOnIn(Zone::Graveyard))),
+                    reflexive(Condition::Did, 2),
+                ])),
+                Ability::triggered(&Trigger::REFLEXIVE)
+                    .target(&TargetSpec::graveyard_card(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                        Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
+                    ])))
+                    .effect(&return_to_battlefield(target())),
+            ],
         )
-        .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
-        Ability::triggered(&Trigger::DIES).effect(&sequence(&[
-            may(you(), &exile(Objects::TriggeredOnIn(Zone::Graveyard))),
-            reflexive(Condition::Did, 2),
-        ])),
-        Ability::triggered(&Trigger::REFLEXIVE)
-            .target(&TargetSpec::graveyard_card(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-                Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
-            ])))
-            .effect(&return_to_battlefield(target())),
-    ])
-    .card();
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

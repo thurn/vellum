@@ -21,11 +21,11 @@ static COPY_AND_SACRIFICE: Effect = sequence(&[
 ]);
 
 pub static CARD: CardDef = Printed::JooDeeOneOfMany
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{B}"), &[CostPart::TAP]))
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{B}"), &[CostPart::TAP]))
             .effect(&COPY_AND_SACRIFICE)
-            .as_a_sorcery(),
-    ])
+            .as_a_sorcery()],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

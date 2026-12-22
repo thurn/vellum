@@ -11,7 +11,8 @@
 use crate::prelude::*;
 use crate::tokens::CLUE;
 
-static CALLOUS_DEATH: Effect = sequence(&[deal_damage_to(you(), 1), create_tokens(you(), &CLUE, 1)]);
+static CALLOUS_DEATH: Effect =
+    sequence(&[deal_damage_to(you(), 1), create_tokens(you(), &CLUE, 1)]);
 
 pub static CARD: CardDef = Printed::CallousInspector
     .keywords(Keywords::MENACE)

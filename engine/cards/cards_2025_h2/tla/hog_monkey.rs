@@ -27,12 +27,9 @@ pub static CARD: CardDef = Printed::HogMonkey
                 &[Modification::AddKeywords(Keywords::MENACE)],
                 Duration::EndOfTurn,
             )),
-        Ability::activated(Cost::mana(mana("{5}"))).effect(&add_counters(
-            this(),
-            CounterKind::PlusOne,
-            2,
-        ))
-        .exhaust(),
+        Ability::activated(Cost::mana(mana("{5}")))
+            .effect(&add_counters(this(), CounterKind::PlusOne, 2))
+            .exhaust(),
     ])
     .card();
 
