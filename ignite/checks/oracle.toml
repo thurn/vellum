@@ -102,13 +102,14 @@ platforms = "any"
 # one-minute claim cut the family's ~15,500 checks into 38 batches. A round runs only the checks
 # it needs from each batch, so a round that needed a few thousand ran them as dozens of small
 # commands. With the hub's recorded costs on 2026-12-10, a 300-second claim cuts 8 batches.
-# Each holds about 2,000 checks, which play in about a minute of wall time on one machine
-# (XMage, then Forge, each a single-threaded JVM). Several machines can still share a round's
-# batches. Recorded costs fall as commands grow, because more checks share each start-up, so
-# the batches grow further and settle at a few.
+# Each held about 2,000 checks, which played in about a minute of wall time on one machine
+# with serial JVM runs. The runs can now overlap with a grant of two cores. Several machines
+# can still share a round's batches. Recorded costs fall as more checks share each start-up,
+# so batches grow further and settle at a few.
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+cores = 2
 # The listing can export batches of uncached scenarios in parallel.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
@@ -156,7 +157,6 @@ digest_inputs = [
   "tools/src/vellum_tools/forge_commander.py",
   "tools/src/vellum_tools/forge_payment.py",
   "tools/src/vellum_tools/mana_symbols.py",
-  "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_counters.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/payment_trace.py",
@@ -212,6 +212,7 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/deps.py",
   "tools/src/vellum_tools/ignite/oracle.py",
+  "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_exports.py",
   "tools/src/vellum_tools/oracle_linux.py",
   "tools/src/vellum_tools/oracle_pack.py",
@@ -236,6 +237,7 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+cores = 2
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-generated"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
@@ -325,6 +327,7 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+cores = 2
 # The nightly listing uses the same parallel export for cache misses.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
@@ -352,7 +355,6 @@ digest_inputs = [
   "tools/src/vellum_tools/forge_commander.py",
   "tools/src/vellum_tools/forge_payment.py",
   "tools/src/vellum_tools/mana_symbols.py",
-  "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_counters.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/payment_trace.py",
@@ -401,6 +403,7 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/deps.py",
   "tools/src/vellum_tools/ignite/oracle.py",
+  "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_exports.py",
   "tools/src/vellum_tools/oracle_linux.py",
   "tools/src/vellum_tools/oracle_pack.py",

@@ -3030,5 +3030,10 @@
     "label": "Reusing the checked script replay and copying fewer tables cut mean script discovery CPU time from 20.08 to 16.76 milliseconds per candidate across two paired runs of 7,871 candidates on 128 cards, including 754 follow-ons.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite overlaps XMage and Forge when it grants two cores and runs more generated scenarios per command to share JVM startup.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

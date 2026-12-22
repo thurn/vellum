@@ -64,12 +64,22 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import IO, Any, cast
 from urllib.parse import quote_plus, unquote_plus
 
-from .. import card_files, oracle_exports, oracle_runner, oracles, paths, system
+from .. import (
+    card_files,
+    oracle_batch,
+    oracle_exports,
+    oracle_runner,
+    oracles,
+    paths,
+    system,
+)
 from . import oracle_listing
 
 RESULTS_ENV = "IGNITE_RESULTS"
@@ -82,8 +92,9 @@ GENERATED = "Generated"
 GENERATED_PREFIX = f"{GENERATED} "
 
 # The seeds `next` tries in one batch. A seed whose script the runner refuses gives no
-# scenario, so a batch yields a few fewer.
-BATCH = 20
+# scenario, so a batch yields a few fewer. Each seed can yield two checks, and Ignite
+# runs at most 128 exploration checks in one command.
+BATCH = 64
 
 # The first seed a machine explores is a random multiple of this, so two machines explore
 # different seeds, all far above the regression set's 1 to 100.
@@ -114,6 +125,7 @@ RUN_MODULES: tuple[str, ...] = (
     "tools/src/vellum_tools/__init__.py",
     "tools/src/vellum_tools/deps.py",
     "tools/src/vellum_tools/ignite/oracle.py",
+    "tools/src/vellum_tools/oracle_batch.py",
     "tools/src/vellum_tools/oracle_exports.py",
     "tools/src/vellum_tools/oracle_linux.py",
     "tools/src/vellum_tools/oracle_pack.py",
@@ -681,44 +693,59 @@ def failed_to_compile(
 
 
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
-    """Plays the checks named, one engine at a time, holding the oracles' lock: `vl oracle`
-    shares the checkouts until the switch. An engine that fails to run reports nothing, unless its Java harness does not
-    compile: then each of its checks fails.
+    """Plays the named checks under the shared oracle lock, overlapping the engines when
+    both fit in the core grant. A failed run reports no results unless the harness fails
+    to compile, in which case each requested check for that engine fails.
     """
     oracles.require_built()
+    entries: list[dict[str, object]]
+    wanted: dict[str, set[str]]
     entries, wanted = selected(family, names, repo)
     if not entries:
         return
-    exports = oracle_exports.Exports.prepare(entries, oracles.checkout(oracles.XMAGE))
+    exports: oracle_exports.Exports = oracle_exports.Exports.prepare(
+        entries, oracles.checkout(oracles.XMAGE)
+    )
     engines = {engine for want in wanted.values() for engine in want}
-    work = oracles.root() / "ignite"
+    active = [engine for engine in ENGINES if engine in engines]
+    work: Path = oracles.root() / "ignite"
     work.mkdir(exist_ok=True)
+    results_lock: threading.Lock = threading.Lock()
+
+    def run_engine(engine: str) -> None:
+        try:
+            if engine == "xmage":
+                log = oracles.log_dir() / "ignite-xmage.log"
+                log.write_text("")
+                result = oracles.check_xmage(exports, log)
+            else:
+                result = oracles.check_forge(exports, work)
+        except oracle_runner.HarnessCompileError as e:
+            print(f"oracle: {engine}: {e}", file=sys.stderr)
+            found = failed_to_compile(family, engine, entries, wanted, e)
+        except (
+            oracles.StepFailed,
+            RuntimeError,
+            subprocess.CalledProcessError,
+        ) as e:
+            print(f"oracle: {engine}: {e}", file=sys.stderr)
+            return
+        else:
+            found = report(family, engine, result, wanted)
+        with results_lock:
+            append(results, found)
+
     with oracles.locked():
-        for engine in ENGINES:
-            if engine not in engines:
-                continue
-            try:
-                if engine == "xmage":
-                    log = oracles.log_dir() / "ignite-xmage.log"
-                    log.write_text("")
-                    result = oracles.check_xmage(exports, log)
-                else:
-                    result = oracles.check_forge(exports, work)
-            except oracle_runner.HarnessCompileError as e:
-                # The harness this tree owns does not compile, so no check of the engine can
-                # run: each fails, with the compiler's errors, and the landing that edited the
-                # harness is blamed. A machine without the oracles reports nothing instead.
-                print(f"oracle: {engine}: {e}", file=sys.stderr)
-                append(results, failed_to_compile(family, engine, entries, wanted, e))
-                continue
-            except (
-                oracles.StepFailed,
-                RuntimeError,
-                subprocess.CalledProcessError,
-            ) as e:
-                print(f"oracle: {engine}: {e}", file=sys.stderr)
-                continue
-            append(results, report(family, engine, result, wanted))
+        if len(active) == len(ENGINES) and oracle_batch.can_overlap(
+            oracle_batch.core_grant(), oracle_runner.ENGINE_CORE_BUDGET
+        ):
+            with ThreadPoolExecutor(max_workers=len(active)) as pool:
+                futures = [pool.submit(run_engine, engine) for engine in active]
+                for future in futures:
+                    future.result()
+        else:
+            for engine in active:
+                run_engine(engine)
 
 
 def main(argv: Sequence[str]) -> int:
