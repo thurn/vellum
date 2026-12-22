@@ -203,5 +203,17 @@ pub mod scenarios {
                 ME.picks_up_to(Prop::ColorlessCreature),
                 ME.controls(Prop::ColorlessCreature, 1),
             ]),
+        // Deathrite Shaman's first ability has a target, so it is not a mana ability and
+        // does not count as tapping a creature for mana.
+        Scenario::new("Deathrite Shaman's targeted mana ability does not trigger Badgermole Cub")
+            .interaction(&[Card::DeathriteShaman])
+            .battlefield(P0, &[CUB, Card::DeathriteShaman])
+            .hand(P0, &[FOREST])
+            .graveyard(P0, &[FOREST])
+            .actions(&[
+                ME.activates(Card::DeathriteShaman, 0),
+                ME.chooses_color(Colors::GREEN),
+                ME.mana(ManaColor::Green, 1),
+            ]),
     ];
 }

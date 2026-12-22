@@ -146,5 +146,23 @@ pub mod scenarios {
                 ME.counters(REGENT, CounterKind::PlusOne, 2),
                 ME.pt(REGENT, 5, 5),
             ]),
+        // Dress Down removes Murktide Regent's abilities as it would exist on the
+        // battlefield, so its replacement effect does not give it +1/+1 counters.
+        Scenario::new("Murktide Regent enters with no counters under Dress Down")
+            .interaction(&[Card::DressDown])
+            .battlefield(P0, &[Card::Island; 2])
+            .hand(P0, &[REGENT])
+            .graveyard(P0, &[Prop::Instant; 5])
+            .battlefield(P1, &[Card::Island; 2])
+            .hand(P1, &[Card::DressDown])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                ME.casts(REGENT),
+                THEM.casts(Card::DressDown),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.controls(REGENT, 1),
+                ME.counters(REGENT, CounterKind::PlusOne, 0),
+                ME.pt(REGENT, 3, 3),
+            ]),
     ];
 }

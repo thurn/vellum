@@ -229,5 +229,27 @@ pub mod scenarios {
                 ME.has_cards(Zone::Hand, 1),
                 ME.has(Zone::Hand, Card::Plains, 1),
             ]),
+        // Under two Chains of Mephistopheles with an empty hand, the turn's draw goes to
+        // hand; the first extra draw discards it and is replaced by the second Chains with
+        // a mill, and the second extra draw mills directly, leaving no drawn cards in hand
+        // and no life to pay.
+        Scenario::new("Sylvan Library under two Chains of Mephistopheles mills and pays no life")
+            .interaction(&[Card::ChainsOfMephistopheles])
+            .battlefield(P0, &[LIBRARY])
+            .battlefield(
+                P1,
+                &[Card::ChainsOfMephistopheles, Card::ChainsOfMephistopheles],
+            )
+            .library(P0, &[Card::Plains; 5])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                advance_to(3, TurnStep::Draw),
+                Resolve,
+                ME.yes(),
+                ME.has_cards(Zone::Hand, 0),
+                ME.has(Zone::Graveyard, Card::Plains, 3),
+                ME.has_cards(Zone::Library, 2),
+                ME.life(20),
+            ]),
     ];
 }

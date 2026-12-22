@@ -307,6 +307,76 @@ pub const COMMANDER_DAMAGE: &[Scenario] = &[POD
         Player(P2).life(40),
     ])];
 
+/// Multiple player-controlling effects targeting the same player overwrite each other:
+/// the last one to be created controls that player's turn ([CR 724.1a]).
+///
+/// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
+pub const MINDSLAVER_OVERWRITE: &[Scenario] = &[POD
+    .titled("Later Mindslaver overwrites earlier Mindslaver on the same player")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(
+        P0,
+        &[
+            names::MINDSLAVER,
+            names::ISLAND,
+            names::ISLAND,
+            names::ISLAND,
+            names::ISLAND,
+        ],
+    )
+    .battlefield(
+        P2,
+        &[
+            names::MINDSLAVER,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+        ],
+    )
+    .hand(P1, &[names::FOREST])
+    .library(P0, &[names::PLAINS; 4])
+    .library(P1, &[names::PLAINS; 4])
+    .library(P2, &[names::PLAINS; 4])
+    .actions(&[
+        Player(P0).activates(names::MINDSLAVER, 0),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        Player(P0).passes(),
+        Player(P2).activates(names::MINDSLAVER, 0),
+        Player(P2).targets_player(Player(P1)),
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P2).plays(names::FOREST),
+        Player(P1).controls(names::FOREST, 1),
+    ])];
+
+/// After one player in a three-player game loses, a Shahrazad subgame includes only the
+/// remaining players; the eliminated player does not join the subgame ([CR 730.2]).
+///
+/// [CR 730.2]: https://yawgatog.com/resources/magic-rules/#R7302
+pub const SHAHRAZAD_TWO_LEFT: &[Scenario] = &[POD
+    .titled("Shahrazad after one player loses excludes the eliminated player from the subgame")
+    .seed(1)
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
+    .life(P2, 3)
+    .hand(P0, &[BOLT, names::SHAHRAZAD])
+    .battlefield(P0, &[names::MOUNTAIN, names::PLAINS, names::PLAINS])
+    .library(P0, &[names::PLAINS; 10])
+    .library(P1, &[names::ISLAND; 10])
+    .library(P2, &[names::FOREST; 10])
+    .actions(&[
+        Player(P0).casts(BOLT),
+        Player(P0).targets_player(Player(P2)),
+        Resolve,
+        Player(P0).casts(names::SHAHRAZAD),
+        Resolve,
+        Player(P0).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+        Player(P1).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+        advance_to(1, TurnStep::PrecombatMain),
+        Player(P2).has_cards(Zone::Hand, 0),
+        Player(P2).has_cards(Zone::Library, 0),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -317,4 +387,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ARCANE_SIGNET, BOUNCED_COMMANDER),
     (names::REKI_THE_HISTORY_OF_KAMIGAWA, DEAD_COMMANDER),
     (names::GRISELBRAND, COMMANDER_DAMAGE),
+    (names::MINDSLAVER, MINDSLAVER_OVERWRITE),
+    (names::SHAHRAZAD, SHAHRAZAD_TWO_LEFT),
 ];

@@ -140,6 +140,41 @@ pub mod scenarios {
                 ME.yes(),
                 ME.life(18),
             ]),
+        // Changing Thespian's Stage into a Swamp in response to Glacial Chasm's cumulative
+        // upkeep trigger still puts an age counter on the same permanent and requires paying
+        // 2 life or sacrificing it.
+        Scenario::new(
+            "Thespian's Stage copying Swamp still pays Glacial Chasm's cumulative upkeep",
+        )
+        .interaction(&[Card::ThespiansStage])
+        .battlefield(
+            P0,
+            &[
+                Card::ThespiansStage,
+                Card::Swamp,
+                Card::Island,
+                Card::Island,
+            ],
+        )
+        .battlefield(P1, &[CHASM])
+        .library(P0, &[Card::Island; 4])
+        .library(P1, &[Card::Island; 4])
+        .actions(&[
+            ME.activates(Card::ThespiansStage, 1),
+            ME.targets(CHASM),
+            Resolve,
+            advance_to(2, TurnStep::Upkeep),
+            Resolve,
+            THEM.yes(),
+            advance_to(3, TurnStep::Upkeep),
+            Action::activate_granted(P0, CHASM, 0),
+            ME.targets(Card::Swamp),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.life(18),
+            ME.counters(Card::Swamp, CounterKind::Age, 1),
+        ]),
         // Preventing damage does not stop the life loss that Tendrils of Agony causes.
         Scenario::new("Glacial Chasm does not prevent Tendrils of Agony's life loss")
             .interaction(&[Card::TendrilsOfAgony])

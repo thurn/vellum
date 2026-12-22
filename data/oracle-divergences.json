@@ -817,5 +817,12 @@
     "scenario": "Life and Limb before Blood Moon turns a Saproling token into a Mountain",
     "cr": "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An effect is said to 'depend on' another if (a) it's applied in the same layer (and, if applicable, sublayer) as the other effect; (b) applying the other would change the text or the existence of the first effect, what it applies to, or what it does to any of the things it applies to; and (c) neither effect is from a characteristic-defining ability or both effects are from characteristic-defining abilities. Otherwise, the effect is considered to be independent of the other effect.\"",
     "reason": "XMage leaves the Saproling token without subtype Mountain under Life and Limb and Blood Moon; Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Murktide Regent",
+    "scenario": "Murktide Regent enters with no counters under Dress Down",
+    "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
+    "reason": "XMage applies Murktide Regent's enters-with-counters replacement effect even when Dress Down removes its abilities as it would exist on the battlefield; under CR 614.12, continuous effects already on the battlefield apply when checking entry replacement effects."
   }
 ]

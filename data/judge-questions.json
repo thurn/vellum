@@ -1,4 +1,12 @@
 {
+  "https://rulesguru.org/?1006RGBwnGG": [
+    {
+      "hash": "0f0986fcec99",
+      "cards": [],
+      "cr": "100.6b",
+      "untestable": "CR 100.6b names a website for locating sanctioned tournaments, which is outside a game of Magic."
+    }
+  ],
   "https://rulesguru.org/?128RGBwnIIIeQKJrT8zGG": [
     {
       "hash": "ad805c658733",
@@ -21,6 +29,19 @@
       "cr": "613.8a",
       "scenario": [
         "Life and Limb before Blood Moon turns a Saproling token into a Mountain"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?2226RGBwnIII1EaWacGG": [
+    {
+      "hash": "92097795b2c5",
+      "cards": [
+        "Badgermole Cub",
+        "Deathrite Shaman"
+      ],
+      "cr": "106.12",
+      "scenario": [
+        "Deathrite Shaman's targeted mana ability does not trigger Badgermole Cub"
       ]
     }
   ],
@@ -52,6 +73,120 @@
       ]
     }
   ],
+  "https://rulesguru.org/?2735RGBwnIIIbTKGG": [
+    {
+      "hash": "194e170191ff",
+      "cards": [
+        "Jace, Wielder of Mysteries"
+      ],
+      "cr": "810.8a",
+      "untestable": "Vellum does not support the Two-Headed Giant team format."
+    }
+  ],
+  "https://rulesguru.org/?405RGBwnIIIcrlGG": [
+    {
+      "hash": "cfbe695701d5",
+      "cards": [
+        "Mindslaver"
+      ],
+      "cr": "724.1a",
+      "scenario": [
+        "Later Mindslaver overwrites earlier Mindslaver on the same player"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?4536RGBwnIII2wMx0rGG": [
+    {
+      "hash": "3387976bf119",
+      "cards": [
+        "Dress Down",
+        "Murktide Regent"
+      ],
+      "cr": "614.12",
+      "scenario": [
+        "Murktide Regent enters with no counters under Dress Down"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?468RGBwnIIIdDPGG": [
+    {
+      "hash": "802d39772a39",
+      "cards": [
+        "Shahrazad"
+      ],
+      "cr": "730.2",
+      "scenario": [
+        "Shahrazad after one player loses excludes the eliminated player from the subgame"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?469RGBwnIIIdDPGG": [
+    {
+      "hash": "865220b2e257",
+      "cards": [
+        "Shahrazad"
+      ],
+      "cr": "103.8a",
+      "failing": "Vellum lets the starting player draw on turn 1 of a two-player Shahrazad subgame started from a three-player game, when CR 100.1a and CR 103.8a require skipping the first draw step."
+    }
+  ],
+  "https://rulesguru.org/?470RGBwnIIIbY5GG": [
+    {
+      "hash": "115677c71020",
+      "cards": [
+        "Karn Liberated"
+      ],
+      "cr": "103.8a",
+      "failing": "Vellum lets the starting player draw on turn 1 of a two-player Karn Liberated restarted game started from a three-player game, when CR 728.1, CR 100.1a, and CR 103.8a require skipping the first draw step."
+    }
+  ],
+  "https://rulesguru.org/?475RGBwnIIIdDPGG": [
+    {
+      "hash": "55d8d11a0fce",
+      "cards": [
+        "Shahrazad"
+      ],
+      "cr": "730.2",
+      "scenario": [
+        "A player with fewer than seven library cards loses the subgame",
+        "Both players lose half their life when the subgame is a draw"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?476RGBwnGG": [
+    {
+      "hash": "2aff723d58a5",
+      "cards": [],
+      "cr": "103.1",
+      "untestable": "Scenario pregame setup answers PlayOrDraw with Play before scenario actions run, though DecisionKind::PlayOrDraw offers Draw in vellum_rules."
+    }
+  ],
+  "https://rulesguru.org/?647RGBwnIII2fUSDeGG": [
+    {
+      "hash": "021435cb8d83",
+      "cards": [
+        "Chains of Mephistopheles",
+        "Sylvan Library"
+      ],
+      "cr": "614.1a",
+      "scenario": [
+        "Sylvan Library under two Chains of Mephistopheles mills and pays no life"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?719RGBwnIII1ZjgdHGG": [
+    {
+      "hash": "f0d1a018e354",
+      "cards": [
+        "Mindslaver",
+        "Time Vault"
+      ],
+      "cr": "614.4",
+      "scenario": [
+        "Mindslaver waits for a turn after Time Vault skips the extra turn"
+      ]
+    }
+  ],
   "https://rulesguru.org/?74RGBwnIII1SluYDGG": [
     {
       "hash": "d46102304c28",
@@ -63,6 +198,44 @@
       "scenario": [
         "Humility prevents Clever Impersonator from copying a creature as it enters"
       ]
+    }
+  ],
+  "https://rulesguru.org/?795RGBwnIIIepTGG": [
+    {
+      "hash": "84be606bddc3",
+      "cards": [
+        "Time Stop"
+      ],
+      "cr": "725.1b",
+      "scenario": [
+        "Time Stop exiles itself and an uncounterable spell on the opponent's turn"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?979RGBwnIIIlxN5OeEdGG": [
+    {
+      "hash": "2a5991b28ad6",
+      "cards": [
+        "Glacial Chasm",
+        "Swamp",
+        "Thespian's Stage"
+      ],
+      "cr": "702.24a",
+      "scenario": [
+        "Thespian's Stage copying Swamp still pays Glacial Chasm's cumulative upkeep"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?981RGBwnIIIkAyWlLfSGG": [
+    {
+      "hash": "faa2d4c12a8d",
+      "cards": [
+        "Griselbrand",
+        "Pithing Needle",
+        "Show and Tell"
+      ],
+      "cr": "400.6",
+      "failing": "Vellum asks Pithing Needle's controller to name a card during Show and Tell before revealing the opponent's chosen Griselbrand, when CR 400.6 requires revealing cards moving to the battlefield before entry replacement effects apply."
     }
   ],
   "https://www.cranialinsertion.com/article/4422": [
