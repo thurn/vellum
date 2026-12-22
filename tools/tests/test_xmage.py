@@ -620,6 +620,140 @@ def test_activation_replays_recorded_mana_with_land_type_changer_in_hand() -> No
     ]
 
 
+def test_activation_replays_recorded_mana_from_added_basic_land_type() -> None:
+    scarab, tomb = "Halo Scarab", "Ancient Tomb"
+    yavimaya = "Yavimaya, Cradle of Growth"
+    cards: dict[str, card_facts.Json] = {
+        scarab: {
+            "faces": [
+                {
+                    "name": scarab,
+                    "abilities": [
+                        {
+                            "index": "Own 0",
+                            "kind": "Activated",
+                            "zones": ["Graveyard"],
+                            "cost": {
+                                "mana": "{2}",
+                                "parts": [{"action": "Exile", "of": "This"}],
+                            },
+                        }
+                    ],
+                }
+            ]
+        },
+        tomb: {
+            "faces": [
+                {
+                    "name": tomb,
+                    "abilities": [
+                        {
+                            "index": "Own 0",
+                            "kind": "Mana",
+                            "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+                            "produces": {"colors": ["Colorless"], "amount": 2},
+                        }
+                    ],
+                }
+            ]
+        },
+        yavimaya: {
+            "faces": [
+                {
+                    "name": yavimaya,
+                    "abilities": [
+                        {
+                            "index": "Own 0",
+                            "kind": "Static",
+                            "changes_land_types": True,
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+    player: card_facts.Json = {"life": 20, "library": [], "graveyard": [], "exile": []}
+    position: card_facts.Json = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "decider": 0,
+        "kind": "Priority",
+        "stack": [],
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    entry: card_facts.Json = {
+        "card": scarab,
+        "name": "Halo Scarab paid for with Yavimaya and Ancient Tomb",
+        "cards": cards,
+        "setup": {
+            "seed": 10,
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "players": [
+                {
+                    **player,
+                    "hand": [],
+                    "graveyard": [scarab],
+                    "battlefield": [
+                        {"card": name, "tapped": False, "face": 0, "counters": None}
+                        for name in (yavimaya, tomb)
+                    ],
+                },
+                {**player, "hand": [], "battlefield": []},
+            ],
+        },
+        "actions": [
+            {
+                "action": "Activate",
+                "player": 0,
+                "card": scarab,
+                "ability": {"Own": 0},
+            },
+            {
+                "action": "Assert",
+                "assertion": {"assert": "Life", "player": 0, "life": 20},
+            },
+        ],
+        "trace": [
+            position,
+            {
+                **position,
+                "taps": [yavimaya, tomb],
+                "mana": [
+                    {
+                        "source": yavimaya,
+                        "color": "Green",
+                        "amount": 1,
+                        "restricted": False,
+                    },
+                    {
+                        "source": tomb,
+                        "color": "Green",
+                        "amount": 1,
+                        "restricted": False,
+                    },
+                ],
+            },
+        ],
+    }
+    faces = xmage_java.Faces.load(card_store.STORE, also=cards)
+    export = xmage_export.export_one(entry, 1, faces, set(cards))
+    assert export.unsupported is None, export.unsupported
+    assert [
+        line
+        for line in export.body
+        if line.startswith(("tapSource(", "activateAbility(")) or "assertLife(" in line
+    ] == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Yavimaya, Cradle of Growth", "{T}: Add {G}");',
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Ancient Tomb", "{T}: Add {G}");',
+        'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Halo Scarab\\t{2}, Exile");',
+        'runCode("Life", 1, PhaseStep.PRECOMBAT_MAIN, playerA, (info, player, game) -> assertLife(playerA, 20));',
+    ]
+
+
 def test_a_payment_xmage_chooses_is_unsupported_beside_a_source_that_asks_a_mana_type() -> (
     None
 ):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
@@ -325,6 +326,14 @@ class Payments:
                     text = _counted_mana_text(self.cards, name, made)
                 if text is None and _any_type_mana(self.cards, name):
                     text = "{T}: Add one mana of any type"
+            if (
+                text is None
+                and land_types_change
+                and not made["restricted"]
+                and made.get("amount", 1) == 1
+                and cast(str, made["color"]) in _added_basic_land_colors(self.cards)
+            ):
+                text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
             if text is None:
                 raise Unsupported(f"tapping {name} for mana no ability text names")
             if land_types_change and text.endswith("any color"):
@@ -428,6 +437,33 @@ _MANA_SYMBOLS = {
     "{G}": "Green",
     "{C}": "Colorless",
 }
+_BASIC_LAND_COLORS = {
+    "Plains": "White",
+    "Island": "Blue",
+    "Swamp": "Black",
+    "Mountain": "Red",
+    "Forest": "Green",
+}
+_ADDED_BASIC_LAND_TYPE: re.Pattern[str] = re.compile(
+    r"\b(?:Each|All) lands? (?:is|are) (?:a |an )?"
+    r"(Plains|Island|Swamp|Mountain|Forest)\b"
+    r" in addition to (?:its|their) other land types\.",
+    re.IGNORECASE,
+)
+
+
+def _added_basic_land_colors(cards: Cards) -> set[str]:
+    """The mana colors of basic land types added to all lands by cards in the
+    scenario that change land types (e.g. Forest adds Green, Swamp adds Black).
+    """
+    colors: set[str] = set()
+    for name in cards.faces:
+        if not any(a.get("changes_land_types") for a in cards.abilities(name)):
+            continue
+        for paragraph in cards.paragraphs(name):
+            for match in _ADDED_BASIC_LAND_TYPE.finditer(paragraph):
+                colors.add(_BASIC_LAND_COLORS[match.group(1).capitalize()])
+    return colors
 
 
 def _extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
