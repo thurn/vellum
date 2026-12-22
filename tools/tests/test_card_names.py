@@ -353,3 +353,59 @@ fn display(s: crate::protocol::Status) -> vellum_card::Regeneration { todo!() }
         ],
         python: [(2, "Status"), (3, "Status"), (4, "Regeneration")],
     }
+
+
+def test_replicate_vocabulary_preserves_split_card_references(tmp_path: Path) -> None:
+    index = card_names.NameIndex(
+        ["Repudiate // Replicate", "Repudiate", "Replicate"],
+        {"REPUDIATE_REPLICATE"},
+    )
+    write(
+        tmp_path,
+        f"{ENGINE}/replicate_vocabulary.rs",
+        """enum CastingOption { Replicate(ManaCost) }
+enum CastingKind { Replicate }
+enum CastingName { Replicate }
+enum OptionKind { Replicate }
+enum PaidCost { Replicate }
+enum CastStep<L> { Replicate { most: L::Count } }
+enum Capability { Replicate }
+purposes! { Replicate = "replicate" => Number, }
+fn handle(option: CastingOption, step: CastStep<L>) {
+    let _ = match option { CastingOption::Replicate(_) => CastingName::Replicate };
+    let _ = (CastingKind::Replicate, OptionKind::Replicate, PaidCost::Replicate);
+    let _ = matches!(step, CastStep::Replicate { .. });
+    let _ = (Capability::Replicate, Purpose::Replicate);
+    let _ = format!("Replicate {cost}");
+}
+""",
+    )
+    references = f"{ENGINE}/replicate_references.rs"
+    write(
+        tmp_path,
+        references,
+        """enum CastingOption { Repudiate }
+enum SpecialCard { Replicate }
+let _ = (CastingOption::Repudiate, SpecialCard::Replicate);
+let _ = Replicate;
+let _ = match option { CastingOption::Replicate(_) => "Replicate" };
+let _ = match name { CastingName::Replicate => SpecialCard::Replicate };
+let _ = match purpose { Purpose::Replicate => "Repudiate // Replicate" };
+let _ = names::REPUDIATE_REPLICATE;
+""",
+    )
+
+    assert card_names.scan(tmp_path, index) == {
+        references: [
+            (1, "Repudiate"),
+            (2, "Replicate"),
+            (3, "Repudiate"),
+            (3, "Replicate"),
+            (4, "Replicate"),
+            (5, "Replicate"),
+            (6, "Replicate"),
+            (7, "Repudiate // Replicate"),
+            (7, "Replicate"),
+            (8, "names::REPUDIATE_REPLICATE"),
+        ]
+    }

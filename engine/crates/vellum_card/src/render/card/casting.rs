@@ -49,7 +49,10 @@ pub(super) fn casting_line(
             (true, line)
         }
         CastingOption::Offspring(cost) => (true, format!("Offspring {}", mana_text(cost))),
-        CastingOption::Replicate(cost) => (true, format!("Replicate {}", mana_text(cost))),
+        CastingOption::Replicate(cost) => {
+            let cost = mana_text(cost);
+            (true, format!("Replicate {cost}"))
+        }
         CastingOption::Impending { cost, counters } => (
             true,
             format!("Impending {counters}\u{2014}{}", mana_text(cost)),

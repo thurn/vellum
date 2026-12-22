@@ -88,16 +88,23 @@ RUST_TYPE_MODULES: dict[str, str] = {
     "Regeneration": r"crate|(?:crate::)?effect|terms|vellum_card",
 }
 _RUST_TYPE_ALT: str = "|".join(RUST_TYPE_MODULES)
-# Only these variants are vocabulary in both declarations and paths. The contents
+# The check recognizes these variants by their declarations and paths. The contents
 # of their match arms, including strings that repeat a variant name, still count.
 RUST_REVIEWED_VARIANTS: dict[str, tuple[str, ...]] = {
+    "Capability": ("Lifelink", "Replicate"),
+    "CastingKind": ("Replicate",),
+    "CastingName": ("Replicate",),
+    "CastingOption": ("Replicate",),
+    "CastStep": ("Replicate",),
     "Continuous": ("Regeneration",),
+    "OptionKind": ("Replicate",),
+    "PaidCost": ("Replicate",),
     "Payload": ("Regeneration",),
-    "Capability": ("Lifelink",),
+    "Purpose": ("Replicate",),
 }
 _RUST_VOCAB_ALT: str = "|".join(RUST_VOCABULARY_TYPES)
 RUST_VOCAB_PATH: re.Pattern[str] = re.compile(
-    rf"\b(?:{_RUST_VOCAB_ALT})::([A-Za-z_][A-Za-z0-9_]*)\b"
+    rf"\b({_RUST_VOCAB_ALT})::([A-Za-z_][A-Za-z0-9_]*)\b"
 )
 RUST_VOCAB_ENUM: re.Pattern[str] = re.compile(
     rf"\benum\s+({_RUST_VOCAB_ALT}|{'|'.join(RUST_REVIEWED_VARIANTS)})\b[^{{;]*\{{"
@@ -239,9 +246,8 @@ def blank_test_items(code: str, skeleton: str) -> str:
     """`code` without the items under `#[cfg(test)]` (a test module, a helper)."""
     chars = list(code)
     for m in re.finditer(r"#\[cfg\(test\)\]", skeleton):
-        start = m.end()
+        j = m.end()
         stop = len(skeleton)
-        j = start
         while j < len(skeleton) and skeleton[j] not in "{;":
             j += 1
         if j < len(skeleton) and skeleton[j] == "{":
@@ -253,9 +259,7 @@ def blank_test_items(code: str, skeleton: str) -> str:
                     break
         elif j < len(skeleton):
             stop = j + 1
-        for k in range(m.start(), stop):
-            if chars[k] != "\n":
-                chars[k] = " "
+        _blank_span(chars, m.start(), stop)
     return "".join(chars)
 
 
@@ -278,7 +282,7 @@ def _blank_rust_enum_variants(
     chars: list[str], skeleton: str, body_start: int, body_end: int, enum: str
 ) -> None:
     """Blank top-level variant identifiers declared inside a reviewed Rust vocabulary enum."""
-    reviewed = RUST_REVIEWED_VARIANTS.get(enum)
+    reviewed = None if enum in RUST_VOCABULARY_TYPES else RUST_REVIEWED_VARIANTS[enum]
     brace = paren = bracket = 0
     expect_variant = True
     i = body_start
@@ -356,7 +360,9 @@ def blank_rust_vocabulary(code: str, skeleton: str) -> str:
     chars = list(code)
     for m in RUST_VOCAB_PATH.finditer(skeleton):
         _blank_span(chars, m.start(), m.end())
-        variant = m.group(1)
+        enum, variant = m.groups()
+        if variant in RUST_REVIEWED_VARIANTS.get(enum, ()):
+            continue
         after = _skip_rust_pattern_payload(skeleton, m.end())
         if skeleton.startswith("=>", after):
             arm_start = after + 2
@@ -404,9 +410,7 @@ def _blank_node_span(blanked: list[list[str]], node: ast.AST) -> None:
     for r in range(lineno - 1, end_lineno):
         a = col_offset if r == lineno - 1 else 0
         b = end_col_offset if r == end_lineno - 1 else len(blanked[r])
-        for k in range(a, min(b, len(blanked[r]))):
-            if blanked[r][k] != "\n":
-                blanked[r][k] = " "
+        _blank_span(blanked[r], a, min(b, len(blanked[r])))
 
 
 def _blank_regex_in_node(
@@ -427,9 +431,7 @@ def _blank_regex_in_node(
         if rust_field_only and not RUST_FIELD_LINE.match(segment):
             continue
         for m in pattern.finditer(segment):
-            for k in range(a + m.start(), a + m.end()):
-                if blanked[r][k] != "\n":
-                    blanked[r][k] = " "
+            _blank_span(blanked[r], a + m.start(), a + m.end())
 
 
 def _blank_python_vocabulary(blanked: list[list[str]], tree: ast.Module) -> None:
