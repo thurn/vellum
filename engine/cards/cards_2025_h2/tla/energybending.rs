@@ -5,6 +5,7 @@
 //! Lands you control gain all basic land types until end of turn.
 //! Draw a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
