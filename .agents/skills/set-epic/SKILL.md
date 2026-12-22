@@ -297,7 +297,7 @@ wreck the game, such as paying life to death.
 
 > Fixing the interface of an older card is in scope when this work shows a problem
 > with it. A fault in a shared prompt or layout is fixed in the shared code, not on
-> the card. Look at pictures, not at trees alone, from both seats, on desktop and
+> the card. A UI sweep files such a fault instead of fixing it. Look at pictures, not at trees alone, from both seats, on desktop and
 > phone. MTG Arena decides behavior, order and wording, and Vellum's own style
 > decides the look (`AGENTS.md`, "UI").
 
@@ -318,7 +318,7 @@ Children of the Playable epic, in the order they can start:
 | Clause groups | foundation, only if they use its types | high | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
 | Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
-| UI sweeps | the card tickets they look at, and the leftovers for the last one | high | 40 to 60 cards each |
+| UI sweeps | the card tickets they look at, and the leftovers for the last one | light | 40 to 60 cards each |
 | Random games | every card ticket | light | one |
 | Videos | sweeps and mechanic UI tickets | light | one, on a Mac |
 
@@ -362,8 +362,11 @@ Children of the Playable epic, in the order they can start:
   side from both seats and both layouts, and fixes the largest difference first, for
   at most four rounds. Any other UI ticket gets one round.
 - **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
-  lists from both seats on desktop and phone, and asks the questions of section 2. It
-  fixes what it can in one session, files the rest under the Playable epic, and runs
+  lists from both seats on desktop and phone, and asks the questions of section 2. It is
+  `tier:light`, because most of it is looking. It fixes what comes from a card's own files
+  or its words. It files each fault in shared prompt, layout or animation code as a
+  `tier:high` ticket under the Playable epic, with the card, the moment, the seat, what is
+  wrong and an estimate, and searches the epic's open tickets first. Then it runs
   `just set seen <names>`. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
   then runs `just client corpus --update`. It covers the set's Phase drafts too, which
