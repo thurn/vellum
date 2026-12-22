@@ -699,7 +699,7 @@ fn announced_modes_change_the_ink_of_the_selected_bullets() {
 
 #[test]
 fn declared_x_is_drawn_in_blue_on_scans_and_frames_alone_and_with_modes() {
-    let mut spell = made_up(
+    let spell = made_up(
         "Forth Eorlingas!",
         &["R", "W"],
         FaceText {
@@ -728,6 +728,9 @@ fn declared_x_is_drawn_in_blue_on_scans_and_frames_alone_and_with_modes() {
         "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens.\n• Exile up to X target cards from graveyards."
             .into(),
     );
+    let x2 = spell.clone().with_declared_x(Some(2));
+    let x0 = spell.clone().with_declared_x(Some(0));
+    let modal_x2 = modal.clone().with_declared_x(Some(2));
     for size in SIZES {
         let (width, height) = dimensions(size);
         let scan = [240, 240, 240, 255].repeat((width * height) as usize);
@@ -745,18 +748,16 @@ fn declared_x_is_drawn_in_blue_on_scans_and_frames_alone_and_with_modes() {
                 })
                 .count()
         };
-        spell.declared_x = Some(2);
-        let x2_scan = mode_over(scan.clone(), &spell, size);
-        let x2_frame = frame(&spell, size);
+        let x2_scan = mode_over(scan.clone(), &x2, size);
+        let x2_frame = frame(&x2, size);
         assert!(blue_rows(&x2_scan) > 0, "{size:?}: scan inks X=2 in blue");
         assert!(blue_rows(&x2_frame) > 0, "{size:?}: frame inks X=2 in blue");
-        spell.declared_x = Some(0);
-        assert_ne!(mode_over(scan.clone(), &spell, size), x2_scan);
+        let x0_scan = mode_over(scan.clone(), &x0, size);
+        assert!(blue_rows(&x0_scan) > 0, "{size:?}: scan inks X=0 in blue");
+        assert_ne!(x0_scan, x2_scan);
 
-        modal.declared_x = None;
         let modes_only = mode_over(scan.clone(), &modal, size);
-        modal.declared_x = Some(2);
-        let modes_and_x = mode_over(scan.clone(), &modal, size);
+        let modes_and_x = mode_over(scan, &modal_x2, size);
         assert_ne!(modes_and_x, modes_only);
         assert!(blue_rows(&modes_and_x) > blue_rows(&modes_only));
     }
