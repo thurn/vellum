@@ -90,13 +90,10 @@ impl Ctx {
     /// "You may discard up to two cards".
     pub(super) fn discard_up_to(&mut self, player: Players, count: Amount) -> Vec<String> {
         self.may = true;
-        let clause = self.clause(player, ("discard", "discards"), |c| {
-            let cards = if count == Amount::Fixed(1) {
-                "one card".to_owned()
-            } else {
-                c.count_of(count, "card", "cards")
-            };
-            format!("up to {cards}")
+        let clause = self.clause(player, ("discard", "discards"), |c| match count {
+            Amount::Fixed(u8::MAX) => "any number of cards".to_owned(),
+            Amount::Fixed(1) => "up to one card".to_owned(),
+            _ => format!("up to {}", c.count_of(count, "card", "cards")),
         });
         self.plural = count != Amount::Fixed(1);
         self.discarded = Some(self.plural);

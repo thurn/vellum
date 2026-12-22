@@ -489,6 +489,7 @@ pub(in crate::derive) fn printed(
         // Another object's colors, the spell's.
         Filter::Stat { .. }
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)
         | Filter::SharesCreatureTypeWithThis

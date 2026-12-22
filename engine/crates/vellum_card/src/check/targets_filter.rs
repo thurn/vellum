@@ -57,6 +57,7 @@ impl Scope<'_> {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
@@ -146,6 +147,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)

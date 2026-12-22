@@ -334,7 +334,8 @@ pub enum Capability {
     ReadsTriggeringController,
     /// A filter compares names with another object's ([`vellum_card::Filter::SameNameAs`]) or
     /// with a chosen name ([`vellum_card::Filter::Chosen(ChosenKind::CardName)`]), as Surgical Extraction's
-    /// "cards with the same name as that card", so the interpreter reads names in a filter.
+    /// "cards with the same name as that card", or asks whether an object is one the resolution
+    /// names ([`vellum_card::Filter::OneOf`]), so the interpreter reads those parts of a filter.
     SameName,
     /// A card asks whether a player has cast a spell this game, as Once Upon a Time's "If this
     /// spell is the first spell you've cast this game", so the Trackers store keeps a flag of
@@ -516,9 +517,14 @@ pub enum Capability {
     /// A face can forbid a keyword, so a resolving grant checks which abilities each
     /// permanent can gain (see CR 113.11).
     ForbidKeywords,
+    /// A card asks which zone a permanent's spell was cast from ([`Condition::CastFrom`]), so
+    /// every spell remembers it, and so does the permanent it becomes
+    /// ([`crate::Memo::CastFrom`]). Every spell does because a permanent may enter as a copy of
+    /// the card that asks.
+    RemembersCastZone,
 }
 
-const _: () = assert!((Capability::ForbidKeywords as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::RemembersCastZone as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

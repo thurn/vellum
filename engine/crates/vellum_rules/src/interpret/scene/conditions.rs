@@ -72,6 +72,13 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.was_cast(slot))
             }
+            // "If you cast it from your hand": a spell remembers the zone, and so does the
+            // permanent it becomes, in a game with a card that asks (`vellum_kernel`'s
+            // `Capability::RemembersCastZone`).
+            Condition::CastFrom(names, zone) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.cast_from(slot) == Some(zone))
+            }
             Condition::EchoDue => self.echo_due(),
             // See CR 702.104b: true unless the source entered with its tribute counters. A
             // source that has left the battlefield remembers nothing, and its trigger still

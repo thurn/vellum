@@ -99,12 +99,13 @@ fn numbers() {
         (Capability::Devotion, 127),
         (Capability::XTargets, 128),
         (Capability::ForbidKeywords, 129),
+        (Capability::RemembersCastZone, 130),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::ForbidKeywords as u32) < Capabilities::BITS);
+    assert!((Capability::RemembersCastZone as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -304,6 +305,7 @@ fn store_bits() {
         Count::Descended,
         Count::Crimes,
         Count::ManaSpentOnSpells,
+        Count::PermanentsSacrificed,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

@@ -372,6 +372,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Attacking
         | Filter::Unblocked

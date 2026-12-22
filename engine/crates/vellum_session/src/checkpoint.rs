@@ -172,6 +172,9 @@ pub struct Permanent {
     /// Was a spell its controller cast, which "if you cast it" asks.
     #[serde(default, skip_serializing_if = "is_default")]
     pub cast: bool,
+    /// The zone the spell it was had been cast from, which "if you cast it from your hand" asks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_from: Option<String>,
     /// The persistent designations of a Class, a Case or a monstrous permanent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class_level: Option<u8>,
@@ -455,6 +458,13 @@ impl Checkpoint {
             if b.cast {
                 s.board().remember(slot, Memo::Cast).map_err(full)?;
             }
+            if let Some(name) = &b.cast_from {
+                let zone = CAST_ZONES
+                    .into_iter()
+                    .find(|zone| format!("{zone:?}") == *name)
+                    .ok_or_else(|| format!("no spell is cast from {name}"))?;
+                s.remember(slot, Memo::CastFrom(zone)).map_err(full)?;
+            }
             if let Some(level) = b.class_level {
                 if level < 2 {
                     return Err(format!("invalid Class level {level}"));
@@ -631,6 +641,16 @@ fn name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
     s.definition_name(t, slot).to_owned()
 }
 
+/// The zones a spell can be cast from, by whose names a checkpoint records one
+/// ([`Permanent::cast_from`]).
+const CAST_ZONES: [Zone; 5] = [
+    Zone::Hand,
+    Zone::Graveyard,
+    Zone::Library,
+    Zone::Exile,
+    Zone::Command,
+];
+
 /// Player `p`'s cards off the battlefield and their life; `place` finds a permanent's place
 /// on the battlefield.
 fn side<L: Layout>(
@@ -730,6 +750,7 @@ fn permanent<L: Layout>(
         morphed: s.morphed(slot),
         manifested: s.memos(slot).iter().any(|m| matches!(m, Memo::Manifested)),
         cast: s.was_cast(slot),
+        cast_from: s.cast_from(slot).map(|zone| format!("{zone:?}")),
         class_level: (class_level > 1).then_some(class_level),
         solved: s.is_solved(slot),
         monstrous: s.is_monstrous(slot),

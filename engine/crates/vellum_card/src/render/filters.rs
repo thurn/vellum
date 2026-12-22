@@ -312,6 +312,10 @@ impl Ctx {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));
             }
+            Filter::OneOf(objects) => {
+                let these = self.objects(*objects);
+                noun.suffix(format!("among {these}"));
+            }
             Filter::Chosen(kind) => noun.suffix(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
@@ -470,6 +474,23 @@ impl Ctx {
             // would misstate, so it keeps the general "that isn't ..." form.
             Filter::Keywords(set) if keywords(set).len() == 1 => {
                 noun.suffix(format!("without {}", keywords(set)[0]));
+            }
+            // "A permanent other than that creature or this Equipment".
+            Filter::OneOf(objects) => {
+                let excluded = self.objects(*objects);
+                noun.suffix(format!("other than {excluded}"));
+            }
+            Filter::AnyOf(parts)
+                if !parts.is_empty() && parts.iter().all(|p| matches!(p, Filter::OneOf(_))) =>
+            {
+                let excluded: Vec<String> = parts
+                    .iter()
+                    .filter_map(|part| match part {
+                        Filter::OneOf(objects) => Some(self.objects(**objects)),
+                        _ => None,
+                    })
+                    .collect();
+                noun.suffix(format!("other than {}", list(&excluded, "or")));
             }
             Filter::Any
             | Filter::Stat { .. }

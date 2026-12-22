@@ -560,14 +560,18 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
     };
-    // Revolt, morbid and descend read pre-move controllers and types before any tally write
-    // marks `derived_dirty` for a static ability that reads a tally in layers. One AND and two
+    // Revolt, morbid, descend and the count of sacrifices read pre-move controllers and types
+    // before any tally write marks `derived_dirty` for a static ability that reads a tally in
+    // layers. One AND and three
     // loads of the table in a game with no card that asks.
     let left = if t.can(Capability::LeftBattlefield) {
         left::left_battlefield(s, moves.as_slice())
     } else {
         crate::PlayerSet::NOBODY
     };
+    if left::counts_sacrifices(t) {
+        left::note_sacrificed(s, t, moves.as_slice(), reasons)?;
+    }
     if left::counts_graveyard(t) {
         left::note_put_into_graveyards(s, t, moves.as_slice())?;
     }
@@ -586,6 +590,12 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             unattach_from(s, slot);
         }
         let down = (from == Zone::Stack && entry.face.is_face_down()).then(|| face_down(s, slot));
+        // The zone a spell was cast from, which the permanent it becomes remembers too.
+        let cast_from = if from == Zone::Stack && t.can(Capability::RemembersCastZone) {
+            s.cast_from(slot)
+        } else {
+            None
+        };
         s.move_object(sink, slot, dest, place)?;
         if dest == Zone::Battlefield {
             let permanent = s
@@ -602,6 +612,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if from == Zone::Stack && t.can(Capability::RemembersCast) && !s.object(slot).is_token()
             {
                 s.remember(slot, Memo::Cast)?;
+            }
+            if let Some(zone) = cast_from {
+                s.remember(slot, Memo::CastFrom(zone))?;
             }
             if !sink.copies.is_empty() {
                 start_copy(s, sink, permanent)?;

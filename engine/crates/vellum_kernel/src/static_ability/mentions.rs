@@ -47,6 +47,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
@@ -94,6 +95,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,

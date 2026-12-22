@@ -149,6 +149,13 @@ kinds! {
         ///
         /// [CR 700.14]: https://yawgatog.com/resources/magic-rules/#R70014
         ManaSpentOnSpells = "mana spent to cast spells this turn" => None,
+        /// The permanents the player sacrificed this turn, tokens included (see [CR 701.21a]):
+        /// "To sacrifice a permanent, its controller moves it from the battlefield directly to
+        /// its owner's graveyard." Sawblade Skinripper's "if you sacrificed one or more
+        /// permanents this turn" reads it.
+        ///
+        /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+        PermanentsSacrificed = "permanents sacrificed this turn" => None,
     }
 }
 

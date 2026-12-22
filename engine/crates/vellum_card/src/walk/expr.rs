@@ -50,7 +50,7 @@ impl Filter {
                     amount.walk(visit);
                 }
             }
-            Filter::SameNameAs(objects) => objects.walk(visit),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) => objects.walk(visit),
             Filter::Targets { what, .. } => match what {
                 crate::Recipients::Players(players) => players.walk(visit),
                 crate::Recipients::Permanents(objects) => objects.walk(visit),
@@ -230,6 +230,7 @@ impl Condition {
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
+            | Condition::CastFrom(objects, _)
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)

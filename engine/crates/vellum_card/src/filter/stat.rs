@@ -121,6 +121,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::InZone(_)

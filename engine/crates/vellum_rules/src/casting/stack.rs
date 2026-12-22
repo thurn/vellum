@@ -140,9 +140,11 @@ fn paid(costs: Castings, face: &vellum_card::Face, is: impl Fn(CastingOption) ->
     !costs.is_empty() && costs.paid(face).any(is)
 }
 
-/// Remembers on a spell just put on the stack the zone it was cast `from`, where its face asks
-/// ([`State::cast_from`]): rebound's "if this spell was cast from your hand" (see CR 702.88a).
-/// Only a game with a card that remembers casts reads the face.
+/// Remembers on a spell just put on the stack the zone it was cast `from`
+/// ([`State::cast_from`]): every spell in a game with a card that asks it of a permanent ("if
+/// you cast it from your hand"), since a permanent may enter as a copy of that card, and
+/// otherwise a spell whose own face asks, as rebound's "if this spell was cast from your hand"
+/// does (see CR 702.88a). Only a game with a card that remembers casts reads the face.
 #[inline]
 pub(super) fn remember_cast_from<L: Layout>(
     s: &mut State<L>,
@@ -152,8 +154,8 @@ pub(super) fn remember_cast_from<L: Layout>(
     card: L::Card,
     from: Zone,
 ) -> Result<(), Full> {
-    if t.can(Capability::RemembersCast) {
-        remember_rebound_cast(s, t, spell, face, card, from)?;
+    if t.can_any([Capability::RemembersCast, Capability::RemembersCastZone]) {
+        remember_zone(s, t, spell, face, card, from)?;
     }
     Ok(())
 }
@@ -161,7 +163,7 @@ pub(super) fn remember_cast_from<L: Layout>(
 #[cold]
 #[inline(never)]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-fn remember_rebound_cast<L: Layout>(
+fn remember_zone<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     spell: Spell<L>,
@@ -170,7 +172,9 @@ fn remember_rebound_cast<L: Layout>(
     from: Zone,
 ) -> Result<(), Full> {
     let face = t.def(card).face(face);
-    if face.abilities.iter().any(vellum_card::Ability::is_rebound) {
+    if t.can(Capability::RemembersCastZone)
+        || face.abilities.iter().any(vellum_card::Ability::is_rebound)
+    {
         s.remember(spell.slot(), crate::state::Memo::CastFrom(from))?;
     }
     Ok(())

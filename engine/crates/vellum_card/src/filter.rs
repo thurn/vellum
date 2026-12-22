@@ -106,6 +106,14 @@ pub enum Filter {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),
+    /// Is one of these objects, which the resolution names. Under [`Filter::Not`] it is Saw's
+    /// "a permanent other than that creature or this Equipment". An object that has left is a
+    /// new object ([CR 400.7]), so it is none of them. Only the instructions of a resolving
+    /// spell or ability read it, as they read [`Filter::SameNameAs`]
+    /// ([`Filter::compares_names`]).
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    OneOf(&'static crate::Objects),
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],

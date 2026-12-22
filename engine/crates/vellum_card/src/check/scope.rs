@@ -578,6 +578,7 @@ impl Scope<'_> {
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
+            | Condition::CastFrom(objects, _)
             | Condition::Monstrous(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
@@ -628,7 +629,7 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
             },
-            Filter::SameNameAs(objects) => self.objects(objects),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) => self.objects(objects),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.

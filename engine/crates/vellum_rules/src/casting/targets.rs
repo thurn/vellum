@@ -188,6 +188,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Not(_)
             | Filter::All(_)

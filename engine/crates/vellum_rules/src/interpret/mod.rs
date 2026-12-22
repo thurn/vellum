@@ -629,6 +629,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::OnBattlefield(_)
         | Condition::Token(_)
         | Condition::Cast(_)
+        | Condition::CastFrom(..)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)

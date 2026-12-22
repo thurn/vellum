@@ -655,6 +655,7 @@ pub enum Effect {
     /// move it from its owner's hand to that player's graveyard."
     DiscardCards(Objects),
     /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
+    /// `Amount::Fixed(u8::MAX)` is "any number of cards".
     DiscardUpTo { player: Players, count: Amount },
     /// "[Player] gets [count] [kind] counters", including "you get {E}". Venerated Rotpriest
     /// and Caress of Phyrexia give players poison counters.

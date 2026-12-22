@@ -58,6 +58,10 @@ impl Ctx {
             Condition::Cast(objects) => {
                 format!("you cast {}", self.condition_subject(objects))
             }
+            Condition::CastFrom(objects, zone) => {
+                let what = self.condition_subject(objects);
+                format!("you cast {what} from {}", cast_zone(zone))
+            }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", true),
             Condition::Renowned(objects) => self.designated(objects, "renowned", true),
             Condition::Paired(objects) => self.paired(objects, true),
@@ -267,6 +271,10 @@ impl Ctx {
             }
             Condition::Cast(objects) => {
                 format!("you didn't cast {}", self.condition_subject(objects))
+            }
+            Condition::CastFrom(objects, zone) => {
+                let what = self.condition_subject(objects);
+                format!("you didn't cast {what} from {}", cast_zone(zone))
             }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", false),
             Condition::Renowned(objects) => self.designated(objects, "renowned", false),
@@ -688,6 +696,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -761,4 +770,16 @@ const fn invert_comparison(comparison: Comparison) -> Option<Comparison> {
         Comparison::LessThan => Comparison::AtLeast,
         Comparison::Equal => return None,
     })
+}
+
+/// The zone a spell was cast from, as "if you cast it from your hand" says it.
+const fn cast_zone(zone: Zone) -> &'static str {
+    match zone {
+        Zone::Hand => "your hand",
+        Zone::Graveyard => "your graveyard",
+        Zone::Library => "your library",
+        Zone::Command => "the command zone",
+        Zone::Exile => "exile",
+        _ => "another zone",
+    }
 }
