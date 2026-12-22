@@ -19,6 +19,7 @@
 //! [CR 613.8]: https://yawgatog.com/resources/magic-rules/#R6138
 //! [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 
+use vellum_card::MODIFY_PARTS;
 use vellum_kernel::derive::Rederive;
 
 use super::{Apply, Begun, apply, apply_one, members};
@@ -85,10 +86,20 @@ pub(super) fn apply_ordered<L: Layout>(
     trace: &mut impl super::Trace<L>,
 ) -> Result<(), Full> {
     let mut applied = Ok(());
-    // The effects still to apply, by their place in `segment`, which is timestamp order. A
-    // segment is part of the recompute's list, which has as many places as this.
+    // One representative index in `segment` per continuous effect, in timestamp order. All
+    // parts of one static ability in this layer share the representative of their earliest
+    // part, so dependency ordering treats the static ability as one effect (CR 613.8a) and
+    // never interleaves another effect between its parts.
     let mut pending: L::Queue<usize, 192> = Default::default();
     for i in 0..segment.len() {
+        if segment[i].from.is_some()
+            && segment[i].parts > 1
+            && segment[..i]
+                .iter()
+                .any(|prev| same_effect(prev, &segment[i]))
+        {
+            continue;
+        }
         pending.push_bounded(i);
     }
     while !pending.is_empty() {
@@ -96,10 +107,9 @@ pub(super) fn apply_ordered<L: Layout>(
         // in a loop of dependencies.
         let read = begun.as_ref();
         let waits = |s: &mut Rederive<'_, L>, k: usize, trials: &mut u64| {
-            pending.iter().any(|&p| {
-                let (a, b) = (&segment[k], &segment[p]);
-                depends(s, t, a, b, read, trials)
-            })
+            pending
+                .iter()
+                .any(|&p| depends(s, t, segment, k, p, read, trials))
         };
         let mut next = None;
         for (i, &k) in pending.iter().enumerate() {
@@ -114,8 +124,10 @@ pub(super) fn apply_ordered<L: Layout>(
                     .find(|&i| in_loop(s, t, segment, pending.as_slice(), i, read, trials))
             })
             .unwrap_or(0);
-        let a = segment[pending.remove(next)];
-        applied = applied.and(apply_one(s, t, &a, begun, trace));
+        let rep = pending.remove(next);
+        for a in parts_of(segment, rep) {
+            applied = applied.and(apply_one(s, t, a, begun, trace));
+        }
     }
     applied
 }
@@ -142,7 +154,7 @@ fn in_loop<L: Layout>(
     stack.push_bounded(start);
     while let Some(j) = stack.pop() {
         for &p in pending {
-            if !depends(s, t, &segment[j], &segment[p], begun, trials) {
+            if !depends(s, t, segment, j, p, begun, trials) {
                 continue;
             }
             if p == start {
@@ -160,77 +172,123 @@ fn in_loop<L: Layout>(
     false
 }
 
-/// Whether `a` depends on `b` ([CR 613.8a]): "applying the other would change the text or
-/// the existence of the first effect, what it applies to, or what it does to any of the
-/// things it applies to". Tried only when `b` writes what `a` reads: `b` is applied to the
-/// layer results, `a`'s existence, set and change are compared with what they were, and the
-/// results are put back. Each trial counts in `trials`.
+/// Whether the effect at `a` depends on the effect at `b` ([CR 613.8a]): "applying the other
+/// would change the text or the existence of the first effect, what it applies to, or what
+/// it does to any of the things it applies to". Tried only when some part of `b` writes what
+/// some part of `a` reads: all parts of `b` in this layer are applied to the layer results,
+/// `a`'s existence, set and settled changes are compared with what they were, and the results
+/// are put back. Each trial counts in `trials`.
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 fn depends<L: Layout>(
     s: &mut Rederive<'_, L>,
     t: &GameTable,
-    a: &Apply<L>,
-    b: &Apply<L>,
+    segment: &[Apply<L>],
+    a: usize,
+    b: usize,
     begun: Read<'_, L>,
     trials: &mut u64,
 ) -> bool {
-    if a == b || same_effect(a, b) || !reads(s, t, a).intersects(b.change.writes()) {
+    if a == b || !group_reads(s, t, segment, a).intersects(group_writes(segment, b)) {
         return false;
     }
     *trials += 1;
-    let before = what_it_does(s, t, a, begun);
+    let before = what_it_does(s, t, segment, a, begun);
     let saved: L::Table<Derived<L>, BATTLEFIELD> = {
         let rows = s.rows();
         Table::from_fn(|i| rows.get(i).copied().unwrap_or_default())
     };
     let grants = s.grant_rows().len();
-    if let Some(members) = members(s, t, b, begun) {
-        let by = super::reader(s, b);
-        let granter = super::granted::granter(s, b);
-        // A removal past a mask's width, or a grant past the table's room, changes the trial
-        // no more than the game, which stalls once the effect applies for real.
-        let _ = apply::apply_to_members(s, t, members, b.source, b.change, by, granter);
+    if let Some(members) = members(s, t, &segment[b], begun) {
+        for part in parts_of(segment, b) {
+            let by = super::reader(s, part);
+            let granter = super::granted::granter(s, part);
+            // A removal past a mask's width, or a grant past the table's room, changes the trial
+            // no more than the game, which stalls once the effect applies for real.
+            let _ = apply::apply_to_members(s, t, members, part.source, part.change, by, granter);
+        }
     }
-    let after = what_it_does(s, t, a, begun);
+    let after = what_it_does(s, t, segment, a, begun);
     let len = s.rows().len();
     s.results().copy_from_slice(&saved.as_slice()[..len]);
     s.truncate_grants(grants);
     before != after
 }
 
-/// The permanents an effect applies to and its settled change (or `Full` on overflow).
+/// The permanents an effect applies to and the settled change of each of its parts in this
+/// layer (or `Full` on overflow).
 type EffectAction<L> = (
     Option<Bitboard<<L as Layout>::Slot>>,
-    Result<LayerChange<L>, crate::fixed::Full>,
+    [Result<LayerChange<L>, crate::fixed::Full>; MODIFY_PARTS],
+    usize,
 );
 
-/// What `a` does now: the permanents it applies to, none if it does not exist, and the
-/// change it makes to each.
+/// What the effect at `rep` does now: the permanents it applies to, none if it does not
+/// exist, and the settled change of each of its parts in this layer.
 fn what_it_does<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
-    a: &Apply<L>,
+    segment: &[Apply<L>],
+    rep: usize,
     begun: Read<'_, L>,
 ) -> EffectAction<L> {
-    let members = members(s, t, a, begun);
-    // An effect that applies to nothing settles no amount.
-    let change = if members.is_some() {
-        apply::settle(s, t, a.source, a.change, super::reader(s, a))
+    let members = members(s, t, &segment[rep], begun);
+    let mut changes = [Ok(LayerChange::SwitchPt); MODIFY_PARTS];
+    let mut count = 0;
+    for a in parts_of(segment, rep) {
+        // An effect that applies to nothing settles no amount.
+        changes[count] = if members.is_some() {
+            apply::settle(s, t, a.source, a.change, super::reader(s, a))
+        } else {
+            Ok(a.change)
+        };
+        count += 1;
+    }
+    (members, changes, count)
+}
+
+/// All parts in `segment` of the continuous effect represented by `segment[rep]`, in their
+/// order in `segment` (ascending `part` order for a static ability).
+fn parts_of<L: Layout>(segment: &[Apply<L>], rep: usize) -> impl Iterator<Item = &Apply<L>> {
+    let head = &segment[rep];
+    let tail = if head.from.is_some() && head.parts > 1 {
+        &segment[rep + 1..]
     } else {
-        Ok(a.change)
+        &[]
     };
-    (members, change)
+    core::iter::once(head).chain(tail.iter().filter(move |a| same_effect(head, a)))
+}
+
+/// The characteristics read by any part of the effect represented by `segment[rep]`.
+fn group_reads<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    segment: &[Apply<L>],
+    rep: usize,
+) -> Characteristics {
+    parts_of(segment, rep).fold(Characteristics::NONE, |r, a| r.union(reads(s, t, a)))
+}
+
+/// The characteristics written by any part of the effect represented by `segment[rep]`.
+fn group_writes<L: Layout>(segment: &[Apply<L>], rep: usize) -> Characteristics {
+    parts_of(segment, rep).fold(Characteristics::NONE, |w, a| w.union(a.change.writes()))
 }
 
 /// Whether `a` and `b` are parts of one static ability's effect, which apply in the order
 /// the card says them ([CR 613.6]) and never wait for each other.
 ///
+/// "Can't have or gain [keywords]" ([`LayerChange::ForbidKeywords`]) is kept separate because
+/// its key places it after every other layer-6 effect ([`super::Apply::key`], see [CR 101.2]).
+///
 /// [CR 613.6]: https://yawgatog.com/resources/magic-rules/#R6136
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
     match (a.from, b.from) {
         (Some((x, _)), Some((y, _))) => {
-            x == y && (a.order, a.grant_source) == (b.order, b.grant_source)
+            x == y
+                && (a.order, a.grant_source) == (b.order, b.grant_source)
+                && matches!(a.change, LayerChange::ForbidKeywords(_))
+                    == matches!(b.change, LayerChange::ForbidKeywords(_))
         }
         _ => false,
     }

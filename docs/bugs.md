@@ -5391,3 +5391,20 @@ fixed in the same session. Newest first.
   and
   `"Consume Strength skips taxed creature when only two free creatures are affordable"`
   in `engine/cards/cards_2001/apc/consume_strength.rs`.
+
+- **Layer 4 dependency ordering split a single static ability's modifications
+  around a dependent effect.** When Blood Moon entered the battlefield before
+  Life and Limb while a player controlled a Saproling token, the token kept
+  subtype Forest alongside Mountain instead of losing Forest (CR 613.8a, CR
+  613.8b, CR 305.7). In
+  `engine/crates/vellum_rules/src/continuous/layers/dependency.rs`,
+  `apply_ordered` and `depends` tracked each `Apply` entry individually rather
+  than grouping all parts of one static ability in a layer, so Blood Moon waited
+  for Life and Limb's `AddTypes(CREATURE | LAND)` part and then applied at its
+  earlier timestamp before Life and Limb's `AddSubtype(Forest)` part.
+  `apply_ordered`, `depends`, and `what_it_does` now group all parts of a static
+  ability in a layer under one representative, trial all parts of an effect
+  together, and apply all parts of a chosen effect together before reevaluating
+  remaining dependencies. Guard:
+  `blood_moon_before_life_and_limb_turns_saproling_into_mountain` in
+  `engine/crates/vellum_cards/tests/land_types.rs`.

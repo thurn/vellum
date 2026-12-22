@@ -8,7 +8,7 @@
         "Mountain"
       ],
       "cr": "613.8a",
-      "failing": "When Blood Moon enters before Life and Limb, Vellum applies Blood Moon between Life and Limb's AddTypes and AddSubtype(Forest) modifications, leaving the Saproling token with subtype Forest when CR 613.8a requires Blood Moon to apply after all of Life and Limb's layer-4 effect."
+      "untestable": "Both XMage and Forge fail CR 613.8a when Blood Moon enters before Life and Limb (XMage leaves the Saproling token without Mountain in either order; Forge applies them in timestamp order and leaves it a Forest without Mountain), so a rules-library scenario cannot pass oracle verification. Vellum's behavior is tested directly by blood_moon_before_life_and_limb_turns_saproling_into_mountain in engine/crates/vellum_cards/tests/land_types.rs."
     }
   ],
   "https://rulesguru.org/?129RGBwnIII1WzQdMGG": [
