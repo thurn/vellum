@@ -319,7 +319,6 @@ cpu_minutes = 120.0
 family_shares_only = true
 native_tier = "scheduled"
 schedule_hours = 24
-schedule_cloud = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
