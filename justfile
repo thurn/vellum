@@ -129,7 +129,7 @@ analytics *args:
 worker *args:
     {{ vl }} worker "$@"
 
-# Publish the app from staging: push (updates), installer (macOS .dmg, iOS .ipa, Linux .deb), status, page
+# Publish the app from staging: push (updates), installer (macOS .dmg, iOS .ipa, Linux .deb, Windows .exe), status, page
 [group('app')]
 publish *args:
     {{ vl }} publish "$@"

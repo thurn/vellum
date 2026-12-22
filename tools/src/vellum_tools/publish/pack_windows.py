@@ -227,6 +227,13 @@ class Signing:
             self.sign(staged)
 
 
+def check_ready(have: secrets.Secrets) -> None:
+    """Raise unless this machine can sign with Azure now and cross-build for Windows."""
+    Signing(have).check_access()
+    if missing := windows_cross.missing():
+        raise PackError(missing)
+
+
 def _private_file(path: str, flags: int) -> int:
     return os.open(path, flags, 0o600)
 
@@ -259,6 +266,7 @@ def pack(
     unsigned: bool = False,
     library_signed: bool = False,
     have: secrets.Secrets | None = None,
+    signing: Signing | None = None,
     runner: Runner = run_command,
     jar: Path | None = None,
     imports: Callable[[Path], list[str]] | None = None,
@@ -283,7 +291,10 @@ def pack(
     check_static_runtime(host, read_imports)
     if (built / lib_name).is_file():
         check_static_runtime(built / lib_name, read_imports)
-    signing = None if unsigned else Signing(have, runner=runner, jar=jar)
+    if unsigned:
+        signing = None
+    elif signing is None:
+        signing = Signing(have, runner=runner, jar=jar)
 
     target = out_dir if out_dir is not None else built.parent / "package"
     target.mkdir(parents=True, exist_ok=True)
@@ -334,6 +345,37 @@ def pack(
     return Package(
         installer, tuple(sorted({f"files/{e.sha256}" for e in parsed.files}))
     )
+
+
+def pack_release(
+    commit: str,
+    built: Path,
+    manifest_bytes: bytes,
+    signature: bytes,
+    signing: Signing | None,
+    *,
+    out_dir: Path | None = None,
+) -> tuple[Path, list[tuple[str, Path]]]:
+    """Pack the installer of a build whose library `signing` has signed, and return it with the
+    host files the manifest offers. The host comes out of the finished installer, so an update
+    delivers the same signed `Vellum.exe` that the installer does. A `signing` of None packs
+    everything unsigned, for a dry run."""
+    installer = pack(
+        commit,
+        built,
+        manifest_bytes,
+        signature,
+        out_dir=out_dir,
+        unsigned=signing is None,
+        library_signed=signing is not None,
+        signing=signing,
+    ).installer
+    with zipfile.ZipFile(installer) as archive:
+        host = Path(archive.extract(INSTALLED_HOST, installer.parent))
+    if signing is not None:
+        signing.verify(installer)
+        signing.verify(host)
+    return installer, [(f"host/{host.name}", host)]
 
 
 def _stage_channel_file(files: Path, entry: manifest.FileEntry, source: Path) -> None:

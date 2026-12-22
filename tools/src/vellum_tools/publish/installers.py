@@ -10,6 +10,11 @@ from .store import Store
 
 IMMUTABLE = "public, max-age=31536000, immutable"
 LATEST_CACHE_CONTROL = "public, max-age=300"
+MIME: dict[str, str] = {
+    "macos-arm64": "application/x-apple-diskimage",
+    "linux-x64": "application/vnd.debian.binary-package",
+    "windows-x64": "application/vnd.microsoft.portable-executable",
+}
 
 
 def prefix(platform: str, sha: str, serial: int) -> str:

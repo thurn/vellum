@@ -1496,15 +1496,16 @@ checks. Wildcards are quoted so Ignite expands them.
 Releases go to a small group of testers by hand, with no checks before the
 upload. Every installed copy follows the `public` channel unless it was started
 with `--channel canary`, and these commands publish to `public`. The publisher
-supports Apple silicon macOS and x86-64 Linux. The default is `macos-arm64`.
-Publishing to either platform requires the R2 credentials and the manifest
-signing key. For macOS, run the commands on a Mac with the Developer ID identity
-and a notarization profile for installer releases.
+supports Apple silicon macOS, x86-64 Linux and x86-64 Windows. Every platform
+requires the R2 credentials and the manifest signing key. macOS and Windows
+releases are published from a Mac. macOS needs the Developer ID identity, and a
+notarization profile for installer releases. Windows needs the Azure signing
+keys, a current `az login` and the tools `just windows-setup` installs.
 
 | Command                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `just publish push`      | Builds the newest `origin/staging` for every platform supported on this host (on macOS: `macos-arm64`, `ios-arm64`, and `linux-x64`; on Linux: `linux-x64`) in reused trees under `$VELLUM_CACHE/publish/<platform>/`, uploads the files the bucket lacks, and updates each platform's public channel to the next serial. Pass `--platform <name>` for one platform or `--commit <sha>` for another commit.      |
-| `just publish installer` | Publishes the updates and builds, signs/notarizes, and uploads the installers for every platform supported on this host (macOS `.dmg`, iOS `.ipa`, and Linux `.deb` on macOS; Linux `.deb` on Linux), updating each platform's `installers/<platform>/latest.json` (which the download page reads). Pass `--platform <name>` for one platform. The first build of a new C interface major requires this command. |
+| `just publish push`      | Builds the newest `origin/staging` for every platform supported on this host (on macOS: `macos-arm64`, `ios-arm64`, `linux-x64`, and `windows-x64`; on Linux: `linux-x64`) in reused trees under `$VELLUM_CACHE/publish/<platform>/`, uploads the files the bucket lacks, and updates each platform's public channel to the next serial. Pass `--platform <name>` for one platform or `--commit <sha>` for another commit.      |
+| `just publish installer` | Publishes the updates and builds, signs/notarizes, and uploads the installers for every platform supported on this host (macOS `.dmg`, iOS `.ipa`, Linux `.deb`, and Windows `.exe` on macOS; Linux `.deb` on Linux), updating each platform's `installers/<platform>/latest.json` (which the download page reads). Pass `--platform <name>` for one platform. The first build of a new C interface major requires this command. |
 | `just publish status`    | Prints the commit and serial each platform's public channel serves. Add `--verify-key` to check the manifest signing key instead.                                                                                                                                                                                                                                                                                |
 | `just publish page`      | Uploads the download page in `data/site/` to the bucket root.                                                                                                                                                                                                                                                                                                                                                    |
 | `just publish history`   | Prints `releases.json`, the list of every version published, which `releases.html` on the download site shows. Each push and installer adds its entry. `--rebuild` adds what the bucket still holds from before the list existed: each installer folder and each manifest a channel serves now.                                                                                                                  |
@@ -1514,8 +1515,15 @@ existing installs can replace an outdated host. The command also records that
 host in `installers/macos-arm64/host.json` for later macOS pushes to keep
 offering it. See [Replacing the host](#replacing-the-host).
 
-The Windows packaging code signs `vellum_game.dll` with Authenticode before its
-hash goes in the manifest, because Smart App Control can block an unsigned DLL.
+A Windows release signs `vellum_game.dll` with Authenticode before its hash goes
+in the manifest, because Smart App Control can block an unsigned DLL. An
+installer release also signs `VellumSetup.exe` and the `Vellum.exe` inside it,
+and offers that `Vellum.exe` to existing installs, as on macOS. The installer
+holds no game files: it downloads the version the public channel serves. When
+Windows is among the platforms, both commands check the Azure sign-in and the
+cross-compiler before they build anything, so an expired sign-in stops the
+command with no platform published. Pass `--platform` to publish the others
+without it.
 
 To publish Linux releases from macOS or Linux, install `pkg-config`
 (`brew install pkgconf` on macOS), then run `just linux-setup`. It installs the

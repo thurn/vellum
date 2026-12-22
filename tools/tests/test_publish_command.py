@@ -75,6 +75,9 @@ def _build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, Any]]:
         (out / "libvellum_game.so").write_bytes(ELF + facts)
         (out / "vellum_desktop").write_bytes(ELF + commit.encode())
         (out / "vellum_linux_launcher").write_bytes(ELF + b"launcher")
+    elif options.get("cross_windows"):
+        (out / "vellum_game.dll").write_bytes(b"dll-" + commit.encode())
+        (out / "vellum_desktop.exe").write_bytes(b"exe-" + commit.encode())
     else:
         (out / "libvellum_game.dylib").write_bytes(b"dylib-" + commit.encode())
         (out / "libvellum_game.dylib.dSYM").mkdir()
@@ -140,13 +143,14 @@ def _patch_darwin_fakes(
     monkeypatch.setattr(
         release.symbols_module, "library_debug_file", lambda b, n: b / f"{n}.dSYM"
     )
+    monkeypatch.setattr(pack_windows, "pe_imports", lambda _: [])
     monkeypatch.setattr(release, "MemoryStore", lambda: store)
     monkeypatch.setattr(minisign, "generate", lambda: KEY)
     return store
 
 
 @pytest.mark.parametrize("verb", ["push", "installer"])
-def test_default_platform_on_macos_publishes_macos_ios_and_linux_at_same_commit(
+def test_default_platform_on_macos_publishes_every_platform_at_same_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, verb: str
 ) -> None:
     git = AdvancingGit()
@@ -161,22 +165,42 @@ def test_default_platform_on_macos_publishes_macos_ios_and_linux_at_same_commit(
     linux_m = manifest.parse(
         store.objects[manifest.channel_key("public", "linux-x64", 2)][0]
     )
-    assert mac_m.sha == linux_m.sha == SHA
+    windows_m = manifest.parse(
+        store.objects[manifest.channel_key("public", "windows-x64", 2)][0]
+    )
+    assert mac_m.sha == linux_m.sha == windows_m.sha == SHA
     assert store.exists(pack_ios.SOURCE_KEY)
     ios_latest = json.loads(store.objects["installers/ios-arm64/latest.json"][0])
     assert ios_latest["sha"] == SHA
     entries = {e.platform: e for e in history.parse(store.objects["releases.json"][0])}
-    assert set(entries) == {"macos-arm64", "ios-arm64", "linux-x64"}
-    assert mac_m.serial == linux_m.serial == ios_latest["serial"] == 1
+    assert set(entries) == {"macos-arm64", "ios-arm64", "linux-x64", "windows-x64"}
     assert {e.serial for e in entries.values()} == {1}
     if verb == "installer":
         mac_latest = json.loads(store.objects["installers/macos-arm64/latest.json"][0])
         linux_latest = json.loads(store.objects["installers/linux-x64/latest.json"][0])
         assert mac_latest["installer"].endswith(".dmg")
         assert linux_latest["installer"].endswith(".deb")
+        windows_latest = store.objects["installers/windows-x64/latest.json"][0]
+        assert json.loads(windows_latest)["installer"].endswith("/VellumSetup.exe")
     else:
         assert "installers/macos-arm64/latest.json" not in store.objects
         assert "installers/linux-x64/latest.json" not in store.objects
+        assert "installers/windows-x64/latest.json" not in store.objects
+
+
+def test_an_expired_azure_sign_in_stops_before_any_platform_is_built(
+    rehearsal: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def expired(self: pack_windows.Signing) -> None:
+        raise pack_windows.PackError("could not obtain Azure Artifact Signing token")
+
+    # The `rehearsal` fixture fails the test if a build starts or the live bucket is opened.
+    monkeypatch.setattr(pack_windows.Signing, "__init__", lambda self, *a, **kw: None)
+    monkeypatch.setattr(pack_windows.Signing, "check_access", expired)
+    assert release.command(_parse(["installer"])) == 1
+    assert "Azure Artifact Signing token" in capsys.readouterr().err
 
 
 def test_default_platform_on_linux_publishes_only_linux(

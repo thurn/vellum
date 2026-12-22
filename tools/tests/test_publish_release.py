@@ -580,10 +580,12 @@ class FakeSigning:
         self.signs = signs
 
     def prepare_library(self, built: Path) -> None:
-        library = built / "vellum_game.dll"
+        self.sign(built / "vellum_game.dll")
+
+    def sign(self, path: Path) -> None:
         if self.signs:
-            library.write_bytes(library.read_bytes() + self.MARK)
-        self.verify(library)
+            path.write_bytes(path.read_bytes() + self.MARK)
+        self.verify(path)
 
     def verify(self, path: Path) -> None:
         if not path.read_bytes().endswith(self.MARK):
@@ -596,6 +598,7 @@ def fake_windows_build(commit: str, tree: Path, out: Path) -> dict[str, dict[str
     files = {
         "vellum_game.dll": b"dll " + commit.encode(),
         "vellum_game.pdb": b"pdb",
+        "vellum_desktop.exe": b"exe " + commit.encode(),
         "data/card-store.tsv": b"cards",
     }
     for name, data in files.items():
@@ -622,6 +625,35 @@ def test_a_windows_push_lists_and_uploads_the_signed_dll(tmp_path: Path) -> None
     dll = next(f for f in m.files if f.path == "vellum_game.dll")
     assert dll.sha256 == hashlib.sha256(signed).hexdigest()
     assert (store.get(f"files/{dll.sha256}") or (b"",))[0] == signed
+
+
+def test_a_windows_installer_offers_the_signed_host_it_installs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pack_windows, "pe_imports", lambda _: [])
+    store = MemoryStore()
+    r = windows_release(tmp_path, FakeSigning())
+    installed = push(r, store, installer=True)
+
+    latest = json.loads(store.objects[release.latest_key("windows-x64")][0])
+    assert latest["installer"] == (
+        f"installers/windows-x64/{SHA[:12]}/1/{pack_windows.INSTALLER_NAME}"
+    )
+    assert store.objects[latest["installer"]][0].endswith(FakeSigning.MARK)
+    (host,) = [f for f in installed.files if f.group == manifest.HOST_GROUP]
+    assert host.path == "host/Vellum.exe"
+    signed_host = b"exe " + SHA.encode() + FakeSigning.MARK
+    assert store.objects[f"files/{host.sha256}"][0] == signed_host
+    assert installed.host == manifest.HostRelease(1, SHA, (2, 5))
+
+    r.runner = FakeGit(SHA_2)
+    later = push(r, store)
+    assert later.host == installed.host and host in later.files
+
+    # A newer interface needs the host of its own build, and no Apple notary profile.
+    r.runner, r.facts = FakeGit(SHA), lambda _: ((2, 6), 16)
+    newer = push(r, store)
+    assert newer.host == manifest.HostRelease(3, SHA, (2, 6))
 
 
 def test_a_windows_push_refuses_an_unsigned_dll(tmp_path: Path) -> None:

@@ -1,9 +1,8 @@
 "use strict";
 
 // Shows a platform's download button only once its `latest.json` names an installer, so a
-// platform that has no published release (Windows, until its signing is set up) has no button
-// that leads to a missing file. Without JavaScript the desktop buttons link to their
-// `latest.json` files.
+// platform that has no published release has no button that leads to a missing file. Without
+// JavaScript the desktop buttons link to their `latest.json` files.
 (function () {
   var links = document.querySelectorAll("a[data-platform]");
   var status = document.getElementById("download-status");

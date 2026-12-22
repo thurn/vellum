@@ -2,7 +2,7 @@
 installed copies of the app.
 
 `push` checks the commit out in a reused tree under `$VELLUM_CACHE/publish/<platform>/tree`, runs
-the release build there, signs the game library on macOS, and writes a
+the release build there, signs the game library on macOS and Windows, and writes a
 manifest one serial above the one the public channel serves, signed with the manifest key. It
 uploads each listed file the bucket does not hold yet to `files/<sha256>`, with a zstd-compressed
 copy at `files/<sha256>.zst` when that is smaller (`put_file`) and patches from the files of the
@@ -24,10 +24,10 @@ and offers them in the public manifest of the same release. It saves the offer i
 `installers/<platform>/host.json` for later pushes. A `push` whose library has a newer C
 interface than that recorded host packs the installer too, because an installed host is replaced
 only by the host a manifest offers, and a library uses the features of a newer minor only in a
-host that has them. Each platform uploads its installer to
-`installers/<platform>/<sha12>/<serial>/` and points `installers/<platform>/latest.json`, which
-the download page reads, at it. Both add the version to
-`releases.json`, which the releases page lists (`history`), and then upload the download site
+host that has them. Windows does the same with `VellumSetup.exe` and the signed `Vellum.exe`
+inside it. Each platform uploads its installer to `installers/<platform>/<sha12>/<serial>/` and
+points `installers/<platform>/latest.json`, which the download page reads, at it. Both add the
+version to `releases.json`, which the releases page lists (`history`), and then upload the site
 under `data/site/` of the checkout running the tools (`page`), so the pages never fall behind
 the `releases.json` format these tools write. A host refuses a library
 built for another C interface major version, so each major has its own channel file
@@ -74,7 +74,6 @@ from .manifest import FileEntry
 from .store import MemoryStore, Store
 
 MACOS: str = "macos-arm64"
-PLATFORMS: tuple[str, ...] = (MACOS, pack_linux.PLATFORM)
 ALL_PLATFORMS: str = "all"
 # A recent macOS publish left 1.9 GB of newly modified target files and 0.51 GB of output.
 # Allow for rebuilding the full 8.1 GB target as well as linking and packaging overhead.
@@ -209,8 +208,8 @@ class Release:
     build: Builder | None = None
     facts: Facts | None = None
     sign_library: LibrarySigner = default_sign_library
-    # Opens the Authenticode signer a `windows-x64` publish signs and verifies its DLL with.
-    windows_signing: Callable[[], pack_windows.Signing] = pack_windows.Signing
+    # Opens the Authenticode signer of a `windows-x64` publish, or None in a dry run.
+    windows_signing: Callable[[], pack_windows.Signing | None] = pack_windows.Signing
     pack: Packer = default_pack
     host_files: HostFiles = default_host_files
     build_ios: Callable[[str, int, Path, Path, Path], pack_ios.Package] | None = (
@@ -451,9 +450,11 @@ def publish(
     library = built / manifest.LIBRARY_NAMES[platform]
     if not library.exists():
         raise Stop(f"the release build has no {library.name}")
-    # A macOS publisher cannot load an ELF library. The linked image carries the same facts.
+    # A Mac cannot load an ELF or PE library. The linked image carries the same facts.
     facts = r.facts or (
-        manifest.read_embedded_library_facts if linux else manifest.read_library_facts
+        manifest.read_library_facts
+        if platform == MACOS
+        else manifest.read_embedded_library_facts
     )
     interface, save_format = facts(str(library))
     library_debug = None
@@ -498,7 +499,8 @@ def publish(
         # in the middle of a game needs the resume check of interface 2.13, for example). An
         # installed host is replaced only by the host a manifest offers, so a push that offered
         # the older recorded host would leave every install without those features for good.
-        if notary_profile is None and identity != pack_macos.ADHOC_IDENTITY:
+        adhoc = platform != MACOS or identity == pack_macos.ADHOC_IDENTITY
+        if notary_profile is None and not adhoc:
             raise Stop(
                 f"{platform}: the offered host is interface {recorded[0].interface}, this build "
                 f"is {interface}, and packing its host needs apple_notary_profile"
@@ -540,8 +542,13 @@ def publish(
         # The seed goes inside the host bundle, so the bundle's hashes depend on it.
         seed = manifest.to_bytes(m)
         seed_signature = signer.sign(seed, f"{platform}.json", now)
-        packed = r.pack(sha, built, seed, seed_signature, identity, notary_profile)
-        offered = r.host_files(packed)
+        if windows:
+            packed, offered = pack_windows.pack_release(
+                sha, built, seed, seed_signature, signing, out_dir=built / "package"
+            )
+        else:
+            packed = r.pack(sha, built, seed, seed_signature, identity, notary_profile)
+            offered = r.host_files(packed)
     if signing is not None:
         # Check the bytes that are about to be uploaded, not only those that were signed.
         try:
@@ -598,12 +605,7 @@ def publish(
     if packed is not None:
         key = installers.prefix(platform, sha, serial) + packed.name
         image = packed.read_bytes()
-        mime = (
-            "application/vnd.debian.binary-package"
-            if linux
-            else "application/x-apple-diskimage"
-        )
-        store.put(key, image, mime, IMMUTABLE)
+        store.put(key, image, installers.MIME[platform], IMMUTABLE)
         entry = history.from_manifest(m, download, key, len(image))
         installers.write_latest(store, platform, sha, serial, key)
         public_host = have.get("public_host") if have.has("public_host") else None
@@ -647,17 +649,12 @@ def publish(
     return m
 
 
-def target_platforms(
-    requested: str, host: str | None = None, *, rehearsal: bool = False
-) -> tuple[str, ...]:
+def target_platforms(requested: str, host: str | None = None) -> tuple[str, ...]:
     """Platforms to publish for `--platform <requested>` on `host` (`sys.platform` by default).
     Raises `Stop` when `host` cannot publish the requested platform(s)."""
     os_name = sys.platform if host is None else host
-    supported = (
-        (manifest.PLATFORMS if rehearsal else PLATFORMS)
-        if os_name == "darwin"
-        else (pack_linux.PLATFORM,) if os_name == "linux" else ()
-    )
+    by_host = {"darwin": manifest.PLATFORMS, "linux": (pack_linux.PLATFORM,)}
+    supported = by_host.get(os_name, ())
     if requested == ALL_PLATFORMS:
         if not supported:
             raise Stop(f"cannot publish from {os_name}")
@@ -692,6 +689,9 @@ def _open_publish_context(
             have.require("apple_identity")
             if installer:
                 have.require("apple_notary_profile")
+        if pack_windows.PLATFORM in targets:
+            # Azure sign-ins expire. Find that out now, before any platform is published.
+            pack_windows.check_ready(have)
         store = open_store(have)
         if store is None:
             return None
@@ -708,7 +708,7 @@ def _open_publish_context(
                     file=sys.stderr,
                 )
                 return None
-    except (secrets.NotConfigured, secrets.SecretsError) as e:
+    except (secrets.NotConfigured, secrets.SecretsError, pack_windows.PackError) as e:
         print(f"{name}: {e}", file=sys.stderr)
         return None
     return store, signer, have, identity, profile
@@ -735,6 +735,8 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
     store, signer, have, identity, profile = ctx
     resolved_sha: str | None = args.commit
     for target in releases:
+        if args.dry_run:
+            target.windows_signing = lambda: None
         target.root.mkdir(parents=True, exist_ok=True)
         try:
             with system.file_lock(target.root / "publish.lock"):
@@ -763,6 +765,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
             pack_ios.PackError,
             pack_linux.PackError,
             pack_macos.PackError,
+            pack_windows.PackError,
             symbols_module.SymbolsError,
         ) as e:
             print(f"{name}: stopped: {e}", file=sys.stderr)
@@ -785,7 +788,7 @@ def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
         )
         v.add_argument(
             "--platform",
-            choices=(*PLATFORMS, ALL_PLATFORMS),
+            choices=(*manifest.PLATFORMS, ALL_PLATFORMS),
             default=ALL_PLATFORMS,
         )
         v.add_argument(

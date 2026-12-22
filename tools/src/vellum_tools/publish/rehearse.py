@@ -11,7 +11,7 @@ import zipfile
 from dataclasses import replace
 from pathlib import Path
 
-from .. import linux_cross, paths, secrets, system, windows_cross
+from .. import linux_cross, paths, secrets, system
 from ..client import packaging, release_build
 from . import manifest, minisign, pack_linux, pack_macos, pack_windows, release
 from .store import MemoryStore
@@ -47,20 +47,9 @@ def check_tools(r: release.Release, have: secrets.Secrets) -> None:
         ).returncode:
             raise release.Stop("notarytool could not access apple_notary_profile")
     elif r.platform == pack_windows.PLATFORM:
-        pack_windows.Signing(have).check_access()
-        if missing := windows_cross.missing():
-            raise release.Stop(missing)
+        pack_windows.check_ready(have)
     elif missing := linux_cross.missing():
         raise release.Stop(missing)
-
-
-def windows_host(installer: Path, signing: pack_windows.Signing) -> Path:
-    """Check the host from the finished self-extractor, including its Authenticode signature."""
-    signing.verify(installer)
-    with zipfile.ZipFile(installer) as archive:
-        host = Path(archive.extract(pack_windows.INSTALLED_HOST, installer.parent))
-    signing.verify(host)
-    return host
 
 
 def local_channel(
@@ -149,12 +138,10 @@ def package(
         )
         offered = r.host_files(installer)
     elif signing is not None:
-        installer = pack_windows.pack(
-            sha, built, body, signature, have=have, library_signed=True
-        ).installer
+        installer, offered = pack_windows.pack_release(
+            sha, built, body, signature, signing
+        )
         signing.verify(library)
-        host = windows_host(installer, signing)
-        offered = [(f"host/{host.name}", host)]
     else:
         installer = pack_linux.pack_deb(sha, built, body).installer
         # The Debian launcher has no platform signer. Keep a detached signature beside it.
@@ -195,7 +182,7 @@ def command(args: argparse.Namespace) -> int:
             dict.fromkeys(
                 platform
                 for requested in args.platform or [release.ALL_PLATFORMS]
-                for platform in release.target_platforms(requested, rehearsal=True)
+                for platform in release.target_platforms(requested)
             )
         )
         have = secrets.load()
