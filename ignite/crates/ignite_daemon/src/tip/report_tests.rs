@@ -132,10 +132,22 @@ fn a_check_whose_build_failed_is_reported_but_never_held_off() {
         verifier.held_off.contains_key(&unreported.key),
         "the control"
     );
-    let reasons: Vec<IncompleteReason> =
-        hub.incomplete_reports().iter().map(|r| r.reason).collect();
-    assert!(
-        reasons.contains(&IncompleteReason::BuildFailed),
-        "{reasons:?}"
+    let reports = hub.incomplete_reports();
+    assert_eq!(reports.len(), 2);
+    let build = reports
+        .iter()
+        .find(|r| r.reason == IncompleteReason::BuildFailed)
+        .unwrap();
+    assert_eq!(build.check.as_str(), "rust:build");
+    assert_eq!(build.attempts, 1);
+    assert_eq!(build.product, None);
+    assert_eq!(build.checks, std::slice::from_ref(&unbuilt.check));
+    assert!(build.holds_tip);
+
+    verifier.note_incomplete(&ctx, &tip, &[unbuilt], &verdicts, true);
+    assert_eq!(
+        hub.incomplete_reports().len(),
+        2,
+        "one build report per tip"
     );
 }

@@ -179,12 +179,11 @@ impl Checks {
     }
 
     /// Runs `pending` until each has a verdict: a failure runs once more at once, and a check
-    /// left unreported runs at most [`TRIES`] times. A check its command says cannot run on this
-    /// machine, and every check a hung command left unreported, is incomplete at once, because
-    /// running it again here would end the same way. With a fail-fast `stop`, once a failure is
-    /// confirmed by its rerun the flag is raised, and once any `stop` is raised the checks still
-    /// waiting for a run are left unanswered and counted in `run.skipped`. Also returns what the
-    /// try in which each check first failed said (see [`FirstTry`]).
+    /// left unreported runs at most [`TRIES`] times. A check the command could not build or run
+    /// here and a check left unreported by a hang are incomplete at once.
+    /// A confirmed failure raises a fail-fast `stop`. Once any `stop` is raised, the checks still
+    /// waiting for a run are left unanswered and counted in `run.skipped`. Also returns what
+    /// each check said on its first failure (see [`FirstTry`]).
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(super) fn attempts(
         &self,
@@ -197,6 +196,8 @@ impl Checks {
         run: &mut CheckRun,
         stop: Option<Stop<'_>>,
     ) -> (Vec<Final>, BTreeMap<CheckName, FirstTry>) {
+        use IncompleteReason::{BuildFailed, CannotRun};
+
         // A first failure, with its run's output and record.
         let mut failed: BTreeMap<CheckName, (Reported, PathBuf, Option<RecordId>)> =
             BTreeMap::new();
@@ -370,7 +371,7 @@ impl Checks {
                             judged = true;
                             continue;
                         }
-                        Some((Outcome::Incomplete, Some(reason @ IncompleteReason::CannotRun))) => {
+                        Some((Outcome::Incomplete, Some(reason @ (CannotRun | BuildFailed)))) => {
                             reason
                         }
                         // A check whose last step passed before the command ended is run again
@@ -415,14 +416,7 @@ impl Checks {
                         output: Some(output.output.display().to_string()),
                         reason: Some(gave_up),
                     };
-                    finals.push((
-                        keyed,
-                        Outcome::Incomplete,
-                        Some(failure),
-                        None,
-                        cost,
-                        record,
-                    ));
+                    finals.push((keyed, failure.outcome, Some(failure), None, cost, record));
                 }
                 if judged {
                     // The output of a failed, flaky or incomplete run is kept longer.
@@ -565,6 +559,7 @@ impl Checks {
                 self.run_family_once(ctx, tree, name, family, checks, options);
             let targets = self.target_dirs(tree, family);
             if !*repaired
+                && !reported.iter().any(Reported::build_failed)
                 && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
             {
                 *repaired = true;
@@ -645,14 +640,7 @@ impl Checks {
                     .launch_recorded(ctx, tree, name, family, RUN, args, &tree.path, env, options);
                 let text = fs::read_to_string(&file).unwrap_or_default();
                 let _ = fs::remove_file(&file);
-                let reported = adapters::jsonl_results(&text);
-                adapters::append_failures(&result.output, &reported);
-                let cut_short = result.hung
-                    || (result.exit != Some(0)
-                        && !reported.iter().any(|r| r.outcome == Outcome::Fail));
-                if cut_short {
-                    return (adapters::jsonl_results_cut_short(&text), result, record);
-                }
+                let reported = adapters::jsonl_command_results(&text, &result);
                 (reported, result, record)
             }
             Adapter::Nextest => {

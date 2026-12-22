@@ -708,7 +708,8 @@ fn incomplete_message(
             "hung: ended at its hang limit after {wall_s:.0} s; its output lists the processes \
              it left"
         ),
-        IncompleteReason::BuildFailed => BUILD_FAILED.to_owned(),
+        // BUILD_FAILED identifies a prerequisite. This build ran inside the adapter.
+        IncompleteReason::BuildFailed => "the adapter could not build the check".to_owned(),
         IncompleteReason::InvalidEntry => "its manifest entry is invalid".to_owned(),
         IncompleteReason::NotListed => "not listed by its family".to_owned(),
     };

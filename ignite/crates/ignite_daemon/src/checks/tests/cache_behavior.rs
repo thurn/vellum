@@ -141,6 +141,24 @@ fn a_failure_twice_is_a_failure_and_is_cached() {
 }
 
 #[test]
+fn only_the_unbuilt_check_runs_again_when_its_sibling_passed() {
+    let world = jsonl_world();
+    world
+        .launcher
+        .script("unit:b", &[Some("build-failed"), Some("pass")]);
+    let checks = ["unit:a", "unit:b"];
+    let first = run(&world, &checks);
+    assert_eq!(outcome(&first, "unit:b"), Outcome::Incomplete);
+    assert_eq!(cached(&world, "unit:b"), None);
+    assert_eq!(cached(&world, "unit:a"), Some(Outcome::Pass));
+
+    assert!(run(&world, &checks).passed());
+    let commands = world.launcher.commands("runner");
+    assert_eq!(commands.len(), 2);
+    assert_eq!(commands[1][1..], ["unit:b"]);
+}
+
+#[test]
 fn a_missing_report_is_incomplete_after_three_tries_and_never_cached() {
     let world = jsonl_world();
     world.launcher.script("unit:b", &[None, None, None]);
@@ -149,6 +167,7 @@ fn a_missing_report_is_incomplete_after_three_tries_and_never_cached() {
     assert_eq!(outcome(&run, "unit:a"), Outcome::Pass);
     assert_eq!(outcome(&run, "unit:b"), Outcome::Incomplete);
     assert_eq!(world.launcher.commands("runner").len(), 3);
+    assert_eq!(run.failures[0].reason, Some(IncompleteReason::Unreported));
     assert_eq!(cached(&world, "unit:b"), None);
     assert_eq!(cached(&world, "unit:a"), Some(Outcome::Pass));
 }

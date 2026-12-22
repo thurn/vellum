@@ -67,9 +67,9 @@ impl TipVerifier {
                 let wait = (GIVE_UP_S * f64::from(1_u32 << (*runs - 1).min(10))).min(GIVE_UP_MAX_S);
                 self.held_off
                     .insert(check.key.clone(), now.plus_seconds(wait));
-            }
-            if self.reported_incomplete.contains(&check.key) {
-                continue;
+                if self.reported_incomplete.contains(&check.key) {
+                    continue;
+                }
             }
             let group = (check.family.clone(), reason, check.key.platform);
             let at = if let Some(at) = causes.iter().position(|c| c.group == group) {
@@ -87,7 +87,18 @@ impl TipVerifier {
         }
         let attempts = u32::try_from(verdict::MAX_INCOMPLETE).unwrap_or(u32::MAX);
         for cause in causes {
-            let (_, reason, platform) = cause.group.clone();
+            let (family, reason, platform) = cause.group.clone();
+            // The adapter built these checks itself. No shared product failed, and other
+            // checks in the same family may have run.
+            if reason == IncompleteReason::BuildFailed {
+                if let Ok(name) = CheckName::new(format!("{family}:build")) {
+                    let mut report = incomplete_report(ctx, tip, &name, platform, reason, 1, "");
+                    cause.fill(&mut report);
+                    report.holds_tip = holds_tip;
+                    self.send_once(ctx, tip, &report);
+                }
+                continue;
+            }
             let mut report =
                 incomplete_report(ctx, tip, &cause.checks[0], platform, reason, attempts, "");
             cause.fill(&mut report);

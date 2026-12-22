@@ -42,6 +42,15 @@ impl ScriptLauncher {
                 );
             } else if next == Some("hang") {
                 hung = true;
+            } else if next == Some("build-failed") {
+                let _ = writeln!(
+                    lines,
+                    "{}",
+                    serde_json::json!({
+                        "check": check, "outcome": "incomplete",
+                        "reason": "build-failed", "message": "no space left"
+                    })
+                );
             } else if next == Some("cannot-run") {
                 let _ = writeln!(
                     lines,

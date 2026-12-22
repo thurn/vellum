@@ -1,7 +1,48 @@
-//! A cargo-nextest run whose own Cargo build fails before any test runs.
+//! Builds that fail inside a check command.
 
 use super::*;
 use crate::build::repair::SUSPECT_FILE;
+
+#[test]
+fn a_jsonl_build_failure_stops_after_one_attempt_without_blaming_the_prerequisite() {
+    let world = jsonl_world();
+    world.launcher.script("unit:a", &[Some("build-failed")]);
+    let run = run(&world, &["unit:a", "unit:b"]);
+    assert_eq!(world.launcher.commands("runner").len(), 1);
+    assert_eq!(outcome(&run, "unit:a"), Outcome::Incomplete);
+    assert_eq!(outcome(&run, "unit:b"), Outcome::Pass);
+    assert!(
+        run.build_failures.is_empty(),
+        "the shared deps build succeeded"
+    );
+    let failure = &run.failures[0];
+    assert_eq!(failure.reason, Some(IncompleteReason::BuildFailed));
+    assert!(
+        failure
+            .message
+            .as_deref()
+            .unwrap()
+            .contains("no space left")
+    );
+    let output = fs::read_to_string(failure.output.as_ref().unwrap()).unwrap();
+    assert!(output.contains("no space left"), "{output}");
+}
+
+#[test]
+fn a_nonzero_exit_explained_by_a_build_failure_keeps_the_last_pass() {
+    let world = jsonl_world();
+    let result = RunResult {
+        exit: Some(1),
+        output: world.dir.join("adapter.log"),
+        usage: Usage::default(),
+        hung: false,
+    };
+    let lines = r#"{"check":"unit:a","outcome":"incomplete","reason":"build-failed"}
+{"check":"unit:b","outcome":"pass"}"#;
+    let reports = adapters::jsonl_command_results(lines, &result);
+    assert_eq!(reports[0].reason, Some(IncompleteReason::BuildFailed));
+    assert_eq!(reports[1].outcome, Outcome::Pass);
+}
 
 /// Cargo's lines when a test target failed to link in a tree whose incremental build was
 /// damaged, shortened.

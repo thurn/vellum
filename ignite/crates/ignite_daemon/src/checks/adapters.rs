@@ -8,9 +8,12 @@
 //!   replaced by the names, writes one JSON line per check to the file named by
 //!   `IGNITE_RESULTS`: `{"check", "outcome", "at", "message", "reason", "partial"}`. An
 //!   `incomplete` line may give the `reason` `cannot-run` when a tool, a virtual machine or a
-//!   download this machine lacks stops the check; the check is then not run again here. A tool
-//!   that judges a check in several steps marks each line but the last `"partial": true`, so a
-//!   check whose last line is a partial pass is `incomplete`: its later steps never reported.
+//!   download this machine lacks stops the check. If the adapter cannot build a check's own
+//!   binary, it writes `{"check":"unit:a","outcome":"incomplete","reason":"build-failed"}`
+//!   for that check. Neither reason triggers an immediate retry. A failed build is tried again
+//!   in the next tip round. A tool that judges a check in several steps marks each line but
+//!   the last `"partial": true`. A final partial pass leaves the check `incomplete` because
+//!   its later steps never reported.
 //!   Both commands receive `IGNITE_MACHINE`, the daemon's registered machine ID. With
 //!   `machine_relative = true`, every list line needs a nonempty digest of the measurement
 //!   environment and calibration used by its run.
@@ -113,6 +116,12 @@ pub struct Reported {
     /// What this check's own test process cost, when the run recorded it. `None` makes the
     /// caller charge the check an equal share of the command's usage.
     pub cost: Option<ResultCost>,
+}
+
+impl Reported {
+    pub(super) fn build_failed(&self) -> bool {
+        self.outcome == Outcome::Incomplete && self.reason == Some(IncompleteReason::BuildFailed)
+    }
 }
 
 /// A command as arguments: split on whitespace.
@@ -235,6 +244,22 @@ pub fn jsonl_results(text: &str) -> Vec<Reported> {
     parsed_results(text).0
 }
 
+/// A reported build failure can explain a nonzero exit even when a sibling passed last.
+pub(super) fn jsonl_command_results(
+    text: &str,
+    run: &ignite_core::traits::RunResult,
+) -> Vec<Reported> {
+    let reported = jsonl_results(text);
+    append_failures(&run.output, &reported);
+    let explained = reported
+        .iter()
+        .any(|r| r.outcome == Outcome::Fail || (run.exit.is_some() && r.build_failed()));
+    if run.hung || (run.exit != Some(0) && !explained) {
+        return jsonl_results_cut_short(text);
+    }
+    reported
+}
+
 /// The results of a `jsonl` run that was cut short: it hung, or ended by a signal or by an
 /// error that no failing check explains. A check whose last line is a `partial` pass is already
 /// `incomplete` (see [`jsonl_results`]). A tool that does not mark its steps may still have been
@@ -246,6 +271,7 @@ pub fn jsonl_results_cut_short(text: &str) -> Vec<Reported> {
     for r in &mut reported {
         if Some(&r.check) == last.as_ref() && r.outcome == Outcome::Pass {
             r.outcome = Outcome::Incomplete;
+            r.reason = None;
             r.message = Some("the command ended after this check's last passing step".to_owned());
         }
     }
@@ -260,8 +286,14 @@ pub fn append_failures(output: &std::path::Path, reported: &[Reported]) {
     use std::fmt::Write as _;
     use std::io::Write as _;
     let mut text = String::new();
-    for r in reported.iter().filter(|r| r.outcome == Outcome::Fail) {
-        let _ = write!(text, "\n{} failed", r.check);
+    for r in reported {
+        if r.build_failed() {
+            let _ = write!(text, "\n{} could not be built", r.check);
+        } else if r.outcome == Outcome::Fail {
+            let _ = write!(text, "\n{} failed", r.check);
+        } else {
+            continue;
+        }
         if let Some(at) = &r.at {
             let _ = write!(text, " at {at}");
         }
