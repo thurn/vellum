@@ -433,7 +433,7 @@ impl Ctx {
         }
     }
 
-    /// The object the ability is on, or "it" in its own trigger's condition.
+    /// The object the ability is on, or "it" when the preceding text identifies it.
     pub(super) fn this_word(&self) -> String {
         if self.this_is_it {
             "it".to_owned()

@@ -603,13 +603,6 @@
       "Pact of Negation: counter target spell . at the beginning of your next upkeep , {+you lose the game unless you+} pay {3} {U} {U} . [-if you don't , you lose the game .-]"
     ]
   },
-  "Baseball Bat": {
-    "reason": "wording",
-    "note": "The renderer names the Equipment where Oracle says \"it\" for the same object. Both attach this Equipment to the target creature.",
-    "diff": [
-      "Baseball Bat: when ~ enters , attach [-it-] {+~+} to target creature you control ."
-    ]
-  },
   "Cackling Slasher": {
     "reason": "wording",
     "note": "The renderer puts the condition before the replacement instead of after it. Both give the creature one +1/+1 counter as it enters only if a creature died this turn.",

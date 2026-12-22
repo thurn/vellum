@@ -528,7 +528,7 @@ impl Ctx {
         effect: &Effect,
         is_first_clause: bool,
     ) -> Vec<String> {
-        if is_first_clause && let Some(clauses) = self.counters_on_damage_source(effect) {
+        if is_first_clause && let Some(clauses) = self.first_trigger_instruction(effect) {
             return clauses;
         }
         match (previous, effect) {

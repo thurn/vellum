@@ -11,50 +11,105 @@ use super::designations::roman;
 use super::filters::{Kind, names_noncreatures};
 use super::words::step_name;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
-use crate::ids::TurnStep;
-use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
+use crate::ids::{TurnStep, Zone};
+use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
-/// Whether an attack or enters trigger on this object has already named it, so that the one
-/// instruction acting on the object itself says "it": "Whenever this creature attacks, it
-/// gets +2/+0 until end of turn." and "When this land enters, sacrifice it unless you pay
-/// {1}." Only the object's own pump, counters or sacrifice qualify. An instruction on any
-/// other object, or a damage source, keeps its name.
-pub(super) fn names_itself_again(trigger: &Trigger, ability: &crate::Ability) -> bool {
-    use crate::effect::Effect;
-    // An intervening "if" is said first and names the object: "Whenever this creature
-    // attacks, if there are seven or more cards in your graveyard, this creature gets +2/+0."
+/// Whether the trigger supplies the antecedent of "it" in its first instruction.
+pub(super) fn names_itself_again(
+    trigger: &Trigger,
+    ability: &crate::Ability,
+    effect: &Effect,
+) -> bool {
+    // An intervening "if" can introduce another object before the instruction.
     if !matches!(trigger.subject, Subject::This) || ability.condition().is_some() {
         return false;
     }
-    let crate::Behavior::Data(effect) = ability.body() else {
-        return false;
+    let instruction = if let Effect::May {
+        player: Players::You,
+        effect: instruction,
+    } = effect
+    {
+        *instruction
+    } else {
+        effect
     };
-    if trigger.event == TriggerEvent::Attacks {
-        matches!(
-            effect,
+    matches!(
+        (trigger.event, instruction),
+        // The Equipment is still the only permanent named when the instruction says "attach it".
+        (
+            TriggerEvent::Enters,
+            Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Target(_),
+            }
+            | Effect::Unless {
+                effect: Effect::Sacrifice(Objects::This),
+                ..
+            },
+        )
+        | (
+            TriggerEvent::Dies
+            | TriggerEvent::PutIntoGraveyard {
+                from: Some(Zone::Battlefield),
+            },
+            Effect::ReturnToHand(Objects::This)
+            | Effect::ReturnToBattlefield(Objects::This)
+            | Effect::PutOntoBattlefield(PutOnto { objects: Objects::This, .. })
+            | Effect::ReturnTransformed { cards: Objects::This, .. }
+            | Effect::PutIntoLibrary { objects: Objects::This, .. }
+            | Effect::Exile(Objects::This),
+        )
+        // A player is referred to as "that player". A damaged permanent could itself be "it".
+        | (
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Combat,
+                to: DealtTo::Anything | DealtTo::Player,
+            },
+            Effect::DealDamage { .. },
+        )
+        | (
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Anything | DealtTo::Player,
+                ..
+            }
+            | TriggerEvent::Attacks
+            | TriggerEvent::Enters,
+            Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(_) | Amount::Carried | Amount::ThatMany | Amount::X,
+                ..
+            },
+        )
+        | (
+            TriggerEvent::Attacks,
             Effect::Modify {
                 objects: Objects::This,
                 ..
-            }
+            },
         )
-    } else if trigger.event == TriggerEvent::Enters {
-        matches!(
-            effect,
-            Effect::Unless {
-                effect: Effect::Sacrifice(Objects::This),
-                ..
-            } | Effect::AddCounters {
-                objects: Objects::This,
-                ..
-            }
-        )
-    } else {
-        false
-    }
+    )
 }
 
 impl Ctx {
+    /// Render just the first instruction with the trigger's antecedent. Later instructions
+    /// can follow a phrase that introduced a different object.
+    pub(super) fn first_trigger_instruction(&mut self, effect: &Effect) -> Option<Vec<String>> {
+        let (Some(trigger), Some(ability)) = (self.trigger, self.ability) else {
+            return None;
+        };
+        let crate::Behavior::Data(Effect::Sequence([first, ..])) = ability.body() else {
+            return None;
+        };
+        if !std::ptr::eq(first, effect) || !names_itself_again(trigger, &ability, effect) {
+            return None;
+        }
+        let saved = std::mem::replace(&mut self.this_is_it, true);
+        let clauses = self.effect(effect);
+        self.this_is_it = saved;
+        Some(clauses)
+    }
+
     /// An intervening condition becomes part of the trigger's introductory clause.
     pub(super) fn trigger_condition(
         &mut self,
