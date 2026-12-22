@@ -284,18 +284,19 @@ def fixed_pack_time(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("name", "modified", "size", "builds"),
     [
-        (cloud_pack.pack_name("b" * 40), "2026-12-21T09:00:00.001Z", 1024, False),
-        (cloud_pack.pack_name("b" * 40), "2026-12-21T09:00:00.000Z", 1024, True),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T11:01:00.000Z", 1024, False),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T11:00:00.000Z", 1024, True),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T10:59:00.000Z", 1024, True),
         (cloud_pack.pack_name("a" * 40), "2026-12-21T08:00:00.000Z", 1024, False),
-        (cloud_pack.pack_name("b" * 40), "2026-12-21T11:00:00.000Z", 0, True),
+        (cloud_pack.pack_name("b" * 40), "2026-12-21T11:01:00.000Z", 0, True),
         (
             f".{cloud_pack.pack_name('b' * 40)}.part",
-            "2026-12-21T11:00:00.000Z",
+            "2026-12-21T11:01:00.000Z",
             1024,
             True,
         ),
-        ("cloud-target-recent-v1.txt", "2026-12-21T11:00:00.000Z", 1024, True),
-        ("oracles-test.tar.zst", "2026-12-21T11:00:00.000Z", 1024, True),
+        ("cloud-target-recent-v1.txt", "2026-12-21T11:01:00.000Z", 1024, True),
+        ("oracles-test.tar.zst", "2026-12-21T11:01:00.000Z", 1024, True),
         (None, "", 0, True),
     ],
 )
@@ -315,19 +316,26 @@ def test_build_once_uses_the_upload_time_of_completed_target_packs(
     ]
     if name is not None:
         listed.append({"name": name, "modified": modified, "bytes": size})
+    built_at: list[Path] = []
     uploaded: list[str] = []
+
+    def run_builds(checkout: Path, cargo_home: Path) -> tuple[str, ...]:
+        built_at.append(checkout)
+        return ("target",)
+
     monkeypatch.setattr(cloud_pack, "CLONE", root)
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
-    monkeypatch.setattr(cloud_pack, "run_builds", lambda *args: ("target",))
+    monkeypatch.setattr(cloud_pack, "run_builds", run_builds)
     monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "pack", lambda root, out, folders: out.touch())
     monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
 
     expected = cloud_pack.pack_name(commit)
     assert cloud_pack.build_once() == (expected if builds else None)
+    assert built_at == ([root] if builds else [])
     assert uploaded == ([expected] if builds else [])
 
 
@@ -347,7 +355,7 @@ def test_recent_target_pack_still_publishes_missing_artifacts(
     listed: list[dict[str, Any]] = [
         {
             "name": cloud_pack.pack_name("b" * 40),
-            "modified": "2026-12-21T11:00:00.000Z",
+            "modified": "2026-12-21T11:01:00.000Z",
             "bytes": 1024,
         }
     ]

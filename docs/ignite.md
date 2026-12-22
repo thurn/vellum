@@ -7276,9 +7276,10 @@ own changes, and builds in the tree wait for it. A failure leaves the tree's
 build as it was and says why on the command's output.
 
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
-(`tools/cloud/cloud-pack.timer`), and each run builds and uploads the pack
-before it builds and uploads the release `ignite` binary, so the pack of a
-`staging` tip is not delayed by the 1 to 10 minute `ignite` build. On 2026-12-04
+(`tools/cloud/cloud-pack.timer`). It skips the target pack build if the hub
+already has a pack for the `staging` tip or received a completed target pack in
+the last hour. When it builds a pack, it uploads the pack before starting the
+1 to 10 minute build of the release `ignite` binary. On 2026-12-04
 the pack of `8555f9a` took 68 minutes to reach the hub: about 8 minutes waiting
 for the timer, 10 for the `ignite` build, 47 for the builds (the count gate's
 alone took 20), 2 for packing and the upload to the hub. The mirror's share is

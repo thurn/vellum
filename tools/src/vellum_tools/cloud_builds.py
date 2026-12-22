@@ -28,13 +28,13 @@ PACKED: tuple[str, ...] = ("target", "engine/target", "client/target")
 # already need.
 NIGHTLY_FAMILIES: tuple[str, ...] = ("fuzz", "exhaust")
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
-TARGET_PACK_INTERVAL: int = 3 * 60 * 60
+TARGET_PACK_INTERVAL: int = 60 * 60
 
 
 def recent_target_pack(
     artifacts: Iterable[Mapping[str, Any]], now: float
 ) -> str | None:
-    """Find a completed target pack uploaded within the last three hours."""
+    """Find a completed target pack uploaded within the last hour."""
     for artifact in artifacts:
         name = artifact["name"]
         if not TARGET_PACK.fullmatch(name) or not artifact.get("bytes"):

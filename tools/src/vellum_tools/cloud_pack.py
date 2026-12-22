@@ -12,7 +12,7 @@ with, and the modification time of every tracked file and directory, which unpac
 
 `build` keeps its own clone at `$HOME/cloud-pack/vellum`. The systemd timer runs it one minute
 after the last run ends. The service refreshes the clone before running this file.
-An existing target pack for the tip or a pack uploaded in the last three hours defers the build.
+An existing target pack for the tip or a pack uploaded in the last hour defers the build.
 
 The pack also holds the count gate's build (`count-gate/`), so that a container's landing runs
 the `counts` checks without compiling the benchmarks, which took 7 minutes on cygnus on
