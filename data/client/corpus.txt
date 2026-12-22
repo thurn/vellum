@@ -3422,6 +3422,10 @@ healing-technique/not-demonstrated-makes-no-copies-and-exiles-itself-yes-2
 heap-gate/alone-cant-tap-itself-twice-for-a-treasure
 heap-gate/alone-cant-tap-itself-twice-for-a-treasure-pass
 heap-gate/lands-tapped
+heap-gate/s-treasure-provides-exactly-one-mana
+heap-gate/s-treasure-provides-exactly-one-mana-0
+heap-gate/s-treasure-provides-exactly-one-mana-next-turn
+heap-gate/s-treasure-provides-exactly-one-mana-pass
 heap-gate/stops-main
 heap-gate/stops-their-end
 heartfire-hero/dies-with-two-counters-and-deals-3-damage-to-opponent

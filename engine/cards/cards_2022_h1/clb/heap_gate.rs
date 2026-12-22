@@ -46,6 +46,7 @@ pub static CARD: CardDef = Printed::HeapGate
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
+    use crate::tokens::TREASURE_TOKEN;
 
     pub const SCENARIOS: &[Scenario] = &[
         // CR 118.3: Heap Gate is a Gate, but its own {T} taps it, so it can't also be the
@@ -55,5 +56,18 @@ pub mod scenarios {
             // A land to play, so that the player stops at priority.
             .hand(P0, &[Card::Island])
             .actions(&[ME.can_activate(Card::HeapGate, false)]),
+        Scenario::new("Heap Gate's Treasure provides exactly one mana")
+            .battlefield(P0, &[Card::HeapGate, Card::HeapGate, Card::Wastes])
+            .hand(P0, &[Prop::Artifact])
+            .actions(&[
+                ME.activates(Card::HeapGate, 2),
+                Resolve,
+                ME.controls(TREASURE_TOKEN, 1),
+                ME.casts(Prop::Artifact),
+                ME.controls(TREASURE_TOKEN, 0),
+                ME.mana(ManaColor::White, 0),
+                Resolve,
+                ME.controls(Prop::Artifact, 1),
+            ]),
     ];
 }
