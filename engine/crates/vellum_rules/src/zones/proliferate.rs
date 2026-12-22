@@ -15,6 +15,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::CounterAction;
 use crate::resolution::Resolution;
 use crate::state::CounterKind;
 
@@ -55,7 +56,9 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
         for &kind in kinds.as_slice() {
             let kind = CounterKind::ALL[usize::from(kind)];
             match &mut together {
-                Some(together) => together.add(game, object, kind, L::Count::ONE)?,
+                Some(together) => {
+                    together.add(game, object, kind, L::Count::ONE, CounterAction::Plain)?
+                }
                 None => counters::add(game, object, kind, L::Count::ONE, true)?,
             }
         }

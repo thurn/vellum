@@ -53,6 +53,7 @@ fn ability(source: Option<ObjectId>, triggered: bool) -> StackItem {
         firebending: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::YOU,
         targets: Vec::new(),
         x: 0,

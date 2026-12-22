@@ -166,6 +166,9 @@ vfx_kinds! {
     FireBurst = 61,
     /// Flames that lick outward from a card's edges and die down.
     FireRing = 62,
+    /// Stones breaking out of the table round a subject: style 0 with a flash, where it lies, and
+    /// style 1 where it settles.
+    Earthbend = 63,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

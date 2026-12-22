@@ -590,6 +590,7 @@ mod tests {
     use vellum_card::{Castings, CounterKind, Zone};
 
     use super::*;
+    use crate::event::CounterAction;
     use crate::ids::{Seat, Slot};
     use crate::layout::Small;
     use crate::object::ObjectRef;
@@ -713,7 +714,7 @@ mod tests {
                     object,
                     kind: CounterKind::PlusOne,
                     amount: 2,
-                    amass: false,
+                    action: CounterAction::Plain,
                 },
                 EventKind::CountersPut,
             ),

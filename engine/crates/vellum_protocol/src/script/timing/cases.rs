@@ -5,8 +5,8 @@ use std::ptr;
 
 use super::{draws, draws_to_read};
 use crate::protocol::{
-    CardHandling, CardType, Counter, Facing, PaidCost, Side, StackItem, Step as TurnStep, Why,
-    ZoneName,
+    CardHandling, CardType, Counter, CounterAction, DesignationView, Facing, PaidCost, Side,
+    StackItem, Step as TurnStep, Why, ZoneName,
 };
 use crate::script::{
     Act, AffectTone, Arrow, Fact, Mark, Notice, Span, Stream, Subject, Table, Tally,
@@ -42,7 +42,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             Tally::Counters {
                 counter,
                 object,
-                amass,
+                action,
             } => {
                 let count_of = |view: Option<&crate::protocol::ObjectView>| -> i64 {
                     view.and_then(|v| v.counters.iter().find(|c| c.kind == *counter))
@@ -61,8 +61,10 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 }
                 Some(match now.cmp(&was) {
                     std::cmp::Ordering::Greater => {
-                        if *amass {
+                        if *action == CounterAction::Amass {
                             "amass"
+                        } else if *action == CounterAction::Earthbend {
+                            "earthbend"
                         } else if *counter == Counter::Shield {
                             "shield counter add"
                         } else if is_negative_counter(*counter) {
@@ -101,13 +103,23 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 let creature = |record: &crate::protocol::ObjectView| {
                     record.types.contains(&CardType::Creature)
                 };
+                let earthbent = |record: &crate::protocol::ObjectView| {
+                    record.designations.contains(&DesignationView::Earthbent)
+                };
                 Some(
                     if object.zone == ZoneName::Battlefield
                         && found.objects.get(&object.slot).is_some_and(|was| {
                             was.zone == ZoneName::Battlefield && creature(was) != creature(object)
                         })
                     {
-                        "creature row changes"
+                        // Earthbend's land carries its stones to the creatures' row.
+                        if earthbent(object)
+                            && !found.objects.get(&object.slot).is_some_and(earthbent)
+                        {
+                            "earthbent land rises"
+                        } else {
+                            "creature row changes"
+                        }
                     } else {
                         "stats change"
                     },

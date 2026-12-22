@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use super::conventions::DATA;
 use super::{case_of, effects_of, time_script, timing_of};
 use crate::protocol::{
-    CardHandling, Counter, Mana, ObjectId, ObjectView, PaidCost, Side, StackItem, Step as TurnStep,
-    TargetRef, Why, ZoneName,
+    CardHandling, Counter, CounterAction, Mana, ObjectId, ObjectView, PaidCost, Side, StackItem,
+    Step as TurnStep, TargetRef, Why, ZoneName,
 };
 use crate::script::{
     Act, AffectTone, Arrow, Entry, Fact, Mark, Notice, Script, Span, Step, Stream, Subject, Table,
@@ -65,6 +65,7 @@ fn ability(triggered: bool) -> StackItem {
         firebending: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::YOU,
         targets: Vec::new(),
         x: 0,
@@ -169,6 +170,43 @@ fn attachment_flights(found: &mut BTreeSet<String>) {
             ("attachment changes host", flight(Some(ObjectId(3)))),
             ("attachment returns to row", flight(None)),
         ],
+    );
+}
+
+/// Earthbend puts its counters on the land where it lies, and the update that follows moves the
+/// land, now a creature with earthbend's badge, to the creatures' row.
+fn earthbend(found: &mut BTreeSet<String>) {
+    use crate::protocol::{CardType, CounterView, DesignationView};
+    let mut table = Table::empty(20);
+    let mut land = card(1, ZoneName::Battlefield, Side::YOU);
+    land.types.push(CardType::Land);
+    table
+        .apply(&Act::Set {
+            fact: Fact::Object {
+                object: land.clone(),
+            },
+        })
+        .unwrap();
+    land.counters.push(CounterView {
+        kind: Counter::PlusOne,
+        count: 4,
+    });
+    let put = Act::Count {
+        tally: Tally::Counters {
+            counter: Counter::PlusOne,
+            object: land.clone(),
+            action: CounterAction::Earthbend,
+        },
+    };
+    land.types.push(CardType::Creature);
+    land.designations.push(DesignationView::Earthbent);
+    let rises = Act::Count {
+        tally: Tally::Stats { object: land },
+    };
+    record_sequence(
+        found,
+        &table,
+        [("earthbend", put), ("earthbent land rises", rises)],
     );
 }
 
@@ -277,6 +315,7 @@ fn each_case_of_the_data_is_found_on_one_act() {
     attachment_flights(&mut found);
     crew_resolution(&mut found);
     waterbend_resolution(&mut found);
+    earthbend(&mut found);
     let wanted: BTreeSet<String> = data_cases()
         .into_iter()
         .filter(|case| case != "lift/tray" && case != "lift/sort")
@@ -485,6 +524,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             firebending: false,
             nth: 0,
             text: Some("Storm".to_owned()),
+            title: None,
             controller: Side::YOU,
             targets: vec![],
             x: 0,

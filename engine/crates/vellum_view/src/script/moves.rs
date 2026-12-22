@@ -695,7 +695,7 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
                 slot: s,
                 counter,
                 amount,
-                amass: _,
+                action: _,
             } if s == slot => count(
                 &mut object,
                 counter,

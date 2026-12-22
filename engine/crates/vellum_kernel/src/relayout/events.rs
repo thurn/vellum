@@ -187,12 +187,12 @@ impl<L: Layout> Relayout for Event<L> {
                 object,
                 kind,
                 amount,
-                amass,
+                action,
             } => Event::CountersAdded {
                 object: object.relayout(),
                 kind,
                 amount: number(amount),
-                amass,
+                action,
             },
             &Event::PlayerCounters {
                 player,

@@ -6,8 +6,8 @@ use vellum_messages::Msg;
 use super::{Arrow, Mark, Span, Subject, Verb};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    CardHandling, Counter, LossReason, Mana, ManaPool, NamedCounter, ObjectView, PlayerDesignation,
-    Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
+    CardHandling, Counter, CounterAction, LossReason, Mana, ManaPool, NamedCounter, ObjectView,
+    PlayerDesignation, Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
 };
 
 /// A verb with what it is applied to. An `object` is always the object's whole record once
@@ -265,8 +265,8 @@ pub enum Tally {
     Counters {
         counter: Counter,
         object: ObjectView,
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        amass: bool,
+        #[serde(default, skip_serializing_if = "CounterAction::is_plain")]
+        action: CounterAction,
     },
     /// The object's counters with a player-supplied name.
     NamedCounters {

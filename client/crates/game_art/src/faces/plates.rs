@@ -43,6 +43,7 @@ impl FaceList {
                         triggered,
                         choice: false,
                         rules: paragraph.to_owned(),
+                        title: None,
                     };
                     self.push_plate(face.clone(), plate, nth);
                     let Some(next) = nth.checked_add(1) else {
@@ -118,6 +119,7 @@ impl FaceList {
                     triggered: false,
                     choice: false,
                     rules,
+                    title: None,
                 };
                 self.push_plate(face, plate, bar.nth);
                 self.class_sections.push((source, bar.nth));

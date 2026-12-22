@@ -284,6 +284,7 @@ fn completion_test_page() -> Page {
         firebending: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::YOU,
         targets: Vec::new(),
         x: 0,

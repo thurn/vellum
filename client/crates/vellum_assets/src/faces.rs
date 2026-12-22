@@ -233,6 +233,8 @@ pub struct Plate {
     pub choice: bool,
     /// The paragraph of rules text that says the ability.
     pub rules: String,
+    /// The title drawn over the scan's printed name, where the ability has one of its own.
+    pub title: Option<String>,
 }
 
 /// Every face of a match, in [`FaceId`] order.
@@ -286,6 +288,9 @@ fn key_suffix(
         let kind = if plate.triggered { 't' } else { 'a' };
         let family = crate::frame::family(colors, text);
         let _ = write!(suffix, "-plate-{kind}{family}-{:08x}", fnv(&plate.rules));
+        if let Some(title) = &plate.title {
+            let _ = write!(suffix, "-title-{:08x}", fnv(title));
+        }
         if plate.choice {
             suffix.push_str("-choice-cutout");
         }

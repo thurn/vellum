@@ -4,7 +4,7 @@ use super::{
     GameEvent, ObjectId, ObjectView, StackItem, TargetRef, ZoneName, side, slots, stack_item,
     stack_item_cast, stack_item_read,
 };
-use crate::protocol::SeenCard;
+use crate::protocol::{CounterAction, SeenCard};
 use crate::script::{AffectTone, Copied, Heard, Move, Said, Subject};
 use vellum_engine::card::Words;
 use vellum_engine::event::{Event, Impact, Recipient};
@@ -118,12 +118,16 @@ fn counters_event<L: Layout>(e: &Event<L>) -> GameEvent {
             object,
             kind,
             amount,
-            amass,
+            action,
         } => GameEvent::CountersAdded {
             slot: ObjectId(object.slot.num()),
             counter: kind.into(),
             amount: vellum_engine::UnsignedNumber::to_u64(amount),
-            amass,
+            action: match action {
+                vellum_engine::event::CounterAction::Plain => CounterAction::Plain,
+                vellum_engine::event::CounterAction::Amass => CounterAction::Amass,
+                vellum_engine::event::CounterAction::Earthbend => CounterAction::Earthbend,
+            },
         },
         Event::CountersRemoved {
             object,

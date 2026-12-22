@@ -24,7 +24,8 @@ use crate::prompt::MsgText;
 
 use super::{Act, Fact, Notice, Script, Span, Step, Stream, Subject, Tally};
 use crate::protocol::{
-    CardHandling, Combat, Counter, Facing, ManaPool, ObjectView, StackItem, TargetRef, ZoneName,
+    CardHandling, Combat, Counter, CounterAction, Facing, ManaPool, ObjectView, StackItem,
+    TargetRef, ZoneName,
 };
 
 /// A fieldless enum's name on the wire.
@@ -373,10 +374,14 @@ impl Display for Tally {
             Tally::Counters {
                 counter,
                 object,
-                amass,
+                action,
             } => {
                 let count = counters(object, *counter);
-                let kind = if *amass { " (amass)" } else { "" };
+                let kind = match action {
+                    CounterAction::Plain => "",
+                    CounterAction::Amass => " (amass)",
+                    CounterAction::Earthbend => " (earthbend)",
+                };
                 write!(f, "{} {} {count}{kind}", Named(object), wire(counter))
             }
             Tally::NamedCounters { name, object } => {

@@ -124,6 +124,9 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_AMASS: {
             return shade_amass(uv, time_s, seed, aspect, tint);
         }
+        case VFX_EARTHBEND: {
+            return shade_earthbend(uv, time_s, seed, aspect, tint, style);
+        }
         case VFX_COUNTER_ADD_NEG: {
             return shade_counter_add_neg(uv, time_s, seed, aspect, tint);
         }
@@ -314,6 +317,9 @@ fn vfx_bloom_gain(kind: u32, style: u32) -> f32 {
         }
         case VFX_AMASS: {
             return BLOOM_GAIN_AMASS;
+        }
+        case VFX_EARTHBEND: {
+            return BLOOM_GAIN_EARTHBEND;
         }
         case VFX_COUNTER_ADD_NEG: {
             return BLOOM_GAIN_COUNTER_NEG;

@@ -1,5 +1,7 @@
-//! A permanent's current type line drawn over its scan's printed one, for a card whose types an
-//! effect changed, as a copy of Stitcher's Supplier made by Mockingbird is a Zombie Bird.
+//! Words drawn over a scan's printed ones, in the color of the bar they lie on: a permanent's
+//! current type line, for a card whose types an effect changed, as a copy of Stitcher's Supplier
+//! made by Mockingbird is a Zombie Bird, and the title of an ability that has one of its own, as
+//! earthbend's return is titled "Earthbend" over its land's picture.
 
 use kit_base::atlas::FaceSize;
 use kit_text::text::fonts::Font;
@@ -18,6 +20,10 @@ use crate::faces::MatchFace;
 /// (M19). An older frame's bar lies a little lower, and the cover still hides most of its words.
 const SCAN_TYPE: [f32; 4] = [0.07, 0.82, 0.568, 0.611];
 
+/// Where a scan prints its name, in the same shares: the title bar's inside, from its rounded left
+/// end to its right end. A basic land prints no cost there.
+const SCAN_TITLE: [f32; 4] = [0.07, 0.93, 0.05, 0.093];
+
 /// `pixels`, a decoded scan of `face` at `size`, with its type bar's words covered in the bar's
 /// own color and the face's current type line (`FaceText::type_line`) printed there, when an
 /// effect changed it (`MatchFace::printed_type_line`). The rest of the scan stays as printed.
@@ -27,8 +33,30 @@ pub fn type_line_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
     if face.printed_type_line.is_none() {
         return pixels;
     }
-    let (width, height) = dimensions(size);
-    let Some(size_of) = tiny_skia::IntSize::from_wh(width, height) else {
+    words_over(pixels, &face.text.type_line, SCAN_TYPE, 0.048, size)
+}
+
+/// `pixels`, a decoded scan of `face` at `size`, with the title of its plate (`Plate::title`)
+/// printed over the card's name. `pixels` unchanged when the ability has no title of its own.
+#[must_use]
+pub fn title_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
+    let Some(title) = face.plate.as_ref().and_then(|plate| plate.title.as_deref()) else {
+        return pixels;
+    };
+    words_over(pixels, title, SCAN_TITLE, 0.053, size)
+}
+
+/// `pixels`, a decoded scan at `size`, with the bar at `area` (shares as [`SCAN_TYPE`]'s) covered
+/// in its own color and `words` printed there, at most `height` of the card's width tall.
+fn words_over(
+    pixels: Vec<u8>,
+    words: &str,
+    area: [f32; 4],
+    height: f32,
+    size: FaceSize,
+) -> Vec<u8> {
+    let (width, tall) = dimensions(size);
+    let Some(size_of) = tiny_skia::IntSize::from_wh(width, tall) else {
         return pixels;
     };
     // A decoded scan is opaque, so its pixels are already premultiplied.
@@ -38,7 +66,7 @@ pub fn type_line_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
     FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
     with_typesetter(|text| {
         let card = Geometry::new(size).card;
-        let [left, right, top, bottom] = SCAN_TYPE;
+        let [left, right, top, bottom] = area;
         let bar = Box2 {
             x: card.x + left * card.width,
             y: card.y + top * card.height,
@@ -57,12 +85,12 @@ pub fn type_line_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
         let style = TextStyle {
             font: Font::CrimsonPro,
             weight: 650.0,
-            size: 0.048 * card.width,
+            size: height * card.width,
             line_height: 1.0,
             color: ink,
         };
         let pad = 0.012 * card.width;
-        let set = text.set_line_to_fit(&face.text.type_line, style, bar.width - 2.0 * pad);
+        let set = text.set_line_to_fit(words, style, bar.width - 2.0 * pad);
         canvas.text(&set, (bar.x + pad, bar.y + (bar.height - set.height) / 2.0));
         canvas.pixmap.take()
     })

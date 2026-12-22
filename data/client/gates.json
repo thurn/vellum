@@ -116,6 +116,10 @@
       "samples": 0,
       "expressions": 560
     },
+    "vfx_earthbend": {
+      "samples": 0,
+      "expressions": 700
+    },
     "vfx_counter_add_neg": {
       "samples": 0,
       "expressions": 457

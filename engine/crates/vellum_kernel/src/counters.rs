@@ -23,7 +23,7 @@
 use vellum_card::{CounterKind, Keywords, counter_kinds};
 
 use crate::bitboard::Bitboard;
-use crate::event::Event;
+use crate::event::{CounterAction, Event};
 use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
 use crate::ids::SlotId;
@@ -589,20 +589,21 @@ impl<L: Layout> State<L> {
         amount: L::Count,
         layered: bool,
     ) -> Result<Event<L>, Full> {
-        self.add_counters_with_cause(object, kind, amount, layered, false)
+        self.add_counters_with_cause(object, kind, amount, layered, CounterAction::Plain)
     }
 
-    /// Puts counters of a kind on an object as part of an amass action.
+    /// Puts counters of a kind on an object as part of the keyword action `action`.
     #[cold]
     #[inline(never)]
-    pub fn add_amass_counters(
+    pub fn add_action_counters(
         &mut self,
         object: Current<ObjectRef<L>>,
         kind: CounterKind,
         amount: L::Count,
         layered: bool,
+        action: CounterAction,
     ) -> Result<Event<L>, Full> {
-        self.add_counters_with_cause(object, kind, amount, layered, true)
+        self.add_counters_with_cause(object, kind, amount, layered, action)
     }
 
     #[inline]
@@ -612,7 +613,7 @@ impl<L: Layout> State<L> {
         kind: CounterKind,
         amount: L::Count,
         layered: bool,
-        amass: bool,
+        action: CounterAction,
     ) -> Result<Event<L>, Full> {
         let object = object.reference();
         let n = self
@@ -631,7 +632,7 @@ impl<L: Layout> State<L> {
             object,
             kind,
             amount,
-            amass,
+            action,
         })
     }
 

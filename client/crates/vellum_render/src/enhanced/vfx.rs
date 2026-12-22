@@ -54,6 +54,7 @@ pub const SHADER: &str = concat!(
     include_str!("fx/stack_copy.wgsl"),
     include_str!("fx/player_protection.wgsl"),
     include_str!("fx/amass.wgsl"),
+    include_str!("fx/earthbend.wgsl"),
     include_str!("fx/warp.wgsl"),
     include_str!("fx/art_loading.wgsl"),
     include_str!("fx/water.wgsl"),

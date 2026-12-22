@@ -3,7 +3,7 @@
 use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
-use crate::protocol::{Counter, DesignationView, ObjectId};
+use crate::protocol::{Counter, CounterAction, DesignationView, ObjectId};
 
 impl Builder<'_> {
     /// The next event can already use the new slot, even if the token leaves before
@@ -50,7 +50,7 @@ impl Builder<'_> {
         slot: ObjectId,
         counter: Counter,
         by: i64,
-        amass: bool,
+        action: CounterAction,
         cause: Option<Subject>,
     ) {
         self.turn_up_with_counter(slot, counter, by, cause);
@@ -76,7 +76,7 @@ impl Builder<'_> {
         let tally = Tally::Counters {
             counter,
             object,
-            amass,
+            action,
         };
         self.emit(Act::Count { tally }, cause);
     }

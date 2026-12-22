@@ -612,6 +612,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         firebending: false,
         nth: 0,
         text: None,
+        title: None,
         controller: Side::YOU,
         targets: Vec::new(),
         x: 0,

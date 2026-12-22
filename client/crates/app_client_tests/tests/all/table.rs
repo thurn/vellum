@@ -456,6 +456,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         firebending: false,
         nth: 0,
         text: None,
+        title: None,
         controller,
         targets: Vec::new(),
         x: 0,

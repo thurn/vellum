@@ -762,6 +762,9 @@ pub enum StackItem {
         /// is. None where the UI finds the `nth` paragraph.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         text: Option<String>,
+        /// The title of its plate, where that is not the name of its source.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
         controller: Side,
         targets: Vec<TargetRef>,
         /// The announced value of X.

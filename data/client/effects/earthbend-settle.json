@@ -1,0 +1,93 @@
+{
+  "name": "earthbend-settle",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "sprite",
+      "baseline_only": true,
+      "shape": "disc",
+      "quad": {
+        "scale": {
+          "from": 1.0,
+          "by": 0.7,
+          "end": 0.3
+        },
+        "tint": [
+          140,
+          104,
+          72,
+          130
+        ],
+        "fade": {
+          "rise": {
+            "from": 1,
+            "by": -1,
+            "end": 0.1
+          },
+          "fall": {
+            "from": 0,
+            "by": 1,
+            "start": 0.5,
+            "end": 0.94
+          }
+        }
+      }
+    },
+    {
+      "kind": "ring",
+      "baseline_only": true,
+      "quad": {
+        "scale": {
+          "from": 0.8,
+          "by": 0.6,
+          "end": 0.35
+        },
+        "tint": [
+          172,
+          132,
+          92,
+          150
+        ],
+        "fade": {
+          "rise": {
+            "from": 1,
+            "by": -1,
+            "end": 0.1
+          },
+          "fall": {
+            "from": 0,
+            "by": 1,
+            "start": 0.55,
+            "end": 0.94
+          }
+        },
+        "record": {
+          "scale": 1,
+          "opacity": {
+            "from": 0.85,
+            "by": -0.85
+          }
+        }
+      }
+    },
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "earthbend",
+      "style": 1,
+      "size": 2.4,
+      "aspect": 1.0,
+      "tint": [
+        158,
+        120,
+        88,
+        255
+      ],
+      "fade": {
+        "from": 0,
+        "by": 1,
+        "start": 0.94
+      }
+    }
+  ]
+}

@@ -132,6 +132,8 @@ pub struct Plate {
     pub choice: bool,
     /// The paragraph of the source's rules text that says the ability.
     pub rules: String,
+    /// The ability's own title, drawn in place of the source's name.
+    pub title: Option<String>,
 }
 
 /// The most faces the stack and the hands ask for at full size (`FaceList::read_whole`). The

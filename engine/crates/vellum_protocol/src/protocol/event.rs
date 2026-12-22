@@ -15,6 +15,26 @@ pub struct SeenCard {
     pub other_face: Option<String>,
 }
 
+/// The keyword action that put counters on a permanent, when the table shows that action with
+/// an effect of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CounterAction {
+    /// Any other cost, effect or rule.
+    #[default]
+    Plain,
+    Amass,
+    Earthbend,
+}
+
+impl CounterAction {
+    /// Whether no keyword action with an effect of its own put the counters.
+    #[must_use]
+    pub const fn is_plain(&self) -> bool {
+        matches!(self, Self::Plain)
+    }
+}
+
 /// One thing that happened (architecture §8.1), by public slot and relative to the viewer.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -114,8 +134,8 @@ pub enum GameEvent {
         slot: ObjectId,
         counter: Counter,
         amount: u64,
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        amass: bool,
+        #[serde(default, skip_serializing_if = "CounterAction::is_plain")]
+        action: CounterAction,
     },
     /// The player became the monarch or took the initiative, even if they already held it.
     DesignationTaken {

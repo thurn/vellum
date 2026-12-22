@@ -27,6 +27,19 @@ pub use loss::LossCause;
 pub use matched::MatchedEvent;
 pub use sink::{SavedScopes, Sink, Work};
 
+/// The keyword action that puts counters on a permanent, when a view shows that action with an
+/// effect of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum CounterAction {
+    /// Any other cost, effect or rule.
+    #[default]
+    Plain,
+    /// Amass (see CR 701.47a).
+    Amass,
+    /// Earthbend (see CR 701.66a).
+    Earthbend,
+}
+
 /// The player or permanent dealt damage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Recipient<L: Layout = Small> {
@@ -136,7 +149,7 @@ pub enum Event<L: Layout = Small> {
         object: ObjectRef<L>,
         kind: CounterKind,
         amount: L::Count,
-        amass: bool,
+        action: CounterAction,
     },
     /// One kind of counter on a player changed to this total.
     PlayerCounters {

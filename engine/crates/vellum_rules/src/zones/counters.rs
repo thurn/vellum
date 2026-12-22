@@ -15,7 +15,7 @@ use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
-use crate::replacement::event::{self, Event, Sink};
+use crate::replacement::event::{self, CounterAction, Event, Sink};
 use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
@@ -36,7 +36,7 @@ pub fn add<L: Layout>(
     amount: L::Count,
     by_effect: bool,
 ) -> Result<(), Full> {
-    add_with_cause(game, object, kind, amount, by_effect, false)
+    add_with_cause(game, object, kind, amount, by_effect, CounterAction::Plain)
 }
 
 /// Puts counters on a permanent as part of an amass action.
@@ -49,7 +49,7 @@ pub(crate) fn add_amass<L: Layout>(
     amount: L::Count,
     by_effect: bool,
 ) -> Result<(), Full> {
-    add_with_cause(game, object, kind, amount, by_effect, true)
+    add_with_cause(game, object, kind, amount, by_effect, CounterAction::Amass)
 }
 
 #[inline]
@@ -59,7 +59,7 @@ fn add_with_cause<L: Layout>(
     kind: CounterKind,
     amount: L::Count,
     by_effect: bool,
-    amass: bool,
+    action: CounterAction,
 ) -> Result<(), Full> {
     let Some(object) = game.state.current(ObjectRef::from(object)) else {
         return Ok(());
@@ -83,11 +83,11 @@ fn add_with_cause<L: Layout>(
         return add_lore(game, object, amount);
     }
     let layered = game.state.layers_read_counters(game.table, slot, kind);
-    let e = if amass {
-        game.state
-            .add_amass_counters(object, kind, amount, layered)?
-    } else {
+    let e = if action == CounterAction::Plain {
         game.state.add_counters(object, kind, amount, layered)?
+    } else {
+        game.state
+            .add_action_counters(object, kind, amount, layered, action)?
     };
     game.settle(e)
 }
@@ -104,7 +104,7 @@ fn place<L: Layout>(
     kind: CounterKind,
     amount: L::Count,
     by_effect: bool,
-    amass: bool,
+    action: CounterAction,
 ) -> Result<Option<Event<L>>, Full> {
     let Some(object) = game.state.current(ObjectRef::from(object)) else {
         return Ok(None);
@@ -129,11 +129,11 @@ fn place<L: Layout>(
         return Ok(None);
     }
     let layered = game.state.layers_read_counters(game.table, slot, kind);
-    Ok(Some(if amass {
-        game.state
-            .add_amass_counters(object, kind, amount, layered)?
-    } else {
+    Ok(Some(if action == CounterAction::Plain {
         game.state.add_counters(object, kind, amount, layered)?
+    } else {
+        game.state
+            .add_action_counters(object, kind, amount, layered, action)?
     }))
 }
 
@@ -238,7 +238,7 @@ pub(crate) fn add_instruction<L: Layout>(
     }
     // An effect puts these counters.
     let outcome = if together::listened(run.game().table) {
-        together::add_instruction(run, objects, kind, count)?
+        together::add_instruction(run, objects, kind, count, CounterAction::Plain)?
     } else {
         change(run, objects, kind, count, |game, object, kind, n| {
             add(game, object, kind, n, true)
@@ -248,6 +248,26 @@ pub(crate) fn add_instruction<L: Layout>(
         return Ok(outcome);
     }
     in_exile(run, objects, kind, count, true)
+}
+
+/// Puts +1/+1 counters on the land an earthbend names ([CR 701.66a]): "Put N +1/+1 counters on
+/// it." The event says that earthbend put them, so that a view can show it.
+///
+/// [CR 701.66a]: https://yawgatog.com/resources/magic-rules/#R70166a
+#[cold]
+#[inline(never)]
+pub(crate) fn add_earthbend<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    lands: Objects,
+    count: Amount,
+) -> Result<Outcome<L>, Full> {
+    let (kind, action) = (CounterKind::PlusOne, CounterAction::Earthbend);
+    if together::listened(run.game().table) {
+        return together::add_instruction(run, lands, kind, count, action);
+    }
+    change(run, lands, kind, count, |game, land, kind, n| {
+        add_with_cause(game, land, kind, n, true, action)
+    })
 }
 
 /// Puts the announced shares of counters on each legal target (see [CR 601.2d] and see [CR 608.2b]).
@@ -299,7 +319,7 @@ fn add_divided<L: Layout>(
                 added = added
                     .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
                     .ok_or(Full::here())?;
-                together.add(run.game(), permanent, kind, share)?;
+                together.add(run.game(), permanent, kind, share, CounterAction::Plain)?;
             }
         }
         let game = run.game();
