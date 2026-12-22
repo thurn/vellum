@@ -2,8 +2,9 @@
 
 The Rust test `batch::named_cards_keep_the_invariants`
 (`engine/crates/vellum_search/tests/all/batch.rs`) plays the games and writes a JSON line for
-each. It runs as `just fuzz` runs the fuzz tests: an optimized build that keeps the debug
-assertions and overflow checks, which check the invariants at every step.
+each. It builds once with Cargo's `test` profile (`opt-level = 1`, `lto = false`, shared units
+with the `build` step) and explicit debug-assertion and overflow-check overrides, then reuses
+that exact test executable for both pools and singles.
 
 1. The pools: three games for every card, in decks of 23 of the batch's cards.
 2. The singles: 20 games of each card that was in a failing pool game, in a deck of that card
@@ -39,24 +40,30 @@ if TYPE_CHECKING:
 
 Json = card_store.Json
 
-COMMAND = [
+BUILD_COMMAND = [
     "cargo",
     "test",
-    "--release",
+    "--locked",
     "-p",
     "vellum_search",
     "--test",
     "all",
-    "--",
+    "--no-run",
+    "--message-format=json",
+]
+
+TEST_ARGS = [
     "batch::",
     "--include-ignored",
     "--nocapture",
 ]
 
-# As the `fuzz` recipe in the justfile: an optimized build that keeps the invariant checks.
+# Scoped profile overrides for `cargo test`: `[profile.test]` already builds the engine and
+# card crates at `opt-level = 1` with `lto = false` and shares units with `build`, while these
+# overrides guarantee debug assertions and overflow checks stay enabled.
 CHECKED = {
-    "CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS": "true",
-    "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS": "true",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
 }
 
 # How many of the cards most often in a game that outgrew `Small` the notes list.
@@ -94,8 +101,79 @@ def bucket(failure: str) -> str:
     return f"fuzz:{text[:BUCKET_LENGTH]}"
 
 
-def play(names: list[str], singles: bool) -> list[Json] | str:
-    """The games' lines for a batch of `names`, the pools or the singles, or what went wrong
+def build_error(stdout: str, stderr: str) -> str:
+    """The first error from a failed `cargo test --no-run --message-format=json` run."""
+    rendered: list[str] = []
+    for line in stdout.splitlines():
+        if not line.startswith("{"):
+            if line.strip():
+                rendered.append(line)
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            rendered.append(line)
+            continue
+        if isinstance(message, dict) and message.get("reason") == "compiler-message":
+            inner = message.get("message")
+            if isinstance(inner, dict):
+                text = inner.get("rendered")
+                if isinstance(text, str) and text.strip():
+                    rendered.append(text)
+    combined = "\n".join(rendered)
+    if stderr:
+        combined = f"{combined}\n{stderr}" if combined else stderr
+    return card_check.first_error(combined)
+
+
+def parse_binary(stdout: str) -> Path | str:
+    """The built `vellum_search` `all` test binary from Cargo's JSON output, or an error."""
+    executable: str | None = None
+    profile: dict[str, object] | None = None
+    for line in stdout.splitlines():
+        if not line.startswith("{"):
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        if (
+            not isinstance(message, dict)
+            or message.get("reason") != "compiler-artifact"
+        ):
+            continue
+        target = message.get("target")
+        raw_exe = message.get("executable")
+        if (
+            isinstance(target, dict)
+            and target.get("name") == "all"
+            and isinstance(raw_exe, str)
+            and raw_exe
+        ):
+            executable = raw_exe
+            raw_profile = message.get("profile")
+            profile = raw_profile if isinstance(raw_profile, dict) else None
+    if executable is None:
+        return "fuzz build produced no test executable"
+    if (
+        profile is None
+        or profile.get("debug_assertions") is not True
+        or profile.get("overflow_checks") is not True
+    ):
+        return "fuzz build disabled debug assertions or overflow checks"
+    return Path(executable)
+
+
+def build_binary() -> Path | str:
+    """Builds the `vellum_search` `all` test binary once with invariant checks enabled."""
+    result = card_check.command(BUILD_COMMAND, env=CHECKED)
+    if result.returncode != 0:
+        return build_error(result.stdout, result.stderr)
+    return parse_binary(result.stdout)
+
+
+def play_binary(executable: Path, names: list[str], singles: bool) -> list[Json] | str:
+    """The games' lines for a batch of `names` run against `executable`, or what went wrong
     when the test wrote no report."""
     root = paths.cache_root() / "phase"
     root.mkdir(parents=True, exist_ok=True)
@@ -104,14 +182,13 @@ def play(names: list[str], singles: bool) -> list[Json] | str:
         listed.write_text("".join(f"{name}\n" for name in names))
         report = Path(scratch) / "games.jsonl"
         env = {
-            **CHECKED,
             "VELLUM_FUZZ_CARDS": str(listed),
             "VELLUM_FUZZ_REPORT": str(report),
             "VELLUM_FUZZ_JOBS": str(worker_grant()),
         }
         if singles:
             env["VELLUM_FUZZ_SINGLES"] = "1"
-        result = card_check.command(COMMAND, env=env)
+        result = card_check.command([str(executable), *TEST_ARGS], env=env)
         if result.returncode != 0 or not report.is_file():
             return card_check.first_error(result.stdout + result.stderr)
         try:
@@ -122,6 +199,18 @@ def play(names: list[str], singles: bool) -> list[Json] | str:
             ]
         except ValueError as error:
             return f"malformed fuzz report: {error}"
+
+
+def play(
+    names: list[str], singles: bool, executable: Path | None = None
+) -> list[Json] | str:
+    """The games' lines for a batch of `names`, building the test binary first if omitted."""
+    if executable is None:
+        built = build_binary()
+        if isinstance(built, str):
+            return built
+        executable = built
+    return play_binary(executable, names, singles=singles)
 
 
 def deck_names(line: Json) -> list[str]:
@@ -153,7 +242,10 @@ class Fuzz:
         if not cards:
             return []
         by_name = {card.name: card for card in cards}
-        pools = play(list(by_name), singles=False)
+        built = build_binary()
+        if isinstance(built, str):
+            raise InfrastructureError(self.name, "fuzz:no-report", built)
+        pools = play_binary(built, list(by_name), singles=False)
         if isinstance(pools, str):
             raise InfrastructureError(self.name, "fuzz:no-report", pools)
         if not pools:
@@ -172,7 +264,7 @@ class Fuzz:
         suspects = sorted(
             {name for game in failing for name in deck_names(game) if name in by_name}
         )
-        singles = play(suspects, singles=True) if suspects else []
+        singles = play_binary(built, suspects, singles=True) if suspects else []
         rejected: set[str] = set()
         if isinstance(singles, str):
             raise InfrastructureError(self.name, "fuzz:no-report", singles)

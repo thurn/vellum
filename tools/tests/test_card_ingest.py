@@ -84,7 +84,24 @@ class Commands:
     ) -> subprocess.CompletedProcess[str]:
         self.ran.append(args)
         out, err, code = "", "", 0
-        if "batch::" in args:
+        if "--no-run" in args and "vellum_search" in args:
+            out = (
+                json.dumps(
+                    {
+                        "reason": "compiler-artifact",
+                        "target": {"name": "all", "kind": ["test"]},
+                        "profile": {
+                            "opt_level": "1",
+                            "debug_assertions": True,
+                            "overflow_checks": True,
+                            "test": True,
+                        },
+                        "executable": "/fake/target/debug/deps/all-fuzz",
+                    }
+                )
+                + "\n"
+            )
+        elif "batch::" in args:
             # The fuzz games: none fails (`test_card_ingest_fuzz.py` covers failures).
             listed = Path((env or {})["VELLUM_FUZZ_CARDS"]).read_text().splitlines()
             self.fuzzed.append(listed)

@@ -38,15 +38,23 @@ def line(
 
 
 class Games:
-    """Stands in for `card_check.command` running the Rust test: writes `pools` for a pools
-    run, and for a singles run, a failing game for each card of `broken` and a passing one for
-    every other card listed."""
+    """Stands in for `card_check.command` building and running the Rust test: emits a fake
+    Cargo artifact JSON for the build step, writes `pools` for a pools run, and for a singles
+    run writes a failing game for each card of `broken` and a passing one for every other card
+    listed."""
 
     def __init__(self, pools: list[dict[str, object]], broken: set[str]) -> None:
         self.pools = pools
         self.broken = broken
         self.singles: list[str] | None = None
         self.fail_build = False
+        self.fail_build_json = False
+        self.debug_assertions = True
+        self.overflow_checks = True
+        self.missing_executable = False
+        self.executable = "/fake/target/debug/deps/all-fuzz"
+        self.builds: list[tuple[list[str], dict[str, str]]] = []
+        self.runs: list[tuple[list[str], dict[str, str]]] = []
         self.jobs: list[str] = []
 
     def __call__(
@@ -55,14 +63,48 @@ class Games:
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        assert env is not None and "batch::" in args
-        assert env["CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS"] == "true"
-        assert env["CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS"] == "true"
-        self.jobs.append(env["VELLUM_FUZZ_JOBS"])
-        if self.fail_build:
-            return subprocess.CompletedProcess[str](
-                args, 101, "", "error[E0425]: no `x`\n"
+        assert env is not None
+        if "--no-run" in args:
+            assert "--release" not in args
+            assert "--message-format=json" in args
+            assert env["CARGO_PROFILE_TEST_DEBUG_ASSERTIONS"] == "true"
+            assert env["CARGO_PROFILE_TEST_OVERFLOW_CHECKS"] == "true"
+            self.builds.append((list(args), dict(env)))
+            if self.fail_build_json:
+                msg = json.dumps(
+                    {
+                        "reason": "compiler-message",
+                        "message": {"rendered": "error[E0425]: no `x`\n"},
+                    }
+                )
+                return subprocess.CompletedProcess[str](
+                    args, 101, msg + "\n", "error: could not compile `vellum_search`\n"
+                )
+            if self.fail_build:
+                return subprocess.CompletedProcess[str](
+                    args, 101, "", "error[E0425]: no `x`\n"
+                )
+            if self.missing_executable:
+                return subprocess.CompletedProcess[str](args, 0, "{}\n", "")
+            artifact = json.dumps(
+                {
+                    "reason": "compiler-artifact",
+                    "target": {"name": "all", "kind": ["test"]},
+                    "profile": {
+                        "opt_level": "1",
+                        "debug_assertions": self.debug_assertions,
+                        "overflow_checks": self.overflow_checks,
+                        "test": True,
+                    },
+                    "executable": self.executable,
+                }
             )
+            return subprocess.CompletedProcess[str](args, 0, artifact + "\n", "")
+
+        assert args[0] == self.executable
+        assert "batch::" in args
+        self.runs.append((list(args), dict(env)))
+        self.jobs.append(env["VELLUM_FUZZ_JOBS"])
         names = Path(env["VELLUM_FUZZ_CARDS"]).read_text().split("\n")[:-1]
         if "VELLUM_FUZZ_SINGLES" in env:
             self.singles = names
@@ -232,3 +274,62 @@ def test_play_passes_explicit_worker_grant_without_changing_verdicts(
     assert parallel_passed == serial_passed
     assert parallel_report.failures == serial_report.failures
     assert parallel_report.notes == serial_report.notes
+
+
+def test_build_once_and_reuse_exact_executable_for_singles(
+    cards: list[Card], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    games = Games(
+        [
+            line([["Ant", "Bee"], ["Cat"]], "seed 7: a reference: Dangling(2)"),
+            line([["Doe"], ["Elk"]]),
+        ],
+        broken={"Bee"},
+    )
+    run(cards, games, monkeypatch)
+    assert len(games.builds) == 1
+    assert len(games.runs) == 2
+    assert games.runs[0][0][0] == games.executable
+    assert games.runs[1][0][0] == games.executable
+    assert "VELLUM_FUZZ_SINGLES" not in games.runs[0][1]
+    assert games.runs[1][1]["VELLUM_FUZZ_SINGLES"] == "1"
+
+
+def test_failed_build_aborts_before_running_games_and_surfaces_compiler_error(
+    cards: list[Card], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    games = Games([], broken=set())
+    games.fail_build_json = True
+    with pytest.raises(InfrastructureError) as exc:
+        run(cards, games, monkeypatch)
+    assert exc.value.step == "fuzz"
+    assert exc.value.bucket == "fuzz:no-report"
+    assert "error[E0425]: no `x`" in exc.value.detail
+    assert len(games.builds) == 1
+    assert games.runs == []
+
+
+@pytest.mark.parametrize(
+    ("attr", "value", "expected"),
+    [
+        ("debug_assertions", False, "debug assertions"),
+        ("overflow_checks", False, "overflow checks"),
+        ("missing_executable", True, "no test executable"),
+    ],
+)
+def test_disabled_invariants_or_missing_executable_aborts_the_stage(
+    cards: list[Card],
+    monkeypatch: pytest.MonkeyPatch,
+    attr: str,
+    value: bool,
+    expected: str,
+) -> None:
+    games = Games([line([NAMES[:3], NAMES[3:]])], broken=set())
+    setattr(games, attr, value)
+    with pytest.raises(InfrastructureError) as exc:
+        run(cards, games, monkeypatch)
+    assert exc.value.step == "fuzz"
+    assert exc.value.bucket == "fuzz:no-report"
+    assert expected in exc.value.detail
+    assert len(games.builds) == 1
+    assert games.runs == []
