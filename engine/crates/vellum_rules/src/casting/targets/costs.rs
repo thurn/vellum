@@ -12,15 +12,26 @@
 //! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Face, SpecIx, TargetSpec};
-use crate::continuous::spell_cost::{priced_by_targets, target_raise};
+use crate::card::{Ability, Face, SpecIx, TargetSpec, Words};
+use crate::continuous::spell_cost::{priced_by_targets, target_raise, targets_only_raise};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{Casting, StackEntry, StackItem, State, Target};
+use crate::state::{CastStep, Casting, ObjectRef, StackEntry, StackItem, State, TARGETS, Target};
 use crate::table::{Capability, GameTable};
 
 use super::{Itself, TargetSet, candidates_through, printed_on};
+
+/// One required target spec that still needs `left` targets chosen, together with the index
+/// where its ability or chosen mode begins so `distinct` excludes only earlier targets of the
+/// same group.
+#[derive(Clone, Copy)]
+struct SpecNeed {
+    ix: SpecIx,
+    spec: &'static TargetSpec,
+    group_start: usize,
+    left: u8,
+}
 
 /// Whether the game has a rule that changes a spell's cost by what the spell targets, so a
 /// target choice is checked against what the caster can pay.
@@ -31,6 +42,9 @@ pub(in crate::casting) fn priced(t: &GameTable) -> bool {
 
 /// Removes from `set` the targets the spell on top of the stack, being cast, could not pay
 /// for were it to choose them for its `spec`th target, after the targets it has chosen.
+/// When more required targets remain after this pick, a candidate is kept only if those
+/// remaining picks also have a legal distinct completion the caster can pay for (see CR 601.2c,
+/// CR 601.2f, and CR 601.2h).
 #[cold]
 #[inline(never)]
 #[allow(
@@ -49,20 +63,48 @@ pub(super) fn affordable<L: Layout>(
     };
     let face = t.def(entry.card()).face(entry.face());
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+    let words = s.entry_words(entry);
     let chosen = Queue::as_slice(&entry.targets);
     let now = target_raise(s, t, c.player, face, x, chosen)?;
     let cost = super::super::costs::total_cost(s, t, entry, c)?;
     let payability = super::super::costs::Payability::of(s, t, entry);
-    let pays = |target: Target<L>| -> Result<bool, Full> {
-        let mut with: L::Queue<Target<L>, { crate::state::TARGETS }> = entry.targets.clone();
-        with.push(target)?;
-        let raise = target_raise(s, t, c.player, face, x, Queue::as_slice(&with))? - now;
-        if raise <= 0 {
+    let only_raise = targets_only_raise(t);
+    let mut needs: [Option<SpecNeed>; TARGETS] = [None; TARGETS];
+    let need_count = remaining_needs(s, t, c, entry, &mut needs);
+    let mut check_raise = |raise: i64| -> Result<bool, Full> {
+        let delta = raise - now;
+        if delta <= 0 {
             return Ok(true);
         }
         let mut raised = cost;
-        raised.generic = add(raised.generic, raise);
+        raised.generic = add(raised.generic, delta);
         payability.covers(s, t, c, entry, raised)
+    };
+    let itself = Itself::top(entry);
+    let mut with: L::Queue<Target<L>, TARGETS> = entry.targets.clone();
+    let mut pays = |target: Target<L>| -> Result<bool, Full> {
+        with.push(target)?;
+        let ok = if need_count == 0 {
+            let raise = target_raise(s, t, c.player, face, x, Queue::as_slice(&with))?;
+            check_raise(raise)?
+        } else {
+            has_payable_completion(
+                s,
+                t,
+                face,
+                c.player,
+                itself,
+                x,
+                entry.source(),
+                words,
+                only_raise,
+                &mut with,
+                &needs[..need_count],
+                &mut check_raise,
+            )?
+        };
+        with.pop();
+        Ok(ok)
     };
     let mut objects = Bitboard::EMPTY;
     for slot in set.objects.sorted(|slot| slot) {
@@ -76,11 +118,20 @@ pub(super) fn affordable<L: Layout>(
             set.players.remove(player);
         }
     }
+    let mut abilities = set.abilities;
+    while abilities != 0 {
+        let place = usize::try_from(abilities.trailing_zeros()).expect("a bit in a u64");
+        abilities &= !(1 << place);
+        if !pays(Target::ability(c.spec, place))? {
+            set.abilities &= !(1 << place);
+        }
+    }
     Ok(())
 }
 
-/// Whether a spell not yet cast, with `ability`, has a target for its first required target
-/// spec that leaves the cost `payable` says it can pay with the raise that target brings.
+/// Whether a spell not yet cast, with `ability`, has a legal distinct assignment for all of
+/// its required target specs that leaves the cost `payable` says it can pay with the raise
+/// those targets bring (see CR 601.2c, CR 601.2f, and CR 601.2h).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -94,40 +145,186 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     x: u64,
     mut payable: impl FnMut(i64) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
-    let Some((n, spec)) = ability.and_then(|a| first_required(a.targets())) else {
+    let Some(specs) = ability.map(Ability::targets) else {
         return Ok(true);
     };
-    let spec_ix = SpecIx::new(n);
+    let mut needs: [Option<SpecNeed>; TARGETS] = [None; TARGETS];
+    let mut need_count = 0;
+    for (i, spec) in specs.iter().enumerate() {
+        let required = spec.required();
+        if required > 0 && need_count < TARGETS {
+            needs[need_count] = Some(SpecNeed {
+                ix: SpecIx::new(u8::try_from(i).expect("target spec index fits u8")),
+                spec,
+                group_start: 0,
+                left: required,
+            });
+            need_count += 1;
+        }
+    }
+    if need_count == 0 {
+        return Ok(true);
+    }
     let words = printed_on(s, itself, None);
-    let set = candidates_through(s, t, spec, you, itself, x, None, words);
+    let only_raise = targets_only_raise(t);
+    let mut chosen: L::Queue<Target<L>, TARGETS> = Default::default();
+    has_payable_completion(
+        s,
+        t,
+        face,
+        you,
+        itself,
+        x,
+        None,
+        words,
+        only_raise,
+        &mut chosen,
+        &needs[..need_count],
+        &mut payable,
+    )
+}
+
+/// Fills `out` with the required target specs that remain after choosing one more target for
+/// `c.spec`, returning how many entries were written.
+fn remaining_needs<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    out: &mut [Option<SpecNeed>; TARGETS],
+) -> usize {
+    let mut count = 0;
+    let left_after_this = if let CastStep::Target { left } = c.step {
+        left.saturating_sub(1)
+    } else {
+        0
+    };
+    let Some(ability) = entry.ability_in(t) else {
+        return 0;
+    };
+    let mut push_group = |specs: &'static [TargetSpec], start: usize| {
+        for (offset, spec) in specs.iter().enumerate() {
+            let abs = start + offset;
+            if abs < c.spec.index() {
+                continue;
+            }
+            let left = if abs == c.spec.index() {
+                left_after_this
+            } else {
+                spec.required()
+            };
+            if left > 0 && count < TARGETS {
+                out[count] = Some(SpecNeed {
+                    ix: SpecIx::new(u8::try_from(abs).expect("target spec index fits u8")),
+                    spec,
+                    group_start: start,
+                    left,
+                });
+                count += 1;
+            }
+        }
+    };
+    match ability.targets_or_modes() {
+        Ok(specs) => push_group(specs, 0),
+        Err(modal) => {
+            let mut start = 0;
+            for mode in modal.chosen(s.entry_modes(entry)) {
+                push_group(mode.targets, start);
+                start += mode.targets.len();
+            }
+        }
+    }
+    count
+}
+
+/// Searches for a legal distinct assignment for `needs` after `chosen` whose total target cost
+/// change satisfies `payable`.
+#[allow(clippy::too_many_arguments)]
+fn has_payable_completion<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    face: &Face,
+    you: Seat,
+    itself: Itself<L>,
+    x: u64,
+    source: Option<ObjectRef<L>>,
+    words: Words,
+    only_raise: bool,
+    chosen: &mut L::Queue<Target<L>, TARGETS>,
+    needs: &[Option<SpecNeed>],
+    payable: &mut impl FnMut(i64) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    if only_raise && !Queue::as_slice(chosen).is_empty() {
+        let raise = target_raise(s, t, you, face, x, Queue::as_slice(chosen))?;
+        if !payable(raise)? {
+            return Ok(false);
+        }
+    }
+    let Some((&Some(need), rest)) = needs.split_first() else {
+        let raise = target_raise(s, t, you, face, x, Queue::as_slice(chosen))?;
+        return payable(raise);
+    };
+    let mut set = candidates_through(s, t, need.spec, you, itself, x, source, words);
+    for &picked in Queue::as_slice(chosen) {
+        let at = picked.spec().index();
+        if at == need.ix.index()
+            || (need.spec.distinct && (need.group_start..need.ix.index()).contains(&at))
+        {
+            set.remove(picked);
+        }
+    }
+    let mut next_need = need;
+    next_need.left -= 1;
+    let mut try_target = |chosen: &mut L::Queue<Target<L>, TARGETS>, target: Target<L>| {
+        chosen.push(target)?;
+        let found = if next_need.left > 0 {
+            let mut sub: [Option<SpecNeed>; TARGETS] = [None; TARGETS];
+            sub[0] = Some(next_need);
+            let len = (1 + rest.len()).min(TARGETS);
+            for (dst, &src) in sub[1..len].iter_mut().zip(rest) {
+                *dst = src;
+            }
+            has_payable_completion(
+                s,
+                t,
+                face,
+                you,
+                itself,
+                x,
+                source,
+                words,
+                only_raise,
+                chosen,
+                &sub[..len],
+                payable,
+            )?
+        } else {
+            has_payable_completion(
+                s, t, face, you, itself, x, source, words, only_raise, chosen, rest, payable,
+            )?
+        };
+        chosen.pop();
+        Ok(found)
+    };
     for slot in set.objects.sorted(|slot| slot) {
-        let target = Target::object(spec_ix, s.object_ref(slot));
-        if payable(target_raise(s, t, you, face, x, &[target])?)? {
+        if try_target(chosen, Target::object(need.ix, s.object_ref(slot)))? {
             return Ok(true);
         }
     }
     for player in set.players.in_seat_order() {
-        if payable(target_raise(
-            s,
-            t,
-            you,
-            face,
-            x,
-            &[Target::player(spec_ix, player)],
-        )?)? {
+        if try_target(chosen, Target::player(need.ix, player))? {
             return Ok(true);
         }
     }
-    Ok(set.abilities != 0 && payable(0)?)
-}
-
-/// The first target spec a spell must choose a target for, and its index.
-fn first_required(specs: &[TargetSpec]) -> Option<(u8, &TargetSpec)> {
-    specs
-        .iter()
-        .zip(0u8..)
-        .find(|(spec, _)| !(spec.optional && spec.minimum == 0))
-        .map(|(spec, n)| (n, spec))
+    let mut abilities = set.abilities;
+    while abilities != 0 {
+        let place = usize::try_from(abilities.trailing_zeros()).expect("a bit in a u64");
+        abilities &= !(1 << place);
+        if try_target(chosen, Target::ability(need.ix, place))? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// `generic` changed by `raise`, at least zero.

@@ -5371,3 +5371,21 @@ fixed in the same session. Newest first.
   `Observation::unseen_hidden_picks` now searches `ability.modes()` when
   `effect.hidden_pick()` is `None`. Guard: `modal_hidden_pick_finds_mode_filter`
   in `engine/crates/vellum_kernel/src/observation/tests.rs`.
+
+- **Multi-target spells with target-based cost taxes panicked with an empty
+  `Target` decision.** In `engine/crates/vellum_rules/src/casting/targets/costs.rs`,
+  `costs::some_payable` checked only the first required target spec, and
+  `costs::affordable` checked only the cost raise of the current single pick.
+  When a spell such as Consume Strength required two distinct creatures and only
+  one creature was free while the other was taxed beyond the caster's mana (for
+  example by Icefall Regent), the spell was offered, the free creature was
+  chosen for the first spec, and `costs::affordable` then removed the only
+  remaining creature for the second spec, leaving an empty `Target` decision at
+  `engine/crates/vellum_rules/src/engine.rs:275`. Both `some_payable` and
+  `affordable` now check that a legal distinct assignment exists across all
+  remaining required target picks whose cost satisfies the caster's mana
+  (pruning early via `continuous::spell_cost::targets_only_raise` when no
+  target-based rule lowers spell costs). Guards: `"Consume Strength cannot be
+  cast when the only second creature is taxed past available mana"` and
+  `"Consume Strength skips taxed creature when only two free creatures are
+  affordable"` in `engine/cards/cards_2001/apc/consume_strength.rs`.

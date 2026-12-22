@@ -92,5 +92,49 @@ pub mod scenarios {
             advance_to(2, TurnStep::PrecombatMain),
             THEM.pt(Prop::GreenWhiteCreature, 3, 3),
         ]),
+        Scenario::new(
+            "Consume Strength cannot be cast when the only second creature is taxed past available mana",
+        )
+        .interaction(&[Card::IcefallRegent])
+        .hand(P0, &[Card::ConsumeStrength, Prop::Artifact])
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Forest,
+                Card::Forest,
+                Card::Plains,
+                Prop::Vanilla,
+            ],
+        )
+        .battlefield(P1, &[Card::IcefallRegent])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+        Scenario::new(
+            "Consume Strength skips taxed creature when only two free creatures are affordable",
+        )
+        .interaction(&[Card::IcefallRegent])
+        .hand(P0, &[Card::ConsumeStrength])
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Forest,
+                Card::Forest,
+                Prop::Vanilla,
+                Prop::GreenCreature,
+            ],
+        )
+        .battlefield(P1, &[Card::IcefallRegent])
+        .library(P0, &[Card::Swamp, Card::Swamp])
+        .library(P1, &[Card::Swamp, Card::Swamp])
+        .actions(&[
+            ME.casts(Card::ConsumeStrength),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+            ME.pt(Prop::Vanilla, 4, 3),
+            ME.controls(Prop::GreenCreature, 0),
+            ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+        ]),
     ];
 }
