@@ -12,6 +12,7 @@ use crate::{CARDS, derive, tests::fixtures};
 mod triggers;
 
 mod mana;
+mod targets;
 
 pub(super) fn generated_for(card: &str) -> impl Iterator<Item = &'static Scenario> {
     derive::all()
@@ -364,22 +365,6 @@ fn rule_and_modification_regressions() {
         // "Can't be blocked this turn" vs "blocked by at least two": attacking into two
         // untapped fliers after triggering the ability lets the mutant block with both.
         ("Kappa Cannoneer", Kind::RuleGoverned),
-    ]);
-}
-
-#[test]
-fn target_filter_and_optional_regressions() {
-    assert_no_generated_survivors(&[
-        // Single-leaf enchantment target on an enters trigger needs a non-creature enchantment.
-        ("Monk Realist", Kind::TargetFilter),
-        // Graveyard enchantment target needs a non-creature enchantment in the graveyard and
-        // an unavailable bare position.
-        ("Skull of Orm", Kind::TargetFilter),
-        ("Skull of Orm", Kind::TargetOptional),
-        // "Artifact or enchantment" with a non-creature partner for each branch and an
-        // unavailable bare position.
-        ("Disempower", Kind::TargetFilter),
-        ("Disempower", Kind::TargetOptional),
     ]);
 }
 

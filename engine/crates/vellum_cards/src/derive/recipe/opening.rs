@@ -68,22 +68,13 @@ impl Opening {
         }) {
             return false;
         }
-        let candidates = || {
-            props::ALL
-                .iter()
-                .filter_map(|prop| CARDS.get(prop.card))
-                .chain(CARDS.cards().iter().copied())
-        };
-        // Put the target across the table when the filter permits either graveyard.
-        for player in [P1, P0] {
-            if let Some(card) = candidates().find(|card| {
-                card.name != def.name && matches(filter, card, player, Zone::Graveyard)
-            }) {
-                let setup = &mut players[player.index()];
-                setup.graveyard = Vec::leak([setup.graveyard, &[card.name]].concat());
-                self.admit(def, card.name);
-                return true;
-            }
+        if let Some((player, name)) =
+            crate::derive::position::partners::pick_graveyard_target(def, filter)
+        {
+            let setup = &mut players[player.index()];
+            setup.graveyard = Vec::leak([setup.graveyard, &[name]].concat());
+            self.admit(def, name);
+            return true;
         }
         false
     }

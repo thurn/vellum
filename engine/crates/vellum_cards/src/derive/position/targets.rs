@@ -113,7 +113,8 @@ pub(in crate::derive) fn has_optional_target(def: &CardDef) -> bool {
     def.faces
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .flat_map(vellum_card::Ability::targets)
+        .flat_map(crate::derive::instructions)
+        .flat_map(|(_, targets)| targets)
         .any(|spec| spec.optional && spec.filter != Filter::Any)
 }
 

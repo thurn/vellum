@@ -495,9 +495,13 @@ impl Generator<'_> {
             .into_iter()
             .chain(witness::sequence_openings(def))
             .chain(witness::additional_trigger_openings(def))
+            .chain(recipe::spell_target_openings(def))
         {
             self.play_recipe(&opening);
         }
+        let unavailable =
+            recipe::spell_target_unavailable(self.cards, def, self.generated.scenarios.len() + 1);
+        self.generated.scenarios.extend(unavailable);
     }
 
     /// Play the openings again with a card in a graveyard for each triggered ability that

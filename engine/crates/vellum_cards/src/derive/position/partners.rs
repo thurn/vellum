@@ -135,7 +135,7 @@ fn rewrites(
 /// `filter` accepts and one of these refuses meets that alternative and no other one, as an
 /// artifact that is no enchantment does for "artifact or enchantment". An artifact
 /// enchantment meets both, and only an object of each kind shows that the filter reads both.
-fn narrowed(filter: Filter) -> Vec<Filter> {
+pub(in crate::derive) fn narrowed(filter: Filter) -> Vec<Filter> {
     rewrites(filter, &|_, _, any_of| any_of.then_some(None))
 }
 
@@ -161,7 +161,7 @@ fn type_other(types: Types) -> Types {
 /// `filter` with each `Filter::Types` leaf swapped to the neighbour the mutation code uses
 /// (`CREATURE` <-> `ARTIFACT`). An object that `filter` accepts and the swapped filter refuses
 /// is not an artifact creature or enchantment creature that both filters accept.
-fn type_swapped(filter: Filter) -> Vec<Filter> {
+pub(in crate::derive) fn type_swapped(filter: Filter) -> Vec<Filter> {
     match filter {
         Filter::Types(types) => vec![Filter::Types(type_other(types))],
         Filter::AnyOf(parts) | Filter::All(parts) => {
@@ -182,7 +182,7 @@ fn type_swapped(filter: Filter) -> Vec<Filter> {
 
 /// `filter` with one part of an "all of" turned into its opposite, or the opposite of a
 /// single-leaf filter, so an object one of these accepts is a near miss `filter` refuses.
-fn missed(filter: Filter) -> Vec<Filter> {
+pub(in crate::derive) fn missed(filter: Filter) -> Vec<Filter> {
     match filter {
         Filter::All(_) | Filter::AnyOf(_) => rewrites(filter, &|parts, i, any_of| {
             (!any_of).then(|| Some(Filter::Not(Box::leak(Box::new(parts[i])))))
@@ -220,18 +220,27 @@ pub(super) fn add_exclusive(
 }
 
 /// Give each part of each "all of" and each single-leaf target filter of `def` a starting
-/// object that misses it, a near miss the filter refuses. Whether anything was added.
+/// object that misses it, a near miss that no target filter of `def` in that zone accepts.
+/// Whether anything was added.
 pub(super) fn add_near_misses(
     def: &CardDef,
     battlefield: &mut [Vec<Permanent>; 2],
     graveyards: &mut [Vec<&'static str>; 2],
     early: bool,
 ) -> bool {
+    let filters = target_filters(def);
     let mut changed = false;
-    for (filter, zone, _) in target_filters(def) {
+    for &(filter, zone, _) in &filters {
         for miss in missed(filter) {
             let wanted = |seat: Seat, (permanent, face): (Permanent, &Face)| {
                 matches(miss, seat, &|part| printed(part, permanent, face, zone)) == Some(true)
+                    && !filters.iter().any(|&(other_filter, other_zone, other)| {
+                        other_zone == zone
+                            && !(other && permanent.card == def.name)
+                            && matches(other_filter, seat, &|part| {
+                                printed(part, permanent, face, zone)
+                            }) != Some(false)
+                    })
             };
             changed |= add_one(def, battlefield, graveyards, zone, early, miss, &wanted);
         }
@@ -386,7 +395,7 @@ fn pair(
 
 /// An unqualified filter can see both players. A filter for one side gets its pair there,
 /// and a controller-only filter also needs a matching object on the other side.
-fn sides(filter: Filter) -> impl Iterator<Item = Seat> {
+pub(in crate::derive) fn sides(filter: Filter) -> impl Iterator<Item = Seat> {
     let ownership = [Seat::P0, Seat::P1].map(|seat| matches(filter, seat, &|_| None));
     let control_only = ownership.iter().all(Option::is_some);
     [Seat::P0, Seat::P1]
@@ -597,6 +606,55 @@ fn pick(
                     (face.abilities.len(), face.cost.mana_value(), permanent.card)
                 })
         })
+}
+
+/// Pick a graveyard card matching `filter`, preferring the opponent's graveyard and an
+/// exclusive type match (such as a noncreature artifact over an artifact creature) so a
+/// swapped `Types` leaf rejects it.
+pub(in crate::derive) fn pick_graveyard_target(
+    def: &CardDef,
+    filter: Filter,
+) -> Option<(Seat, &'static str)> {
+    let candidates = || {
+        props::ALL
+            .iter()
+            .filter_map(|prop| CARDS.get(prop.card))
+            .chain(CARDS.cards().iter().copied())
+    };
+    let swapped = type_swapped(filter);
+    for player in [P1, P0] {
+        let fits = |card: &&CardDef| {
+            card.name != def.name
+                && matches(filter, player, &|part| {
+                    printed(
+                        part,
+                        Permanent::new(card.name),
+                        card.front(),
+                        Zone::Graveyard,
+                    )
+                }) == Some(true)
+        };
+        let exclusive = |card: &&CardDef| {
+            fits(card)
+                && swapped.iter().all(|&alt| {
+                    matches(alt, player, &|part| {
+                        printed(
+                            part,
+                            Permanent::new(card.name),
+                            card.front(),
+                            Zone::Graveyard,
+                        )
+                    }) != Some(true)
+                })
+        };
+        if let Some(card) = candidates()
+            .find(exclusive)
+            .or_else(|| candidates().find(fits))
+        {
+            return Some((player, card.name));
+        }
+    }
+    None
 }
 
 #[cfg(test)]

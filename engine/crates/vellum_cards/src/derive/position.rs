@@ -182,6 +182,7 @@ impl Place {
 fn is_permanent(face: &Face) -> bool {
     face.types.intersects(
         Types::ARTIFACT
+            .union(Types::BATTLE)
             .union(Types::CREATURE)
             .union(Types::ENCHANTMENT)
             .union(Types::LAND)

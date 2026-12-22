@@ -47,7 +47,9 @@ pub(in crate::derive) use replacement::exiled_instead_openings;
 use replacement::replacement;
 pub(super) use rules::rule_openings;
 pub(in crate::derive) use rules::{counted, plain_cards};
-pub(super) use stack::openings as stack_openings;
+pub(super) use stack::{
+    openings as stack_openings, spell_target_openings, spell_target_unavailable,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::derive) enum Recipe {
