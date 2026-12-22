@@ -46,7 +46,8 @@
 /* Since 2.15 VellumConfig has device_model and memory_bytes, and vellum_client_lifecycle
  * takes the VELLUM_THERMAL_ states. */
 /* Since 2.16 a host can opt into drawing the active text control. */
-#define VELLUM_INTERFACE_MINOR 16
+/* Since 2.17 a mobile host can pass its bundled release serial at startup. */
+#define VELLUM_INTERFACE_MINOR 17
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -440,6 +441,10 @@ VELLUM_API uint32_t vellum_threads_running(void);
  * NULL. NULL, after writing why to the error log, when config is NULL, its mode
  * names nothing, the recording cannot be read, or starting fails. */
 VELLUM_API VellumClient *vellum_client_new(const VellumConfig *config);
+
+/* As for vellum_client_new, with the mobile bundle's release serial. Pass zero if unknown. */
+VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfig *config,
+                                                               uint64_t serial);
 
 /* VELLUM_STATUS_FAILED once the client has failed, else VELLUM_STATUS_OK. Call it
  * after vellum_client_frame, which returns no status. */

@@ -20,9 +20,10 @@ use kit_ui::input::{
 };
 use vellum_client::ffi::{
     VELLUM_BUTTON_PRIMARY, VELLUM_MODE_MOBILE, VELLUM_PHASE_DOWN, VELLUM_PHASE_UP,
-    VELLUM_POINTER_MOUSE, VellumClient, VellumConfig, VellumPointer, VellumRequest, shows,
-    vellum_client_close, vellum_client_frame, vellum_client_new, vellum_client_next_request,
-    vellum_client_offscreen, vellum_client_pointer,
+    VELLUM_POINTER_MOUSE, VellumClient, VellumConfig, VellumPointer, VellumRequest, last_frame,
+    shows, vellum_client_close, vellum_client_frame, vellum_client_new,
+    vellum_client_new_with_release_serial, vellum_client_next_request, vellum_client_offscreen,
+    vellum_client_pointer,
 };
 
 /// The phone window both clients draw in, in points at a scale of 1, as
@@ -147,10 +148,14 @@ unsafe fn frame(app: *mut VellumClient, clock: u64) {
     }
 }
 
-/// Starts a phone's live game on `dir`, presses each of `points` one second apart, and closes
-/// it.
+/// Runs a phone's live client on `dir` after the main menu opens, then closes it.
 #[allow(unsafe_code)]
-fn play_and_press(dir: &Path, points: &[Vec2]) {
+fn with_mobile_menu(
+    dir: &Path,
+    size: (u32, u32),
+    serial: Option<u64>,
+    run: impl FnOnce(*mut VellumClient, u64),
+) {
     let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in the path");
     let (sender, woke) = channel::<()>();
     let config = VellumConfig {
@@ -181,11 +186,16 @@ fn play_and_press(dir: &Path, points: &[Vec2]) {
     };
     // SAFETY: the config's strings live for the call, and the callback's sender outlives the
     // app, which is closed below.
-    let app: *mut VellumClient = unsafe { vellum_client_new(&raw const config) };
+    let app = unsafe {
+        match serial {
+            Some(serial) => vellum_client_new_with_release_serial(&raw const config, serial),
+            None => vellum_client_new(&raw const config),
+        }
+    };
     assert!(!app.is_null(), "the phone's live game starts");
     // SAFETY: `app` came from `vellum_client_new` and is used on this thread only.
     unsafe {
-        vellum_client_offscreen(app, WIDTH, HEIGHT);
+        vellum_client_offscreen(app, size.0, size.1);
         let mut clock = SECOND;
         // The start screen opens when the session thread's list of agents
         // arrives, which wakes the host. Only a hang reaches this limit.
@@ -203,6 +213,38 @@ fn play_and_press(dir: &Path, points: &[Vec2]) {
                 "the phone starts on the main menu with {entry}"
             );
         }
+        run(app, clock);
+        vellum_client_close(app);
+    }
+}
+
+/// Presses a control at the position given by the last frame.
+///
+/// # Safety
+/// `app` must be a live client used on this thread.
+#[allow(unsafe_code)]
+unsafe fn press_at(app: *mut VellumClient, at: Vec2) {
+    for phase in [VELLUM_PHASE_DOWN, VELLUM_PHASE_UP] {
+        let event = VellumPointer {
+            id: 0,
+            kind: VELLUM_POINTER_MOUSE,
+            phase,
+            x: at.x,
+            y: at.y,
+            button: VELLUM_BUTTON_PRIMARY,
+            wheel_x: 0.0,
+            wheel_y: 0.0,
+            modifiers: 0,
+        };
+        // SAFETY: the caller's promise.
+        unsafe { vellum_client_pointer(app, event) };
+    }
+}
+
+#[allow(unsafe_code)]
+fn play_and_press(dir: &Path, points: &[Vec2]) {
+    // SAFETY: with_mobile_menu gives the callback a live client on this thread.
+    with_mobile_menu(dir, (WIDTH, HEIGHT), None, |app, mut clock| unsafe {
         for (at, (_, name, keys)) in points.iter().zip(PRESSES) {
             for &code in keys {
                 frame(app, clock);
@@ -211,26 +253,12 @@ fn play_and_press(dir: &Path, points: &[Vec2]) {
             }
             frame(app, clock);
             assert!(shows(app, name), "the phone's client shows {name}");
-            for phase in [VELLUM_PHASE_DOWN, VELLUM_PHASE_UP] {
-                let event = VellumPointer {
-                    id: 0,
-                    kind: VELLUM_POINTER_MOUSE,
-                    phase,
-                    x: at.x,
-                    y: at.y,
-                    button: VELLUM_BUTTON_PRIMARY,
-                    wheel_x: 0.0,
-                    wheel_y: 0.0,
-                    modifiers: 0,
-                };
-                vellum_client_pointer(app, event);
-            }
+            press_at(app, *at);
             clock += SECOND;
         }
         // The last press is taken, and its save asked for, at the next frame.
         frame(app, clock);
-        vellum_client_close(app);
-    }
+    });
 }
 
 /// The `muted` value `settings.json` in `dir` holds.
@@ -264,4 +292,30 @@ fn a_setting_changed_through_the_c_functions_is_saved_and_the_next_client_starts
         dir.join(vellum_client::settings::BACKUP).exists(),
         "the second client read the saved settings, and backed them up"
     );
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn ios_release_serial_is_shown_on_about() {
+    // A live app sets the process's write failure hook.
+    let _hook = super::write_failures::hook_lock();
+    for serial in [412, 0] {
+        let home = tempfile::tempdir().expect("a temporary iPad data folder");
+        // Use the reported iPad's logical size and the same constructor as its Swift host.
+        // SAFETY: with_mobile_menu gives the callback a live client on this thread.
+        with_mobile_menu(
+            home.path(),
+            (1180, 820),
+            Some(serial),
+            |app, clock| unsafe {
+                let menu = last_frame(app).expect("the client drew the main menu");
+                press_at(app, centre(&menu, Role::Button, "About"));
+                frame(app, clock);
+                frame(app, clock + SECOND);
+                assert!(shows(app, "Vellum"), "the About page is open");
+                assert_eq!(shows(app, "v412"), serial == 412);
+                assert!(!shows(app, "v0"));
+            },
+        );
+    }
 }

@@ -32,6 +32,8 @@ pub(super) struct Start {
     /// gives the updater the running version's serial, and in desktop mode its
     /// `card-store.tsv` is the card store. `None` keeps the embedded card store.
     pub(super) version_dir: Option<PathBuf>,
+    /// The release serial packaged in the mobile host's bundle, when available.
+    pub(super) release_serial: Option<u64>,
     /// Whether the host is a desktop's (`VELLUM_MODE_COMPUTER`), which runs the whole desktop
     /// app with the platform's keys and the desktop's folders. Either kind of host
     /// has the player's saved settings and audio at their levels in a live game a person plays.
@@ -96,6 +98,7 @@ impl VellumClient {
             fixture,
             data_dir,
             version_dir,
+            release_serial,
             computer,
             client_config,
             watch_crashes,
@@ -135,6 +138,9 @@ impl VellumClient {
         let data = crate::data::embedded()?;
         let mut client = Client::new(Arc::clone(&data), client_config);
         client.set_build_commit(env!("VELLUM_COMMIT"));
+        if let Some(serial) = release_serial {
+            client.handle(app_client::Input::Version(serial));
+        }
         client.handle(app_client::Input::Stories(app_client::stories::embedded()));
         let handoff = if in_recovery {
             serde_json::Value::Null
@@ -448,7 +454,7 @@ unsafe fn read_config(config: *const VellumConfig) -> Option<VellumConfig> {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vellum_client_new(config: *const VellumConfig) -> *mut VellumClient {
     // SAFETY: the caller's promise about config; no language pointer was supplied.
-    unsafe { start_from_config(config, std::ptr::null(), false, false) }
+    unsafe { start_from_config(config, std::ptr::null(), false, false, None) }
 }
 
 /// Starts the shipped desktop app with its system language already applied.
@@ -464,7 +470,29 @@ pub unsafe extern "C" fn vellum_client_new_with_language(
     language: *const std::ffi::c_char,
 ) -> *mut VellumClient {
     // SAFETY: the caller's promises, passed on.
-    unsafe { start_from_config(config, language, true, false) }
+    unsafe { start_from_config(config, language, true, false, None) }
+}
+
+/// Starts a mobile app with the release serial recorded by its bundle. Zero means unknown.
+///
+/// # Safety
+/// As for `vellum_client_new`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_new_with_release_serial(
+    config: *const VellumConfig,
+    serial: u64,
+) -> *mut VellumClient {
+    // SAFETY: the caller's promise about config; no language pointer was supplied.
+    unsafe {
+        start_from_config(
+            config,
+            std::ptr::null(),
+            false,
+            false,
+            (serial != 0).then_some(serial),
+        )
+    }
 }
 
 #[allow(unsafe_code)]
@@ -473,6 +501,7 @@ pub(super) unsafe fn start_from_config(
     language: *const std::ffi::c_char,
     watch_crashes: bool,
     staged: bool,
+    release_serial: Option<u64>,
 ) -> *mut VellumClient {
     shielded(std::ptr::null_mut(), || {
         super::services::start_error(None);
@@ -544,6 +573,7 @@ pub(super) unsafe fn start_from_config(
             fixture,
             data_dir: data_dir.map(PathBuf::from),
             version_dir: version_dir.map(PathBuf::from),
+            release_serial,
             computer: config.mode == VELLUM_MODE_COMPUTER,
             client_config: Config {
                 native_text_entry: config.native_text_entry == 1,

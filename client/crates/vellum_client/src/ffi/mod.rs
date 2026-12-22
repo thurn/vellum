@@ -36,7 +36,9 @@ use vellum_host::NativeSurface;
 pub use exports::*;
 #[cfg(target_os = "android")]
 use new::{Start, start_client};
-pub use new::{vellum_client_new, vellum_client_new_with_language};
+pub use new::{
+    vellum_client_new, vellum_client_new_with_language, vellum_client_new_with_release_serial,
+};
 pub use request_kinds::*;
 pub use services::*;
 pub use staging::*;

@@ -39,6 +39,8 @@ final class TableController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         let environment = ProcessInfo.processInfo.environment
+        let releaseSerial = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+            .flatMap(UInt64.init) ?? 0
         // The recording to replay, which `just client ios-smoke` and `ios-device` name. With
         // none, the app plays a live game.
         let fixture = environment["VELLUM_CLIENT_FIXTURE"]
@@ -88,7 +90,8 @@ final class TableController: UIViewController {
                                         device_model: model,
                                         memory_bytes: ProcessInfo.processInfo.physicalMemory,
                                         native_text_entry: 1)
-                                    return vellum_client_new(&config)
+                                    return vellum_client_new_with_release_serial(
+                                        &config, releaseSerial)
                                 }
                             }
                         }

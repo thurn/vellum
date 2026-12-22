@@ -57,7 +57,7 @@ pub unsafe extern "C" fn vellum_client_prepare(
         _ => return std::ptr::null_mut(),
     };
     // SAFETY: The host supplied the same config and strings as for a normal launch.
-    let app = unsafe { new::start_from_config(config, language, true, true) };
+    let app = unsafe { new::start_from_config(config, language, true, true, None) };
     // SAFETY: The worker still owns this new client.
     let ready = unsafe {
         with_client(app, false, |app| {
