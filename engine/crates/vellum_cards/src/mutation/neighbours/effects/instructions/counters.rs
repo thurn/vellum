@@ -158,11 +158,7 @@ pub(super) fn one_kind_doubled(
 
 /// "Put its counters on" (`Effect::PutCountersOf`): the counters of another object, or put on
 /// another object.
-pub(super) fn counters_of(
-    from: Objects,
-    to: Objects,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
     for (name, from) in objects_in(from, &|from| Effect::PutCountersOf { from, to }) {
         let effect = Effect::PutCountersOf { from, to };
         add(Kind::EffectObjects, format!("counters of {name}"), effect);
