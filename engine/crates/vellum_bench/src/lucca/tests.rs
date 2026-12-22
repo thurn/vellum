@@ -37,11 +37,11 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // Last moved by c6548661bf, which stopped the rollout policy looking ahead from the shortcut
-    // rule at every priority.
+    // The reached states changed in 17dfbd1579. Pending abilities that read counters
+    // now keep the last known information about their source when it leaves play.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0x9845_84f4_393c_de7e),
+        (0x0c4e_123b_158b_c624, 0x9980_ab46_0404_0202),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );
