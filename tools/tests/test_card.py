@@ -380,7 +380,7 @@ def test_a_card_is_found_by_slug_face_or_case(sources: card.Sources) -> None:
 def test_an_unknown_name_exits_nonzero_naming_the_closest(
     sources: card.Sources, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = card.run_brief(argparse.Namespace(name="Counterspel"), sources)
+    code = card.run_brief(argparse.Namespace(names=["Counterspel"]), sources)
     assert code == 1
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -419,7 +419,7 @@ def test_a_brief_reads_nothing_of_forges_checkout(
     sys.addaudithook(watch)
     WATCHING.append(True)
     try:
-        assert card.run_brief(argparse.Namespace(name="Counterspell"), sources) == 0
+        assert card.run_brief(argparse.Namespace(names=["Counterspell"]), sources) == 0
     finally:
         WATCHING.clear()
     assert "Counterspell.java" in capsys.readouterr().out

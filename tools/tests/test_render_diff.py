@@ -85,6 +85,19 @@ def test_share_spell_noun_says_spell_once_for_two_kinds() -> None:
     )
 
 
+def test_join_tap_and_counters_says_one_sentence_for_one_target() -> None:
+    text = "When ~ enters, tap up to one target creature. Put a stun counter on it."
+    assert render_diff.join_tap_and_counters(text, PLAIN) == (
+        "When ~ enters, tap up to one target creature and put a stun counter on it."
+    )
+    # A counter on something else, or after another instruction, stays a sentence of its own.
+    for apart in (
+        "Tap target creature. Put a +1/+1 counter on ~.",
+        "Tap target creature. Draw a card. Put a stun counter on it.",
+    ):
+        assert render_diff.join_tap_and_counters(apart, PLAIN) == apart
+
+
 def test_sort_mana_choices_puts_a_choice_in_color_order() -> None:
     assert render_diff.sort_mana_choices("{T}: Add {G}, {W}, or {U}.", PLAIN) == (
         "{T}: Add {W}, {U}, or {G}."

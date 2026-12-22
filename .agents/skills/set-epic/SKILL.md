@@ -126,8 +126,9 @@ wreck the game, such as paying life to death.
 **Batch loop.**
 
 > 1. Skip a card that has a file by now: an ingest or another ticket landed it.
-> 2. `just card brief` and `just card new` every card of the batch, and write
->    every definition before you test any.
+> 2. Name every card of the batch in one `just card new`, and again in one
+>    `just card brief`: each builds once for all of them. Write every definition
+>    before you test any.
 > 3. `just set check --fast` until each compiles, renders and plays, then
 >    `just set check --mark`. Fix everything one run reports before the next run.
 > 4. A card that still fails after two attempts leaves the batch: delete its new
@@ -141,6 +142,15 @@ wreck the game, such as paying life to death.
 >
 > A clause that needs new vocabulary goes to the leftovers ticket too, with the
 > clause. Do not stop to add it.
+>
+> When the only failure is `render` and both texts give the same instructions in
+> the same order, the card is right and only the phrasing differs. Add a
+> `"reason": "wording"` entry to `data/card-text-allowlist.json` with the exact
+> diff line and a note that says why they mean the same. If three or more cards
+> of the set would need the same entry, add a step to `NORMALIZATIONS` in
+> `tools/src/vellum_tools/render_diff.py` instead, with a test. Two events where
+> the card has one, such as two damage instructions for damage dealt at the same
+> time, are not a difference of phrasing.
 
 **CPU.**
 
@@ -149,6 +159,12 @@ wreck the game, such as paying life to death.
 > or a whole check family for a card file. A ticket that changes the engine also
 > runs `just count-gate`, once, at the end. The random games, the full windows and
 > the mutants have tickets of their own.
+>
+> A ticket that changes code outside its card files runs that code's lints and
+> type checks before `ignite land`: `ignite test 'client-clippy:*'
+> 'client-phone-clippy:*'` for the client and `ignite test pyre:tools` for
+> `tools/`. `just set check` runs neither, and a landing that stops on one has
+> already spent its builds.
 
 **UI.**
 

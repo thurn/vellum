@@ -82,8 +82,8 @@ def no_rustfmt(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     return ran
 
 
-def new(name: str, sources: card.Sources) -> int:
-    return card_new.run(argparse.Namespace(name=name), sources)
+def new(*names: str, sources: card.Sources) -> int:
+    return card_new.run(argparse.Namespace(names=list(names)), sources)
 
 
 def test_new_writes_the_header_and_the_smallest_definition(
@@ -91,7 +91,7 @@ def test_new_writes_the_header_and_the_smallest_definition(
     no_rustfmt: list[list[str]],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert new("ancestral recall", sources) == 0
+    assert new("ancestral recall", sources=sources) == 0
     path = sources.cards / "cards_1993" / "lea" / "ancestral_recall.rs"
     text = path.read_text()
     assert text.startswith("// Generated from the card store")
@@ -109,9 +109,26 @@ def test_new_writes_the_header_and_the_smallest_definition(
 def test_new_gives_each_face_its_printed_constant(
     sources: card.Sources, no_rustfmt: list[list[str]]
 ) -> None:
-    assert new("Fire // Ice", sources) == 0
+    assert new("Fire // Ice", sources=sources) == 0
     text = (sources.cards / "cards_1993" / "lea" / "fire_ice.rs").read_text()
     assert "card(\n    Card::FireIce,\n    &[Printed::Fire, Printed::Ice],\n)" in text
+
+
+def test_new_starts_several_cards_with_one_render(
+    sources: card.Sources,
+    no_rustfmt: list[list[str]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A name that cannot be started fails the command and leaves the other cards started.
+    assert new("Counterspel", "Ancestral Recall", "Mana Leak", sources=sources) == 1
+    lea = sources.cards / "cards_1993" / "lea"
+    assert [Path(args[-1]) for args in no_rustfmt] == [
+        lea / "ancestral_recall.rs",
+        lea / "mana_leak.rs",
+    ]
+    said = capsys.readouterr()
+    assert "no card named Counterspel" in said.err
+    assert said.out.count("card new: wrote") == 2
 
 
 @pytest.mark.parametrize(
@@ -129,7 +146,7 @@ def test_new_refuses_a_card_with_a_file_one_complete_from_the_store_and_a_strang
     name: str,
     said: str,
 ) -> None:
-    assert new(name, sources) == 1
+    assert new(name, sources=sources) == 1
     assert said in capsys.readouterr().err
     assert (sources.cards / "cards_1993" / "lea" / "counterspell.rs").read_text() == (
         COUNTERSPELL
@@ -432,7 +449,7 @@ def test_new_writes_a_draft_and_reports_a_render_difference(
         "rendered",
         lambda names: [(names[0], [render_diff.Face(names[0], "Draw a card.")])],
     )
-    assert new("Ancestral Recall", sources) == 0
+    assert new("Ancestral Recall", sources=sources) == 0
     path = sources.cards / "cards_1993" / "lea" / "ancestral_recall.rs"
     assert "Ability::spell().effect(&draw(you(), 1))" in path.read_text()
     output = capsys.readouterr().out

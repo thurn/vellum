@@ -12,7 +12,7 @@ description: Write or finish one Vellum card from its drafted definition and Ora
 2. Run `just card brief "<name>"`. Read the Oracle text, draft and rulings.
    If it says "Complete from the store", the card needs no file. If it shows
    an escalation, proceed only if the mechanic it names is now available.
-3. Run `just card new "<name>"` for an unwritten card. It writes
+3. Run `just card new "<name>"` for an unwritten card, or several. It writes
    `engine/cards/<crate>/<set>/<card>.rs` with the generated header and draft,
    then prints its render status. Keep the header as generated. Check the
    draft sentence by sentence against the Oracle text and rulings, including

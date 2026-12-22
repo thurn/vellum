@@ -2945,5 +2945,10 @@
     "label": "Client startup counts (`source_manifest`, `diff_manifests`, `take_in_delta_script`, and `run_with_files_measured` in `tools/src/vellum_tools/client/source.py`, wired into `startup.script` and `startup.measure` in `tools/src/vellum_tools/client/startup.py`) now cache a digest-validated source manifest after each confirmed guest sync and stream only changed or added files plus explicit deletions against the guest's exact `SOURCE_STAMP` under the existing guest lock, updating only the incoming delta with `rsync -r --checksum` (without `--delete`) and falling back to full sync whenever the base cannot be proven or a stamp changes mid-flight. On a 7-file local fixture, a one-file edit dropped from `sync=full files=7 bytes=20480` (`total=0.79s`) to `sync=delta files=1 bytes=10240` (`total=0.29s`), a one-file deletion ran with `sync=delta files=0 del=1 bytes=0` (`total=0.22s`), and warm reuse stayed at `sync=reuse files=0 bytes=0` (`total=0.15s`).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just card new` and `just card brief` take several names and load the drafter and build the renderer once for all of them, so starting a batch of 16 cards takes one build instead of 16 of about 10 seconds each.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

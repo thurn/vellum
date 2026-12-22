@@ -1,8 +1,8 @@
-"""`card new <name>`: starts a card's file.
+"""`card new <name>...`: starts cards' files.
 
-It writes the generated header and whatever the drafter can translate, or the
+For each card it writes the generated header and whatever the drafter can translate, or the
 smallest definition when no clause has a draft. When it writes a draft it also
-renders the file and reports differences from Oracle text.
+renders the file and reports differences from Oracle text. One build renders every card named.
 
 It refuses a card that already has a file, a card complete from the store, whose set crate's
 build writes its definition, and a name the store lacks, with `card brief`'s message. An
@@ -88,19 +88,23 @@ def model(record: Json, sources: card.Sources) -> tuple[str, Path] | None:
     return (near[0], files[near[0]]) if near else None
 
 
-def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+def start(
+    name: str, sources: card.Sources, drafter: draft.Drafter
+) -> tuple[Json, draft.Draft, Path] | None:
+    """Writes the file of the card `name` and returns its record, draft and path; None, with
+    the reason printed, when the card gets no file."""
     with card_store.Store(sources.store) as store:
-        found = card.find(args.name, store)
+        found = card.find(name, store)
     if isinstance(found, str):
         print(f"card: {found}", file=sys.stderr)
-        return 1
+        return None
     name = str(found["name"])
     path = set_groups.SetGroups().card_path(found, sources.cards)
     if path.is_file():
         print(
             f"card new: {name} already has a file, {card.where(path)}", file=sys.stderr
         )
-        return 1
+        return None
     if store_cards.complete(found) is not None:
         print(
             f"card new: {name} is complete from the store: the build of "
@@ -108,7 +112,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             "no file",
             file=sys.stderr,
         )
-        return 1
+        return None
     crate = path.parent.parent
     if not (crate / "Cargo.toml").is_file():
         print(
@@ -116,8 +120,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             "writes it",
             file=sys.stderr,
         )
-        return 1
-    drafter = draft.Drafter(sources)
+        return None
     proposal = drafter.draft(found)
     path.parent.mkdir(exist_ok=True)
     source = card_header.header(found) + definition(
@@ -130,26 +133,50 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         print(
             f"card new: {name} already has a file, {card.where(path)}", file=sys.stderr
         )
-        return 1
+        return None
     # A long name can take a line past rustfmt's width; formatting is best effort.
     subprocess.run(
         ["rustfmt", "--edition", "2024", str(path)], check=False, capture_output=True
     )
-    print(f"card new: wrote {card.where(path)}")
-    if proposal.expression:
-        print(draft.render_status(found, drafter.renderer([name])))
-    if proposal.source_note:
-        print(proposal.source_note)
-    near = model(found, sources) if not proposal.complete else None
-    if near is not None:
-        print(
-            f"  The nearest {card_types(found)} implemented: {near[0]}, {card.where(near[1])}"
-        )
-    print(f'  Next: `just card brief "{name}"`, then `just card check "{name}"`.')
-    return 0
+    return found, proposal, path
+
+
+def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    drafter = draft.Drafter(sources)
+    started = [start(name, sources, drafter) for name in args.names]
+    written = [one for one in started if one is not None]
+    drafted = [
+        str(found["name"]) for found, proposal, _ in written if proposal.expression
+    ]
+    # Rendering compiles the new files, so one build serves every card.
+    rendered = drafter.renderer(drafted) if drafted else ""
+    for found, proposal, path in written:
+        name = str(found["name"])
+        print(f"card new: wrote {card.where(path)}")
+        if proposal.expression:
+            mine = (
+                rendered
+                if isinstance(rendered, str)
+                else [one for one in rendered if one[0] == name]
+            )
+            print(draft.render_status(found, mine))
+        if proposal.source_note:
+            print(proposal.source_note)
+        near = model(found, sources) if not proposal.complete else None
+        if near is not None:
+            print(
+                f"  The nearest {card_types(found)} implemented: {near[0]}, "
+                f"{card.where(near[1])}"
+            )
+        print(f'  Next: `just card brief "{name}"`, then `just card check "{name}"`.')
+    return 0 if len(written) == len(started) else 1
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    p = commands.add_parser("new", help="start a card's file with its header and draft")
-    p.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")
+    p = commands.add_parser(
+        "new", help="start cards' files with their headers and drafts"
+    )
+    p.add_argument(
+        "names", nargs="+", help="the cards' names or slugs, e.g. 'Lightning Bolt'"
+    )
     p.set_defaults(func=run)

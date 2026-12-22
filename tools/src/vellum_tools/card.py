@@ -54,7 +54,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from . import (
     card_crates,
@@ -70,6 +70,9 @@ from . import (
     vocabulary,
     xmage_classes,
 )
+
+if TYPE_CHECKING:
+    from . import draft
 
 Json = card_store.Json
 
@@ -199,8 +202,9 @@ def section(title: str, body: str) -> str:
     return f"## {title}\n\n{body.strip()}\n"
 
 
-def brief(record: Json, sources: Sources) -> str:
-    """The packet for the card of `record`."""
+def brief(record: Json, sources: Sources, drafter: draft.Drafter | None = None) -> str:
+    """The packet for the card of `record`. A caller with several cards passes one `drafter`,
+    which takes seconds to load."""
     from . import draft
 
     name = str(record["name"])
@@ -214,7 +218,7 @@ def brief(record: Json, sources: Sources) -> str:
     if (escalated := escalation(name, sources.escalations)) is not None:
         parts.append(section("Escalation", escalated))
 
-    drafter = draft.Drafter(sources)
+    drafter = drafter or draft.Drafter(sources)
     proposal = drafter.draft(record)
     if proposal.expression:
         code = (
@@ -478,13 +482,17 @@ def run_rulings(args: argparse.Namespace, sources: Sources = Sources()) -> int:
 
 
 def run_brief(args: argparse.Namespace, sources: Sources = Sources()) -> int:
+    from . import draft
+
     with card_store.Store(sources.store) as store:
-        found = find(args.name, store)
-    if isinstance(found, str):
-        print(f"card: {found}", file=sys.stderr)
-        return 1
-    print(brief(found, sources))
-    return 0
+        found = [find(name, store) for name in args.names]
+    drafter = draft.Drafter(sources) if len(found) > 1 else None
+    for record in found:
+        if isinstance(record, str):
+            print(f"card: {record}", file=sys.stderr)
+        else:
+            print(brief(record, sources, drafter))
+    return 1 if any(isinstance(record, str) for record in found) else 0
 
 
 def run_path(args: argparse.Namespace, sources: Sources = Sources()) -> int:
@@ -521,7 +529,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         "brief",
         help="draft a definition and show its Oracle text, render status and rulings",
     )
-    b.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")
+    b.add_argument(
+        "names", nargs="+", help="the cards' names or slugs, e.g. 'Lightning Bolt'"
+    )
     b.set_defaults(func=run_brief)
     r = commands.add_parser("rulings", help="show the rulings and their ledger entries")
     r.add_argument("name", nargs="?", help="the card's name or slug")

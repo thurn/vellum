@@ -344,6 +344,21 @@ def trail_duration(text: str, context: Context) -> str:
     return "".join(out) + text[at:]
 
 
+# "Tap target creature. Put a stun counter on it."
+TAP_THEN_COUNTERS: re.Pattern[str] = re.compile(
+    r"\b([Tt]ap (?:up to one )?(?:another |other )?target [^.\n]+)\. "
+    r"Put ([^.\n]+ counters?) on it\b"
+)
+
+
+def join_tap_and_counters(text: str, context: Context) -> str:
+    """Joins tapping one target and putting counters on it into one sentence: Oracle says "Tap
+    target creature and put a stun counter on it" on most cards and "Tap target creature. Put
+    two stun counters on it." on some, for the same two instructions in the same order, and
+    the renderer says the second."""
+    return TAP_THEN_COUNTERS.sub(r"\1 and put \2 on it", text)
+
+
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -358,6 +373,7 @@ NORMALIZATIONS: list[Normalization] = [
     drop_implied_control,
     share_spell_noun,
     trail_duration,
+    join_tap_and_counters,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,
