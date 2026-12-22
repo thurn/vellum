@@ -1,4 +1,12 @@
 {
+  "Aang, at the Crossroads": {
+    "reason": "wording",
+    "note": "The renderer puts the timing before the transform instruction and uses ‘whenever’ for the same repeatable leaves trigger. ‘Creature lands’ and ‘land creatures’ both require the land and creature types.",
+    "diff": [
+      "Aang, at the Crossroads: [-when-] {+whenever+} another creature you control leaves the battlefield , [-transform ~-] at the beginning of the next upkeep {+, transform ~+} .",
+      "Aang, Destined Savior: [-land creatures-] {+creature lands+} you control have vigilance ."
+    ]
+  },
   "Accumulated Knowledge": {
     "reason": "wording",
     "note": "Oracle says \"then draw cards equal to the number of cards named ~ in all graveyards\"; the renderer says \"draw a card for each card named ~\" as a second sentence and leaves out \"in all graveyards\", which the count's zone filter still reads across every graveyard. Same two draws in the same order, and the count is read after the first draw either way.",
@@ -26,6 +34,13 @@
     "diff": [
       "Ashen Rider: when ~ enters [-or dies-] , exile target permanent .",
       "Ashen Rider: {+when ~ dies , exile target permanent .+}"
+    ]
+  },
+  "Beifong's Bounty Hunters": {
+    "reason": "wording",
+    "note": "The renderer names the dead creature’s power directly. ‘Its’ refers to the creature that died.",
+    "diff": [
+      "Beifong's Bounty Hunters: whenever a nonland creature you control dies , earthbend [-X , where X is that creature's-] {+its+} power ."
     ]
   },
   "Beza, the Bounding Spring": {
@@ -85,6 +100,14 @@
       "Currency Converter: {T} : [-put-] {+choose+} a card exiled with ~ {+. if you do , put it+} into its owner's graveyard . if it's a land card , create a Treasure token . [-if it's a nonland card-] {+otherwise+} , create a 2/2 black Rogue creature token ."
     ]
   },
+  "Dai Li Agents": {
+    "reason": "wording",
+    "note": "The two earthbend instructions resolve in the order written. Both the life loss and the life gain count the same creatures with +1/+1 counters.",
+    "diff": [
+      "Dai Li Agents: when ~ enters , earthbend 1 [-, then-] {+.+} earthbend 1 .",
+      "Dai Li Agents: whenever ~ attacks , each opponent loses [-X-] life [-and you gain X life , where X is-] {+equal to+} the number of creatures you control with +1/+1 counters on them {+and you gain 1 life for each creature you control with a +1/+1 counter on it+} ."
+    ]
+  },
   "Deathmark": {
     "reason": "wording",
     "note": "The renderer lists white before green. Either color makes a creature a legal target.",
@@ -111,6 +134,14 @@
     "note": "Oracle says \"search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order\"; the renderer says the same steps as: search for five cards, put them on top of their owners' libraries, then exile the library and graveyard other than those cards. The chosen cards go on top before the exile so that \"the rest\" is every card the put did not move. The cards are the caster's own, so their owner's library is the caster's. Same cards kept, same choice of order, same exile.",
     "diff": [
       "Doomsday: search your library and graveyard for five cards [-and exile the rest-] . put [-the chosen cards-] {+them+} on top of [-your library-] {+their owners' libraries+} in any order {+. exile your library and graveyard other than those+} . you lose half your life , rounded up ."
+    ]
+  },
+  "Earthbender Ascension": {
+    "reason": "wording",
+    "note": "The search follows earthbend in the same ability. The reflexive ability in both texts checks for four or more quest counters on its source.",
+    "diff": [
+      "Earthbender Ascension: when ~ enters , earthbend 2 . [-then-] search your library for a basic land card , put it onto the battlefield tapped , then shuffle .",
+      "Earthbender Ascension: landfall — whenever a land you control enters , put a quest counter on ~ . when you do , if [-it has-] {+there are+} four or more quest counters on [-it-] {+~+} , put a +1/+1 counter on target creature you control . it gains trample until end of turn ."
     ]
   },
   "Elite Spellbinder": {
@@ -254,6 +285,13 @@
     "note": "Oracle opens with the ability word \"Converge\", which has no rules meaning of its own, and says \"Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell\". The renderer writes the same condition first and says \"at most\" for \"less than or equal to\", then \"exile it\". The condition is read as the spell resolves in both.",
     "diff": [
       "Prismatic Ending: [-converge — exile-] {+if+} target nonland [-permanent if its-] {+permanent's+} mana value is [-less than or equal to-] {+at most+} the number of colors of mana spent to cast ~ {+, exile it+} ."
+    ]
+  },
+  "Rebellious Captives": {
+    "reason": "wording",
+    "note": "The counters are put on this creature before earthbend in the same exhaust ability.",
+    "diff": [
+      "Rebellious Captives: exhaust — {6} : put two +1/+1 counters on ~ [-, then-] {+.+} earthbend 2 ."
     ]
   },
   "Rite of the Moth": {
@@ -402,6 +440,14 @@
     "note": "Oracle defines X as the devotion to blue and writes \"greater than or equal to\"; the renderer says \"your devotion to blue\" in both places X appears and \"at least\". Devotion is read as the ability resolves and the comparison is the same.",
     "diff": [
       "Thassa's Oracle: when ~ enters , look at the top [-X-] {+your devotion to blue+} cards of your library [-, where X is your devotion to blue-] . put up to one of them on top of your library and the rest on the bottom of your library in a random order . if [-X-] {+your devotion to blue+} is [-greater than or equal to-] {+at least+} the number of cards in your library , you win the game ."
+    ]
+  },
+  "The Legend of Kyoshi": {
+    "reason": "wording",
+    "note": "The first chapter counts the greatest power among your creatures either way. In the second chapter, both references name the same earthbend target, and making it an Island retains all its existing types.",
+    "diff": [
+      "The Legend of Kyoshi: I — draw {+X+} cards [-equal to-] {+, where X is+} the greatest power among creatures you control .",
+      "The Legend of Kyoshi: II — earthbend the number of cards in your hand . [-that-] {+target+} land {+you control+} becomes an Island in addition to its other {+land+} types ."
     ]
   },
   "The One Ring": {

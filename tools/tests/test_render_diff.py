@@ -85,6 +85,15 @@ def test_share_spell_noun_says_spell_once_for_two_kinds() -> None:
     )
 
 
+def test_inline_earthbend_count_preserves_other_uses_of_x() -> None:
+    text = "Earthbend X, where X is the number of Forests you control."
+    assert render_diff.inline_earthbend_count(text, PLAIN) == (
+        "Earthbend the number of Forests you control."
+    )
+    text += " You gain X life."
+    assert render_diff.inline_earthbend_count(text, PLAIN) == text
+
+
 def test_join_tap_and_counters_says_one_sentence_for_one_target() -> None:
     text = "When ~ enters, tap up to one target creature. Put a stun counter on it."
     assert render_diff.join_tap_and_counters(text, PLAIN) == (

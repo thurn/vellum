@@ -1613,5 +1613,26 @@
     "card": "Saw",
     "scenario": "Saw sacrifices neither the attacker nor itself, and draws a card",
     "gap": "XMage asks once for zero or one permanents to sacrifice. Vellum first asks whether to sacrifice, and the exporter queues that yes, which XMage reads as an invalid permanent."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, at the Crossroads",
+    "scenario": "generated 10: cast from hand with three creatures among the top six cards",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top five cards. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, at the Crossroads",
+    "scenario": "generated 71: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top five cards. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Legend of Kyoshi",
+    "scenario": "generated 14: spend White mana on the battlefield transformed",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the white mana choice that XMage asks for when Avatar Kyoshi pays the white cost. Forge plays the scenario successfully."
   }
 ]

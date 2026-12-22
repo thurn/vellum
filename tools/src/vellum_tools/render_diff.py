@@ -374,6 +374,23 @@ def count_one_card_in_graveyard(text: str, context: Context) -> str:
     )
 
 
+EARTHBEND_COUNT: re.Pattern[str] = re.compile(
+    r"\b([Ee]arthbend) X, where X is the number of\b"
+)
+
+
+def inline_earthbend_count(text: str, context: Context) -> str:
+    """Uses the count directly when earthbend is the only instruction that reads X."""
+    return "\n".join(
+        (
+            EARTHBEND_COUNT.sub(r"\1 the number of", line)
+            if len(re.findall(r"\bX\b", line)) == 2
+            else line
+        )
+        for line in text.split("\n")
+    )
+
+
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -390,6 +407,7 @@ NORMALIZATIONS: list[Normalization] = [
     trail_duration,
     join_tap_and_counters,
     count_one_card_in_graveyard,
+    inline_earthbend_count,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,
