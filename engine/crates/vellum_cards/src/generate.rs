@@ -170,9 +170,11 @@ enum Intent {
 
 /// The candidates of `d` the scenario vocabulary takes, as actions, but those naming a card
 /// another candidate also names: the runner takes the first of them, and an oracle, which
-/// finds a card by name too, may take another, as a Strip Mine may target itself or the
-/// other Strip Mine. Where `paid_before`, mana may have been paid earlier in the script, so
-/// an activation that taps a mana source is left out too ([`taps_a_mana_source`]).
+/// finds a card by name too, may take another. Target decisions can collapse identical
+/// permanents into one option. Prefer names that also identify one permanent on the battlefield
+/// when they are available, and keep the collapsed choices when they are the only card targets.
+/// Where `paid_before`, mana may have been paid earlier in the script, so an activation
+/// that taps a mana source is left out too ([`taps_a_mana_source`]).
 pub(crate) fn unambiguous(
     live: &Live,
     d: &vellum_engine::Decision,
@@ -189,7 +191,7 @@ pub(crate) fn unambiguous(
     let names: Vec<&str> = (0..d.len() as u16)
         .filter_map(|c| live.name_of(d, vellum_engine::Choice(c)))
         .collect();
-    picks
+    let mut picks: Vec<_> = picks
         .into_iter()
         .map(|(_, a)| a)
         .filter(|a| card_of(a).is_none_or(|card| names.iter().filter(|&&n| n == card).count() == 1))
@@ -204,7 +206,24 @@ pub(crate) fn unambiguous(
             }
             _ => true,
         })
-        .collect()
+        .collect();
+    let unique = |card| unique_on_battlefield(live, card);
+    if d.kind == DecisionKind::Target && picks.iter().filter_map(card_of).any(unique) {
+        picks.retain(|a| card_of(a).is_none_or(unique));
+    }
+    picks
+}
+
+fn unique_on_battlefield(live: &Live, card: &str) -> bool {
+    let state = live.state();
+    let mut matching = state
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| live.name(slot) == card);
+    matching
+        .next()
+        .is_none_or(|slot| state.multiplicity(slot) == 1 && matching.next().is_none())
 }
 
 /// Whether `player` controls or holds one object named `card`: an oracle finds the object
