@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use vellum_card::Types;
 use vellum_engine::DecisionKind;
-use vellum_scenario::{Action, Pick};
+use vellum_scenario::{Action, Pick, Scenario};
 
 use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
 use crate::{CARDS, derive, tests::fixtures};
@@ -13,7 +13,7 @@ mod triggers;
 
 mod mana;
 
-fn generated_for(card: &str) -> impl Iterator<Item = &'static vellum_scenario::Scenario> {
+pub(super) fn generated_for(card: &str) -> impl Iterator<Item = &'static Scenario> {
     derive::all()
         .iter()
         .filter(move |(name, _)| *name == card)
@@ -237,7 +237,7 @@ fn a_spell_cast_by_the_ignored_player_exposes_a_trigger_player_change() {
 
 /// Asserts that the generated scenarios of each card, counting only what the oracles see, kill
 /// every mutant of its kind.
-fn assert_no_generated_survivors(cases: &[(&str, Kind)]) {
+pub(super) fn assert_no_generated_survivors(cases: &[(&str, Kind)]) {
     for &(card, kind) in cases {
         let def = CARDS.get(card).expect("regression card has a definition");
         let expected = expected(generated_for(card).collect());

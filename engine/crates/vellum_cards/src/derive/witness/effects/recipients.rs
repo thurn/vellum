@@ -251,6 +251,7 @@ pub(in crate::derive) fn sequence_openings(def: &'static CardDef) -> Vec<Opening
         own::stolen_return(def, i, &mut out);
         own::filtered_hand(def, i, &mut out);
     }
+    super::sequences::openings(def, &mut out);
     out
 }
 

@@ -30,6 +30,8 @@ use crate::CARDS;
 
 #[cfg(test)]
 mod coverage;
+#[cfg(test)]
+mod coverage_sequences;
 mod exported;
 mod neighbours;
 mod witnesses;

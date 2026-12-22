@@ -18,6 +18,8 @@ use crate::{CARDS, names, props};
 mod choices;
 mod modes;
 mod recipients;
+mod sequences;
+mod sequences_board;
 
 pub(in crate::derive) use recipients::{recipient_openings, sequence_openings};
 
