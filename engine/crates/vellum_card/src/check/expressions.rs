@@ -78,6 +78,7 @@ impl Scope<'_> {
         Err(Malformed::Paid)
     }
 
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
             Amount::Devoured(_)
@@ -96,6 +97,7 @@ impl Scope<'_> {
             | Amount::ThatMany
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
+            | Amount::CreatureTypesOf(Objects::Those)
             | Amount::Blockers {
                 of: Objects::This, ..
             } => Ok(()),
@@ -112,9 +114,7 @@ impl Scope<'_> {
             // and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.multikicked() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
-            // Of each permanent a static ability affects. Of an object that may have left its
-            // zone, nothing keeps the creature types yet.
-            Amount::CreatureTypesOf(Objects::Those) => Ok(()),
+            // Of an object that may have left its zone, nothing keeps the creature types yet.
             Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(
                 "Amount::CreatureTypesOf of anything but the permanents a static ability affects",
             )),

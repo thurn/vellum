@@ -142,6 +142,7 @@ impl<L: Layout> State<L> {
     /// battlefield, reads of that object for `you`, its owner (or `None` in a shared library or graveyard),
     /// through `words`, its text changes: the amounts `static_ability::read_amounts` admits.
     /// A count of permanents reads their layer results, as they stand.
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     fn defined(
         &self,
         t: &GameTable,

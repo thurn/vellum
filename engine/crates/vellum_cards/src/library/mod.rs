@@ -35,11 +35,11 @@ pub mod expend;
 pub mod first_time;
 pub(crate) mod interactions;
 pub mod keywords;
+pub mod layer_amounts;
 #[expect(
     clippy::module_inception,
     reason = "the rules library's module for a library, CR 401"
 )]
-pub mod layer_amounts;
 pub mod library;
 pub mod library_acts;
 pub mod life;

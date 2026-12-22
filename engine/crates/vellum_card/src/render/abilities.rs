@@ -374,7 +374,10 @@ impl Ctx {
             zone: Zone::Battlefield,
             filter,
         } = layer.affected
-            && layer.modifications.iter().any(counts_its_creature_types)
+            && layer
+                .modifications
+                .iter()
+                .any(super::modify::counts_its_creature_types)
         {
             // "Each non-Human creature you control gets +1/+1 for each of its creature types".
             let kind = Kind::Permanent;
@@ -655,24 +658,6 @@ impl Ctx {
         (self.targets, self.mentioned, self.trigger, self.ability) = saved;
         format!("\"{text}\"")
     }
-}
-
-/// Whether `modification` raises each permanent by the number of its own creature types, which
-/// a card says of "each" permanent.
-fn counts_its_creature_types(modification: &Modification) -> bool {
-    let Some((power, toughness)) = modification.pt_amounts() else {
-        return false;
-    };
-    let mut found = false;
-    for amount in [power, toughness].into_iter().flatten() {
-        amount.walk(&mut |node| {
-            found |= matches!(
-                node,
-                crate::Node::Amount(Amount::CreatureTypesOf(Objects::Those))
-            );
-        });
-    }
-    found
 }
 
 /// Clauses as sentences: each capitalized and closed, joined by spaces.

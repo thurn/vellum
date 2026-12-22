@@ -6,6 +6,7 @@
 //! This creature gets +1/+0 and has trample as long as you control a land creature or a land
 //! entered the battlefield under your control this turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

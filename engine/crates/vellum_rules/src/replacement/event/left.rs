@@ -160,8 +160,8 @@ pub(super) fn counts_lands(t: &GameTable) -> bool {
 }
 
 /// Counts each land of `arrived`, the permanents the batch put onto the battlefield, for the
-/// player it entered under the control of (see [CR 603.6a]): "each time an event puts one or
-/// more permanents onto the battlefield". A token land counts, each token of a stack once. The
+/// player it entered under the control of (see [CR 603.6a]): "Enters-the-battlefield
+/// abilities trigger when a permanent enters the battlefield." A token land counts, each token of a stack once. The
 /// layer results are current, so a permanent that an effect makes a land as it enters is one.
 /// As [`note_put_into_graveyards`] does, it reads every controller before it writes a count.
 ///
