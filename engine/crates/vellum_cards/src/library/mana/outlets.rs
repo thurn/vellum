@@ -226,9 +226,7 @@ pub const ONCE_EACH_TURN: &[Scenario] =
                 ME.plays(names::PLAINS),
                 ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
                 ME.chooses_color(Colors::RED),
-                ME.casts(names::LIGHTNING_BOLT),
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.life(14),
+                stack(0),
+                ME.mana(ManaColor::Red, 1),
             ]),
     ];
