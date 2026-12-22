@@ -268,6 +268,13 @@ def typed_filters(
     types = items(node.take("type_filters"))
     zone, properties = zone_of(items(node.take("properties", [])))
     controller = node.take("controller")
+    if "attacking or blocking" in build.description.lower():
+        roles = [{"type": "Attacking"}, {"type": "Blocking"}]
+        if sum(role in properties for role in roles) == 1:
+            raise Unsupported(
+                "Expected both combat roles on the same target",
+                "properties:Attacking+Blocking",
+            )
     kind = "Permanent"
     zone_filters: list[str] = []
     # Raised after the other properties are read, so a property that blocks the target for

@@ -25,8 +25,41 @@ def wrapped(value: object, kind: str, key: str) -> bool:
     )
 
 
+def combat_roles(filters: object) -> Json | None:
+    """Join the two forms of the same creature filter before reading its roles.
+
+    The combat reader emits both roles for Attacking and nothing for Blocking.
+    If they reach it as separate alternatives, the second matches any creature.
+    """
+    if not isinstance(filters, list) or len(filters) != 2:
+        return None
+    first, second = cast(list[object], filters)
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return None
+    left, right = cast(Json, first).copy(), cast(Json, second).copy()
+    attack = left.pop("properties", None)
+    block = right.pop("properties", None)
+    if left != right or left.get("type") != "Typed":
+        return None
+    if not isinstance(attack, list) or not isinstance(block, list):
+        return None
+    attacking, blocking = {"type": "Attacking"}, {"type": "Blocking"}
+    common = [prop for prop in cast(list[object], attack) if prop != attacking]
+    if len(common) + 1 != len(attack) or blocking not in block:
+        return None
+    other = cast(list[object], block).copy()
+    other.remove(blocking)
+    if common != other:
+        return None
+    return {**left, "properties": [attacking, blocking, *common]}
+
+
 def target(node: Json) -> Json:
     kind = node.get("type")
+    if kind == "Or" and set(node) == {"type", "filters"}:
+        combined = combat_roles(node["filters"])
+        if combined is not None:
+            return combined
     if kind == "Typed":
         properties = node.get("properties")
         types = node.get("type_filters")

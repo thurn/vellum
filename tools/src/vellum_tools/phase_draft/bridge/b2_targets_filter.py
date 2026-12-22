@@ -16,7 +16,7 @@ caster, "you") and a `valid_card` `Typed` filter whose properties hold `Targets`
 - a plain `SpellCast` trigger: "Whenever you cast / a player casts / an opponent casts" a
   spell described by a quality, a card type or subtype, or a list joined by "or", read
   from the description and checked against Phase's `valid_card` and `valid_target`.
-  Phase drops "colorless" and "multicolored".
+  Phase can omit the filter for "colorless" and "multicolored".
   A phrasing the vocabulary has no filter for is refused with a kind that names the gap,
   `trigger:SpellCast@<what is missing>`; an optional ("you may") trigger is refused with
   the field kind `trigger.optional`, as the other trigger readers do; a disagreement between words and node keeps
@@ -26,6 +26,7 @@ caster, "you") and a `valid_card` `Typed` filter whose properties hold `Targets`
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 
 from ..build import Ability, Build
 from ..compose import ability
@@ -100,9 +101,8 @@ def is_heroic(build: Build) -> bool:
 
 
 # The spells a plain cast trigger reads, by the word before "spell" in its description: the
-# `Filter` it becomes and the Phase `valid_card` that word comes with. Phase drops the
-# word itself for "colorless" and "multicolored" (`valid_card` is null), so those two
-# are decided from the description alone.
+# `Filter` it becomes and the Phase `valid_card` that word comes with. Older parses
+# of "colorless" and "multicolored" leave `valid_card` null.
 SPELL_TYPES = {
     "creature": "CREATURE",
     "enchantment": "ENCHANTMENT",
@@ -136,7 +136,7 @@ def gap(reason: str) -> Unsupported:
 
 
 def typed(
-    valid_card: object, types: list[object], properties: list[dict[str, str]]
+    valid_card: object, types: list[object], properties: Sequence[Mapping[str, object]]
 ) -> bool:
     return valid_card == {
         "type": "Typed",
@@ -152,7 +152,13 @@ def plain_spell(word: str | None, valid_card: object) -> str | None:
     if word is None:
         return "Filter::Any" if valid_card is None else None
     if word == "colorless":
-        return "Filter::Colorless" if valid_card is None else None
+        if valid_card is None or typed(
+            valid_card,
+            ["Card"],
+            [{"type": "ColorCount", "comparator": "EQ", "count": 0}],
+        ):
+            return "Filter::Colorless"
+        return None
     if word == "multicolored":
         if valid_card is None or typed(
             valid_card, ["Card"], [{"type": "Multicolored"}]

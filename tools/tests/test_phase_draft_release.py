@@ -68,3 +68,25 @@ def test_the_stat_must_belong_to_the_target() -> None:
     count = {"type": "Ref", "qty": {"type": "Power", "scope": {"type": "Source"}}}
     changed = {**spell, "effect": {**effect, "count": count}}
     assert not proposal(name, {**entry, "abilities": [changed]}).complete
+
+
+def test_combat_roles_with_different_restrictions_do_not_merge() -> None:
+    name = "Puncturing Light"
+    entry = cast(Json, CARDS[name]["phase"])
+    spell = cast(list[Json], entry["abilities"])[0]
+    effect = cast(Json, spell["effect"])
+    target = cast(Json, effect["target"])
+    first, second = cast(list[Json], target["filters"])
+    changed = {**target, "filters": [first, {**second, "controller": "You"}]}
+    altered = {**spell, "effect": {**effect, "target": changed}}
+    assert not proposal(name, {**entry, "abilities": [altered]}).complete
+
+
+def test_colorless_requires_zero_colors() -> None:
+    name = "Kozilek's Sentinel"
+    entry = cast(Json, CARDS[name]["phase"])
+    trigger = cast(list[Json], entry["triggers"])[0]
+    spell = cast(Json, trigger["valid_card"])
+    one = {"type": "ColorCount", "comparator": "EQ", "count": 1}
+    changed = {**trigger, "valid_card": {**spell, "properties": [one]}}
+    assert not proposal(name, {**entry, "triggers": [changed]}).complete

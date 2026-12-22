@@ -1,7 +1,8 @@
 """Target properties for a creature's combat role: blocking, unblocked, and "attacking or
 blocking".
 
-Phase lists "attacking or blocking" as two properties of one `Typed` filter,
+`shapes.combat_roles` joins the branches of an `Or` into the older form of
+"attacking or blocking", two properties of one `Typed` filter,
 `[{"type": "Attacking"}, {"type": "Blocking"}]`, in that order. It uses the same list
 shape for "and" elsewhere, so the pair is read as `Filter::AnyOf` only when the
 ability's Oracle text says "attacking or blocking", and is rejected otherwise. A lone
