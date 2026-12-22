@@ -581,3 +581,21 @@ fn part_of_becoming(modification: Modification) -> bool {
             | Modification::SetBasePt(..)
     )
 }
+
+/// Whether `modification` raises each permanent by the number of its own creature types, which
+/// a card says of "each" permanent.
+pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
+    let Some((power, toughness)) = modification.pt_amounts() else {
+        return false;
+    };
+    let mut found = false;
+    for amount in [power, toughness].into_iter().flatten() {
+        amount.walk(&mut |node| {
+            found |= matches!(
+                node,
+                crate::Node::Amount(Amount::CreatureTypesOf(Objects::Those))
+            );
+        });
+    }
+    found
+}

@@ -286,9 +286,6 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
             },
             _,
         ) if read_by_the_layers(filter) => Ok(()),
-        // Of each permanent the ability affects: no layer changes its mana value, and layer 4
-        // has settled its creature types.
-        Amount::ManaValue(Objects::Those) | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The
         // counters on the permanent with the ability ("for each +1/+1 counter on this
@@ -299,7 +296,11 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // turn begins, and each change marks the results stale while a static ability reads
         // one ([`crate::trackers::Tallies::in_layers`], [`Inputs::TURN`]): Greven, Predator
         // Captain's "+X/+0, where X is the life you've lost this turn".
+        // Of each permanent the ability affects, no layer changes its mana value, and layer 4
+        // has settled its creature types.
         Amount::Fixed(_)
+        | Amount::ManaValue(Objects::Those)
+        | Amount::CreatureTypesOf(Objects::Those)
         | Amount::Counters(Objects::This, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Devotion {
