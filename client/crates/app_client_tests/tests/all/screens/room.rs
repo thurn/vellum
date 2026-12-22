@@ -713,10 +713,7 @@ fn host_hides_invite_and_add_ai_when_guest_or_ai_fills_the_room_and_restores_the
 #[test]
 fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
     // Fixed two-seat Dandân: no Add seat in either state; invite and Add AI only when open.
-    let mut page = in_room(two_seat_room(
-        "dandan",
-        seat(SeatPlayer::Open, None, false),
-    ));
+    let mut page = in_room(two_seat_room("dandan", seat(SeatPlayer::Open, None, false)));
     page.find("button \"Copy invite link\"");
     page.find("button \"Add AI\"");
     assert!(page.try_find("button \"Add seat\"").is_err());
