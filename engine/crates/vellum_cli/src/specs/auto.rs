@@ -26,7 +26,7 @@ use vellum_session::prompt::ShapeBody;
 use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest};
 use vellum_session::script::Subject;
 
-use super::describe::{Reached, play_to_decision};
+use super::describe::{Reached, play_to_decision_from};
 use super::{Moment, Unreached, View};
 use crate::Catalog;
 use definition::{activated, from_definition};
@@ -172,24 +172,36 @@ pub fn generate(
     }
     let mut played = Vec::new();
     let mut recorded = record(catalog, def, &candidates, &mut played);
-    let mut kept = select(def, &candidates, &recorded, &mut Vec::new());
-    // What follows the card's moments, for a card whose abilities decide its stops.
-    if !activated(def.front()).is_empty() {
+    // Run the preliminary selection only for cards whose activated abilities can add follow-ons,
+    // and reuse it when no follow-ons were produced.
+    let mut dropped = Vec::new();
+    let kept = if activated(def.front()).is_empty() {
+        select(def, &candidates, &recorded, &mut dropped)
+    } else {
+        let kept = select(def, &candidates, &recorded, &mut dropped);
         let follow: Vec<Candidate> = (0..candidates.len())
             .filter(|&i| kept[i])
             .filter_map(|i| Some((&candidates[i], recorded[i].as_ref().ok()?)))
             .flat_map(|(c, r)| follow_ons(c, r))
             .collect();
-        recorded.extend(record(catalog, def, &follow, &mut played));
-        candidates.extend(follow);
-    }
-    let mut dropped = Vec::new();
-    kept = select(def, &candidates, &recorded, &mut dropped);
+        if follow.is_empty() {
+            kept
+        } else {
+            recorded.extend(record(catalog, def, &follow, &mut played));
+            candidates.extend(follow);
+            dropped.clear();
+            select(def, &candidates, &recorded, &mut dropped)
+        }
+    };
     // Each scenario's moments together, the follow-ons after the rest, in the order the
     // scenarios first appear: the definition's first.
-    let first = |group: &str| candidates.iter().position(|c| c.group == group);
+    let mut first_group: std::collections::HashMap<&'static str, usize> =
+        std::collections::HashMap::new();
+    for (i, c) in candidates.iter().enumerate() {
+        first_group.entry(c.group).or_insert(i);
+    }
     let mut order: Vec<usize> = (0..candidates.len()).filter(|&i| kept[i]).collect();
-    order.sort_by_key(|&i| first(candidates[i].group));
+    order.sort_by_key(|&i| first_group.get(candidates[i].group).copied());
     let moments = order
         .into_iter()
         .map(|i| (&candidates[i], &recorded[i]))
@@ -277,9 +289,37 @@ fn record(
         .iter()
         .map(|c| {
             let m: &'static Moment = Box::leak(Box::new(moment(c, c.title.clone(), None)));
-            let [yours, theirs] = View::ALL.map(|view| {
+            let starting = match vellum_scenario::position(catalog.cards, &m.board) {
+                Ok(pos) => pos,
+                Err(error) => {
+                    let why = error.to_string();
+                    let err: Result<Vec<PlayerView>, Unreached> =
+                        Err(Unreached::Failed(why.clone()));
+                    let d = digest(&err);
+                    for view in View::ALL {
+                        played.push(Played {
+                            name: c.name.clone(),
+                            view,
+                            seconds: 0.0,
+                            panic: None,
+                            digest: d,
+                        });
+                    }
+                    return Err(why);
+                }
+            };
+            let mut first_pos = Some((starting.0.clone(), starting.1));
+            let mut second_pos = Some(starting);
+            let [yours, theirs] = [0usize, 1].map(|seat_index| {
+                let view = View::ALL[seat_index];
+                let position = if seat_index == 0 {
+                    first_pos.take()
+                } else {
+                    second_pos.take()
+                };
                 let started = std::time::Instant::now();
-                let traced = play_to_decision(catalog, m, view).map(Reached::into_views);
+                let traced =
+                    play_to_decision_from(catalog, m, view, position).map(Reached::into_views);
                 played.push(Played {
                     name: c.name.clone(),
                     view,
@@ -313,6 +353,9 @@ fn select(
     recorded: &[Result<Recorded, String>],
     dropped: &mut Vec<(String, String)>,
 ) -> Vec<bool> {
+    fn label(c: &Candidate) -> Option<&str> {
+        c.title.rsplit(" · ").next()
+    }
     // A question asked before the first turn that is not a mulligan's is an action from an
     // opening hand, or a question that action asks, and in the card's own scenario it is the
     // card's: no stack entry names it as the question's source.
@@ -323,17 +366,17 @@ fn select(
                 .iter()
                 .any(|c| c.starts_with("prompt mulligan") || c.starts_with("prompt put-on-bottom"))
     };
+    let mine = [
+        format!("resolving {}", def.name),
+        format!("casting {}", def.name),
+        format!("asking about {}", def.name),
+    ];
     let asks = |r: &Recorded| {
-        let mine = [
-            format!("resolving {}", def.name),
-            format!("casting {}", def.name),
-            format!("asking about {}", def.name),
-        ];
         r.step_choices.is_some()
             || r.conditions.iter().flatten().any(|c| mine.contains(c))
             || r.conditions.iter().any(|seat| before_the_game(seat))
     };
-    let label = |c: &Candidate| c.title.rsplit(" · ").next().map(str::to_owned);
+    let mut ways_labels: Option<(String, String, bool, Vec<String>)> = None;
     let mut kept = vec![false; candidates.len()];
     for (i, c) in candidates.iter().enumerate() {
         let r = match &recorded[i] {
@@ -392,22 +435,31 @@ fn select(
             // More than one way offered, or one that is not a cast, such as ninjutsu, which
             // opens the choice with the cast beside it.
             Kind::Ways => {
-                let hand_way = definition::hand_activated(def.front())
-                    .iter()
-                    .any(|k| r.conditions[0].contains(&format!("offers {} ability {k}", def.name)));
+                let (ways_to_play, castable, has_keyed, hand_offers) = ways_labels
+                    .get_or_insert_with(|| {
+                        let hand_offers = definition::hand_activated(def.front())
+                            .into_iter()
+                            .map(|k| format!("offers {} ability {k}", def.name))
+                            .collect();
+                        let has_keyed = def
+                            .front()
+                            .casting
+                            .iter()
+                            .any(|o| matches!(o, CastingOption::Keyed { .. }));
+                        (
+                            format!("ways to play {}", def.name),
+                            format!("castable {}", def.name),
+                            has_keyed,
+                            hand_offers,
+                        )
+                    });
+                let hand_way = hand_offers.iter().any(|l| r.conditions[0].contains(l));
                 // A card with a keyed casting option (sneak, jump-start, harmonize) can have
                 // only that one way castable where it is, such as from the graveyard or in the
                 // declare blockers step. The cast is then offered alone, and the moment shows
                 // that offer.
-                let keyed_window = def
-                    .front()
-                    .casting
-                    .iter()
-                    .any(|o| matches!(o, CastingOption::Keyed { .. }))
-                    && r.conditions[0].contains(&format!("castable {}", def.name));
-                (r.conditions[0].contains(&format!("ways to play {}", def.name))
-                    || hand_way
-                    || keyed_window)
+                let keyed_window = *has_keyed && r.conditions[0].contains(castable);
+                (r.conditions[0].contains(ways_to_play) || hand_way || keyed_window)
                     && !earlier(&|cj, _| cj.kind == Kind::Ways)
             }
         };

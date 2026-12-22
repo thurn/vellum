@@ -372,3 +372,60 @@ fn spent_kind_recording_key_stays_stable_across_witnesses() {
         );
     }
 }
+
+#[test]
+fn activated_and_nonactivated_cards_keep_groups_and_seat_plays() {
+    use vellum_card_names::names::{CURRENCY_CONVERTER, MANA_TITHE};
+
+    for (card, expect_follow_on) in [(CURRENCY_CONVERTER, true), (MANA_TITHE, false)] {
+        let spec = spec(&TEST, card).unwrap();
+        let moments = spec.moments();
+        let generated = spec.generated.get().unwrap();
+        assert!(!moments.is_empty(), "{card} should generate moments");
+
+        // Each scenario group stays contiguous in the final moment order.
+        let mut seen_groups = Vec::new();
+        let mut last_group: Option<&str> = None;
+        for m in moments {
+            if last_group != Some(m.group) {
+                assert!(
+                    !seen_groups.contains(&m.group),
+                    "{card}: group {:?} appeared non-contiguously",
+                    m.group
+                );
+                seen_groups.push(m.group);
+                last_group = Some(m.group);
+            }
+        }
+        if expect_follow_on {
+            assert_eq!(
+                seen_groups.first().copied(),
+                Some(""),
+                "{card}: definition probes should come first"
+            );
+        }
+
+        let has_follow_on = moments
+            .iter()
+            .any(|m| m.name.ends_with("-pass") || m.name.ends_with("-next-turn"));
+        assert_eq!(
+            has_follow_on, expect_follow_on,
+            "{card}: follow-on presence mismatch"
+        );
+
+        // Every moment has both seats recorded independently in `played`.
+        for m in moments {
+            for view in View::ALL {
+                assert!(
+                    generated
+                        .played
+                        .iter()
+                        .any(|p| p.name == m.name && p.view == view && p.panic.is_none()),
+                    "{card}: missing {:?} play for {}",
+                    view,
+                    m.name
+                );
+            }
+        }
+    }
+}

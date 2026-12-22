@@ -29,8 +29,10 @@ impl ViewDigest {
 
     /// Adds the views' protocol JSON, the message the client reads.
     pub fn add_views(&mut self, views: &[PlayerView]) {
+        // Buffer writes so serde_json does not invoke the byte-by-byte FNV-1a loop per token.
+        let mut writer = std::io::BufWriter::new(&mut *self);
         // A view always serializes: it is the protocol message the client reads.
-        let _ = serde_json::to_writer(&mut *self, views);
+        let _ = serde_json::to_writer(&mut writer, views);
     }
 
     pub fn finish(&self) -> u64 {

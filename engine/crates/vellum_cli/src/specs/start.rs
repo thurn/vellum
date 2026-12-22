@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use vellum_engine::DecisionKind;
+use vellum_engine::{DecisionKind, GameTable, State};
 use vellum_scenario::{Action, Pick};
 use vellum_search::GameAgent;
 use vellum_session::protocol::{
@@ -51,7 +51,20 @@ pub fn start_guarded(
     guard: Option<crate::panics::Guard>,
     emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
 ) -> Result<(Sessions, Shared), String> {
-    let (prepared, shown) = prepare(catalog, moment, view, guard)?;
+    start_guarded_from(catalog, moment, view, guard, None, emit)
+}
+
+/// [`start_guarded`], reusing a prebuilt starting `(table, state)` when the caller plays the
+/// same board from both seats.
+pub(super) fn start_guarded_from(
+    catalog: &'static Catalog,
+    moment: &'static Moment,
+    view: View,
+    guard: Option<crate::panics::Guard>,
+    position: Option<(GameTable, State)>,
+    emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
+) -> Result<(Sessions, Shared), String> {
+    let (prepared, shown) = prepare_from(catalog, moment, view, guard, position)?;
     let progress = Arc::clone(&shown.progress);
     let sessions = Sessions::new(catalog.cards, None, move |update| {
         let (update, phase) = shown.show(update);
@@ -112,6 +125,16 @@ pub fn prepare(
     view: View,
     guard: Option<crate::panics::Guard>,
 ) -> Result<(Prepared, Shown), String> {
+    prepare_from(catalog, moment, view, guard, None)
+}
+
+fn prepare_from(
+    catalog: &'static Catalog,
+    moment: &'static Moment,
+    view: View,
+    guard: Option<crate::panics::Guard>,
+    position: Option<(GameTable, State)>,
+) -> Result<(Prepared, Shown), String> {
     let progress = Shared::default();
     // An `AdvanceTo` or a `Resolve` holds the scripts rather than being taken.
     let targets = setup_targets(catalog, moment, view.seat());
@@ -128,8 +151,12 @@ pub fn prepare(
     {
         boards::lock(&progress).until = Some(*turn);
     }
-    let (table, state) =
-        vellum_scenario::position(catalog.cards, &moment.board).map_err(|e| e.to_string())?;
+    let (table, state) = match position {
+        Some(pos) => pos,
+        None => {
+            vellum_scenario::position(catalog.cards, &moment.board).map_err(|e| e.to_string())?
+        }
+    };
     let actions = || {
         moment
             .board

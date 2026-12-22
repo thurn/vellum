@@ -110,3 +110,48 @@ fn an_unplayable_action_records_only_the_failure() {
         assert!(!checks.contains_key(&format!("tundra/missing-land/{}", view.name())));
     }
 }
+
+/// Both activated cards (with follow-ons) and non-activated cards produce ordered checks
+/// whose seat digests match each candidate's recorded play without panics.
+#[test]
+fn activated_and_nonactivated_cards_produce_matching_seat_checks() {
+    use vellum_card_names::names::{ARCBOUND_RAVAGER, COUNTERSPELL};
+
+    let fresh = specs::fresh(&TEST, &[ARCBOUND_RAVAGER, COUNTERSPELL]);
+    let chosen: Vec<_> = fresh.iter().collect();
+    let mut checks = BTreeMap::new();
+    moments(&chosen, &[], &mut checks);
+
+    for spec in &fresh {
+        let generated = spec.generated.get().unwrap();
+        assert!(!generated.moments.is_empty(), "{}", spec.card);
+        for moment in &generated.moments {
+            for view in View::ALL {
+                let id = format!("{}/{}/{}", spec.slug, moment.name, view.name());
+                let check = checks
+                    .get(&id)
+                    .unwrap_or_else(|| panic!("missing check {id}"));
+                assert!(check.failure.is_none(), "{id} failed: {:?}", check.failure);
+                let played = generated
+                    .played
+                    .iter()
+                    .find(|p| p.name == moment.name && p.view == view)
+                    .unwrap_or_else(|| panic!("missing played entry for {id}"));
+                assert!(played.panic.is_none(), "{id} panicked: {:?}", played.panic);
+                assert_ne!(played.digest, 0, "digest missing for {id}");
+            }
+        }
+    }
+
+    let ravager = &fresh[0];
+    assert!(
+        ravager
+            .generated
+            .get()
+            .unwrap()
+            .moments
+            .iter()
+            .any(|m| m.name.ends_with("-pass") || m.name.ends_with("-next-turn")),
+        "expected activated card follow-on moments"
+    );
+}

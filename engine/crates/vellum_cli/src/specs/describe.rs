@@ -4,7 +4,7 @@
 use vellum_session::script::Follow;
 use vellum_session::{GameUpdate, PlayerView, Sessions, Status};
 
-use super::{Moment, Phase, View, auto, chosen, start_guarded};
+use super::{Moment, Phase, View, auto, chosen, start_guarded_from};
 use crate::Catalog;
 use crate::boards;
 
@@ -78,15 +78,32 @@ pub(super) fn play_to_decision(
     moment: &'static Moment,
     view: View,
 ) -> Result<Reached, Unreached> {
+    play_to_decision_from(catalog, moment, view, None)
+}
+
+/// [`play_to_decision`], reusing a prebuilt starting `(table, state)` when the caller plays
+/// the same board from both seats.
+pub(super) fn play_to_decision_from(
+    catalog: &'static Catalog,
+    moment: &'static Moment,
+    view: View,
+    position: Option<(vellum_engine::GameTable, vellum_engine::State)>,
+) -> Result<Reached, Unreached> {
     let (sent, received) = std::sync::mpsc::channel();
     let told = sent.clone();
     // The session's thread owns the guard, which tells of a panic there, however early.
     let guard = crate::panics::Guard::new(move |panic| drop(told.send(Err(panic))));
-    let (sessions, progress) =
-        start_guarded(catalog, moment, view, Some(guard), move |update, phase| {
+    let (sessions, progress) = start_guarded_from(
+        catalog,
+        moment,
+        view,
+        Some(guard),
+        position,
+        move |update, phase| {
             let _ = sent.send(Ok((update, phase)));
-        })
-        .map_err(Unreached::Failed)?;
+        },
+    )
+    .map_err(Unreached::Failed)?;
     let mut shown = false;
     let mut earlier = Vec::new();
     let mut follow = Follow::default();
