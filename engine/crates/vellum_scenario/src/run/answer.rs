@@ -293,6 +293,28 @@ pub(super) fn mode_costs<L: Layout>(
         .map(|mode| vellum_card::render::mana_text(mode.cost))
 }
 
+/// The printed places of the modes the ability on top of the stack can't choose because they
+/// were chosen before ([`vellum_card::ModeCount::unchosen`]): an oracle may number only the rest.
+pub(super) fn modes_gone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    purpose: Option<Purpose>,
+) -> Vec<u8> {
+    let gone = purpose
+        .filter(|&purpose| purpose == Purpose::Modes)
+        .and_then(|_| s.stack().last())
+        .filter(|entry| {
+            (entry.ability_in(t))
+                .and_then(vellum_engine::card::Ability::modes)
+                .is_some_and(|modal| modal.choose.unchosen)
+        })
+        .map_or(0, |entry| match &entry.item {
+            vellum_engine::state::StackItem::Triggered { of, .. } => s.modes_chosen_before(of),
+            _ => 0,
+        });
+    (0..8).filter(|mode| gone & (1 << mode) != 0).collect()
+}
+
 /// The number of picks still going to hand before the library arrangement switches piles.
 pub(super) fn hand_picks_remaining(prompt: &vellum_card::Prompt) -> Option<u16> {
     (prompt.purpose == Purpose::Arrange
@@ -350,6 +372,11 @@ impl<L: Layout> Runner<L> {
             mode_max: (d.prompt.purpose == Purpose::Modes)
                 .then(|| u8::try_from(d.prompt.count).unwrap_or(u8::MAX)),
             mode_cost,
+            modes_gone: modes_gone(
+                view(&self.s, &self.t, &mut self.x),
+                &self.t,
+                Some(d.prompt.purpose),
+            ),
             keep_by_type_source,
             decides_for: (d.player != d.decider).then_some(d.player),
             answer: Action::answer(d.decider, d.kind, pick),

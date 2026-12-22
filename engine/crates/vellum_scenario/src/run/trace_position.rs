@@ -121,6 +121,7 @@ impl<L: Layout> Runner<L> {
         // the targets the player can change. Its position can depend on slots.
         let shown = view(&self.s, &self.t, &mut self.x);
         let shown_pending = shown.pending().clone();
+        let modes_gone = answer::modes_gone(shown, &self.t, prompt.map(|p| p.purpose));
         let mode_costs = answer::mode_costs(shown, &self.t, prompt.map(|p| p.purpose)).collect();
         let surveil_look = Self::surveil_look(shown, &self.t, step);
         let kept = match step {
@@ -181,6 +182,7 @@ impl<L: Layout> Runner<L> {
                 .filter(|p| p.purpose == Purpose::Modes)
                 .map(|p| u8::try_from(p.count).unwrap_or(u8::MAX)),
             mode_costs,
+            modes_gone,
             // A resolving single-color effect of several mana has no distribution counter.
             // Export one answer through the same oracle path as a one-mana combination.
             mana_choices_remaining: prompt

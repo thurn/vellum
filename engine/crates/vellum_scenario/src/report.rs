@@ -95,6 +95,10 @@ pub struct Position {
     /// The additional mana costs of a costed prompt's modes, in printed order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mode_costs: Vec<String>,
+    /// At a choice among modes "that haven't been chosen", the printed places of those that have
+    /// been and are not offered.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modes_gone: Vec<u8>,
     /// The number of mana colors still to choose for the resolving instruction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mana_choices_remaining: Option<u8>,
@@ -281,6 +285,10 @@ pub struct Forced {
     /// The additional mana cost of a mode the runner picked without asking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode_cost: Option<String>,
+    /// At a choice among modes "that haven't been chosen", the printed places of those that have
+    /// been and are not offered.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modes_gone: Vec<u8>,
     /// The resolving face for a forced keep choice. The spell may have left the stack by
     /// the time an oracle exporter sees the answer.
     #[serde(skip_serializing_if = "Option::is_none")]
