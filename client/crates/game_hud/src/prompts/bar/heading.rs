@@ -335,14 +335,16 @@ pub(in crate::prompts) fn stops_top(side: Side, input: &HudIn) -> f32 {
     face_centre(side, input.profile).y - size::STEP - size::STEP_ROW_GAP / 2.0
 }
 
-/// The highest point of the opponent's orb HUD (phase stops or life total), which a desktop
-/// browser or reveal heading must stay above.
+/// The highest point of the opponent's orb HUD (orb bezel, phase stops or life total), which a
+/// desktop browser or reveal heading must stay above.
 fn opponent_hud_top(input: &HudIn) -> f32 {
     let face_y = face_centre(Side::OPPONENT, input.profile).y;
     let stops_top = stops_top(Side::OPPONENT, input);
     let life = input.profile.data().play.life.text.style();
     let life_top = face_y - life.size * life.line_height * input.font_scale / 2.0;
-    stops_top.min(life_top)
+    let orb_top = face_y
+        - (size::ORB_HEIGHT / 2.0 + size::ORB_BEZEL) * input.profile.data().play.life.orb_scale;
+    stops_top.min(life_top).min(orb_top)
 }
 
 /// Places a desktop browser or reveal heading above `opponent_hud_top`, scaling its title and
