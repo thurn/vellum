@@ -80,6 +80,11 @@
     "expect": "down"
   },
   {
+    "label": "Sharing exact visibility buffers within a frame reduced allocation and reallocation calls from 926,830 to 915,305 over five passes through four replay fixtures, with median CPU time of 2.320 seconds before and 2.323 seconds after.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Waiting replay checks register with the landing-tree allocator so the next released tree goes to a live replay ahead of fresh background work, clearing on grant, stop, timeout or death and reporting blocking holders on timeout.",
     "metric": "ignite.land-other-minutes",
     "expect": "down"
@@ -3012,12 +3017,12 @@
     "expect": "down"
   },
   {
-    "label": "Phase `fuzz` (`tools/src/vellum_tools/card_ingest/steps/fuzz.py`) now separates building the `vellum_search` `all` test binary (`cargo test --locked -p vellum_search --test all --no-run --message-format=json` with `CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=true` and `CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true`) from running `batch::`, reuses the exact built executable across pools and singles without a second Cargo invocation, and verifies from Cargo's artifact metadata that debug assertions and overflow checks remained enabled. Replacing `--release` (`lto = \"thin\"`, `codegen-units = 1`) with the checked `test` profile (`opt-level = 1`, `lto = false`, shared `target/debug` units with `build.STEP`) cut build cost on a 6-card batch from 371.10 s wall / 730.39 CPU-s to 20.02 s wall / 58.75 CPU-s initially and from 231.81 s wall / 404.17 CPU-s to 3.09 s wall / 3.68 CPU-s after a changed draft (play stayed under 0.25 CPU-s with byte-identical ordered game reports).",
+    "label": "A 128-card oracle dump spent 18.56 seconds producing its first row and 0.28 seconds streaming the rest and parsing all 413 rows, so the nightly listing now saves completed pages of 256 cards and a bounded retry with two names per page and a test exporter reused 111 of 120 rows, preserving the full order and all 100 generated scenarios.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "A 128-card oracle dump spent 18.56 seconds producing its first row and 0.28 seconds streaming the rest and parsing all 413 rows, so the nightly listing now saves completed pages of 256 cards and a bounded retry with two names per page and a test exporter reused 111 of 120 rows, preserving the full order and all 100 generated scenarios.",
+    "label": "Phase `fuzz` (`tools/src/vellum_tools/card_ingest/steps/fuzz.py`) now separates building the `vellum_search` `all` test binary (`cargo test --locked -p vellum_search --test all --no-run --message-format=json` with `CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=true` and `CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true`) from running `batch::`, reuses the exact built executable across pools and singles without a second Cargo invocation, and verifies from Cargo's artifact metadata that debug assertions and overflow checks remained enabled. Replacing `--release` (`lto = \"thin\"`, `codegen-units = 1`) with the checked `test` profile (`opt-level = 1`, `lto = false`, shared `target/debug` units with `build.STEP`) cut build cost on a 6-card batch from 371.10 s wall / 730.39 CPU-s to 20.02 s wall / 58.75 CPU-s initially and from 231.81 s wall / 404.17 CPU-s to 3.09 s wall / 3.68 CPU-s after a changed draft (play stayed under 0.25 CPU-s with byte-identical ordered game reports).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }

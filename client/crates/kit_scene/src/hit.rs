@@ -12,7 +12,7 @@ use kit_ui::layout::{Layer, PointerTarget};
 
 mod coverage;
 pub(crate) use coverage::covered_at_least;
-pub use coverage::covered_more_than;
+pub use coverage::{Coverage, covered_more_than};
 mod grid;
 pub use grid::CELL;
 use grid::Grid;

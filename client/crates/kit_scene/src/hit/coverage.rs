@@ -11,51 +11,85 @@ use super::{
 /// Whether [`super::covered`] exceeds `threshold`. Equality leaves the element visible.
 #[must_use]
 pub fn covered_more_than(frame: &Frame, index: u32, threshold: f32) -> bool {
-    let element = &frame.resolved[index as usize];
-    let area = grid_area(frame, index);
-    let mut grid = Grid::default();
-    grid.build_candidates(
-        frame,
-        index,
-        &everything(frame),
-        area,
-        Shear::NONE,
-        &mut Vec::new(),
-    );
-    if grid.alone && catches_anywhere(element) {
-        return 0.0 > threshold;
-    }
-    grid.prepare_pick(frame, index);
-    if grid.pick_table.target_unblocked() {
-        return 0.0 > threshold;
-    }
+    Coverage::new(frame).covered_more_than(index, threshold)
+}
 
-    // Even an edge removed by pick specialization can change the centres or the rounding
-    // of the sum. Keep every cut made by covered, without the focus listing's area estimates.
-    grid.build_cells(frame, index, area, grid.candidates.len(), Shear::NONE);
-    let mut cells = Vec::with_capacity((grid.xs.len() - 1) * (grid.ys.len() - 1));
-    let inside = inside_cells(&grid, element, |_, point, area| cells.push((point, area)));
-    if inside <= 0.0 {
-        return 0.0 > threshold;
-    }
-    let mut open = 0.0_f32;
-    let mut last_blocker = None;
-    for (point, area) in cells {
-        let reached = if grid.pick_table.can_fast_path() {
-            grid.pick_table
-                .target_reached_inside(point, &mut last_blocker)
-        } else {
-            grid.reaches(frame, index, point)
-        };
-        if reached {
-            open += area;
-            // Open area can only grow. Keep the subtraction after division, as in covered.
-            if 1.0 - open / inside <= threshold {
-                return false;
-            }
+/// Exact coverage queries that share the candidate list and reuse grid storage for one frame.
+pub struct Coverage<'a> {
+    frame: &'a Frame,
+    all: Vec<u32>,
+    grid: Grid,
+    overlapping: Vec<(u32, bool)>,
+    cells: Vec<(Vec2, f32)>,
+}
+
+impl<'a> Coverage<'a> {
+    /// Prepares the candidates in the same index order as [`super::covered`].
+    #[must_use]
+    pub fn new(frame: &'a Frame) -> Self {
+        Self {
+            frame,
+            all: everything(frame),
+            grid: Grid::default(),
+            overlapping: Vec::new(),
+            cells: Vec::new(),
         }
     }
-    1.0 - open / inside > threshold
+
+    /// Whether [`super::covered`] exceeds `threshold`. Equality leaves the element visible.
+    #[must_use]
+    pub fn covered_more_than(&mut self, index: u32, threshold: f32) -> bool {
+        let frame = self.frame;
+        let grid = &mut self.grid;
+        self.cells.clear();
+        let element = &frame.resolved[index as usize];
+        let area = grid_area(frame, index);
+        grid.build_candidates(
+            frame,
+            index,
+            &self.all,
+            area,
+            Shear::NONE,
+            &mut self.overlapping,
+        );
+        if grid.alone && catches_anywhere(element) {
+            return 0.0 > threshold;
+        }
+        grid.prepare_pick(frame, index);
+        if grid.pick_table.target_unblocked() {
+            return 0.0 > threshold;
+        }
+
+        // Even an edge removed by pick specialization can change the centres or the rounding
+        // of the sum. Keep every cut made by covered, without the focus listing's area estimates.
+        grid.build_cells(frame, index, area, grid.candidates.len(), Shear::NONE);
+        self.cells
+            .reserve((grid.xs.len() - 1) * (grid.ys.len() - 1));
+        let inside = inside_cells(grid, element, |_, point, area| {
+            self.cells.push((point, area));
+        });
+        if inside <= 0.0 {
+            return 0.0 > threshold;
+        }
+        let mut open = 0.0_f32;
+        let mut last_blocker = None;
+        for &(point, area) in &self.cells {
+            let reached = if grid.pick_table.can_fast_path() {
+                grid.pick_table
+                    .target_reached_inside(point, &mut last_blocker)
+            } else {
+                grid.reaches(frame, index, point)
+            };
+            if reached {
+                open += area;
+                // Open area can only grow. Keep the subtraction after division, as in covered.
+                if 1.0 - open / inside <= threshold {
+                    return false;
+                }
+            }
+        }
+        1.0 - open / inside > threshold
+    }
 }
 
 /// Visit the centres inside the clipped element in the same row order as `covered`.

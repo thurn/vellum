@@ -21,7 +21,7 @@ use kit_base::pose::{Pose, Segment};
 use kit_frame::frame::{Frame, Resolved, Role, StateBits};
 use kit_probe::agent::motion::{self, Jump, same, seen};
 use kit_probe::agent::{Judged, Rule};
-use kit_scene::hit::{bounds, covered_more_than, hit};
+use kit_scene::hit::{Coverage, bounds, hit};
 use kit_space::motion::pose_at;
 use kit_ui::input::{Rect, Size};
 
@@ -367,6 +367,7 @@ pub struct Visibility<'a> {
     frame: &'a Frame,
     opening: OnceCell<bool>,
     cards: RefCell<CardLookup>,
+    coverage: RefCell<Option<Coverage<'a>>>,
 }
 
 impl<'a> Visibility<'a> {
@@ -376,6 +377,7 @@ impl<'a> Visibility<'a> {
             frame,
             opening: OnceCell::new(),
             cards: RefCell::new(CardLookup::Empty),
+            coverage: RefCell::new(None),
         }
     }
 
@@ -442,7 +444,7 @@ pub fn sample(
     let hidden = if visibility.opening_up() {
         None
     } else {
-        hidden_by_table(frame, index, rect, size, audit)
+        hidden_by_table(visibility, index, rect, size, audit)
     };
     Some(Sample {
         t,
@@ -453,12 +455,13 @@ pub fn sample(
 }
 
 fn hidden_by_table(
-    frame: &Frame,
+    visibility: &Visibility<'_>,
     index: u32,
     rect: Rect,
     size: Size,
     audit: Audit,
 ) -> Option<&'static str> {
+    let frame = visibility.frame;
     let element = &frame.resolved[index as usize];
     // On screen when any of five points of it is, as the web interface's audit measures it: its
     // centre and the points a fifth of the way in from each corner. A card held partly past an
@@ -507,7 +510,14 @@ fn hidden_by_table(
                 && top.place == element.place
                 && top.opacity > audit.transparent
         });
-    if !shown_by_pile && !shown_by_batch && covered_more_than(frame, index, 1.0 - audit.seen) {
+    if !shown_by_pile
+        && !shown_by_batch
+        && visibility
+            .coverage
+            .borrow_mut()
+            .get_or_insert_with(|| Coverage::new(frame))
+            .covered_more_than(index, 1.0 - audit.seen)
+    {
         Some("covered")
     } else {
         None

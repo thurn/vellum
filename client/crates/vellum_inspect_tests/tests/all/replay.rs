@@ -391,13 +391,28 @@ fn visibility_samples_keep_the_coverage_boundary_and_pile_exceptions() {
     use game_table::table::{Place, labels::OVERLAPPED};
     use kit_frame::frame::{Role, StateBits};
     use kit_scene::hit::{bounds, covered};
-    use kit_ui::input::Size;
+    use kit_ui::input::{Rect, Size};
     use vellum_protocol::protocol::ZoneName;
 
     let place = Place::SharedPile(ZoneName::Library).into();
     let card = test_resolved(1, Role::Card, place, 20.0);
     let top = test_resolved(2, Role::Card, place, 51.5);
-    let mut frame = make_test_frame(vec![("copy", card), ("copy", top)]);
+    let mut clipped = test_resolved(3, Role::Card, place, 220.0);
+    clipped.clip = Some(Rect {
+        x: 230.0,
+        y: 12.0,
+        width: 25.0,
+        height: 30.0,
+    });
+    let blocker = test_resolved(4, Role::Card, place, 246.0);
+    let open = test_resolved(5, Role::Card, place, 400.0);
+    let mut frame = make_test_frame(vec![
+        ("copy", card),
+        ("copy", top),
+        ("clipped", clipped),
+        ("blocker", blocker),
+        ("open", open),
+    ]);
     let size = Size {
         width: 1280.0,
         height: 720.0,
@@ -405,13 +420,28 @@ fn visibility_samples_keep_the_coverage_boundary_and_pile_exceptions() {
     let audit = visibility_audit();
     let check = |frame: &kit_frame::frame::Frame, seen, hidden: Option<&'static str>| {
         let visibility = Visibility::new(frame);
-        let expected = Sample {
-            t: 100,
-            rect: bounds(&frame.resolved[0]),
-            seen: hidden.is_none(),
-            hidden,
-        };
-        for slot in [1, 99, 1] {
+        // Alternate the partially covered grids and an unobstructed card in one frame.
+        for (slot, index) in [
+            (1, Some(0)),
+            (3, Some(2)),
+            (5, Some(4)),
+            (99, None),
+            (1, Some(0)),
+            (3, Some(2)),
+        ] {
+            let expected = index.map(|index| {
+                let hidden = if index == 0 {
+                    hidden
+                } else {
+                    (covered(frame, index) > 1.0 - seen).then_some("covered")
+                };
+                Sample {
+                    t: 100,
+                    rect: bounds(&frame.resolved[index as usize]),
+                    seen: hidden.is_none(),
+                    hidden,
+                }
+            });
             assert_eq!(
                 sample(
                     &visibility,
@@ -420,13 +450,14 @@ fn visibility_samples_keep_the_coverage_boundary_and_pile_exceptions() {
                     size,
                     kit_base::data::Audit { seen, ..audit }
                 ),
-                (slot == 1).then_some(expected)
+                expected,
+                "slot {slot}, seen threshold {seen}"
             );
         }
     };
     let fraction = covered(&frame, 0);
     assert_eq!(fraction.to_bits(), 0.5_f32.to_bits());
-    for seen in [0.5_f32.next_down(), 0.5, 0.5_f32.next_up()] {
+    for seen in [0.5_f32.next_down(), 0.5, 0.5_f32.next_up(), 0.8] {
         check(&frame, seen, (fraction > 1.0 - seen).then_some("covered"));
     }
 
