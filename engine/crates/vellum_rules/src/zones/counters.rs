@@ -250,10 +250,8 @@ pub(crate) fn add_instruction<L: Layout>(
     in_exile(run, objects, kind, count, true)
 }
 
-/// Puts +1/+1 counters on the land an earthbend names ([CR 701.66a]): "Put N +1/+1 counters on
-/// it." The event says that earthbend put them, so that a view can show it.
-///
-/// [CR 701.66a]: https://yawgatog.com/resources/magic-rules/#R70166a
+/// Puts +1/+1 counters on the land an earthbend names (see CR 701.66a). The event says that
+/// earthbend put them, so that a view can show it.
 #[cold]
 #[inline(never)]
 pub(crate) fn add_earthbend<L: Layout>(
