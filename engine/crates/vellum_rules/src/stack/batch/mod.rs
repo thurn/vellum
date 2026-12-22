@@ -381,13 +381,8 @@ fn resolve_linear<L: Layout>(
                 return Ok(BatchOutcome::Resolved);
             }
             let source = source.expect("checked above");
-            let deathtouch = s.permanent(source).is_some()
-                && s.derived(source.slot)
-                    .keywords
-                    .contains(Keywords::DEATHTOUCH);
-            let lifelink_controller = (s.permanent(source).is_some()
-                && s.derived(source.slot).keywords.contains(Keywords::LIFELINK))
-            .then(|| s.controller(source.slot));
+            let (keywords, lifelink_controller) = damage::source_abilities(s, t, source);
+            let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
             let mut k = count;
             if let Some(ap) = affected_players {
                 for p in s.players_in_turn_order(ap) {

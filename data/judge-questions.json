@@ -316,7 +316,9 @@
         "Slimefoot, the Stowaway"
       ],
       "cr": "702.15c",
-      "failing": "Vellum grants only 1 life when Slimefoot and a Saproling die to both modes of Deafening Clarion, but Slimefoot's last known lifelink should give its controller a second life."
+      "scenario": [
+        "Slimefoot's death trigger deals damage with lifelink from Deafening Clarion"
+      ]
     }
   ],
   "https://rulesguru.org/?7072RGBwnIII2MnvUxGG": [

@@ -10,7 +10,7 @@
 //! Each row is keyed by the [`ObjectRef`] that left or phased out. A new incarnation is a new
 //! object (see [CR 400.7]). The rules record a row when a trigger looks back at a leaving
 //! permanent, an unresolved ability can copy or read its source ([`State::record_last_known`]),
-//! or a source with deathtouch, infect or wither stops being available
+//! or a source with deathtouch, lifelink, infect or wither stops being available
 //! ([`State::record_damage_source`], see CR 702.2e). A waiting trigger, stack entry or delayed trigger reads a row by the
 //! object it names ([`State::last_known`]). Rows that none of them name are forgotten between
 //! priorities ([`State::forget_last_known`]).
@@ -229,7 +229,8 @@ impl Copy for DepartedSpell<Small> {}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 3] = [
+const DEPARTING_SOURCES: [Capability; 4] = [
+    Capability::Lifelink,
     Capability::Deathtouch,
     Capability::DamageKeywords,
     Capability::Hexproof,
@@ -260,8 +261,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Records what the objects in `slots`, about to move, may still be asked once they have:
-    /// a damage source's deathtouch, infect or wither ([`State::record_damage_source`]) in a
-    /// game with one of those, and an ability source's colors for hexproof from them
+    /// the damage abilities and controller of a source ([`State::record_damage_source`])
+    /// and an ability source's colors for hexproof from them
     /// ([`State::record_target_source`]) in a game with hexproof. A game with none of them pays
     /// one test.
     #[inline]
@@ -284,7 +285,11 @@ impl<L: Layout> State<L> {
         slots: impl Iterator<Item = L::Slot>,
     ) -> Result<(), Full> {
         for slot in slots {
-            if t.can_either(Capability::Deathtouch, Capability::DamageKeywords) {
+            if t.can_any([
+                Capability::Deathtouch,
+                Capability::Lifelink,
+                Capability::DamageKeywords,
+            ]) {
                 self.record_damage_source(t, slot)?;
             }
             if t.can(Capability::Hexproof) {
@@ -294,19 +299,23 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Records a damage source with deathtouch, infect or wither before a move or phase-out
-    /// makes its current keywords unavailable: each of them is read from the source's last
-    /// known information once it has left (see CR 702.2e, see CR 702.80b, see CR 702.90d). A source
-    /// with none of them needs no row.
+    /// Saves the keywords and controller before a damage source moves or phases out.
+    /// Deathtouch, lifelink, wither and infect use the source's last known information
+    /// (see CR 702.2e, see CR 702.15c, see CR 702.80b, see CR 702.90d).
     #[cold]
     #[inline(never)]
     pub fn record_damage_source(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         let o = self.object(slot);
-        if o.zone() == Zone::Nowhere || o.is_phased_out() {
+        // A card in a shared library or graveyard has no player to receive the life.
+        if o.zone() == Zone::Nowhere || o.is_phased_out() || o.owner().is_none() {
             return Ok(());
         }
         let keywords = self.keywords(t, slot);
-        if !keywords.intersects(Keywords::DEATHTOUCH.union(Keywords::DAMAGE_AS_COUNTERS)) {
+        if !keywords.intersects(
+            Keywords::DEATHTOUCH
+                .union(Keywords::LIFELINK)
+                .union(Keywords::DAMAGE_AS_COUNTERS),
+        ) {
             return Ok(());
         }
         self.record_source(t, slot, keywords)

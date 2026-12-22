@@ -100,12 +100,13 @@ fn numbers() {
         (Capability::XTargets, 128),
         (Capability::ForbidKeywords, 129),
         (Capability::RemembersCastZone, 130),
+        (Capability::Lifelink, 131),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::RemembersCastZone as u32) < Capabilities::BITS);
+    assert!((Capability::Lifelink as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),

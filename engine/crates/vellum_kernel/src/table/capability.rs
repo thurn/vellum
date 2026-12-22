@@ -523,9 +523,12 @@ pub enum Capability {
     /// ([`crate::Memo::CastFrom`]). Every spell does because a permanent may enter as a copy of
     /// the card that asks.
     RemembersCastZone,
+    /// A face has or grants lifelink, so a departing damage source can still give its
+    /// last controller life (see CR 702.15c).
+    Lifelink,
 }
 
-const _: () = assert!((Capability::RemembersCastZone as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::Lifelink as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

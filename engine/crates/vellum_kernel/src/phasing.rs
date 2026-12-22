@@ -26,7 +26,7 @@ use crate::memos::Memo;
 use crate::observation::Observation;
 use crate::reference::Permanents;
 use crate::state::{Flag, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 
 /// Phased-out slots selected to phase in. Use within the current instruction.
 #[repr(transparent)]
@@ -87,16 +87,7 @@ impl<L: Layout> State<L> {
                 self.remember(slot, Memo::PhasedOutUnder(under))?;
             }
         }
-        if t.can_either(Capability::Deathtouch, Capability::DamageKeywords) {
-            for slot in all.iter() {
-                self.record_damage_source(t, slot)?;
-            }
-        }
-        if t.can(Capability::Hexproof) {
-            for slot in all.iter() {
-                self.record_target_source(t, slot)?;
-            }
-        }
+        self.record_departing_sources(t, all.iter())?;
         // See CR 506.4: "A creature that's removed from combat stops being an attacking,
         // blocking, blocked, and/or unblocked creature." The creatures in combat with it stay
         // in combat, related to nothing, as when a permanent leaves the battlefield.

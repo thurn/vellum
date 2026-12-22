@@ -6,11 +6,11 @@ use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::names::{
-    AUSTERE_COMMAND, CHAINS_OF_MEPHISTOPHELES, DAMPING_SPHERE, DIVINATION, DRESS_DOWN, FOREST,
-    HALL_OF_TRIUMPH, ISLAND, JACE_VRYNS_PRODIGY, LEDGER_SHREDDER, LIGHTNING_BOLT,
-    MAGUS_OF_THE_MOON, MANA_REFLECTION, MEMORIAL_TO_WAR, MEMORY_LAPSE, METALLURGEON,
-    MOLDERVINE_CLOAK, MOUNTAIN, PAINTERS_SERVANT, PLAINS, PONDER, SHOW_AND_TELL, SLIP_OUT_THE_BACK,
-    URZAS_SAGA,
+    AUSTERE_COMMAND, CHAINS_OF_MEPHISTOPHELES, DAMPING_SPHERE, DEAFENING_CLARION, DIVINATION,
+    DRESS_DOWN, FOREST, HALL_OF_TRIUMPH, ISLAND, JACE_VRYNS_PRODIGY, LEDGER_SHREDDER,
+    LIGHTNING_BOLT, MAGUS_OF_THE_MOON, MANA_REFLECTION, MEMORIAL_TO_WAR, MEMORY_LAPSE,
+    METALLURGEON, MOLDERVINE_CLOAK, MOUNTAIN, PAINTERS_SERVANT, PLAINS, PONDER, SHOW_AND_TELL,
+    SLIMEFOOT_THE_STOWAWAY, SLIP_OUT_THE_BACK, URZAS_SAGA,
 };
 use crate::props;
 
@@ -23,6 +23,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SLIP_OUT_THE_BACK, &[CONNIVE]),
     (MAGUS_OF_THE_MOON, &[CHAPTERS]),
     (PAINTERS_SERVANT, &[LAYERS]),
+    (DEAFENING_CLARION, &[LIFELINK]),
 ];
 
 pub(crate) const HALL: Scenario =
@@ -171,3 +172,30 @@ const LAYERS: Scenario = Scenario::new("Painter's Servant colors itself blue thr
         ME.colored(Zone::Battlefield, DRESS_DOWN, Colors::BLUE),
         ME.colored(Zone::Battlefield, ISLAND, Colors::BLUE),
     ]);
+
+const LIFELINK: Scenario =
+    Scenario::new("Slimefoot's death trigger deals damage with lifelink from Deafening Clarion")
+        .interaction(&[SLIMEFOOT_THE_STOWAWAY])
+        .hand(P0, &[DEAFENING_CLARION])
+        .battlefield(
+            P0,
+            &[MOUNTAIN, PLAINS, PLAINS, PLAINS, SLIMEFOOT_THE_STOWAWAY],
+        )
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[ISLAND; 4])
+        .actions(&[
+            ME.activates(SLIMEFOOT_THE_STOWAWAY, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(DEAFENING_CLARION),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Resolve,
+            ME.has(Zone::Graveyard, SLIMEFOOT_THE_STOWAWAY, 1),
+            Resolve,
+            ME.life(22),
+            THEM.life(19),
+        ]);

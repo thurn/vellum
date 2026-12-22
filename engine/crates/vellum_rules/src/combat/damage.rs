@@ -1,6 +1,6 @@
 //! Damage ([CR 120](https://yawgatog.com/resources/magic-rules/#R120)).
 //!
-//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 609.7a, CR 615.3, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
+//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 609.7a, CR 615.3, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
@@ -26,9 +26,9 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Recipient;
 use crate::state::{
     ChosenSource, Continuous, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
-    ShieldLimit, ShieldScope, StackEntry, Subject, ZoneKey,
+    ShieldLimit, ShieldScope, StackEntry, State, Subject, ZoneKey,
 };
-use crate::table::Capability;
+use crate::table::{Capability, GameTable};
 use crate::{continuous, continuous::rule_change, interpret::choices, replacement};
 
 mod one_gain;
@@ -227,14 +227,8 @@ fn apply<L: Layout, const GAIN: bool>(
     // Read before the damage: a player's lower life total may make a static ability's layer
     // results stale (`Inputs::LIFE`), and lifelink uses the source as it was when it dealt the
     // damage.
-    let lifelink = lifelink(game, source);
-    // Infect and wither, read from the source as it deals the damage; none in a game without
-    // them, which pays this one table test.
-    let keywords = if game.table.can(Capability::DamageKeywords) {
-        counter_keywords(game, source)
-    } else {
-        Keywords::NONE
-    };
+    let (keywords, lifelink) = source_abilities(game.state, game.table, source);
+    let as_counters = deals_counters(keywords);
     let mut counters_on = None;
     // The player who lost life to noncombat damage, in a game with a trigger on it.
     let mut lost_life = None;
@@ -273,7 +267,7 @@ fn apply<L: Layout, const GAIN: bool>(
                     mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
                 counters_on = counters;
                 e
-            } else if !keywords.is_empty() {
+            } else if as_counters {
                 // Read before the damage, which may remove loyalty the layers read.
                 counters_on = game
                     .state
@@ -284,8 +278,9 @@ fn apply<L: Layout, const GAIN: bool>(
                 let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
                 game.state
                     .damage_as_counters(source, permanent, amount, combat, deathtouch)?
-            } else if game.table.can(Capability::Deathtouch) {
-                mark_damage_with_deathtouch(game, source, permanent, amount, combat)?
+            } else if keywords.contains(Keywords::DEATHTOUCH) {
+                game.state
+                    .mark_deathtouch_damage(source, permanent, amount, combat)?
             } else {
                 game.state.mark_damage(source, permanent, amount, combat)?
             }
@@ -298,7 +293,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some(player) = lost_life {
         life::lost(game.state, game.table, player, amount)?;
     }
-    if !keywords.is_empty() {
+    if as_counters {
         damage_counters(game, to, counters_on, amount, keywords)?;
     }
     let lifelink = match lifelink {
@@ -324,7 +319,7 @@ fn apply<L: Layout, const GAIN: bool>(
     Ok((amount, to, lifelink))
 }
 
-/// The keywords of `source` as it deals damage, if it has infect or wither, and none otherwise
+/// Whether infect or wither makes this source deal damage to creatures as -1/-1 counters
 /// ([CR 702.90d]): "If an object is no longer in the zone it’s expected to be in as an effect
 /// causes it to deal damage, its last known information is used to determine whether it had
 /// infect." [CR 702.80b] says the same of wither. Both work from any zone ([CR 702.90e]): "The
@@ -336,15 +331,8 @@ fn apply<L: Layout, const GAIN: bool>(
 /// [CR 702.80c]: https://yawgatog.com/resources/magic-rules/#R70280c
 /// [CR 702.90d]: https://yawgatog.com/resources/magic-rules/#R70290d
 /// [CR 702.90e]: https://yawgatog.com/resources/magic-rules/#R70290e
-#[cold]
-#[inline(never)]
-fn counter_keywords<L: Layout>(game: &Game<'_, L>, source: ObjectRef<L>) -> Keywords {
-    let keywords = source_keywords(game, source);
-    if keywords.intersects(Keywords::DAMAGE_AS_COUNTERS) {
-        keywords
-    } else {
-        Keywords::NONE
-    }
+fn deals_counters(keywords: Keywords) -> bool {
+    keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
 }
 
 /// What damage from a source with infect or wither (its `keywords`) does instead of marking
@@ -432,7 +420,7 @@ type CountersOn<L> = Option<(Permanent<L>, <L as Layout>::Count)>;
 /// `min(M, D / T)` tokens (or `min(M, D)` with deathtouch): peels the killed tokens into a doomed
 /// stack with lethal damage marked while leaving the `M - killed` survivors undamaged. If `D` is
 /// nonzero but less than one token's toughness, peels 1 token to carry the nonlethal damage.
-/// From a source with infect or wither (`keywords`, see [`counter_keywords`]) no damage is
+/// From a source with infect or wither (`keywords`, see [`deals_counters`]) no damage is
 /// marked: the second value names the stack that gets -1/-1 counters instead and how many each
 /// token gets, which [`damage_counters`] puts on it.
 #[cold]
@@ -447,7 +435,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
 ) -> Result<(vellum_kernel::event::Event<L>, CountersOn<L>), Full> {
     let slot = to.slot();
     let mult = game.state.multiplicity(slot);
-    let deathtouch = game.table.can(Capability::Deathtouch) && source_has_deathtouch(game, source);
+    let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
     let lethal_per_token = if deathtouch {
         1_u64
     } else {
@@ -481,7 +469,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
         (damaged, amount)
     };
     let mut counters = None;
-    let mut event = if !keywords.is_empty() {
+    let mut event = if deals_counters(keywords) {
         counters = Some((target, marked));
         game.state
             .damage_as_counters(source, target, marked, combat, deathtouch)?
@@ -501,70 +489,43 @@ fn mark_stacked_blocker_damage<L: Layout>(
     Ok((event, counters))
 }
 
-/// Whether `source` currently has (or last had) deathtouch ([CR 702.2d], [CR 702.2e]).
-fn source_has_deathtouch<L: Layout>(game: &Game<'_, L>, source: ObjectRef<L>) -> bool {
-    source_keywords(game, source).contains(Keywords::DEATHTOUCH)
-}
-
-/// The keywords of a damage source: its layer results while it is current and phased in, and
-/// otherwise its last known information, which deathtouch (see CR 702.2e), infect (see
-/// CR 702.90d) and wither (see CR 702.80b) all read when the source has left its zone.
-fn source_keywords<L: Layout>(game: &Game<'_, L>, source: ObjectRef<L>) -> Keywords {
-    let s = game.state();
-    if s.is_current(source) && !s.object(source.slot).is_phased_out() {
-        s.keywords(game.table(), source.slot)
-    } else {
-        s.last_known(source)
-            .map_or(Keywords::NONE, |known| known.derived.keywords)
-    }
-}
-
-/// Accounts for deathtouch from current and departed sources. Per [CR 702.2d],
-/// "The deathtouch rules function no matter what zone an object with deathtouch deals damage
-/// from." Per [CR 702.2e], "its last known information is used to determine whether it had
-/// deathtouch" when the source is no longer in its expected zone.
+/// The source's keywords and the player who gains life from its lifelink. Read both from
+/// the same object, even when the card has since returned under another player's control.
+/// Per [CR 702.15c], "its last known information is used to determine whether it had
+/// lifelink." Deathtouch works the same way ([CR 702.2e]): "its last known information is
+/// used to determine whether it had deathtouch".
+///
+/// [CR 702.15b] says "Damage dealt by a source with lifelink causes that source's controller,
+/// or its owner if it has no controller, to gain that much life". This applies in every zone
+/// ([CR 702.15d]): "The lifelink rules function no matter what zone an object with lifelink
+/// deals damage from." So does deathtouch ([CR 702.2d]): "The deathtouch rules function no
+/// matter what zone an object with deathtouch deals damage from."
 ///
 /// [CR 702.2d]: https://yawgatog.com/resources/magic-rules/#R7022d
 /// [CR 702.2e]: https://yawgatog.com/resources/magic-rules/#R7022e
-#[cold]
-#[inline(never)]
-fn mark_damage_with_deathtouch<L: Layout>(
-    game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    to: Permanent<L>,
-    amount: L::Count,
-    combat: bool,
-) -> Result<vellum_kernel::event::Event<L>, Full> {
-    if source_has_deathtouch(game, source) {
-        game.state
-            .mark_deathtouch_damage(source, to, amount, combat)
-    } else {
-        game.state.mark_damage(source, to, amount, combat)
-    }
-}
-
-/// Who gains the life a source's damage gives for its lifelink, if it has lifelink
-/// ([CR 702.15b]): "Damage dealt by a source with lifelink causes that source's controller, or
-/// its owner if it has no controller, to gain that much life (in addition to any other results
-/// that damage causes)." The gain is part of the damage event, not a trigger, so it follows the
-/// damage at once.
-///
-/// Per [CR 702.15d], "The lifelink rules function no matter what zone an object with lifelink deals
-/// damage from." A permanent's keywords are its layer results; anywhere else, those of the face
-/// it has there. A source that has left its zone since is a new object (see CR 400.7) whose keywords
-/// are not kept, so it gives none.
-///
 /// [CR 702.15b]: https://yawgatog.com/resources/magic-rules/#R70215b
+/// [CR 702.15c]: https://yawgatog.com/resources/magic-rules/#R70215c
 /// [CR 702.15d]: https://yawgatog.com/resources/magic-rules/#R70215d
 #[inline]
-fn lifelink<L: Layout>(game: &Game<'_, L>, source: ObjectRef<L>) -> Option<Seat> {
-    let s = game.state();
-    if !s.is_current(source) {
-        return None;
-    }
-    s.keywords(game.table(), source.slot)
-        .contains(Keywords::LIFELINK)
-        .then(|| s.controller(source.slot))
+pub(crate) fn source_abilities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+) -> (Keywords, Option<Seat>) {
+    let (keywords, controller) = if s.is_current(source) && !s.object(source.slot).is_phased_out() {
+        (
+            s.keywords(t, source.slot),
+            s.controller_or_owner(source.slot),
+        )
+    } else if let Some(known) = s.last_known(source) {
+        (known.derived.keywords, Some(known.derived.controller))
+    } else {
+        return (Keywords::NONE, None);
+    };
+    (
+        keywords,
+        controller.filter(|_| keywords.contains(Keywords::LIFELINK)),
+    )
 }
 
 /// [`Effect::DealDamage`](vellum_card::Effect::DealDamage): "This deals [amount] damage to
