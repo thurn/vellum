@@ -31,6 +31,30 @@ pub const TRACED: Profile = Profile {
     ..Profile::EXACT
 };
 
+thread_local! {
+    /// Whether the runner has the engine check itself at each position, which
+    /// [`without_engine_checks`] turns off.
+    static CHECKS_ENGINE: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Runs `body`, in which this thread's scenarios are played without the engine's checks of
+/// itself: its slow reference implementations ([`vellum_engine::check_references`]), and the
+/// invariants that debug builds of `next` and `apply` check. They change nothing a scenario
+/// does, and they cost several times what the play does. This is for work that plays scenarios
+/// to learn what they show, as listing the oracle checks does, where another check already
+/// plays the same scenarios with the engine's checks on.
+pub fn without_engine_checks<R>(body: impl FnOnce() -> R) -> R {
+    /// Restores the setting even when `body` panics, as a mutant's play may.
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CHECKS_ENGINE.set(self.0);
+        }
+    }
+    let _restore = Restore(CHECKS_ENGINE.replace(false));
+    body()
+}
+
 /// Runs a scenario over the cards of `cards`, under the exact profile. The questions with one
 /// answer that profile answers silently stop here (`Stops::Forced`), and the runner answers
 /// them the same way, so that [`trace`] can record them.
@@ -278,7 +302,7 @@ impl<L: Layout> Clone for Runner<L> {
         Runner {
             t: self.t.clone(),
             s: self.s.clone(),
-            x: Scratch::recording(),
+            x: recording(),
             comparison: None,
             upcoming: self.upcoming,
             mana_priority: self.mana_priority,
@@ -293,6 +317,16 @@ impl<L: Layout> Clone for Runner<L> {
             outcomes_read: 0,
         }
     }
+}
+
+/// Working memory that records every event, for the coin flips each position reports.
+fn recording<L: Layout>() -> Scratch<L> {
+    if CHECKS_ENGINE.get() {
+        return Scratch::recording();
+    }
+    let mut scratch = Scratch::unchecked();
+    scratch.events = Sink::recording();
+    scratch
 }
 
 struct LibraryLook<L: Layout> {
@@ -333,8 +367,7 @@ impl<L: Layout> Runner<L> {
             t,
             s,
             comparison: None,
-            // Recording, for the coin flips each position reports.
-            x: Scratch::recording(),
+            x: recording(),
             upcoming: None,
             mana_priority: None,
             position: None,
@@ -355,7 +388,8 @@ impl<L: Layout> Runner<L> {
     /// step is, so the game stops as soon as the active player has priority again. Every new
     /// position must keep the state's invariants (§17.4), which debug builds of `next` and
     /// `apply` check, so a setup or a rules path that breaks one panics here, and agree with
-    /// the reference implementations, which fails here.
+    /// the reference implementations, which fails here except under
+    /// [`without_engine_checks`].
     fn position(&mut self) -> Result<Step<L>, String> {
         if let Some(step) = &self.position {
             return Ok(step.clone());
@@ -390,8 +424,10 @@ impl<L: Layout> Runner<L> {
                 comparison.check_next(&self.s, &step)?;
             }
             self.enter_as_copy = self.x.events.asking.take_enter_as_copy();
-            vellum_engine::check_references(&self.s, &self.t)
-                .map_err(|v| format!("the engine disagrees with a reference: {v:?}"))?;
+            if CHECKS_ENGINE.get() {
+                vellum_engine::check_references(&self.s, &self.t)
+                    .map_err(|v| format!("the engine disagrees with a reference: {v:?}"))?;
+            }
             match step {
                 // A question with one answer, which the exact profile answers silently.
                 Step::Decide(d) if d.len() == 1 && d.kind != DecisionKind::Priority => {

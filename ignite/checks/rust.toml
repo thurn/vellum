@@ -298,7 +298,8 @@ inputs = [
 # one card file reruns only the checks whose own inputs or digest it changed. Every other input
 # of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
 # edit there reruns them all. Listing builds `engine-bins` and generates every card's scenarios
-# (4.5 s on an 18-core Mac on 2026-12-18).
+# (4.5 s on an 18-core Mac on 2026-12-18; 24 s and 94 CPU-seconds on a 4-core cloud container on
+# 2026-12-22, with 7,601 cards).
 [family.card-scenarios]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.

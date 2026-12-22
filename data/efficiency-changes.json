@@ -3105,5 +3105,10 @@
     "label": "The `set-epic` skill (`.agents/skills/set-epic/SKILL.md`) now has every unwritten card read against the vocabulary and the riskiest compiled before the tickets are written, gives renderer wordings a ticket of their own, and shows the batch loop only to tickets that write cards (about 7 KB less for each of the others). `just set check` rejects a card file with the wrong `Card::` constant by itself, where it stopped the whole batch.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Listing the oracle checks plays each card's generated scenarios and mutants without the engine's checks of itself, which the `card-scenarios` checks still run, and finds partner cards in one sorted list. An unscoped `vellum_scenario dump --generated 100` fell from 88.3 to 10.7 CPU-minutes on a 4-core cloud container, with identical output.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

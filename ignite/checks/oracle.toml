@@ -17,7 +17,12 @@
 #
 # With `digest_inputs` declared, the family's listing is kept under a hash that covers them, and
 # a landing that touches none of these files leaves the family out instead of building
-# `engine-bins` and listing it (about 9 s).
+# `engine-bins` and listing it. Most of a listing is `vellum_scenario dump`, which generates every
+# card's scenarios again and plays each mutant of the card against them, so it grows with the
+# number of cards. On 2026-12-22, with 7,601 cards, the dump took 10.7 CPU-minutes, 2 min 52 s of
+# wall time on a 4-core cloud container. It took 88.3 CPU-minutes when the plays also ran the
+# engine's checks of itself, which the `card-scenarios` family runs on the same scenarios
+# (`without_engine_checks` in engine/crates/vellum_scenario/src/run.rs).
 #
 # The listing streams `vellum_scenario dump`, one scenario per line, and keeps each line's export
 # digest in `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, keyed by a hash of the line and by a
