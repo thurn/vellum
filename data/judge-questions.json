@@ -83,6 +83,19 @@
       "untestable": "Vellum does not support the Two-Headed Giant team format."
     }
   ],
+  "https://rulesguru.org/?300RGBwnIII2bebJ2GG": [
+    {
+      "hash": "56e80f489431",
+      "cards": [
+        "Hall of Triumph",
+        "Show and Tell"
+      ],
+      "cr": "400.6",
+      "scenario": [
+        "Hall of Triumph chooses a color after both Show and Tell selections"
+      ]
+    }
+  ],
   "https://rulesguru.org/?405RGBwnIIIcrlGG": [
     {
       "hash": "cfbe695701d5",
@@ -92,6 +105,20 @@
       "cr": "724.1a",
       "scenario": [
         "Later Mindslaver overwrites earlier Mindslaver on the same player"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?440RGBwnIIIfeYuJyMcGG": [
+    {
+      "hash": "65d3c66741ae",
+      "cards": [
+        "Chains of Mephistopheles",
+        "Divination",
+        "Moldervine Cloak"
+      ],
+      "cr": "702.52a",
+      "scenario": [
+        "Divination can dredge the same Cloak twice through Chains"
       ]
     }
   ],
@@ -105,6 +132,20 @@
       "cr": "614.12",
       "scenario": [
         "Murktide Regent enters with no counters under Dress Down"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?463RGBwnIIIjw0fCUKTGG": [
+    {
+      "hash": "fc55a2426724",
+      "cards": [
+        "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+        "Memory Lapse",
+        "Ponder"
+      ],
+      "cr": "616.1a",
+      "scenario": [
+        "Memory Lapse puts Ponder on top before Jace can exile it"
       ]
     }
   ],
@@ -165,6 +206,69 @@
       "untestable": "Scenario pregame setup answers PlayOrDraw with Play before scenario actions run, though DecisionKind::PlayOrDraw offers Draw in vellum_rules."
     }
   ],
+  "https://rulesguru.org/?564RGBwnIIIitsfxrtpGG": [
+    {
+      "hash": "8257513c55c8",
+      "cards": [
+        "Damping Sphere",
+        "Mana Reflection",
+        "Memorial to War"
+      ],
+      "cr": "614.5",
+      "scenario": [
+        "Damping Sphere reduces Memorial to War's doubled red mana to one colorless"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?5944RGBwnIIIbY5GG": [
+    {
+      "hash": "7d0d9c0311d8",
+      "cards": [
+        "Karn Liberated"
+      ],
+      "cr": "728.1",
+      "covered": "Karn Liberated restart after one player loses skips the first draw step"
+    }
+  ],
+  "https://rulesguru.org/?6258RGBwnIII2CLaj4GG": [
+    {
+      "hash": "cbf2b333298c",
+      "cards": [
+        "Ledger Shredder",
+        "Slip Out the Back"
+      ],
+      "cr": "702.26b",
+      "scenario": [
+        "A phased-out Ledger Shredder keeps only the counter from Slip Out the Back"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?6347RGBwnIII2M7PA9GG": [
+    {
+      "hash": "a5884eb94d84",
+      "cards": [
+        "Day's Undoing",
+        "Orcish Bowmasters"
+      ],
+      "cr": "725.1a",
+      "scenario": [
+        "Draw triggers from Day's Undoing cease to exist when the turn ends"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?6385RGBwnIII2w3QxeGG": [
+    {
+      "hash": "cfbf170e357b",
+      "cards": [
+        "Blood Moon",
+        "Urza's Saga"
+      ],
+      "cr": "704.5s",
+      "scenario": [
+        "Urza's Saga under Blood Moon is a Mountain and is not sacrificed"
+      ]
+    }
+  ],
   "https://rulesguru.org/?647RGBwnIII2fUSDeGG": [
     {
       "hash": "021435cb8d83",
@@ -176,6 +280,43 @@
       "scenario": [
         "Sylvan Library under two Chains of Mephistopheles mills and pays no life"
       ]
+    }
+  ],
+  "https://rulesguru.org/?6634RGBwnIII2w3TY6GG": [
+    {
+      "hash": "9e43102deee2",
+      "cards": [
+        "Magus of the Moon",
+        "Urza's Saga"
+      ],
+      "cr": "305.7",
+      "scenario": [
+        "Urza's Saga keeps its Construct ability and stops gaining lore under Magus of the Moon"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?6682RGBwnIII236OUQGG": [
+    {
+      "hash": "c76325750757",
+      "cards": [
+        "Dress Down",
+        "Painter's Servant"
+      ],
+      "cr": "613.1f",
+      "scenario": [
+        "Painter's Servant colors itself blue through Dress Down"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?685RGBwnIII2csopSGG": [
+    {
+      "hash": "fbb0d038f9dd",
+      "cards": [
+        "Deafening Clarion",
+        "Slimefoot, the Stowaway"
+      ],
+      "cr": "702.15c",
+      "failing": "Vellum grants only 1 life when Slimefoot and a Saproling die to both modes of Deafening Clarion, but Slimefoot's last known lifelink should give its controller a second life."
     }
   ],
   "https://rulesguru.org/?7072RGBwnIII2MnvUxGG": [
@@ -204,6 +345,19 @@
       ]
     }
   ],
+  "https://rulesguru.org/?735RGBwnIII1YZeOlGG": [
+    {
+      "hash": "a51e3b6a8aa3",
+      "cards": [
+        "Austere Command",
+        "Metallurgeon"
+      ],
+      "cr": "614.8",
+      "scenario": [
+        "Austere Command destroys Metallurgeon after its first mode uses up regeneration"
+      ]
+    }
+  ],
   "https://rulesguru.org/?74RGBwnIII1SluYDGG": [
     {
       "hash": "d46102304c28",
@@ -226,6 +380,19 @@
       "cr": "725.1b",
       "scenario": [
         "Time Stop exiles itself and an uncounterable spell on the opponent's turn"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?798RGBwnIII2lFBB8GG": [
+    {
+      "hash": "47a695117c45",
+      "cards": [
+        "Disdainful Stroke",
+        "War Behemoth"
+      ],
+      "cr": "702.37c",
+      "scenario": [
+        "Disdainful Stroke cannot target a face-down Exalted Angel"
       ]
     }
   ],

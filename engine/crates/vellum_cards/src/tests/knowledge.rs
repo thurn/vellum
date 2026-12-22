@@ -642,3 +642,22 @@ fn a_morph_is_private_on_the_stack_and_battlefield_then_revealed() {
         [Zone::Hand, Zone::Stack, Zone::Battlefield, Zone::Hand]
     );
 }
+
+/// The opponent sees the selected land before choosing a color for the entering artifact
+/// ([CR 400.6]). The final battlefield alone cannot show when the land became visible.
+///
+/// [CR 400.6]: https://yawgatog.com/resources/magic-rules/#R4006
+#[test]
+fn show_and_tell_reveals_the_land_before_the_color_choice() {
+    let scenario = &crate::library::interactions::HALL;
+    let mut checked = false;
+    vellum_scenario::visit(&CARDS, scenario, |t, s, d| {
+        if d.player == P1 && d.kind == DecisionKind::ChooseObject {
+            checked = true;
+            let forest = slot_of(t, s, P0, Zone::Hand, names::FOREST);
+            kept(t, s, P1, forest);
+        }
+    })
+    .unwrap();
+    assert!(checked);
+}

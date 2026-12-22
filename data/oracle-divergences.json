@@ -824,5 +824,12 @@
     "scenario": "Murktide Regent enters with no counters under Dress Down",
     "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
     "reason": "XMage applies Murktide Regent's enters-with-counters replacement effect even when Dress Down removes its abilities as it would exist on the battlefield; under CR 614.12, continuous effects already on the battlefield apply when checking entry replacement effects."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Slip Out the Back",
+    "scenario": "A phased-out Ledger Shredder keeps only the counter from Slip Out the Back",
+    "cr": "CR 701.50a (https://yawgatog.com/resources/magic-rules/#R70150a): \"Certain spells and abilities instruct a permanent to connive. To do so, that permanent's controller draws a card, then discards a card. If a nonland card is discarded this way, that player puts a +1/+1 counter on the conniving permanent.\"",
+    "reason": "XMage leaves Wetland Sambar out of the graveyard. The connive trigger still resolves after Ledger Shredder phases out, so its controller draws and discards. Only the counter cannot be added to the phased-out creature."
   }
 ]

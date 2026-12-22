@@ -32,6 +32,7 @@ mod elves;
 pub mod emblems;
 pub mod expend;
 pub mod first_time;
+pub(crate) mod interactions;
 pub mod keywords;
 #[expect(
     clippy::module_inception,
@@ -105,6 +106,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     emblems::BY_CARD,
     expend::BY_CARD,
     first_time::BY_CARD,
+    interactions::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,
     life::BY_CARD,
