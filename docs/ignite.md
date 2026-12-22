@@ -6861,9 +6861,9 @@ line, an `ignite` command that only a fleet machine can run (such as
 needing `fleet`. A ticket whose own labels include `coordinator` may also name
 its batch and a plan check of its parent (see "Coordinators" below). Other
 private commands still need `fleet`. The label on an epic does not make its
-children coordinators. `person` is the capability no machine offers, so every `[machine]`
-table lacks it. `ignite_core::needs::effective_needs` works out a ticket's needs
-with the source of each.
+children coordinators. `person` is the capability no machine offers, so every
+`[machine]` table lacks it. `ignite_core::needs::effective_needs` works out a
+ticket's needs with the source of each.
 
 **Maintenance rounds.** A maintenance round is a ticket labeled `maintenance`
 that does one round of a playbook: the meta-ticket of the same label whose body
@@ -7302,19 +7302,20 @@ files tickets and adds plain `blocks` dependencies within its own epic
 below it (`GET /cloud/v1/descendants?ancestor=<id>`), and for a coordinator
 lists open descendants of any epic, checks its parent plan
 (`GET /cloud/v1/plan?epic=<id>`) and uploads attachments to its own ticket or
-its direct parent (`POST /cloud/v1/attachments`). Each of these runs the private API's own
-handling with the writer taken from the token: the machine `cloud-<session>` and
-the session as the actor. It never reads a machine token or `X-Actor`. The work
-token also sends the session's own ticket's saved work as a git bundle
-(`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle, because the
-container's GitHub proxy accepts only branches. A leaked work token is limited
-by its lifetime, by redaction and by the listener's limits: a landing, release
-or close of the ticket revokes it, it ends 24 hours after it was minted at the
-latest, the hub redacts anything shaped like a token from digests, transcripts
-and what a session writes on a ticket, and the listener has body limits and a
-request rate per token. The report token posts only to the three reporting
-routes below, and expires 2 hours after the work token ends. A route refuses a
-token of the other scope, and the listener answers 404 to every other path.
+its direct parent (`POST /cloud/v1/attachments`). Each of these runs the private
+API's own handling with the writer taken from the token: the machine
+`cloud-<session>` and the session as the actor. It never reads a machine token
+or `X-Actor`. The work token also sends the session's own ticket's saved work as
+a git bundle (`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle,
+because the container's GitHub proxy accepts only branches. A leaked work token
+is limited by its lifetime, by redaction and by the listener's limits: a
+landing, release or close of the ticket revokes it, it ends 24 hours after it
+was minted at the latest, the hub redacts anything shaped like a token from
+digests, transcripts and what a session writes on a ticket, and the listener has
+body limits and a request rate per token. The report token posts only to the
+three reporting routes below, and expires 2 hours after the work token ends. A
+route refuses a token of the other scope, and the listener answers 404 to every
+other path.
 
 **Reporting.** The repository's hooks in `.claude/settings.json` run
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at
