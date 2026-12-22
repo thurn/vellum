@@ -93,30 +93,18 @@ fn line_at(d: f32, width: f32, pixel: f32) -> f32 {
     return 1.0-smoothstep(max(0.,width-pixel*0.5),width+pixel*0.7,abs(d));
 }
 
-// A sunburst brushing catches the softbox in two opposing fans. Filter
-// the fine radial cuts near the centre, where a pixel spans many grooves.
+// The silver catches two broad highlights. Only the concentric machining
+// marks need filtering as the pixel footprint grows.
 fn brushed_steel(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
     let distance = length(p);
     let radial = p / max(distance,1.);
     let sheen = abs(dot(radial,vec2<f32>(-0.820,0.572)));
     let bounce = abs(dot(radial,vec2<f32>(0.572,0.820)));
     let lathe = 0.022*cos(distance*2.7)*(1.-smoothstep(0.6,1.2,pixel));
-    if (MOBILE_OBSERVATORY) {
-        // Keep the two directional highlights and the concentric machining marks.
-        let rim = eighth_power(bounce);
-        let polish = 0.046 + smoothstep(9.,135.,distance) *
-            (0.055*eighth_power(sheen)*sheen*sheen+0.025*rim*rim);
-        return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.10*grain+lathe);
-    }
-    let angle = atan2(p.y,p.x);
-    let grain_scale = distance / pixel;
-    let brush = (mottling(vec2<f32>(angle*152.,distance*0.019))-0.5)
-        * smoothstep(85.,240.,grain_scale)
-        + (mottling(vec2<f32>(angle*388.,distance*0.033))-0.5)
-        * smoothstep(260.,570.,grain_scale);
+    let rim = eighth_power(bounce);
     let polish = 0.046 + smoothstep(9.,135.,distance) *
-        (0.055*pow(sheen,10.)+0.025*pow(bounce,18.)+0.011*pow(sheen,68.));
-    return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.16*brush+0.10*grain+lathe);
+        (0.055*eighth_power(sheen)*sheen*sheen+0.025*rim*rim);
+    return vec3<f32>(0.92,0.97,1.)*polish*(1.+0.10*grain+lathe);
 }
 
 // The dial has a fine silver minute track around each winding wheel.

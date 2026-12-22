@@ -58,6 +58,45 @@ fn both_tiers_draw_the_brass_wheels_and_steel_dial_on_the_same_device() {
     }
 }
 
+// A story's element tree cannot see streaks in the silver. Compare an area of
+// bare plate large enough to resolve the grain, away from the divider and gears.
+#[test]
+fn enhanced_steel_has_the_same_finish_across_device_profiles() {
+    let plate = Draw::tabletop(Affine3A::from_translation(Vec3::NEG_Z), [255; 4]);
+    let mut camera = overhead();
+    camera.x_axis.x *= 9. / 16.;
+    let draw = |mut renderer: Renderer| {
+        // Match the internal resolution and antialiasing while keeping each
+        // device's material shader.
+        let mut lighting = crate::lighting();
+        lighting.enhanced.mobile.samples = 1;
+        renderer.set_lighting(lighting.effective(true));
+        super::render::draw_in(
+            Tier::Enhanced,
+            &mut renderer,
+            camera,
+            (1024, 576),
+            &[(Band::Opaque, plate)],
+        )
+        .0
+    };
+    let full = draw(super::enhanced::enhanced());
+    let mobile = draw(super::enhanced::mobile());
+    // Allow one level of rounding on average in the steel's green channel.
+    let mut difference = 0;
+    let mut pixels = 0;
+    for y in 120..230 {
+        for x in 240..380 {
+            difference += u32::from(full.at(x, y)[1].abs_diff(mobile.at(x, y)[1]));
+            pixels += 1;
+        }
+    }
+    assert!(
+        difference <= pixels,
+        "green channel differed by {difference} levels over {pixels} pixels"
+    );
+}
+
 /// Every registered gameplay background draws a table in both tiers, and the renderer, which
 /// keeps one built scene per background and tier, draws the same picture when a frame comes
 /// back to a background and tier it drew before.
