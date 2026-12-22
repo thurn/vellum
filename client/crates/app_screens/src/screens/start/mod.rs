@@ -739,7 +739,7 @@ pub fn in_progress(view: Option<&vellum_protocol::PlayerView>) -> bool {
     view.is_some_and(|view| {
         matches!(
             view.status,
-            Status::Deciding { .. } | Status::Thinking | Status::Playing
+            Status::Deciding { .. } | Status::Thinking | Status::WaitingForHuman | Status::Playing
         )
     })
 }

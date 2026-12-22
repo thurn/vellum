@@ -15,7 +15,8 @@ use super::super::{
 pub(super) fn companion_payer<L: Layout>(moment: super::Moment<'_, L>) -> Option<Seat> {
     let decision = match moment {
         super::Moment::Deciding(_, decision, _) => decision,
-        super::Moment::Thinking { decision, .. } => decision?,
+        super::Moment::Thinking { decision, .. }
+        | super::Moment::WaitingForHuman { decision, .. } => decision?,
         _ => return None,
     };
     let Candidates::Options(opts) = &decision.candidates else {

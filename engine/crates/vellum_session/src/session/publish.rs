@@ -99,6 +99,7 @@ pub(super) fn publish_view(
             // A shortcut proposal waits for a human: the one asked to answer it, or the
             // others the proposer waits on.
             Status::Deciding { .. }
+            | Status::WaitingForHuman
             | Status::Proposed { .. }
             | Status::AwaitingResponses { .. } => ThreadState::WaitingForHuman,
             Status::Stopped | Status::Over { .. } => ThreadState::Stopped,
@@ -204,6 +205,7 @@ fn view_kind(view: &PlayerView) -> &'static str {
     match view.status {
         Status::Deciding { .. } => "deciding",
         Status::Thinking => "thinking",
+        Status::WaitingForHuman => "waiting_for_human",
         Status::Idle => "idle",
         Status::Playing => "playing",
         Status::Stopped => "stopped",

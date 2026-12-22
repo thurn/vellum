@@ -242,6 +242,16 @@ impl Client {
         self.features.console().scrollback.len()
     }
 
+    /// The most recent line of console output, without color formatting.
+    #[must_use]
+    pub fn console_last_line(&self) -> Option<String> {
+        self.features
+            .console()
+            .scrollback
+            .back()
+            .map(Line::to_plain_text)
+    }
+
     /// Returns the paused table clock time when the console is holding a freeze.
     pub(super) fn console_frame(&self, now: u64) -> u64 {
         self.features.console().table_time(now)

@@ -123,7 +123,7 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
                 && button.enabled
         }));
         let watching = play.game.opponent_view();
-        assert!(matches!(watching.status, Status::Thinking));
+        assert!(matches!(watching.status, Status::WaitingForHuman));
         assert_eq!(watching.stack.len(), 1);
 
         assert!(play.prompt().contains("confirm(Submit 0)"));
@@ -478,7 +478,7 @@ fn an_artifact_can_choose_whether_to_improvise_or_make_mana() {
         );
         assert!(matches!(
             play.game.opponent_view().status,
-            vellum_session::Status::Thinking
+            vellum_session::Status::WaitingForHuman
         ));
 
         play.press(ButtonId::Decline).expect("return to payment");

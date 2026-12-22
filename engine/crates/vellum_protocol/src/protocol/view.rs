@@ -149,8 +149,10 @@ pub enum Status {
     Deciding {
         decision: DecisionView,
     },
-    /// The opponent is deciding: the next view follows once they have.
+    /// An AI is deciding. The client can time its search.
     Thinking,
+    /// Another human is deciding. Their answer can take as long as they need.
+    WaitingForHuman,
     /// A board with no game behind it: no one decides and no further view is on its way. The
     /// graphics probe's board and the boards that tests and stories build show it.
     Idle,

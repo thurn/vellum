@@ -39,9 +39,13 @@ pub enum Moment<'a, L: Layout = Small> {
     Deciding(DecisionId, &'a Decision<L>, Option<&'a StackEntry<L>>),
     /// The viewer is halted ([`DecisionView::halt`](super::DecisionView::halt)) with decision `id`.
     Halted(DecisionId),
-    /// The other player is deciding, in the resolution of the stack entry given if one asks
-    /// it.
+    /// An AI is deciding, possibly during the resolution of a stack entry.
     Thinking {
+        resolving: Option<&'a StackEntry<L>>,
+        decision: Option<&'a Decision<L>>,
+    },
+    /// Another human is deciding or has stopped at a step without a rules decision.
+    WaitingForHuman {
         resolving: Option<&'a StackEntry<L>>,
         decision: Option<&'a Decision<L>>,
     },
@@ -79,6 +83,7 @@ fn status_view<L: Layout>(
             decision: halt_view(t, obs, id, stops),
         },
         Moment::Thinking { .. } => Status::Thinking,
+        Moment::WaitingForHuman { .. } => Status::WaitingForHuman,
         Moment::Playing => Status::Playing,
         Moment::Stopped => Status::Stopped,
         Moment::Over { .. } => Status::Over {
@@ -182,6 +187,9 @@ pub fn player_view_said<L: Layout>(
         Moment::Deciding(_, _, entry)
         | Moment::Thinking {
             resolving: entry, ..
+        }
+        | Moment::WaitingForHuman {
+            resolving: entry, ..
         } => entry,
         _ => None,
     };
@@ -193,16 +201,17 @@ pub fn player_view_said<L: Layout>(
     }
     // While the other player answers a question of its resolution, the entry stays on top of
     // the viewer's stack: the viewer's own questions name it apart ([`DecisionView::resolving`]).
-    if let Moment::Thinking {
-        resolving: Some(entry),
-        ..
-    } = moment
+    if let Some(entry) = resolving
+        && !matches!(moment, Moment::Deciding(..))
     {
         stack.push(stack_item(t, obs, entry));
     }
     finish_objects(t, obs, &mut objects);
     let handling = match moment {
         Moment::Thinking {
+            decision: Some(d), ..
+        }
+        | Moment::WaitingForHuman {
             decision: Some(d), ..
         } if d.decider != viewer => super::handling::card_handling(obs, d),
         _ => None,
@@ -386,6 +395,9 @@ pub(super) fn pending_attackers<L: Layout>(moment: Moment<'_, L>) -> Option<Vec<
     let decision = match moment {
         Moment::Deciding(_, d, _)
         | Moment::Thinking {
+            decision: Some(d), ..
+        }
+        | Moment::WaitingForHuman {
             decision: Some(d), ..
         } => Some(d),
         _ => None,

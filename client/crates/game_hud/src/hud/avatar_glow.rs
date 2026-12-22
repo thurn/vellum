@@ -68,7 +68,8 @@ impl Wanted {
         let decides = |view: &PlayerView| {
             matches!(
                 (side, &view.status),
-                (Side::YOU, Status::Deciding { .. }) | (Side::OPPONENT, Status::Thinking)
+                (Side::YOU, Status::Deciding { .. })
+                    | (Side::OPPONENT, Status::Thinking | Status::WaitingForHuman)
             )
         };
         Self {

@@ -193,6 +193,7 @@ impl Timing {
             // A shortcut proposal holds the game while players answer it: the match goes on
             // with no prompt of the timed kind open.
             Status::Thinking
+            | Status::WaitingForHuman
             | Status::Playing
             | Status::Proposed { .. }
             | Status::AwaitingResponses { .. } => {

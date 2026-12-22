@@ -200,13 +200,18 @@ impl Game {
             };
             let resolving = resolving.as_ref().map(Relayout::relayout);
             let events: Vec<Event<_>> = self.events.iter().map(|e| e.event.relayout()).collect();
-            let moment = match (&self.at, &decision) {
+            let asked = decision.as_ref().filter(|d| d.decider == viewer);
+            let moment = match (&self.at, asked) {
                 (At::Playing, _) => Moment::Playing,
-                (At::Human(id, Open::Decision(_)), Some(d)) if d.decider == viewer => {
+                (At::Human(id, Open::Decision(_)), Some(d)) => {
                     Moment::Deciding(*id, d, resolving.as_ref())
                 }
                 (At::Human(id, Open::Halt), _) if halted == Some(viewer) => Moment::Halted(*id),
-                (At::Agent(_) | At::Human(..), _) => Moment::Thinking {
+                (At::Human(..), _) => Moment::WaitingForHuman {
+                    resolving: resolving.as_ref(),
+                    decision: decision.as_ref(),
+                },
+                (At::Agent(_), _) => Moment::Thinking {
                     resolving: resolving.as_ref(),
                     decision: decision.as_ref(),
                 },
@@ -265,9 +270,7 @@ impl Game {
             }
             let mut heard = heard(&self.table, obs, &events, &self.said, names);
             heard.revealed.extend(self.revealed.iter().cloned());
-            if let Some(d) = &decision
-                && d.decider == viewer
-            {
+            if let Some(d) = asked {
                 preview::add_previews(&mut view, &b.state, &self.table, d);
             }
             if let Status::Deciding { decision } = &mut view.status {
@@ -276,7 +279,6 @@ impl Game {
                     decision.pass_on = None;
                 }
             }
-            let asked = decision.as_ref().filter(|d| d.decider == viewer);
             super::prompts::hold(&mut self.prompt, &mut view, &b.state, shown, &self.table, asked);
             (view, heard)
         });

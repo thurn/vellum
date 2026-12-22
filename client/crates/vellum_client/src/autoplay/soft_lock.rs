@@ -61,7 +61,7 @@ impl Verdict for SoftLock {
                 .iter()
                 .any(|target| answers_element(&self.names, tick.frame, target.index)))
             .then_some("a decision is pending and nothing on screen answers it"),
-            Some(Status::Thinking) => None,
+            Some(Status::Thinking | Status::WaitingForHuman) => None,
             _ => Some("no decision is pending and the opponent is not deciding"),
         };
         let Some(stuck) = stuck else {

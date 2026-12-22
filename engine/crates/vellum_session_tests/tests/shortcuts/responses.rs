@@ -157,7 +157,10 @@ fn a_withdrawn_proposal_gives_the_proposer_back_the_same_priority() {
     assert_eq!(decision(&again).id, decision(&view).id);
     assert!(offer_of(&again, KIKI_JIKI_MIRROR_BREAKER).is_some());
     assert_eq!(game.replay().log.len(), logged);
-    assert!(matches!(game.view_for(Seat::P1).status, Status::Thinking));
+    assert!(matches!(
+        game.view_for(Seat::P1).status,
+        Status::WaitingForHuman
+    ));
 }
 
 /// A seat handed to the agent while a proposal waits is answered as the agent answers it:

@@ -577,3 +577,60 @@ fn show_recorded_stall(
         client.wake()
     );
 }
+
+/// The generic story checks cannot tell whether a failure left an explanation in scrollback.
+/// Exercise the console both before the attack and after the host has assigned a blocker.
+#[test]
+fn an_ai_warning_explains_itself_after_the_next_decision() {
+    use app_client::driver::{Duration, Page, Recording};
+    use app_client::{Failure, Input};
+    use game_probe::story::{Body, Story};
+    use kit_ui::input::{Size, Tier};
+
+    fn read_warning(page: &mut Page) {
+        page.press(r#"button "Console""#);
+        assert!(page.client().console_open());
+        assert_eq!(
+            page.client().console_last_line().as_deref(),
+            Some("The AI did not answer within 60 seconds.")
+        );
+        assert_eq!(page.client().console_ghost().as_deref(), Some("abandon"));
+        page.run("key Escape");
+        assert!(!page.client().console_open());
+        assert!(page.try_find(r#"button "Console""#).is_err());
+    }
+
+    let attack = include_str!("../../../game_table/stories/human-wait-attack.story");
+    let block = include_str!("../../../game_table/stories/human-wait-block.story");
+    for (source, before_attack) in [(attack, true), (block, false)] {
+        let Body::Capture { capture, .. } = Story::parse(source).unwrap().body else {
+            panic!("expected a capture");
+        };
+        let mut page = Page::new(
+            crate::test_data::data(),
+            Recording(capture.messages).into(),
+            capture.seat,
+            Size {
+                width: 2560.0,
+                height: 1440.0,
+            },
+        )
+        .unwrap()
+        .with_scale(capture.scale)
+        .with_tier(Tier::Enhanced);
+        page.give_input(Input::Failure(Failure::AiSilent));
+        if before_attack {
+            read_warning(&mut page);
+        }
+        page.step(Duration(capture.at));
+        page.story_actions(&capture.actions).unwrap();
+        if before_attack {
+            page.find(r#"button "Opponent's Turn""#);
+            assert!(page.try_find(r#"button "Console""#).is_err());
+        } else {
+            page.find(r#"button "1 Blocker""#);
+            read_warning(&mut page);
+            page.find(r#"button "1 Blocker""#);
+        }
+    }
+}

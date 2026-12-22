@@ -41,6 +41,7 @@ impl Game {
             status: status.map(|s| match s {
                 Status::Deciding { .. } => "deciding",
                 Status::Thinking => "thinking",
+                Status::WaitingForHuman => "waiting_for_human",
                 Status::Idle => "idle",
                 Status::Playing => "playing",
                 Status::Stopped => "stopped",

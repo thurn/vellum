@@ -177,7 +177,10 @@ pub(crate) fn play(
                     let update = next()?;
                     messages.push(FixtureMessage::game_update(&update));
                     view = update.view;
-                    if !matches!(view.status, Status::Thinking | Status::Playing) {
+                    if !matches!(
+                        view.status,
+                        Status::Thinking | Status::WaitingForHuman | Status::Playing
+                    ) {
                         break;
                     }
                 }

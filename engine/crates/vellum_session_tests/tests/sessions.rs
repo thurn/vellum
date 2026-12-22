@@ -845,6 +845,7 @@ fn views_agree<L: Layout>(
                 resolving: None,
                 decision: Some(d.insert(open_decision(s, t))),
             },
+            Status::WaitingForHuman => unreachable!("the viewer is the only human"),
             Status::Playing => Moment::Playing,
             Status::Idle => unreachable!("engine games never leave a board idle"),
             Status::Proposed { .. } | Status::AwaitingResponses { .. } => {

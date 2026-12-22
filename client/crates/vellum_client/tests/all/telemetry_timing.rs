@@ -1,6 +1,8 @@
 //! Match-time counting (`State::match_tenths`) and `prompt_answered` timing tests, driven by a
 //! fake clock in the telemetry hooks.
 
+mod human_wait;
+
 use std::sync::Arc;
 use std::time::Duration;
 

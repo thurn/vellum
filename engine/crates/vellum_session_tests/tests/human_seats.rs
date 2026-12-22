@@ -179,7 +179,11 @@ fn play(sessions: &Sessions, seats: &mut Seats, answers: usize) -> usize {
             return answered;
         }
         let (decider, id) = seats.decider().expect("a human seat decides");
-        for &other in seats.humans.iter().filter(|&&s| s != decider) {
+        for (&other, views) in seats.humans.iter().zip(&seats.views) {
+            if other == decider {
+                continue;
+            }
+            assert_eq!(views.last().unwrap().status, Status::WaitingForHuman);
             assert_eq!(
                 sessions.choose_as(other, answer(id)),
                 Err(SessionError::NotYourDecision {
@@ -223,6 +227,7 @@ fn two_human_seats_each_answer_their_own_decisions() {
         "the game ends as a library runs out"
     );
     for (seat, views) in seats.humans.iter().zip(&seats.views) {
+        assert!(views.iter().all(|v| v.status != Status::Thinking));
         let decided = (views.iter()).filter(|v| matches!(v.status, Status::Deciding { .. }));
         assert!(decided.count() > 0, "seat {seat:?} was asked something");
         assert!(
@@ -248,6 +253,8 @@ fn two_human_seats_at_a_commander_table_of_four() {
     assert_eq!(play(&sessions, &mut seats, 120), 120);
     for (seat, views) in seats.humans.iter().zip(&seats.views) {
         assert!(views.iter().all(|v| v.players.seats.len() == 4));
+        assert!(views.iter().any(|v| v.status == Status::Thinking));
+        assert!(views.iter().any(|v| v.status == Status::WaitingForHuman));
         let decided = (views.iter()).filter(|v| matches!(v.status, Status::Deciding { .. }));
         assert!(decided.count() > 0, "seat {seat:?} was asked something");
     }

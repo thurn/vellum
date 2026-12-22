@@ -196,6 +196,7 @@ impl Measure {
                 ])
             }
             Status::Thinking => json!("thinking"),
+            Status::WaitingForHuman => json!("waiting_for_human"),
             Status::Idle => json!("idle"),
             Status::Playing => json!("playing"),
             Status::Stopped => json!("stopped"),

@@ -205,7 +205,10 @@ pub(super) fn watched(
     let Some(Standing { prop, board, stops }) = prop else {
         return Ok(first.clone());
     };
-    if !matches!(first.view.status, Status::Thinking) {
+    if !matches!(
+        first.view.status,
+        Status::WaitingForHuman | Status::Thinking
+    ) {
         return Err(
             "a prop is watched from a first view in which the other player decides".to_owned(),
         );
@@ -222,7 +225,6 @@ pub(super) fn watched(
         &[],
     );
     let mut update = first.clone();
-    update.view.status = view.status;
     if prop == Prop::Surveil {
         update.view.handling = view.handling;
         update.view.script = Some(Screen::default().script(&update.view, &Heard::default()));

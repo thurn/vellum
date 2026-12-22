@@ -25,6 +25,11 @@ impl Client {
             failure => failure,
         };
         self.features.failure = Some(failure);
+        if failure == Failure::AiSilent {
+            self.take_console_reply(vellum_console::Reply::err(
+                "The AI did not answer within 60 seconds.",
+            ));
+        }
         if let Some(command) = failure.console_suggestion() {
             self.take_console_suggestion(Some(command.to_owned()));
         }

@@ -65,5 +65,8 @@ pub const ARRIVE: &str = "vellum-client-arrive";
 /// without the viewer, as the fixture transport's `playsOn` says.
 #[must_use]
 pub fn plays_on(update: &GameUpdate) -> bool {
-    matches!(update.view.status, Status::Thinking | Status::Playing)
+    matches!(
+        update.view.status,
+        Status::Thinking | Status::WaitingForHuman | Status::Playing
+    )
 }

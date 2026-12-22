@@ -677,8 +677,12 @@ fn ai_thinking_indicator_shows_while_thinking_and_hides_otherwise() {
         "the comets should advance while the AI thinks"
     );
 
-    client.handle(waiting());
+    // A human can decide immediately after the AI, even on the same turn.
+    let mut human = ViewBuilder::sample().update();
+    human.view.status = Status::WaitingForHuman;
+    client.handle(Input::Update(Box::new(human)));
     let frame = client.frame(1_700_000_000);
+    assert!(has(frame, Role::Button, "Opponent's Turn"));
     assert!(!has(frame, Role::Region, "Opponent thinking"));
     assert!(comet_time(frame).is_none());
 }
