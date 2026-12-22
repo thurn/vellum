@@ -95,10 +95,10 @@ def test_the_store_answers_every_name_a_card_goes_by(tmp_path: Path) -> None:
 
         fire = store.card("Fire")
         assert fire is not None and fire["name"] == "Fire // Ice"
-        # A printing with a name of its own is keyed by it, and found by the oracle's.
-        ademi = store.card("Ademi of the Silkchutes")
-        assert ademi is not None and ademi["set"] == "om1"
-        assert store.card("Spectacular Spider-Man") == ademi
+        # A card with a regular printing goes by its regular name.
+        spider = store.card("Spectacular Spider-Man")
+        assert spider is not None and spider["set"] == "spm"
+        assert store.card("Ademi of the Silkchutes") is None
 
         # A card and the token it makes share a name, and stay apart.
         trainer = store.card("Thundertrap Trainer")
@@ -353,6 +353,24 @@ def test_a_printing_s_own_name_and_text_replace_the_oracle_s() -> None:
     # A translation's printed name is not the card's.
     translated = cards.store_record(omenpaths("ja"), token=False)
     assert translated["name"] == "Norman Osborn // Green Goblin"
+
+
+def test_a_regular_printing_is_chosen_over_an_arena_only_name() -> None:
+    """Even when the Arena-only one has the border the printing rule prefers."""
+    regular: cards.Json = {"set": "spm", "lang": "en", "border_color": "borderless"}
+    renamed: cards.Json = {
+        "set": "om1",
+        "lang": "en",
+        "border_color": "black",
+        "printed_name": "Goben",
+        "games": ["arena"],
+    }
+    for found in ([regular, renamed], [renamed, regular]):
+        assert cards.choose(found) == regular
+    assert cards.choose([renamed]) == renamed
+    # A paper card's own name stays: only a digital one gives way.
+    paper: cards.Json = renamed | {"games": ["paper"]}
+    assert cards.choose([paper, regular]) == paper
 
 
 def test_the_committed_store_holds_the_sample_s_records(tmp_path: Path) -> None:

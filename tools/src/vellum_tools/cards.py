@@ -22,7 +22,8 @@ cleaner than the early scans, and its text closer to the oracle's (Alpha's Count
 "Interrupt" dark with age, takes Dominaria Remastered's retro-frame reprint). The basic lands
 are John Avon's full-art lands from Unstable. An English printing with a name of its own, such
 as a Through the Omenpaths card that Arena names differently from Scryfall's oracle, takes its
-printed name and text, so it is keyed by the name the engine knows.
+printed name and text, so it is keyed by the name the engine knows. A name that no paper
+card has, as Arena's are, is used only for a card with no other printing.
 
 A deck's cards may show several printings, as the Secret Lair Dandân deck's Islands do:
 data/deck-printings.csv lists them (`deck,name,set,collector_number,copies`), and each row
@@ -229,9 +230,17 @@ def released(p: Json) -> tuple[str, str, int, str]:
     return (str(p.get("released_at", "")), str(p["set"]), int(digits or 0), number)
 
 
+def is_digital_rename(p: Json) -> bool:
+    """Whether a printing gives the card a name of its own that no paper card has."""
+    return has_own_name(p) and "paper" not in cast(list[str], p.get("games", []))
+
+
 def choose(found: list[Json]) -> Json:
     """The printing a card shows, of its printings oldest first: the newest that
-    `shows_original_art`, else its first (`first_of`)."""
+    `shows_original_art`, else its first (`first_of`). A printing that only Arena or Magic
+    Online has, under a name of its own (`has_own_name`), is chosen only for a card with no
+    other: the card goes by its regular name, which the oracles know."""
+    found = [p for p in found if not is_digital_rename(p)] or found
     first = first_of(found)
     matching = [p for p in found if shows_original_art(p, first)]
     return matching[-1] if matching else first
