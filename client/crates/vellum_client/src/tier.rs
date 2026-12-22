@@ -35,6 +35,11 @@ use vellum_render::{Renderer, Target};
 /// How many permanents the measured board holds: the `stress-255` gate's board.
 const PERMANENTS: u16 = 255;
 
+/// Wall-clock budget for the measured frames of the startup probe. Once the measured draws reach
+/// this budget, the probe stops early and decides from the frames drawn so far, so a slow GPU or
+/// software renderer never stalls surface attachment into the hang watchdog.
+const PROBE_BUDGET: Duration = Duration::from_secs(1);
+
 /// What the measurement found.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Probe {
@@ -135,18 +140,48 @@ pub fn probe(
     // and depth buffers and first uses each pipeline, which took ten times an ordinary frame.
     renderer.render(frame, &mut target);
     renderer.finish();
-    let times: Vec<Duration> = (0..frames)
-        .map(|_| {
-            let started = Instant::now();
-            renderer.render(frame, &mut target);
-            renderer.finish();
-            started.elapsed()
-        })
-        .collect();
+    let result = sample(frames, interval, tuning.share, PROBE_BUDGET, || {
+        let started = Instant::now();
+        renderer.render(frame, &mut target);
+        renderer.finish();
+        started.elapsed()
+    });
     // The board's 255 permanents pushed the clockwork's racks out. The client draws its start
     // screen with this renderer next, and its first frames must not show the racks easing back.
     renderer.settle_table();
-    judge(&times, interval, tuning.share)
+    result
+}
+
+/// Measures up to `frames` draws through `measure`, stopping early once `Tier::Baseline` is
+/// already decided (at least `frames - frames / 2` frames missed the bar) or the measured draws
+/// have spent `budget`, while always measuring at least one frame when `frames > 0`.
+fn sample(
+    frames: usize,
+    interval: Duration,
+    share: f32,
+    budget: Duration,
+    mut measure: impl FnMut() -> Duration,
+) -> Probe {
+    let limit = f64::from(share) * interval.as_secs_f64();
+    let fail_at = frames - frames / 2;
+    let mut times = Vec::with_capacity(frames);
+    let mut elapsed = Duration::ZERO;
+    let mut slow = 0;
+    for _ in 0..frames {
+        let frame = measure();
+        elapsed += frame;
+        if frame.as_secs_f64() >= limit {
+            slow += 1;
+        }
+        times.push(frame);
+        if slow >= fail_at || elapsed >= budget {
+            break;
+        }
+    }
+    Probe {
+        frames,
+        ..judge(&times, interval, share)
+    }
 }
 
 /// The verdict on measured frame `times` at a refresh `interval`: Enhanced when their median
@@ -270,7 +305,7 @@ pub fn graphics(word: &str) -> Option<Graphics> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Duration, Tier, judge};
+    use super::{Duration, PROBE_BUDGET, Tier, judge, sample};
 
     #[test]
     fn the_mobile_probe_uses_the_display_interval_and_tolerates_two_slow_draws() {
@@ -302,5 +337,73 @@ mod tests {
     fn most_frames_over_the_bar_choose_baseline() {
         assert_eq!(verdict(16), Tier::Baseline);
         assert_eq!(verdict(0), Tier::Enhanced);
+    }
+
+    #[test]
+    fn probe_stops_early_once_baseline_is_decided() {
+        let interval = Duration::from_secs_f64(1.0 / 60.0);
+        let mut drawn = 0;
+        let result = sample(30, interval, 0.3333, PROBE_BUDGET, || {
+            drawn += 1;
+            Duration::from_millis(20)
+        });
+        assert_eq!(drawn, 15, "stops as soon as half the frames miss the bar");
+        assert_eq!(result.frames, 30);
+        assert_eq!(result.chosen, Tier::Baseline);
+        assert_eq!(result.median, Some(Duration::from_millis(20)));
+    }
+
+    #[test]
+    fn probe_stops_at_time_budget_on_slow_renderer() {
+        let interval = Duration::from_secs_f64(1.0 / 60.0);
+        let mut drawn = 0;
+        let result = sample(30, interval, 0.3333, PROBE_BUDGET, || {
+            drawn += 1;
+            Duration::from_millis(500)
+        });
+        assert_eq!(
+            drawn, 2,
+            "a 500 ms software frame stops at the 1 s budget instead of drawing 30 frames"
+        );
+        assert_eq!(result.frames, 30);
+        assert_eq!(result.chosen, Tier::Baseline);
+        assert_eq!(result.median, Some(Duration::from_millis(500)));
+        assert_eq!(result.slowest, Some(Duration::from_millis(500)));
+    }
+
+    #[test]
+    fn probe_draws_at_least_one_frame_even_when_slower_than_budget() {
+        let interval = Duration::from_secs_f64(1.0 / 60.0);
+        let mut drawn = 0;
+        let result = sample(30, interval, 0.3333, PROBE_BUDGET, || {
+            drawn += 1;
+            Duration::from_secs(2)
+        });
+        assert_eq!(drawn, 1);
+        assert_eq!(result.frames, 30);
+        assert_eq!(result.chosen, Tier::Baseline);
+        assert_eq!(result.median, Some(Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn probe_budget_stays_well_below_hang_watchdog_threshold() {
+        assert!(
+            PROBE_BUDGET * 4 <= vellum_telemetry::hang::HANG_AFTER,
+            "the probe budget must leave ample headroom below the hang watchdog"
+        );
+    }
+
+    #[test]
+    fn probe_draws_all_configured_frames_when_fast() {
+        let interval = Duration::from_secs_f64(1.0 / 60.0);
+        let mut drawn = 0;
+        let result = sample(30, interval, 0.3333, PROBE_BUDGET, || {
+            drawn += 1;
+            Duration::from_millis(2)
+        });
+        assert_eq!(drawn, 30);
+        assert_eq!(result.frames, 30);
+        assert_eq!(result.chosen, Tier::Enhanced);
+        assert_eq!(result.median, Some(Duration::from_millis(2)));
     }
 }
