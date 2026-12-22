@@ -499,6 +499,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if SHARED {
         claim_taken(s, sink, ordered, entry);
     }
+    if to == Zone::Battlefield {
+        prepare::reveal_entering(s, t, sink, ordered, entry);
+    }
     // Whether the game has an Aura, which may choose what it enchants as it enters and may be
     // attached to a card in a graveyard: a game with none asks neither below.
     let auras = t.subtypes().has(Subtype::Aura).possible();

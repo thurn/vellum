@@ -17,6 +17,7 @@ from . import xmage_commander, xmage_evidence, xmage_exile, xmage_guards
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import (
+    puts_hand_card_by_choice,
     puts_hand_card_without_asking,
     settled_blight as settled_blight,
     unasked_soulshift_yes,
@@ -355,10 +356,7 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, false);")
         else:
             exporter.emit(f"setChoice({who}, true);")
-            hand_put = (
-                source is not None
-                and exporter.cards.puts_chosen_hand_card_onto_battlefield(source)
-            )
+            hand_put = puts_hand_card_by_choice(source)
             cmd = "setChoice" if hand_put else "addTarget"
             exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return

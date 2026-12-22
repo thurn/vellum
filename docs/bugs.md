@@ -5445,3 +5445,21 @@ fixed in the same session. Newest first.
   `step_actions` and `begin_planned_turn` consult `first_draw` with it. Guards:
   `SHAHRAZAD_TWO_LEFT_SKIP_DRAW` and `KARN_TWO_LEFT` in
   `engine/crates/vellum_cards/src/library/multiplayer.rs`.
+
+- **Cards moving face up from a hidden zone to the battlefield were not shown to
+  all players before entry replacement effects ran.** When Show and Tell put
+  Griselbrand and Pithing Needle onto the battlefield together from their
+  owners' hands, Pithing Needle's controller had to name a card before seeing
+  the opponent's Griselbrand (CR 400.6). In
+  `engine/crates/vellum_rules/src/replacement/event.rs`, `move_ordered` ran
+  `prepare_entries` and `prepare_move` before `State::move_object` updated
+  player knowledge for the battlefield. `State::show_to_all` in
+  `engine/crates/vellum_kernel/src/knowledge.rs` and `prepare::reveal_entering`
+  in `engine/crates/vellum_rules/src/replacement/event/prepare.rs` now make
+  every face-up, non-prohibited entering card from a hidden zone (or face down)
+  known to every seated player before entry replacement effects run. Guards:
+  `show_and_tell_reveals_griselbrand_before_pithing_needle_names_a_card` and
+  `show_and_tell_reveals_nonactive_players_card_before_active_player_names_a_card`
+  in `engine/crates/vellum_rules/tests/all/entering_visibility.rs`, plus
+  `"Show and Tell reveals Griselbrand before Pithing Needle names a card"` in
+  `engine/cards/cards_1998/usg/show_and_tell.rs`.

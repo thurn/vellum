@@ -245,5 +245,26 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::UtopiaSprawl, 1),
                 THEM.controls(Prop::Vanilla, 1),
             ]),
+        // Both entering cards are looked at by all players before entry replacement effects
+        // run ([CR 400.6]), so Pithing Needle's controller knows the opponent chose
+        // Griselbrand before naming a card.
+        //
+        // [CR 400.6]: https://yawgatog.com/resources/magic-rules/#R4006
+        Scenario::new("Show and Tell reveals Griselbrand before Pithing Needle names a card")
+            .interaction(&[Card::Griselbrand, Card::PithingNeedle])
+            // The extra Island keeps P0's priority after resolution so the activation check runs.
+            .hand(P0, &[SHOW, Card::Griselbrand, Card::Island])
+            .battlefield(P0, &[Card::Island; 3])
+            .hand(P1, &[Card::PithingNeedle])
+            .actions(&[
+                ME.casts(SHOW),
+                ME.picks_up_to(Card::Griselbrand),
+                THEM.picks_up_to(Card::PithingNeedle),
+                THEM.names(Card::Griselbrand),
+                ME.controls(Card::Griselbrand, 1),
+                THEM.controls(Card::PithingNeedle, 1),
+                // Passing or playing the Island: Griselbrand's activated ability can't be used.
+                ME.deciding(DecisionKind::Priority, 2),
+            ]),
     ];
 }

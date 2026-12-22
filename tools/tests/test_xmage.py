@@ -3081,22 +3081,24 @@ def test_ability_text_stops_before_card_self_reference(
     ],
 )
 def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
-    is_hand_put: bool, expected: list[str]
+    monkeypatch: pytest.MonkeyPatch, is_hand_put: bool, expected: list[str]
 ) -> None:
     source = "Arboreal Grazer" if is_hand_put else "Show and Tell"
-    instructions: list[card_facts.Json]
-    if is_hand_put:
-        instructions = [
-            {
-                "kind": "Choose",
-                "hidden": True,
-                "optional": True,
-                "objects": "InZoneOf Hand",
-            },
-            {"kind": "PutOntoBattlefield", "objects": "Those"},
-        ]
-    else:
-        instructions = [{"kind": "Choose", "hidden": True, "optional": True}]
+    monkeypatch.setattr(
+        "vellum_tools.xmage_classes.uses",
+        lambda name, effect: is_hand_put
+        and name == source
+        and effect == "PutCardFromHandOntoBattlefieldEffect",
+    )
+    instructions: list[card_facts.Json] = [
+        {
+            "kind": "Choose",
+            "hidden": True,
+            "optional": True,
+            "objects": "InZoneOf Hand",
+        },
+        {"kind": "PutOntoBattlefield", "objects": "Those"},
+    ]
     entry: card_facts.Json = {
         "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
         "actions": [],

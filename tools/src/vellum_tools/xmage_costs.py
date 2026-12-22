@@ -65,6 +65,16 @@ def unasked_soulshift_yes(oracle: str) -> bool:
     return re.search(r"\bmay\b", rules) is None
 
 
+def puts_hand_card_by_choice(source: str | None) -> bool:
+    """Whether XMage's class for `source` uses `PutCardFromHandOntoBattlefieldEffect`, which
+    reads the hand card from the choice queue (`setChoice`) rather than the target queue
+    (`addTarget`, as `ShowAndTellEffect` does).
+    """
+    return source is not None and xmage_classes.uses(
+        source, "PutCardFromHandOntoBattlefieldEffect"
+    )
+
+
 def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:
     """Whether XMage's class for `source`, or for a card spliced onto it, puts a creature card
     from the hand onto the battlefield with `PutCardIntoPlayWithHasteAndSacrificeEffect`.

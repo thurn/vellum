@@ -43,16 +43,26 @@ impl<L: Layout> LookedAt<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Every player looks at `slot` without an explicit reveal event, as when a card is
+    /// about to enter the battlefield face up (see
+    /// [CR 400.6](https://yawgatog.com/resources/magic-rules/#R4006)): "If the object is
+    /// moving to the battlefield, each other player who will be able to look at it in that
+    /// zone does so." Each player knows it from then on, until it is shuffled or otherwise
+    /// hidden anew.
+    pub fn show_to_all(&mut self, sink: &mut Sink<L>, slot: L::Slot) {
+        chance::settle(self, sink, slot);
+        for k in seated_entries(self.seated(), &mut self.knowledge) {
+            k.insert(slot);
+        }
+    }
+
     /// Reveals a card to every player
     /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
     /// show that card to all players for a brief time." Each player knows it from then on,
     /// until it is shuffled or otherwise hidden anew. `player` is the one whose effect reveals
     /// it, which the UI uses to show the card to the others only.
     pub fn reveal(&mut self, sink: &mut Sink<L>, player: Seat, slot: L::Slot) {
-        chance::settle(self, sink, slot);
-        for k in seated_entries(self.seated(), &mut self.knowledge) {
-            k.insert(slot);
-        }
+        self.show_to_all(sink, slot);
         if sink.records() {
             let object = self.object(slot);
             sink.note(Event::Reveal {

@@ -239,7 +239,9 @@
         "Show and Tell"
       ],
       "cr": "400.6",
-      "failing": "Vellum asks Pithing Needle's controller to name a card during Show and Tell before revealing the opponent's chosen Griselbrand, when CR 400.6 requires revealing cards moving to the battlefield before entry replacement effects apply."
+      "scenario": [
+        "Show and Tell reveals Griselbrand before Pithing Needle names a card"
+      ]
     }
   ],
   "https://www.cranialinsertion.com/article/4422": [

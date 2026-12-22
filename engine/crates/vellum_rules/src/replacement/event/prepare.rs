@@ -2,19 +2,60 @@
 //! any object of the batch moves ([`prepare_move`]), and in turn order when the players choose
 //! as their permanents enter ([`prepare_entries`]).
 //!
-//! Implements: none. Prepares the moves of a batch under the rules its parent module cites.
+//! Implements: CR 400.6
 
 use vellum_kernel::Attachment;
 use vellum_kernel::reference::Exile;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::PreparedMove;
+use super::{Entry, PreparedMove};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::{self, event::Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
+
+/// Before entry replacement effects run on a batch moving face up to the battlefield, every
+/// player who will be able to look at those objects on the battlefield looks at them
+/// ([CR 400.6]): "If the object is moving to the battlefield, each other player who will be
+/// able to look at it in that zone does so. Then any appropriate replacement effects, whether
+/// they come from that object or from elsewhere, are applied to that event."
+///
+/// [CR 400.6]: https://yawgatog.com/resources/magic-rules/#R4006
+#[inline]
+pub(super) fn reveal_entering<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    ordered: &[L::Slot],
+    entry: Entry<L>,
+) {
+    if entry.face.is_face_down() {
+        return;
+    }
+    for &slot in ordered {
+        let object = s.object(slot);
+        let from = object.zone();
+        if from == Zone::Nowhere
+            || object.is_token()
+            || (from.is_public() && !object.face().is_face_down())
+        {
+            continue;
+        }
+        if crate::continuous::rule_change::prohibits_entry_move(
+            s,
+            t,
+            slot,
+            from,
+            entry.controller,
+            entry.face,
+        ) {
+            continue;
+        }
+        s.show_to_all(sink, slot);
+    }
+}
 
 /// Applies the replacements and attachment choices for one move before the batch moves.
 /// For an Aura that enters without a specified attachment, "that player chooses what it will
