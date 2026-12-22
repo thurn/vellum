@@ -503,12 +503,11 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
                 if modifications.contains(&Modification::AddEveryBasicLandType))
         })) || ability.layer().is_some_and(|spec| {
             spec.modifications.iter().any(|m| match *m {
-                Modification::SetLandTypeWords(_) => true,
+                Modification::SetLandTypeWords(_) | Modification::AddEveryBasicLandType => true,
                 // The card's text as printed: what scenarios are made from.
                 Modification::AddSubtypeWord(word) => {
                     BasicLandTypes::of_subtype(word.read(&Words::NONE)).is_some()
                 }
-                Modification::AddEveryBasicLandType => true,
                 _ => false,
             })
         }),
