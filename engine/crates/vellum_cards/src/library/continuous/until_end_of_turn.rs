@@ -70,7 +70,6 @@ pub(super) const EVERY_BASIC_LAND_TYPE: &[Scenario] = &[
         .library(P0, &[names::SWAMP, names::SWAMP])
         .actions(&[
             ME.casts(names::ENERGYBENDING),
-            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
             Resolve,
             ME.has_subtype(names::ADVENTURERS_INN, Subtype::Town, true),
             ME.has_subtype(names::ADVENTURERS_INN, Subtype::Plains, true),
@@ -102,12 +101,6 @@ pub(super) const EVERY_BASIC_LAND_TYPE: &[Scenario] = &[
         .hand(P0, &[names::ENERGYBENDING, FLIER])
         .actions(&[
             ME.casts(names::ENERGYBENDING),
-            ME.answers(
-                DecisionKind::PaymentPlan,
-                Pick::Card {
-                    card: names::MANA_CRYPT,
-                },
-            ),
             Resolve,
             ME.activates(names::ADVENTURERS_INN, 1),
             ME.mana(ManaColor::Colorless, 1),
