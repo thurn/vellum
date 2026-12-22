@@ -5430,3 +5430,18 @@ fixed in the same session. Newest first.
   remaining dependencies. Guard:
   `blood_moon_before_life_and_limb_turns_saproling_into_mountain` in
   `engine/crates/vellum_cards/tests/land_types.rs`.
+
+- **A two-player Shahrazad subgame or Karn Liberated restart from a three-player
+  game did not skip the starting player's first draw step.** In
+  `engine/crates/vellum_rules/src/turn/mod.rs`, `TurnStep::Draw` consulted
+  `t.format().first_draw(t.seats())`, which uses the `GameTable`'s original seat
+  count rather than the number of players who began the current subgame or
+  restarted game (CR 100.1a, CR 103.8a, CR 728.1, CR 730.2);
+  `begin_planned_turn` also removed `TurnStep::Draw` unconditionally without
+  consulting `first_draw`, and `State::deal_subgame` did not copy seating for
+  the remaining players. `LargeSeating` now records `began_with` (updated by
+  `for_new_game` on `State::restart` and `State::deal_subgame` and exposed as
+  `State::starting_player_count`), `State::counted_mulligans` uses it, and both
+  `step_actions` and `begin_planned_turn` consult `first_draw` with it. Guards:
+  `SHAHRAZAD_TWO_LEFT_SKIP_DRAW` and `KARN_TWO_LEFT` in
+  `engine/crates/vellum_cards/src/library/multiplayer.rs`.

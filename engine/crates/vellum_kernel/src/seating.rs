@@ -21,6 +21,21 @@ pub trait Seating: Item + Copy + Default {
     /// The players who have left the game.
     fn left(self) -> PlayerSet;
 
+    /// How many players began the current game (main game, subgame, or restarted game; see
+    /// [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a): "A two-player game is
+    /// a game that begins with only two players.").
+    fn began_with(self) -> u8;
+
+    /// Records the number of players who began the current game, used when copying seating
+    /// across layouts.
+    fn set_began_with(&mut self, players: u8);
+
+    /// Seating for a new game (a subgame or restarted game) begun by the players still in
+    /// this game, keeping the table's seats and departed players so slot tables stay aligned
+    /// while recording the remaining player count as who began the new game.
+    #[must_use]
+    fn for_new_game(self) -> Self;
+
     /// Records that `player` has left the game.
     fn leave(&mut self, player: Seat);
 
@@ -61,6 +76,19 @@ impl Seating for () {
         PlayerSet::NOBODY
     }
 
+    #[inline]
+    fn began_with(self) -> u8 {
+        2
+    }
+
+    #[inline]
+    fn set_began_with(&mut self, players: u8) {
+        debug_assert_eq!(players, 2, "Small seats two players");
+    }
+
+    #[inline]
+    fn for_new_game(self) -> Self {}
+
     fn leave(&mut self, _player: Seat) {
         panic!("a game of two ends when a player leaves, so Small records no departure");
     }
@@ -80,11 +108,13 @@ impl Seating for () {
     }
 }
 
-/// [`crate::Large`]'s seating: the players dealt in, and those of them who have left.
+/// [`crate::Large`]'s seating: the players dealt in, those of them who have left, and how
+/// many players began the current game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LargeSeating {
     seated: PlayerSet,
     left: PlayerSet,
+    began_with: u8,
 }
 
 /// Two players, as [`crate::Small`] seats them: the seating of a game widened from it.
@@ -101,6 +131,9 @@ impl Hash for LargeSeating {
         if *self != LargeSeating::default() {
             self.seated.hash(h);
             self.left.hash(h);
+            if u32::from(self.began_with) != self.seated.count() {
+                self.began_with.hash(h);
+            }
         }
     }
 }
@@ -115,6 +148,7 @@ impl Seating for LargeSeating {
         LargeSeating {
             seated: PlayerSet::seats(usize::from(seats)),
             left: PlayerSet::NOBODY,
+            began_with: seats,
         }
     }
 
@@ -126,6 +160,29 @@ impl Seating for LargeSeating {
     #[inline]
     fn left(self) -> PlayerSet {
         self.left
+    }
+
+    #[inline]
+    fn began_with(self) -> u8 {
+        self.began_with
+    }
+
+    #[inline]
+    fn set_began_with(&mut self, players: u8) {
+        self.began_with = players;
+    }
+
+    fn for_new_game(self) -> Self {
+        let mut players = self.seated;
+        for gone in self.left.in_seat_order() {
+            players.remove(gone);
+        }
+        let began_with = u8::try_from(players.count()).expect("a player count fits in u8");
+        LargeSeating {
+            seated: self.seated,
+            left: self.left,
+            began_with,
+        }
     }
 
     fn leave(&mut self, player: Seat) {

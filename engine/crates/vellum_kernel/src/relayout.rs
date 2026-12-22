@@ -684,6 +684,7 @@ fn relayout_seating<L: Layout, M: Layout>(from: L::Seating) -> M::Seating {
     for player in from.left().in_seat_order() {
         to.leave(player);
     }
+    to.set_began_with(from.began_with());
     to
 }
 

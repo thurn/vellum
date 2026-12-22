@@ -290,3 +290,26 @@ fn a_carried_group_widened_from_small_keeps_its_objects() {
     assert_eq!(back, s);
     assert_eq!(back.delayed()[0], small);
 }
+
+#[test]
+fn subgame_and_restart_after_departure_record_remaining_starting_players() {
+    let (t, mut s) = dealt(3);
+    assert_eq!(s.starting_player_count(), 3);
+    s.mark_left(Seat::P1);
+    // A departure during the game does not change how many players began it (CR 100.1a).
+    assert_eq!(s.starting_player_count(), 3);
+
+    let sub = s.deal_subgame(Format::CONSTRUCTED).unwrap();
+    assert_eq!(sub.starting_player_count(), 2);
+    assert_eq!(
+        sub.players().in_seat_order().collect::<Vec<_>>(),
+        [Seat::P0, Seat::P2]
+    );
+
+    s.restart(&t, Seat::P0, Bitboard::EMPTY).unwrap();
+    assert_eq!(s.starting_player_count(), 2);
+    assert_eq!(
+        s.players().in_seat_order().collect::<Vec<_>>(),
+        [Seat::P0, Seat::P2]
+    );
+}

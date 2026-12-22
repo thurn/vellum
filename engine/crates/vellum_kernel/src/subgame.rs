@@ -4,7 +4,7 @@
 
 use crate::fixed::Full;
 use crate::format::Format;
-use crate::layout::{Large, Layout, Piles};
+use crate::layout::{Large, Layout, Piles, Seating as _};
 use crate::object::Object;
 use crate::players::seated_entries;
 use crate::rng::Rng;
@@ -172,6 +172,10 @@ impl<L: Layout> State<L> {
                 ..self.profile
             },
         );
+        inner.seating = self.seating.for_new_game();
+        for player in self.seated().in_seat_order() {
+            inner.players[player.index()] = crate::new::new_player(format);
+        }
         let mut seed = self.rng.other;
         inner.rng = Rng::new(seed.next_u64());
         let shared = self.shares_zones();

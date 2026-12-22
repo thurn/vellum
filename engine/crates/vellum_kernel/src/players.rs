@@ -42,6 +42,19 @@ impl<L: Layout> State<L> {
         self.seating.seated()
     }
 
+    /// How many players began the current game: the table's seat count in a main game, or the
+    /// number of remaining players when a subgame (see [CR 730.2]) or restarted game (see
+    /// [CR 728.1]) began (see [CR 100.1a]: "A two-player game is a game that begins with only
+    /// two players.").
+    ///
+    /// [CR 100.1a]: https://yawgatog.com/resources/magic-rules/#R1001a
+    /// [CR 728.1]: https://yawgatog.com/resources/magic-rules/#R7281
+    /// [CR 730.2]: https://yawgatog.com/resources/magic-rules/#R7302
+    #[inline]
+    pub fn starting_player_count(&self) -> u8 {
+        self.seating.began_with()
+    }
+
     /// Whether any player has left the game. Always false in [`crate::Small`], whose seating
     /// records no departure, so a test of it there compiles to nothing: what only a game with a
     /// departed player does sits behind it (see [CR 800.4]): "multiplayer games can continue

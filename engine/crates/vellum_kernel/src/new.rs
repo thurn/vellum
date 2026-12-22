@@ -31,7 +31,7 @@ use crate::turn::{Turn, plan::TurnPlan};
 /// total of 20."
 ///
 /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
-fn new_player<L: Layout>(format: Format) -> Player<L> {
+pub(crate) fn new_player<L: Layout>(format: Format) -> Player<L> {
     Player {
         life: L::Life::from(format.starting_life()),
         mana: ManaPool::default(),
@@ -214,7 +214,7 @@ impl<L: Layout> State<L> {
         next.set_starting_player(starter);
         next.rng = self.rng;
         next.sideboard_taken = self.sideboard_taken.clone();
-        next.seating = self.seating;
+        next.seating = self.seating.for_new_game();
         for player in self.seated().in_seat_order() {
             next.players[player.index()] = new_player(table.format());
         }

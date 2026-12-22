@@ -127,7 +127,9 @@
         "Shahrazad"
       ],
       "cr": "103.8a",
-      "failing": "Vellum lets the starting player draw on turn 1 of a two-player Shahrazad subgame started from a three-player game, when CR 100.1a and CR 103.8a require skipping the first draw step."
+      "scenario": [
+        "Shahrazad after one player loses skips the subgame's first draw step"
+      ]
     }
   ],
   "https://rulesguru.org/?470RGBwnIIIbY5GG": [
@@ -137,7 +139,9 @@
         "Karn Liberated"
       ],
       "cr": "103.8a",
-      "failing": "Vellum lets the starting player draw on turn 1 of a two-player Karn Liberated restarted game started from a three-player game, when CR 728.1, CR 100.1a, and CR 103.8a require skipping the first draw step."
+      "scenario": [
+        "Karn Liberated restart after one player loses skips the first draw step"
+      ]
     }
   ],
   "https://rulesguru.org/?475RGBwnIIIdDPGG": [

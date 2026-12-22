@@ -452,7 +452,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn counted_mulligans(&self, player: Seat) -> u8 {
         let taken = self.player(player).mulligans;
-        if self.seated().count() > 2 {
+        if self.starting_player_count() > 2 {
             taken.saturating_sub(1)
         } else {
             taken

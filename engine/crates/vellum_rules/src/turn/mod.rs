@@ -188,6 +188,16 @@ pub fn begin_step<L: Layout>(
     step_actions(s, t, sink)
 }
 
+/// Whether the starting player skips their first draw step ([CR 103.8a](https://yawgatog.com/resources/magic-rules/#R1038a), [CR 103.8c](https://yawgatog.com/resources/magic-rules/#R1038c); see [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a)).
+#[inline]
+fn skips_first_draw<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    s.turn().is_starting_players_first_turn()
+        && matches!(
+            t.format().first_draw(s.starting_player_count()),
+            FirstDraw::SkippedByStartingPlayer
+        )
+}
+
 /// The turn-based actions of the step that has just begun, as the draw step's draw
 /// ([CR 703.4d]): "Immediately after
 /// the draw step begins, the active player draws a card."
@@ -211,15 +221,7 @@ pub(crate) fn step_actions<L: Layout>(
             return end_step(s, t, sink);
         }
         TurnStep::Draw => {
-            // See CR 103.8a: "In a two-player game, the player who plays first skips the draw
-            // step (see rule 504, "Draw Step") of their first turn." and CR 103.8c: "In all
-            // other multiplayer games, no player skips the draw step of their first turn."
-            let skip = s.turn().is_starting_players_first_turn()
-                && match t.format().first_draw(t.seats()) {
-                    FirstDraw::SkippedByStartingPlayer => true,
-                    FirstDraw::NobodySkips => false,
-                };
-            if !skip || s.has_turn_plan() {
+            if !skips_first_draw(s, t) || s.has_turn_plan() {
                 // CR 504.1: "First, the active player draws a card."
                 drawing::draw(
                     &mut Game::new(s, t, sink),
@@ -533,7 +535,7 @@ fn begin_planned_turn<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     s.plan_turn(t.format())?;
-    if s.turn().is_starting_players_first_turn() {
+    if skips_first_draw(s, t) {
         let _skipped = s.remove_step(TurnStep::Draw);
     }
     let step = advance_plan(s, t, sink)?.expect("a new turn has a step");

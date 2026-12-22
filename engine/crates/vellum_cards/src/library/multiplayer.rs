@@ -354,8 +354,40 @@ pub const MINDSLAVER_OVERWRITE: &[Scenario] = &[POD
 /// remaining players; the eliminated player does not join the subgame ([CR 730.2]).
 ///
 /// [CR 730.2]: https://yawgatog.com/resources/magic-rules/#R7302
-pub const SHAHRAZAD_TWO_LEFT: &[Scenario] = &[POD
-    .titled("Shahrazad after one player loses excludes the eliminated player from the subgame")
+pub const SHAHRAZAD_TWO_LEFT: &[Scenario] = &[
+    POD.titled("Shahrazad after one player loses excludes the eliminated player from the subgame")
+        .seed(1)
+        .interaction(&[ADELINE, URZA, REKI, BOLT])
+        .life(P2, 3)
+        .hand(P0, &[BOLT, names::SHAHRAZAD])
+        .battlefield(P0, &[names::MOUNTAIN, names::PLAINS, names::PLAINS])
+        .library(P0, &[names::PLAINS; 10])
+        .library(P1, &[names::ISLAND; 10])
+        .library(P2, &[names::FOREST; 10])
+        .actions(&[
+            Player(P0).casts(BOLT),
+            Player(P0).targets_player(Player(P2)),
+            Resolve,
+            Player(P0).casts(names::SHAHRAZAD),
+            Resolve,
+            Player(P0).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+            Player(P1).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+            advance_to(1, TurnStep::PrecombatMain),
+            Player(P2).has_cards(Zone::Hand, 0),
+            Player(P2).has_cards(Zone::Library, 0),
+        ]),
+    SHAHRAZAD_TWO_LEFT_SKIP_DRAW,
+];
+
+/// After one player in a three-player game loses, a Shahrazad subgame starts with two
+/// players, so the starting player skips their first draw step ([CR 730.2], [CR 100.1a],
+/// [CR 103.8a]).
+///
+/// [CR 100.1a]: https://yawgatog.com/resources/magic-rules/#R1001a
+/// [CR 103.8a]: https://yawgatog.com/resources/magic-rules/#R1038a
+/// [CR 730.2]: https://yawgatog.com/resources/magic-rules/#R7302
+pub const SHAHRAZAD_TWO_LEFT_SKIP_DRAW: Scenario = POD
+    .titled("Shahrazad after one player loses skips the subgame's first draw step")
     .seed(1)
     .interaction(&[ADELINE, URZA, REKI, BOLT])
     .life(P2, 3)
@@ -373,8 +405,40 @@ pub const SHAHRAZAD_TWO_LEFT: &[Scenario] = &[POD
         Player(P0).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
         Player(P1).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
         advance_to(1, TurnStep::PrecombatMain),
-        Player(P2).has_cards(Zone::Hand, 0),
-        Player(P2).has_cards(Zone::Library, 0),
+        Player(P0).has_cards(Zone::Hand, 7),
+    ]);
+
+/// After one player in a three-player game loses, restarting with Karn Liberated begins a
+/// two-player game whose starting player skips their first draw step ([CR 728.1],
+/// [CR 100.1a], [CR 103.8a]).
+///
+/// [CR 100.1a]: https://yawgatog.com/resources/magic-rules/#R1001a
+/// [CR 103.8a]: https://yawgatog.com/resources/magic-rules/#R1038a
+/// [CR 728.1]: https://yawgatog.com/resources/magic-rules/#R7281
+pub const KARN_TWO_LEFT: &[Scenario] = &[POD
+    .titled("Karn Liberated restart after one player loses skips the first draw step")
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
+    .life(P2, 3)
+    .hand(P0, &[BOLT])
+    .battlefield(P0, &[names::MOUNTAIN])
+    .permanents(
+        P0,
+        &[vellum_scenario::Permanent::new(names::KARN_LIBERATED)
+            .counters(vellum_card::CounterKind::Loyalty, 14)],
+    )
+    .library(P0, &[names::PLAINS; 10])
+    .library(P1, &[names::ISLAND; 10])
+    .library(P2, &[names::FOREST; 10])
+    .actions(&[
+        Player(P0).casts(BOLT),
+        Player(P0).targets_player(Player(P2)),
+        Resolve,
+        Player(P0).activates(names::KARN_LIBERATED, 2),
+        Resolve,
+        Player(P0).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+        Player(P1).answers(DecisionKind::KeepOrMulligan, Pick::Keep),
+        advance_to(1, TurnStep::PrecombatMain),
+        Player(P0).has_cards(Zone::Hand, 7),
     ])];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
@@ -389,4 +453,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GRISELBRAND, COMMANDER_DAMAGE),
     (names::MINDSLAVER, MINDSLAVER_OVERWRITE),
     (names::SHAHRAZAD, SHAHRAZAD_TWO_LEFT),
+    (names::KARN_LIBERATED, KARN_TWO_LEFT),
 ];
