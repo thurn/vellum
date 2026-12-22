@@ -962,3 +962,107 @@ fn group_modifiers_render_bare_restricted_subjects_and_keep_explicit_all() {
         "Destroy all attacking creatures."
     );
 }
+
+#[test]
+fn a_draw_and_life_loss_share_one_subject() {
+    use crate::prelude::{lose_life, nontoken};
+
+    static SPELL: Effect = sequence(&[draw(you(), 2), lose_life(you(), 2)]);
+    static TRIGGER: Trigger = Trigger::of(
+        TriggerEvent::Dies,
+        Subject::Another(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            nontoken(),
+            Filter::Whose(&Players::You),
+        ])),
+    );
+    static TRIGGERED: Effect = sequence(&[draw(you(), 1), lose_life(you(), 1)]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SPELL)),
+        "You draw two cards and lose 2 life."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&TRIGGER).effect(&TRIGGERED)),
+        "Whenever another nontoken creature you control dies, you draw a card and lose 1 life."
+    );
+}
+
+#[test]
+fn joined_draws_name_both_players() {
+    use crate::prelude::{each_opponent, when_leaves};
+
+    static DRAWS: Effect = sequence(&[draw(you(), 2), draw(each_opponent(), 1)]);
+    static MIXED: Effect = sequence(&[
+        draw(you(), 1),
+        crate::prelude::lose_life(each_opponent(), 2),
+    ]);
+    assert_eq!(
+        render_ability(&when_leaves(&DRAWS)),
+        "When this permanent leaves the battlefield, you draw two cards and each opponent draws a card."
+    );
+
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&MIXED)),
+        "Draw a card. Each opponent loses 2 life."
+    );
+}
+
+#[test]
+fn a_combat_damage_mill_names_its_subject_without_changing_other_instructions() {
+    use crate::prelude::{mill, when_enters};
+
+    static MILL: Effect = mill(you(), 2);
+    static DRAW: Effect = draw(you(), 1);
+    static BOTH: Effect = sequence(&[mill(you(), 2), draw(you(), 1)]);
+    let combat_damage = Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER);
+    assert_eq!(
+        render_ability(&combat_damage.effect(&MILL)),
+        "Whenever this permanent deals combat damage to a player, you mill two cards."
+    );
+    assert_eq!(
+        render_ability(&combat_damage.effect(&BOTH)),
+        "Whenever this permanent deals combat damage to a player, you mill two cards. Draw a card."
+    );
+    assert_eq!(
+        render_ability(&when_enters(&MILL)),
+        "When this permanent enters, mill two cards."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&DRAW)),
+        "Draw a card."
+    );
+}
+
+#[test]
+fn a_draw_already_joined_to_scry_stays_with_it() {
+    use crate::prelude::{lose_life, scry};
+
+    static EFFECT: Effect = sequence(&[scry(you(), 2), draw(you(), 2), lose_life(you(), 2)]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EFFECT)),
+        "Scry 2, then draw two cards. You lose 2 life."
+    );
+}
+
+#[test]
+fn both_outcomes_name_the_drawer_after_another_player_mills() {
+    use crate::prelude::{ChosenKind, choose_value, if_else, mill, target_player};
+
+    static EFFECT: Effect = sequence(&[
+        choose_value(you(), ChosenKind::CardName),
+        mill(target_player(), 1),
+        if_else(
+            Condition::HasChosenName(Objects::Those),
+            &draw(you(), 2),
+            &draw(you(), 1),
+        ),
+    ]);
+    static SPELL: Ability = Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&EFFECT);
+    assert_eq!(
+        render_ability(&SPELL),
+        "Choose a card name, then target player mills a card. If a card with the chosen name was \
+         milled this way, you draw two cards. Otherwise, you draw a card."
+    );
+}

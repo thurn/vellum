@@ -9,9 +9,10 @@ use crate::{Keywords, Modification, SpecIx, TargetSpec};
 
 impl Ctx {
     /// Joins a target player's sacrifice, discard and life loss, or the controller's draw
-    /// and life gain. The first instruction names the subject for the whole sentence.
+    /// and the life change or opponent draws that follow. A shared subject is said once.
     pub(super) fn join_player_instructions(
         &mut self,
+        previous: Option<&Effect>,
         effects: &[Effect],
     ) -> Option<(String, usize)> {
         if self.may {
@@ -42,17 +43,32 @@ impl Ctx {
                 },
                 ..,
             ] => (draw, &effects[1..2]),
+            // In "Scry 2, then draw two cards. You lose 2 life.", the draw already
+            // belongs to the preceding instruction's sentence.
+            [
+                draw @ Effect::Draw {
+                    player: Players::You,
+                    ..
+                },
+                Effect::LoseLife {
+                    player: Players::You,
+                    ..
+                }
+                | Effect::Draw {
+                    player: Players::EachOpponent,
+                    ..
+                },
+            ] if previous.is_none_or(|before| !joined_by_then(before, draw)) => {
+                (draw, &effects[1..])
+            }
             _ => return None,
         };
-        let state_you = self.state_you;
-        self.state_you = true;
+        self.state_you = subject_of(first) == Some(Players::You);
         let mut parts = self.effect(first);
-        self.state_you = false;
         for effect in rest {
-            self.continued = true;
+            self.continued = subject_of(first) == subject_of(effect);
             parts.extend(self.effect(effect));
         }
-        self.state_you = state_you;
         Some((list(&parts, "and"), 1 + rest.len()))
     }
 

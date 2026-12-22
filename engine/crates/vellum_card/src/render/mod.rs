@@ -196,7 +196,7 @@ struct Ctx {
     /// so that the outcome of a condition about something else says "you": "target player
     /// mills a card. If a card with the chosen name was milled this way, you draw two cards."
     other_subject: bool,
-    /// Whether the clauses being written say "you" as their subject ([`Ctx::clause`]).
+    /// Whether the next player clause names "you" as its subject ([`Ctx::clause`]).
     state_you: bool,
     /// Whether the ability being written works only in a graveyard, so that "this card" is
     /// in its owner's graveyard.

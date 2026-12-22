@@ -31,6 +31,7 @@ impl Ctx {
     ) -> String {
         let may = std::mem::take(&mut self.may);
         let continued = std::mem::take(&mut self.continued);
+        let state_you = std::mem::take(&mut self.state_you);
         let subject = (player != Players::You).then(|| self.player(player));
         self.other_subject |= subject.is_some();
         let saved = self.subject.replace(player);
@@ -49,7 +50,7 @@ impl Ctx {
         };
         match (subject, may) {
             (Some(_), false) if continued => format!("{third}{rest}"),
-            (None, false) if self.state_you => format!("you {base}{rest}"),
+            (None, false) if state_you && !continued => format!("you {base}{rest}"),
             (None, false) => format!("{base}{rest}"),
             (None, true) => format!("you may {base}{rest}"),
             (Some(who), false) => format!("{who} {third}{rest}"),
@@ -267,7 +268,7 @@ impl Ctx {
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
             None => self.condition_after(condition, previous),
         };
-        let saved = std::mem::replace(&mut self.state_you, state_you);
+        self.state_you |= state_you;
         let saved_it = self.this_is_it;
         self.this_is_it |= names_this;
         let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
@@ -294,11 +295,12 @@ impl Ctx {
             prefix(&mut clauses, &format!("{then}if {condition}, "));
         }
         if let Some(otherwise) = otherwise {
+            self.state_you = state_you;
             let mut more = self.effect(otherwise);
             prefix(&mut more, "otherwise, ");
             clauses.extend(more);
         }
-        self.state_you = saved;
+        self.state_you = false;
         clauses
     }
 
@@ -440,7 +442,7 @@ impl Ctx {
         let mut previous: Option<&Effect> = None;
         let mut remaining = effects;
         while let [effect, rest @ ..] = remaining {
-            if let Some((clause, count)) = self.join_player_instructions(remaining) {
+            if let Some((clause, count)) = self.join_player_instructions(previous, remaining) {
                 let (joined, rest) = remaining.split_at(count);
                 clauses.push(clause);
                 previous = joined.last();
@@ -479,6 +481,7 @@ impl Ctx {
                 (then || joined_gain) && previous.and_then(subject_of) == subject_of(effect);
             let mut more = self.sequence_step(previous, effect, clauses.is_empty());
             self.continued = false;
+            self.state_you = false;
             if then
                 && let Some(last) = clauses.last_mut()
                 && !more.is_empty()

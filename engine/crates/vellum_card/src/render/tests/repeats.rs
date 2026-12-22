@@ -4,9 +4,9 @@
 use crate::Types;
 use crate::ability::Ability;
 use crate::effect::build::{
-    draw, lose_life, may_repeat, repeat_while, reveal, those, top_of_library, you,
+    may_repeat, repeat_while, return_to_hand, reveal, those, top_of_library, you,
 };
-use crate::effect::{Condition, Effect, Players};
+use crate::effect::{Amount, Condition, Effect, Players};
 use crate::filter::Filter;
 
 use super::super::render_ability;
@@ -15,11 +15,19 @@ use super::super::render_ability;
 /// of times" closes the body's sentences.
 #[test]
 fn a_process_its_player_may_repeat_renders_as_its_last_sentence() {
-    static BODY: Effect = Effect::Sequence(&[draw(you(), 1), lose_life(you(), 1)]);
+    static BODY: Effect = Effect::Sequence(&[
+        reveal(top_of_library(&Players::You, 1)),
+        return_to_hand(those()),
+        Effect::LoseLife {
+            player: you(),
+            amount: Amount::ManaValue(those()),
+        },
+    ]);
     static REPEAT: Effect = may_repeat(you(), &BODY);
     assert_eq!(
         render_ability(&Ability::spell().effect(&REPEAT)),
-        "Draw a card. You lose 1 life. You may repeat this process any number of times."
+        "Reveal the top card of your library and put that card into your hand. You lose life \
+         equal to that card's mana value. You may repeat this process any number of times."
     );
 }
 

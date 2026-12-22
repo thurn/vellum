@@ -16,6 +16,7 @@ use crate::continuous::Duration;
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
+use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
 
@@ -319,6 +320,18 @@ impl Ctx {
             Effect::DiscardUpTo { player, count } => self.discard_up_to(player, count),
             Effect::DiscardAtRandom { player, count } => self.discard_at_random(player, count),
             Effect::Mill { player, count } => {
+                // After the trigger names the player dealt combat damage, the mill says
+                // who puts cards into their graveyard.
+                self.state_you |= player == Players::You
+                    && self.trigger.is_some_and(|trigger| {
+                        matches!(
+                            trigger.event,
+                            TriggerEvent::DealsDamage {
+                                dealing: Dealing::Combat,
+                                to: DealtTo::Player,
+                            }
+                        )
+                    });
                 let clause = self.cards(player, ("mill", "mills"), count);
                 self.done_this_way = Some("milled");
                 vec![clause]
@@ -706,11 +719,10 @@ impl Ctx {
     /// "Counter target spell unless its controller pays {3}".
     fn unless_clauses(&mut self, effect: &Effect, player: Players, cost: Cost) -> Vec<String> {
         let sacrifice = matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]);
-        let state_you = self.state_you;
         self.state_you |=
             sacrifice && subject_of(effect) == Some(Players::You) && player != Players::You;
         let mut clauses = self.effect(effect);
-        self.state_you = state_you;
+        self.state_you = false;
         let who = match (effect, player) {
             (Effect::Counter(spells), Players::ControllerOf(of)) if *spells == of => {
                 "its controller".to_owned()
