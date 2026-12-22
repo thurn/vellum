@@ -583,13 +583,6 @@
       "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
     ]
   },
-  "Waterbender Ascension": {
-    "reason": "wording",
-    "note": "Oracle says \"Then if it has four or more quest counters on it\"; the renderer says \"if there are four or more quest counters on ~\". The check happens after the counter is put, in the same order.",
-    "diff": [
-      "Waterbender Ascension: whenever a creature you control deals combat damage to a player , put a quest counter on ~ . [-then-] if [-it has-] {+there are+} four or more quest counters on [-it-] {+~+} , draw a card ."
-    ]
-  },
   "Watery Grasp": {
     "reason": "wording",
     "note": "Oracle says the enchanted creature doesn't untap during its controller's untap step, and its owner shuffles it into their library; the renderer says \"your\" for a static lock the kernel holds against the creature's controller, and \"shuffle enchanted creature into its owner's library\" with the owner as the shuffling player.",
