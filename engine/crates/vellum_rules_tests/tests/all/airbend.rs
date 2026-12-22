@@ -200,9 +200,10 @@ fn a_token_grants_nothing_and_a_land_cannot_be_cast() {
     resolve(&mut g, AIRBEND.name, Some(token));
     assert_eq!(g.s.cast_permissions().count(), 0);
 
-    lands(&mut g, |g| g.me, 4);
+    // The only permanent, so that no other land of the same name is offered in its place.
     let land = g.give(g.me, LAND.name, Zone::Battlefield);
     resolve(&mut g, AIRBEND.name, Some(land));
+    lands(&mut g, |g| g.me, 4);
     assert_eq!(g.s.object(land).zone(), Zone::Exile);
     g.main(g.me);
     assert!(!g.offers_cast(land));
