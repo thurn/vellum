@@ -1,8 +1,8 @@
 """Names the repository's git merge drivers in its config, so that git uses them.
 
-Each driver merges one data file that concurrent changes edit at the same place, where
-git's text merge would stop on a conflict: `efficiency_merge.py` for
-`data/efficiency-changes.json`.
+Each driver merges data files that concurrent changes edit at the same place, where git's
+text merge would stop on a conflict: `efficiency_merge.py` for the JSON lists that changes
+add entries to.
 .gitattributes names the driver of each file. Git ignores the `merge=` attribute of a
 driver its config does not name and merges the file as text, so a machine where `vl` never
 ran merges as before.
@@ -21,7 +21,7 @@ from vellum_tools import efficiency_merge
 DRIVERS: tuple[tuple[str, str, str], ...] = (
     (
         efficiency_merge.NAME,
-        "Efficiency changes (efficiency_merge.py)",
+        "JSON lists that changes add to (efficiency_merge.py)",
         efficiency_merge.SCRIPT,
     ),
 )

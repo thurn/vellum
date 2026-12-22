@@ -1,5 +1,4 @@
-"""efficiency_merge.py: the merge driver that keeps both sides' new entries of
-`data/efficiency-changes.json`."""
+"""efficiency_merge.py: the merge driver that keeps both sides' new entries of a JSON list."""
 
 from __future__ import annotations
 
@@ -42,6 +41,24 @@ def test_one_side_editing_an_entry_keeps_the_edit_and_the_other_append() -> None
 def test_different_edits_to_one_entry_conflict() -> None:
     with pytest.raises(efficiency_merge.Conflict):
         efficiency_merge.merge(text("a"), text("a1"), text("a2"))
+
+
+def table(**entries: str) -> str:
+    return json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
+
+
+def test_an_object_keeps_the_keys_that_both_sides_add_edit_and_remove() -> None:
+    merged = efficiency_merge.merge(
+        table(a="1", b="1", c="1"),
+        table(a="2", b="1", c="1", mine="‘x’"),
+        table(a="1", c="1", other="y"),
+    )
+    assert merged == table(a="2", c="1", mine="‘x’", other="y")
+
+
+def test_different_edits_to_one_key_conflict() -> None:
+    with pytest.raises(efficiency_merge.Conflict):
+        efficiency_merge.merge(table(a="1"), table(a="2"), table(a="3"))
 
 
 def test_a_side_that_is_not_json_conflicts_with_markers(tmp_path: Path) -> None:

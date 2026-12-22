@@ -237,6 +237,9 @@ wreck the game, such as paying life to death.
 >
 > - A vocabulary ticket has the clause: comment on that ticket too, with the card's
 >   name.
+> - What stops a card is not always a clause. A generated scenario that cannot be
+>   played, a game that outgrows the `Small` layout (`Stalled(Capacity)`) and a client
+>   check that fails on a shared layout each count as a clause here.
 > - Your comment brings the clauses that have no ticket up to the epic's group size:
 >   file one `tier:high` vocabulary ticket for all of them, with
 >   `--parent <this epic> --independent` so that it does not wait for your batch. It
@@ -274,7 +277,8 @@ wreck the game, such as paying life to death.
 > rebase and run the check again. Otherwise add a
 > `"reason": "wording"` entry to `data/card-text-allowlist.json` with the exact
 > diff line and a note that says why they mean the same. If three or more cards
-> of the set would need the same entry, add a step to `NORMALIZATIONS` in
+> would need the same entry, counting those the file already lists with the same
+> difference, since no batch sees the others' cards, add a step to `NORMALIZATIONS` in
 > `tools/src/vellum_tools/render_diff.py` instead, with a test. Two events where
 > the card has one, such as two damage instructions for damage dealt at the same
 > time, are not a difference of phrasing.
@@ -392,8 +396,10 @@ label. `needs:arena` on tickets that study recordings, and `needs:oracle` on tho
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
 label. Recent sets took a card ticket about 45 minutes and a UI ticket about 60 from
-claim to landing (one in ten took over twice that), for single cards. Estimate a
-batch at 60 to 120. Put the likely follow-ups of the sweeps in `unfiled_minutes`.
+claim to landing (one in ten took over twice that), for single cards. The first five
+batches of 11 to 16 cards took 35, 37, 49, 56 and 72 minutes, with no relation to their
+size, so estimate a batch at 50. Expect the batches to drop about one card in seven, and
+size the leftovers ticket for that. Put the likely follow-ups of the sweeps in `unfiled_minutes`.
 
 Acceptance of the Playable epic, for the hub to measure:
 
