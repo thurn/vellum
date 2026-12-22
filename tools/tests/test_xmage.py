@@ -2857,9 +2857,9 @@ def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> N
 def test_ability_text_stops_before_card_self_reference(
     name: str, oracle: str, cost_mana: str, expected: str
 ) -> None:
-    parts: list[card_facts.Json] = (
-        [{"action": "Tap", "of": "This"}] if "{T}" in oracle else []
-    )
+    parts: list[card_facts.Json] = []
+    if "{T}" in oracle:
+        parts.append({"action": "Tap", "of": "This"})
     cards = card_facts.Cards(
         {
             name: {
@@ -2893,8 +2893,9 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
     is_hand_put: bool, expected: list[str]
 ) -> None:
     source = "Arboreal Grazer" if is_hand_put else "Show and Tell"
-    instructions: list[card_facts.Json] = (
-        [
+    instructions: list[card_facts.Json]
+    if is_hand_put:
+        instructions = [
             {
                 "kind": "Choose",
                 "hidden": True,
@@ -2903,9 +2904,8 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
             },
             {"kind": "PutOntoBattlefield", "objects": "Those"},
         ]
-        if is_hand_put
-        else [{"kind": "Choose", "hidden": True, "optional": True}]
-    )
+    else:
+        instructions = [{"kind": "Choose", "hidden": True, "optional": True}]
     entry: card_facts.Json = {
         "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
         "actions": [],
@@ -2982,7 +2982,7 @@ def test_soulshift_yes_skips_unasked_choice_but_keeps_no_and_other_may(
         mana_cost={source: "{7}{G}{G}"},
         sagas=set(),
         oracle={source: oracle},
-        toughness={source: "5"},
+        toughness={source: 5},
     )
     export = xmage_java.Export(card=source, scenario="soulshift", method="soulshift")
     writer = xmage.Exporter(entry, faces, export)
