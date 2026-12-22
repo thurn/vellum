@@ -179,7 +179,8 @@ def asks_as_it_triggers(ability: Json) -> bool:
     return bool(ability.get("targets") or ability.get("modal"))
 
 
-def targeted_trigger_at(    exporter: Exporter, step: str, *, include_snapshot: bool = False
+def targeted_trigger_at(
+    exporter: Exporter, step: str, *, include_snapshot: bool = False
 ) -> str | None:
     """The name of a permanent with a targeted or modal trigger at the beginning of
     `step`: a step trigger of that step, or a main phase trigger when it is a main phase.

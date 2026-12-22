@@ -59,10 +59,7 @@ pub const COUNTERS_OF: &[Scenario] = &[
             P0,
             &[Permanent::new(HEI_BAI).counters(CounterKind::PlusOne, 2)],
         )
-        .battlefield(
-            P0,
-            &[CREATURE, names::PLAINS, names::PLAINS, names::PLAINS],
-        )
+        .battlefield(P0, &[CREATURE, names::PLAINS, names::PLAINS, names::PLAINS])
         .hand(P0, &[names::UNMAKE])
         .actions(&[
             ME.casts(names::UNMAKE),
@@ -109,33 +106,36 @@ pub const YOU_PUT: &[Scenario] = &[
 /// Enduring Scalelord's "Whenever one or more +1/+1 counters are put on another creature you
 /// control" triggers once for each creature one spell puts counters on, as its ruling says
 /// (see CR 603.2c).
-pub const EACH_CREATURE: &[Scenario] = &[Scenario::new(
-    "Enduring Scalelord triggers once for each creature a spell puts counters on",
-)
-.interaction(&[names::INSPIRING_ROAR])
-.battlefield(
-    P0,
+pub const EACH_CREATURE: &[Scenario] =
     &[
-        names::ENDURING_SCALELORD,
-        CREATURE,
-        CREATURE,
-        names::PLAINS,
-        names::PLAINS,
-        names::PLAINS,
-        names::PLAINS,
-    ],
-)
-.hand(P0, &[names::INSPIRING_ROAR])
-.actions(&[
-    ME.casts(names::INSPIRING_ROAR),
-    Resolve,
-    stack(2),
-    Resolve,
-    ME.yes(),
-    Resolve,
-    ME.yes(),
-    ME.counters(names::ENDURING_SCALELORD, CounterKind::PlusOne, 3),
-])];
+        Scenario::new(
+            "Enduring Scalelord triggers once for each creature a spell puts counters on",
+        )
+        .interaction(&[names::INSPIRING_ROAR])
+        .battlefield(
+            P0,
+            &[
+                names::ENDURING_SCALELORD,
+                CREATURE,
+                CREATURE,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .hand(P0, &[names::INSPIRING_ROAR])
+        .actions(&[
+            ME.casts(names::INSPIRING_ROAR),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.yes(),
+            Resolve,
+            ME.yes(),
+            ME.counters(names::ENDURING_SCALELORD, CounterKind::PlusOne, 3),
+        ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
