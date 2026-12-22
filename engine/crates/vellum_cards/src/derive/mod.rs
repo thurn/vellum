@@ -105,7 +105,8 @@ pub fn has_custom_body(def: &CardDef) -> bool {
 
 /// Every card's generated scenarios but those of [`custom`], by card name, in the order of
 /// [`CARDS`], generated once, the cards shared among threads. It refuses a card a run of
-/// which could not be played.
+/// which could not be played. The runs skip the engine's checks of itself, with which
+/// each card's own check ([`crate::card_check`]) plays them.
 pub fn all() -> &'static [(&'static str, &'static [Scenario])] {
     static ALL: OnceLock<Vec<(&'static str, &'static [Scenario])>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -124,7 +125,12 @@ pub fn all() -> &'static [(&'static str, &'static [Scenario])] {
                     scope.spawn(move || {
                         chunk
                             .iter()
-                            .map(|&def| (def, for_card(def)))
+                            .map(|&def| {
+                                (
+                                    def,
+                                    vellum_scenario::without_engine_checks(|| for_card(def)),
+                                )
+                            })
                             .collect::<Vec<_>>()
                     })
                 })
@@ -180,7 +186,10 @@ pub fn of_card(def: &'static CardDef) -> &'static [Scenario] {
     if has_custom_body(def) {
         return &[];
     }
-    refusing_failures(def, for_card(def))
+    refusing_failures(
+        def,
+        vellum_scenario::without_engine_checks(|| for_card(def)),
+    )
 }
 
 /// The scenarios of `generated`, or a panic naming `def` when one of its runs could not be

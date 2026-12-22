@@ -3115,5 +3115,10 @@
     "label": "The `card-text` check (`tools/src/vellum_tools/card_text.py`) accepts a card whose rendered text says the words of its Oracle text in another phrasing, where every difference needed an entry in `data/card-text-allowlist.json` with a written reason. Of the last 59 hand-written set cards, 29 had needed one.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Listing the oracle checks plays each card's generated scenarios and mutants without the engine's checks of itself, which the `card-scenarios` checks still run, and finds partner cards in one sorted list. An unscoped `vellum_scenario dump --generated 100` fell from 88.3 to 10.7 CPU-minutes on a 4-core cloud container, with identical output.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

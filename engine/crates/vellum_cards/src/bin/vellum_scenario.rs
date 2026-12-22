@@ -207,10 +207,6 @@ impl Dump<'_> {
                 .only
                 .is_none_or(|only| selectors::has_label(only, card))
     }
-
-    fn is_scoped(&self) -> bool {
-        self.only.is_some() || self.only_cards.is_some() || self.page.is_some()
-    }
 }
 
 /// Writes the dump to `out` (`path` names it in an error), as [`dump_lines`] gives it.
@@ -259,24 +255,17 @@ fn dump_lines(
     // cards complete from the store, each as its card's. A dump for named cards or a scoped
     // selection generates only the cards it will keep, so it skips unrelated cards and a draft
     // it was not asked for can't make it crash.
+    let defs: Vec<_> = vellum_cards::CARDS
+        .cards()
+        .iter()
+        .copied()
+        .filter(|def| {
+            (dump.named.is_empty() || dump.named.contains(def.name)) && dump.wants_card(def.name)
+        })
+        .collect();
     let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> =
-        if !dump.named.is_empty() || dump.is_scoped() {
-            let defs: Vec<_> = vellum_cards::CARDS
-                .cards()
-                .iter()
-                .copied()
-                .filter(|def| {
-                    (dump.named.is_empty() || dump.named.contains(def.name))
-                        && dump.wants_card(def.name)
-                })
-                .collect();
-            derive_selected(&defs)
-        } else {
-            derive::all()
-                .iter()
-                .map(|&(card, generated)| (find(card).expect("a derived card is built"), generated))
-                .collect()
-        };
+        shared(&defs, |&def| (def, derive::of_card(def)));
+    derived.retain(|(_, scenarios)| !scenarios.is_empty());
     for &def in vellum_cards::CARDS.from_store() {
         if dump.named.contains(def.name) && dump.wants_card(def.name) {
             derived.push((def, derive::for_card(def).scenarios.leak()));
@@ -320,30 +309,34 @@ fn dump_lines(
     Ok(())
 }
 
-/// Generates derived scenarios for `defs`, shared across `cores()` threads in input order.
-fn derive_selected(
-    defs: &[&'static vellum_card::CardDef],
-) -> Vec<(&'static vellum_card::CardDef, &'static [Scenario])> {
-    let run = |part: &[&'static vellum_card::CardDef]| -> Vec<_> {
-        part.iter()
-            .map(|&def| (def, derive::of_card(def)))
-            .filter(|&(_, s)| !s.is_empty())
-            .collect()
-    };
-    if defs.len() <= 1 {
-        return run(defs);
-    }
-    let threads = cores().min(defs.len());
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = defs
-            .chunks(defs.len().div_ceil(threads))
-            .map(|part| scope.spawn(move || run(part)))
+/// What `work` makes of each of `items`, in their order, the items shared among [`cores`]
+/// threads. Each thread takes the next item when it is done with one, since one card can take
+/// a hundred times as long as another.
+fn shared<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let next = AtomicUsize::new(0);
+    let mut made: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..cores().min(items.len()))
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut out = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(i) else { break };
+                        out.push((i, work(item)));
+                    }
+                    out
+                })
+            })
             .collect();
         handles
             .into_iter()
-            .flat_map(|h| h.join().expect("generating derived scenarios panicked"))
+            .flat_map(|h| h.join().expect("a thread sharing the cards panicked"))
             .collect()
-    })
+    });
+    made.sort_by_key(|&(i, _)| i);
+    made.into_iter().map(|(_, result)| result).collect()
 }
 
 /// The threads a command shares its cards among: one per core, within Ignite's grant
@@ -362,39 +355,15 @@ fn cores() -> usize {
 fn witnesses_of(
     derived: &[(&'static vellum_card::CardDef, &[Scenario])],
 ) -> Vec<(&'static str, Vec<Scenario>)> {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    let threads = cores();
-    let next = AtomicUsize::new(0);
-    let mut chosen: Vec<(usize, (&'static str, Vec<Scenario>))> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads.min(derived.len()))
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(&(def, generated)) = derived.get(i) else {
-                            break;
-                        };
-                        let names = vellum_cards::mutation::witnesses_among(def, generated);
-                        let kept = generated
-                            .iter()
-                            .filter(|s| names.contains(&s.name))
-                            .copied()
-                            .collect();
-                        out.push((i, (def.name, kept)));
-                    }
-                    out
-                })
-            })
+    shared(derived, |&(def, generated)| {
+        let names = vellum_cards::mutation::witnesses_among(def, generated);
+        let kept = generated
+            .iter()
+            .filter(|s| names.contains(&s.name))
+            .copied()
             .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("choosing a card's witnesses panicked"))
-            .collect()
-    });
-    chosen.sort_by_key(|&(i, _)| i);
-    chosen.into_iter().map(|(_, entry)| entry).collect()
+        (def.name, kept)
+    })
 }
 
 /// The card called `name`: by Vellum's name, or by the card store's, which names a double-faced
@@ -519,32 +488,10 @@ fn check_cards(names: &[String]) -> ExitCode {
 
 /// Each card file's `sources` line, the cards shared among threads.
 fn sources() -> ExitCode {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    let defs = vellum_cards::CARDS.cards();
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    let next = AtomicUsize::new(0);
-    let mut lines: Vec<(usize, String)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(&def) = defs.get(i) else { break };
-                        out.push((i, sources_of(def).to_string()));
-                    }
-                    out
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("a thread of `sources` panicked"))
-            .collect()
-    });
-    lines.sort_by_key(|&(i, _)| i);
-    for (_, line) in lines {
+    for line in shared(vellum_cards::CARDS.cards(), |&def| {
+        // `check` plays the scenarios again with the engine checks this skips.
+        vellum_scenario::without_engine_checks(|| sources_of(def)).to_string()
+    }) {
         println!("{line}");
     }
     ExitCode::SUCCESS

@@ -14,7 +14,9 @@ use vellum_engine::card::CardDef;
 use vellum_engine::coverage;
 use vellum_scenario::Scenario;
 
-use super::{ORACLE_BLIND, ScenarioResult, Seen, cards_with_mutant, differs, mutants, result};
+use super::{
+    ORACLE_BLIND, ScenarioResult, Seen, cards_with_mutant, differs, mutants, oracle_result,
+};
 use crate::{CARDS, card_check, derive, library};
 
 /// The names of `def`'s scenarios that are exported to the oracles: every hand-written one, of
@@ -53,7 +55,14 @@ fn written(def: &'static CardDef) -> Vec<&'static Scenario> {
 ///   and none chosen does, the first such scenario by name;
 /// - when `def` has no mutant, or nothing else was chosen, the first generated scenario by name,
 ///   so that the card still has an oracle check.
+///
+/// The plays skip the engine's checks of itself: the card's own check ([`crate::card_check`])
+/// plays these scenarios and mutants with them.
 pub fn witnesses_among(def: &'static CardDef, generated: &[Scenario]) -> Vec<&'static str> {
+    vellum_scenario::without_engine_checks(|| chosen_among(def, generated))
+}
+
+fn chosen_among(def: &'static CardDef, generated: &[Scenario]) -> Vec<&'static str> {
     if generated.is_empty() {
         return Vec::new();
     }
@@ -135,7 +144,7 @@ type Played<'a> = (&'a Scenario, Option<ScenarioResult>, BTreeSet<usize>);
 /// Plays `scenario` with the real card, recording what it exercises.
 fn played(scenario: &Scenario) -> Played<'_> {
     coverage::start();
-    let outcome = result(&CARDS, scenario).ok();
+    let outcome = oracle_result(&CARDS, scenario).ok();
     (scenario, outcome, coverage::take())
 }
 
@@ -180,6 +189,20 @@ mod tests {
             assert_eq!(
                 survivors(exported.collect()),
                 survivors(generated.iter().collect()),
+                "{name}"
+            );
+        }
+    }
+
+    /// Skipping the engine's checks of itself, as the dump does, changes no choice.
+    #[test]
+    fn the_witnesses_are_the_same_with_the_engine_checks() {
+        for &name in CARDS_TESTED {
+            let def = CARDS.get(name).expect("the card has a file");
+            let generated = generated_of(def);
+            assert_eq!(
+                chosen_among(def, generated),
+                witnesses_among(def, generated),
                 "{name}"
             );
         }

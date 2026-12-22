@@ -453,6 +453,20 @@ struct ScenarioResult {
     positions: Vec<Position>,
 }
 
+/// `scenario`'s result as the oracles see it: its final snapshot, with no positions. Recording
+/// them copies every permanent at each decision, which a caller that compares
+/// [`Seen::ByOracles`] never reads.
+fn oracle_result(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+) -> Result<ScenarioResult, Failure> {
+    let snapshot = outcome_with(cards, scenario, |_, _| {}, |_, _| {})?;
+    Ok(ScenarioResult {
+        snapshot: format!("{snapshot:?}"),
+        positions: Vec::new(),
+    })
+}
+
 fn result(cards: &'static CardTable, scenario: &Scenario) -> Result<ScenarioResult, Failure> {
     let positions = RefCell::new(Vec::new());
     let snapshot = outcome_with(
@@ -531,12 +545,12 @@ fn differs(
     expected: &ScenarioResult,
     seen: Seen,
 ) -> bool {
-    std::panic::catch_unwind(|| result(table, scenario)).map_or(true, |mutated| {
-        mutated.map_or(true, |result| match seen {
-            Seen::ByVellum => result != *expected,
-            Seen::ByOracles => result.snapshot != expected.snapshot,
-        })
+    std::panic::catch_unwind(|| match seen {
+        Seen::ByVellum => result(table, scenario).map_or(true, |result| result != *expected),
+        Seen::ByOracles => oracle_result(table, scenario)
+            .map_or(true, |result| result.snapshot != expected.snapshot),
     })
+    .unwrap_or(true)
 }
 
 /// Whether some scenario fails or plays differently with `mutant` in place of its card.
