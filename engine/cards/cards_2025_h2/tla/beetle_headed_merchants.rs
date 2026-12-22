@@ -12,10 +12,7 @@ use crate::prelude::*;
 static TRADE: Effect = sequence(&[
     may(
         you(),
-        &sacrifice_another(
-            you(),
-            Filter::Types(Types::CREATURE.union(Types::ARTIFACT)),
-        ),
+        &sacrifice_another(you(), Filter::Types(Types::CREATURE.union(Types::ARTIFACT))),
     ),
     if_then(
         if_you_do(),
