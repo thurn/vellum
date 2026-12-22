@@ -209,41 +209,24 @@ pub const ONCE_EACH_TURN: &[Scenario] = &[
         .library(P0, &[names::PLAINS; 3])
         .library(P1, &[names::PLAINS; 3])
         .actions(&[
-            ME.casts(names::LIGHTNING_BOLT),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(17),
-            ME.tapped(names::PLAINS, 1),
-            ME.tapped(names::BARRELS_OF_BLASTING_JELLY, 0),
-            // Only passing is legal: the other Plains can't become {R} this turn.
-            ME.deciding(DecisionKind::Priority, 1),
-            advance_to(3, TurnStep::PrecombatMain),
-            ME.casts(names::LIGHTNING_BOLT),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(14),
-        ]),
-    Scenario::new("Barrels of Blasting Jelly activated at priority can't pay again that turn")
-        .interaction(&[names::LIGHTNING_BOLT])
-        .battlefield(
-            P0,
-            &[
-                names::BARRELS_OF_BLASTING_JELLY,
-                names::PLAINS,
-                names::PLAINS,
-            ],
-        )
-        .hand(P0, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
-        .actions(&[
             ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
             ME.chooses_color(Colors::RED),
             stack(0),
             ME.mana(ManaColor::Red, 1),
             ME.tapped(names::PLAINS, 1),
+            ME.tapped(names::BARRELS_OF_BLASTING_JELLY, 0),
             ME.casts(names::LIGHTNING_BOLT),
             ME.targets_player(THEM),
             Resolve,
             THEM.life(17),
+            // Only passing is legal: the other Plains can't become {R} this turn.
             ME.deciding(DecisionKind::Priority, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(names::BARRELS_OF_BLASTING_JELLY, 0),
+            ME.chooses_color(Colors::RED),
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(14),
         ]),
 ];

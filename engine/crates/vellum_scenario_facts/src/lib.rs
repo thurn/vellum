@@ -497,13 +497,19 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         targets: ability.targets().iter().map(target_facts).collect(),
         instructions,
         custom,
-        changes_land_types: ability.layer().is_some_and(|spec| {
+        changes_land_types: matches!(ability.body(), Behavior::Data(effect)
+            if effect.any(&|instruction| {
+                matches!(instruction, Effect::Modify { modifications, .. }
+                    if modifications.contains(&Modification::AddEveryBasicLandType))
+            }))
+            || ability.layer().is_some_and(|spec| {
             spec.modifications.iter().any(|m| match *m {
                 Modification::SetLandTypeWords(_) => true,
                 // The card's text as printed: what scenarios are made from.
                 Modification::AddSubtypeWord(word) => {
                     BasicLandTypes::of_subtype(word.read(&Words::NONE)).is_some()
                 }
+                Modification::AddEveryBasicLandType => true,
                 _ => false,
             })
         }),

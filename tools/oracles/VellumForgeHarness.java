@@ -2054,12 +2054,27 @@ public final class VellumForgeHarness {
             throw new StepFailed("empty stack at depth " + depth);
         }
 
+        /**
+         * The mana of `color` in `player`'s pool that may be spent on anything. Vellum keeps
+         * mana whose spending is restricted (CR 106.6) apart, and its asserts leave it out.
+         */
+        int unrestrictedMana(Player player, byte color) {
+            int amount = 0;
+            for (Mana mana : player.getManaPool()) {
+                if (mana.getColor() == color && (mana.getManaAbility() == null
+                        || mana.getManaAbility().getManaRestrictions().isEmpty())) {
+                    amount++;
+                }
+            }
+            return amount;
+        }
+
         void checkManaPool(JsonObject assertion) {
             byte[] colors = forge.card.mana.ManaAtom.MANATYPES;
             JsonArray amounts = assertion.getAsJsonArray("amounts");
             for (int i = 0; i < colors.length; i++) {
                 snapshotEquals("mana pool: " + colors[i], amounts.get(i).getAsInt(),
-                        player(assertion).getManaPool().getAmountOfColor(colors[i]));
+                        unrestrictedMana(player(assertion), colors[i]));
             }
         }
 
@@ -2290,7 +2305,7 @@ public final class VellumForgeHarness {
                     case "Mana" -> {
                         expected = a.get("amount").getAsInt();
                         byte color = (byte) forge.card.mana.ManaAtom.class.getField(a.get("color").getAsString()).getInt(null);
-                        actual = player(a).getManaPool().getAmountOfColor(color);
+                        actual = unrestrictedMana(player(a), color);
                     }
                     case "Outcome" -> {
                         JsonObject outcome = a.getAsJsonObject("outcome");

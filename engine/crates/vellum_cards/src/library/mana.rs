@@ -657,7 +657,9 @@ pub const TWO_RESTRICTED_COLORS: &[Scenario] = &[
             // Passing or the Lesson: the mana can't pay for Grizzly Bears.
             ME.deciding(DecisionKind::Priority, 2),
             ME.casts(names::SHARED_ROOTS),
-            stack(1),
+            Resolve,
+            ME.picks_up_to(names::FOREST),
+            ME.controls(names::FOREST, 1),
         ]),
     Scenario::new("Hermitic Herbalist's two mana pays a Lesson's whole cost in one payment")
         .interaction(&[names::SHARED_ROOTS])
@@ -667,7 +669,9 @@ pub const TWO_RESTRICTED_COLORS: &[Scenario] = &[
         .actions(&[
             ME.casts(names::SHARED_ROOTS),
             ME.tapped(names::HERMITIC_HERBALIST, 1),
-            stack(1),
+            Resolve,
+            ME.picks_up_to(names::FOREST),
+            ME.controls(names::FOREST, 1),
         ]),
     Scenario::new("Hermitic Herbalist's two mana pays for no other spell and no ability")
         .battlefield(P0, &[names::HERMITIC_HERBALIST, props::EQUIPMENT.card])
