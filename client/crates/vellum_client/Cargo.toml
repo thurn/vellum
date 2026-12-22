@@ -34,6 +34,8 @@ winit-host = ["vellum_host/winit"]
 # Files saved bug reports as Ignite tickets by running the repository's tools from a locally
 # built desktop app (`VELLUM_BUNDLE_BUGS_*`). A release build leaves it off.
 developer-filing = []
+# Lets the packaged-host check point the updater and telemetry at local stubs.
+test-service-endpoints = ["vellum_update/test-hooks"]
 # What only a debug build has: `--fixture`, which replays a recording from the recordings pack
 # instead of playing a game, `--pause-at`, `--drive`, `--load`, `--slow-gpu`, and `--agent`
 # with its `--opponent`, `--seed` and `--search-class`, and the testing screen's card playground,

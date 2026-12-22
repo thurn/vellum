@@ -4,8 +4,8 @@
 //! when a download starts or ends and when a version is ready, so that the start screen's update
 //! notice and the swap follow at once.
 //!
-//! The update host and the manifest key are only the constants compiled into this build: no
-//! environment variable overrides them, so a build whose constants are empty never polls.
+//! The updater uses the compiled origin and keys. The packaged-host check builds the library
+//! with a feature that lets it poll a local server with a key created for that run.
 
 use std::path::{Path, PathBuf};
 
@@ -53,9 +53,22 @@ pub(crate) fn start(
         VELLUM_INTERFACE_MAJOR,
     )?;
     config.report = journal;
+    #[cfg(feature = "test-service-endpoints")]
+    let http = match std::env::var("VELLUM_TEST_UPDATE_ORIGIN") {
+        Ok(origin) => {
+            let public_key = std::env::var("VELLUM_TEST_UPDATE_PUBLIC_KEY").ok()?;
+            config.keys =
+                vellum_update::Keys::one(vellum_update::PublicKey::parse(&public_key).ok()?);
+            config.origin = origin;
+            Ureq::for_test_origin(sha, &config.origin)
+        }
+        Err(_) => Ureq::new(sha),
+    };
+    #[cfg(not(feature = "test-service-endpoints"))]
+    let http = Ureq::new(sha);
     let updater = Updater::start_with_groups(
         config,
-        Box::new(Ureq::new(sha)),
+        Box::new(http),
         vellum_host::utility_thread,
         Some(GroupOptions {
             running_dir: version_dir.map(Path::to_path_buf),

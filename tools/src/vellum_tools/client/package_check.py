@@ -10,14 +10,16 @@ On macOS the host inside `Vellum.app` starts with a fresh home folder. Under Win
 then starts the installed host.
 
 Both hosts must download a signed release from loopback, load the expected commit, present
-frames, and exit cleanly.
-Proxy variables point at a closed local port for requests outside the test server.
+frames, and exit cleanly. The loaded library must poll a separate loopback stub and send it
+test analytics, a Sentry envelope, and a saved bug report. Proxy variables point at a closed
+local port for requests outside the stubs.
 """
 
 from __future__ import annotations
 
 import hashlib
 import http.server
+import io
 import json
 import os
 import re
@@ -25,15 +27,20 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import zipfile
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
 from .. import paths as repo_paths, system, windows_cross
 from ..publish import manifest, minisign, pack_macos, pack_windows
-from . import paths, release_build, swap_check
+from . import paths, phone_build, release_build, swap_check
 
 COMMIT = "3333333333333333333333333333333333333333"
 SERIAL = 1
+SERVICE_FEATURE = "test-service-endpoints"
 RUN_MS = 3000
 PROCESS_TIMEOUT_S = 120
 # What the host prints when its offscreen run ends.
@@ -42,6 +49,15 @@ BUILD_INFO = "test-hook: build-info "
 # Closed on every machine: nothing listens on the discard port, so a request through it fails.
 DEAD_PROXY = "http://127.0.0.1:9"
 UNINSTALL_KEY = "Software\\VellumPackageCheck"
+TEST_EVENT = "package_check"
+TEST_REPORT = "package-check"
+TEST_REPORT_TEXT = b"# Packaged host check\n"
+TEST_RECEIPT = "stub-receipt"
+TEST_ENVELOPE = (
+    b'{"event_id":"11111111111141118111111111111111"}\n'
+    b'{"type":"event"}\n'
+    b'{"event_id":"11111111111141118111111111111111","message":"Packaged host check"}\n'
+)
 
 
 class PackageCheckError(RuntimeError):
@@ -93,11 +109,16 @@ def stage_build(
         entries,
         [],
     )
+    return sign_release(release, secret_key)
+
+
+def sign_release(
+    release: manifest.Manifest, secret_key: minisign.SecretKey
+) -> tuple[bytes, bytes]:
     body = manifest.to_bytes(release)
-    signature = minisign.sign(
+    return body, minisign.sign(
         secret_key, body, trusted_comment="timestamp:1764669600\tfile:manifest.json"
     )
-    return body, signature
 
 
 def run(
@@ -193,27 +214,169 @@ class QuietReleaseHandler(http.server.SimpleHTTPRequestHandler):
         """The host reports any failed request."""
 
 
-def run_bootstrap(
-    label: str, command: list[str], env: dict[str, str], published: Path, data: Path
-) -> int:
-    """Serve the signed release for first launch and verify that the host installed it."""
-    handler = partial(QuietReleaseHandler, directory=str(published))
+@contextmanager
+def serve(handler: Callable[..., http.server.BaseHTTPRequestHandler]) -> Iterator[str]:
+    """Serve requests on an ephemeral loopback port for the lifetime of the host run."""
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
-        origin = f"http://127.0.0.1:{server.server_port}"
         try:
-            code, lines = run(
-                command
-                + ["--update-origin", origin, "--offscreen", "--for", str(RUN_MS)],
-                offline(env),
-            )
+            yield f"http://127.0.0.1:{server.server_port}"
         finally:
             server.shutdown()
             thread.join()
+
+
+def seed_services(data: Path, bugs: Path) -> None:
+    """Leave consent and synthetic reports for the library to pick up on startup."""
+    spool = data / "telemetry" / "spool"
+    spool.mkdir(parents=True)
+    settings = dict(
+        version=3,
+        muted=True,
+        analytics_answered=True,
+        collect_crash_reports=True,
+        collect_gameplay_logs=True,
+    )
+    (data / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    # The first line of a spool item is JSON headers. Consent still applies to these items.
+    (spool / "analytics-1-0.item").write_bytes(
+        b"{}\n" + json.dumps([{"event": TEST_EVENT, "properties": {}}]).encode()
+    )
+    (spool / "envelope-1-0.item").write_bytes(b"{}\n" + TEST_ENVELOPE)
+    report = bugs / TEST_REPORT
+    report.mkdir(parents=True)
+    (report / "report.md").write_bytes(TEST_REPORT_TEXT)
+
+
+def service_handler(
+    release: manifest.Manifest, body: bytes, signature: bytes, accepted: set[str]
+) -> type[http.server.BaseHTTPRequestHandler]:
+    channel = "/" + manifest.channel_key(
+        "public", release.platform, release.interface[0]
+    )
+    updates = {channel: body, f"{channel}.sig": signature}
+
+    class Services(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:
+            """Keep bodies, keys, and request headers out of check output."""
+
+        def reply(self, status: int, content_type: str, payload: bytes = b"") -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_GET(self) -> None:
+            payload = updates.get(self.path)
+            if payload is None:
+                self.reply(404, "text/plain")
+                return
+            self.reply(200, "application/octet-stream", payload)
+
+        def do_POST(self) -> None:
+            content_type = self.headers.get_content_type()
+            payload = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            if self.path == "/batch/" and content_type == "application/json":
+                batch = json.loads(payload)
+                self.reply(200, "application/json", b"{}")
+                if batch.get("api_key") and any(
+                    event.get("event") == TEST_EVENT for event in batch.get("batch", [])
+                ):
+                    accepted.add("PostHog batch (200)")
+            elif self.path == "/api/1/envelope/" and (
+                content_type == "application/x-sentry-envelope"
+                and "sentry_key=package-check" in self.headers.get("X-Sentry-Auth", "")
+                and payload == TEST_ENVELOPE
+            ):
+                self.reply(200, "application/json", b"{}")
+                accepted.add("Sentry envelope (200)")
+            elif self.path == "/bug-reports" and (
+                content_type == "application/zip"
+                and self.headers.get("X-Vellum-Commit") == release.sha
+                and self.headers.get("X-Vellum-Platform") == release.platform
+            ):
+                with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                    report = archive.read(f"reports/{TEST_REPORT}/report.md")
+                if report == TEST_REPORT_TEXT:
+                    self.reply(
+                        201,
+                        "application/json",
+                        json.dumps({"id": TEST_RECEIPT}).encode(),
+                    )
+                    accepted.add("Worker bug-report upload (201)")
+                else:
+                    self.reply(400, "text/plain")
+            else:
+                self.reply(404, "text/plain")
+
+    return Services
+
+
+def check_services(label: str, data: Path, body: bytes, accepted: set[str]) -> None:
+    current = json.loads((data / "update" / "current.json").read_bytes())
+    if current.get("accepted") == {
+        "serial": SERIAL + 1,
+        "sha": COMMIT,
+        "manifest": hashlib.sha256(body).hexdigest(),
+    }:
+        accepted.add("signed update poll (200)")
+    expected = {
+        "signed update poll (200)",
+        "PostHog batch (200)",
+        "Sentry envelope (200)",
+        "Worker bug-report upload (201)",
+    }
+    if missing := expected - accepted:
+        raise PackageCheckError(f"{label} did not verify {', '.join(sorted(missing))}")
+    receipt = data / "telemetry" / "receipts" / f"{TEST_REPORT}.json"
+    if (
+        not receipt.is_file()
+        or json.loads(receipt.read_bytes()).get("id") != TEST_RECEIPT
+    ):
+        raise PackageCheckError(f"{label} did not save the Worker's receipt")
+    print(f"{label} verified {', '.join(sorted(accepted))}")
+
+
+def run_bootstrap(
+    label: str,
+    command: list[str],
+    env: dict[str, str],
+    published: Path,
+    data: Path,
+    secret_key: minisign.SecretKey,
+    body: bytes,
+) -> int:
+    """Verify the initial install and the running library's traffic independently."""
+    handler = partial(QuietReleaseHandler, directory=str(published))
+    seed_services(data, data / "bugs")
+    # A new serial for the same commit proves the library verified the second manifest,
+    # without causing another library download or a swap.
+    release = replace(manifest.parse(body), serial=SERIAL + 1)
+    body, signature = sign_release(release, secret_key)
+    accepted: set[str] = set()
+    with (
+        serve(handler) as origin,
+        serve(service_handler(release, body, signature, accepted)) as services,
+    ):
+        env = offline(env)
+        env.update(
+            VELLUM_TEST_UPDATE_ORIGIN=services,
+            VELLUM_TEST_UPDATE_PUBLIC_KEY=secret_key.public().file_text(),
+            VELLUM_POSTHOG_HOST=services,
+            VELLUM_SENTRY_DSN=services.replace("http://", "http://package-check@", 1)
+            + "/1",
+            VELLUM_WORKER_BASE=services,
+        )
+        code, lines = run(
+            command + ["--update-origin", origin, "--offscreen", "--for", str(RUN_MS)],
+            env,
+        )
     frames = check_run(label, code, lines)
     if not (data / "update" / "versions" / COMMIT / "manifest.json").is_file():
         raise PackageCheckError(f"{label} did not install release {COMMIT}")
+    check_services(label, data, body, accepted)
     return frames
 
 
@@ -225,7 +388,14 @@ def macos() -> None:
         secret_key = minisign.generate()
         key_file = scratch / "public.key"
         key_file.write_text(secret_key.public().file_text(), encoding="utf-8")
-        library = swap_check.build_game_library(COMMIT, scratch / "game.dylib")
+        library = phone_build.library(
+            target=None,
+            crate_type="cdylib",
+            release=False,
+            env={**os.environ, "VELLUM_COMMIT": COMMIT},
+            no_default_features=True,
+            features=(SERVICE_FEATURE,),
+        )
         built = scratch / "built"
         body, signature = stage_build(
             built, "macos-arm64", host.executable, library, secret_key
@@ -244,12 +414,15 @@ def macos() -> None:
         home.mkdir()
         published = scratch / "published"
         stage_release(published, body, signature, built=built)
+        data = swap_check.NATIVE.data_dir_for_home(home)
         frames = run_bootstrap(
             "the packaged host",
             [str(executable), "--public-key", str(key_file)],
-            {**os.environ, "HOME": str(home)},
+            {**os.environ, "HOME": str(home), "VELLUM_BUGS": str(data / "bugs")},
             published,
-            swap_check.NATIVE.data_dir_for_home(home),
+            data,
+            secret_key,
+            body,
         )
         print(f"native-package: {frames} frames after first-launch bootstrap")
 
@@ -271,6 +444,8 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
         [
             *[*base, "rustc", *flags, "-p", "vellum_client", "--lib"],
             *["--crate-type", "cdylib", "--no-default-features"],
+            "--features",
+            SERVICE_FEATURE,
         ],
     ]
     env = windows_cross.environment({**os.environ, "VELLUM_COMMIT": commit})
@@ -326,6 +501,7 @@ def windows() -> None:
             VELLUM_TEST_INSTALL_DIR=windows_path(wine, env, install),
             VELLUM_TEST_START_MENU_DIR=windows_path(wine, env, menu),
             VELLUM_TEST_UNINSTALL_KEY=key,
+            VELLUM_BUGS=windows_path(wine, env, data / "bugs"),
         )
         try:
             frames = run_bootstrap(
@@ -336,6 +512,8 @@ def windows() -> None:
                 env,
                 published,
                 data,
+                secret_key,
+                body,
             )
         finally:
             subprocess.run(

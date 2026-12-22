@@ -6,16 +6,16 @@ use vellum_telemetry::Urls;
 
 use super::Hooks;
 
-/// Where a run sends: the build's destinations, except that a tools build takes the Sentry DSN,
-/// `PostHog` host and Worker origin from `VELLUM_SENTRY_DSN`, `VELLUM_POSTHOG_HOST` and
-/// `VELLUM_WORKER_BASE` when set, so a test can point them at a stub or a closed port.
+/// Where a run sends: the build's destinations, with endpoint overrides for tools and package
+/// checks. Tests use `VELLUM_SENTRY_DSN`, `VELLUM_POSTHOG_HOST` and `VELLUM_WORKER_BASE` to
+/// point at stubs or closed ports.
 pub(super) fn urls() -> Urls {
     #[cfg_attr(
-        not(feature = "tools"),
-        expect(unused_mut, reason = "tools builds change it")
+        not(any(feature = "tools", feature = "test-service-endpoints")),
+        expect(unused_mut, reason = "test builds change it")
     )]
     let mut urls = Urls::from_constants();
-    #[cfg(feature = "tools")]
+    #[cfg(any(feature = "tools", feature = "test-service-endpoints"))]
     for (name, url) in [
         ("VELLUM_SENTRY_DSN", &mut urls.sentry_dsn),
         ("VELLUM_POSTHOG_HOST", &mut urls.posthog_host),

@@ -83,6 +83,7 @@ def library(
     env: dict[str, str],
     *,
     no_default_features: bool = False,
+    features: tuple[str, ...] = (),
     config: tuple[str, ...] = (),
     workspace: Path | None = None,
 ) -> Path:
@@ -92,6 +93,7 @@ def library(
     command = [
         *["cargo", "rustc", "-p", "vellum_client", "--lib", "--crate-type", crate_type],
         *(["--no-default-features"] if no_default_features else []),
+        *(["--features", ",".join(features)] if features else []),
         "--locked",
         *(["--target", target] if target is not None else []),
         "--message-format",
