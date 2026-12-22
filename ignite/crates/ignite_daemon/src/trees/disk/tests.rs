@@ -656,3 +656,33 @@ fn without_every_lock_file_no_output_counts_as_removed() {
         }
     }
 }
+
+#[test]
+fn headroom_mode_cleans_down_to_the_exact_target_without_extra_margin() {
+    let t = Target::new();
+    let target = t.0.clone();
+    let profile = t.profile();
+    for (rel, len) in [
+        ("deps/libpkg-aaaa.rlib", 100),
+        ("incremental/old-aaaa/s-session/query-cache.bin", 50),
+        ("incremental/new-bbbb/s-session/query-cache.bin", 50),
+    ] {
+        let path = profile.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, vec![b'x'; len]).unwrap();
+    }
+
+    let mut stages = Vec::new();
+    super::clean(
+        std::slice::from_ref(&target),
+        150,
+        &BTreeSet::new(),
+        Size::Logical,
+        CleanupMode::Headroom,
+        || -> io::Result<()> { panic!("trimming incremental caches invalidated recorded builds") },
+        |stage, bytes| stages.push((stage, bytes)),
+    )
+    .unwrap();
+    assert_eq!(stages, [("incremental caches", 50)]);
+    assert_eq!(Size::Logical.measure(&[target]).unwrap(), 150);
+}

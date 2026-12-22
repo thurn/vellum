@@ -240,6 +240,9 @@ impl Pass {
 pub(in crate::trees) enum CleanupMode {
     Routine,
     DiskPressure,
+    /// Clean down to `ceiling` exactly, used when a single-tree checkout derives its target
+    /// size directly from the disk headroom deficit.
+    Headroom,
 }
 
 pub(in crate::trees) fn clean<E: From<io::Error>>(
@@ -257,11 +260,12 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
     }
     // Below the ceiling is enough when the volume has headroom. Under disk pressure,
     // leave room for the next build to write outputs before cleanup is needed again.
+    // Headroom mode already includes its buffer in `ceiling`.
     let target = match mode {
-        CleanupMode::Routine => ceiling,
-        CleanupMode::DiskPressure => ceiling - ceiling / 5,
-    }
-    .saturating_sub(1);
+        CleanupMode::Routine => ceiling.saturating_sub(1),
+        CleanupMode::DiskPressure => (ceiling - ceiling / 5).saturating_sub(1),
+        CleanupMode::Headroom => ceiling,
+    };
     // Keep recorded builds when only replaced outputs or incremental caches are removed.
     let mut invalidated = false;
     let mut before_delete = || -> Result<(), E> {

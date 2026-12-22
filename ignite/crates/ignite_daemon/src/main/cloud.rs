@@ -336,9 +336,10 @@ fn machinery(base: &Base) -> Result<Machinery> {
         .as_ref()
         .and_then(|cloud| cloud.tree_ceiling_gb)
         .unwrap_or(ignite_core::fleet::DEFAULT_TREE_CEILING_GB);
-    // A container hears no fleet notice from the hub, so the ceiling the build waits and
-    // cleans by comes from `[pool.cloud]` (see `CloudPool::tree_ceiling_gb`). Always write it
-    // so a stale ceiling left in the local database cannot survive a config change.
+    // A container hears no fleet notice from the hub, so the ceiling the build waits by (and
+    // falls back to if free disk space cannot be read) comes from `[pool.cloud]` (see
+    // `CloudPool::tree_ceiling_gb`). Always write it so a stale ceiling left in the local
+    // database cannot survive a config change.
     apply_cloud_tree_ceiling(&base.open()?, ceiling)?;
     let config = TreeConfig::checkout_only(&base.options.repo, &base.config, &base.manifest);
     let trees = Trees::new(config, base.open()?, base.clock.clone(), builds.clone())

@@ -1,0 +1,124 @@
+//! Single-tree cloud checkout build preparation: headroom vs disk pressure.
+
+use super::*;
+use crate::trees::slots::CLOUD_HEADROOM_BYTES;
+
+fn populate_checkout(f: &Fixture) -> (TreeLease, PathBuf) {
+    let lease = f.lease("T.1", false);
+    let profile = lease.path.join("out/debug");
+    write(&profile, ".fingerprint/pkg-aaaa/lib-pkg", "1234567890");
+    write(&profile, "deps/libpkg-aaaa.rlib", &"x".repeat(100));
+    for cache in ["first-aaaa", "second-bbbb"] {
+        write(
+            &profile,
+            &format!("incremental/{cache}/s-session/query-cache.bin"),
+            &"x".repeat(50),
+        );
+    }
+    store::release(
+        &f.trees.lock().db,
+        lease.tree.as_str(),
+        Some(f.tip().as_str()),
+        &f.trees.now(),
+    )
+    .unwrap();
+    (lease, profile)
+}
+
+#[test]
+fn cloud_headroom_threshold_is_fifteen_gb() {
+    assert_eq!(CLOUD_HEADROOM_BYTES, 15 * BYTES_PER_GB);
+}
+
+#[test]
+fn cloud_checkout_with_headroom_keeps_incremental_caches_above_nominal_ceiling() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    // 210 bytes of outputs exceeds the nominal 150-byte ceiling, but the volume has at least
+    // the 100-byte headroom threshold free, so active incremental caches must stay intact.
+    for available in [100, 120] {
+        f.trees
+            .prepare_checkout_build(&lease.tree, 150, Some(available), 100, &|| false)
+            .unwrap();
+        assert_eq!(
+            disk::Size::Logical
+                .measure(&[lease.path.join("out")])
+                .unwrap(),
+            210
+        );
+        assert!(profile.join("incremental/first-aaaa").is_dir());
+        assert!(profile.join("incremental/second-bbbb").is_dir());
+        assert!(f.trees.last_disk_cleanup_at().is_none());
+        assert_eq!(
+            f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
+            Some(f.tip().as_str())
+        );
+    }
+}
+
+#[test]
+fn cloud_checkout_under_disk_pressure_reclaims_deficit_and_preserves_built_commit() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    // Headroom is 100 bytes (target free with 20% buffer is 120). With 75 bytes free, the
+    // deficit is 45 bytes: even though 210 bytes is under the nominal 400-byte ceiling, disk
+    // pressure trims one 50-byte incremental cache and keeps the rest and `built_commit`.
+    f.trees
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &|| false)
+        .unwrap();
+    assert_eq!(
+        disk::Size::Logical
+            .measure(&[lease.path.join("out")])
+            .unwrap(),
+        160
+    );
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+    assert_eq!(
+        f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
+        Some(f.tip().as_str())
+    );
+    assert!(
+        f.trees
+            .last_build_cleanup()
+            .as_deref()
+            .is_some_and(|line| line.contains("to restore disk headroom"))
+    );
+}
+
+#[test]
+fn cloud_checkout_under_severe_disk_pressure_escalates_and_invalidates_built_commit() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    // With 0 bytes free against a 100-byte headroom (120-byte deficit), trimming both 50-byte
+    // incremental caches is not enough, so cleanup escalates to the profile and invalidates
+    // the cached `built_commit`.
+    f.trees
+        .prepare_checkout_build(&lease.tree, 400, Some(0), 100, &|| false)
+        .unwrap();
+    assert!(!profile.exists());
+    assert_eq!(f.trees.row(&lease.tree).unwrap().built_commit, None);
+}
+
+#[test]
+fn cloud_checkout_falls_back_to_nominal_ceiling_when_free_space_is_unknown() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    f.trees
+        .prepare_checkout_build(&lease.tree, 180, None, 100, &|| false)
+        .unwrap();
+    assert!(
+        disk::Size::Logical
+            .measure(&[lease.path.join("out")])
+            .unwrap()
+            < 180
+    );
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+    assert_eq!(
+        f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
+        Some(f.tip().as_str())
+    );
+}

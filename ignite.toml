@@ -779,6 +779,9 @@ cores = 4
 # sizes for the other builds and their 2 GB of incremental caches leaves about 25 GB free
 # (70 - 16 - 17.5 x 1.5 - 2 - 1.1). Before the daemon measures growth it allows half the
 # ceiling for a cold build and a quarter for a warm build. Two warm builds need 20 GB free.
+# Because a cloud container holds only one checkout tree, routine build preparation cleans
+# based on actual free disk headroom (15 GB) rather than trimming the unpacked pack and
+# active incremental caches down to this ceiling.
 tree_ceiling_gb = 40
 launch_tier = "haiku"
 # The public address of the hub's cloud listener (`IGNITE_HUB_CLOUD_LISTEN`, 127.0.0.1:7347 on

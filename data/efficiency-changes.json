@@ -2980,5 +2980,10 @@
     "label": "Batched `rustfmt` formatting (`rustfmt_batch` in `tools/src/vellum_tools/card_ingest/format.py`, called by `driver.texts`, `card_recall.redraft`, `driver.run`, and `checkpoint.save_drafts`) writes unformatted Phase card drafts into a shared temporary directory and formats bounded chunks in parallel within `IGNITE_CORES` (falling back to single-file formatting when a chunk fails `rustfmt`) instead of spawning one `rustfmt` subprocess per card. On 3,674 marked Phase cards, `source:phase-drafts` dropped from 409.95 s wall / 583.26 s CPU to 73.71 s wall / 75.39 s CPU, with the `rustfmt` stage taking 1.47 s.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Single-tree cloud checkouts (`prepare_checkout_build` in `ignite/crates/ignite_daemon/src/trees/slots/cleanup.rs` and `CleanupMode::Headroom` in `ignite/crates/ignite_daemon/src/trees/disk/ceiling.rs`) now base routine build preparation cleanup on actual volume free disk headroom (15 GB) instead of enforcing `[pool.cloud] tree_ceiling_gb = 40` under disk-pressure mode whenever free space is below 40 GB. Cloud sessions with at least 15 GB free keep their unpacked build pack and active Cargo incremental caches intact across `ignite test` runs instead of evicting 8.5–9.3 GB of incremental caches and triggering 290–350 s recompiles, while still reclaiming the headroom deficit plus a 20% buffer under real disk pressure.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -6,6 +6,7 @@ use ignite_os::system::DiskSpace;
 
 use super::*;
 
+mod cloud_cleanup;
 mod reserved;
 
 #[test]
