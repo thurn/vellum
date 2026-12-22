@@ -6,6 +6,7 @@ use crate::definition::CardDef;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::index::GrantIx;
+use crate::mana::ManaCost;
 use crate::words::ColorWords;
 
 mod put;
@@ -136,6 +137,12 @@ pub struct CastTerms {
     /// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)), so the face's own
     /// alternative costs can't be chosen with it, and X is zero.
     pub free: bool,
+    /// "By paying [cost] rather than its mana cost", as airbend lets the exiled card be cast
+    /// for {2}: an alternative cost ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)),
+    /// so the face's own alternative costs can't be chosen with it, and X is zero. Never with
+    /// `free`, and of generic mana alone, the one kind of cost a casting permission keeps (the
+    /// definition check refuses both).
+    pub instead: Option<ManaCost>,
     /// Whether the card is plotted or foretold while the permission lasts, as plot and
     /// foretell make it ([`PermitStatus`]).
     pub status: PermitStatus,
@@ -171,6 +178,7 @@ impl CastTerms {
         played: false,
         later_turns: false,
         free: false,
+        instead: None,
         status: PermitStatus::None,
         worded_this_turn: false,
     };
@@ -189,6 +197,12 @@ impl CastTerms {
     pub const FORETOLD: CastTerms = CastTerms {
         later_turns: true,
         status: PermitStatus::Foretold,
+        ..CastTerms::PLAIN
+    };
+
+    /// An airbent card's permission: by paying {2} rather than its mana cost (see CR 701.65a).
+    pub const AIRBENT: CastTerms = CastTerms {
+        instead: Some(ManaCost::generic(2)),
         ..CastTerms::PLAIN
     };
 

@@ -189,6 +189,7 @@ pub(super) fn substitute(
             Measure::ForGeneric(n) => Some((index, *action, chosen, n)),
             Measure::Count(_)
             | Measure::TotalPower(_)
+            | Measure::ForGenericX
             | Measure::ForMana
             | Measure::CardTypes(_)
             | Measure::TotalManaValue(_)
@@ -413,6 +414,7 @@ pub(super) fn pay<L: Layout>(
                 // creature is chosen and paid by its own step ([`super::reduced`]).
                 Measure::Count(0)
                 | Measure::ForGeneric(_)
+                | Measure::ForGenericX
                 | Measure::ForMana
                 | Measure::UpTo(_) => {}
                 Measure::Count(n)
@@ -576,7 +578,7 @@ fn pay_with_object<L: Layout>(
         Measure::CardTypes(_) | Measure::TotalManaValue(_) => {
             return totals::perform(s, t, sink, c, option);
         }
-        Measure::ForGeneric(_) | Measure::ForMana => {
+        Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => {
             // See CR 701.67a: "you may tap an untapped artifact or creature you control rather
             // than pay that mana." see CR 702.66a: "you may exile a card from your graveyard
             // rather than pay that mana." The cards stay in the graveyard until the last is

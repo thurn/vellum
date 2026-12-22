@@ -35,9 +35,11 @@ pub(super) struct Ways {
     /// With an alternative cost no face lists: free, or flashback's. Then the face's own
     /// alternative costs can't be paid (see CR 118.9a).
     pub(super) alternative: bool,
-    /// Generic mana the casting permission adds to this face's cost.
+    /// Generic mana the casting permission adds to this face's cost, with what it has the
+    /// caster pay rather than the mana cost.
     pub(super) increase: u8,
-    /// The casting permission waives the mana cost (see CR 118.9): one of the alternative
+    /// The casting permission waives the mana cost (see CR 118.9), for nothing or for the
+    /// generic mana in `increase`: one of the alternative
     /// costs `alternative` says is paid.
     pub(super) free: bool,
     /// With the escape an effect grants a card in a graveyard ([`Castings::ESCAPE`]).
@@ -123,7 +125,7 @@ impl Ways {
                         (false, false)
                     };
                 let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
-                let mut increase = permission.map_or(0, |p| p.terms.increase);
+                let mut increase = permission.map_or(0, |p| p.terms.generic());
                 if s.has_command_zone_cards() && commander::castable(s, player, slot) {
                     let tax = u8::try_from(commander::tax(s, slot)).unwrap_or(u8::MAX);
                     increase = increase.saturating_add(tax);
@@ -134,9 +136,9 @@ impl Ways {
                             || graveyard
                             || permission.is_some()
                             || s.object(slot).zone() == Zone::Hand),
-                    alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.free),
+                    alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
                     increase,
-                    free: permission.is_some_and(|p| p.terms.free),
+                    free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
                     granted_escape,
                     granted_retrace,
                     printed_graveyard,
@@ -156,9 +158,9 @@ impl Ways {
         let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
         Self {
             plain: permission.is_some() && !foretold,
-            alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.free),
-            increase: permission.map_or(0, |p| p.terms.increase),
-            free: permission.is_some_and(|p| p.terms.free),
+            alternative: permission.is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
+            increase: permission.map_or(0, |p| p.terms.generic()),
+            free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
             ..self
         }
     }

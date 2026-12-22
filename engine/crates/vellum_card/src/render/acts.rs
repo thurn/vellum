@@ -3,6 +3,7 @@
 //! creature crews a Vehicle", "whenever day becomes night or night becomes day".
 
 use super::Ctx;
+use super::words::list;
 use crate::trigger::{Act, Acts, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -78,7 +79,7 @@ pub(super) fn act_possessive(trigger: Option<&Trigger>) -> Option<String> {
 /// "scry", "surveils", "scries or surveils", "search their library": the verbs of a player's
 /// acts, in the third person when `third`.
 fn player_acts(acts: Acts, third: bool) -> String {
-    let mut verbs = Vec::new();
+    let mut verbs: Vec<&str> = Vec::new();
     if acts.has(Act::Scry) {
         verbs.push(if third { "scries" } else { "scry" });
     }
@@ -92,5 +93,17 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "search your library"
         });
     }
-    verbs.join(" or ")
+    // In the order Avatar Aang names them.
+    for (act, you, they) in [
+        (Act::Waterbends, "waterbend", "waterbends"),
+        (Act::Earthbends, "earthbend", "earthbends"),
+        (Act::Firebends, "firebend", "firebends"),
+        (Act::Airbends, "airbend", "airbends"),
+    ] {
+        if acts.has(act) {
+            verbs.push(if third { they } else { you });
+        }
+    }
+    let verbs: Vec<String> = verbs.into_iter().map(str::to_owned).collect();
+    list(&verbs, "or")
 }

@@ -54,6 +54,7 @@ impl Total {
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
+            | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::UpTo(_) => None,

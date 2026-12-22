@@ -10,6 +10,8 @@ pub enum ExileCastKind {
     Adventure,
     /// Exiled by a warp delayed trigger (CR 702.185a).
     Warp,
+    /// Airbent, so its owner may cast it for {2} (CR 701.65a).
+    Airbend,
 }
 
 /// Whether an exiled card is plotted or foretold, for the label it wears in exile.

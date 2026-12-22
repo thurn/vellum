@@ -276,7 +276,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Err(Unpayable::Part(*conflict));
     }
     // At most one part is paid rather than generic mana: the casting steps keep one count.
-    let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_)));
+    let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_) | Measure::ForGenericX));
     if let Some(part) = a.cost().parts().iter().filter(substitutes).nth(1) {
         return Err(Unpayable::Part(*part));
     }

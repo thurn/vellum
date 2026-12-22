@@ -104,7 +104,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         ),
         // Each object pays one generic mana, or for convoke one mana of its color, or the
         // rest is paid with mana.
-        Measure::ForGeneric(_) | Measure::ForMana => (
+        Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => (
             DecisionKind::ManaPayment,
             Candidates::Options(substitute_options(s, t, c)?),
             prompt.cost(total_cost(s, t, entry, c)?.prompt_cost()),

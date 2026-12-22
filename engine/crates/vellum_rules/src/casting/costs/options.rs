@@ -242,6 +242,7 @@ pub(super) fn option_sets_for<
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::Blitz { .. }

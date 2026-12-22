@@ -112,6 +112,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Squad => "squad",
         OptionKind::Conspire => "conspire",
         OptionKind::Evidence => "evidence",
+        OptionKind::Additional => "additional cost",
         OptionKind::Aftermath => "aftermath",
         OptionKind::Gift => "gift",
         OptionKind::Keyed(keyword) => match keyword {

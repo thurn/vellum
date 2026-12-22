@@ -4,6 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use super::words::mana_text;
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
@@ -481,7 +482,12 @@ impl Ctx {
             ""
         };
         // "You may play them this turn without paying their mana costs" (see CR 118.9).
-        let free = if !terms.free {
+        // "By paying {2} rather than its mana cost" (see CR 118.9), as airbend's reminder means.
+        let instead;
+        let free = if let Some(cost) = terms.instead {
+            instead = format!(" by paying {} rather than its mana cost", mana_text(cost));
+            instead.as_str()
+        } else if !terms.free {
             ""
         } else if it == "them" || it.ends_with("cards") {
             " without paying their mana costs"

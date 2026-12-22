@@ -32,6 +32,7 @@ pub mod counter;
 pub mod destroy;
 pub mod dice;
 pub mod discard;
+pub(crate) mod airbend;
 pub(crate) mod earthbend;
 pub mod exile;
 pub mod explore;

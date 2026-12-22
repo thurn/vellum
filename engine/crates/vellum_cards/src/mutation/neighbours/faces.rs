@@ -185,6 +185,9 @@ fn casting_option_parts(
         CastingOption::Entwine { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Entwine { cost, parts });
         }
+        CastingOption::Additional { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Additional { cost, parts });
+        }
         CastingOption::Morph(cost) => {
             push_parts(cost.parts(), &|parts| {
                 CastingOption::Morph(Cost::of(cost.mana, parts))

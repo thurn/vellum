@@ -264,6 +264,7 @@ impl Effects {
             } => e.tokens = amount(count),
             Effect::Destroy { objects, .. }
             | Effect::Exile(objects)
+            | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::ReturnToHand(objects)
             | Effect::Sacrifice(objects)

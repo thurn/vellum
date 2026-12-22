@@ -164,6 +164,7 @@ impl Effect {
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)

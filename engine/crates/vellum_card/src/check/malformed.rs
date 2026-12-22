@@ -295,6 +295,12 @@ pub enum Malformed {
     Strive,
     /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana.
     ManaChange,
+    /// [`crate::CastTerms::instead`] with [`crate::CastTerms::free`], or of a cost that is not
+    /// generic mana alone, the one kind a casting permission keeps.
+    CastInstead,
+    /// [`crate::Measure::ForGenericX`] ([`crate::CostPart::waterbend_x`]) in a cost whose mana
+    /// has no {X} for it to pay.
+    GenericX,
 }
 
 impl Malformed {
@@ -527,6 +533,12 @@ impl Malformed {
             }
             Malformed::Strive => {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
+            }
+            Malformed::CastInstead => {
+                "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free`, or the colored, hybrid or {X} part of the cost"
+            }
+            Malformed::GenericX => {
+                "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"
             }
             Malformed::ManaChange => {
                 "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`"

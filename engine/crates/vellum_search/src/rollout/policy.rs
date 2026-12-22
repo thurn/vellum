@@ -368,6 +368,7 @@ impl<L: Layout> Policy<'_, L> {
                 // triggers, on one already there.
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
+                | CastingOption::Additional { .. }
                 | CastingOption::Replicate(_)
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }

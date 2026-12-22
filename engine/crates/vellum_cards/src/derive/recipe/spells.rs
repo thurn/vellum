@@ -143,7 +143,11 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::BecomesCrewed
         | Act::BecomesSaddled
         | Act::DayNightChanges
-        | Act::Expend => return None,
+        | Act::Expend
+        | Act::Airbends
+        | Act::Earthbends
+        | Act::Firebends
+        | Act::Waterbends => return None,
     };
     let mut out = Opening::new(def, place, label);
     out.own_turn(player);

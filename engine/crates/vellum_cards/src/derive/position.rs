@@ -670,7 +670,8 @@ fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
                 .casting
                 .iter()
                 .filter_map(|option| match *option {
-                    CastingOption::Kicker { cost, .. } => Some(symbols(cost)),
+                    CastingOption::Kicker { cost, .. }
+                    | CastingOption::Additional { cost, .. } => Some(symbols(cost)),
                     _ => None,
                 })
                 .sum();

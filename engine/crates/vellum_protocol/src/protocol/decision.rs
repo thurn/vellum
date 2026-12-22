@@ -55,6 +55,7 @@ pub enum CastingName {
     Harmonize,
     Conspire,
     Evidence,
+    Additional,
 }
 
 impl From<CastingOption> for CastingName {
@@ -103,6 +104,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
+            CastingOption::Additional { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

@@ -149,6 +149,7 @@ impl Effect {
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::DiscardCards(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
@@ -285,6 +286,7 @@ impl Effect {
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
+            | Effect::Airbend(_)
             | Effect::DiscardCards(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)

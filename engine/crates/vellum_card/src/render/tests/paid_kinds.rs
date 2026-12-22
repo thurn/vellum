@@ -1,5 +1,6 @@
 //! "If it was foretold", "if the gift was promised": whether a spell's madness, blitz,
-//! foretell, bargain, gift, spectacle, surge, web-slinging, sneak or evidence cost was paid,
+//! foretell, bargain, gift, spectacle, surge, web-slinging, sneak, evidence or unnamed
+//! additional cost was paid,
 //! as the cards with those keywords ask it.
 //!
 //! No casting option has these kinds yet, so a card that asks would not pass the checks of
@@ -13,7 +14,7 @@ static DRAW: Effect = draw(you(), 1);
 
 /// For each kind, a cast trigger that draws a card if its cost was paid, and one that draws if
 /// it wasn't.
-static ASKS: [(CastingKind, Ability, Ability, &str, &str); 10] = {
+static ASKS: [(CastingKind, Ability, Ability, &str, &str); 11] = {
     const fn paid(condition: &'static Condition) -> Ability {
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
@@ -90,6 +91,13 @@ static ASKS: [(CastingKind, Ability, Ability, &str, &str); 10] = {
             paid(&Condition::Not(&Condition::Paid(CastingKind::Evidence))),
             "evidence was collected",
             "evidence wasn't collected",
+        ),
+        (
+            CastingKind::Additional,
+            paid(&Condition::Paid(CastingKind::Additional)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Additional))),
+            "this spell's additional cost was paid",
+            "this spell's additional cost wasn't paid",
         ),
     ]
 };

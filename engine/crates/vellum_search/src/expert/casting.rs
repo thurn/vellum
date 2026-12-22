@@ -120,6 +120,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Multikicker(c)
                 | CastingOption::Squad(c)
                 | CastingOption::Buyback(c)
+                | CastingOption::Additional { cost: c, .. }
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
                 CastingOption::Replicate(_)
                 | CastingOption::Retrace

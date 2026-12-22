@@ -59,11 +59,14 @@ pub enum CastingKind {
     Sneak,
     /// Collecting evidence, an additional cost, as "evidence was collected" asks.
     Evidence,
+    /// An additional cost no keyword names, as "this spell's additional cost was paid" asks
+    /// ([`CastingOption::Additional`]).
+    Additional,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 24] = [
+    pub const ALL: [CastingKind; 25] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -88,6 +91,7 @@ impl CastingKind {
         CastingKind::WebSlinging,
         CastingKind::Sneak,
         CastingKind::Evidence,
+        CastingKind::Additional,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -136,6 +140,7 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::WebSlinging => Encoding::Extra(4),
         CastingKind::Sneak => Encoding::Extra(5),
         CastingKind::Evidence => Encoding::Extra(6),
+        CastingKind::Additional => Encoding::Extra(7),
     }
 }
 
@@ -171,7 +176,7 @@ const LARGEST_CODE: u8 = {
 /// offspring, bit 7 is replicate, and bits 3 to 6 hold the code of the one alternative cost
 /// paid, if any (see CR 118.9a): "Only one alternative cost can be applied to any one spell
 /// as it's being cast." The second byte has a bit for each later kind: bit 0 bargain, 1 gift,
-/// 2 spectacle, 3 surge, 4 web-slinging, 5 sneak and 6 evidence; bit 7 is free. Spectacle,
+/// 2 spectacle, 3 surge, 4 web-slinging, 5 sneak, 6 evidence and 7 an additional cost no keyword names. Spectacle,
 /// surge, web-slinging and sneak are alternative costs, and casting, not this encoding, lets
 /// a spell use only one ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
 /// the code `vellum_kernel`'s `AbilityController` keeps for a transformed source.
@@ -234,7 +239,7 @@ impl CastingKinds {
     }
 
     /// Whether a kind of the second byte is among them: bargain, gift, spectacle, surge,
-    /// web-slinging, sneak or evidence.
+    /// web-slinging, sneak, evidence or an additional cost no keyword names.
     #[inline]
     pub const fn has_second_byte(self) -> bool {
         self.0[1] != 0
@@ -321,7 +326,7 @@ mod tests {
     ];
 
     /// The kinds of the second byte, which a spell may have beside the first byte's.
-    const SECOND_BYTE: [CastingKind; 7] = [
+    const SECOND_BYTE: [CastingKind; 8] = [
         CastingKind::Bargain,
         CastingKind::Gift,
         CastingKind::Spectacle,
@@ -329,6 +334,7 @@ mod tests {
         CastingKind::WebSlinging,
         CastingKind::Sneak,
         CastingKind::Evidence,
+        CastingKind::Additional,
     ];
 
     #[test]
@@ -357,8 +363,8 @@ mod tests {
             let bits = kinds.bits();
             assert_eq!(bits & 0b111, 0b111);
             assert_eq!(bits & (1 << alt.index()), 1 << alt.index());
-            // Three additional kinds, replicate, the alternative and the second byte's seven.
-            assert_eq!(bits.count_ones(), 12);
+            // Three additional kinds, replicate, the alternative and the second byte's eight.
+            assert_eq!(bits.count_ones(), 13);
             assert_eq!(kinds.without_replicate().packed(), first.packed());
         }
     }

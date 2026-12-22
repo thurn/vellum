@@ -1,6 +1,9 @@
-//! Whether a cost has no mana, and whether a rule change is one a definition may hold.
+//! Whether a cost has no mana, whether its parts and terms go with its mana, and whether a rule
+//! change is one a definition may hold.
 
-use crate::Cost;
+use super::{Checked, Malformed};
+use crate::cost::{Chosen, CostPart, Measure};
+use crate::{CastTerms, Cost, Face, ManaCost};
 
 /// Whether a cost asks for no mana. [`crate::ManaCost::is_zero`] is not for a `const fn`.
 pub(super) const fn no_mana(cost: &Cost) -> bool {
@@ -12,6 +15,72 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
         i += 1;
     }
     mana.generic == 0 && mana.x == 0 && symbols == 0 && mana.hybrid.is_empty()
+}
+
+/// Whether the cost a permission has its caster pay rather than the mana cost is generic mana
+/// alone, and the cast not free too ([`Malformed::CastInstead`]).
+pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
+    let Some(cost) = terms.instead else {
+        return Ok(());
+    };
+    let colored = Cost::mana(ManaCost { generic: 0, ..cost });
+    if terms.free || !no_mana(&colored) {
+        return Err(Malformed::CastInstead);
+    }
+    Ok(())
+}
+
+/// Whether every part that pays for {X} ([`Measure::ForGenericX`]) stands beside a mana cost
+/// with {X} ([`Malformed::GenericX`]).
+pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
+    let mut i = 0;
+    while i < parts.len() {
+        match parts[i] {
+            CostPart::Chosen(
+                _,
+                Chosen {
+                    measure: Measure::ForGenericX,
+                    ..
+                },
+            ) if mana.x == 0 => return Err(Malformed::GenericX),
+            CostPart::OneOf(costs) => {
+                let mut j = 0;
+                while j < costs.len() {
+                    if let Err(malformed) = generic_x(costs[j].mana, costs[j].parts()) {
+                        return Err(malformed);
+                    }
+                    j += 1;
+                }
+            }
+            CostPart::This(_)
+            | CostPart::Chosen(..)
+            | CostPart::Loyalty(_)
+            | CostPart::Life(_)
+            | CostPart::DiscardHand
+            | CostPart::PayCounters(..)
+            | CostPart::Mill(_)
+            | CostPart::Materials(_) => {}
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+/// [`generic_x`] of the costs a face lists: its additional cost, beside its mana cost, and each
+/// of its casting options that may tap for mana.
+pub(super) const fn face_generic_x(face: &Face) -> Checked {
+    let mut i = 0;
+    while i < face.casting.len() {
+        if let crate::CastingOption::Additional { cost, parts }
+        | crate::CastingOption::Kicker { cost, parts, .. }
+        | crate::CastingOption::Alternative { cost, parts, .. } = face.casting[i]
+            && let Err(malformed) = generic_x(cost, parts)
+        {
+            return Err(malformed);
+        }
+        i += 1;
+    }
+    generic_x(face.cost, face.additional_cost)
 }
 
 /// Zone prohibitions need a source zone and a prohibition timing.

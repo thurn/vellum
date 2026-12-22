@@ -44,6 +44,11 @@ pub struct Permission {
     /// (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)): "Alternative costs
     /// are usually phrased, ... 'You may cast [this object] without paying its mana cost.'"
     pub free: bool,
+    /// The spell is cast by paying this much generic mana rather than its mana cost, an
+    /// alternative cost too (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)):
+    /// "Some spells have alternative costs." Airbend's is {2} (see CR 701.65a). Never with
+    /// `free`.
+    pub instead: Option<u8>,
     /// A land card may be played under it as well as a spell cast
     /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
     /// player puts that land onto the battlefield from the zone it was in (usually that
@@ -54,7 +59,8 @@ pub struct Permission {
 }
 
 // A permission that opens immediately, costs its mana cost, plays no land and makes the card
-// neither plotted nor foretold hashes as it did before permissions kept those.
+// neither plotted nor foretold hashes as it did before permissions kept those, as does one
+// with no cost instead of the mana cost.
 impl std::hash::Hash for Permission {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.player.hash(h);
@@ -70,6 +76,10 @@ impl std::hash::Hash for Permission {
         if self.status != PermitStatus::None {
             self.status.hash(h);
         }
+        if let Some(generic) = self.instead {
+            // Apart from the turn above, which is hashed alone too.
+            (generic, "instead").hash(h);
+        }
     }
 }
 
@@ -84,6 +94,7 @@ impl Permission {
             replacement: None,
             unavailable_on_turn: None,
             free: false,
+            instead: None,
             plays_land: false,
             status: PermitStatus::None,
         }
@@ -105,6 +116,29 @@ impl Permission {
     #[inline]
     pub fn available(self, turn: u16, as_sorcery: impl FnOnce() -> bool) -> bool {
         self.available_on(turn) && (self.status != PermitStatus::Plotted || as_sorcery())
+    }
+
+    /// Whether the spell's mana cost is not paid: it is cast without paying it, or by paying
+    /// another cost ([`Permission::instead`]). Either way the card's own alternative costs can't
+    /// be paid (see CR 118.9a), and X is zero (see CR 107.3b).
+    #[inline]
+    pub fn waives_mana_cost(self) -> bool {
+        self.free || self.instead.is_some()
+    }
+
+    /// The generic mana the permission has its caster pay on top of the mana cost, if that is
+    /// paid: the increase, and the cost paid instead of the mana cost. The total cost is the sum
+    /// "of the mana cost or alternative cost ... plus all additional costs and cost increases"
+    /// (see CR 601.2f), so generic mana paid for either counts alike.
+    #[inline]
+    pub fn generic(self) -> u8 {
+        self.increase.saturating_add(self.instead.unwrap_or(0))
+    }
+
+    /// Whether this is an airbent card's permission, for {2} rather than its mana cost
+    /// (see CR 701.65a).
+    pub fn is_airbent(self) -> bool {
+        self.instead.map(vellum_card::ManaCost::generic) == vellum_card::CastTerms::AIRBENT.instead
     }
 
     /// Whether this permission authorizes casting `face`.

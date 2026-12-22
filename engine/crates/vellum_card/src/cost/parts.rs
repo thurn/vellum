@@ -191,6 +191,21 @@ impl CostPart {
         )
     }
 
+    /// The part of "Waterbend {X}" paid by tapping (CR 701.67a): [`CostPart::waterbend`]'s, for
+    /// as much generic mana as the X announced for the spell or ability. It stands beside a
+    /// mana cost with {X}.
+    pub const fn waterbend_x() -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::ARTIFACT.union(Types::CREATURE)),
+                other: false,
+                measure: Measure::ForGenericX,
+            },
+        )
+    }
+
     /// "Exile N [filter] cards from your [zone]".
     pub const fn exile(count: u8, zone: Zone, filter: Filter) -> CostPart {
         CostPart::Chosen(

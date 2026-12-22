@@ -1,6 +1,7 @@
 {
  "covered": {
   "effect:AddTurn": "Effect::ExtraTurn",
+  "effect:Airbend": "Effect::Airbend",
   "effect:Branch": "Effect::If",
   "effect:CopyPermanent": "Effect::CreateCopies",
   "effect:Counter": "Effect::Counter",

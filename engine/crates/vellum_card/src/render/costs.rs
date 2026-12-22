@@ -219,7 +219,10 @@ impl Ctx {
             };
         }
         let mut parts = Vec::new();
-        if matches!(cost.measure(), Some(Measure::ForGeneric(_))) {
+        if matches!(
+            cost.measure(),
+            Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+        ) {
             parts.push(format!("Waterbend {}", mana_text(cost.mana)));
         } else if !cost.mana.is_zero() {
             // A two-color cost reads in its pair's order, "{3}{G}{W}", as a mana cost does.
@@ -392,6 +395,7 @@ impl Ctx {
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
+            | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::UpTo(_) => String::new(),
@@ -436,7 +440,7 @@ impl Ctx {
             // Harmonize's "up to one untapped creature".
             Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
             Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),
-            Measure::ForGeneric(_) | Measure::ForMana => return None,
+            Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => return None,
         })
     }
 

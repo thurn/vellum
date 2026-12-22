@@ -48,7 +48,15 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
                 .push(Stimulus::PassUntil(LAST_TURN, TurnStep::Upkeep));
             Some(out)
         }
-        Act::Scry | Act::Surveil | Act::SearchOwnLibrary | Act::Expend => None,
+        Act::Scry
+        | Act::Surveil
+        | Act::SearchOwnLibrary
+        | Act::Expend
+        // No rule raises a bending act yet.
+        | Act::Airbends
+        | Act::Earthbends
+        | Act::Firebends
+        | Act::Waterbends => None,
     }
 }
 

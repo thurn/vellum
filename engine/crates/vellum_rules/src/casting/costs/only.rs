@@ -33,6 +33,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_) => {}
                 CastingOption::Miracle(_)

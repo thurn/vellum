@@ -1,6 +1,8 @@
 //! Neighbours of stack instructions, cast offers and casting permissions.
 
-use vellum_card::{CastFace, Duration, Effect, StackEffect, TargetChange};
+use vellum_card::{
+    CastFace, CastTerms, Duration, Effect, ManaCost, StackEffect, TargetChange,
+};
 
 use super::super::super::here;
 use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
@@ -74,6 +76,24 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
                 cards,
                 duration,
                 terms: terms.costing_more(costs_more),
+            },
+        );
+    }
+    // The alternative cost, one generic mana more.
+    if let Some(cost) = terms.instead
+        && let Some(generic) = cost.generic.checked_add(1)
+    {
+        add(
+            Kind::FreeCast,
+            format!("for {{{generic}}} instead"),
+            Effect::PermitCast {
+                player,
+                cards,
+                duration,
+                terms: CastTerms {
+                    instead: Some(ManaCost { generic, ..cost }),
+                    ..terms
+                },
             },
         );
     }

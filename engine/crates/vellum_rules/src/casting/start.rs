@@ -394,6 +394,8 @@ fn grant<L: Layout>(
             .then_some(MoveReplacement::ExileInsteadOfGraveyard),
         unavailable_on_turn: terms.later_turns.then(|| game.state.turn().number()),
         free: terms.free,
+        // The definition check holds it to generic mana.
+        instead: terms.instead.map(|cost| cost.generic),
         plays_land: terms.played,
         status: terms.status,
     };
@@ -474,7 +476,8 @@ pub(crate) fn foretold<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, fac
 /// Starts, on `spell`, the terms of the permission it was cast under: its
 /// cost increase
 /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "plus all additional
-/// costs and cost increases") and the replacement of where it goes as it leaves the stack
+/// costs and cost increases"), with the generic mana paid rather than its mana cost, which
+/// adds to the total alike, and the replacement of where it goes as it leaves the stack
 /// (see [CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)). The permission was
 /// about the card where it was and ended as it left
 /// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)); the spell is a new
@@ -485,8 +488,9 @@ pub(crate) fn begin_on_spell<L: Layout>(
     permission: Permitted<L>,
 ) -> Result<(), Full> {
     let Permitted { terms, source, .. } = permission;
-    if terms.increase > 0 {
-        let cost = Continuous::Cost(spell, CostChange::Increase(terms.increase));
+    let generic = terms.generic();
+    if generic > 0 {
+        let cost = Continuous::Cost(spell, CostChange::Increase(generic));
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
     if let Some(replacement) = terms.replacement {
@@ -562,6 +566,19 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::EndOfCombat
         | vellum_card::Duration::WhileSource(_) => no_primitive(&duration),
     };
+    permit_cards(run, player, cards, duration, terms)?;
+    Ok(Outcome::acted_on(run.state(), cards))
+}
+
+/// Lets `player`, or with none the owner of each, cast the cards of `cards` on the stated
+/// terms (see CR 601.3). A token, or a copy of a spell, is no card and gets no permission.
+pub(crate) fn permit_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Option<Seat>,
+    cards: Bitboard<L::Slot>,
+    duration: Duration,
+    terms: CastTerms,
+) -> Result<(), Full> {
     for &slot in run.in_game_order(cards)?.iter() {
         if run.state().card_behind(slot).is_none() {
             continue;
@@ -575,7 +592,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         grant(game, resolution, card, player, duration, terms)?;
     }
-    Ok(Outcome::acted_on(run.state(), cards))
+    Ok(())
 }
 
 /// The cards of `cards` "whose mana cost could be paid by some amount of, or all of, the mana

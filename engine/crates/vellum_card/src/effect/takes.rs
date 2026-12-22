@@ -15,6 +15,7 @@ impl Effect {
         match *self {
             Effect::Destroy { objects, .. }
             | Effect::Exile(objects)
+            | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)

@@ -74,6 +74,11 @@ pub const fn exile(objects: Objects) -> Effect {
     Effect::Exile(objects)
 }
 
+/// [`Effect::Airbend`]: "airbend [objects]".
+pub const fn airbend(objects: Objects) -> Effect {
+    Effect::Airbend(objects)
+}
+
 /// [`Effect::ExileUntilThisLeaves`]: "exile [objects] until this leaves the battlefield".
 pub const fn exile_until_this_leaves(objects: Objects) -> Effect {
     Effect::ExileUntilThisLeaves(objects)

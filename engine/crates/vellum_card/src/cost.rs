@@ -197,6 +197,10 @@ pub enum Measure {
     /// "the alternate method to pay for mana described in rule 701.67a may be used only to
     /// pay for the amount of generic mana in the waterbend cost".
     ForGeneric(u8),
+    /// [`Measure::ForGeneric`] of the X announced for the spell or ability, as "Waterbend {X}"
+    /// has it ([`CostPart::waterbend_x`]). No payment step reads it yet, so a card table refuses
+    /// a cost with it.
+    ForGenericX,
     /// Any number, each rather than one mana of the total cost: one generic mana, or one
     /// colored mana of a color the object has, as convoke's
     /// ([CR 702.51a](https://yawgatog.com/resources/magic-rules/#R70251a)): "For each colored

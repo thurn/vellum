@@ -25,7 +25,7 @@ use crate::target::TargetKind;
 mod casting;
 mod costs;
 mod scope;
-use costs::{no_mana, valid_rule};
+use costs::{cast_terms, face_generic_x, generic_x, no_mana, valid_rule};
 mod craft;
 mod distinct;
 pub use distinct::MOST_LINKED;
@@ -97,7 +97,7 @@ impl CardDef {
             let has_source = !matches!(self.shape, Shape::Designation(_) | Shape::Inherent)
                 && face.types.0 & crate::Types::DUNGEON.0 == 0;
             let abilities = both(
-                casting::check_casting(face),
+                both(casting::check_casting(face), face_generic_x(face)),
                 check_abilities(face, face.abilities, has_source),
             );
             let grants = both(
