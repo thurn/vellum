@@ -47,6 +47,10 @@ pub struct Repair {
     pub landing: Option<LandingGroup>,
     pub original_authors: BTreeMap<TicketId, String>,
     pub evidence: Vec<Sighting>,
+    /// When the train shipped without this repair and upkeep made the ticket an ordinary
+    /// `staging` ticket. The train no longer decides what happens to the ticket after that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub staging_since: Option<Timestamp>,
 }
 
 pub fn owners(conn: &Connection, train: TrainId) -> Result<Vec<(TicketId, Repair)>> {
@@ -92,17 +96,40 @@ pub fn save(
     Ok(())
 }
 
-pub fn sealed(conn: &Connection) -> Result<Vec<TicketId>> {
+/// An open repair ticket of a train that accepts no more repairs.
+pub struct Sealed {
+    pub train: Record,
+    pub ticket: TicketId,
+    pub repair: Repair,
+}
+
+/// The open repair tickets of trains that accept no more repairs, except those already handed
+/// to `staging`.
+pub fn sealed(conn: &Connection) -> Result<Vec<Sealed>> {
     let mut query = conn.prepare_cached(
-        "SELECT r.ticket FROM train_repairs r
+        "SELECT tr.record_json, r.ticket, r.repair_json FROM train_repairs r
          JOIN train_records tr ON tr.id=r.train
          JOIN tickets t ON t.id=r.ticket
          WHERE t.status<>'closed'
+           AND json_extract(r.repair_json,'$.staging_since') IS NULL
            AND json_extract(tr.record_json,'$.phase') IN ('promoting','reconciling','complete')",
     )?;
     query
-        .query_map([], |row| row.get::<_, String>(0))?
-        .map(|row| super::parse("repair ticket", &row?))
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?
+        .map(|row| {
+            let (train, ticket, repair) = row?;
+            Ok(Sealed {
+                train: decode(&train)?,
+                ticket: super::parse("repair ticket", &ticket)?,
+                repair: decode(&repair)?,
+            })
+        })
         .collect()
 }
 
@@ -124,6 +151,9 @@ pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
     let Some((train, repair)) = owned(conn, ticket)? else {
         return Ok(Target::Ordinary);
     };
+    if repair.staging_since.is_some() {
+        return Ok(Target::Ordinary);
+    }
     if repair.evidence.is_empty()
         || !matches!(train.phase, Phase::Verifying | Phase::Repairing)
         || super::status(conn)?.rollback.is_some()

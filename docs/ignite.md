@@ -4792,12 +4792,16 @@ before it (see [What can ship](#what-can-ship)). Past it, the train ships what
 it has proved:
 
 - Selection forces only build checks, protected checks, checks whose own file
-  the train edits and checks that failed at the current head. Checks kept from
-  earlier rounds that have no verdict yet, earlier generations' failures,
-  displaced witnesses and checks whose regression a landing in the train fixes
-  are deferred, and no check is selected by value. The hub's promotion check
-  counts a deferred witness as accounted for, like one switched off for the
-  train, because it runs on `master` after the train promotes.
+  the train edits and checks that failed in any generation of the train, unless
+  they are switched off for it. Checks kept from earlier rounds that have no
+  verdict yet, displaced witnesses and checks whose regression a landing in the
+  train fixes are deferred, and no check is selected by value. Earlier
+  generations' failures used to be deferred as well, so a repair of one failure,
+  which moves the train to a new head, let it ship with the others: on December
+  22 train 27 shipped without a pass of an oracle check that its first
+  generation had failed, and train 28 failed the same check. The hub's promotion
+  check counts a deferred witness as accounted for, like one switched off for
+  the train, because it runs on `master` after the train promotes.
 - `repair_after_verdicts` no longer applies: the first failure starts the repair
   window.
 - With `switch_off_unattributed`, upkeep settles each failure as soon as the
@@ -5102,10 +5106,23 @@ had the fix, and the train waited six hours for its escalation. Under the wait
 for every verdict, such a generation would never have been repaired at all. A
 release repair starts from the train's base, passes the gate, rebases and checks
 again on contention, and can only append to its own train, and a sealed or later
-train refuses it. The hub queues each train fix for a gated cherry-pick onto
-current `staging`, once per source commit. It first proves whether an equivalent
-fix already exists. A conflict becomes a durable P0 adaptation task for the
-author, and shipment does not wait for it.
+train refuses it.
+
+When a train ships, upkeep closes a repair ticket that is still open only if
+each of its checks has a pass at the shipped head or on a later landing on
+`staging`, or is switched off. It turns any other ticket into an ordinary
+`staging` ticket, so that finished work is not lost: the ticket keeps its ID,
+saved branch, comments and evidence, stays at P0, and loses its train labels and
+any `--hold-until train` hold. A comment says that the fix now belongs on
+`staging`, and a worker who still holds the ticket is told. On December 22 a
+finished repair waited for train 27 to accept it, the train shipped first, and
+upkeep closed the ticket. Another worker then spent 73 minutes on the same
+failure on train 28.
+
+The hub queues each train fix for a gated cherry-pick onto current `staging`,
+once per source commit. It first proves whether an equivalent fix already
+exists. A conflict becomes a durable P0 adaptation task for the author, and
+shipment does not wait for it.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.

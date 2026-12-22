@@ -173,6 +173,43 @@ fn a_check_that_failed_in_an_earlier_generation_stays_required() {
     assert_eq!(fleet.active().phase, Phase::Promoting);
 }
 
+/// Release train 27 (December 22) failed three checks. The repair of two of them moved the train
+/// to generation 2, whose selection ran past the deadline, and the train shipped without running
+/// the third, which train 28 then failed. Here `expensive` fails in generation 1 and the repair
+/// does not touch it. Past the deadline generation 2 still runs it, and its failure holds the
+/// train.
+#[test]
+fn past_the_deadline_a_failure_of_an_earlier_generation_still_holds_the_train() {
+    let (mut fleet, [cheap, expensive, edited]) = fleet(600);
+    fleet.linux.config.train.deadline_minutes = 30;
+    republish(&fleet);
+    let cut = commit(CUT);
+    let checks = vec![cheap.clone(), expensive.clone(), edited.clone()];
+    fleet.world.work.set_checks(&cut, checks.clone());
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &expensive.check, Outcome::Fail);
+    verify(&fleet);
+    assert_eq!(fleet.active().phase, Phase::Repairing);
+
+    fleet.world.clock.advance(31.0 * 60.0);
+    let now = ignite_core::traits::Clock::now(&*fleet.world.clock);
+    let head = replace_pin(&fleet.db, &fleet.world.git, &fleet.linux, now);
+    fleet.world.work.set_checks(&head, checks);
+    fleet
+        .world
+        .work
+        .set_outcome(&head, &expensive.check, Outcome::Fail);
+    verify(&fleet);
+    assert_ne!(fleet.active().phase, Phase::Promoting);
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.pin.generation, 2);
+    assert_eq!(evidence.failed, [expensive.key], "{evidence:?}");
+    assert_eq!(evidence.passed, [edited.key]);
+    assert_eq!(evidence.deferred, [cheap.key]);
+}
+
 /// A check of `family` named `family:text`.
 fn in_family(family: &str, text: &str, hash: char) -> TipCheck {
     let mut check = check(text, hash);

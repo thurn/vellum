@@ -196,6 +196,7 @@ fn register_repair(tx: &Transaction<'_>, first: &Pin, owner: &TicketId) {
                 infrastructure: Some("The verifier cannot read its check results.".into()),
                 no_verdict: false,
             }],
+            staging_since: None,
         },
     )
     .unwrap();

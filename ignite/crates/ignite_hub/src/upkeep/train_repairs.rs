@@ -93,9 +93,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         return Ok(Vec::new());
     }
     let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    for id in repairs::sealed(&tx)? {
-        close(&mut tx, &id, "The release train has sealed.", now)?;
-    }
+    super::train_shipped::settle(&mut tx, now)?;
     let Some(train) = train::status(&tx)?.active.filter(repairable) else {
         tx.commit()?;
         return Ok(Vec::new());
@@ -228,6 +226,9 @@ fn reconcile_owners(
     Ok(())
 }
 
+/// Cloud Git credentials cannot push a private train ref.
+pub(super) const NEEDS_FLEET: &str = "needs:fleet";
+
 /// How many of one family's checks without a verdict a repair ticket names. A cause such as a
 /// harness that does not compile leaves every check of the family without one (12,527 on
 /// December 16), and their names add nothing past the first few. The repair clears once these
@@ -260,7 +261,7 @@ fn repairable(train: &Record) -> bool {
     matches!(train.phase, Phase::Verifying | Phase::Repairing)
 }
 
-fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
+pub(super) fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
     a.check == b.check && a.platform == b.platform
 }
 
@@ -450,6 +451,7 @@ fn assign(
             landing: None,
             original_authors: BTreeMap::new(),
             evidence: Vec::new(),
+            staging_since: None,
         },
         |index| owners[index].1.clone(),
     );
@@ -674,9 +676,8 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
     );
     let context = json!({"base": train.expected_master, "repair": repair});
     let mut labels = vec![filing::HUB_LABEL.into(), label.into(), "tier:high".into()];
-    // Cloud Git credentials cannot push a private train ref.
     if label == repairs::LABEL {
-        labels.push("needs:fleet".into());
+        labels.push(NEEDS_FLEET.into());
     }
     TicketFields {
         title: Some(title),
@@ -714,7 +715,11 @@ fn held_note(hold: settled::Hold) -> String {
     )
 }
 
-fn apply(tx: &mut Transaction<'_>, ops: Vec<Operation>, now: Timestamp) -> Result<TicketId> {
+pub(super) fn apply(
+    tx: &mut Transaction<'_>,
+    ops: Vec<Operation>,
+    now: Timestamp,
+) -> Result<TicketId> {
     let request = BatchRequest {
         preconditions: Vec::new(),
         ops,

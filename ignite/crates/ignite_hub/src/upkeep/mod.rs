@@ -95,6 +95,7 @@ mod platform_wait;
 mod regression_stalls;
 mod train_finished;
 mod train_repairs;
+mod train_shipped;
 mod train_stalls;
 mod train_unattributed;
 pub(crate) mod triage;
