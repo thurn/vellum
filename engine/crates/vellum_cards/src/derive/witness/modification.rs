@@ -16,7 +16,9 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, source_name};
 use crate::{names, props};
 
+mod duration;
 mod openings;
+mod shrink;
 
 /// A 5/5 of player 1's, Gurmag Angler, whose delve does nothing on the battlefield, for a
 /// modification that lowers toughness by `lowered`, with enough +1/+1 counters that it
@@ -115,6 +117,8 @@ pub(super) fn modification_openings(def: &'static CardDef, out: &mut Vec<Opening
     static_protection_openings(def, out);
     static_grant_openings(def, out);
     openings::extra_openings(def, out);
+    duration::openings(def, out);
+    shrink::openings(def, out);
 }
 
 fn has_while_source(ability: &Ability) -> bool {

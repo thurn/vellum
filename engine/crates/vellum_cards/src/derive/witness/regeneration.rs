@@ -3,15 +3,20 @@
 
 use std::cell::RefCell;
 
-use vellum_card::{CostPart, Filter, Seat, Subject, TriggerEvent, Zone};
+use vellum_card::words::Words;
+use vellum_card::{
+    Ability, AbilityKind, CostPart, Filter, Modification, Node, Seat, Subject, Subtype,
+    TriggerEvent, Zone,
+};
+use vellum_engine::TurnStep;
 use vellum_engine::card::{CardDef, Condition, Effect, FaceIx, Objects};
-use vellum_scenario::{P0, P1, Permanent};
+use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
 use super::Witness;
 use crate::derive::play::Stimulus;
 use crate::derive::position::partners::{candidate, matches, printed};
-use crate::derive::position::{Place, start, with_filter_partners};
+use crate::derive::position::{Place, TURN, start, with_filter_partners};
 use crate::derive::recipe::{Opening, source_name};
 use crate::{CARDS, names, props};
 
@@ -291,7 +296,13 @@ pub(super) fn dies_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<
                     continue;
                 };
                 let used = |name: &str| {
-                    name == def.name || name == names::REKNIT || name == names::GET_LOST
+                    name == def.name
+                        || name == names::REKNIT
+                        || name == names::GET_LOST
+                        || name == props::ARTIFACT.card
+                        || name == props::VANILLA.card
+                        || name == props::FLIER.card
+                        || name == props::THIEF.card
                 };
                 let Some((seat, permanent)) = candidate(def, filter, &used) else {
                     continue;
@@ -316,6 +327,261 @@ pub(super) fn dies_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<
             }
         }
     }
+    equipment_attack_destroy_shield_openings(def, out);
+    combat_destroy_shield_openings(def, out);
+    destroy_and_shrink_shield_openings(def, out);
+}
+
+fn destroy_target_filter(ability: &Ability) -> Option<Filter> {
+    for (effect, targets) in crate::derive::instructions(ability) {
+        let filter = std::cell::Cell::new(None);
+        effect.any(&|e| {
+            let found = match e {
+                Effect::Destroy {
+                    objects: Objects::Target(spec),
+                    ..
+                } => targets.get(spec.index()).map(|t| t.filter),
+                Effect::Destroy {
+                    objects: Objects::All { filter, .. },
+                    ..
+                } => Some(*filter),
+                _ => None,
+            };
+            if found.is_some() {
+                filter.set(found);
+            }
+            found.is_some()
+        });
+        if let Some(f) = filter.get() {
+            return Some(f);
+        }
+    }
+    None
+}
+
+/// Shield a permanent with Reknit, equip an Equipment whose equipped-creature attack trigger
+/// destroys a permanent (such as Argentum Armor or Ultima Weapon), and attack so
+/// `Regeneration::Allowed` vs `Forbidden` is observed.
+fn equipment_attack_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::REKNIT || def.name == names::ORNITHOPTER {
+        return;
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let face = def.face(ix);
+        if !face
+            .subtypes
+            .read(&Words::NONE)
+            .contains(Subtype::Equipment)
+        {
+            continue;
+        }
+        let Some(equip_ix) = face.abilities.iter().position(|a| {
+            a.kind() == AbilityKind::Activated
+                && a.data_effects()
+                    .any(|e| e.any(&|i| matches!(i, Effect::Attach { .. })))
+        }) else {
+            continue;
+        };
+        let Ok(equip_ix) = u8::try_from(equip_ix) else {
+            continue;
+        };
+        let Some(filter) = face.abilities.iter().find_map(|a| {
+            let matches_trigger = a.trigger().is_some_and(|t| {
+                !t.delayed
+                    && matches!(t.subject, Subject::AttachedTo)
+                    && matches!(t.event, TriggerEvent::Attacks)
+            });
+            matches_trigger.then(|| destroy_target_filter(a)).flatten()
+        }) else {
+            continue;
+        };
+        let used = |n: &str| {
+            n == def.name
+                || n == names::REKNIT
+                || n == props::GREEN_CREATURE.card
+                || n == props::VANILLA.card
+                || n == props::FLIER.card
+                || n == props::THIEF.card
+                || n == props::ARTIFACT.card
+        };
+        let ornithopter = Permanent::new(names::ORNITHOPTER);
+        let target = if CARDS.get(ornithopter.card).is_some_and(|card| {
+            matches(filter, P1, &|part| {
+                printed(
+                    part,
+                    ornithopter,
+                    card.face(FaceIx::FRONT),
+                    Zone::Battlefield,
+                )
+            }) == Some(true)
+        }) {
+            names::ORNITHOPTER
+        } else if let Some((_, p)) = candidate(def, filter, &used) {
+            p.card
+        } else {
+            names::ORNITHOPTER
+        };
+        let source = source_name(def, place);
+        let mut opening = Opening::new(
+            def,
+            place,
+            "shield target with Reknit then equip and attack to trigger destroy",
+        );
+        opening.permanent(P0, names::FOREST);
+        opening.permanent(P0, names::FOREST);
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+        opening.admit(def, props::GREEN_CREATURE.card);
+        opening.permanent(P1, target);
+        opening.admit(def, target);
+        opening.cast(def, P0, names::REKNIT);
+        opening.aim(P0, target);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate(P0, source, equip_ix)));
+        opening.aim(P0, props::GREEN_CREATURE.card);
+        opening
+            .stimuli
+            .push(Stimulus::PassUntil(TURN, TurnStep::EndOfCombat));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+}
+
+/// Shield an attacking or blocking creature with Death Ward before casting or activating a
+/// combat-only destroy effect (such as Immolating Glare, Divine Verdict or Vanquish), so
+/// `Regeneration::Allowed` vs `Forbidden` is observed.
+fn combat_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    const VANILLA_PERMANENT: &[Permanent] = &[Permanent::new(props::VANILLA.card)];
+    if def.name == props::REGENERATION.card || def.name == names::INDOMITABLE_ANCIENTS {
+        return;
+    }
+    let combat_role = |filter: Filter| {
+        let (mut attacking, mut blocking) = (false, false);
+        filter.walk(&mut |node| match node {
+            Node::Filter(Filter::Attacking) => attacking = true,
+            Node::Filter(Filter::Blocking) => blocking = true,
+            _ => {}
+        });
+        (attacking, blocking)
+    };
+    let mut emit = |place: Place, label: String, action: Action, filter: Filter| {
+        let (attacking, blocking) = combat_role(filter);
+        if !attacking && !blocking {
+            return;
+        }
+        if attacking {
+            let mut opening =
+                Opening::new(def, place, format!("{label} against shielded attacker"));
+            opening.permanent(P0, names::PLAINS);
+            opening.permanent(P0, props::VANILLA.card);
+            opening.admit(def, props::VANILLA.card);
+            opening.cast(def, P0, props::REGENERATION.card);
+            opening.aim(P0, props::VANILLA.card);
+            opening
+                .stimuli
+                .push(Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers));
+            opening.stimuli.push(Stimulus::Try(action));
+            opening.aim(P0, props::VANILLA.card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        } else if blocking {
+            let mut opening = Opening::new(def, place, format!("{label} against shielded blocker"));
+            opening.permanent(P0, names::PLAINS);
+            opening.hand(P0, props::REGENERATION.card);
+            opening.admit(def, props::REGENERATION.card);
+            opening.permanent(P0, names::INDOMITABLE_ANCIENTS);
+            opening.admit(def, names::INDOMITABLE_ANCIENTS);
+            opening.start.setup.players[P1.index()].permanents = VANILLA_PERMANENT;
+            opening.admit(def, props::VANILLA.card);
+            opening.stimuli.extend([
+                Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers),
+                Stimulus::PassPriorityTo(P0),
+                Stimulus::Try(Action::cast(P0, props::REGENERATION.card)),
+            ]);
+            opening.aim(P0, props::VANILLA.card);
+            opening.stimuli.push(Stimulus::Try(action));
+            opening.aim(P0, props::VANILLA.card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    };
+    if let Some(spell) = def.front().spell_ability()
+        && let Some(filter) = destroy_target_filter(spell)
+    {
+        emit(
+            Place::Hand,
+            "cast".to_owned(),
+            Action::cast(P0, def.name),
+            filter,
+        );
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let source = source_name(def, place);
+        for (i, ability) in def.face(ix).abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Activated {
+                continue;
+            }
+            let Some(filter) = destroy_target_filter(ability) else {
+                continue;
+            };
+            let Ok(index) = u8::try_from(i) else {
+                continue;
+            };
+            emit(
+                place,
+                format!("activate {index}"),
+                Action::activate(P0, source, index),
+                filter,
+            );
+        }
+    }
+}
+
+/// For a spell that both destroys a creature and shrinks toughness (such as Blight Grenade),
+/// shield a 2/10 (`INDOMITABLE_ANCIENTS`) so the regenerated creature survives the follow-up
+/// toughness reduction.
+fn destroy_and_shrink_shield_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::REKNIT || def.name == names::INDOMITABLE_ANCIENTS {
+        return;
+    }
+    let Some(spell) = def.front().spell_ability() else {
+        return;
+    };
+    let has_destroy = spell
+        .data_effects()
+        .any(|e| e.any(&|i| matches!(i, Effect::Destroy { .. })));
+    let has_shrink = spell.data_effects().any(|e| {
+        e.any(&|i| {
+            matches!(i, Effect::Modify { modifications, .. }
+                if modifications.iter().any(|m| matches!(m, Modification::ModifyPt(_, t) if *t < 0)))
+        })
+    });
+    if !has_destroy || !has_shrink {
+        return;
+    }
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "shield large creature with Reknit before destroy and shrink",
+    );
+    opening.permanent(P0, names::FOREST);
+    opening.permanent(P0, names::FOREST);
+    opening.permanent(P1, names::INDOMITABLE_ANCIENTS);
+    opening.admit(def, names::INDOMITABLE_ANCIENTS);
+    opening.cast(def, P0, names::REKNIT);
+    opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
+    opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
 }
 
 fn leak(permanents: Vec<Permanent>) -> &'static [Permanent] {

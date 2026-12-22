@@ -2,7 +2,7 @@
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, CounterKind, Effect, Filter, Keywords, Node, PreventSide,
-    Recipients, Subject, TriggerEvent, Types,
+    Prevention, Recipients, Subject, TriggerEvent, Types,
 };
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::ME;
@@ -139,6 +139,78 @@ pub(super) fn damage_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             opening.aim(P0, source);
             opening.stimuli.push(Stimulus::Keep);
             out.push(opening);
+        }
+    }
+    high_prevention_openings(def, out);
+}
+
+/// For spells or activated abilities that prevent `Next(n)` damage (`n >= 2`) to a creature
+/// or any target (such as Kei Takahashi or Master Healer), cast Incinerating Blast (6 damage)
+/// at Indomitable Ancients (2/10) after applying the shield so `Next(n)`, `Next(n + 1)` and
+/// `NextTime` leave distinct marked damage.
+fn high_prevention_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::INCINERATING_BLAST || def.name == names::INDOMITABLE_ANCIENTS {
+        return;
+    }
+    let prevents_high_permanent = |ability: &vellum_card::Ability| {
+        ability.data_effects().any(|e| {
+            e.any(&|i| {
+                matches!(
+                    *i,
+                    Effect::PreventDamage {
+                        prevention: Prevention::Next(n),
+                        to: Recipients::Permanents(_) | Recipients::Both(..),
+                        side,
+                        ..
+                    } if n >= 2 && side != PreventSide::By
+                )
+            })
+        })
+    };
+    let mut emit = |place: Place, label: String, action: Action, targeted: bool| {
+        let mut opening = Opening::new(def, place, format!("{label} then deal 6 damage"));
+        for _ in 0..5 {
+            opening.permanent(P0, names::MOUNTAIN);
+        }
+        opening.permanent(P1, names::INDOMITABLE_ANCIENTS);
+        opening.admit(def, names::INDOMITABLE_ANCIENTS);
+        opening.stimuli.push(Stimulus::Try(action));
+        if targeted {
+            opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+        }
+        opening.cast(def, P0, names::INCINERATING_BLAST);
+        opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    };
+    if let Some(spell) = def.front().spell_ability()
+        && prevents_high_permanent(spell)
+    {
+        emit(
+            Place::Hand,
+            "cast".to_owned(),
+            Action::cast(P0, def.name),
+            !spell.targets().is_empty(),
+        );
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let source = source_name(def, place);
+        for (i, ability) in def.face(ix).abilities.iter().enumerate() {
+            if ability.kind() != AbilityKind::Activated || !prevents_high_permanent(ability) {
+                continue;
+            }
+            let Ok(index) = u8::try_from(i) else {
+                continue;
+            };
+            emit(
+                place,
+                format!("activate {index}"),
+                Action::activate(P0, source, index),
+                !ability.targets().is_empty(),
+            );
         }
     }
 }

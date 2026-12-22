@@ -640,142 +640,10 @@ fn generated_scenarios_exercise_amounts_durations_and_static_modifications() {
     }
 }
 
-/// Generated scenarios kill `CostPart`, `ActivatedGeneric` and `ManaProduct` mutants under
-/// `Seen::ByOracles` across `{T}, Sacrifice` abilities, zero-generic and Aura-granted
-/// abilities, token activations, and multi-color or multi-term mana abilities.
-#[test]
-fn generated_cost_part_activated_generic_and_mana_product_regressions() {
-    for (card, kind, node, expected_count) in [
-        ("Strip Mine", Kind::CostPart, "ability 1, cost", 4),
-        ("Tormod's Crypt", Kind::CostPart, "ability 0, cost", 4),
-        (
-            "Tormod's Crypt",
-            Kind::ActivatedGeneric,
-            "ability 0, cost",
-            1,
-        ),
-        (
-            "Psionic Gift",
-            Kind::ActivatedGeneric,
-            "granted ability 0, cost",
-            1,
-        ),
-        (
-            "Mintstrosity",
-            Kind::ActivatedGeneric,
-            "Food Token: ability 0, cost",
-            2,
-        ),
-        (
-            "Mintstrosity",
-            Kind::CostPart,
-            "Food Token: ability 0, cost",
-            4,
-        ),
-        (
-            "Sylvan Caryatid",
-            Kind::ManaProduct,
-            "ability 0, mana product",
-            2,
-        ),
-        (
-            "Skycloud Expanse",
-            Kind::ManaProduct,
-            "ability 0, mana product",
-            2,
-        ),
-    ] {
-        let def = CARDS.get(card).expect("the witness card has a definition");
-        let scenarios: Vec<_> = generated_for(card).collect();
-        let baseline = expected(scenarios.clone());
-        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
-        let mut checked = 0;
-        for m in mutants(def)
-            .into_iter()
-            .filter(|m| m.kind == kind && m.node.contains(node))
-        {
-            assert!(
-                killed_as(m.def, &baseline, Seen::ByOracles),
-                "{card}: {}: {}",
-                m.node,
-                m.neighbour
-            );
-            checked += 1;
-        }
-        assert_eq!(checked, expected_count, "{card}: {node}");
-    }
-}
-/// Generated scenarios kill token mana/activation mutants (Powerstone and Mutagen tokens),
-/// crew/saddle `CostPart` bounds, mentor `TargetFilter`, storm `CopyTargets`, hidden-choice
-/// `ChoiceVisibility`, required-choice `ChoiceOptional`, and `SearchFilter` under
-/// `Seen::ByOracles`.
-#[test]
-fn generated_token_mana_crew_target_choice_search_and_copy_regressions() {
-    for (card, kind, node) in [
-        (
-            "Argothian Opportunist",
-            Kind::ManaProduct,
-            "Powerstone Token",
-        ),
-        ("Argothian Opportunist", Kind::CostPart, "Powerstone Token"),
-        ("Zoo Escapees", Kind::CostPart, "Mutagen Token"),
-        ("Zoo Escapees", Kind::ActivatedGeneric, "Mutagen Token"),
-        ("Zoo Escapees", Kind::TargetFilter, "Mutagen Token"),
-        ("Zoo Escapees", Kind::TargetOptional, "Mutagen Token"),
-        ("Bomat Bazaar Barge", Kind::CostPart, "ability 1, cost"),
-        ("Caustic Bronco", Kind::CostPart, "ability 1, cost"),
-        ("Blade Instructor", Kind::TargetFilter, "ability 0"),
-        ("Brain Freeze", Kind::CopyTargets, "ability 1"),
-        ("Stoneforge Mystic", Kind::SearchFilter, "ability 0"),
-        ("Stoneforge Mystic", Kind::ChoiceVisibility, "ability 1"),
-        ("Elite Spellbinder", Kind::ChoiceOptional, "ability 0"),
-    ] {
-        let def = CARDS.get(card).expect("the witness card has a definition");
-        let scenarios: Vec<_> = generated_for(card).collect();
-        let baseline = expected(scenarios.clone());
-        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
-        let mut checked = 0;
-        for m in mutants(def)
-            .into_iter()
-            .filter(|m| m.kind == kind && m.node.contains(node))
-        {
-            assert!(
-                killed_as(m.def, &baseline, Seen::ByOracles),
-                "{card}: {kind:?} survived: {}: {}",
-                m.node,
-                m.neighbour
-            );
-            checked += 1;
-        }
-        assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
-    }
-}
+mod regressions;
 
-/// Generated scenarios kill `RulePlayers`, `RuleGoverned`, `StaticAffected`, `StaticCondition`,
-/// `ReplacementEvent`, `Keyword` (Devoid, Convoke, Improvise) and `FreeCast` (Suspend) mutants
-/// under `Seen::ByOracles`.
-#[test]
-fn generated_rules_conditions_replacements_keywords_and_suspend_regressions() {
-    for (card, kind, node) in [
-        ("Rampaging Ferocidon", Kind::RulePlayers, "ability 0, rule"),
-        ("Thought Devourer", Kind::RulePlayers, "ability 0, rule"),
-        ("Thought Devourer", Kind::RuleGoverned, "ability 0, rule"),
-        ("Psionic Gift", Kind::StaticAffected, "ability 1, affected"),
-        (
-            "Elvish Reclaimer",
-            Kind::StaticCondition,
-            "ability 0, condition",
-        ),
-        (
-            "Scrapwork Mutt",
-            Kind::ReplacementEvent,
-            "ability 1, step 2",
-        ),
-        ("Living End", Kind::FreeCast, "ability 2, step 0"),
-        ("Culling Drone", Kind::Keyword, "keyword"),
-        ("Loxodon Restorer", Kind::Keyword, "keyword"),
-        ("Barricade Breaker", Kind::Keyword, "keyword"),
-    ] {
+fn assert_generated_kills_at(cases: &[(&str, Kind, &str, Option<usize>)], exact: bool) {
+    for &(card, kind, node, expected_count) in cases {
         let def = CARDS
             .get(card)
             .expect("the regression card has a definition");
@@ -783,10 +651,14 @@ fn generated_rules_conditions_replacements_keywords_and_suspend_regressions() {
         let baseline = expected(scenarios.clone());
         assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
         let mut checked = 0;
-        for m in mutants(def)
-            .into_iter()
-            .filter(|m| m.kind == kind && m.node == node)
-        {
+        for m in mutants(def).into_iter().filter(|m| {
+            m.kind == kind
+                && if exact {
+                    m.node == node
+                } else {
+                    m.node.contains(node)
+                }
+        }) {
             assert!(
                 killed_as(m.def, &baseline, Seen::ByOracles),
                 "{card}: {kind:?} survived: {}: {}",
@@ -795,6 +667,38 @@ fn generated_rules_conditions_replacements_keywords_and_suspend_regressions() {
             );
             checked += 1;
         }
-        assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
+        if let Some(count) = expected_count {
+            assert_eq!(checked, count, "{card}: {node}");
+        } else {
+            assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
+        }
     }
+}
+
+/// Generated scenarios kill `ModifyDuration` (temporary protection expiry and blocking-trigger
+/// extra-turn expiry), `ModifyModification`, `PlacedCounter`, `DamageRecipients` and
+/// combat-only `Regeneration` mutants under `Seen::ByOracles`.
+#[test]
+fn generated_duration_counter_damage_and_regeneration_regressions() {
+    assert_no_generated_survivors(&[
+        ("Mother of Runes", Kind::ModifyDuration),
+        ("Zhao Zilong, Tiger General", Kind::ModifyDuration),
+        ("Immolating Glare", Kind::Regeneration),
+        ("Dismember", Kind::ModifyModification),
+        ("Ajani's Pridemate", Kind::PlacedCounter),
+        ("Lightning Bolt", Kind::DamageRecipients),
+    ]);
+    assert_generated_kills_at(
+        &[
+            ("Mother of Runes", Kind::ModifyDuration, "ability 0", None),
+            (
+                "Zhao Zilong, Tiger General",
+                Kind::ModifyDuration,
+                "ability 0",
+                None,
+            ),
+            ("Immolating Glare", Kind::Regeneration, "ability 0", None),
+        ],
+        true,
+    );
 }
