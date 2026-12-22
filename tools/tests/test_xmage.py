@@ -3272,12 +3272,12 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
             "Capital City": "{1}, {T}: Add one mana of any color.",
         },
     )
-    made: list[card_facts.Json] = [
-        {"source": name, "tap": i, "color": color, "amount": 1, "restricted": False}
-        for i, (name, color) in enumerate(
-            (("Forest", "Green"), ("Swamp", "Black"), ("Capital City", "Black"))
-        )
-    ]
+    made: list[card_facts.Json] = []
+    for i, (name, color) in enumerate(
+        (("Forest", "Green"), ("Swamp", "Black"), ("Capital City", "Black"))
+    ):
+        production = {"color": color, "amount": 1, "restricted": False}
+        made.append({"source": name, "tap": i, **production})
     mana = xmage_trace.priced_mana(
         {"mana": made, "tap_payments": [{"tap": 2, "spent": [0, 0, 0, 0, 1, 0]}]}
     )
