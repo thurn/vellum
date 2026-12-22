@@ -2402,6 +2402,36 @@
     },
     {
       "kind": "settled",
+      "name": "Firebending",
+      "rule": "Firebending is its own ability on the stack, apart from the creature's other attack triggers, and its plate reads only \"Firebending 2\". As it resolves, a fireball leaves the attacking creature and flies to its controller's mana pool beside the portrait, where it bursts (\"fire-burst\") and leaves that many {R}. Flames flare round the ability on the stack as the fire lands (\"fire-ring\") and die down as the stack moves on. Vellum draws this mana in gold while it lasts until end of combat, and it is lost as combat ends; Arena shows no such mark.",
+      "arena": {
+        "does": "The ability stands on the stack as a plate reading \"Firebending 2\" beside Azula's other attack trigger. As it resolves, a fireball leaves Azula, trails flame to the pool beside the portrait in about 0.3 s and bursts there in embers, and the symbol stands with a small 2. Flames ring the plate's place on the stack for about 0.9 s, over whichever ability is next.",
+        "evidence": [
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "9:25.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "9:27.0"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "9:52.0"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "10:42.5"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "10:43.9"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Hover inspection",
       "rule": "A hovered card in hand rises upright and grows in place, with no inspector beside it: about 0.3 of the table's height wide, its foot on the bottom edge, less where it would cover a card a prompt asks you to pick. It may cover your own life orb. It eases up in a tenth of a second and back down into the fan in about a sixth when the pointer leaves. A hovered permanent gets a separate copy about three times its size, away from the cursor, with its keywords explained. A card on the stack gets none. A card a prompt holds up in its tray, such as a card put back from the hand, is already shown large: hovered, it only turns upright and lifts a little in its place, and dragged, it keeps its size and faces the camera. A card of the opening hand, hovered, turns upright and grows by a quarter where it stands, over its neighbours, without rising off the row or over the screen's title.",
       "reports": [
@@ -4299,11 +4329,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Firebending mana",
-      "rule": "Mana from firebending that stays until end of combat is drawn in gold in the mana pool, and is lost as combat ends. Firebending is not seen in the recordings."
-    },
-    {
-      "kind": "not-seen",
       "name": "Flashback with a cost that is not mana",
       "rule": "A card with flashback in the graveyard lies at the right end of the hand fan as a castable graveyard card. When a cast chooser opens, its caption says \"Cast With\" over \"Flashback\" and the cost in words when it is not mana. After targets are chosen, the sacrifice cost opens \"Sacrifice a creature.\" or \"Sacrifice three creatures.\" with \"Cancel\" and a counting \"Submit\". As the spell resolves, it is exiled from the stack."
     },
@@ -5918,6 +5943,12 @@
           "delay": 100,
           "stagger": null,
           "curve": "ease-in"
+        },
+        "firebending": {
+          "duration": 270,
+          "delay": 0,
+          "stagger": null,
+          "curve": "ease-in"
         }
       },
       "effects": [
@@ -5950,6 +5981,24 @@
           "when": "end",
           "case": "damage",
           "on": "struck"
+        },
+        {
+          "effect": "bolt-birth",
+          "when": "start",
+          "case": "firebending",
+          "on": "source"
+        },
+        {
+          "effect": "fire-burst",
+          "when": "end",
+          "case": "firebending",
+          "on": "struck"
+        },
+        {
+          "effect": "fire-ring",
+          "when": "end",
+          "case": "firebending",
+          "on": "cause"
         }
       ]
     },
@@ -6819,6 +6868,52 @@
       },
       "values": {
         "duration": 450,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "fire-burst",
+      "shows": "As firebending's fire lands in the mana pool, a white-hot flash in a red glow breaks over the symbol, flames curl round it and embers scatter, all gone in about 0.6 s. In Baseline, a red glow with a pale middle.",
+      "layer": "over",
+      "arena": {
+        "does": "The fireball flashes beside the portrait, flames curl round the mana symbol and embers scatter upward.",
+        "evidence": [
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "9:27.3"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "10:44.2"
+          }
+        ]
+      },
+      "values": {
+        "duration": 600,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "fire-ring",
+      "shows": "As a firebending ability resolves, flames flare outward from the edges of its plate on the stack, thin to a burning rim and go out in about 0.9 s. In Baseline, an orange ring that spreads and fades.",
+      "layer": "over",
+      "arena": {
+        "does": "Large flames burst from the edges of the plate as the ability resolves, then small flames cling to its rim and go out.",
+        "evidence": [
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "9:27.33"
+          },
+          {
+            "recording": "Z7v8MeRXmR0",
+            "time": "10:44.5"
+          }
+        ]
+      },
+      "values": {
+        "duration": 900,
         "delay": null,
         "curve": "linear"
       }

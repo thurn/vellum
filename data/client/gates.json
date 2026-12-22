@@ -98,11 +98,11 @@
     },
     "vfx_dashed_line_ribbon": {
       "samples": 0,
-      "expressions": 580
+      "expressions": 582
     },
     "vfx_double_chevron_head": {
       "samples": 0,
-      "expressions": 309
+      "expressions": 311
     },
     "vfx_probe": {
       "samples": 0,
@@ -307,6 +307,14 @@
     "vfx_defeat": {
       "samples": 0,
       "expressions": 900
+    },
+    "vfx_fire_burst": {
+      "samples": 0,
+      "expressions": 600
+    },
+    "vfx_fire_ring": {
+      "samples": 0,
+      "expressions": 600
     },
     "vfx_escape": {
       "samples": 0,

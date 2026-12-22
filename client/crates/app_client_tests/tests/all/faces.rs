@@ -452,6 +452,7 @@ fn a_trigger_with_no_plate_face_is_drawn_from_its_source_s_full_size_face() {
         crew: None,
         related_object: None,
         cycling: false,
+        firebending: false,
         nth: 0,
         text: None,
         controller: Side::YOU,

@@ -329,7 +329,10 @@ impl Display for Act {
                     None => write!(f, "{verb} nowhere > {to}")?,
                 }
                 match stream {
-                    Stream::Mana { color } => write!(f, " {} {amount}", wire(color)),
+                    Stream::Mana { color, fire } => {
+                        let fire = if *fire { " fire" } else { "" };
+                        write!(f, " {} {amount}{fire}", wire(color))
+                    }
                     Stream::Energy => write!(f, " energy {amount}"),
                     Stream::Damage => write!(f, " damage {amount}"),
                 }

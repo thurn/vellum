@@ -239,6 +239,9 @@ pub enum AffectTone {
 pub enum Stream {
     Mana {
         color: Mana,
+        /// Firebending's mana, which flies as fire and sets its ability ablaze.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        fire: bool,
     },
     /// Energy between a spell or ability and the player's counter badge.
     Energy,

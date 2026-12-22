@@ -30,6 +30,8 @@
     "trail": "verbs-combat",
     "mana-birth": "verbs-zones",
     "mana-hit": "verbs-zones",
+    "fire-burst": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
+    "fire-ring": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
     "energy": "guide-of-souls/three-creatures-provide-energy-for-an-attacking-angel",
     "crew": "smugglers-copter/crews-and-loots-when-it-attacks",
     "cycle": "troll-of-khazad-dm/swampcycling-troll-on-your-turn-costs-one-mana-0",
@@ -79,6 +81,7 @@
       {"scene": "guide-of-souls/three-creatures-provide-energy-for-an-attacking-angel", "vfx": "pulse_impact"}
     ],
     "mana tap and hit": [{"scene": "verbs-zones", "vfx": "pulse_release"}, {"scene": "verbs-zones", "vfx": "pulse_impact"}],
+    "firebending fire": [{"scene": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase", "vfx": "bolt"}, {"scene": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase", "vfx": "fire_burst"}, {"scene": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase", "vfx": "fire_ring"}],
     "escape chain": [{"scene": "uro-titan-of-natures-wrath/uro-escapes-by-exiling-five-of-six-cards-0", "vfx": "escape"}],
     "crew activation flash": [{"scene": "smugglers-copter/crews-and-loots-when-it-attacks", "vfx": "pulse_impact"}],
     "stack enter and exit flares": [{"scene": "verbs-zones", "vfx": "stack_enter"}, {"scene": "verbs-zones", "vfx": "stack_exit"}],

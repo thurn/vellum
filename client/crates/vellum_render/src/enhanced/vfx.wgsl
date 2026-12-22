@@ -211,6 +211,12 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_CYCLE: {
             return shade_cycle(uv, time_s, seed, aspect, tint);
         }
+        case VFX_FIRE_BURST: {
+            return shade_fire_burst(uv, time_s, seed, aspect, tint);
+        }
+        case VFX_FIRE_RING: {
+            return shade_fire_ring(uv, time_s, seed, aspect, tint);
+        }
         case VFX_ESCAPE: {
             return shade_escape(uv, time_s, seed, aspect, tint);
         }
@@ -395,6 +401,9 @@ fn vfx_bloom_gain(kind: u32, style: u32) -> f32 {
         }
         case VFX_CYCLE: {
             return 0.25;
+        }
+        case VFX_FIRE_BURST, VFX_FIRE_RING: {
+            return BLOOM_GAIN_FIRE;
         }
         case VFX_ESCAPE: {
             return 0.2;

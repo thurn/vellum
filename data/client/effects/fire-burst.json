@@ -1,0 +1,38 @@
+{
+  "name": "fire-burst",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "sprite",
+      "baseline_only": true,
+      "shape": "disc",
+      "quad": {
+        "scale": { "from": 3.0, "by": 1.2, "start": 0.0, "end": 0.5 },
+        "tint": [255, 90, 26, 230],
+        "fade": { "from": 0, "by": 1, "start": 0.1, "end": 0.8 },
+        "record": {
+          "scale": { "from": 1.0, "by": 0.2 },
+          "opacity": { "from": 1.0, "by": -1.0 }
+        }
+      }
+    },
+    {
+      "kind": "sprite",
+      "baseline_only": true,
+      "shape": "disc",
+      "quad": {
+        "scale": { "from": 1.6, "by": -0.6, "start": 0.0, "end": 0.5 },
+        "tint": [255, 236, 160, 240],
+        "fade": { "from": 0, "by": 1, "start": 0.1, "end": 0.5 }
+      }
+    },
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "fire_burst",
+      "size": 1.9,
+      "tint": [255, 132, 34, 255],
+      "fade": { "from": 0, "by": 1, "start": 0.9 }
+    }
+  ]
+}

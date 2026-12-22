@@ -2,6 +2,15 @@
 
 use super::{Ability, Amount, Behavior, Ctx, Effect};
 use crate::render::words::symbol;
+use crate::words::Words;
+
+/// Firebending as its plate on the stack reads it, "Firebending 2", with no reminder text; `None`
+/// for any other ability.
+pub(in crate::render) fn firebending_label(ability: &Ability, words: &Words) -> Option<String> {
+    let mut ctx = Ctx::bare(ability.kind());
+    ctx.words = *words;
+    ctx.firebending_line(ability, false)
+}
 
 impl Ctx {
     /// "Firebending 3 (Whenever this creature attacks, add {R}{R}{R}. This mana lasts until end

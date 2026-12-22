@@ -73,6 +73,8 @@ pub mod color {
     pub const STREAK_BLACK: [u8; 4] = [153, 92, 214, 255];
     /// The tint of a red streak: `red` in `TONES`.
     pub const STREAK_RED: [u8; 4] = [242, 84, 43, 255];
+    /// The orange of firebending's flames.
+    pub const FIRE: [u8; 4] = [255, 132, 34, 255];
     /// The tint of a green streak: `green` in `TONES`.
     pub const STREAK_GREEN: [u8; 4] = [64, 191, 79, 255];
     /// The tint of a colorless streak: `pale` in `TONES`, which `TONE` in

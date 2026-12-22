@@ -50,6 +50,7 @@ fn ability(source: Option<ObjectId>, triggered: bool) -> StackItem {
         crew: None,
         related_object: None,
         cycling: false,
+        firebending: false,
         nth: 0,
         text: None,
         controller: Side::YOU,

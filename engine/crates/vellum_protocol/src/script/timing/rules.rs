@@ -56,6 +56,7 @@ fn streak(from: Option<Subject>, to: Subject, stream: Stream) -> Act {
 fn mana() -> Stream {
     Stream::Mana {
         color: crate::protocol::Mana::Blue,
+        fire: false,
     }
 }
 

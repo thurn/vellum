@@ -6,12 +6,14 @@
 //! UI Conventions, "Mana into what it pays for": "Each tapped land glows and sends one streak
 //! of its color straight to the spell on the stack ... Mana does not stop at a pool" (Arena,
 //! `TbrYIs2juCw 33:32.45`).
+//!
+//! Firebending's mana leaves the attacking creature, not its ability, and flies as fire
+//! ("Firebending", `Z7v8MeRXmR0 9:27.0`).
 
 use super::build::Builder;
 use super::hear::Cause;
 use super::{Act, Stream, Subject, Tally};
-use crate::protocol::ObjectId;
-use crate::protocol::{Mana, ManaPool, Side};
+use crate::protocol::{Mana, ManaPool, ObjectId, Side, StackItem};
 
 const COLORS: [Mana; 6] = [
     Mana::White,
@@ -61,7 +63,10 @@ impl Builder<'_> {
         // A source sacrificed for its mana has no place left on the table: its streak leaves
         // where it lay while it is going from there in the open beat, and comes from nowhere
         // otherwise.
-        let from = if matches!(said, Cause::Effect { .. }) {
+        let burning = self.firebender(said);
+        let from = if burning.is_some() {
+            burning
+        } else if matches!(said, Cause::Effect { .. }) {
             said.entry().filter(|&entry| self.stacked(entry))
         } else {
             None
@@ -71,6 +76,10 @@ impl Builder<'_> {
                 .filter(|slot| self.table.objects.contains_key(slot) || self.leaving(*slot))
                 .map(|slot| Subject::Object { slot })
         });
+        let stream = Stream::Mana {
+            color,
+            fire: burning.is_some(),
+        };
         let to = match said {
             Cause::Object { entry, .. } => entry.filter(|&entry| self.stacked(entry)),
             _ => None,
@@ -85,14 +94,38 @@ impl Builder<'_> {
         if let Some(to) = to
             && amount > pooled
         {
-            self.streak(from, to, color, amount - pooled, cause);
+            self.streak(from, to, stream, amount - pooled, cause);
         }
         if pooled > 0 {
-            self.streak(from, Subject::Player { player }, color, pooled, cause);
+            self.streak(from, Subject::Player { player }, stream, pooled, cause);
             *now += pooled;
             let tally = Tally::Pool { player, mana };
             self.emit(Act::Count { tally }, cause);
         }
+    }
+
+    /// What a resolving firebending ability's fire leaves: its creature where the table still
+    /// shows it, and otherwise the ability itself. `None` for any other mana.
+    fn firebender(&self, said: Cause) -> Option<Subject> {
+        let Cause::Effect { entry: Some(entry) } = said else {
+            return None;
+        };
+        self.table.stack.iter().find_map(|on| {
+            let StackItem::Ability {
+                firebending: true,
+                source,
+                ..
+            } = on.item
+            else {
+                return None;
+            };
+            (on.subject() == entry).then(|| {
+                let creature = source
+                    .filter(|slot| self.table.objects.contains_key(slot))
+                    .map(|slot| Subject::Object { slot });
+                creature.unwrap_or(entry)
+            })
+        })
     }
 
     /// Whether the open beat takes the object in `slot` from sight where it lay.
@@ -109,11 +142,10 @@ impl Builder<'_> {
         &mut self,
         from: Option<Subject>,
         to: Subject,
-        color: Mana,
+        stream: Stream,
         amount: u64,
         cause: Option<Subject>,
     ) {
-        let stream = Stream::Mana { color };
         self.emit(
             Act::Streak {
                 from,
@@ -138,7 +170,8 @@ impl Builder<'_> {
             if let Some(paid) = now.checked_sub(end).filter(|&paid| paid > 0) {
                 *now = end;
                 spent = true;
-                self.streak(from, to, color, paid, cause);
+                let stream = Stream::Mana { color, fire: false };
+                self.streak(from, to, stream, paid, cause);
             }
         }
         if spent {

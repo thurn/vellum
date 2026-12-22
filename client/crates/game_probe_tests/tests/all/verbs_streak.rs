@@ -102,7 +102,10 @@ fn mana(from: Option<Subject>) -> Streaked {
     let act = Act::Streak {
         from: Some(from.unwrap_or(Subject::Object { slot: island })),
         to: Subject::Object { slot: spell },
-        stream: Stream::Mana { color: Mana::Blue },
+        stream: Stream::Mana {
+            color: Mana::Blue,
+            fire: false,
+        },
         amount: 1,
         object: None,
     };
@@ -270,7 +273,10 @@ fn a_streak_with_no_source_on_the_table_is_not_drawn() {
     let act = Act::Streak {
         from: None,
         to: Subject::Object { slot: spell },
-        stream: Stream::Mana { color: Mana::Red },
+        stream: Stream::Mana {
+            color: Mana::Red,
+            fire: false,
+        },
         amount: 1,
         object: None,
     };
@@ -309,7 +315,10 @@ fn a_streak_to_a_card_in_flight_lands_on_it_where_it_is() {
         Act::Streak {
             from: Some(Subject::Object { slot: island }),
             to: Subject::Object { slot },
-            stream: Stream::Mana { color: Mana::Blue },
+            stream: Stream::Mana {
+                color: Mana::Blue,
+                fire: false,
+            },
             amount: 1,
             object: None,
         },

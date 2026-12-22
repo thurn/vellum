@@ -185,6 +185,7 @@ fn exile_prompt() -> Page {
             crew: None,
             related_object: None,
             cycling: false,
+            firebending: false,
             nth: 0,
             text: None,
             controller: Side::YOU,

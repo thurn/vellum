@@ -663,6 +663,11 @@
       "recording": "stuffy-doll/lightning-bolt-on-stuffy-doll-deals-3-damage-to-the-chosen-player-0",
       "at": "end",
       "shows": "(Stuffy Doll) Choose a player."
+    },
+    "Firebending": {
+      "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
+      "at": "end",
+      "shows": "Floating mana kept until end of combat is drawn in gold."
     }
   }
 }

@@ -324,6 +324,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             })
         }
         Act::Streak { stream, .. } => Some(match stream {
+            Stream::Mana { fire: true, .. } => "firebending",
             Stream::Mana { .. } => "mana",
             Stream::Energy => "energy",
             Stream::Damage => "damage",

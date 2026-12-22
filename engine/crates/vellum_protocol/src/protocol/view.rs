@@ -750,6 +750,9 @@ pub enum StackItem {
         /// The ability is cycling or typecycling.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         cycling: bool,
+        /// The ability is firebending, whose mana leaves its source as fire.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        firebending: bool,
         /// How many paragraphs of its face's text say abilities of its kind (triggered, or
         /// activated) before the one that says it, so the UI finds its paragraph.
         nth: u8,

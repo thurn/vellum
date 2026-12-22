@@ -242,7 +242,10 @@ fn twenty_streaks_allocate_nothing() {
     let acts = (0..20).map(|_| Act::Streak {
         from: Some(Subject::Object { slot: island }),
         to: Subject::Object { slot: spell },
-        stream: Stream::Mana { color: Mana::Blue },
+        stream: Stream::Mana {
+            color: Mana::Blue,
+            fire: false,
+        },
         amount: 1,
         object: None,
     });

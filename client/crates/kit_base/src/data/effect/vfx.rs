@@ -162,6 +162,10 @@ vfx_kinds! {
     WaterRing = 59,
     /// A foaming wave that curls round where a surface was and breaks into drops.
     WaterWave = 60,
+    /// A fireball breaking over a small mark, with curling flames and embers.
+    FireBurst = 61,
+    /// Flames that lick outward from a card's edges and die down.
+    FireRing = 62,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

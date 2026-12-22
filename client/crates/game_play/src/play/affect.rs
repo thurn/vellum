@@ -100,7 +100,7 @@ pub(super) fn carried_colors(act: &Act) -> Option<SubjectColors> {
         return Some(SubjectColors::NONE);
     }
     let Act::Streak {
-        stream: Stream::Mana { color },
+        stream: Stream::Mana { color, .. },
         ..
     } = act
     else {

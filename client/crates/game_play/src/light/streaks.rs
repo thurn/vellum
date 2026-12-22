@@ -62,6 +62,7 @@ pub fn write(lit: &Lit, now: u64, scene: &Scene<'_>, builder: &mut FrameBuilder<
             continue;
         }
         let energy = run.flow == Flow::Stream(Stream::Energy);
+        let fire = matches!(run.flow, Flow::Stream(Stream::Mana { fire: true, .. }));
         let (Some(from), Some(target)) = (
             source(run, scene, builder),
             endpoint(run.to, run.flow, scene, builder),
@@ -117,7 +118,7 @@ pub fn write(lit: &Lit, now: u64, scene: &Scene<'_>, builder: &mut FrameBuilder<
         // A bolt's source flashes in its own effect, `bolt-birth`. In the Enhanced tier the
         // bolt is its procedural head, which draws its own trail and core, and sparks.
         let bolt = run.flow == Flow::Bolt;
-        let own_head = (bolt || energy) && builder.tier() == Tier::Enhanced;
+        let own_head = (bolt || energy || fire) && builder.tier() == Tier::Enhanced;
         let orbs = if bolt { 0 } else { 2 };
         for (size, color) in [(tuning.orb, tint), (tuning.orb * 0.5, hot(tint))]
             .into_iter()
@@ -136,7 +137,10 @@ pub fn write(lit: &Lit, now: u64, scene: &Scene<'_>, builder: &mut FrameBuilder<
         }
         if own_head {
             write_sparks(&comet, through, (run, tint), eye, builder);
-            let half = if energy {
+            let half = if fire {
+                // The pool's symbol is far smaller than the creature the fire leaves.
+                from.half.x.max(target.half.x) * FIRE_HEAD_SHARE
+            } else if energy {
                 // Size the effect from the stack item in both directions. Using the badge's
                 // width makes the same energy streak almost disappear on its way to the badge.
                 from.half.x.max(target.half.x) * ENERGY_HEAD_SHARE
@@ -323,6 +327,10 @@ const BOLT_LIFT: f32 = 0.8;
 const ENERGY_HEAD_SHARE: f32 = 0.7;
 const ENERGY_SOURCE_GLOW: f32 = 0.45;
 
+/// Firebending's fireball is about as large as the creature it leaves, with a tail of flame
+/// (`Z7v8MeRXmR0` at 9:27.1).
+const FIRE_HEAD_SHARE: f32 = 2.2;
+
 /// Draws the Enhanced head (`Vfx::Bolt`) on a quad facing the camera, oriented along
 /// the flight path with its front at the head. The bolt falls from the
 /// stack, close to the eye, to the table, so a quad along its way in the table's space would be
@@ -438,7 +446,8 @@ fn tint(stream: Stream, scene: &Scene<'_>) -> [u8; 4] {
             .effects
             .palette()
             .resolve(SubjectColors::NONE),
-        Stream::Mana { color: mana } => match mana {
+        Stream::Mana { fire: true, .. } => color::FIRE,
+        Stream::Mana { color: mana, .. } => match mana {
             Mana::White => color::STREAK_WHITE,
             Mana::Blue => color::STREAK_BLUE,
             Mana::Black => color::STREAK_BLACK,

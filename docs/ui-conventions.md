@@ -999,6 +999,20 @@ restore the old behavior.
   Reflection of Kiki-Jiki shows a second panel headed "Transformed From" with
   the Saga (FGsR_FGChOU 33:52.2, GMOLhMTuijg 7:27.8, Jid9FrYiQSs 12:33.5,
   SN9QFe2kM4Y 37:19.0).
+- **Firebending.** Firebending is its own ability on the stack, apart from the
+  creature's other attack triggers, and its plate reads only "Firebending 2". As
+  it resolves, a fireball leaves the attacking creature and flies to its
+  controller's mana pool beside the portrait, where it bursts ("fire-burst") and
+  leaves that many {R}. Flames flare round the ability on the stack as the fire
+  lands ("fire-ring") and die down as the stack moves on. Vellum draws this mana
+  in gold while it lasts until end of combat, and it is lost as combat ends;
+  Arena shows no such mark. The ability stands on the stack as a plate reading
+  "Firebending 2" beside Azula's other attack trigger. As it resolves, a
+  fireball leaves Azula, trails flame to the pool beside the portrait in about
+  0.3 s and bursts there in embers, and the symbol stands with a small 2. Flames
+  ring the plate's place on the stack for about 0.9 s, over whichever ability is
+  next (Z7v8MeRXmR0 9:25.5, Z7v8MeRXmR0 9:27.0, Z7v8MeRXmR0 9:52.0, Z7v8MeRXmR0
+  10:42.5, Z7v8MeRXmR0 10:43.9).
 - **Hover inspection.** A hovered card in hand rises upright and grows in place,
   with no inspector beside it: about 0.3 of the table's height wide, its foot on
   the bottom edge, less where it would cover a card a prompt asks you to pick.
@@ -2128,9 +2142,6 @@ recordings do not show them.
 - **Exploit.** Exploit asks the same sacrifice prompt for at most one creature,
   titled "Sacrifice a creature?". "When this creature exploits a creature" is
   the existing trigger presentation. No recording shows exploit.
-- **Firebending mana.** Mana from firebending that stays until end of combat is
-  drawn in gold in the mana pool, and is lost as combat ends. Firebending is not
-  seen in the recordings.
 - **Flashback with a cost that is not mana.** A card with flashback in the
   graveyard lies at the right end of the hand fan as a castable graveyard card.
   When a cast chooser opens, its caption says "Cast With" over "Flashback" and
@@ -3020,7 +3031,10 @@ plays that timing. `just client check` checks the motion in a recording, and
   cause, ease-in. Effects: energy as it ends (energy) (on what it strikes),
   mana-birth as it begins (mana) (on what it leaves), mana-hit as it ends (mana)
   (on what it strikes), glow as it begins (damage) (on what it leaves), impact
-  as it ends (damage) (on what it strikes).
+  as it ends (damage) (on what it strikes), bolt-birth as it begins
+  (firebending) (on what it leaves), fire-burst as it ends (firebending) (on
+  what it strikes), fire-ring as it ends (firebending) (on the spell or ability
+  it comes from).
 - **count.** A number changes and shows that it did: a life total, a permanent
   or player counter, a power and toughness, a mana pool. A life total jumps to
   its new value in a burst of about 0.4 s; a loss's red number drifts down from
@@ -3266,6 +3280,18 @@ says what a player may do; an effect says what just happened, and is gone.
   the stack, a white star flare with side rays flashes and colored glints
   scatter over the card (3sEoP_s4DQE 45:31.2, TbrYIs2juCw 33:32.85). Vellum: 450
   ms, linear.
+- **fire-burst.** As firebending's fire lands in the mana pool, a white-hot
+  flash in a red glow breaks over the symbol, flames curl round it and embers
+  scatter, all gone in about 0.6 s. In Baseline, a red glow with a pale middle.
+  Drawn over its card. The fireball flashes beside the portrait, flames curl
+  round the mana symbol and embers scatter upward (Z7v8MeRXmR0 9:27.3,
+  Z7v8MeRXmR0 10:44.2). Vellum: 600 ms, linear.
+- **fire-ring.** As a firebending ability resolves, flames flare outward from
+  the edges of its plate on the stack, thin to a burning rim and go out in about
+  0.9 s. In Baseline, an orange ring that spreads and fades. Drawn over its
+  card. Large flames burst from the edges of the plate as the ability resolves,
+  then small flames cling to its rim and go out (Z7v8MeRXmR0 9:27.33,
+  Z7v8MeRXmR0 10:44.5). Vellum: 900 ms, linear.
 - **stack-enter.** As a spell lands on the stack, a gold flash fills the card's
   own outline, brightest at once and gone by the half, with soft smoke round it,
   10 gold sparks thrown outward from its edge, a few flecks of dark debris and a

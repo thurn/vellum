@@ -50,4 +50,5 @@ pub fn trigger_keyword_label(ability: &Ability, words: &crate::words::Words) -> 
             super::abilities::keywords::attachment_keyword(ability, words)
                 .map(|(keyword, _)| keyword.to_owned())
         })
+        .or_else(|| super::abilities::firebending_label(ability, words))
 }

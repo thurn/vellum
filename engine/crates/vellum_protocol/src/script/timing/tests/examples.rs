@@ -456,7 +456,19 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         ("unblocked attacker", strike(player(them)), &table, vec![]),
         (
             "mana",
-            streak(Stream::Mana { color: Mana::Blue }),
+            streak(Stream::Mana {
+                color: Mana::Blue,
+                fire: false,
+            }),
+            &table,
+            vec![],
+        ),
+        (
+            "firebending",
+            streak(Stream::Mana {
+                color: Mana::Red,
+                fire: true,
+            }),
             &table,
             vec![],
         ),

@@ -685,11 +685,6 @@
       "at": "end",
       "shows": "The Equipment is attached to its Hero Warrior token."
     },
-    "Firebending mana": {
-      "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
-      "at": "end",
-      "shows": "Floating mana kept until end of combat is drawn in gold."
-    },
     "Commander tax": {
       "recording": "commander-pod-4-command",
       "at": "prompt:1",

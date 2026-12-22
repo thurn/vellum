@@ -22,7 +22,7 @@ pub(super) fn effects_for(
     let data = Conventions::get();
     let band = band_of(act, found, before).map(|band| data.strike(band));
     let duration = band.map_or_else(|| data.timing(act.verb(), case).duration, |b| b.duration);
-    let mut effects = effects_in(act, case, None, duration, band);
+    let mut effects = effects_in(act, case, responsible, duration, band);
     if case == Some("crew resolves") {
         let vehicle = cases::crew_source(act, found);
         for effect in &mut effects {

@@ -70,6 +70,7 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         crew: None,
         related_object: None,
         cycling: false,
+        firebending: false,
         nth: 0,
         text: None,
         controller: Side::OPPONENT,
@@ -118,7 +119,10 @@ fn a_script_reads_one_step_a_line_with_beats_joined() {
                     Act::Streak {
                         from: Some(object(4)),
                         to: object(7),
-                        stream: Stream::Mana { color: Mana::Blue },
+                        stream: Stream::Mana {
+                            color: Mana::Blue,
+                            fire: false,
+                        },
                         amount: 1,
                         object: None,
                     },
@@ -446,6 +450,12 @@ fn a_trigger_that_already_resolved_still_emerges_before_its_source_leaves() {
     assert!(enters < leaves);
 }
 
+/// A streak of ordinary red mana.
+const RED_MANA: Stream = Stream::Mana {
+    color: Mana::Red,
+    fire: false,
+};
+
 #[test]
 fn damage_strikes_or_streaks_and_numbers_count() {
     let hurt = ObjectView {
@@ -484,7 +494,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         line(Act::Streak {
             from: None,
             to: Subject::Ability { id: 3 },
-            stream: Stream::Mana { color: Mana::Red },
+            stream: RED_MANA,
             amount: 2,
             object: None,
         }),

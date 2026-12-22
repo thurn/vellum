@@ -1,0 +1,28 @@
+{
+  "name": "fire-ring",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "ring",
+      "baseline_only": true,
+      "quad": {
+        "scale": { "from": 0.95, "by": 0.25 },
+        "tint": [255, 132, 34, 240],
+        "fade": { "from": 0, "by": 1, "start": 0.2 },
+        "record": {
+          "scale": 1,
+          "opacity": { "from": 0.85, "by": -0.85 }
+        }
+      }
+    },
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "fire_ring",
+      "size": 2.0,
+      "aspect": 1.4,
+      "tint": [255, 132, 34, 255],
+      "fade": { "from": 0, "by": 1, "start": 0.9 }
+    }
+  ]
+}

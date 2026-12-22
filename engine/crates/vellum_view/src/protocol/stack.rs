@@ -234,6 +234,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     // Flanking and bushido, not in the recordings, follow them.
     // Equipment triggers likewise read "For Mirrodin!" (UrGalw_f35w 39:07.0) or
     // "Living weapon" (0VsYGs88NXA 18:30.5), without the reminder.
+    // Firebending's says "Firebending 2" (`Z7v8MeRXmR0 9:25.5`).
     let text = vellum_card::render::trigger_keyword_label(ability, &words).or(text);
     let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
@@ -256,6 +257,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         crew,
         related_object: related_trigger_object(obs, e, ability),
         cycling: ability.is_cycling(),
+        firebending: ability.is_firebending(),
         nth,
         text: replicate.or_else(|| warp_trigger_text(e, face)).or(text),
         controller: side(obs, e.controller()),

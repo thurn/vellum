@@ -609,6 +609,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         crew: None,
         related_object: None,
         cycling: false,
+        firebending: false,
         nth: 0,
         text: None,
         controller: Side::YOU,

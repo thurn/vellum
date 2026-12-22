@@ -216,6 +216,7 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         | Vfx::StackEnter
         | Vfx::StackExit
         | Vfx::Amass
+        | Vfx::FireRing
         | Vfx::Escape => Sweep::once(1, 1.4),
         Vfx::Settle => Sweep::once(6, SETTLE_ASPECT),
         Vfx::PrismaticArrival => Sweep::once(1, SETTLE_ASPECT),
@@ -237,6 +238,7 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         | Vfx::MillEnd
         | Vfx::Shuffle
         | Vfx::Warp
+        | Vfx::FireBurst
         | Vfx::Cycle => Sweep::once(1, 1.0),
         Vfx::CombatHit | Vfx::LifeUp => Sweep::once(3, 1.0),
         Vfx::Defeat => Sweep::once(2, 1.0),

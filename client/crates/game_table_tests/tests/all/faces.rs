@@ -181,6 +181,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         crew: None,
         related_object: None,
         cycling: false,
+        firebending: false,
         nth: 0,
         text: None,
         controller,
