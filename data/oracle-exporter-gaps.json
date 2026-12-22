@@ -1634,5 +1634,23 @@
     "scenario": "generated 14: spend White mana on the battlefield transformed",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the white mana choice that XMage asks for when Avatar Kyoshi pays the white cost. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Beetle-Headed Merchants",
+    "scenario": "generated 23: attack on the battlefield with two extra creatures",
+    "gap": "Forge pays the optional sacrifice of the trigger without asking the harness controller, so the exporter cannot script which permanent is sacrificed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Joo Dee, One of Many",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Joo Dee, One of Many",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
   }
 ]
