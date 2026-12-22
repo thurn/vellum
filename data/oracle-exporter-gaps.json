@@ -1613,5 +1613,23 @@
     "card": "Saw",
     "scenario": "Saw sacrifices neither the attacker nor itself, and draws a card",
     "gap": "XMage asks once for zero or one permanents to sacrifice. Vellum first asks whether to sacrifice, and the exporter queues that yes, which XMage reads as an invalid permanent."
+  },
+  {
+    "oracle": "forge",
+    "card": "Beetle-Headed Merchants",
+    "scenario": "generated 23: attack on the battlefield with two extra creatures",
+    "gap": "Forge pays the optional sacrifice of the trigger without asking the harness controller, so the exporter cannot script which permanent is sacrificed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Joo Dee, One of Many",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Joo Dee, One of Many",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
   }
 ]

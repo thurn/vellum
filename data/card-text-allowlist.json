@@ -781,5 +781,47 @@
     "diff": [
       "Zuko's Conviction: return target creature card from your graveyard to your hand . if ~ was kicked , instead [-put that card onto-] {+return it to+} the battlefield tapped {+under its owner's control+} ."
     ]
+  },
+  "Beetle-Headed Merchants": {
+    "reason": "wording",
+    "note": "Oracle says \"another creature or artifact\"; the renderer names the two types of the one type filter as \"artifact or creature\", and says \"draw a card and put\" as two sentences. Same choice and the same two instructions in the same order.",
+    "diff": [
+      "Beetle-Headed Merchants: whenever ~ attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , draw a card [-and-] {+.+} put a +1/+1 counter on ~ ."
+    ]
+  },
+  "Fire Nation Warship": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out for a card that is not printed as a creature, and a Vehicle is not.",
+    "diff": [
+      "Fire Nation Warship: when ~ [-dies-] {+is put into a graveyard from the battlefield+} , create a Clue token ."
+    ]
+  },
+  "Joo Dee, One of Many": {
+    "reason": "wording",
+    "note": "Oracle joins the copy and the sacrifice with \"then\"; the renderer says them as two sentences. Same instructions in the same order.",
+    "diff": [
+      "Joo Dee, One of Many: {B} , {T} : surveil 1 . create a token that's a copy of ~ [-, then-] {+.+} sacrifice an artifact or creature . activate only as a sorcery ."
+    ]
+  },
+  "Mai, Scornful Striker": {
+    "reason": "wording",
+    "note": "\"They\" is the player who cast the spell, which the renderer calls \"that player\".",
+    "diff": [
+      "Mai, Scornful Striker: whenever a player casts a noncreature spell , [-they lose-] {+that player loses+} 2 life ."
+    ]
+  },
+  "Sandbender Scavengers": {
+    "reason": "wording",
+    "note": "The renderer names the dead card \"that creature from your graveyard\" where Oracle says \"it\", and says \"from your graveyard\" before the mana value restriction, where Oracle says it after. Same card exiled and same target.",
+    "diff": [
+      "Sandbender Scavengers: when ~ dies , you may exile [-it-] {+that creature from your graveyard+} . when you do , return target creature card {+from your graveyard+} with mana value less than or equal to ~'s power [-from your graveyard-] to the battlefield ."
+    ]
+  },
+  "Tolls of War": {
+    "reason": "wording",
+    "note": "Oracle limits the trigger event with \"during your turn\"; the renderer says it as \"if it's your turn\". A trigger of your turn resolves during that turn, so the second check of the condition changes nothing.",
+    "diff": [
+      "Tolls of War: whenever you sacrifice a permanent [-during-] {+, if it's+} your turn , create a 1/1 white Ally creature token . this ability triggers only once each turn ."
+    ]
   }
 }
