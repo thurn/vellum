@@ -56,6 +56,7 @@ object Native {
     external fun key(app: Long, code: Int, phase: Int, modifiers: Int)
     external fun text(app: Long, text: String)
     external fun openConsole(app: Long)
+    external fun keyboard(app: Long, height: Float)
     /** A `vellum://j/<code>` link the app was opened with; the Multiplayer page shows its code. */
     external fun invite(app: Long, link: String)
     external fun language(app: Long, tag: String)

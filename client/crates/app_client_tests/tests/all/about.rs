@@ -55,6 +55,7 @@ fn the_host_commit_and_release_stay_in_the_column_with_large_type() {
         },
         safe_area: Insets::default(),
         scale: page.scale(),
+        keyboard: 0.0,
         size_class: None,
     });
     page.still();
@@ -191,6 +192,7 @@ fn compact_about_has_no_uninstall_action() {
             height: 844.0,
         },
         safe_area: Insets::default(),
+        keyboard: 0.0,
         scale: page.scale(),
         size_class: Some(super::COMPACT),
     });

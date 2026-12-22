@@ -57,12 +57,15 @@ impl Card {
         } else {
             available.min(height * ratio::HEIGHT_CAP)
         };
-        let height = ((width - 2.0 * gutter) * ratio::ASPECT).min(limit).max(0.0);
+        let ideal = ((width - 2.0 * gutter) * ratio::ASPECT).min(limit).max(0.0);
+        // An on-screen keyboard shortens only the card's viewport above the keyboard; its width
+        // and display scale stay at the resting window's size so controls do not shrink.
+        let visible = (window.visible_rect().height - 2.0 * gutter).max(0.0);
         Self {
             window,
-            width: height / ratio::ASPECT,
-            height,
-            scale: height / size::REFERENCE,
+            width: ideal / ratio::ASPECT,
+            height: ideal.min(visible),
+            scale: ideal / size::REFERENCE,
             compact,
         }
     }
@@ -308,7 +311,7 @@ impl Card {
             .child(body)
             .children(footer.map(|element| element.shrink(0.0)));
         Self::glaze(&mut panel);
-        let safe = self.window.safe_area;
+        let safe = self.window.visible_insets();
         let mut root = column()
             .name(name)
             .background([0; 4])

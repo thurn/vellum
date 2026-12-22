@@ -44,6 +44,7 @@ fn window_bands(window: Window) -> Option<game_table::profiles::TableBands> {
 
 fn window(width: f32, height: f32) -> Window {
     Window {
+        keyboard: 0.0,
         size_class: None,
         size: Size { width, height },
         scale: 3.0,

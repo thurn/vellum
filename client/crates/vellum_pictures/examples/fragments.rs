@@ -94,6 +94,7 @@ fn backdrop_panel(renderer: &mut Renderer, tier: Tier, camera: CameraData) -> Va
         height: height as f32 / 2.0,
     };
     let window = Window {
+        keyboard: 0.0,
         size_class: None,
         size,
         scale: 2.0,

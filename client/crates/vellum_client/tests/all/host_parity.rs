@@ -95,6 +95,7 @@ fn input(input: &Input) -> HandledBy {
 fn device_input(device: &Device) -> HandledBy {
     match device {
         Device::Surface { .. } => Interface("vellum_client_surface_window"),
+        Device::Keyboard(_) => Interface("vellum_client_keyboard"),
         Device::Pointer(_) => Interface("vellum_client_pointer and vellum_client_pointer_wheel"),
         Device::Key(_) => Interface("vellum_client_key"),
         Device::FileDropped { .. } => Interface("vellum_client_file_dropped"),
@@ -162,6 +163,7 @@ fn requests_and_inputs_have_a_host_route() {
         Device::Lifecycle(Lifecycle::Thermal(Thermal::Serious)),
         Device::Lifecycle(Lifecycle::Thermal(Thermal::Critical)),
         Device::Fullscreen(true),
+        Device::Keyboard(0.0),
         Device::ReduceMotion(true),
         Device::OpenConsole,
     ] {

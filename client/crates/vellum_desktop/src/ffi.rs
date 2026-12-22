@@ -23,7 +23,7 @@ pub const INTERFACE_MAJOR: u32 = 2;
 
 /// The interface minor this host was built against, which it reports to the library in
 /// `VellumConfig.host_interface` so that a later library knows what this host can do.
-pub const INTERFACE_MINOR: u32 = 19;
+pub const INTERFACE_MINOR: u32 = 20;
 
 pub const VELLUM_STATUS_FAILED: u32 = 1;
 
@@ -491,6 +491,7 @@ api! {
         vellum_client_invite(*mut VellumClient, *const c_char) -> u32;
         vellum_client_new_with_release_serial(*const VellumConfig, u64) -> *mut VellumClient;
         vellum_client_update_available(*mut VellumClient, *const c_char) -> u32;
+        vellum_client_keyboard(*mut VellumClient, f32) -> u32;
         vellum_client_swap_ready(*mut VellumClient) -> u32;
         vellum_client_prepare(*const VellumConfig, *const c_char, u32, u32, f32, u32) -> *mut VellumClient;
         vellum_client_activate(*mut VellumClient, *const u8, u32) -> u32;

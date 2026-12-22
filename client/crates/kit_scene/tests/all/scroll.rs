@@ -60,6 +60,7 @@ impl Page {
     fn new(overflow: Overflow) -> Self {
         let mut layer = Layer::new();
         layer.resize(Window {
+            keyboard: 0.0,
             size_class: None,
             size: Size {
                 width: 800.0,

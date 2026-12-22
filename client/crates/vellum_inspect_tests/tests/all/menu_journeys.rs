@@ -51,6 +51,7 @@ fn focus(page: &mut Page) -> String {
 
 fn landscape() -> Window {
     Window {
+        keyboard: 0.0,
         size_class: None,
         size: Size {
             width: 780.0,

@@ -4,9 +4,58 @@ use std::sync::Arc;
 
 use kit_probe::agent::{TreeOptions, tree};
 
-use super::Page;
+use super::{Action, Input, Page, RenderState};
+use glam::Vec2;
+use kit_ui::input::{Button, Input as DeviceInput, Modifiers, Pointer, PointerKind};
 
 impl Page {
+    /// Does one action.
+    pub fn act(&mut self, action: &Action) {
+        match action {
+            Action::Press(locator) => self.press(locator),
+            Action::Touch(phase, locator) => {
+                let position = self.point(locator);
+                self.give(Input::Device(DeviceInput::Pointer(Pointer {
+                    id: 0,
+                    kind: PointerKind::Touch,
+                    phase: *phase,
+                    position,
+                    button: Button::Primary,
+                    wheel: Vec2::ZERO,
+                    modifiers: Modifiers::default(),
+                })));
+                self.render();
+            }
+            Action::Hover(locator) => self.hover(locator),
+            Action::Menu(locator) => self.click(locator, Button::Secondary),
+            Action::Drag(from, to) => self.drag(from, to),
+            Action::Hold(from, to) => {
+                let (start, end) = (self.point(from), self.point(to));
+                self.hold_between(start, end);
+            }
+            Action::Type(locator, text) => self.type_text(locator, text),
+            Action::Key(chord) => self.key_chord(*chord),
+            Action::Nav(action) => self.nav(*action),
+            Action::Pad(event) => self.pad(*event),
+            Action::Move(point) => self.move_to(*point),
+            Action::Wheel(locator, by) => {
+                let point = self.point(locator);
+                self.wheel(point, *by);
+            }
+            Action::Step(duration) => self.step(*duration),
+            Action::Still => self.still(),
+            Action::Scans(delay) => {
+                self.client.hold_scans(delay.0);
+                self.render_state = RenderState::Dirty;
+                self.render();
+            }
+            Action::Keyboard(height) => {
+                self.give(Input::Device(DeviceInput::Keyboard(*height)));
+                self.render();
+            }
+        }
+    }
+
     /// Checks that the live pointer reaches each screen-layer control where the last drawn
     /// frame's hit test does (`kit_probe::agent::pointer_route`, part of "reachable").
     pub(super) fn check_pointer_route(

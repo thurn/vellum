@@ -114,6 +114,7 @@ fn unlaid(options: &Options) -> Result<Option<Printed>, Usage> {
         size: options.size,
         scale: options.scale,
         safe_area: kit_ui::input::Insets::default(),
+        keyboard: 0.0,
         size_class: None,
     };
     if seats == 2 || !crate::pages::seated(&[window], seats, profile).is_empty() {

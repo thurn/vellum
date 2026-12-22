@@ -334,7 +334,7 @@ impl Layout {
             hint: profile.slot(SlotName::BugHint).map(|slot| slot.rect),
             sheet: profile.slot(SlotName::BugSheet).map(|slot| slot.rect),
             tools: profile.slot(SlotName::BugTools).map(|slot| slot.rect),
-            safe_area: profile.window().safe_area,
+            safe_area: profile.window().visible_insets(),
             target: profile.data().checks.target_points,
         }
     }

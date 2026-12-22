@@ -35,6 +35,7 @@ pub(crate) fn compact_window(width: f32, height: f32) -> Window {
     let size = Size { width, height };
     let data = crate::test_data::data();
     Window {
+        keyboard: 0.0,
         size_class: None,
         size,
         scale: 3.0,

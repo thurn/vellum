@@ -195,6 +195,7 @@ int vellum_client_header_test(const char *data_dir, const char *short_dir) {
         vellum_client_invite(app, "vellum://j/code") != VELLUM_STATUS_OK ||
         vellum_client_update_available(app, "altstore-classic://install?url=https://releases.playvellum.com/Vellum.ipa") != VELLUM_STATUS_OK ||
         vellum_client_update_available(app, NULL) != VELLUM_STATUS_OK ||
+        vellum_client_keyboard(app, 0.0f) != VELLUM_STATUS_OK ||
         vellum_client_language(app, "ja") != VELLUM_STATUS_OK) {
         return 12;
     }

@@ -49,7 +49,8 @@
 /* Since 2.17 a mobile host can pass its bundled release serial at startup. */
 /* Since 2.18 a host can tell the client about an update available at an external URL. */
 /* Since 2.19 the desktop host can uninstall after the player confirms in About. */
-#define VELLUM_INTERFACE_MINOR 19
+/* Since 2.20 a host can report the on-screen keyboard height separately from safe area insets. */
+#define VELLUM_INTERFACE_MINOR 20
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -692,6 +693,11 @@ VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfi
  * AltStore Classic or SideStore install link), UTF-8, or NULL to clear it. The main
  * menu shows an Update available link that opens it. */
 VELLUM_API uint32_t vellum_client_update_available(VellumClient *app, const char *url);
+
+/* Optional since 2.20. Height in logical points of the on-screen keyboard covering the
+ * bottom of the view, or 0 while it is down. Passed separately from safe area insets so
+ * menus shorten above the keyboard without shrinking their scale. */
+VELLUM_API uint32_t vellum_client_keyboard(VellumClient *app, float height);
 
 /* Optional since 2.12. The host checks readiness again between frames. Zero
  * defers a swap. Otherwise the result is the current graphics tier to prepare

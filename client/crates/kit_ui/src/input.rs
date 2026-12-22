@@ -380,6 +380,9 @@ pub enum Input {
         scale: f32,
         safe_area: Insets,
     },
+    /// Height in logical points of the on-screen keyboard covering the bottom of the window, or
+    /// zero while it is dismissed.
+    Keyboard(f32),
     /// A mouse, touch or pen event.
     Pointer(Pointer),
     Key(Key),

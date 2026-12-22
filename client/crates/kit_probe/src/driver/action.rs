@@ -51,6 +51,9 @@ pub enum Action {
     /// that a picture shows cards whose scans are still loading. Drivers without a host's
     /// scans refuse it.
     Scans(Duration),
+    /// `keyboard <points>`: height in logical points of the on-screen keyboard covering the
+    /// bottom of the window, or `0` to dismiss it.
+    Keyboard(f32),
 }
 
 /// A key with the modifiers held while it is pressed, as a `key` action names them. `Cmd` is
@@ -132,7 +135,8 @@ impl Action {
             | Self::Move(_)
             | Self::Step(_)
             | Self::Still
-            | Self::Scans(_) => Vec::new(),
+            | Self::Scans(_)
+            | Self::Keyboard(_) => Vec::new(),
         }
     }
 }
@@ -144,7 +148,7 @@ impl std::str::FromStr for Action {
         let line = line.trim();
         let actions = "The actions are press <locator>, hover <locator>, menu <locator>, drag <locator> to \
                        <locator>, hold <locator> over <locator>, type <locator> \"<text>\", key \
-                       <name>, nav <action>, pad <button> down|up, touch <down|move|up|cancel> <locator>, move <x>,<y>, wheel <locator> <x>,<y>, step <duration>, still and scans <duration>. A \
+                       <name>, nav <action>, pad <button> down|up, touch <down|move|up|cancel> <locator>, move <x>,<y>, wheel <locator> <x>,<y>, step <duration>, still, scans <duration> and keyboard <points>. A \
                        point <x>,<y> may stand in place of a locator";
         let expected =
             |why: &str| ParseError(format!("'{line}' is not an action: {why}. {actions}"));
@@ -228,6 +232,14 @@ impl std::str::FromStr for Action {
                 .parse()
                 .map(Self::Scans)
                 .map_err(|ParseError(why)| expected(&why)),
+            "keyboard" => rest
+                .parse::<f32>()
+                .ok()
+                .filter(|height| height.is_finite() && *height >= 0.0)
+                .map(Self::Keyboard)
+                .ok_or_else(|| {
+                    expected("keyboard needs a non-negative height in points, as in keyboard 380")
+                }),
             _ => Err(ParseError(format!(
                 "'{line}' is not an action: it does not start with one. {actions}"
             ))),

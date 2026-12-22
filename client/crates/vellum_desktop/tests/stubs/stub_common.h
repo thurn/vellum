@@ -224,6 +224,12 @@ VELLUM_API uint32_t vellum_client_update_available(VellumClient *app, const char
     return VELLUM_STATUS_OK;
 }
 
+VELLUM_API uint32_t vellum_client_keyboard(VellumClient *app, float height) {
+    (void)app;
+    (void)height;
+    return VELLUM_STATUS_OK;
+}
+
 VELLUM_API uint32_t vellum_client_lifecycle(VellumClient *app, uint32_t event) {
     (void)app;
     (void)event;

@@ -88,6 +88,7 @@ fn rotate(page: &mut Page) {
         },
         safe_area: Insets::default(),
         scale: page.scale(),
+        keyboard: 0.0,
         size_class: None,
     });
     page.still();
@@ -110,6 +111,7 @@ fn navigation_buttons_scale_with_the_card_on_both_start_pages() {
                 ..Insets::default()
             },
             scale,
+            keyboard: 0.0,
             size_class: None,
         });
         page.still();

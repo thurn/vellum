@@ -742,6 +742,7 @@ fn font_scale_variant_names_and_minimum_text_size_use_drawn_size() {
         },
         scale: 1.0,
         safe_area: Insets::default(),
+        keyboard: 0.0,
         size_class: Some(SizeClass::Compact),
     };
     let data = vellum_inspect::data::checkout().unwrap();

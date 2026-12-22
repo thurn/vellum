@@ -387,7 +387,21 @@ impl Client {
                     size,
                     scale,
                     safe_area,
+                    keyboard: self.window.keyboard,
                 });
+            }
+            DeviceInput::Keyboard(height) => {
+                let keyboard = if height.is_finite() {
+                    height.max(0.0)
+                } else {
+                    0.0
+                };
+                if (self.window.keyboard - keyboard).abs() > f32::EPSILON {
+                    self.resize(Window {
+                        keyboard,
+                        ..self.window
+                    });
+                }
             }
             DeviceInput::Text(_) | DeviceInput::Paste(_) => {
                 if !self.console_text(&event) {

@@ -189,6 +189,7 @@ fn an_icon_button_in_an_inset_compact_window_stays_inside_the_safe_area() {
     let frame_of = |width: f32| {
         let mut layer = Layer::new();
         layer.resize(Window {
+            keyboard: 0.0,
             size_class: None,
             size,
             scale: 3.0,

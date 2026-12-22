@@ -197,6 +197,9 @@ impl Page {
             scale: window.scale,
             safe_area: window.safe_area,
         }));
+        if (self.keyboard - window.keyboard).abs() > f32::EPSILON {
+            self.give(Input::Device(DeviceInput::Keyboard(window.keyboard)));
+        }
         self.render();
     }
 

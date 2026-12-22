@@ -12,6 +12,7 @@ use crate::reference;
 
 fn placed(view: &PlayerView) -> Placement {
     let window = Window {
+        keyboard: 0.0,
         size_class: None,
         size: Size {
             width: 1440.0,

@@ -18,9 +18,9 @@ final class TableController: UIViewController {
     private var passed: (width: UInt32, height: UInt32, scale: Float, insets: UIEdgeInsets)?
     /// The native text view over the focused field.
     let textEntry = TextEntry()
-    /// The height in points of the keyboard over the view's bottom, or 0 while it is down. The
-    /// library is told it as the bottom of the safe area, so that it lays the edited field out
-    /// above the keyboard.
+    /// The height in points of the keyboard over the view's bottom, or 0 while it is down. Passed
+    /// separately from `safeAreaInsets` via `vellum_client_keyboard` so menus shorten above the
+    /// keyboard without shrinking their scale.
     private var keyboard: CGFloat = 0
     /// The bundled release serial (`CFBundleVersion`) when this build should check AltStore
     /// Classic / SideStore for updates, or 0 for fixture/stand-in/unversioned runs.
@@ -218,8 +218,7 @@ final class TableController: UIViewController {
         let layer = view.layer as! CAMetalLayer
         let scale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
         layer.contentsScale = scale
-        var insets = view.safeAreaInsets
-        insets.bottom = max(insets.bottom, keyboard)
+        let insets = view.safeAreaInsets
         let width = UInt32(view.bounds.width * scale)
         let height = UInt32(view.bounds.height * scale)
         if let passed, passed.width == width, passed.height == height,
@@ -285,7 +284,9 @@ final class TableController: UIViewController {
             ? 0 : TableController.keyboardHeight(notification, in: view)
         guard height != keyboard else { return }
         keyboard = height
-        attach()
+        guard let app else { return }
+        resume()
+        _ = vellum_client_keyboard(app, Float(height))
     }
 
     @objc private func tick(_ link: CADisplayLink) {

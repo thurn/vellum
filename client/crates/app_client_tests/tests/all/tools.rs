@@ -227,6 +227,7 @@ fn a_story_retains_its_authored_window_and_fits_the_preview_after_rotation() {
         },
         scale: page.scale(),
         safe_area: Insets::default(),
+        keyboard: 0.0,
         size_class: None,
     });
     page.still();

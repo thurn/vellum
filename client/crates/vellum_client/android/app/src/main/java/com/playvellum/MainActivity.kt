@@ -134,9 +134,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         ))
         root.setOnApplyWindowInsetsListener { _, windowInsets ->
             val next = SafeInsets.from(windowInsets)
-            if (next != insets) {
-                insets = next
+            val safeChanged = next.top != insets.top || next.right != insets.right ||
+                next.bottom != insets.bottom || next.left != insets.left
+            val keyboardChanged = next.keyboard != insets.keyboard
+            insets = next
+            if (safeChanged) {
                 updateSurface()
+            } else if (keyboardChanged) {
+                updateKeyboard()
             }
             windowInsets
         }
@@ -235,6 +240,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             app, holder.surface, width, height, scale,
             insets.top / scale, insets.right / scale, insets.bottom / scale, insets.left / scale,
         )
+        Native.keyboard(app, insets.keyboard / scale)
+        requestFrame()
+    }
+
+    private fun updateKeyboard() {
+        if (app == 0L || !resumed) return
+        val scale = resources.displayMetrics.density
+        Native.keyboard(app, insets.keyboard / scale)
         requestFrame()
     }
 
@@ -422,16 +435,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
 /** The largest obstruction on each edge, in pixels until the surface is reported. */
 private data class SafeInsets(
     val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0,
+    val keyboard: Int = 0,
 ) {
     companion object {
         @Suppress("DEPRECATION") // The per-edge getters are needed before API 30.
         fun from(insets: WindowInsets): SafeInsets {
             if (Build.VERSION.SDK_INT >= 30) {
                 val edges = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or
-                        WindowInsets.Type.ime(),
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
                 )
-                return SafeInsets(edges.top, edges.right, edges.bottom, edges.left)
+                val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
+                return SafeInsets(edges.top, edges.right, edges.bottom, edges.left, keyboard)
             }
             val cutout = if (Build.VERSION.SDK_INT >= 28) insets.displayCutout else null
             return SafeInsets(

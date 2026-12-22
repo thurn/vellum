@@ -152,3 +152,21 @@ pub unsafe extern "C" fn vellum_client_update_available(
         })
     }
 }
+
+/// Height in logical points of the on-screen keyboard covering the bottom of the view, or 0 while
+/// it is down. May be called before or after the first surface.
+///
+/// # Safety
+///
+/// `app` must come from `vellum_client_new`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_keyboard(app: *mut VellumClient, height: f32) -> u32 {
+    // SAFETY: the caller's promises.
+    unsafe {
+        with_client(app, VELLUM_STATUS_FAILED, |app| {
+            app.surface_host.keyboard(height);
+            VELLUM_STATUS_OK
+        })
+    }
+}

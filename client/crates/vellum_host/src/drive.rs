@@ -299,6 +299,10 @@ impl Drive {
             Action::Scans(_) => {
                 return Err("scans is for headless pictures, not the running app".to_owned());
             }
+            Action::Keyboard(height) => {
+                self.pending
+                    .push_back((at, Input::Device(DeviceInput::Keyboard(*height))));
+            }
         }
         Ok(())
     }

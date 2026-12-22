@@ -155,6 +155,8 @@ pub struct Window {
     /// Physical pixels per logical point.
     pub scale: f32,
     pub safe_area: Insets,
+    /// Height in logical points of the on-screen keyboard covering the bottom of the window.
+    pub keyboard: f32,
     /// The host data's selected size class, once the client has received this window.
     pub size_class: Option<SizeClass>,
 }
@@ -170,6 +172,32 @@ impl Window {
             height: (self.size.height - self.safe_area.top - self.safe_area.bottom).max(0.0),
         }
     }
+
+    /// The window's safe area with the bottom edge raised to clear any on-screen keyboard.
+    #[must_use]
+    pub const fn visible_insets(self) -> Insets {
+        let bottom = if self.keyboard > self.safe_area.bottom {
+            self.keyboard
+        } else {
+            self.safe_area.bottom
+        };
+        Insets {
+            bottom,
+            ..self.safe_area
+        }
+    }
+
+    /// The window's safe area rectangle above any on-screen keyboard, in logical points.
+    #[must_use]
+    pub const fn visible_rect(self) -> Rect {
+        let insets = self.visible_insets();
+        Rect {
+            x: insets.left,
+            y: insets.top,
+            width: (self.size.width - insets.left - insets.right).max(0.0),
+            height: (self.size.height - insets.top - insets.bottom).max(0.0),
+        }
+    }
 }
 
 impl Default for Window {
@@ -181,6 +209,7 @@ impl Default for Window {
             },
             scale: 1.0,
             safe_area: Insets::default(),
+            keyboard: 0.0,
             size_class: None,
         }
     }

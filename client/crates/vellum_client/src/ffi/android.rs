@@ -362,6 +362,27 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_surface(
     }
 }
 
+/// `vellum_client_keyboard`.
+///
+/// # Safety
+///
+/// Called by the JVM with an app from `create`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Java_com_playvellum_Native_keyboard(
+    _env: *mut JNIEnv,
+    _this: jobject,
+    app: jlong,
+    height: jfloat,
+) {
+    // SAFETY: `app` came from `create`.
+    unsafe {
+        with_client(app as *mut VellumClient, (), |app| {
+            app.surface_host.keyboard(height);
+        });
+    }
+}
+
 /// `vellum_client_surface_lost`.
 ///
 /// # Safety

@@ -105,7 +105,7 @@ pub(super) fn compose(under: Option<Element>, overlay: Element) -> Element {
 pub(super) fn overlay(state: &State, input: &ViewInput<'_>) -> Element {
     let w = input.window.size.width;
     let h = input.window.size.height;
-    let safe = input.window.safe_area;
+    let safe = input.window.visible_insets();
 
     let panel = if input.compact {
         compact_panel(state, input, w, h, safe)

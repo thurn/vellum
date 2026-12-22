@@ -122,6 +122,8 @@ pub struct Page {
     scale: f32,
     /// The window's safe area, for the client and the checks alike ([`Page::with_safe_area`]).
     safe_area: Insets,
+    /// Height in logical points of any on-screen keyboard covering the bottom of the window.
+    keyboard: f32,
     /// The visual tier the client is told of whenever it is made anew ([`Page::with_tier`]).
     tier: Tier,
     /// The gameplay background the client is told to draw whenever it is made anew, in place of
@@ -493,49 +495,6 @@ impl Page {
         )
     }
 
-    /// Does one action.
-    pub fn act(&mut self, action: &Action) {
-        match action {
-            Action::Press(locator) => self.press(locator),
-            Action::Touch(phase, locator) => {
-                let position = self.point(locator);
-                self.give(Input::Device(DeviceInput::Pointer(Pointer {
-                    id: 0,
-                    kind: PointerKind::Touch,
-                    phase: *phase,
-                    position,
-                    button: Button::Primary,
-                    wheel: Vec2::ZERO,
-                    modifiers: Modifiers::default(),
-                })));
-                self.render();
-            }
-            Action::Hover(locator) => self.hover(locator),
-            Action::Menu(locator) => self.click(locator, Button::Secondary),
-            Action::Drag(from, to) => self.drag(from, to),
-            Action::Hold(from, to) => {
-                let (start, end) = (self.point(from), self.point(to));
-                self.hold_between(start, end);
-            }
-            Action::Type(locator, text) => self.type_text(locator, text),
-            Action::Key(chord) => self.key_chord(*chord),
-            Action::Nav(action) => self.nav(*action),
-            Action::Pad(event) => self.pad(*event),
-            Action::Move(point) => self.move_to(*point),
-            Action::Wheel(locator, by) => {
-                let point = self.point(locator);
-                self.wheel(point, *by);
-            }
-            Action::Step(duration) => self.step(*duration),
-            Action::Still => self.still(),
-            Action::Scans(delay) => {
-                self.client.hold_scans(delay.0);
-                self.render_state = RenderState::Dirty;
-                self.render();
-            }
-        }
-    }
-
     /// Every named moment of the recording with its time, as the recording plays on its own
     /// clock with no action taken. Views given together, because the game played on
     /// without the viewer, share the moment the last of them comes to rest. Each view's steps
@@ -636,6 +595,13 @@ impl Page {
     }
 
     fn give(&mut self, input: Input) {
+        if let Input::Device(DeviceInput::Keyboard(height)) = input {
+            self.keyboard = if height.is_finite() {
+                height.max(0.0)
+            } else {
+                0.0
+            };
+        }
         self.clean = false;
         self.render_state = RenderState::Dirty;
         let before = self.client.face_generation();

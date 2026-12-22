@@ -218,6 +218,7 @@ fn story_window(
         size: header.window,
         scale,
         safe_area: layout.test_safe_area(),
+        keyboard: 0.0,
         size_class: Some(layout.size_class),
     };
     let name = layout.name.clone();

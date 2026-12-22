@@ -198,6 +198,7 @@ fn player(text: &str) -> Player {
 
 pub(crate) fn window_for(story: &Story) -> Window {
     Window {
+        keyboard: 0.0,
         size_class: None,
         size: story.header.window,
         scale: 1.0,

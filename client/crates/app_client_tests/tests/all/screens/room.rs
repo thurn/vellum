@@ -13,9 +13,10 @@ use kit_ui::input::{Insets, KeyCode, Size};
 use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView, SeatPlayer, SeatView};
 
-const INVITE: &str = "https://playvellum.com/j#AQBkZWFkYmVlZmRlYWRiZWVmZGVhZGJlZWZkZWFkYmVlZg";
+pub(super) const INVITE: &str =
+    "https://playvellum.com/j#AQBkZWFkYmVlZmRlYWRiZWVmZGVhZGJlZWZkZWFkYmVlZg";
 
-fn seat(player: SeatPlayer, deck: Option<&str>, ready: bool) -> SeatView {
+pub(super) fn seat(player: SeatPlayer, deck: Option<&str>, ready: bool) -> SeatView {
     SeatView {
         player,
         deck: deck.map(str::to_owned),
@@ -26,7 +27,7 @@ fn seat(player: SeatPlayer, deck: Option<&str>, ready: bool) -> SeatView {
 
 /// A constructed room of three seats, Sam hosting with Alex ready and one open seat, as the
 /// player in seat `you` sees it.
-fn room(you: u8, alex_ready: bool) -> RoomView {
+pub(super) fn room(you: u8, alex_ready: bool) -> RoomView {
     RoomView {
         format: "constructed".to_owned(),
         invite: INVITE.to_owned(),
@@ -51,7 +52,7 @@ fn room(you: u8, alex_ready: bool) -> RoomView {
 }
 
 /// The main menu, then the room `room` arriving.
-fn in_room(room: RoomView) -> Page {
+pub(super) fn in_room(room: RoomView) -> Page {
     let mut page = page(
         vec![
             FixtureMessage::response(LIST_AGENTS, &super::agents()),
@@ -63,8 +64,15 @@ fn in_room(room: RoomView) -> Page {
         .into_iter()
         // The session's answers to the room's commands, by the names a recording gives them.
         .chain(
-            ["add_seat", "start_room", "pick_deck", "ready", "leave_room"]
-                .map(|command| FixtureMessage::response(command, &())),
+            [
+                "add_seat",
+                "start_room",
+                "pick_deck",
+                "ready",
+                "rename",
+                "leave_room",
+            ]
+            .map(|command| FixtureMessage::response(command, &())),
         )
         .collect(),
     );
@@ -464,6 +472,7 @@ fn multiplayer_controls_balance_host_with_the_join_row_across_sizes() {
                 bottom,
                 ..Insets::default()
             },
+            keyboard: 0.0,
             size_class: None,
         });
         page.still();
@@ -533,12 +542,8 @@ fn assert_invite_contained(page: &mut Page, stage: &str) {
     }
 }
 
-// Generic checks cannot verify that editing and submitting a scrolled invite
-// preserves the complete value across keyboard and pointer submission.
-#[test]
-fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
-    let mut page = multiplayer();
-    page.resize(Window {
+pub(super) fn ipad_window() -> Window {
+    Window {
         size: Size {
             width: 1180.0,
             height: 820.0,
@@ -548,8 +553,17 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
             bottom: 25.0,
             ..Insets::default()
         },
+        keyboard: 0.0,
         size_class: None,
-    });
+    }
+}
+
+// Generic checks cannot verify that editing and submitting a scrolled invite
+// preserves the complete value across keyboard and pointer submission.
+#[test]
+fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
+    let mut page = multiplayer();
+    page.resize(ipad_window());
     page.still();
     let before_height = page.find("field \"invite\"").rect().height;
     page.press("field \"invite\"");

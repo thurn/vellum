@@ -26,6 +26,7 @@ fn picture(
     elements: impl IntoIterator<Item = Element>,
 ) -> (Vec<u8>, u32) {
     let window = Window {
+        keyboard: 0.0,
         size_class: None,
         size: Size {
             width: 200.0,

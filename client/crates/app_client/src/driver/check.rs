@@ -101,12 +101,16 @@ impl Page {
     pub fn context(&self) -> Context {
         let data = self.client.data();
         let profile = data.profiles.for_size(self.size);
+        let safe_area = kit_base::geometry::Insets {
+            bottom: self.safe_area.bottom.max(self.keyboard),
+            ..self.safe_area
+        };
         Context {
             size_class: profile.size_class,
             audit: data.audit,
             checks: profile.checks,
             size: self.size,
-            safe_area: self.safe_area,
+            safe_area,
             at: self.now,
         }
     }

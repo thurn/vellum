@@ -124,6 +124,7 @@ impl Page {
             size: window.size,
             scale: window.scale,
             safe_area: window.safe_area,
+            keyboard: window.keyboard,
             tier: Tier::Baseline,
             table_scene: None,
             font_scale: opening.font_scale,
@@ -236,6 +237,7 @@ impl Page {
         if let Some(scene) = self.table_scene {
             self.give(Input::ChooseTableScene(Some(scene)));
         }
+        self.keyboard = 0.0;
         self.give(Input::Device(DeviceInput::Surface {
             size: self.size,
             scale: self.scale,
@@ -354,6 +356,7 @@ impl Page {
             size: self.size,
             scale: self.scale,
             safe_area: self.safe_area,
+            keyboard: 0.0,
             tier: self.tier,
             table_scene: self.table_scene,
             font_scale: self.font_scale,

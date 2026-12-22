@@ -381,6 +381,7 @@ pub(crate) fn scene_window(
     let window = Window {
         size,
         scale,
+        keyboard: 0.0,
         size_class: Some(selected.size_class),
         safe_area: selected.test_safe_area_for(size, scale),
     };

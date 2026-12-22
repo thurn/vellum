@@ -33,6 +33,7 @@ fn place(
 
 fn window(width: f32, height: f32) -> Window {
     Window {
+        keyboard: 0.0,
         size_class: None,
         size: Size { width, height },
         scale: 2.0,

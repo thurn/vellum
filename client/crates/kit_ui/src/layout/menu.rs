@@ -361,7 +361,7 @@ fn place_in(
             Some(Anchor::Dropdown) if child.note() => {
                 // A note is kept inside the menu's body, or inside the window's safe area
                 // without one.
-                let safe = window.safe_area;
+                let safe = window.visible_insets();
                 let inside = panel.unwrap_or(Rect {
                     x: safe.left + edge,
                     y: safe.top + edge,

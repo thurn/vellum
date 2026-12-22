@@ -562,6 +562,7 @@ impl Scene {
                     .source
                     .player(
                         Window {
+                            keyboard: 0.0,
                             size_class: None,
                             size: scene.context.size,
                             scale: scene.scale,

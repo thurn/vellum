@@ -19,6 +19,7 @@ use vellum_protocol::{AgentView, SessionError, SessionId, StartRequest};
 
 mod gallery;
 mod room;
+mod room_keyboard;
 mod solo;
 
 const START: &str = "button \"Start\"";

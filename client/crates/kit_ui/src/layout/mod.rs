@@ -743,7 +743,7 @@ fn compute_anchored(taffy: &mut TaffyTree<TextLeaf>, text: &mut Text, node: &Nod
 /// The root's style: the whole window, padded by its safe area and by the dock's offsets, with
 /// the screen in its bottom right corner.
 fn root_style(window: Window) -> taffy::Style {
-    let inset = window.safe_area;
+    let inset = window.visible_insets();
     taffy::Style {
         display: Display::Flex,
         flex_direction: FlexDirection::Column,

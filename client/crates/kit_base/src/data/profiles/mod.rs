@@ -491,6 +491,7 @@ impl ProfileData {
             size: Size { width, height },
             scale,
             safe_area: self.test_safe_area(),
+            keyboard: 0.0,
             size_class: Some(self.size_class),
         }
     }

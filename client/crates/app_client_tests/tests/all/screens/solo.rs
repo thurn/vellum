@@ -292,6 +292,7 @@ fn large_text_in_a_short_window_leaves_start_within_reach_after_the_commander_co
             ..Insets::default()
         },
         scale: 1.0,
+        keyboard: 0.0,
         size_class: None,
     });
     page.still();
