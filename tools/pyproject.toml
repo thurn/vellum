@@ -22,7 +22,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vellum_tools = ["publish/*.tiff"]
+vellum_tools = ["publish/*.tiff", "publish/azure-artifact-signing-root.pem"]
 
 [dependency-groups]
 dev = [

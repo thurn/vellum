@@ -185,7 +185,15 @@ def test_signing_sequence(
             with Path(target).open("ab") as stream:
                 stream.write(b"SIGNED!!")
         else:
-            assert command[1:-1] == ["verify", "-in"]
+            root = str(pack_windows.ARTIFACT_SIGNING_ROOT)
+            assert command[1:-1] == [
+                "verify",
+                "-CAfile",
+                root,
+                "-TSA-CAfile",
+                root,
+                "-in",
+            ]
             if fail:
                 return subprocess.CompletedProcess[str](command, 1, "", token)
         return subprocess.CompletedProcess[str](command, 0, "", "")

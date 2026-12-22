@@ -26,6 +26,11 @@ INSTALLED_HOST = "Vellum.exe"
 TRAILER: struct.Struct = struct.Struct("<10sQQ")
 TRAILER_MAGIC = b"VELLUMSEED"
 SECRETS_KEYS = ("azure_endpoint", "azure_account", "azure_profile")
+# Microsoft's Public Trust root signs both the Artifact Signing and timestamp chains.
+# https://www.microsoft.com/pkiops/docs/repository.htm
+ARTIFACT_SIGNING_ROOT: Path = Path(__file__).with_name(
+    "azure-artifact-signing-root.pem"
+)
 
 
 class PackError(Exception):
@@ -143,8 +148,18 @@ class Signing:
         return result.stdout
 
     def verify(self, path: Path) -> None:
+        root = str(ARTIFACT_SIGNING_ROOT)
         self._run(
-            ["osslsigncode", "verify", "-in", str(path)],
+            [
+                "osslsigncode",
+                "verify",
+                "-CAfile",
+                root,
+                "-TSA-CAfile",
+                root,
+                "-in",
+                str(path),
+            ],
             f"signature verification failed for {path.name}",
         )
 
