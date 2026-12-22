@@ -16,6 +16,7 @@ from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
 from .mana_symbols import (
+    cut_card_name,
     nonmana_paragraphs,
     SELF_REFERENCE,
     SYMBOLS,
@@ -296,12 +297,8 @@ class Cards:
         if len(written) != 1:
             return None
         effect = SELF_REFERENCE.split(written[0][len(oracle) :], maxsplit=1)[0]
-        # A legend's Oracle text names it by the part of its name before the comma, as "Loot
-        # deals 3 damage", where XMage's rule text has its whole name: the selector stops there.
-        printed = self.printed_name(self.written_on(card, how))
-        short = printed.split(",")[0]
-        if short != printed and effect.split()[:1] == [short]:
-            effect = ""
+        # XMage's rule text keeps `{this}` or uses the full name where Oracle text names it.
+        effect = cut_card_name(effect, self.printed_name(self.written_on(card, how)))
         return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]
 
     def crafts(self, card: str) -> bool:

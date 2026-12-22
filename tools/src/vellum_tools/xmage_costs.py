@@ -4,10 +4,12 @@ activated ability starts with, which XMage's `activateAbility` matches."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json
 from .mana_symbols import equip_line
+from . import xmage_classes
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -49,3 +51,28 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     if text is not None and text.startswith("Equip "):
         return equip_line(cards.paragraphs(cards.written_on(card, how)), text) or text
     return text
+
+
+def unasked_soulshift_yes(oracle: str) -> bool:
+    """Whether `oracle` has soulshift and no other `may` clause outside reminder text.
+
+    XMage's `SoulshiftAbility` omits `optional = true`, so it never asks `chooseUse`
+    when returning the targeted Spirit card; skipping only `Yes` keeps `No` visible.
+    """
+    if re.search(r"(?m)^Soulshift \d+\b", oracle) is None:
+        return False
+    rules = re.sub(r"\([^)]*\)", "", oracle).lower()
+    return re.search(r"\bmay\b", rules) is None
+
+
+def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:
+    """Whether XMage's class for `source`, or for a card spliced onto it, puts a creature card
+    from the hand onto the battlefield with `PutCardIntoPlayWithHasteAndSacrificeEffect`.
+    """
+    if source is None:
+        return False
+    names = [source, *exporter.hand_cards.spliced.get(source, [])]
+    return any(
+        xmage_classes.uses(name, "PutCardIntoPlayWithHasteAndSacrificeEffect")
+        for name in names
+    )

@@ -2823,3 +2823,185 @@ def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> N
             {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": 1},
             ability_stack,
         )
+
+
+@pytest.mark.parametrize(
+    ("name", "oracle", "cost_mana", "expected"),
+    [
+        (
+            "Oboro, Palace in the Clouds",
+            "{1}: Return Oboro to its owner's hand.",
+            "{1}",
+            "{1}: Return",
+        ),
+        (
+            "Eron the Relentless",
+            "{R}{R}{R}: Regenerate Eron.",
+            "{R}{R}{R}",
+            "{R}{R}{R}: Regenerate",
+        ),
+        (
+            "Shivan Gorge",
+            "{2}{R}, {T}: Shivan Gorge deals 1 damage to each opponent.",
+            "{2}{R}",
+            "{2}{R}, {T}:",
+        ),
+        (
+            "Made-Up Creature",
+            "{1}: Put a +1/+1 counter on another creature.",
+            "{1}",
+            "{1}: Put a +1/+1",
+        ),
+    ],
+)
+def test_ability_text_stops_before_card_self_reference(
+    name: str, oracle: str, cost_mana: str, expected: str
+) -> None:
+    parts: list[card_facts.Json] = (
+        [{"action": "Tap", "of": "This"}] if "{T}" in oracle else []
+    )
+    cards = card_facts.Cards(
+        {
+            name: {
+                "faces": [
+                    {
+                        "name": name,
+                        "abilities": [
+                            {
+                                "index": "Own 0",
+                                "kind": "Activated",
+                                "cost": {"mana": cost_mana, "parts": parts},
+                            }
+                        ],
+                    }
+                ]
+            }
+        },
+        {name: oracle},
+    )
+    assert cards.ability_text(name, "Own", 0) == expected
+
+
+@pytest.mark.parametrize(
+    ("is_hand_put", "expected"),
+    [
+        (True, ["setChoice(playerA, true);", 'setChoice(playerA, "Plains");']),
+        (False, ["setChoice(playerA, true);", 'addTarget(playerA, "Plains");']),
+    ],
+)
+def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
+    is_hand_put: bool, expected: list[str]
+) -> None:
+    source = "Arboreal Grazer" if is_hand_put else "Show and Tell"
+    instructions: list[card_facts.Json] = (
+        [
+            {
+                "kind": "Choose",
+                "hidden": True,
+                "optional": True,
+                "objects": "InZoneOf Hand",
+            },
+            {"kind": "PutOntoBattlefield", "objects": "Those"},
+        ]
+        if is_hand_put
+        else [{"kind": "Choose", "hidden": True, "optional": True}]
+    )
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {
+            source: {
+                "faces": [
+                    {
+                        "name": source,
+                        "abilities": [
+                            {"kind": "Spell", "instructions": instructions}
+                        ],
+                    }
+                ]
+            }
+        },
+    }
+    export = xmage_java.Export(card=source, scenario="put", method="put")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    pos = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseUpTo",
+            "stack": [{"name": source, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer(
+        {
+            "player": 0,
+            "kind": "ChooseUpTo",
+            "pick": {"pick": "Card", "card": "Plains"},
+        },
+        pos,
+    )
+    assert export.body == expected
+
+
+@pytest.mark.parametrize(
+    ("oracle", "answer", "expected"),
+    [
+        (
+            "Trample\nSoulshift 8 (When this creature dies, you may return target Spirit.)",
+            "Yes",
+            [],
+        ),
+        (
+            "Trample\nSoulshift 8 (When this creature dies, you may return target Spirit.)",
+            "No",
+            ["setChoice(playerA, false);"],
+        ),
+        (
+            "Soulshift 8\nWhenever this creature attacks, you may draw a card.",
+            "Yes",
+            ["setChoice(playerA, true);"],
+        ),
+    ],
+)
+def test_soulshift_yes_skips_unasked_choice_but_keeps_no_and_other_may(
+    oracle: str, answer: str, expected: list[str]
+) -> None:
+    source = "Body of Jukai"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {source: {"faces": [{"name": source, "abilities": []}]}},
+    }
+    faces = xmage_java.Faces(
+        back={},
+        land_back={},
+        loyalty={},
+        defense={},
+        mana_cost={source: "{7}{G}{G}"},
+        sagas=set(),
+        oracle={source: oracle},
+        toughness={source: "5"},
+    )
+    export = xmage_java.Export(card=source, scenario="soulshift", method="soulshift")
+    writer = xmage.Exporter(entry, faces, export)
+    pos = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "YesNo",
+            "stack": [{"name": source, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer(
+        {"player": 0, "kind": "YesNo", "pick": {"pick": answer}},
+        pos,
+    )
+    assert export.body == expected

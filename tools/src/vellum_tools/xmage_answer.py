@@ -13,10 +13,14 @@ from .trigger_facts import (
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_classes, xmage_commander, xmage_evidence, xmage_exile, xmage_guards
+from . import xmage_commander, xmage_evidence, xmage_exile, xmage_guards
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
-from .xmage_costs import settled_blight as settled_blight
+from .xmage_costs import (
+    puts_hand_card_without_asking,
+    settled_blight as settled_blight,
+    unasked_soulshift_yes,
+)
 from .xmage_java import (
     ANOTHER_CARD,
     CHOICE_KINDS,
@@ -351,7 +355,9 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, false);")
         else:
             exporter.emit(f"setChoice({who}, true);")
-            exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+            hand_put = source is not None and exporter.cards.puts_chosen_hand_card_onto_battlefield(source)
+            cmd = "setChoice" if hand_put else "addTarget"
+            exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
     resolving = source or ""
     purpose = action.get("purpose", p.purpose)
@@ -621,7 +627,8 @@ def queue_answer(
         exporter.emit(cast_card_choice(exporter, who, p, card))
         exporter.emit(f"setChoice({who}, true);")
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
-        exporter.emit(f"setChoice({who}, {'false' if what == 'No' else 'true'});")
+        if not (what == "Yes" and unasked_soulshift_yes(exporter.faces.oracle.get(resolving, ""))):
+            exporter.emit(f"setChoice({who}, {'false' if what == 'No' else 'true'});")
     elif kind == "X" and what == "Number":
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')
     else:
@@ -748,19 +755,6 @@ def splice_pick(
     exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
     if spell is not None:
         exporter.hand_cards.spliced.setdefault(spell, []).append(p.object_name(card))
-
-
-def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:
-    """Whether XMage's class for `source`, or for a card spliced onto it, puts a creature card
-    from the hand onto the battlefield with `PutCardIntoPlayWithHasteAndSacrificeEffect`.
-    """
-    if source is None:
-        return False
-    names = [source, *exporter.hand_cards.spliced.get(source, [])]
-    return any(
-        xmage_classes.uses(name, "PutCardIntoPlayWithHasteAndSacrificeEffect")
-        for name in names
-    )
 
 
 def forced_answers(exporter: Exporter, p: Position) -> None:

@@ -10,6 +10,23 @@ Json = dict[str, object]
 # A card's reference to itself in Oracle text, as "this land": XMage writes the card's name.
 SELF_REFERENCE: re.Pattern[str] = re.compile(r" [Tt]his \w+")
 
+
+def cut_card_name(effect: str, printed: str) -> str:
+    """Truncates `effect` before the card's full printed name or shortened legend name.
+
+    XMage's `AbilityImpl.toString()` keeps `{this}` or uses the full card name where
+    Oracle text uses the name before `,` or ` the `, so stopping before it matches both.
+    """
+    names = [printed]
+    short = re.split(r",| the ", printed, maxsplit=1)[0].strip()
+    if short and short != printed:
+        names.append(short)
+    for name in names:
+        match = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", effect)
+        if match is not None:
+            effect = effect[: match.start()]
+    return effect
+
 # Vellum's colors of mana as XMage's mana symbols.
 SYMBOLS: dict[str, str] = {
     "White": "{W}",
