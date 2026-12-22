@@ -1,16 +1,12 @@
 //! The completer (`vellum_client::autoplay::Completer`) finishes a decision of each prompt shape
-//! through the UI alone. Each test plays a pinned `client-autoplay` deck with seeded random
-//! input until the viewer meets the first decision of one shape and purpose, hands that decision
-//! to the completer, and passes when the decision has closed within `COMPLETER_ACTIONS` of the
-//! completer's actions and the session has sent the next view.
+//! through the UI alone. A test reaches its decision by playing a seeded game or by starting
+//! at a card scenario. It passes when the completer closes the decision within
+//! `COMPLETER_ACTIONS` actions and the session sends the next view.
 //!
-//! Each test names a deck and seat whose games meet the decision, and plays seeds from the one it
-//! names upward until a game does, up to `SEEDS` games. A change to the interface changes which
-//! random actions a seed takes, so a single pinned seed stops meeting its decision whenever the
-//! screen changes; the first seed is still the one found by playing seeds 1 to 3 of every pinned
-//! deck from both seats and listing the decisions each met. No pinned deck reaches a `Divide` prompt (damage or counters
-//! divided among recipients), so no test here covers it: the completion check family, which
-//! starts the client at every card spec scenario, covers it instead.
+//! A seeded test plays up to `SEEDS` games from the named deck, seat and starting seed.
+//! A change to the interface can change which random actions a seed takes. Tests for prompts
+//! that seeded games rarely reach start at a card scenario instead. The completion check
+//! family covers the `Divide` prompt for damage or counters divided among recipients.
 
 use vellum_client::autoplay::{
     Autoplay, COMPLETER_ACTIONS, Completed, Finished, REGULAR_WINDOW, Run, Start,
@@ -122,7 +118,12 @@ fn the_completer_finishes_a_split() {
 
 #[test]
 fn the_completer_finishes_a_yes_or_no_question() {
-    let _ = completes("legacy-doomsday", 10, Seat::P1, "yesNo/may-shuffle", false);
+    let _ = completes_scenario(
+        "ponder",
+        "notion-thief-replaces-ponders-draw-ask-3",
+        Seat::P0,
+        "yesNo/may-shuffle",
+    );
 }
 
 #[test]

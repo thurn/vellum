@@ -27,7 +27,7 @@ use super::ffi::{key_value, press as press_key};
 use app_screens::failure::NOTICE;
 use app_screens::screens::Screen;
 use glam::Vec2;
-use kit_frame::frame::Role;
+use kit_frame::frame::{Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
 use kit_ui::input::KeyCode;
 use vellum_client::ffi::{
@@ -201,7 +201,7 @@ impl App {
             assert!(Instant::now() < deadline, "the Start screen never opened");
             let _ = started.woke.recv_timeout(Duration::from_millis(50));
         }
-        started.settle();
+        started.settle("opening Start");
         started
     }
 
@@ -230,7 +230,7 @@ impl App {
     /// drawn: two frames in a row after which nothing awaits one. Every command gets exactly one
     /// reply, so this does not depend on how long the session takes.
     #[allow(unsafe_code)]
-    fn settle(&mut self) {
+    fn settle(&mut self, after: &str) {
         let deadline = Instant::now() + HANG;
         let mut quiet = 0;
         while quiet < 2 {
@@ -238,7 +238,10 @@ impl App {
             // SAFETY: the app is open and used on this thread only.
             if unsafe { awaiting_reply(self.handle) } {
                 quiet = 0;
-                assert!(Instant::now() < deadline, "the session never replied");
+                assert!(
+                    Instant::now() < deadline,
+                    "the session never replied after {after}"
+                );
                 let _ = self.woke.recv_timeout(Duration::from_millis(10));
             } else {
                 quiet += 1;
@@ -306,16 +309,54 @@ impl App {
         if *target == Target::scroll() {
             let middle = Vec2::new(WIDTH as f32 / 2.0, HEIGHT as f32 / 2.0);
             self.pointer(VELLUM_PHASE_WHEEL, middle, -SCROLL);
-            self.settle();
+            self.settle(&target.name);
             return;
         }
+        if target.name == "Start" {
+            self.prepare_game();
+        }
+        self.click(target);
+    }
+
+    fn click(&mut self, target: &Target) {
         let (_, _, targets) = self.pressable();
         let Some(&at) = targets.get(target) else {
             panic!("{target:?} is not on the page; it has {:?}", targets.keys());
         };
         self.pointer(VELLUM_PHASE_DOWN, at, 0.0);
         self.pointer(VELLUM_PHASE_UP, at, 0.0);
-        self.settle();
+        self.settle(&target.name);
+    }
+
+    /// Returning to a deck page can restart the app and restore the default settings.
+    /// Set the lowest effort and turn off Fair deal just before Start, so the session
+    /// does not play out games to judge the deal while the walk waits for its reply.
+    fn prepare_game(&mut self) {
+        let targets = self.view().targets;
+        if let Some(effort) = targets
+            .iter()
+            .find(|t| t.name == "AI effort" && t.role == "Slider")
+        {
+            self.click(effort);
+        }
+        if self.fair_deal_enabled() {
+            let fair = targets
+                .iter()
+                .find(|t| t.name == "Fair deal" && t.role == "Toggle");
+            self.click(fair.expect("the Fair deal toggle is reachable"));
+            assert!(!self.fair_deal_enabled(), "Fair deal is still on");
+        }
+    }
+
+    #[allow(unsafe_code)]
+    fn fair_deal_enabled(&self) -> bool {
+        // SAFETY: the app is open and used on this thread only.
+        let frame = unsafe { last_frame(self.handle) }.expect("the app has not failed");
+        frame.resolved.iter().any(|element| {
+            element.role == Role::Toggle
+                && frame.name(element.name) == "Fair deal"
+                && element.state.has(StateBits::SELECTED)
+        })
     }
 
     /// Whether `target` can be pressed on the page the app shows. The wheel always can.
@@ -346,7 +387,7 @@ impl App {
     fn back(&mut self) {
         // SAFETY: the app is open and used on this thread only.
         unsafe { press_key(self.handle, key_value(KeyCode::Escape)) };
-        self.settle();
+        self.settle("Escape");
     }
 
     /// Whether a failure notice is shown.
@@ -408,10 +449,7 @@ impl Walk {
         if !here.on_start() {
             return;
         }
-        // Toggles and sliders first, so that a page's choices are made before its buttons act
-        // on them. On a single-player deck page this turns Fair deal off and the AI's effort
-        // down before Start: judging a fair deal plays out many games first, and a search at
-        // the usual effort takes seconds a decision in a test build.
+        // Try the page's toggles and sliders before its buttons.
         // Last, the wheel, so that what a page shows below its first view is walked too.
         let mut order = here.targets.clone();
         order.sort_by_key(|target| !matches!(target.role.as_str(), "Toggle" | "Slider"));
@@ -573,6 +611,8 @@ fn connect_in_memory() {
 
 #[test]
 fn every_start_screen_action_works_in_the_installed_app() {
+    // Each restart replaces the process-wide hook that reports failed saves to the live app.
+    let _hook = super::write_failures::hook_lock();
     connect_in_memory();
     let since = journal::recent(1)
         .last()
