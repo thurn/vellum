@@ -203,6 +203,8 @@ impl Ctx {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -254,6 +256,8 @@ impl Ctx {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -319,6 +323,8 @@ impl Ctx {
                         | Amount::PlayersAttacked
                         | Amount::ManaValue(_)
                         | Amount::ColorsOf(_)
+                        | Amount::CreatureTypesOf(_)
+                        | Amount::AtMost(..)
                         | Amount::Counters(..)
                         | Amount::Life(_)
                         | Amount::Most(..)
@@ -521,6 +527,8 @@ impl Ctx {
                 | Amount::PlayersAttacked
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
+                | Amount::CreatureTypesOf(_)
+                | Amount::AtMost(..)
                 | Amount::Counters(..)
                 | Amount::PlayerCounters(..)
                 | Amount::Life(_)
@@ -595,6 +603,8 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::Life(_)
             | Amount::Most(..)

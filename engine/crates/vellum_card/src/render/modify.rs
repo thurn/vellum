@@ -14,7 +14,7 @@ use super::words::{
 use crate::characteristics::Types;
 use crate::continuous::{Modification, PtSigns};
 use crate::effect::Amount;
-use crate::effect::{Objects, Players};
+use crate::effect::{Objects, Players, Quality};
 use crate::ids::Zone;
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
@@ -75,6 +75,19 @@ impl Ctx {
         {
             return format!("+{n}/+{toughness} for every {group}");
         }
+        // "+1/+0 for each color among Allies you control".
+        if let Amount::Distinct(Quality::Color, objects) = power
+            && let Some(toughness) = if toughness == power {
+                Some(1)
+            } else if let Amount::Fixed(0) = toughness {
+                Some(0)
+            } else {
+                None
+            }
+        {
+            let among = self.counted_objects(*objects);
+            return format!("+1/+{toughness} for each color among {among}");
+        }
         if let Amount::Fixed(toughness) = toughness
             && !matches!(power, Amount::Fixed(_))
         {
@@ -101,6 +114,14 @@ impl Ctx {
                 kind.name(),
                 self.objects(objects)
             );
+        }
+        if let Amount::CreatureTypesOf(objects) = power {
+            let whose = self.objects_possessive(objects);
+            return format!("+1/+1 for each of {whose} creature types");
+        }
+        if let Amount::AtMost(most, of) = power {
+            let raised = self.raised_pt_by(*of, *of);
+            return format!("{raised}, to a maximum of {most}");
         }
         if let Amount::Times(n, Amount::Count(objects)) = power {
             return format!("+{n}/+{n} for each {}", self.one_of_counted(**objects));

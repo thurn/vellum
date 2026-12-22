@@ -247,6 +247,18 @@ pub enum Amount {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     ColorsOf(Objects),
+    /// "The number of creature types of [objects]", as "+1/+1 for each of its creature types"
+    /// counts them ([CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these
+    /// subtypes are called creature types." An object that is every creature type has all of
+    /// them, and of several objects it is their total. In a static ability's change,
+    /// [`Objects::Those`] is each permanent the ability affects, as it is in
+    /// [`Amount::ManaValue`]. Diligent Zookeeper reads it.
+    ///
+    /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
+    CreatureTypesOf(Objects),
+    /// "[amount], to a maximum of [n]": the amount, or `n` when the amount is larger. Diligent
+    /// Zookeeper's "for each of its creature types, to a maximum of 10" reads it.
+    AtMost(u8, &'static Amount),
     /// This recipient's announced share of a total divided among the targets of `spec`
     /// ([CR 601.2d]): "If the spell requires the player to divide or distribute an effect
     /// (such as damage or counters) among one or more targets, the player announces the
@@ -324,6 +336,7 @@ impl Amount {
             | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.needs_a_resolution(),
             Amount::PlayerCounters(players, _)
@@ -354,7 +367,8 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
-            | Amount::ColorsOf(objects) => objects.needs_a_resolution(),
+            | Amount::ColorsOf(objects)
+            | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
     }
 }
@@ -379,6 +393,7 @@ impl Amount {
             | Amount::Distinct(_, objects) => objects.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.names_paid(),
             Amount::Life(players)
@@ -406,7 +421,8 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
-            | Amount::ColorsOf(objects) => objects.names_paid(),
+            | Amount::ColorsOf(objects)
+            | Amount::CreatureTypesOf(objects) => objects.names_paid(),
         }
     }
 

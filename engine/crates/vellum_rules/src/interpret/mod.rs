@@ -685,6 +685,8 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::AtMost(..)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

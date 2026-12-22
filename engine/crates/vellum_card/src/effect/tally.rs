@@ -41,6 +41,10 @@ pub enum Tally {
     /// The permanents the player sacrificed, wherever a replacement effect sent them: Sawblade
     /// Skinripper's "if you sacrificed one or more permanents this turn".
     PermanentsSacrificed,
+    /// The lands that entered the battlefield under the player's control, tokens included: Earth
+    /// Rumble Wrestlers's and Zimone, All-Questioning's "a land entered the battlefield under
+    /// your control this turn".
+    LandsEntered,
 }
 
 /// When a [`Tally`] is counted over.

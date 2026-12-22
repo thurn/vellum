@@ -409,6 +409,8 @@ impl Scope<'_> {
                 | Amount::PlayersAttacked
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
+                | Amount::CreatureTypesOf(_)
+                | Amount::AtMost(..)
                 | Amount::Counters(..)
                 | Amount::PlayerCounters(..)
                 | Amount::Life(_)

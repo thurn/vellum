@@ -37,7 +37,7 @@ pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static};
-pub use graveyards::GraveyardScope;
+pub use graveyards::{GraveyardScope, graveyard_cards, reads_printed};
 pub use inputs::Inputs;
 pub use results::{LayerResults, NoResults};
 
@@ -65,9 +65,10 @@ pub enum Unapplied {
     SetPower,
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
-    /// controllers, the number of card types in all graveyards or the controller's graveyard,
-    /// the counters of a kind on the permanent with the ability, and a multiple of one or one
-    /// plus a number.
+    /// controllers, the colors among such permanents or the counters of a kind on them, the
+    /// cards or the card types in all graveyards or the controller's graveyard, the counters
+    /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
+    /// or one with a maximum.
     Amount,
     /// A static ability a card grants reads an amount as its layer applies: the layers read
     /// amounts by the ability's place on its permanent's face, and a granted one has none.
@@ -159,18 +160,19 @@ fn found_by_the_layers(affected: Objects) -> bool {
 /// characteristics only if certain conditions are met". Its amount is read as layer 7a
 /// applies, against what layers 2 to 6 made of every permanent. "Has base power and
 /// toughness [amount]" ([`Modification::SetBasePt`]) applies in layer 7b on any set, and its
-/// amounts are read for each permanent as that layer applies. There, and only there, "its
+/// amounts are read for each permanent as that layer applies. "Its
 /// mana value" ([`Amount::ManaValue`] of [`Objects::Those`]) is the mana value of each
 /// permanent the ability affects: Opalescence's "has base power and base toughness each
 /// equal to its mana value" ([`reads_each`]). "Gets +1/+1 for each [object]"
 /// ([`Modification::ModifyPtBy`]) applies in layer 7c on any set, its amounts read as
-/// [`Modification::SetBasePt`]'s are.
+/// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
+/// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
+/// affects.
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
             continue;
         };
-        let base = matches!(modification, Modification::SetBasePt(..));
         let defining = matches!(modification, Modification::DefinePt { .. });
         if defining {
             defines(spec)?;
@@ -179,7 +181,11 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
             // An X/X token's own X, which it remembers from the effect that created it
             // (`Ability::sized_by_x`).
             let its_x = defining && matches!(amount, Amount::X);
-            if !((base && is_its_mana_value(amount)) || its_x) {
+            // A characteristic-defining ability is of one permanent, which it names "this".
+            if defining && reads_member(amount) {
+                return Err(Unapplied::Amount);
+            }
+            if !its_x {
                 read_as_the_layer_applies(amount)?;
             }
         }
@@ -219,15 +225,34 @@ pub fn amounts_of(
 /// affects ([`read_amounts`]), so that the part changes each permanent its own way and is
 /// read once for each.
 pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
-    let Modification::SetBasePt(power, toughness) = spec.modifications[usize::from(part)] else {
-        return false;
-    };
-    is_its_mana_value(power) || is_its_mana_value(toughness)
+    let modification = &spec.modifications[usize::from(part)];
+    if let Modification::SetBasePt(power, toughness)
+    | Modification::ModifyPtBy {
+        power, toughness, ..
+    } = modification
+    {
+        reads_member(power) || reads_member(toughness)
+    } else {
+        false
+    }
 }
 
-/// "Its mana value", said of each permanent a static ability affects ([`read_amounts`]).
-fn is_its_mana_value(amount: &Amount) -> bool {
-    matches!(amount, Amount::ManaValue(Objects::Those))
+/// Whether `amount` is "its mana value" or "its creature types", said of each permanent a
+/// static ability affects ([`read_amounts`]), or is reckoned from one of them.
+fn reads_member(amount: &Amount) -> bool {
+    if let Amount::Times(_, amount)
+    | Amount::Plus(_, amount)
+    | Amount::AtMost(_, amount)
+    | Amount::DividedBy { of: amount, .. }
+    | Amount::Half { of: amount, .. } = amount
+    {
+        reads_member(amount)
+    } else {
+        matches!(
+            amount,
+            Amount::ManaValue(Objects::Those) | Amount::CreatureTypesOf(Objects::Those)
+        )
+    }
 }
 
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
@@ -237,12 +262,33 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
     match *amount {
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => read_as_the_layer_applies(amount),
+        // The permanents a filter accepts, the colors among them and the counters on them: a
+        // counter's change marks the results stale while an amount counts them
+        // ([`Inputs::ANY_COUNTERS`]).
         Amount::Count(&Objects::All {
             zone: Zone::Battlefield,
             filter,
-        }) if read_by_the_layers(filter) => Ok(()),
+        })
+        | Amount::Distinct(
+            vellum_card::Quality::Color,
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        )
+        | Amount::Counters(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+            _,
+        ) if read_by_the_layers(filter) => Ok(()),
+        // Of each permanent the ability affects: no layer changes its mana value, and layer 4
+        // has settled its creature types.
+        Amount::ManaValue(Objects::Those) | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The
         // counters on the permanent with the ability ("for each +1/+1 counter on this
@@ -274,10 +320,11 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
             players: vellum_card::Players::You | vellum_card::Players::Chosen,
             filter: Filter::Any,
         }) => Ok(()),
-        // Cards in graveyards have no layer results: their card types are their cards'.
+        // Cards in graveyards have no layer results: their type lines are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
-        Amount::Count(objects) | Amount::Distinct(vellum_card::Quality::CardType, objects)
+        Amount::Count(objects) if graveyard_cards(objects).is_some() => Ok(()),
+        Amount::Distinct(vellum_card::Quality::CardType, objects)
             if GraveyardScope::of(objects).is_some() =>
         {
             Ok(())
@@ -295,6 +342,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

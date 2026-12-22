@@ -204,6 +204,7 @@ impl<L: Layout> Scene<'_, L> {
             // or ability could generate a fractional number, the spell or ability will tell
             // you whether to round up or down."
             Amount::DividedBy { of, by } => self.value(*of)?.max(0) / i64::from(by),
+            Amount::AtMost(most, amount) => self.value(*amount)?.min(i64::from(most)),
             Amount::Half { of, round_up } => round_half(self.value(*of)?, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
@@ -306,6 +307,25 @@ impl<L: Layout> Scene<'_, L> {
                 // A moved target's colors are its copiable values' (see CR 707.2).
                 |known| known.copiable.map_or(0, |c| color_count(c.colors(self.t))),
             ),
+            // See CR 205.3m: the creature types of each, all of them for one that is every
+            // creature type.
+            Amount::CreatureTypesOf(objects) => {
+                let count = |subtypes: vellum_kernel::subtypes::GameSubtypes| {
+                    i64::try_from(subtypes.creature_type_count(self.t.subtypes()))
+                        .unwrap_or(i64::MAX)
+                };
+                self.total(
+                    objects,
+                    |scene, slot| {
+                        count(if scene.s.object(slot).on_battlefield() {
+                            scene.s.derived(slot).subtypes
+                        } else {
+                            scene.s.copiable(slot).subtypes(scene.t)
+                        })
+                    },
+                    |known| known.copiable.map_or(0, |c| count(c.subtypes(self.t))),
+                )
+            }
             Amount::ManaValue(objects) => self.total(
                 objects,
                 |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),

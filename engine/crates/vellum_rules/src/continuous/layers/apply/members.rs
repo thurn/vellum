@@ -318,12 +318,8 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     fn own_graveyard_cards(&self, filter: Filter) -> usize {
-        if let Filter::Types(types) = filter {
-            self.s.graveyard_cards_of_types(self.t, self.by.you, types)
-        } else {
-            self.s
-                .cards_in_graveyard_scope(GraveyardScope::Controller, Some(self.by.you))
-        }
+        let (scope, you) = (GraveyardScope::Controller, Some(self.by.you));
+        (self.s).graveyard_cards_passing(self.t, scope, you, filter, &self.by.words)
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {

@@ -203,6 +203,25 @@ static TWO_TARGET_SPELL: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Power is equal to the number of creatures you control."
+static CREATURE_COUNTER: CardDef = CardDef {
+    name: "Test Creature Counter",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(1),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[vellum_card::phrases::power_is(&CREATURES_YOU_CONTROL)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static STACK_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WHITE_TOKEN_SOURCE,
@@ -212,6 +231,7 @@ static STACK_CARDS: CardTable = CardTable::new(&[
     &QUERY_ARTIFACT,
     &THREE_SAC_SPELL,
     &TWO_TARGET_SPELL,
+    &CREATURE_COUNTER,
 ]);
 
 const STACK_DECK: &Decklist = &[
@@ -219,6 +239,7 @@ const STACK_DECK: &Decklist = &[
     (4, "Test Query Artifact"),
     (4, "Test Three Sac Spell"),
     (4, "Test Two Target Spell"),
+    (4, "Test Creature Counter"),
 ];
 
 fn large_game() -> (GameTable, State<Large>) {
@@ -311,6 +332,20 @@ fn activate_and_resolve(t: &GameTable, s: &mut State<Large>, ability_index: usiz
             Step::Over(o) => panic!("unexpected game over: {o:?}"),
         }
     }
+}
+
+/// See CR 604.3: "Characteristic-defining abilities function in all zones", so a card in a
+/// library counts the tokens of a stack as a permanent does.
+#[test]
+fn a_power_off_the_battlefield_counts_each_token_of_a_stack() {
+    let (t, mut s) = large_game();
+    let p0 = refresh_and_decide(&t, &mut s).player;
+    put_token_stack_on_battlefield(&t, &mut s, p0, &WHITE_TOKEN_SOURCE, 1_000);
+    refresh_and_decide(&t, &mut s);
+    let counter = *(s.library(p0).iter())
+        .find(|&&slot| s.definition_name(&t, slot) == "Test Creature Counter")
+        .expect("a Test Creature Counter in the library");
+    assert_eq!(s.power(&t, counter), 1_000);
 }
 
 #[test]

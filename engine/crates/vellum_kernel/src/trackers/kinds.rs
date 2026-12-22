@@ -156,6 +156,13 @@ kinds! {
         ///
         /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
         PermanentsSacrificed = "permanents sacrificed this turn" => None,
+        /// The lands that entered the battlefield under the player's control this turn, tokens
+        /// included (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
+        /// permanent enters the battlefield." Earth Rumble Wrestlers's "as long as ... a land
+        /// entered the battlefield under your control this turn" reads it.
+        ///
+        /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+        LandsEntered = "lands that entered the battlefield this turn" => None,
     }
 }
 

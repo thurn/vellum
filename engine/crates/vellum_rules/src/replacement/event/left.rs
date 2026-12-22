@@ -1,5 +1,5 @@
-//! What the zone-change pipeline notes as a permanent leaves the battlefield or a card goes to a
-//! graveyard, for the cards that ask about it later in the turn.
+//! What the zone-change pipeline notes as a permanent leaves or enters the battlefield or a card
+//! goes to a graveyard, for the cards that ask about it later in the turn.
 //!
 //! Implements: none. Revolt is an ability word, and [`super`] runs the zone change itself.
 
@@ -147,6 +147,45 @@ pub(super) fn note_sacrificed<L: Layout>(
         let n = sacrificed[player.index()];
         if !n.is_zero() {
             s.count_by(t, Count::PermanentsSacrificed, player, n)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether a card of the game reads the lands that entered under a player's control this turn:
+/// one load of the table.
+#[inline]
+pub(super) fn counts_lands(t: &GameTable) -> bool {
+    t.tally_place(Count::LandsEntered, Span::ThisTurn).is_some()
+}
+
+/// Counts each land of `arrived`, the permanents the batch put onto the battlefield, for the
+/// player it entered under the control of (see [CR 603.6a]): "each time an event puts one or
+/// more permanents onto the battlefield". A token land counts, each token of a stack once. The
+/// layer results are current, so a permanent that an effect makes a land as it enters is one.
+/// As [`note_put_into_graveyards`] does, it reads every controller before it writes a count.
+///
+/// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+#[cold]
+#[inline(never)]
+pub(super) fn note_lands_entered<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    arrived: &[L::Slot],
+) -> Result<(), Full> {
+    let mut lands: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    for &slot in arrived {
+        if s.types(t, slot).intersects(Types::LAND) {
+            let n = &mut lands[s.controller(slot).index()];
+            let entered = usize::try_from(s.multiplicity(slot)).map_err(|_| Full::here())?;
+            let entered = L::Count::try_from_usize(entered).ok_or(Full::here())?;
+            *n = n.checked_add(entered).ok_or(Full::here())?;
+        }
+    }
+    for player in s.players().in_seat_order() {
+        let n = lands[player.index()];
+        if !n.is_zero() {
+            s.count_by(t, Count::LandsEntered, player, n)?;
         }
     }
     Ok(())

@@ -44,6 +44,10 @@ impl Ctx {
             Tally::PermanentsSacrificed => {
                 format!("the number of permanents {who} sacrificed {when}")
             }
+            Tally::LandsEntered => format!(
+                "the number of lands that entered the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
         }
     }
 }

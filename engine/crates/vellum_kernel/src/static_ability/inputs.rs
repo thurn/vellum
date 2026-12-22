@@ -13,7 +13,7 @@ use crate::table::GameTable;
 
 use super::condition::inputs_read;
 use super::mentions::{mentions_counter, mentions_tapped};
-use super::{GraveyardScope, reads_counters, state_condition};
+use super::{GraveyardScope, graveyard_cards, reads_counters, state_condition};
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
 /// each: the layer results are stale when one of these changes while a permanent on the
@@ -48,7 +48,8 @@ impl Inputs {
     pub const LINKED: Inputs = Inputs(32);
     /// Whether any permanent has a counter of some kind, which a filter asks
     /// ([`vellum_card::Filter::WithCounter`]): "creatures you control with +1/+1 counters on them
-    /// have ...".
+    /// have ...", or how many the permanents a filter accepts have, which an amount counts
+    /// ([`vellum_card::Amount::Counters`]).
     pub const ANY_COUNTERS: Inputs = Inputs(64);
     /// Whose turn it is, which an "as long as" asks ([`vellum_card::Condition::TurnOf`]):
     /// "during your turn, this is a 3/4 Ninja creature".
@@ -120,6 +121,24 @@ impl Inputs {
             }) {
                 inputs = inputs.union(Inputs::HAND);
             }
+            // "Gets +1/+0 for each tapped creature you control", "power is equal to the number
+            // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
+            // counter's change on any permanent, mark the results stale while an amount
+            // reads them.
+            let amounts = || {
+                (spec.modifications.iter())
+                    .filter_map(|m| m.pt_amounts())
+                    .flat_map(|(power, toughness)| [power, toughness])
+                    .flatten()
+            };
+            if amounts().any(|amount| amount_mentions(amount, mentions_tapped)) {
+                inputs = inputs.union(Inputs::TAPPED);
+            }
+            if amounts().any(|amount| {
+                amount_mentions(amount, mentions_counter) || counts_others_counters(amount)
+            }) {
+                inputs = inputs.union(Inputs::ANY_COUNTERS);
+            }
             if counts_own_counters(spec, None) {
                 inputs = inputs.union(Inputs::COUNTERS);
             }
@@ -172,7 +191,28 @@ fn affected_mentions(affected: Objects, mentions: fn(vellum_card::Filter) -> boo
     )
 }
 
-/// Whether the layers' reading of `amount` counts cards in graveyards.
+/// Whether a filter inside `amount` satisfies `mentions`.
+fn amount_mentions(amount: &Amount, mentions: fn(vellum_card::Filter) -> bool) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Filter(filter) if mentions(*filter));
+    });
+    found
+}
+
+/// Whether the layers' reading of `amount` counts the counters on the permanents a filter
+/// accepts ([`Amount::Counters`] of [`Objects::All`]).
+fn counts_others_counters(amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(
+            node,
+            vellum_card::Node::Amount(Amount::Counters(Objects::All { .. }, _))
+        );
+    });
+    found
+}
+
 /// Whether a part of `spec` changes power and toughness by the counters on the permanent with
 /// the ability ([`Amount::Counters`] of [`Objects::This`]), of `kind` or of any kind for none:
 /// "equipped creature gets +1/+1 for each +1/+1 counter on this Equipment".
@@ -182,6 +222,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             Amount::Counters(Objects::This, k) => kind.is_none_or(|kind| kind == k),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => counts(amount, kind),
             Amount::Fixed(_)
@@ -194,6 +235,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
             | Amount::Life(_)
             | Amount::Most(..)
@@ -241,6 +283,7 @@ fn reads_life(amount: &Amount) -> bool {
         Amount::Life(_) => true,
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_life(amount),
         Amount::Fixed(_)
@@ -257,6 +300,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Most(..)
@@ -287,6 +331,7 @@ fn reads_hand(amount: &Amount) -> bool {
         }) => true,
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_hand(amount),
         Amount::Fixed(_)
@@ -303,6 +348,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
@@ -325,13 +371,16 @@ fn reads_hand(amount: &Amount) -> bool {
     }
 }
 
+/// Whether the layers' reading of `amount` counts cards in graveyards.
 fn reads_graveyards(amount: &Amount) -> bool {
     match amount {
-        Amount::Count(objects) | Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+        Amount::Count(objects) => graveyard_cards(objects).is_some(),
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).is_some()
         }
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
+        | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_graveyards(amount),
         Amount::Fixed(_)
@@ -347,6 +396,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

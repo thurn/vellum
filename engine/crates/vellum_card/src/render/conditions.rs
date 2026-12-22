@@ -2,8 +2,7 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{be, how_many, list, starting};
-use crate::CounterKind;
+use super::words::{be, how_many, list, starting, with_article};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -15,6 +14,7 @@ const ECHO_DUE: &str =
     "this permanent came under your control since the beginning of your last upkeep";
 
 mod controls;
+mod counters;
 mod designations;
 mod fewest;
 mod is;
@@ -337,48 +337,6 @@ impl Ctx {
         }
     }
 
-    /// "There are four or more chorus counters on this creature": a counter total compared with
-    /// `n`. A set of objects is said "among" them.
-    fn counter_condition(
-        &mut self,
-        objects: Objects,
-        kind: CounterKind,
-        comparison: Comparison,
-        n: u8,
-    ) -> String {
-        let many = how_many(comparison, n);
-        // A set of objects is a total across all of them, so "on all creatures you
-        // control" would read as a counter on each one. Say "among" instead.
-        let on = if matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. }) {
-            format!("among {}", self.counted_objects(objects))
-        } else {
-            format!("on {}", self.objects(objects))
-        };
-        let set = matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. });
-        if n == 1 && comparison == Comparison::AtLeast && !set {
-            // "If Gemstone Caverns has a luck counter on it".
-            format!(
-                "{} has a {} counter on it",
-                self.objects(objects),
-                kind.name()
-            )
-        } else if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) {
-            format!("there are no {} counters {on}", kind.name())
-        } else {
-            let counters = if n == 1 && comparison == Comparison::AtLeast {
-                format!("a {} counter", kind.name())
-            } else {
-                format!("{many} {} counters", kind.name())
-            };
-            let be = if n == 1 && comparison == Comparison::AtLeast {
-                "is"
-            } else {
-                "are"
-            };
-            format!("there {be} {counters} {on}")
-        }
-    }
-
     /// One amount held against another, in the words a card uses for the common shapes.
     fn compare(&mut self, left: Amount, comparison: Comparison, right: Amount) -> String {
         if (left, comparison, right)
@@ -493,6 +451,20 @@ impl Ctx {
                 {
                     return Some(format!("you {verb} {many} {noun}"));
                 }
+                // "There's a Lesson card in your graveyard".
+                if n == 1
+                    && comparison == Comparison::AtLeast
+                    && matches!(
+                        objects,
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            ..
+                        }
+                    )
+                {
+                    let thing = with_article(&self.one_of_counted(*objects));
+                    return Some(format!("there's {thing}"));
+                }
                 let things = self.counted_objects(*objects);
                 Some(format!("there are {many} {things}"))
             }
@@ -537,6 +509,8 @@ impl Ctx {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::ManaSpent(_)
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
@@ -608,6 +582,8 @@ impl Ctx {
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
