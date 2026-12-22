@@ -47,7 +47,9 @@ def run(checks: list[str]) -> list[Result]:
         found = counts.collect(boards, profile, pack=pack_path())
         failures, _ = counts.verdict(boards, found, budgets)
     except (OSError, ValueError, KeyError) as error:
-        return [Result(CHECK, "incomplete", str(error))]
+        message = str(error)
+        print(message, file=sys.stderr)
+        return [Result(CHECK, "incomplete", message)]
     if failures:
         return [Result(CHECK, "fail", "\n".join(failures))]
     return [Result(CHECK, "pass")]

@@ -206,6 +206,127 @@ def test_the_machine_script_counts_every_board_at_once_under_callgrind() -> None
     assert vm.JOBS_SCRIPT in script
 
 
+@pytest.mark.parametrize(
+    ("scenario", "outcome", "expected"),
+    [
+        ("sync", "incomplete", "source sync|No space left on device"),
+        ("build", "incomplete", "build client-frame-counts|error: failed to link"),
+        (
+            "board",
+            "incomplete",
+            "Callgrind for pay-default|error: fixture board failed",
+        ),
+        ("empty", "incomplete", "Callgrind for pay-default|no frame output"),
+        ("partial", "incomplete", "did not count every native frame of pay-default"),
+        ("pass", "pass", ""),
+        ("budget", "fail", "pay-default in total|over its budget"),
+    ],
+)
+def test_frame_count_verdict_from_the_guest_script(
+    scenario: str,
+    outcome: str,
+    expected: str,
+    tmp_path: Path,
+    bash_executable: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Run the real guest script with fixture tools, through the Ignite check entry point."""
+    boards = [
+        gate.Board(
+            name, [gate.Frame(index, 0, "rest", {}) for index in range(2)], 0, None
+        )
+        for name in ("stress-255", "pay-default")
+    ]
+    limits = {
+        name: {
+            "worst_frame_instructions": budget(100),
+            "total_instructions": budget(15 if scenario == "budget" else 100),
+        }
+        for name in ("stress-255", "pay-default")
+    }
+    profile = calibration.Profile(
+        "test",
+        "a" * 40,
+        "client-frame-instructions/v1",
+        {"backend": "native"},
+        {"base": "budgets.json", "boards": limits, "scaling": {}},
+    )
+    budgets: gate.Budgets = {
+        "boards": limits,
+        "enhanced": {},
+        "scaling": {},
+        "trend": {"adjacent_percent": 5, "weekly_percent": 10},
+    }
+    monkeypatch.setattr(client_frame_counts, "play", lambda: (boards, []))
+    monkeypatch.setattr(client_frame_counts, "pack_path", lambda: tmp_path / "pack")
+    monkeypatch.setattr(frame_profiles, "registered", lambda _kind: profile)
+    monkeypatch.setattr(gate, "read_budgets", lambda: budgets)
+    monkeypatch.setattr(counts.vm_host, "NATIVE", True)
+    monkeypatch.setattr(vm, "start", lambda: 0)
+    monkeypatch.setattr(vm, "provision_script", lambda _channel: "set -euo pipefail\n")
+    monkeypatch.setattr(vm, "JOBS_SCRIPT", "export CARGO_BUILD_JOBS=2\n")
+    monkeypatch.setattr(vm, "LAVAPIPE_SCRIPT", "")
+    monkeypatch.setattr(counts.bench, "toolchain", lambda: "stable")
+    monkeypatch.setattr(counts.bench, "locked", lambda script, **_kwargs: script)
+    monkeypatch.setattr(
+        counts, "runtime_script", lambda _channel: "echo runtime backend=native\n"
+    )
+    monkeypatch.setattr(source, "send_pack", lambda _pack: True)
+    monkeypatch.setattr(source, "source_digest", lambda: "digest")
+    monkeypatch.setattr(
+        source,
+        "take_in_script",
+        lambda _digest: (
+            'if [ "$fixture" = sync ]; then echo "rsync: No space left on device" >&2; false; fi\n'
+            'mkdir -p "$HOME/client-source/client"\n'
+        ),
+    )
+    fixture_tools: str = """
+export HOME="$PWD"
+cargo() {
+  if [ "$fixture" = build ]; then
+    printf 'error: failed to link %02000d\\n' 0 >&2
+    return 7
+  fi
+}
+valgrind() {
+  local dump=${5#--callgrind-out-file=} board=$7 frames=2
+  if [ "$board" = pay-default ]; then
+    case "$fixture" in
+      board) echo '2'; echo 'error: fixture board failed' >&2; return 8 ;;
+      empty) return 0 ;;
+      partial) frames=1 ;;
+    esac
+    printf 'totals: 12\\n' > "$dump.1"
+  else
+    printf 'totals: 2\\n' > "$dump.1"
+  fi
+  if [ "$frames" = 2 ]; then printf 'totals: 6\\n' > "$dump.2"; fi
+  echo "$frames"
+}
+"""
+
+    def run_guest(script: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [bash_executable, "-c", f"fixture={scenario}\n" + fixture_tools + script],
+            cwd=tmp_path,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=15,
+        )
+
+    monkeypatch.setenv("IGNITE_CORES", "2")
+    monkeypatch.setattr(source, "run_with_sources", run_guest)
+    (result,) = client_frame_counts.run([client_frame_counts.CHECK])
+    assert result.outcome == outcome, result.message
+    assert all(fragment in result.message for fragment in expected.split("|"))
+    if outcome == "incomplete":
+        assert len(result.message) < 300
+        assert capsys.readouterr().err.splitlines()[-1] == result.message
+
+
 def test_count_measurement_requires_matching_tools_and_every_native_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

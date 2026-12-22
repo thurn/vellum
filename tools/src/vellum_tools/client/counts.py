@@ -32,6 +32,7 @@ from . import frame_profiles, gate, source, vm
 # In the machine: the build directory the gate keeps warm between runs.
 TARGET = "$HOME/targets/client-gate"
 PROGRAM = "client-frame-counts"
+STAGE = "frame-count-stage "
 # The distribution packages the probe reports as `dpkg:<package>`, which a sharer of another
 # verifier's profile must match exactly (`calibration.require_runtime`). Client frame counts
 # link dynamically against glibc. The cloud pins GCC 13 and the Lima guest pins GCC 15.
@@ -237,9 +238,13 @@ def script(
     ]
     names = shlex.join(boards)
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
-    work = f"""{runtime_script(channel)}{source.take_in_script(source_digest)}cd {source.SOURCE}/client
+    work = f"""{runtime_script(channel)}echo '{STAGE}source sync'
+{source.take_in_script(source_digest)}cd {source.SOURCE}/client
+echo '{STAGE}build setup'
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-{vm.LAVAPIPE_SCRIPT}CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
+{vm.LAVAPIPE_SCRIPT}echo '{STAGE}build {PROGRAM}'
+CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
+echo '{STAGE}prepare Callgrind dumps'
 # The dumps are one file per frame, over a gigabyte for a run. They go on the machine's disk,
 # not `/tmp`, which is a 6 GiB tmpfs: a run that was killed before it removed its directory
 # left it there, and after a few of them Callgrind could not even create its `vgdb` pipe, so
@@ -249,66 +254,102 @@ rm -rf "$HOME"/client-counts.*
 out=$(mktemp -d "$HOME/client-counts.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 pids=()
+running=()
 # A completed process stays waitable by ID. Keep every status, even for boards that
 # finished before the next one starts.
 failed=0
+wait_for_board() {{
+  local board=$1 status=0
+  wait "$2" || status=$?
+  if ((status == 0)) && [ -s "$out/$board.frames" ]; then return 0; fi
+  if ((failed == 0)); then
+    printf '{STAGE}Callgrind for %s\\n' "$board"
+    if ((status != 0)); then
+      printf 'Callgrind exited %s\\n' "$status"
+    else
+      printf 'no frame output\\n'
+    fi
+    tail -c 600 "$out/$board.log" || true
+  fi
+  failed=1
+}}
 for board in {names}; do
   VELLUM_CACHE="$HOME/{source.VM_CACHE}" {shlex.join(callgrind)} \\
     --callgrind-out-file="$out/$board.out" {TARGET}/release/{PROGRAM} "$board" \\
     >"$out/$board.frames" 2>"$out/$board.log" &
   pids+=($!)
+  running+=("$board")
   if ((${{#pids[@]}} >= {grant})); then
-    wait "${{pids[0]}}" || failed=1
+    wait_for_board "${{running[0]}}" "${{pids[0]}}"
     pids=("${{pids[@]:1}}")
+    running=("${{running[@]:1}}")
   fi
 done
-for pid in "${{pids[@]}}"; do wait "$pid" || failed=1; done
+for index in "${{!pids[@]}}"; do wait_for_board "${{running[index]}}" "${{pids[index]}}"; done
+test "$failed" = 0
 for board in {names}; do
-  if [ ! -s "$out/$board.frames" ]; then cat "$out/$board.log" >&2; failed=1; continue; fi
+  printf '{STAGE}read Callgrind dumps for %s\\n' "$board"
   echo "frames $board $(cat "$out/$board.frames")"
   for dump in "$out/$board.out".*; do
-    echo "count $board ${{dump##*.}} $(sed -n 's/^totals: *//p' "$dump")"
+    instructions=$(sed -n 's/^totals: *//p' "$dump")
+    echo "count $board ${{dump##*.}} $instructions"
   done
 done
-# The script's status is its last command's. Not `exit`: in this login shell `exit` runs
-# Ubuntu's `~/.bash_logout`, whose `clear_console` fails with no terminal and replaces it.
-test "$failed" = 0
 """
-    provision = vm.provision_script(channel)
-    if wait:
-        return bench.locked(provision + work)
-    return bench.locked(provision + work, wait=False)
+    # The source runner streams stderr to the caller. Merge guest diagnostics into its
+    # captured stdout so the stage and its error travel together in the incomplete verdict.
+    body = f"exec 2>&1\necho '{STAGE}provision guest'\n{vm.provision_script(channel)}{work}"
+    return bench.locked(body, wait=wait)
 
 
-def measure(
-    boards: list[str], *, wait: bool = True, pack: Path | None = None
-) -> str | None:
-    """The machine script's output for `boards`, or `None` when the machine could not count."""
+def guest_failure(run: subprocess.CompletedProcess[str]) -> calibration.SetupError:
+    """Summarize the last guest stage without attaching its full build or frame output."""
+    stage = "start the guest script"
+    details: list[str] = []
+    for line in run.stdout.splitlines():
+        if line.startswith(STAGE):
+            stage = line.removeprefix(STAGE)
+            details.clear()
+        elif line.strip() and not line.startswith(("runtime ", "frames ", "count ")):
+            details.append(line.strip())
+    # Keep the first compiler or filesystem error ahead of follow-on diagnostics.
+    diagnostic = next((line for line in details if "No space left" in line), "")
+    if not diagnostic:
+        diagnostic = next(
+            (line for line in details if "error" in line.lower()),
+            details[-1] if details else "",
+        )
+    summary = f"Frame counts failed at {stage} (exit {run.returncode})"
+    return calibration.SetupError(
+        f"{summary}: {diagnostic[:180]}" if diagnostic else summary
+    )
+
+
+def measure(boards: list[str], *, wait: bool = True, pack: Path | None = None) -> str:
+    """The machine script's output for `boards`. Raise if it could not count them all."""
     launcher = "wsl" if system.WINDOWS else "limactl"
     if not vm_host.NATIVE and shutil.which(launcher) is None:
-        bench.log(f"{launcher} is missing; install it and run `just client vm`")
-        return None
+        raise calibration.SetupError(f"{launcher} is missing; run `just client vm`")
     if not wait and not vm_host.NATIVE and vm_host.status(vm.NAME) is None:
-        bench.log(f"{vm.NAME} is not configured; skipping optional counts")
-        return None
+        raise calibration.SetupError(
+            f"{vm.NAME} is not configured; run `just client vm`"
+        )
     if vm.start() != 0:
-        return None
+        raise calibration.SetupError(f"could not start {vm.NAME}")
     # Avoid sending the pack when the VM is busy. The count script tries the same
     # locks again before changing the VM's sources in case another job took a turn.
     if not wait and bench.vm_shell(bench.locked("true", wait=False), vm.NAME, "/") != 0:
-        return None
+        raise calibration.SetupError(f"{vm.NAME} is busy; skipping optional counts")
     if not source.send_pack(pack):
-        bench.log("the recordings pack could not be built or sent into the machine")
-        return None
+        raise calibration.SetupError(
+            "could not build or send the guest recordings pack"
+        )
     digest = source.source_digest()
     run = source.run_with_sources(script(boards, wait=wait, source_digest=digest))
     if run is None:
-        return None
+        raise calibration.SetupError("could not stream the sources to the count guest")
     if run.returncode != 0:
-        # What the script printed before it failed, which says how far it got.
-        sys.stderr.write(run.stdout)
-        bench.log(f"the count script failed with exit code {run.returncode}")
-        return None
+        raise guest_failure(run)
     return run.stdout
 
 
@@ -377,8 +418,6 @@ def collect(
     pack: Path | None = None,
 ) -> dict[str, Counted]:
     output = measure([board.name for board in boards], wait=wait, pack=pack)
-    if output is None:
-        raise calibration.SetupError("Callgrind could not measure the boards")
     calibration.require_runtime(profile, runtime(output))
     found = parse(output)
     for board in boards:
