@@ -11,6 +11,7 @@ import pytest
 
 from vellum_tools import (
     card,
+    card_header,
     card_store,
     catalogs,
     paths,
@@ -18,6 +19,8 @@ from vellum_tools import (
     scryfall,
     set_plan,
 )
+from vellum_tools.card_ingest import marker
+from vellum_tools.card_ingest.report import Report
 
 Json = card_store.Json
 
@@ -46,6 +49,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
     records: list[Json] = [
         built,
         spell("Exact draft", "Scry 1."),
+        spell("Landed draft", "Scry 1."),
         spell("Near clause", "Draw two cards."),
         spell("Tokens A", "Create a Cat token."),
         spell("Tokens B", "Create a Bird token."),
@@ -59,7 +63,9 @@ def test_list_and_plan_partition_a_sets_first_printings(
             "name": "Store",
             "first_set": "ths",
             "layout": "normal",
-            "faces": [{"type_line": "Creature", "oracle_text": "Flying"}],
+            "faces": [
+                {"name": "Store", "type_line": "Creature", "oracle_text": "Flying"}
+            ],
         },
     ]
     store = tmp_path / "store"
@@ -74,6 +80,9 @@ def test_list_and_plan_partition_a_sets_first_printings(
     folder = tmp_path / "cards" / "group" / "ths"
     folder.mkdir(parents=True)
     (folder / "built.rs").touch()
+    (folder / "landed_draft.rs").write_text(
+        marker.stamp(f"{card_header.END}\npub static CARD: CardDef = x;\n")
+    )
     escalations = tmp_path / "escalations.json"
     escalations.write_text(
         json.dumps({"Escalated": {"mechanic": "Custom rule", "rule": "CR 123"}})
@@ -92,7 +101,8 @@ def test_list_and_plan_partition_a_sets_first_printings(
 
     assert set_plan.run_list(argparse.Namespace(code="THS"), sources) == 0
     listing = dict(row.split("\t") for row in capsys.readouterr().out.splitlines())
-    assert len(listing) == 11, "the set's ten first printings and its one reprint"
+    assert len(listing) == 12, "the set's eleven first printings and its one reprint"
+    assert listing["Landed draft"] == "Phase draft"
     assert listing["Old printing"] == "unwritten"
     assert listing["Built"] == "implemented"
     assert listing["Escalated"] == "escalated"
@@ -136,6 +146,9 @@ def test_list_and_plan_partition_a_sets_first_printings(
             "exact draft": translation(
                 "Scry 1.", {"type": "Scry", "count": {"type": "Fixed", "value": 1}}
             ),
+            "landed draft": translation(
+                "Scry 1.", {"type": "Scry", "count": {"type": "Fixed", "value": 1}}
+            ),
             "tokens a": translation(
                 "Create a Cat token.", {"type": "SampleTokenEffect"}
             ),
@@ -147,9 +160,11 @@ def test_list_and_plan_partition_a_sets_first_printings(
             ),
         },
     )
-    assert set_plan.run_plan(argparse.Namespace(code="THS", beads=True), sources) == 0
+    asked = argparse.Namespace(code="THS", beads=True, measured=[])
+    assert set_plan.run_plan(asked, sources) == 0
     result = json.loads((tmp_path / "set-plan-ths.json").read_text())
     assert result["implemented"] == ["Built"]
+    assert result["landed_drafts"] == ["Landed draft"], "a card nobody need write"
     assert result["tiers"] == {
         "store": ["Store"],
         "drafted": ["Exact draft"],
@@ -181,6 +196,30 @@ def test_list_and_plan_partition_a_sets_first_printings(
         "tier:light",
     ]
     assert "Largest vocabulary groups" in output.err
+
+    # Nothing has measured the draft yet, so it is listed for `just card ingest --manifest`.
+    assert result["drafts"] is None
+    manifest = tmp_path / "set-plan-ths-unmeasured.json"
+    assert json.loads(manifest.read_text()) == ["Exact draft"]
+
+    # A draft that passed is ingested, and no ticket asks anyone to write it.
+    pin = json.loads(phase_data.PIN.read_text())["card_data_hash"]
+    report = Report([], pin, True, complete=True)
+    report.add("Exact draft")
+    report.settle(["Exact draft"], "passed")
+    report.write(tmp_path / "measured.json")
+    asked.measured = [tmp_path / "measured.json"]
+    assert set_plan.run_plan(asked, sources) == 0
+    result = json.loads((tmp_path / "set-plan-ths.json").read_text())
+    assert result["drafts"]["passes"] == ["Exact draft"]
+    assert not manifest.exists()
+    commands = [shlex.split(line) for line in capsys.readouterr().out.splitlines()]
+    [about] = [" ".join(c) for c in commands if "Exact draft" in " ".join(c)]
+    assert "just card ingest --manifest" in about
+
+    asked.measured = [tmp_path / "absent.json"]
+    assert set_plan.run_plan(asked, sources) == 1
+    assert "absent.json" in capsys.readouterr().err
 
 
 def test_keyword_abilities_are_checked_without_a_cached_census(

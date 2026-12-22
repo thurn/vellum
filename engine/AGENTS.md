@@ -233,7 +233,12 @@ Each of these checks explains itself when it fails.
   and how each is implemented or escalated. `just set plan <code>` groups
   unwritten cards by what they need and writes
   `$VELLUM_CACHE/set-plan-<code>.json`. The `drafted` tier records complete
-  drafts; each new definition still goes through render and card checks. The
+  drafts with no file yet; each new definition still goes through render and
+  card checks. `landed_drafts` lists the cards that `just card ingest` landed.
+  `--measured <report>` sorts that tier by a `just card ingest --measure`
+  report: drafts that pass, drafts that can land provisionally, and drafts that
+  someone must correct. The drafts that no report judged go to
+  `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`, a manifest for that run. The
   planner reuses the local renderer and census report when available. Add
   `--tickets` to print draft ticket commands for vocabulary groups and batches
   of drafted or composed cards.

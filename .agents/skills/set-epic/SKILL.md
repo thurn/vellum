@@ -67,6 +67,23 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    card printed under the code, reprints included. Commander decks, bonus sheets
    and special guests have codes of their own: add one only if the user named
    it. The JSON it writes has each card's tier.
+
+   Then measure the `drafted` tier. A complete draft is not a card that will
+   land: about one draft in five passes `just card ingest`. Pass
+   `--measured <report>` to `just set plan`, once for each report, oldest first.
+   `ignite artifact list` names the reports of earlier measuring runs, and the
+   newest merged one may hold most of the set. The plan writes the drafts that no
+   report judged to `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`. Measure those
+   from a clean tree, in one run of 15 to 30 minutes, and plan again with its report
+   added:
+
+   ```sh
+   ignite run --class batch --hang-limit 2h -- just card ingest --measure --manifest <file> --checkpoint set-<code>
+   ```
+
+   The `drafts` field of the plan then has four groups, which the graph uses:
+   `passes`, `provisional` (wrong in no step, but owing what a provisional card may
+   owe), `rework` (with what is wrong) and `unmeasured`, which should be empty.
 3. **Escalations.** Read `data/card-escalations.json` for the set's cards and
    any other card a new mechanic would release.
 4. **The mechanics.** Read the set's release notes and mechanics article, and
@@ -181,8 +198,9 @@ Children of the Playable epic, in the order they can start:
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
 | Foundation | nothing | high | one: shared types, purposes, prompt shapes and stubs of every mechanic |
-| Ingest | nothing | light | one, if Phase drafts any: `just card ingest --manifest` over the `drafted` tier |
-| Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier |
+| Ingest | nothing | light | one, if any draft is in `passes`: `just card ingest --manifest` over that group |
+| Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group |
+| Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
@@ -197,6 +215,15 @@ Children of the Playable epic, in the order they can start:
   that one vocabulary search serves the whole batch. Name every card. No card is in
   two tickets, and together the tickets cover every unwritten card: check that with
   a script before you file. A card of the `store` tier needs no file and no ticket.
+- **Provisional drafts** are written by `just card new`, which fills in the whole
+  definition. The ticket reads each one against its Oracle text, clause by clause,
+  because no one has read it, and then follows the batch loop. A draft that is wrong
+  is corrected there.
+- **A `rework` card** goes in a routine ticket with what the plan says is wrong with
+  its draft, usually one clause that renders differently. Its draft is the starting
+  point. When the clause needs new vocabulary, the card goes with that clause group.
+- **Do not wait for another epic's ingest** to land this set's drafts. The set lands
+  its own, and the batch loop skips a card that has a file by then.
 - **Keep the critical path at four**: foundation, mechanic, its cards, sweep. Land the
   foundation small, since most of the graph waits for it. Accept merge conflicts
   rather than adding an edge. An edge needs a result, not a shared file.

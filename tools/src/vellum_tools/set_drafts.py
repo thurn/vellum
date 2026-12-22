@@ -1,0 +1,109 @@
+"""Sorts a set's complete Phase drafts by what `just card ingest --measure` found about them, for
+`just set plan --measured`.
+
+A complete draft says only that every clause was translated. Most drafts then fail a step of
+the landing rule, so a plan that counts them all as done leaves cards unwritten. A measuring run
+takes every draft through every step and keeps no file, and its report puts each in a group:
+
+- `passes`: it failed nothing, so `just card ingest` can land it with no one writing it.
+- `provisional`: ingest rejects it, but every failure is something that a set's card may owe
+  (`debt`), so it can land with a `// Provisional` line once someone has read it.
+- `rework`: it is wrong, or nothing shows that it is right. Someone corrects the draft by hand.
+- `unmeasured`: no report judged it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from . import provisional
+from .card_ingest import report as ingest_report
+
+
+@dataclass
+class Drafts:
+    passes: list[str] = field(default_factory=list)
+    # The debts of each card.
+    provisional: dict[str, list[str]] = field(default_factory=dict)
+    # The buckets of each card's failures that no debt covers.
+    rework: dict[str, list[str]] = field(default_factory=dict)
+    unmeasured: list[str] = field(default_factory=list)
+
+    def packet(self) -> dict[str, object]:
+        return asdict(self)
+
+    def lines(self) -> list[str]:
+        groups = asdict(self)
+        return [f"  {name:12}{len(cards):5}" for name, cards in groups.items()]
+
+
+def debt(bucket: str) -> str | None:
+    """What a card in this bucket of an ingest report owes when it lands provisionally, or None
+    when `just set check` fails the card instead."""
+    step, _, what = bucket.partition(":")
+    if step == "unmutated":
+        return provisional.PROOF
+    if step == "generated" and what not in ("crashed", "unplayable"):
+        return provisional.PROOF
+    if bucket == "oracle:no scenarios":
+        return provisional.NO_ORACLE
+    if step == "oracle" and what != "crashed" and not what.endswith(":failed"):
+        return provisional.ORACLE_GAP
+    return None
+
+
+def load(path: Path, release: str) -> dict[str, list[str]]:
+    """The buckets each card of a measuring report failed in, by the engine's name for the card.
+    Raises ValueError for a report that does not hold a full verdict on today's drafts.
+    """
+    try:
+        found = ingest_report.load(path)
+    except (OSError, KeyError, TypeError, AttributeError) as error:
+        raise ValueError(f"cannot read the ingest report {path}: {error}") from error
+    if not found.measure:
+        raise ValueError(
+            f"{path} is not from a --measure run, which alone tries every step on every card"
+        )
+    if (
+        not found.completed
+        or found.complete is False
+        or found.has_incomplete_checks()
+        or "pending" in found.counts()
+    ):
+        raise ValueError(f"{path} is from a run that did not finish")
+    if found.phase_release != release:
+        raise ValueError(
+            f"{path} measured Phase release {found.phase_release}, and the pin is {release}"
+        )
+    return {
+        name: sorted({str(failure["bucket"]) for failure in failures})
+        for name, failures in found.failures.items()
+    }
+
+
+def sort(
+    drafted: Iterable[str],
+    engine_names: Mapping[str, str],
+    reports: Iterable[Mapping[str, list[str]]],
+) -> Drafts:
+    """Groups the drafted cards, named as in the store. A report names a double-faced card by its
+    front face, as `engine_names` does. A later report replaces an earlier one's verdict.
+    """
+    verdicts: dict[str, list[str]] = {}
+    for each in reports:
+        verdicts.update(each)
+    result = Drafts()
+    for name in drafted:
+        buckets = verdicts.get(engine_names[name])
+        if buckets is None:
+            result.unmeasured.append(name)
+        elif not buckets:
+            result.passes.append(name)
+        elif wrong := [bucket for bucket in buckets if debt(bucket) is None]:
+            result.rework[name] = wrong
+        else:
+            owed = {debt(bucket) for bucket in buckets}
+            result.provisional[name] = [w for w in provisional.ORDER if w in owed]
+    return result

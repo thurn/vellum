@@ -2950,5 +2950,10 @@
     "label": "`just card new` and `just card brief` take several names and load the drafter and build the renderer once for all of them, so starting a batch of 16 cards takes one build instead of 16 of about 10 seconds each.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set plan --measured` sorts a set's complete Phase drafts by an ingest measurement, so nobody hand-writes a draft that passes, and a draft that is wrong goes to a routine card ticket at the start instead of the leftovers ticket at the end.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

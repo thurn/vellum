@@ -67,8 +67,10 @@ Use the classification from `just set plan <code>`.
 | `mechanism` | A `tier:high` design ticket for the missing engine support. |
 
 Cards with a complete draft are ingested in bulk by `just card ingest`, so the
-`drafted` tier now holds the cards that ingest rejected. Each card's outcome and
-bucket are in `$VELLUM_CACHE/phase/ingest-<crates>.json`. A card file with a
+`drafted` tier now holds the cards that ingest rejected or has not tried. Each
+card's outcome and bucket are in the run's report,
+`$VELLUM_CACHE/phase/ingest-<name>.json`, and `just set plan <code> --measured
+<report>` sorts the tier by them. A card file with a
 `// Phase draft` line has been read by no one. Whoever changes such a file by
 hand deletes that line in the same change.
 

@@ -14,13 +14,14 @@ import json
 import shlex
 import sys
 import tempfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Container, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal, cast
 
 from . import (
     card,
+    card_files,
     card_store,
     catalogs,
     census,
@@ -31,6 +32,7 @@ from . import (
     phase_draft,
     render_diff,
     scryfall,
+    set_drafts,
     set_groups,
     store_cards,
     system,
@@ -64,12 +66,18 @@ class Group:
 
 @dataclass
 class Plan:
+    # The cards with a file that someone wrote or read.
     implemented: list[str] = field(default_factory=list)
+    # The cards whose file is a Phase draft that nobody has read. `classify` leaves them in the
+    # `drafted` tier, whose size is how much Phase drafts, and `run_plan` takes them out.
+    landed_drafts: list[str] = field(default_factory=list)
     tiers: dict[str, list[str]] = field(
         default_factory=lambda: {tier: [] for tier in TIERS}
     )
     vocabulary: dict[Group, dict[str, list[str]]] = field(default_factory=dict)
     mechanisms: dict[str, list[str]] = field(default_factory=dict)
+    # The `drafted` tier by what a measuring run found, when the plan was given one.
+    drafts: set_drafts.Drafts | None = None
 
     def groups(self) -> list[tuple[Group, dict[str, list[str]]]]:
         return sorted(
@@ -81,6 +89,7 @@ class Plan:
         return {
             "set": code,
             "implemented": self.implemented,
+            "landed_drafts": self.landed_drafts,
             "tiers": self.tiers,
             "vocabulary": [
                 {
@@ -92,6 +101,7 @@ class Plan:
                 for group, sentences in self.groups()
             ],
             "mechanisms": self.mechanisms,
+            "drafts": None if self.drafts is None else self.drafts.packet(),
             "draft_audit": audit,
         }
 
@@ -216,6 +226,15 @@ def vocabulary_groups(
     return groups
 
 
+def has_file(record: Json, files: Container[str]) -> bool:
+    """Whether `files`, keyed by the name each card file is known by, holds the card. A
+    double-faced or adventure card's file is known by its front face's name."""
+    return str(record["name"]) in files or (
+        record.get("layout") in draft.FACE_LAYOUTS
+        and set_groups.file_name(record) in files
+    )
+
+
 def classify(
     records: list[Json],
     drafter: draft.Drafter,
@@ -232,11 +251,7 @@ def classify(
         ]
     for record in records:
         name = str(record["name"])
-        # A double-faced or adventure card's file is known by its front face's name.
-        if name in drafter.files or (
-            record.get("layout") in draft.FACE_LAYOUTS
-            and set_groups.file_name(record) in drafter.files
-        ):
+        if has_file(record, drafter.files):
             result.implemented.append(name)
             continue
         reasons = blockers(record, escalations.get(name, {}), missing)
@@ -305,8 +320,15 @@ def bead_lines(code: str, plan: Plan) -> Iterator[str]:
             "Review the missing clause against Vellum's vocabulary and the Comprehensive Rules. "
             f"Some cards also have other unresolved clauses. {examples}",
         )
+    passes = plan.drafts.passes if plan.drafts else []
+    if passes:
+        yield create(
+            "tier:light",
+            f"{code}: ingest the drafts that passed measurement",
+            f"Land these with `just card ingest --manifest`. {', '.join(passes)}",
+        )
     for tier, label in (("drafted", "tier:light"), ("composed", "tier:light")):
-        names = plan.tiers[tier]
+        names = [name for name in plan.tiers[tier] if name not in passes]
         for index in range(0, len(names), BATCH_SIZE):
             cards = ", ".join(names[index : index + BATCH_SIZE])
             yield create(
@@ -321,13 +343,16 @@ def run_list(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
     if not records:
         print(f"No cards printed in set {args.code!r}", file=sys.stderr)
         return 1
-    files = draft.Drafter(sources).files
+    read = draft.Drafter(sources).files
+    landed = card_files.implemented(sources.cards, sources.store)
     escalations = read_object(sources.escalations)
     for record in records:
         name = str(record["name"])
         status: list[str] = []
-        if name in files:
+        if has_file(record, read):
             status.append("implemented")
+        elif has_file(record, landed):
+            status.append("Phase draft")
         if store_cards.complete(record) is not None:
             status.append("store")
         if name in escalations:
@@ -349,8 +374,29 @@ def planning_render(names: list[str]) -> render_diff.Rendered | str:
     return result
 
 
+def write_json(destination: Path, value: object) -> None:
+    """Writes the file whole, so that a reader never sees half of it."""
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=destination.parent, delete=False
+    ) as output:
+        temporary = Path(output.name)
+        try:
+            json.dump(value, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+            output.close()
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
 def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     code = args.code.lower()
+    try:
+        release = str(read_object(phase_data.PIN).get("card_data_hash"))
+        measured = [set_drafts.load(path, release) for path in args.measured]
+    except ValueError as error:
+        print(f"set plan: {error}", file=sys.stderr)
+        return 1
     records = members(code, sources.store)
     if not records:
         print(f"No cards printed in set {args.code!r}", file=sys.stderr)
@@ -373,19 +419,27 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
     plan = classify(
         records, drafter, escalations, missing_keywords(cache, sources), gaps
     )
+    # A draft that ingest landed is a playable card, so no one need write it.
+    landed = card_files.implemented(sources.cards, sources.store)
+    with_file = {str(r["name"]) for r in records if has_file(r, landed)}
+    drafted = plan.tiers["drafted"]
+    plan.landed_drafts = [name for name in drafted if name in with_file]
+    plan.tiers["drafted"] = [name for name in drafted if name not in with_file]
+    if measured:
+        engine_names = {str(r["name"]): set_groups.file_name(r) for r in records}
+        plan.drafts = set_drafts.sort(plan.tiers["drafted"], engine_names, measured)
     audit = draft_audit(records, cache)
     destination = cache / f"set-plan-{code}.json"
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=cache, delete=False
-    ) as output:
-        temporary = Path(output.name)
-        try:
-            json.dump(plan.packet(code, audit), output, ensure_ascii=False, indent=2)
-            output.write("\n")
-            output.close()
-            temporary.replace(destination)
-        finally:
-            temporary.unlink(missing_ok=True)
+    write_json(destination, plan.packet(code, audit))
+    # The drafts still to measure, in the form that `just card ingest --manifest` reads.
+    unmeasured = sorted(
+        plan.drafts.unmeasured if plan.drafts else plan.tiers["drafted"]
+    )
+    manifest = cache / f"set-plan-{code}-unmeasured.json"
+    if unmeasured:
+        write_json(manifest, unmeasured)
+    else:
+        manifest.unlink(missing_ok=True)
 
     summary = sys.stderr if args.beads else sys.stdout
     print(
@@ -395,8 +449,11 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
         file=summary,
     )
     print(f"{'implemented':14}{len(plan.implemented):5}", file=summary)
+    print(f"{'Phase drafts':14}{len(plan.landed_drafts):5}", file=summary)
     for tier in TIERS:
         print(f"{tier:14}{len(plan.tiers[tier]):5}", file=summary)
+        if tier == "drafted" and plan.drafts:
+            print("\n".join(plan.drafts.lines()), file=summary)
     print(
         f"\nPrior draft audit in this set · {audit['checked']} checked, "
         f"{audit['drafted']} complete, {audit['compiled']} compiled, {audit['exact']} rendered exactly",
@@ -407,6 +464,8 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
         for group, cards in plan.groups()[:5]:
             print(f"{len(cards):5}  {group.label}", file=summary)
     print(f"\nWrote {destination}", file=summary)
+    if unmeasured:
+        print(f"Drafts to measure: {manifest}", file=summary)
     if args.beads:
         for line in bead_lines(code, plan):
             print(line)
@@ -424,6 +483,15 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     listing.set_defaults(func=run_list)
     planner = commands.add_parser("plan", help="sort unwritten cards into tiers")
     planner.add_argument("code")
+    planner.add_argument(
+        "--measured",
+        metavar="REPORT",
+        type=Path,
+        action="append",
+        default=[],
+        help="sort the drafted tier by this `just card ingest --measure` report "
+        "(repeatable, oldest first)",
+    )
     planner.add_argument(
         "--tickets",
         dest="beads",

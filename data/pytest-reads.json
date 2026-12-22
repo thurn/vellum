@@ -197,7 +197,8 @@
       "data/set-groups.json"
     ],
     "tools/src/vellum_tools/set_plan.py": [
-      "data/catalogs.json"
+      "data/catalogs.json",
+      "data/phase-data.json"
     ],
     "tools/src/vellum_tools/store_cards.py": [
       "engine/crates/vellum_card/src/characteristics.rs"
