@@ -386,7 +386,7 @@ impl Enhanced {
             pass.set_bind_group(1, group, &[]);
             count::begin(counter, &mut pass);
             draw_calls += draws.draw_table(&mut pass);
-            draw_calls += draws.record_with(&mut pass, |run| {
+            draw_calls += draws.record_with(&mut pass, 0..draws.frame.layer, |run| {
                 (!run.pass.is_layer()).then(|| {
                     if run.vfx {
                         self.vfx.pipeline(run.pass)
@@ -469,7 +469,7 @@ impl Enhanced {
                 Some(lighting),
             )
         } else {
-            draws.record_with(&mut pass, |run| {
+            draws.record_with(&mut pass, draws.frame.layer..draws.kept, |run| {
                 run.pass.is_layer().then(|| {
                     if run.vfx {
                         self.vfx.layer()
@@ -586,7 +586,7 @@ mod tests {
 
     /// The first Enhanced frame of a size makes every target a later frame of that size can
     /// need, bloom's among them, even when it has no glow to bloom. Otherwise the first frame
-    /// with a glow, often the first frame of a script, would make two textures and three bind
+    /// with a glow, often the first frame of a script, would make textures and bind
     /// groups, a stall on a slow device at the moment an animation starts.
     #[test]
     fn the_first_enhanced_frame_makes_bloom_targets_without_a_glow() {

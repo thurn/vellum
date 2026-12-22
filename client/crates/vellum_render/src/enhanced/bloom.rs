@@ -73,12 +73,16 @@ impl Uniforms {
     }
 }
 
-/// The two small targets, and the bind groups that read them, for a frame of one size.
+/// The small targets, and the bind groups that read them, for a frame of one size.
 struct Targets {
     /// The glows are drawn here, and the blur down writes the blurred light back here.
     first: wgpu::TextureView,
     /// The blur across writes here.
     second: wgpu::TextureView,
+    /// The last blur of the menu has its own destination. Otherwise an animated
+    /// table glow overwrites it even when every control is still.
+    menu: wgpu::TextureView,
+    menu_light: wgpu::BindGroup,
     /// Reads `first`, for the blur across.
     across: wgpu::BindGroup,
     /// Reads `second`, for the blur down.
@@ -102,6 +106,8 @@ pub(crate) struct Bloom {
     /// The uniforms of the blur across, the blur down and the composite.
     uniforms: [wgpu::Buffer; 3],
     targets: Option<Targets>,
+    /// Which instance buffer revision produced the stored menu light.
+    menu_revision: Option<u64>,
     format: wgpu::TextureFormat,
     /// The small targets' size as a share of the frame's.
     scale: f32,
@@ -173,6 +179,7 @@ impl Bloom {
             sampler,
             uniforms,
             targets: None,
+            menu_revision: None,
             format,
             scale: tuning.scale,
         }
@@ -228,21 +235,26 @@ impl Bloom {
             count::end(counter, &mut pass);
             calls
         };
-        draw_calls += self.filter(encoder, targets, view, counter, end);
+        draw_calls += self.filter(encoder, targets, &targets.first, view, counter, end);
         Some(draw_calls)
     }
 
     /// Menu emission is masked in paint order. A closed, opaque surface
     /// replaces any light beneath it before the Gaussian passes.
     pub(super) fn menu(
-        &self,
+        &mut self,
         encoder: &mut wgpu::CommandEncoder,
         menu: &crate::menu::Menu,
         emit: &wgpu::RenderPipeline,
         counter: Option<&FragmentCounter>,
-        timestamps: Option<wgpu::RenderPassTimestampWrites<'_>>,
+        draws: &Draws,
     ) -> u32 {
-        let [start, end] = crate::gpu_timing::split_timestamps(timestamps);
+        if self.menu_revision == Some(menu.revision) {
+            return 0;
+        }
+        self.menu_revision = Some(menu.revision);
+        let [start, end] =
+            crate::gpu_timing::split_timestamps(draws.timestamps(crate::GpuPass::Menu));
         let targets = self.targets.as_ref().expect("sized before table resolve");
         {
             let mut pass = screen::pass(
@@ -256,7 +268,11 @@ impl Bloom {
             menu.stack(&mut pass, emit);
             count::end(counter, &mut pass);
         }
-        1 + self.filter(encoder, targets, None, counter, end)
+        1 + self.filter(encoder, targets, &targets.menu, None, counter, end)
+    }
+
+    pub(super) fn menu_light(&self) -> &wgpu::BindGroup {
+        &self.targets.as_ref().expect("sized before menu").menu_light
     }
 
     pub(super) fn composite(&self) -> &wgpu::BindGroup {
@@ -273,6 +289,7 @@ impl Bloom {
         &self,
         encoder: &mut wgpu::CommandEncoder,
         targets: &Targets,
+        output: &wgpu::TextureView,
         view: Option<&wgpu::TextureView>,
         counter: Option<&FragmentCounter>,
         mut end: Option<wgpu::RenderPassTimestampWrites<'_>>,
@@ -280,7 +297,7 @@ impl Bloom {
         let mut draw_calls = 0;
         let steps = [
             ("bloom across", &targets.second, &targets.across, &self.blur),
-            ("bloom down", &targets.first, &targets.down, &self.blur),
+            ("bloom down", output, &targets.down, &self.blur),
         ];
         let mut steps = steps
             .into_iter()
@@ -343,11 +360,15 @@ impl Bloom {
             };
             let first = texture("bloom first");
             let second = texture("bloom second");
+            let menu = texture("menu light");
             let [across, down, composite] = &self.uniforms;
+            self.menu_revision = None;
             self.targets = Some(Targets {
                 across: self.group(device, across, &first),
                 down: self.group(device, down, &second),
                 composite: self.group(device, composite, &first),
+                menu_light: self.group(device, composite, &menu),
+                menu,
                 first,
                 second,
                 frame: (width, height),
@@ -383,12 +404,13 @@ impl Bloom {
         })
     }
 
-    /// The dimensions of the two blur targets, if they exist.
+    /// The dimensions of the blur targets, if they exist.
     #[cfg(test)]
     pub(super) fn target_size(&self) -> Option<(u32, u32)> {
         self.targets.as_ref().map(|targets| {
             let first = targets.first.texture().size();
             assert_eq!(first, targets.second.texture().size());
+            assert_eq!(first, targets.menu.texture().size());
             (first.width, first.height)
         })
     }

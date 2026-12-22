@@ -44,7 +44,7 @@ use kit_ui::input::{Lifecycle, PointerPhase};
 use serde::{Deserialize, Serialize};
 use vellum_host::rate::Step;
 use vellum_host::timing::{FrameTiming, PacingChange};
-use vellum_host::{Handle, Ticked};
+use vellum_host::{Handle, Shown, Ticked};
 use vellum_telemetry::FrameBreakdown;
 
 pub use crate::tier::Tiered;
@@ -97,6 +97,17 @@ pub struct Run {
     pub game: Option<String>,
 }
 
+/// The work inside the gap that ended at a late tick. Hosts without a timing trace
+/// otherwise report only the work that started after the gap.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PreviousWork {
+    pub client_ms: f64,
+    pub waited_ms: f64,
+    /// Encoding and submission alone, so a blocking present is visible separately.
+    pub encode_submit_ms: f64,
+    pub present_ms: f64,
+}
+
 /// A late frame. Times are in milliseconds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Late {
@@ -129,6 +140,8 @@ pub struct Late {
     pub frame: Option<FrameTiming>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous: Option<FrameTiming>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_work: Option<PreviousWork>,
 }
 
 /// What the run did at one rate the host asked for.
@@ -315,6 +328,7 @@ pub struct FrameLog {
     presentation_lifecycle: Option<Lifecycle>,
     /// When the last frame was drawn.
     last_frame: Option<Instant>,
+    last_work: Option<(u64, Shown)>,
     /// Whether a pointer button is held, as during a drag.
     held: bool,
     /// How long after `created` the next summary is due.
@@ -362,6 +376,7 @@ impl FrameLog {
             reached_pause: false,
             presentation_lifecycle: None,
             last_frame: None,
+            last_work: None,
             held: false,
             next_summary: SUMMARY_EVERY,
             pending: None,
@@ -419,6 +434,8 @@ impl FrameLog {
     pub fn frame(&mut self, ticked: &Ticked, verbs: &[&str], searching: bool) {
         let now = Instant::now();
         self.last_frame = Some(now);
+        let previous = self.last_work;
+        self.last_work = ticked.shown.map(|shown| (ticked.client, shown));
         self.send_pending();
         self.expire_late(ticked.gpu_sequence);
         if now.duration_since(self.created) >= self.next_summary {
@@ -511,6 +528,12 @@ impl FrameLog {
             hz: ticked.hz,
             frame: None,
             previous: None,
+            previous_work: previous.map(|(client, shown)| PreviousWork {
+                client_ms: ms(client),
+                waited_ms: ms(shown.waited),
+                encode_submit_ms: ms(shown.encoded),
+                present_ms: ms(shown.presented),
+            }),
         });
         self.late(late, ticked.gpu_sequence);
     }

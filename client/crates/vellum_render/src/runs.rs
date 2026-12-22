@@ -51,13 +51,26 @@ pub struct Run {
 
 /// The draw calls of `frame`, in drawing order.
 pub fn runs(frame: &Frame) -> Runs<'_> {
+    runs_in(frame, 0..frame.draws.len() as u32)
+}
+
+/// Menu faces alternate with spans of ordinary records. Starting each span at the first
+/// record of the frame made a menu with many controls scan the same text over and over.
+pub(crate) fn runs_in(frame: &Frame, range: Range<u32>) -> Runs<'_> {
     let total = frame.draws.len() as u32;
     let opaque = frame.opaque.min(total);
     let mut edge_cursor = 0;
-    let edges = frame.next_table_edge_run(&mut edge_cursor);
+    // Only the scene starting at zero draws the shared edges. They may follow its
+    // last ordinary record, at the end of the requested range.
+    let edges = if range.start == 0 && frame.bands[Band::TableMarks as usize] <= range.end {
+        frame.next_table_edge_run(&mut edge_cursor)
+    } else {
+        None
+    };
     Runs {
         frame,
-        next: 0,
+        next: range.start,
+        end: range.end.min(total),
         opaque,
         moving_opaque: frame.bands[Band::MovingOpaque as usize].clamp(opaque, total),
         moving: frame.bands[Band::Moving as usize].clamp(opaque, total),
@@ -72,6 +85,7 @@ pub fn runs(frame: &Frame) -> Runs<'_> {
 pub struct Runs<'a> {
     frame: &'a Frame,
     next: u32,
+    end: u32,
     opaque: u32,
     moving_opaque: u32,
     moving: u32,
@@ -108,7 +122,7 @@ impl Iterator for Runs<'_> {
     type Item = Run;
 
     fn next(&mut self) -> Option<Run> {
-        let draws = &self.frame.draws;
+        let draws = &self.frame.draws[..self.end as usize];
         let start = self.next;
         if start == self.edge_at
             && let Some(records) = self.edges.take()

@@ -737,3 +737,45 @@ fn menu_emission_blooms_until_covered() {
         assert_near(at(&covered, 100, y), at(&off, 100, y), 1, "under the popup");
     }
 }
+
+/// Layout checks cannot see a redundant full-screen blur or stale light in GPU textures.
+#[test]
+fn unchanged_controls_reuse_their_blur_until_its_inputs_or_target_change() {
+    use kit_frame::frame::MenuLight;
+    let mut renderer = super::enhanced::enhanced();
+    let mut frame = raised_row();
+    let mut target = Target::offscreen(&renderer, SIDE, SIDE);
+    let first = renderer.render(&frame, &mut target).draw_calls;
+    let original = renderer.read(&target);
+    // A table effect uses both blur passes between identical sets of controls.
+    let glow = Draw::glow(
+        over(Vec2::ZERO, Vec2::splat(60.0)),
+        [255; 4],
+        kit_frame::frame::sprites::DISC,
+        0.0,
+    );
+    super::render::draw_in(
+        Tier::Enhanced,
+        &mut renderer,
+        super::render::overhead(),
+        (SIDE, SIDE),
+        &[(Band::Glows, glow)],
+    );
+    let warm = renderer.render(&frame, &mut target).draw_calls;
+    // Emission and the horizontal and vertical blur each take one draw.
+    assert_eq!(warm + 3, first);
+    assert!(renderer.read(&target) == original);
+
+    frame.menu_light = Some(MenuLight {
+        position: Vec2::new(48.0, 65.0),
+        intensity: 1.0,
+    });
+    assert_eq!(renderer.render(&frame, &mut target).draw_calls, first);
+    let lit = renderer.read(&target);
+    assert!(lit != original);
+    assert_eq!(renderer.render(&frame, &mut target).draw_calls, warm);
+
+    renderer.low_memory();
+    assert_eq!(renderer.render(&frame, &mut target).draw_calls, first);
+    assert!(renderer.read(&target) == lit);
+}

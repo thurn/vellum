@@ -22,6 +22,9 @@ pub(crate) struct Menu {
     instances: Vec<Instance>,
     has_shadow_casters: bool,
     has_emission: bool,
+    /// Changes when the instance buffer does, including writes for an overlay or a
+    /// Baseline frame between two Enhanced frames.
+    pub(crate) revision: u64,
 }
 
 impl Menu {
@@ -43,28 +46,33 @@ impl Menu {
             instances: Vec::with_capacity(LAYER_ELEMENTS),
             has_shadow_casters: false,
             has_emission: false,
+            revision: 0,
         }
     }
 
     pub(crate) fn write(&mut self, queue: &wgpu::Queue, frame: &Frame, display: [u32; 2]) {
-        self.instances.clear();
         self.has_shadow_casters = false;
         self.has_emission = false;
+        let count = frame.menu_faces.len().min(LAYER_ELEMENTS);
+        let mut changed = count != self.instances.len();
+        self.instances.resize(count, [[0.0; 4]; 8]);
         let light = frame.menu_light.map_or([0.0; 3], |light| {
             [light.position.x, light.position.y, light.intensity]
         });
         let faces = frame.menu_faces.iter().zip(frame.menu_seats());
-        for (face, seat) in faces.take(LAYER_ELEMENTS) {
-            let inst = instance(face, display, light, seat);
-            if !face.bare {
-                self.has_shadow_casters = true;
+        for (slot, (face, seat)) in self.instances.iter_mut().zip(faces) {
+            let next = instance(face, display, light, seat);
+            self.has_shadow_casters |= !face.bare;
+            self.has_emission |= next[3][0] > 0.0 || light[2] > 0.0;
+            if bytemuck::bytes_of(slot) != bytemuck::bytes_of(&next) {
+                *slot = next;
+                changed = true;
             }
-            if inst[3][0] > 0.0 || light[2] > 0.0 {
-                self.has_emission = true;
-            }
-            self.instances.push(inst);
         }
-        queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&self.instances));
+        if changed {
+            self.revision += 1;
+            queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&self.instances));
+        }
     }
 
     pub(crate) fn has_shadow_casters(&self) -> bool {

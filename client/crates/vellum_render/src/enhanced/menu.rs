@@ -1,5 +1,5 @@
 //! The tabletop is resolved before the menu takes over its depth map and
-//! bloom targets. The next frame clears both before sampling either again.
+//! blur passes. The menu keeps the filtered light while its faces are unchanged.
 
 use wgpu::util::DeviceExt;
 
@@ -160,13 +160,7 @@ impl Enhanced {
         }
         self.menu_bloomed = menu.has_emission();
         if self.menu_bloomed {
-            draw_calls += self.bloom.menu(
-                encoder,
-                menu,
-                &passes.emit,
-                counter,
-                draws.timestamps(crate::GpuPass::Menu),
-            );
+            draw_calls += self.bloom.menu(encoder, menu, &passes.emit, counter, draws);
         }
         draw_calls
     }
@@ -177,7 +171,7 @@ impl Enhanced {
         Some(Lighting {
             shade: &passes.shade,
             bloom: if self.menu_bloomed {
-                self.bloom.composite()
+                self.bloom.menu_light()
             } else {
                 &passes.empty_bloom
             },

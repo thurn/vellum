@@ -32,6 +32,8 @@ pub(crate) fn mapped_features(adapter: &wgpu::Adapter) -> wgpu::Features {
 pub(crate) struct Slot {
     pub(crate) uniforms: wgpu::Buffer,
     pub(crate) instances: wgpu::Buffer,
+    /// OpenGL ES 3.0 needs a separate buffer slice for each instance range.
+    pub(crate) first_instance: bool,
     /// One bind group per texture array, by `TextureArray` value.
     pub(crate) bind_groups: [wgpu::BindGroup; 3],
     /// Which of the sets it is, counted from 0 in the order `Slots::uniforms` lists them.
@@ -61,6 +63,7 @@ impl Slots {
         bind: impl Fn(&wgpu::Buffer) -> [wgpu::BindGroup; 3],
     ) -> Self {
         let mapped = device.features().contains(MAPPED);
+        let first_instance = device.adapter_info().backend != wgpu::Backend::Gl;
         let (count, write) = if mapped {
             (SLOTS, wgpu::BufferUsages::MAP_WRITE)
         } else {
@@ -82,6 +85,7 @@ impl Slots {
                     uniforms,
                     instances: buffer("records", instances, wgpu::BufferUsages::VERTEX),
                     bind_groups,
+                    first_instance,
                     index,
                     submitted: None,
                 }

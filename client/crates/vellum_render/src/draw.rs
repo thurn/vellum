@@ -8,7 +8,7 @@ use kit_frame::frame::{Frame, Mesh};
 
 use crate::count::{self, FragmentCounter};
 use crate::pipeline::{Pipelines, RECORD};
-use crate::runs::{Pass, Run, runs};
+use crate::runs::{Pass, Run, runs_in};
 use crate::slots::Slot;
 
 /// What every pass of one frame draws from: the frame, the buffers its records were written
@@ -57,9 +57,10 @@ impl Draws<'_> {
     pub(crate) fn record_with<'p>(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
+        records: Range<u32>,
         pipeline: impl Fn(&Run) -> Option<&'p wgpu::RenderPipeline>,
     ) -> u32 {
-        self.record_part(pass, 0..self.kept, pipeline, (self.width, self.height))
+        self.record_part(pass, records, pipeline, (self.width, self.height))
     }
 
     /// Records the frame's records in `records` into `pass`, a pass over a target `target`
@@ -82,24 +83,21 @@ impl Draws<'_> {
         );
         let end = records.end.min(self.kept);
         let mut draw_calls = 0;
-        let mut state = None;
-        for run in runs(self.frame) {
+        let mut last_pass = None;
+        let mut last_pipeline = None;
+        let mut last_array = None;
+        let mut last_clip = None;
+        if self.slot.first_instance && self.kept > 0 {
+            pass.set_vertex_buffer(
+                1,
+                self.slot.instances.slice(..u64::from(self.kept) * RECORD),
+            );
+        }
+        for run in runs_in(self.frame, records.start..end) {
             let Some(drawn_with) = pipeline(&run) else {
                 continue;
             };
-            let part = if let Some(at) = run.edge_at {
-                // Only scene passes include table edges. Bloom and backdrop overlays
-                // draw later bands, whose first record can share the edge insertion point.
-                if records.start != 0 || at > end {
-                    continue;
-                }
-                run.records.start..run.records.end.min(self.kept)
-            } else {
-                run.records.start.max(records.start)..run.records.end.min(end)
-            };
-            if part.is_empty() {
-                continue;
-            }
+            let part = run.records;
             let Some(indices) = self.ranges.get(usize::from(run.mesh)) else {
                 debug_assert!(false, "a record names mesh {}", run.mesh);
                 continue;
@@ -108,7 +106,8 @@ impl Draws<'_> {
                 debug_assert!(false, "a record names texture array {}", run.array);
                 continue;
             };
-            if state.is_none_or(|(pass, _, _, _, _)| pass != run.pass) {
+            if last_pass != Some(run.pass) {
+                last_pass = Some(run.pass);
                 // The moving passes use the near half of the depth buffer. They cover the
                 // resting table and still depth-test correctly against each other.
                 let (near, far) = match run.pass {
@@ -118,24 +117,34 @@ impl Draws<'_> {
                 };
                 pass.set_viewport(0.0, 0.0, target.0 as f32, target.1 as f32, near, far);
             }
-            if state != Some((run.pass, run.array, run.clip, run.vfx, run.lit)) {
+            // All record pipelines share group zero. Changing an atlas or clip need
+            // not repeat the other state commands.
+            if last_pipeline != Some(drawn_with) {
                 pass.set_pipeline(drawn_with);
+                last_pipeline = Some(drawn_with);
+            }
+            if last_array != Some(run.array) {
                 pass.set_bind_group(0, bind_group, &[]);
+                last_array = Some(run.array);
+            }
+            if last_clip != Some(run.clip) {
                 let [x, y, w, h] = scissor(self.frame, run.clip, target, scale);
                 pass.set_scissor_rect(x, y, w, h);
-                state = Some((run.pass, run.array, run.clip, run.vfx, run.lit));
+                last_clip = Some(run.clip);
             }
-            // The run's records are bound from their offset, so every draw starts at
-            // instance 0: OpenGL ES 3.0 has no first instance.
-            let count = part.len() as u32;
-            let bytes = u64::from(part.start) * RECORD..u64::from(part.end) * RECORD;
-            pass.set_vertex_buffer(1, self.slot.instances.slice(bytes));
+            let instances = if self.slot.first_instance {
+                part
+            } else {
+                let bytes = u64::from(part.start) * RECORD..u64::from(part.end) * RECORD;
+                pass.set_vertex_buffer(1, self.slot.instances.slice(bytes));
+                0..part.len() as u32
+            };
             let indices = if run.edge_at.is_some() {
                 self.ranges[Mesh::Card as usize].end..self.ranges[Mesh::CardEdge as usize].end
             } else {
                 indices.clone()
             };
-            pass.draw_indexed(indices, 0, 0..count);
+            pass.draw_indexed(indices, 0, instances);
             draw_calls += 1;
         }
         draw_calls

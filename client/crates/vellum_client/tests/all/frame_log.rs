@@ -66,7 +66,9 @@ fn what_the_writer_writes_the_reader_reads() {
     // A first frame, one on time, one held to 60 Hz, one that missed 60 Hz, one with no
     // drawable, and two at or after the pause.
     log.frame(&ticked(10, None, true), &[], false);
-    log.frame(&ticked(18, Some(8), true), &[], false);
+    let mut preceding = ticked(18, Some(8), true);
+    preceding.shown.as_mut().unwrap().presented = 12 * MS;
+    log.frame(&preceding, &[], false);
     log.frame(&ticked(35, Some(17), true), &["fly", "set"], true);
     log.frame(&ticked(75, Some(40), true), &["appear"], false);
     log.frame(&ticked(83, Some(8), false), &[], false);
@@ -96,6 +98,11 @@ fn what_the_writer_writes_the_reader_reads() {
     assert_eq!((summary.searching.frames, summary.searching.late), (1, 1));
     let gaps: Vec<f64> = read.late.iter().map(|late| late.since_last_ms).collect();
     assert_eq!(gaps, [17.0, 40.0, 17.0]);
+    let previous = read.late[0].previous_work.as_ref().unwrap();
+    assert_eq!(previous.encode_submit_ms, 0.5);
+    assert_eq!(previous.present_ms, 12.0);
+    assert_eq!(read.late[0].encoded_ms, 0.5);
+    assert!(read.late[2].previous_work.is_none(), "skipped drawable");
     assert_eq!(read.late[0].verbs, ["fly", "set"]);
     assert!(read.late[0].searching && read.late[0].held_to_60);
     assert!(!read.late[1].held_to_60);
