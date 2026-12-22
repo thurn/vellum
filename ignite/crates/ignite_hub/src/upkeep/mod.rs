@@ -339,7 +339,7 @@ impl Upkeep {
     /// One pass. A step that fails does not stop the steps after it; the first error is
     /// returned after all have run.
     pub fn pass(&mut self, conn: &mut Connection, now: Timestamp) -> Result<UpkeepReport> {
-        self.pass_with_backup_space(conn, now, &disk_space)
+        self.pass_with_backup_space(conn, || now, &disk_space)
     }
 
     /// Files the meta-ticket copies and requests the dashboard action runs that their schedules
@@ -387,9 +387,10 @@ impl Upkeep {
     fn pass_with_backup_space(
         &mut self,
         conn: &mut Connection,
-        now: Timestamp,
+        read_clock: impl Fn() -> Timestamp,
         measure: &impl Fn(&Path) -> std::io::Result<DiskSpace>,
     ) -> Result<UpkeepReport> {
+        let now = read_clock();
         let mut report = UpkeepReport::default();
         let mut steps = Steps::new();
         // First, so that daemons follow a new release as soon as the pass starts.
@@ -426,7 +427,8 @@ impl Upkeep {
             "resource_stalls::file",
             resource_stalls::file(conn, now).map(|filed| note(&mut report, filed)),
         );
-        self.file_scheduled(conn, now, &mut steps, &mut report);
+        // Earlier upkeep can outlast the pickup window for a run dated at the pass start.
+        self.file_scheduled(conn, read_clock(), &mut steps, &mut report);
         if let Some(files) = self.attachments.clone()
             && self
                 .last_tidy
@@ -657,7 +659,8 @@ impl Upkeep {
     /// error and the next one runs as usual.
     pub fn run(mut self, mut conn: Connection, clock: &dyn Clock) -> ! {
         loop {
-            if let Err(error) = self.pass(&mut conn, clock.now()) {
+            if let Err(error) = self.pass_with_backup_space(&mut conn, || clock.now(), &disk_space)
+            {
                 eprintln!("ignite hub upkeep: {error}");
             }
             std::thread::sleep(Duration::from_secs(PASS_SECONDS));

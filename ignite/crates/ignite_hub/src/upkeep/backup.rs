@@ -618,7 +618,7 @@ mod tests {
         let mut upkeep = Upkeep::new(Some(dir.clone())).unwrap();
 
         let report = upkeep
-            .pass_with_backup_space(&mut conn, now, &|path| {
+            .pass_with_backup_space(&mut conn, || now, &|path| {
                 assert_eq!(path, dir);
                 assert!(!abandoned.exists() && !staging.exists());
                 assert!(daily.exists() && newest.exists());
@@ -673,7 +673,7 @@ mod tests {
         let staging = dir.join(format!(".snapshot-{}", snapshot_name(now)));
         let available = LIVE_WRITE_HEADROOM_BYTES + database_bytes(&conn).unwrap();
         let shortfall = upkeep
-            .pass_with_backup_space(&mut conn, now, &|path| {
+            .pass_with_backup_space(&mut conn, || now, &|path| {
                 assert_eq!(path, dir);
                 assert!(!staging.exists());
                 // The volume has headroom for writers and can fit a raw copy alone.
@@ -703,7 +703,7 @@ mod tests {
         assert!(recorded.contains("bytes required"), "{recorded}");
         assert!(
             upkeep
-                .pass_with_backup_space(&mut conn, now, &|_| Ok(space(u64::MAX)))
+                .pass_with_backup_space(&mut conn, || now, &|_| Ok(space(u64::MAX)))
                 .unwrap()
                 .snapshot
                 .is_some()

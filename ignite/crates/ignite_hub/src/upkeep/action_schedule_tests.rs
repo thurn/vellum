@@ -1,8 +1,12 @@
 //! Scheduled dashboard actions requested on upkeep passes.
 
+use std::cell::Cell;
+
 use rusqlite::Connection;
 
-use ignite_core::actions::{Action, ActionClass, ActionProgress, ActionRef, Actions, RunState};
+use ignite_core::actions::{
+    Action, ActionClass, ActionProgress, ActionRef, Actions, RunState, UNCLAIMED_SECONDS,
+};
 use ignite_core::protocol::tickets::{Status, TicketQuery};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
@@ -95,6 +99,27 @@ fn a_due_action_is_requested_once_and_not_while_its_run_is_open() {
         pass(&mut upkeep, &mut conn, hour.plus_seconds(20.0)).len(),
         1
     );
+}
+
+#[test]
+fn a_scheduled_run_can_be_taken_after_a_slow_upkeep_pass() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let started_at = start().now();
+    let scheduled_at = started_at.plus_seconds(UNCLAIMED_SECONDS + 1.0);
+    let next_read = Cell::new(started_at);
+    let mut upkeep = upkeep(vec![action("hourly", Some(60), None)]);
+    let report = upkeep
+        .pass_with_backup_space(&mut conn, || next_read.replace(scheduled_at), &|_| {
+            unreachable!("backups are disabled")
+        })
+        .unwrap();
+    let [run] = report.actions_requested.as_slice() else {
+        panic!("expected one run: {report:?}");
+    };
+
+    let orders = action_runs::take_orders(&conn, "m1", scheduled_at.plus_seconds(1.0)).unwrap();
+    assert_eq!(orders.len(), 1);
+    assert_eq!(orders[0].run, *run);
 }
 
 #[test]
