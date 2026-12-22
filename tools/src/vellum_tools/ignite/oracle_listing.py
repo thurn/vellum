@@ -17,6 +17,10 @@ A line whose keys hit gives its digest without being exported. A line that misse
 parsed scenario until selection or export. Export workers process batches of misses, and the
 listing process stores the digests. Each row records the day it was last used, and a listing
 deletes the rows no listing has used in `KEEP_DAYS` days.
+
+The nightly dump chooses witnesses before it writes its first line. It takes pages of whole
+cards so even this work survives a retry. Each complete page stores only the ordered listing
+fields and export digests. The adapter still computes file paths and exceptions on every run.
 """
 
 from __future__ import annotations
@@ -28,12 +32,13 @@ import sqlite3
 import sys
 import time
 import tomllib
+import zlib
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
-from itertools import batched, chain
+from itertools import chain
 from multiprocessing import get_context
 from pathlib import Path
 from typing import cast
@@ -43,6 +48,11 @@ from .. import oracle_exports, oracles
 # The lines exported together. Each export loads the faces of the cards its scenarios name
 # from the card store, so a batch shares that cost.
 BATCH = 256
+
+# A page bounds the amount of generation lost on interruption. Limit total checkpoint
+# bytes across trees even when builds change frequently and no listing reaches prune().
+PAGE_CARDS = 256
+PAGE_BYTES = 64 << 20
 
 # How long a row no listing has used is kept. A tree that starts from a commit two weeks old
 # relists from scratch.
@@ -90,6 +100,15 @@ def exporter_key(repo: Path, sides: Sequence[str]) -> str:
     return digest.hexdigest()
 
 
+def page_key(binary: Path, generated: int, exporter: str) -> str:
+    """The binary embeds the card table, rules, scenarios and default first seed. Hash
+    its contents across rebuilds, along with the dump arguments and listing format."""
+    with binary.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256")
+    digest.update(f"pages-v1:{generated}:{PAGE_CARDS}:{exporter}".encode())
+    return digest.hexdigest()
+
+
 class Cache:
     """The rows of `exports.sqlite`: each line's digest by its two keys, and the day a listing
     last used it."""
@@ -100,6 +119,7 @@ class Cache:
         self.today = int(time.time()) // 86400
         self.listed = 0
         self.exported = 0
+        self.pool: ProcessPoolExecutor | None = None
 
     @staticmethod
     @contextmanager
@@ -114,8 +134,18 @@ class Cache:
                 "exporter_key TEXT NOT NULL, export TEXT NOT NULL, used INTEGER NOT NULL, "
                 "PRIMARY KEY (entry_hash, exporter_key)) WITHOUT ROWID"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS pages (dump TEXT, start INTEGER, "
+                "payload BLOB NOT NULL, PRIMARY KEY (dump, start))"
+            )
             db.commit()
-            yield Cache(db, key)
+            cache = Cache(db, key)
+            try:
+                yield cache
+            finally:
+                pool = cache.pool
+                if pool is not None:
+                    pool.shutdown()
         finally:
             db.close()
 
@@ -149,6 +179,32 @@ class Cache:
             [(h, self.key, export, self.today) for h, export in rows],
         )
         self.db.commit()
+
+    def page(self, key: str, start: int) -> tuple[list[Listed], bool] | None:
+        row = self.db.execute(
+            "SELECT payload FROM pages WHERE dump = ? AND start = ?", (key, start)
+        ).fetchone()
+        if row is None:
+            return None
+        more, items = json.loads(zlib.decompress(row[0]))
+        self.listed += len(items)
+        return [Listed(*item) for item in items], more
+
+    def save_page(self, key: str, start: int, items: list[Listed], more: bool) -> None:
+        rows = [(i.entry, i.entry_hash, i.index, i.export) for i in items]
+        payload = zlib.compress(json.dumps([more, rows]).encode(), 1)
+        if len(payload) > PAGE_BYTES:
+            return
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", (key, start, payload)
+            )
+            self.db.execute(
+                "DELETE FROM pages WHERE rowid IN (SELECT rowid FROM "
+                "(SELECT rowid, SUM(length(payload)) OVER (ORDER BY rowid DESC) AS total "
+                "FROM pages) WHERE total > ?)",
+                (PAGE_BYTES,),
+            )
 
     def prune(self) -> None:
         self.db.execute("DELETE FROM exports WHERE used < ?", (self.today - KEEP_DAYS,))
@@ -202,6 +258,75 @@ def read(
     yield from look_up()
 
 
+def full(
+    stream: Iterable[bytes],
+    cache: Cache,
+    keep: Callable[[dict[str, object]], dict[str, object]],
+    export: Export,
+) -> list[Listed]:
+    """Export while reading so only a few batches retain parsed scenarios."""
+    picked: list[Listed] = []
+
+    def record() -> Iterator[Listed]:
+        for item in read(stream, cache, keep):
+            picked.append(item)
+            yield item
+
+    finish(record(), cache, export)
+    return picked
+
+
+def nightly(
+    key: str,
+    dump: Callable[[int], Iterable[bytes]],
+    cache: Cache,
+    keep: Callable[[dict[str, object]], dict[str, object]],
+    export: Export,
+) -> list[Listed]:
+    """Resume at a whole card so indices restart at one. Read through process exit
+    before committing even a page with a valid trailer."""
+    picked: list[Listed] = []
+    start = 0
+    while True:
+        saved = cache.page(key, start)
+        if saved is None:
+            page = Page()
+            items = full(page.read(dump(start)), cache, keep, export)
+            if page.more is None:
+                raise ValueError(f"missing dump trailer at card {start}")
+            more = page.more
+            cache.save_page(key, start, items, more)
+        else:
+            items, more = saved
+        picked.extend(items)
+        if not more:
+            return picked
+        start += PAGE_CARDS
+
+
+@dataclass
+class Page:
+    more: bool | None = None
+
+    def read(self, stream: Iterable[bytes]) -> Iterator[bytes]:
+        rows = 0
+        for line in stream:
+            if self.more is not None or not line.endswith(b"\n"):
+                raise ValueError("unexpected or truncated dump output")
+            if line.startswith(b"#"):
+                if line not in (
+                    f"# {rows} true\n".encode(),
+                    f"# {rows} false\n".encode(),
+                ):
+                    raise ValueError("invalid dump trailer")
+                self.more = line.endswith(b"true\n")
+            else:
+                if not line.strip():
+                    raise ValueError("empty dump line")
+                rows += 1
+                yield line
+
+
 def granted_cores() -> int:
     """Read the grant's file when available, with the initial grant as a fallback."""
     if cores_file := os.environ.get("IGNITE_CORES_FILE"):
@@ -226,7 +351,29 @@ def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
         cache.put((item.entry_hash, cast(str, item.export)) for item in part)
         cache.exported += len(part)
 
-    batches = batched((item for item in chosen if item.pending is not None), BATCH)
+    def parts() -> Iterator[tuple[Listed, ...]]:
+        # The exporter returns one value per label. Separate repeated labels so
+        # each cached digest belongs to its own line and index, even on partial hits.
+        part: list[Listed] = []
+        labels: set[str] = set()
+        for item in chosen:
+            if item.pending is None:
+                continue
+            label = oracle_exports.label(item.entry)
+            if label in labels:
+                yield tuple(part)
+                part.clear()
+                labels.clear()
+            labels.add(label)
+            part.append(item)
+            if len(part) == BATCH:
+                yield tuple(part)
+                part.clear()
+                labels.clear()
+        if part:
+            yield tuple(part)
+
+    batches = parts()
     first = next(batches, ())
     if not first:
         return
@@ -240,13 +387,16 @@ def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
     if sys.platform == "win32":
         workers = min(workers, 61)  # ProcessPoolExecutor's Windows limit.
     # Spawn without inheriting the listing's SQLite connection or the dump's open pipe.
-    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
-        pending: deque[tuple[tuple[Listed, ...], Future[dict[str, str]]]] = deque()
-        for part in chain((first, second), batches):
-            pending.append((part, pool.submit(export, *arguments(part))))
-            # Bound the parsed dump held by an eager listing, even on a completely cold cache.
-            if len(pending) == workers:
-                ready, result = pending.popleft()
-                save(ready, result.result())
-        for ready, result in pending:
+    pool = cache.pool
+    if pool is None:
+        pool = ProcessPoolExecutor(workers, mp_context=get_context("spawn"))
+        cache.pool = pool
+    pending: deque[tuple[tuple[Listed, ...], Future[dict[str, str]]]] = deque()
+    for part in chain((first, second), batches):
+        pending.append((part, pool.submit(export, *arguments(part))))
+        # Bound the parsed dump held by an eager listing, even on a completely cold cache.
+        if len(pending) == workers:
+            ready, result = pending.popleft()
             save(ready, result.result())
+    for ready, result in pending:
+        save(ready, result.result())

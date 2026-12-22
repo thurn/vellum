@@ -43,7 +43,16 @@ def card_ok(card):
         c == card or c.split(" // ")[0] == card or card.split(" // ")[0] == c
         for c in cards
     )
-for line in open(lines_file, "rb"):
+lines = open(lines_file, "rb").readlines()
+if "--page" in args:
+    i = args.index("--page")
+    start, size = map(int, args[i+1:i+3])
+    keys = sorted(set(json.loads(line)["card"] for line in lines))
+    page = set(keys[start:start+size])
+    more = start + size < len(keys)
+    lines = [line for line in lines if json.loads(line)["card"] in page]
+rows = 0
+for line in lines:
     entry = json.loads(line)
     if entry["card"] == "Generated" and generated == 0:
         continue
@@ -51,6 +60,12 @@ for line in open(lines_file, "rb"):
         continue
     if names is None or f"{entry['card']} / {entry['name']}" in names:
         sys.stdout.buffer.write(line)
+        rows += 1
+if "--page" in args:
+    sys.stdout.buffer.write(f"# {rows} {str(more).lower()}\\n".encode())
+    import os
+    if os.environ.get("FAIL_PAGE") == str(start):
+        sys.exit(1)
 """
 
 ENTRIES: list[dict[str, object]] = [
@@ -87,6 +102,8 @@ class Fake:
         self.exported: list[str] = []
         command = [sys.executable, str(script), str(self.lines)]
         monkeypatch.setattr(adapter, "dump_command", lambda _repo: command)
+        # The real dump embeds its scenarios in the executable.
+        monkeypatch.setattr(adapter, "binary", lambda _repo: self.lines)
         monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path / "cache")
         monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
         monkeypatch.setattr(adapter, "exported", self.export)
@@ -396,3 +413,120 @@ def test_selected_skips_generated_seeds_when_not_needed(
     args = json.loads(args_log.read_text().splitlines()[-1])
     assert "--names" in args
     assert args[args.index("--generated") + 1] == "0"
+
+
+def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [
+        {"card": "Front", "name": "cast"},
+        {"card": "Front // Back", "name": "cast"},
+    ]
+    for i in sorted(range(1, 101), key=str):
+        pool.append(
+            {
+                "card": "Generated",
+                "name": f"Generated {i}",
+                "setup": {"hand": ["Front"]},
+            }
+        )
+    pool.extend(ENTRIES)
+    pool.append({**ENTRIES[-1], "setup": {"seed": 2}})
+    fake: Fake = Fake(tmp_path, monkeypatch, pool)
+    monkeypatch.setattr(adapter.oracle_listing, "PAGE_CARDS", 2)
+    monkeypatch.setattr(adapter.oracle_listing, "BATCH", 8)
+    files: dict[str, str] = {"Front": "engine/cards/front.rs"}
+    monkeypatch.setattr(adapter, "card_paths", lambda _: files)
+
+    def listing() -> list[dict[str, object]]:
+        return adapter.list_checks("oracle-nightly", fake.repo, "nightly")
+
+    def pages() -> list[int]:
+        args = Path(str(fake.lines) + ".args")
+        calls = [json.loads(line) for line in args.read_text().splitlines()]
+        args.unlink()
+        assert all(call[call.index("--generated") + 1] == "100" for call in calls)
+        return [int(call[call.index("--page") + 1]) for call in calls]
+
+    # A failure after a valid trailer still leaves that page unfinished.
+    monkeypatch.setenv("FAIL_PAGE", "4")
+    with pytest.raises(RuntimeError, match="failed"):
+        listing()
+    assert pages() == [0, 2, 4]
+    assert len(fake.exported) == 104
+    monkeypatch.delenv("FAIL_PAGE")
+    fake.exported.clear()
+    resumed = listing()
+    assert pages() == [4]
+    assert fake.exported == ["Trinket Mage / finds an artifact"] * 2
+    assert len(resumed) == len(pool) * 2
+    assert listing() == resumed
+    assert not Path(str(fake.lines) + ".args").exists()
+    files["Front"] = "engine/cards/moved.rs"
+    assert listing()[4]["inputs"] == [files["Front"]]
+    files["Front"] = "engine/cards/front.rs"
+
+    # A rebuild changes the same binary path. Only the changed line needs export.
+    fake.write([{**pool[0], "changed": True}, *pool[1:]])
+    fake.exported.clear()
+    assert listing() != resumed
+    assert pages() == [0, 2, 4]
+    assert fake.exported == ["Front / cast"]
+    (fake.repo / MODULE).write_text("# exporter changed")
+    fake.exported.clear()
+    listing()
+    assert pages() == [0, 2, 4]
+    assert len(fake.exported) == len(pool)
+
+    fake.write(pool)
+    monkeypatch.setattr(
+        adapter.oracle_listing, "path", lambda: tmp_path / "fresh.sqlite"
+    )
+    assert adapter.list_checks("oracle-nightly", fake.repo, "legacy") == resumed
+
+
+def test_repeated_labels_do_not_poison_the_first_lines_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, [ENTRIES[0], {**ENTRIES[0], "value": 2}])
+    fake.listed()
+    fake.write(ENTRIES[:1])
+    assert not fake.listed()
+    cached = fake.found
+    monkeypatch.setattr(
+        adapter.oracle_listing, "path", lambda: tmp_path / "fresh.sqlite"
+    )
+    fake.listed()
+    assert fake.found == cached
+
+
+def test_nightly_seed_count_and_page_size_invalidate_saved_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [{"card": "Generated", "name": "Generated 1"}]
+    pool.extend(ENTRIES)
+    fake: Fake = Fake(tmp_path, monkeypatch, pool)
+    monkeypatch.setattr(adapter, "card_paths", lambda _: {})
+    log: Path = Path(str(fake.lines) + ".args")
+
+    def listing() -> list[dict[str, object]]:
+        log.unlink(missing_ok=True)
+        return adapter.list_checks("oracle-nightly", fake.repo, "nightly")
+
+    full = listing()
+    monkeypatch.setattr(adapter.oracles, "GENERATED", 0)
+    assert listing() == full[2:]
+    monkeypatch.setattr(adapter.oracle_listing, "PAGE_CARDS", 1)
+    assert listing() == full[2:]
+    assert len(log.read_text().splitlines()) == 3
+    # One page fits. Adding a new build must evict the older pages even if
+    # the new listing fails before it can prune the export cache.
+    with sqlite3.connect(adapter.oracle_listing.path()) as db:
+        limit = db.execute("SELECT MAX(length(payload)) FROM pages").fetchone()[0]
+        monkeypatch.setattr(adapter.oracle_listing, "PAGE_BYTES", limit)
+        fake.write(ENTRIES)
+        monkeypatch.setenv("FAIL_PAGE", "1")
+        with pytest.raises(RuntimeError, match="failed"):
+            listing()
+        size = db.execute("SELECT SUM(length(payload)) FROM pages").fetchone()[0]
+        assert 0 < size <= limit

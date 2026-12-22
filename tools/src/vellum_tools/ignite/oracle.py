@@ -281,13 +281,17 @@ def dump_lines(
     seed: int | None = None,
     names: Iterable[str] | None = None,
     cards: Iterable[str] | None = None,
+    page: int | None = None,
 ) -> Iterator[bytes]:
     """The lines `vellum_scenario dump` writes, one scenario each, as it writes them: with the
     random scenarios of `generated` seeds from `seed` on (from the binary's own first seed
     when None), only the scenarios `names` gives as labels when it is not None, and only the
-    cards `cards` names when it is not None."""
+    cards `cards` names when it is not None. A page starts at a card offset and includes
+    the row count trailer that `oracle_listing.Page` verifies."""
     with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
         command = [*dump_command(repo), "--generated", str(generated)]
+        if page is not None:
+            command += ["--page", str(page), str(oracle_listing.PAGE_CARDS)]
         if seed is not None:
             command += ["--seed", str(seed)]
         if names is not None:
@@ -486,26 +490,26 @@ def list_checks(
             generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
-        stream = (
-            dump_lines(repo, generated)
-            if cards is None
-            else dump_lines(repo, generated, None, None, cards)
-        )
-        found: Iterator[oracle_listing.Listed] = oracle_listing.read(
-            stream, cache, kept
-        )
-        picked: list[oracle_listing.Listed] = []
-
-        def all_scenarios() -> Iterator[oracle_listing.Listed]:
-            for item in found:
-                picked.append(item)
-                yield item
-
-        if stage in {"author", "nightly", "legacy"}:
-            oracle_listing.finish(all_scenarios(), cache, exported)
+        if family == "oracle-nightly" and stage == "nightly":
+            picked = oracle_listing.nightly(
+                oracle_listing.page_key(binary(repo), generated, key),
+                lambda start: dump_lines(repo, generated, page=start),
+                cache,
+                kept,
+                exported,
+            )
         else:
-            picked, files = scoped(family, found, repo, stage, history, files)
-            oracle_listing.finish(picked, cache, exported)
+            stream = (
+                dump_lines(repo, generated)
+                if cards is None
+                else dump_lines(repo, generated, None, None, cards)
+            )
+            if stage in {"author", "nightly", "legacy"}:
+                picked = oracle_listing.full(stream, cache, kept, exported)
+            else:
+                found = oracle_listing.read(stream, cache, kept)
+                picked, files = scoped(family, found, repo, stage, history, files)
+                oracle_listing.finish(picked, cache, exported)
         cache.prune()
         print(
             f"oracle: listed {cache.listed} scenarios, exported {cache.exported}",

@@ -6,11 +6,14 @@ use std::process::Command;
 
 use vellum_cards::names::{CUT_RIBBONS, FIRE_ICE, LIGHTNING_BOLT};
 
-fn dump(named: [&str; 2], filters: Option<(&str, &str)>) -> String {
+fn dump(named: [&str; 2], filters: Option<(&str, &str)>, offset: Option<usize>) -> String {
     let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
     command.args(["dump", "--generated", "2", "--seed", "17"]);
     for name in named {
         command.args(["--card", name]);
+    }
+    if let Some(start) = offset {
+        command.args(["--page", &start.to_string(), "1"]);
     }
     let dir = std::env::temp_dir().join(format!("vellum-dump-{}", std::process::id()));
     if let Some((names, cards)) = filters {
@@ -35,7 +38,7 @@ fn dump(named: [&str; 2], filters: Option<(&str, &str)>) -> String {
 
 #[test]
 fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
-    let full = dump([LIGHTNING_BOLT, CUT_RIBBONS], None);
+    let full = dump([LIGHTNING_BOLT, CUT_RIBBONS], None, None);
     let split = format!("{LIGHTNING_BOLT} // Back");
     let (cut, _) = CUT_RIBBONS.split_once(" // ").unwrap();
     let (fire, _) = FIRE_ICE.split_once(" // ").unwrap();
@@ -73,6 +76,22 @@ fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     assert!(generated && witness);
     labels.reverse();
     labels.push(format!("{LIGHTNING_BOLT} / missing"));
-    let scoped = dump([&split, cut], Some((&labels.join("\n"), &cards)));
+    let labels = labels.join("\n");
+    let filters = Some((labels.as_str(), cards.as_str()));
+    let scoped = dump([&split, cut], filters, None);
     assert_eq!(scoped.lines().collect::<Vec<_>>(), expected);
+
+    let mut pages = String::new();
+    for offset in 0..=cards.lines().count() {
+        let output = dump([&split, cut], filters, Some(offset));
+        let (rows, trailer) = output.rsplit_once("# ").unwrap();
+        pages.push_str(rows);
+        let count = rows.lines().count();
+        if trailer == format!("{count} false\n") {
+            assert_eq!(pages, scoped);
+            return;
+        }
+        assert_eq!(trailer, format!("{count} true\n"));
+    }
+    panic!("the last dump page did not end the listing");
 }

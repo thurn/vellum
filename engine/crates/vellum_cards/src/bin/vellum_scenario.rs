@@ -19,7 +19,9 @@
 //! as `IGNITE_CORES` grants. `--names FILE` writes only the scenarios FILE names, one
 //! `CARD / SCENARIO` per line, and `--cards FILE` writes only the scenarios of the cards FILE
 //! names, one `CARD` per line; both skip generating derived scenarios, choosing witnesses, and
-//! generating random seeds for cards they do not select. It lives
+//! generating random seeds for cards they do not select. `--page OFFSET SIZE` takes a page of
+//! sorted card names and appends `# ROWS MORE` with the scenario count and a boolean indicating
+//! whether another page follows. This lets the nightly listing resume at a card boundary. It lives
 //! here rather than in `vellum_scenario` because it needs the cards, and the cards depend on
 //! that crate.
 //!
@@ -68,7 +70,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
-use selectors::Cards;
+use selectors::{Cards, Page, take_lines_flag};
 
 use vellum_cards::{derive, generate};
 use vellum_scenario::Scenario;
@@ -77,7 +79,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     [--names FILE] [--cards FILE] \
+                     [--names FILE] [--cards FILE] [--page OFFSET SIZE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | inventory";
 
@@ -128,12 +130,17 @@ fn main() -> ExitCode {
         Ok(set) => set,
         Err(code) => return code,
     };
-    let dump = Dump {
+    let mut dump = Dump {
         generated,
         seed,
         named: Cards::new(&named),
         only: only.as_ref(),
         only_cards: only_cards.as_ref().map(Cards::new),
+        page: None,
+    };
+    dump.page = match Page::take(&mut args, &dump) {
+        Ok(page) => page,
+        Err(code) => return code,
     };
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
@@ -161,30 +168,6 @@ fn main() -> ExitCode {
     }
 }
 
-/// Parses an optional `flag FILE` pair from `args` and reads its non-empty lines.
-fn take_lines_flag<T: FromIterator<String>>(
-    args: &mut Vec<String>,
-    flag: &str,
-) -> Result<Option<T>, ExitCode> {
-    let Some(i) = args.iter().position(|a| a == flag) else {
-        return Ok(None);
-    };
-    let Some(file) = args.get(i + 1) else {
-        return Err(usage());
-    };
-    let text = std::fs::read_to_string(file).map_err(|e| {
-        eprintln!("vellum_scenario: {file}: {e}");
-        ExitCode::FAILURE
-    })?;
-    let lines = text
-        .lines()
-        .filter(|line| !line.is_empty())
-        .map(str::to_owned)
-        .collect();
-    args.drain(i..i + 2);
-    Ok(Some(lines))
-}
-
 /// What `dump` writes: the random scenarios of `generated` seeds from `seed` on, the generated
 /// scenarios of the `named` cards complete from the store, and, when `only` or `only_cards` is
 /// given, only the scenarios they select (`CARD / SCENARIO` labels or `CARD` names). When cards
@@ -195,6 +178,7 @@ struct Dump<'a> {
     named: Cards<'a>,
     only: Option<&'a BTreeSet<String>>,
     only_cards: Option<Cards<'a>>,
+    page: Option<Page>,
 }
 
 impl Dump<'_> {
@@ -202,6 +186,10 @@ impl Dump<'_> {
         self.only_cards
             .as_ref()
             .is_none_or(|cards| cards.matches(card))
+            && self
+                .page
+                .as_ref()
+                .is_none_or(|page| page.cards.contains(card))
     }
 
     fn wants(&self, card: &str, scenario: &str) -> bool {
@@ -221,17 +209,24 @@ impl Dump<'_> {
     }
 
     fn is_scoped(&self) -> bool {
-        self.only.is_some() || self.only_cards.is_some()
+        self.only.is_some() || self.only_cards.is_some() || self.page.is_some()
     }
 }
 
 /// Writes the dump to `out` (`path` names it in an error), as [`dump_lines`] gives it.
 fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode {
+    let mut rows = 0;
     let written = dump_lines(dump, |line| {
+        rows += 1;
         out.write_all(line.as_bytes())?;
         out.write_all(b"\n")
     });
-    match written.and_then(|()| out.flush()) {
+    match written.and_then(|()| {
+        if let Some(page) = &dump.page {
+            writeln!(out, "# {rows} {}", page.more)?;
+        }
+        out.flush()
+    }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("vellum_scenario: {path}: {e}");

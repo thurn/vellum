@@ -468,9 +468,14 @@ def fake_listing(
     new exporter key for each listing when `fresh`."""
     import secrets
 
-    monkeypatch.setattr(
-        adapter, "dump_lines", lambda *args: [json.dumps(e).encode() for e in ENTRIES]
-    )
+    def dump(*args: object, page: int | None = None) -> list[bytes]:
+        lines = [(json.dumps(e) + "\n").encode() for e in ENTRIES]
+        if page is not None:
+            lines.append(f"# {len(lines)} false\n".encode())
+        return lines
+
+    monkeypatch.setattr(adapter, "binary", lambda _: Path(__file__))
+    monkeypatch.setattr(adapter, "dump_lines", dump)
     monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
     monkeypatch.setattr(
@@ -772,3 +777,21 @@ def test_gate_cards_handles_aliases_engines_overrides_and_ambiguity(
     assert adapter.gate_paths(stage_history.History(supplied_paths=False)) == frozenset(
         {"engine/cards/c/abc/trinket_mage.rs"}
     )
+
+
+@pytest.mark.parametrize("end", [b"", b"# 3 false\n", b"# 1 false", b"# 1 false\n{}\n"])
+def test_nightly_rejects_truncated_or_extra_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, end: bytes
+) -> None:
+    repo = repo_with_lists(tmp_path, [])
+    fake_listing(monkeypatch, tmp_path)
+    row = json.dumps(ENTRIES[0]).encode() + b"\n"
+    monkeypatch.setattr(
+        adapter, "dump_lines", lambda *a, **kw: [row, *end.splitlines(True)]
+    )
+    monkeypatch.setattr(
+        adapter, "exported", lambda *a: {"Trinket Mage / finds an artifact": "x"}
+    )
+    for _ in range(2):
+        with pytest.raises(ValueError, match="dump"):
+            adapter.list_checks("oracle-nightly", repo, "nightly")
