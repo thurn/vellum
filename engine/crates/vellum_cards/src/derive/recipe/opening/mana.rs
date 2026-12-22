@@ -14,7 +14,10 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
 
+mod late;
 mod tokens;
+
+pub(in crate::derive) use late::late_mana_openings;
 
 pub(in crate::derive) use tokens::token_activation_openings;
 use tokens::{append_extra_token_product_openings, token_opening};
@@ -36,8 +39,16 @@ pub(in crate::derive) fn spent_kind_openings(
     cards: &CardTable,
     def: &'static CardDef,
 ) -> Vec<Opening> {
+    spent_kinds_at(cards, def, Place::of(def))
+}
+
+fn spent_kinds_at(
+    cards: &CardTable,
+    def: &'static CardDef,
+    places: impl IntoIterator<Item = Place>,
+) -> Vec<Opening> {
     let mut openings = Vec::new();
-    for place in Place::of(def) {
+    for place in places {
         let Place::Battlefield(face) = place else {
             continue;
         };

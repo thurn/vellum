@@ -20,8 +20,8 @@ mod unblocked;
 pub(super) use mana::lands_for_mana_spent;
 
 pub(in crate::derive) use mana::{
-    priced_mana_openings, product_openings, spent_kind_openings, spent_mana_openings,
-    token_activation_openings,
+    late_mana_openings, priced_mana_openings, product_openings, spent_kind_openings,
+    spent_mana_openings, token_activation_openings,
 };
 pub(in crate::derive) use unblocked::unblocked_return_openings;
 

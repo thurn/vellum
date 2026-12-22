@@ -1,0 +1,245 @@
+//! Payments that isolate one mana source after the original numbered scenarios.
+
+use vellum_card::definition::Shape;
+use vellum_card::words::Words;
+use vellum_card::{
+    Ability, Amount, CardDef, FaceIx, Kinds, ManaColor, ManaCost, ManaSet, Objects, Players, Term,
+    Types, Zone,
+};
+use vellum_card::{
+    AbilityKind, Behavior, Comparison, Condition, Effect, Filter, Modification, Subtype,
+};
+use vellum_engine::CardTable;
+use vellum_scenario::{Action, P0, Permanent};
+
+use super::{Opening, battlefield_mana, lands_for_mana_spent, spend, spent_kinds_at};
+use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
+use crate::derive::position::partners::counted_permanent;
+use crate::{names, props};
+
+pub(in crate::derive) fn late_mana_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    // PlayLand names the card, so when either face is a land it plays the front.
+    // Start with the back face already up and no other source for the spell.
+    if def.shape == Shape::Modal
+        && def.front().types.contains(Types::LAND)
+        && def.face(FaceIx::BACK).types.contains(Types::LAND)
+    {
+        openings.extend(spent_kinds_at(
+            cards,
+            def,
+            [Place::Battlefield(FaceIx::BACK)],
+        ));
+    }
+    for (index, grant) in def.front().grants.iter().enumerate() {
+        if let Some((color, _)) = super::payment(grant, &[])
+            && let Some(out) = grant_opening(def, index, color)
+        {
+            spend(cards, def, out, color, 0, &mut openings);
+        }
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(f) = place else {
+            continue;
+        };
+        for (i, ability) in def.face(f).abilities.iter().enumerate() {
+            if !battlefield_mana(ability) {
+                continue;
+            }
+            if let [
+                Term {
+                    amount: Amount::Count(objects),
+                    kinds: Kinds::Fixed(colors),
+                    ..
+                },
+            ] = ability.product()
+            {
+                // Generic activation costs use Plains. Ask for another color
+                // so that those lands cannot pay for the spell on their own.
+                let color = ManaColor::ALL
+                    .into_iter()
+                    .filter(|&c| colors & ManaSet::one(c).colors != 0)
+                    .min_by_key(|&c| !ability.cost().mana.is_zero() && c == ManaColor::White);
+                let Some(color) = color else { continue };
+                for count in [1, 2] {
+                    let label = format!("spend mana from ability {i} with {count} other cards");
+                    let mut out = Opening::new(def, place, label);
+                    if !counted(&mut out, def, ability, objects, count) {
+                        continue;
+                    }
+                    if color == ManaColor::Colorless {
+                        // There may be no spell costing just {C}. Show the pool directly.
+                        let ix = u8::try_from(i).expect("a face has fewer than 256 abilities");
+                        out.stimuli
+                            .push(Stimulus::Try(Action::activate(P0, def.face(f).name, ix)));
+                        openings.push(out);
+                    } else {
+                        spend(cards, def, out, color, 0, &mut openings);
+                    }
+                }
+            } else if let Some(Condition::Compare(
+                Amount::Count(objects),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            )) = ability.condition()
+                && let Some((color, _)) = super::payment(ability, &[])
+            {
+                let mut out = Opening::new(
+                    def,
+                    place,
+                    format!("meet the count for ability {i} and spend {color:?} mana"),
+                );
+                if counted(&mut out, def, ability, objects, 1) {
+                    spend(cards, def, out, color, 0, &mut openings);
+                }
+            }
+        }
+    }
+    openings
+}
+
+/// Only the source can pay the spell. The other cards change the count even
+/// when tapped. The final pool shows any mana left after paying one symbol.
+fn counted(
+    out: &mut Opening,
+    def: &'static CardDef,
+    ability: &Ability,
+    objects: &Objects,
+    count: u8,
+) -> bool {
+    let Some(mut funding) = lands_for_mana_spent(ability.cost().mana, ManaCost::NONE) else {
+        return false;
+    };
+    let objects = match objects {
+        Objects::Other(inner) => *inner,
+        other => other,
+    };
+    match *objects {
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } => {
+            let partner = if let Some(partner) = counted_permanent(def, filter) {
+                partner
+            } else if let Filter::All(parts) = filter
+                && parts.contains(&Filter::Named(def.name))
+                && let Some(types) = parts.iter().find(|f| matches!(f, Filter::Types(_)))
+                && let Some(other) = counted_permanent(def, *types)
+            {
+                // A permanent of the right type with a different name exposes
+                // an omitted name check. The source itself still counts.
+                other
+            } else {
+                return false;
+            };
+            funding.extend(std::iter::repeat_n(partner, usize::from(count)));
+            out.admit(def, partner.card);
+        }
+        Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter,
+        } => {
+            if out.graveyard_cards(def, filter, count).is_none() {
+                return false;
+            }
+        }
+        _ => return false,
+    }
+    out.fund(def, &funding);
+    true
+}
+
+/// Pay the cost of granting the ability first, leaving just its recipient
+/// untapped. A land must not be able to pay the spell with its printed mana.
+fn grant_opening(def: &'static CardDef, index: usize, color: ManaColor) -> Option<Opening> {
+    let face = def.front();
+    let grants = |mods: &[Modification]| {
+        mods.iter()
+            .any(|m| matches!(m, Modification::Grant(ix) if ix.index() == index))
+    };
+    let (affected, cast) = face.abilities.iter().find_map(|a| {
+        if let Some(layer) = a.layer()
+            && grants(layer.modifications)
+        {
+            return Some((layer.affected, false));
+        }
+        if a.kind() == AbilityKind::Spell
+            && let Behavior::Data(Effect::Modify {
+                objects,
+                modifications,
+                ..
+            }) = a.body()
+            && grants(modifications)
+        {
+            return Some((*objects, true));
+        }
+        None
+    })?;
+    let label = format!("spend {color:?} mana from the recipient of grant {index}");
+    let host = props::VANILLA.card;
+    let mut out = match affected {
+        Objects::AttachedTo if face.subtypes.read(&Words::NONE).contains(Subtype::Aura) => {
+            let mut out = Opening::new(def, Place::Hand, label);
+            out.fund(def, &lands_for_mana_spent(face.cost, ManaCost::NONE)?);
+            out.cast(def, P0, def.name);
+            out
+        }
+        Objects::AttachedTo => {
+            let (i, equip) = face
+                .abilities
+                .iter()
+                .enumerate()
+                .find(|(_, a)| a.is_equip())?;
+            let mut out = Opening::new(def, Place::Battlefield(FaceIx::FRONT), label);
+            out.fund(
+                def,
+                &lands_for_mana_spent(equip.cost().mana, ManaCost::NONE)?,
+            );
+            out.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                def.name,
+                u8::try_from(i).ok()?,
+            )));
+            out
+        }
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } => {
+            let land = if color == ManaColor::Blue {
+                names::PLAINS
+            } else {
+                names::ISLAND
+            };
+            let recipient = [land, host, props::ARTIFACT.card]
+                .into_iter()
+                .find(|name| {
+                    crate::CARDS
+                        .get(name)
+                        .is_some_and(|card| super::matches(filter, card, P0, Zone::Battlefield))
+                })?;
+            let mut out = if cast {
+                let mut out = Opening::new(def, Place::Hand, label);
+                out.fund(def, &lands_for_mana_spent(face.cost, ManaCost::NONE)?);
+                out.cast(def, P0, def.name);
+                out
+            } else {
+                let mut out = Opening::new(def, Place::Battlefield(FaceIx::FRONT), label);
+                out.start.setup.players[P0.index()].permanents =
+                    Vec::leak(vec![Permanent::new(def.name).tapped()]);
+                out
+            };
+            out.permanent(P0, recipient);
+            return Some(out);
+        }
+        _ => return None,
+    };
+    out.permanent(P0, host);
+    out.aim(P0, host);
+    Some(out)
+}

@@ -37,7 +37,7 @@ pub(super) use delayed::next_delayed_step;
 pub(super) use graveyard::with_trigger_graveyard_targets;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 pub(super) use opening::{
-    Opening, cast_partner, priced_mana_openings, product_openings, source_name,
+    Opening, cast_partner, late_mana_openings, priced_mana_openings, product_openings, source_name,
     spent_kind_openings, spent_mana_openings, token_activation_openings, unblocked_return_openings,
 };
 pub(in crate::derive) use opening::{matches, open_recipe};

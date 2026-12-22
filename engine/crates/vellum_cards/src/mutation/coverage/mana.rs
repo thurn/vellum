@@ -124,3 +124,83 @@ fn a_suspend_counter_neighbour_plays_from_exile() {
         .expect("the kind of counter placed in exile has a neighbour");
     result(cards_with_mutant(counter.def), &SUSPEND).unwrap();
 }
+
+#[test]
+fn generated_payments_distinguish_granted_counted_and_back_face_mana() {
+    use super::super::{Seen, expected, killed_as};
+    use super::{assert_no_generated_survivors, generated_for};
+
+    assert_no_generated_survivors(&[
+        (names::BARKCHANNEL_PATHWAY, Kind::ManaProduct),
+        (names::CHROMATIC_LANTERN, Kind::ManaProduct),
+        (names::GAEAS_CRADLE, Kind::ManaProduct),
+        (names::CABAL_COFFERS, Kind::ManaProduct),
+    ]);
+
+    // Check just the payments that depend on the source, even if another
+    // scenario also reveals the change by activating it at priority.
+    for (card, label, node) in [
+        (
+            names::BARKCHANNEL_PATHWAY,
+            "spend Blue mana on the battlefield transformed",
+            "Tidechannel Pathway",
+        ),
+        (
+            names::CHROMATIC_LANTERN,
+            "spend White mana from the recipient",
+            "granted ability",
+        ),
+        (
+            names::GAEAS_CRADLE,
+            "spend mana from ability 0 with",
+            "ability 0",
+        ),
+        (
+            names::CABAL_COFFERS,
+            "spend mana from ability 0 with",
+            "ability 0",
+        ),
+    ] {
+        let scenarios: Vec<_> = generated_for(card)
+            .filter(|s| s.name.contains(label))
+            .collect();
+        let baseline = expected(scenarios.clone());
+        assert!(!baseline.is_empty(), "{card} needs a payment");
+        assert_eq!(baseline.len(), scenarios.len(), "{card} must replay");
+        let changes: Vec<_> = mutants(CARDS.get(card).unwrap())
+            .into_iter()
+            .filter(|m| m.kind == Kind::ManaProduct && m.node.contains(node))
+            .collect();
+        assert!(!changes.is_empty(), "{card} needs a product mutant");
+        for m in changes {
+            assert!(
+                killed_as(m.def, &baseline, Seen::ByOracles),
+                "{card}: {}: {}",
+                m.node,
+                m.neighbour
+            );
+        }
+    }
+}
+
+#[test]
+fn counted_mana_leaves_the_unspent_amount_in_the_snapshot() {
+    use vellum_scenario::{Assertion, outcome};
+
+    // The Cradle stays on the battlefield as the only source. With one
+    // creature it makes exactly {G}. With two it leaves {G} after the cast.
+    let mut remaining = Vec::new();
+    for scenario in super::generated_for(names::GAEAS_CRADLE)
+        .filter(|s| s.name.contains("spend mana from ability 0 with"))
+    {
+        let snapshot = outcome(&CARDS, scenario).unwrap();
+        remaining.extend(snapshot.iter().filter_map(|fact| match fact {
+            Assertion::ManaPool { player, amounts } if *player == P0 => {
+                Some(amounts[ManaColor::Green.index()])
+            }
+            _ => None,
+        }));
+    }
+    remaining.sort_unstable();
+    assert_eq!(remaining, [0, 1]);
+}

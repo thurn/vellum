@@ -502,6 +502,9 @@ impl Generator<'_> {
         let unavailable =
             recipe::spell_target_unavailable(self.cards, def, self.generated.scenarios.len() + 1);
         self.generated.scenarios.extend(unavailable);
+        for opening in recipe::late_mana_openings(self.cards, def) {
+            self.play_recipe(&opening);
+        }
     }
 
     /// Play the openings again with a card in a graveyard for each triggered ability that

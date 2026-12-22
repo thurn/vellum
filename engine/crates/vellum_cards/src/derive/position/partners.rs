@@ -540,6 +540,26 @@ pub(in crate::derive) fn candidate(
     })
 }
 
+/// A tapped permanent that changes the controller's count. An enchantment
+/// creature would increase both an enchantment count and a creature count,
+/// so choose a card that changes only the printed filter's count.
+pub(in crate::derive) fn counted_permanent(source: &CardDef, filter: Filter) -> Option<Permanent> {
+    let alternatives = type_swapped(filter);
+    let accepts = |&(permanent, face): &(Permanent, &Face)| {
+        let applies = |f| {
+            matches(f, P0, &|part| {
+                printed(part, permanent, face, Zone::Battlefield)
+            })
+        };
+        permanent.tapped
+            && applies(filter) == Some(true)
+            && alternatives
+                .iter()
+                .all(|&other| applies(other) == Some(false))
+    };
+    pick(source, &|_| false, true, accepts).map(|(permanent, _)| permanent)
+}
+
 fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static CardDef> {
     if permanent.token {
         source
