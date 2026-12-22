@@ -310,6 +310,8 @@ class Payments:
             # A type change may have removed a land's printed ability, so prefer a
             # matching granted ability when replaying such a payment.
             text = self.cards.made_text(name, made, grants_first=land_types_change)
+            if text is None and len(produced) == 1:
+                text = _listed_color_text(self.cards, name, made)
             if land_types_change and not grants_mana:
                 # The type changer could be in another zone. A fixed tap can match
                 # the trace even when the source has several printed mana abilities.
@@ -371,6 +373,26 @@ def split_mana_ability(text: str, colors: list[str]) -> str:
         + ": Add "
         + "".join(symbol * colors.count(color) for color, symbol in SYMBOLS.items())
     )
+
+
+def _listed_color_text(cards: Cards, source: str, made: Json) -> str | None:
+    """XMage gives a land that taps for {G} or {W} a separate ability for each color.
+    Leaving the payment to XMage loses the color choice for any other source that
+    taps for one mana of any color.
+    """
+    if made.get("amount", 1) != 1 or not cards.taps_for_one_mana(source):
+        return None
+    color = cast(str, made["color"])
+    for ability in cards.abilities(source):
+        if (
+            ability["kind"] != "Mana"
+            or bool(ability.get("restricted")) != made["restricted"]
+        ):
+            continue
+        colors = cast(list[str], cast(Json, ability["produces"])["colors"])
+        if 1 < len(colors) < 5 and color in colors:
+            return "{T}: Add " + SYMBOLS[color]
+    return None
 
 
 def _counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:

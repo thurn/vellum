@@ -321,6 +321,38 @@ def test_payments_replay_the_lands_vellum_tapped() -> None:
     assert lines.index(tap) < lines.index(cast)
 
 
+def test_listed_colors_preserve_the_choice_for_an_any_color_land() -> None:
+    oracle = {
+        "Elfhame Palace": "{T}: Add {G} or {W}.",
+        "Seaside Citadel": "{T}: Add {G}, {W}, or {U}.",
+        "Gateway Plaza": "{T}: Add one mana of any color.",
+    }
+    described: dict[str, object] = {}
+    mana: list[card_facts.Json] = []
+    for name, colors, chosen in (
+        ("Elfhame Palace", ["White", "Green"], "White"),
+        ("Seaside Citadel", ["White", "Blue", "Green"], "Blue"),
+        ("Gateway Plaza", ["White", "Blue", "Black", "Red", "Green"], "Black"),
+    ):
+        ability = {
+            "kind": "Mana",
+            "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+            "produces": {"colors": colors, "amount": 1},
+        }
+        described[name] = {"faces": [{"name": name, "abilities": [ability]}]}
+        mana.append({"source": name, "color": chosen, "amount": 1, "restricted": False})
+
+    payment = xmage_payment.Payments(card_facts.Cards(described, oracle))
+    assert payment.pay(
+        "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, list(oracle), mana, None
+    ) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Elfhame Palace", "{T}: Add {W}");',
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Seaside Citadel", "{T}: Add {U}");',
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Gateway Plaza", "{T}: Add one mana of any color");',
+        'setChoice(playerA, "Black");',
+    ]
+
+
 def test_counted_mana_is_replayed_in_a_payment_with_a_color_choice() -> None:
     cradle = "Gaea's Cradle"
     commons = "Archway Commons"
