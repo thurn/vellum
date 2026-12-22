@@ -3,7 +3,7 @@
 use vellum_card::prelude::may;
 use vellum_card::{Effect, KeywordEffect, Objects, Players};
 
-use super::super::super::operands::{amounts, objects_in, player_count, players};
+use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
 
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -46,12 +46,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 }
             }
         }
-        // Make the clash optional. A later WonClash still reads this clash's result.
-        KeywordEffect::Clash { .. } => add(
-            Kind::Keyword,
-            "may clash".to_owned(),
-            may(Players::You, leak(Effect::Keyword(effect))),
-        ),
+        // Make the clash optional, and also test another opponent expression.
+        KeywordEffect::Clash { opponent } => clash(effect, opponent, add),
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
@@ -108,6 +104,22 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+    }
+}
+
+fn clash(
+    effect: &'static KeywordEffect,
+    opponent: Players,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::Keyword,
+        "may clash".to_owned(),
+        may(Players::You, leak(Effect::Keyword(effect))),
+    );
+    for (name, opponent) in chooser(opponent) {
+        let changed = KeywordEffect::Clash { opponent };
+        add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
     }
 }
 

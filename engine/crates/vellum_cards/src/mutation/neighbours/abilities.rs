@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Dealing, DealtTo, Designation,
-    Effect, Face, Filter, Malformed, ManaSet, Modal, Mode, Subject, TargetSpec, Timing, Trigger,
-    TriggerEvent, TurnStep, Types, ZoneSet,
+    Effect, Face, Filter, Malformed, ManaSet, Modal, Mode, Subject, Timing, Trigger, TriggerEvent,
+    TurnStep, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -90,7 +90,7 @@ fn own_neighbours(
         out.push((format!("{at}, {field}"), kind, name, changed));
     };
     match ability.kind() {
-        AbilityKind::Spell | AbilityKind::ManaChange => {}
+        AbilityKind::Spell => {}
         AbilityKind::Activated | AbilityKind::Mana => {
             let generic = ability.kind() == AbilityKind::Activated;
             let found = at_node(&format!("{at}, cost"), || {
@@ -121,8 +121,11 @@ fn own_neighbours(
                 }
             }
         }
-        AbilityKind::Triggered => trigger_neighbours(ability, at, valid, &mut add),
-        AbilityKind::Static | AbilityKind::Replacement => {
+        AbilityKind::Triggered => {
+            trigger_neighbours(ability, at, valid, &mut add);
+            ward_cost_neighbours(ability, at, valid, &mut add);
+        }
+        AbilityKind::Static | AbilityKind::Replacement | AbilityKind::ManaChange => {
             let found = at_node(at_ability, || continuous::abilities(ability));
             for (field, kind, name, changed) in found {
                 add(field, kind, name, preserve(ability, changed));
@@ -159,7 +162,7 @@ fn own_neighbours(
             );
         }
     }
-    target_neighbours(
+    super::targets::target_neighbours(
         ability.targets(),
         at,
         |targets| ability.targeting(targets),
@@ -175,6 +178,30 @@ fn own_neighbours(
         body_neighbours(ability, effect, at, valid, &mut out);
     }
     out
+}
+
+fn ward_cost_neighbours(
+    ability: &Ability,
+    at: &str,
+    valid: &Placed,
+    add: &mut impl FnMut(&'static str, Kind, String, Ability),
+) {
+    let Some(cost) = ability.ward_cost() else {
+        return;
+    };
+    let found = at_node(&format!("{at}, cost"), || {
+        costs::costs(cost, true, |changed| {
+            valid(preserve(ability, Ability::ward(changed))).is_ok()
+        })
+    });
+    for (kind, name, changed) in found {
+        add(
+            "cost",
+            kind,
+            name,
+            preserve(ability, Ability::ward(changed)),
+        );
+    }
 }
 
 fn body_neighbours(
@@ -229,7 +256,7 @@ fn mode_neighbours(
         let mode = *mode;
         let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
         super::targets::targeting(mode.targets, || {
-            target_neighbours(
+            super::targets::target_neighbours(
                 mode.targets,
                 &at,
                 |targets| with_mode(Mode { targets, ..mode }),
@@ -273,65 +300,6 @@ fn after_mana(
             rest[i] = effect;
             let changed = mana_ability(ability, *ability.cost(), ability.produces(), &rest);
             out.push((node, kind, name, changed));
-        }
-    }
-}
-
-/// Change one target of an ability or mode. Check the rebuilt definition before
-/// counting a neighbour for any part of a compound filter. Outside recording,
-/// the final check in [`super::mutants`] already discards invalid definitions.
-fn target_neighbours(
-    targets: &'static [TargetSpec],
-    at: &str,
-    rebuild: impl Fn(&'static [TargetSpec]) -> Ability,
-    valid: &Placed,
-    out: &mut Vec<(String, Kind, String, Ability)>,
-) {
-    for (j, spec) in targets.iter().enumerate() {
-        let node = format!("{at}, target {j}");
-        let replace = |changed| {
-            let mut specs = targets.to_vec();
-            specs[j] = changed;
-            rebuild(leak_slice(specs))
-        };
-        let flips = super::targets::filters(spec, &node, &|filter| {
-            !super::recording() || valid(replace(TargetSpec { filter, ..*spec })).is_ok()
-        });
-        let filters = flips.len();
-        super::record(&node, || super::what("Filter", &spec.filter), filters);
-        for (name, filter) in flips {
-            out.push((
-                format!("{node} filter"),
-                Kind::TargetFilter,
-                name,
-                replace(TargetSpec { filter, ..*spec }),
-            ));
-        }
-        let optional = (spec.minimum == 0)
-            .then(|| {
-                replace(TargetSpec {
-                    optional: !spec.optional,
-                    ..*spec
-                })
-            })
-            .filter(|changed| !super::recording() || valid(*changed).is_ok());
-        super::record(
-            &node,
-            || super::what("TargetSpec", spec),
-            filters + usize::from(optional.is_some()),
-        );
-        if let Some(changed) = optional {
-            out.push((
-                node,
-                Kind::TargetOptional,
-                if spec.optional {
-                    "required"
-                } else {
-                    "optional"
-                }
-                .to_owned(),
-                changed,
-            ));
         }
     }
 }
@@ -426,7 +394,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         changed = changed.starting(rule);
     }
     match ability.kind() {
-        AbilityKind::Mana | AbilityKind::Static => changed,
+        AbilityKind::Mana | AbilityKind::Static | AbilityKind::ManaChange => changed,
         _ => match ability.body() {
             Behavior::Data(effect) => changed.effect(effect),
             body @ Behavior::Custom(_) => changed.custom(body),
@@ -733,7 +701,9 @@ fn trigger_neighbours(
             },
         ));
     }
-    for (name, changed) in super::targets::subject_only_flips(trigger, ability, at, fixed_subject) {
+    for (name, changed) in
+        super::targets::subject_only_flips(trigger, ability, at, fixed_subject, valid)
+    {
         out.push((
             "trigger subject filter",
             Kind::TriggerSubject,

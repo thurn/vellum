@@ -1,19 +1,59 @@
 //! Neighbouring values shared by definitions and effects.
-use super::{Kind, Neighbours, here, leak, record, roles, what};
+use super::{Neighbours, here, leak, record, roles, what};
 use vellum_card::{
-    Amount, CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, SpecIx, Types,
-    Zone,
+    CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, SpecIx, Types, Zone,
 };
 
 mod amounts;
 mod conditions;
+mod effects;
 pub(super) use amounts::{amounts, amounts_matching, other_amounts};
 pub(super) use conditions::conditions_matching;
+pub(super) use effects::{instruction_players, objects_of, player_count, preparation};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
 pub(super) fn players(player: Players) -> Neighbours<Players> {
-    here("Players", &player, other_players(player))
+    players_matching(player, &|_| true)
+}
+
+/// [`players`], keeping and counting only replacements accepted by `valid`.
+pub(super) fn players_matching(
+    player: Players,
+    valid: &dyn Fn(Players) -> bool,
+) -> Neighbours<Players> {
+    here("Players", &player, other_players_matching(player, valid))
+}
+
+/// [`players_matching`], recording no site for `player` itself.
+fn other_players_matching(player: Players, valid: &dyn Fn(Players) -> bool) -> Neighbours<Players> {
+    let mut out: Neighbours<Players> = other_players(player)
+        .into_iter()
+        .filter(|(_, p)| valid(*p))
+        .collect();
+    match player {
+        Players::ControllerOf(o) => {
+            out.extend(
+                objects_matching(o, &|changed| valid(Players::ControllerOf(changed)))
+                    .into_iter()
+                    .map(|(name, changed)| {
+                        (
+                            format!("controller of {name}"),
+                            Players::ControllerOf(changed),
+                        )
+                    }),
+            );
+        }
+        Players::OwnerOf(o) => {
+            out.extend(
+                objects_matching(o, &|changed| valid(Players::OwnerOf(changed)))
+                    .into_iter()
+                    .map(|(name, changed)| (format!("owner of {name}"), Players::OwnerOf(changed))),
+            );
+        }
+        _ => {}
+    }
+    out
 }
 
 /// [`players`], recording no site.
@@ -59,13 +99,31 @@ pub(super) fn alternative(who: Players, other: Players) -> Neighbours<Players> {
 /// A damage or other effect may name a player identified during resolution. In a
 /// two-player game the other player differs even when the named player is the controller.
 pub(super) fn recipients(who: Players) -> Neighbours<Players> {
+    recipients_matching(who, &|_| true)
+}
+
+/// [`recipients`], keeping and counting only replacements accepted by `valid`.
+pub(super) fn recipients_matching(
+    who: Players,
+    valid: &dyn Fn(Players) -> bool,
+) -> Neighbours<Players> {
     match who {
         Players::ThatPlayer
         | Players::Chosen
         | Players::DefendingPlayer
         | Players::GiftRecipient
-        | Players::Enchanted => alternative(who, Players::EachOther(leak(who))),
-        _ => players(who),
+        | Players::Enchanted => {
+            let other = Players::EachOther(leak(who));
+            let found = if valid(other) {
+                vec![(format!("Players::{other:?}"), other)]
+            } else if valid(Players::You) {
+                vec![("Players::You".to_owned(), Players::You)]
+            } else {
+                Vec::new()
+            };
+            here("Players", &who, found)
+        }
+        _ => players_matching(who, valid),
     }
 }
 
@@ -140,10 +198,32 @@ pub(super) fn chooser_matching(
     player: Players,
     valid: &dyn Fn(Players) -> bool,
 ) -> Neighbours<Players> {
-    let found: Neighbours<Players> = other_chooser(player)
+    let mut found: Neighbours<Players> = other_chooser(player)
         .into_iter()
         .filter(|(_, p)| valid(*p))
         .collect();
+    match player {
+        Players::ControllerOf(o) => {
+            found.extend(
+                objects_matching(o, &|changed| valid(Players::ControllerOf(changed)))
+                    .into_iter()
+                    .map(|(name, changed)| {
+                        (
+                            format!("controller of {name}"),
+                            Players::ControllerOf(changed),
+                        )
+                    }),
+            );
+        }
+        Players::OwnerOf(o) => {
+            found.extend(
+                objects_matching(o, &|changed| valid(Players::OwnerOf(changed)))
+                    .into_iter()
+                    .map(|(name, changed)| (format!("owner of {name}"), Players::OwnerOf(changed))),
+            );
+        }
+        _ => {}
+    }
     here("Players", &player, found)
 }
 
@@ -187,157 +267,220 @@ pub(super) fn objects(which: Objects) -> Neighbours<Objects> {
 
 /// [`objects`], recording sites for its inner filters and players but none for `which`.
 pub(super) fn other_objects(which: Objects) -> Neighbours<Objects> {
-    use super::targets::{Scope, filters_in};
+    other_objects_matching(which, &|_| true)
+}
+
+/// [`other_objects`], propagating `valid` to nested filters, players, amounts and objects.
+fn other_objects_matching(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> {
+    use super::targets::{Scope, filters_matching};
     match which {
-        Objects::All { zone, filter } => filters_in(filter, Scope::for_zone(zone))
+        Objects::All { zone, filter } => {
+            filters_matching(filter, Scope::for_zone(zone), &|filter| {
+                valid(Objects::All { zone, filter })
+            })
             .into_iter()
             .map(|(name, filter)| (name, Objects::All { zone, filter }))
-            .collect(),
-        Objects::Everywhere(filter) => filters_in(filter, Scope::Card)
-            .into_iter()
-            .map(|(name, filter)| (name, Objects::Everywhere(filter)))
-            .collect(),
+            .collect()
+        }
+        Objects::Everywhere(filter) => filters_matching(filter, Scope::Card, &|filter| {
+            valid(Objects::Everywhere(filter))
+        })
+        .into_iter()
+        .map(|(name, filter)| (name, Objects::Everywhere(filter)))
+        .collect(),
         Objects::InZoneOf {
             zone,
             players: who,
             filter,
-        } => {
-            // A card off the battlefield is controlled by its owner (CR 108.4a), so this card's
-            // owner and its controller name the same zone.
-            let same = zone != Zone::Battlefield
-                && matches!(
-                    who,
-                    Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This)
-                );
-            let others = if same {
-                here("Players", who, Vec::new())
-            } else if zone == Zone::Hand && matches!(who, Players::Target(_)) {
-                // Looking at both hands need not reveal anything more to a viewer
-                // who knows their own hand. Switch hands instead.
-                alternative(*who, Players::EachOther(who))
-            } else if zone == Zone::Battlefield && *who == Players::ThatPlayer {
-                // In a loop over all players, swapping each for the other
-                // still visits every battlefield. Use just the controller's.
-                alternative(*who, Players::You)
-            } else {
-                players(*who)
-            };
-            let mut out: Neighbours<Objects> = others
-                .into_iter()
-                .map(|(name, p)| {
-                    (
-                        name,
-                        Objects::InZoneOf {
-                            zone,
-                            players: leak(p),
-                            filter,
-                        },
-                    )
-                })
-                .collect();
-            out.extend(filters_in(filter, Scope::for_zone(zone)).into_iter().map(
-                |(name, filter)| {
-                    (
-                        name,
-                        Objects::InZoneOf {
-                            zone,
-                            players: who,
-                            filter,
-                        },
-                    )
-                },
-            ));
-            out
-        }
+        } => in_zone_of_matching(zone, who, filter, valid),
         // "A creature card from among them" with one part of its filter substituted.
-        Objects::Matching(set, filter) => filters_in(filter, Scope::Card)
-            .into_iter()
-            .map(|(name, filter)| (name, Objects::Matching(set, filter)))
-            .collect(),
+        Objects::Matching(set, filter) => filters_matching(filter, Scope::Card, &|filter| {
+            valid(Objects::Matching(set, filter))
+        })
+        .into_iter()
+        .map(|(name, filter)| (name, Objects::Matching(set, filter)))
+        .collect(),
         Objects::CardsIn {
             players: who,
             zones,
-        } => players(*who)
-            .into_iter()
-            .map(|(name, p)| {
-                (
-                    name,
-                    Objects::CardsIn {
-                        players: leak(p),
-                        zones,
-                    },
-                )
+        } => recipients_matching(*who, &|p| {
+            valid(Objects::CardsIn {
+                players: leak(p),
+                zones,
             })
-            .collect(),
+        })
+        .into_iter()
+        .map(|(name, p)| {
+            (
+                name,
+                Objects::CardsIn {
+                    players: leak(p),
+                    zones,
+                },
+            )
+        })
+        .collect(),
         // "This creature" for "target creature", and another of the ability's targets.
         Objects::Target(spec) => {
             let mut out = vec![("Objects::This".to_owned(), Objects::This)];
             out.extend(other_targets(Some(spec)));
+            out.retain(|&(_, changed)| valid(changed));
             out
         }
         // "Enchanted creature" for "this creature", and a target of the ability.
         Objects::This => {
             let mut out = vec![("Objects::AttachedTo".to_owned(), Objects::AttachedTo)];
             out.extend(other_targets(None));
+            out.retain(|&(_, changed)| valid(changed));
             out
         }
-        _ => sets(which),
+        _ => sets(which, valid),
     }
 }
 
-/// [`other_objects`] for a set made of another set or of a player and an amount.
-fn sets(which: Objects) -> Neighbours<Objects> {
+fn in_zone_of_matching(
+    zone: Zone,
+    who: &'static Players,
+    filter: Filter,
+    valid: &dyn Fn(Objects) -> bool,
+) -> Neighbours<Objects> {
+    use super::targets::{Scope, filters_matching};
+    let with_who = |p: Players| Objects::InZoneOf {
+        zone,
+        players: leak(p),
+        filter,
+    };
+    // A card off the battlefield is controlled by its owner (CR 108.4a), so this card's
+    // owner and its controller name the same zone.
+    let same = zone != Zone::Battlefield
+        && matches!(
+            who,
+            Players::OwnerOf(Objects::This) | Players::ControllerOf(Objects::This)
+        );
+    let others = if same {
+        here("Players", who, Vec::new())
+    } else if zone == Zone::Hand && matches!(who, Players::Target(_)) {
+        // Looking at both hands need not reveal anything more to a viewer
+        // who knows their own hand. Switch hands instead.
+        let swapped = Players::EachOther(who);
+        let found = valid(with_who(swapped))
+            .then(|| (format!("Players::{swapped:?}"), swapped))
+            .into_iter()
+            .collect();
+        here("Players", who, found)
+    } else if zone == Zone::Battlefield && *who == Players::ThatPlayer {
+        // In a loop over all players, swapping each for the other
+        // still visits every battlefield. Use just the controller's.
+        let found = valid(with_who(Players::You))
+            .then(|| ("Players::You".to_owned(), Players::You))
+            .into_iter()
+            .collect();
+        here("Players", who, found)
+    } else {
+        recipients_matching(*who, &|p| valid(with_who(p)))
+    };
+    let mut out: Neighbours<Objects> = others
+        .into_iter()
+        .map(|(name, p)| (name, with_who(p)))
+        .collect();
+    out.extend(
+        filters_matching(filter, Scope::for_zone(zone), &|filter| {
+            valid(Objects::InZoneOf {
+                zone,
+                players: who,
+                filter,
+            })
+        })
+        .into_iter()
+        .map(|(name, filter)| {
+            (
+                name,
+                Objects::InZoneOf {
+                    zone,
+                    players: who,
+                    filter,
+                },
+            )
+        }),
+    );
+    out
+}
+
+/// [`other_objects_matching`] for a set made of another set or of a player and an amount.
+fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> {
     match which {
         // "Each creature" for "each other creature", and the set's own neighbours.
         // A single object is "other" than the source only when it is the source, which a card
         // that says "another" grants or gives what the source already has, as backup does.
         Objects::Other(inner) => {
-            let mut out = if is_set(*inner) {
+            let mut out = if is_set(*inner) && valid(*inner) {
                 vec![("not other".to_owned(), *inner)]
             } else {
                 Vec::new()
             };
             out.extend(
-                objects(*inner)
+                objects_matching(*inner, &|set| valid(Objects::Other(leak(set))))
                     .into_iter()
                     .map(|(name, set)| (name, Objects::Other(leak(set)))),
             );
             out
         }
         // The whole set, the objects the instruction before acted on included.
-        Objects::ExceptThose(inner) => vec![("not except those".to_owned(), *inner)],
+        Objects::ExceptThose(inner) => valid(*inner)
+            .then(|| ("not except those".to_owned(), *inner))
+            .into_iter()
+            .collect(),
         Objects::LibraryTop {
             players: who,
             count,
         } => {
-            let mut out: Neighbours<Objects> = players(*who)
-                .into_iter()
-                .map(|(name, p)| {
-                    (
-                        name,
-                        Objects::LibraryTop {
-                            players: leak(p),
-                            count,
-                        },
-                    )
+            let mut out: Neighbours<Objects> = recipients_matching(*who, &|p| {
+                valid(Objects::LibraryTop {
+                    players: leak(p),
+                    count,
                 })
-                .collect();
-            out.extend(amounts(*count).into_iter().map(|(name, count)| {
+            })
+            .into_iter()
+            .map(|(name, p)| {
                 (
                     name,
                     Objects::LibraryTop {
-                        players: who,
-                        count: leak(count),
+                        players: leak(p),
+                        count,
                     },
                 )
-            }));
+            })
+            .collect();
+            out.extend(
+                amounts_matching(*count, &|c| {
+                    valid(Objects::LibraryTop {
+                        players: who,
+                        count: leak(c),
+                    })
+                })
+                .into_iter()
+                .map(|(name, count)| {
+                    (
+                        name,
+                        Objects::LibraryTop {
+                            players: who,
+                            count: leak(count),
+                        },
+                    )
+                }),
+            );
             out
         }
-        Objects::DrawnThisTurn(who) => players(*who)
+        Objects::DrawnThisTurn(who) => {
+            recipients_matching(*who, &|p| valid(Objects::DrawnThisTurn(leak(p))))
+                .into_iter()
+                .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
+                .collect()
+        }
+        _ => references(which)
             .into_iter()
-            .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
+            .filter(|&(_, changed)| valid(changed))
             .collect(),
-        _ => references(which),
     }
 }
 
@@ -416,18 +559,7 @@ pub(super) fn objects_matching(
     which: Objects,
     valid: &dyn Fn(Objects) -> bool,
 ) -> Neighbours<Objects> {
-    let mut found = other_objects(which);
-    found.retain(|&(_, changed)| valid(changed));
-    if found.is_empty() && matches!(which, Objects::This | Objects::Target(_)) {
-        let fallback = Objects::All {
-            zone: Zone::Battlefield,
-            filter: Filter::Types(Types::CREATURE),
-        };
-        if valid(fallback) {
-            found.push(("all creatures".to_owned(), fallback));
-        }
-    }
-    here("Objects", &which, found)
+    here("Objects", &which, validated_objects(which, valid))
 }
 
 /// The neighbours of the objects an instruction names, as `build` puts each in the
@@ -442,14 +574,17 @@ pub(super) fn valid_objects(
     which: Objects,
     build: &dyn Fn(Objects) -> Effect,
 ) -> Neighbours<Objects> {
-    let mut found = other_objects(which);
-    found.retain(|&(_, changed)| super::effects::accepted(build(changed)));
-    if found.is_empty() && matches!(which, Objects::This | Objects::Target(_)) {
+    validated_objects(which, &|changed| super::effects::accepted(build(changed)))
+}
+
+fn validated_objects(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> {
+    let mut found = other_objects_matching(which, valid);
+    if found.is_empty() && matches!(which, Objects::This | Objects::Target(_) | Objects::Those) {
         let fallback = Objects::All {
             zone: Zone::Battlefield,
             filter: Filter::Types(Types::CREATURE),
         };
-        if super::effects::accepted(build(fallback)) {
+        if valid(fallback) {
             found.push(("all creatures".to_owned(), fallback));
         }
     }
@@ -554,148 +689,4 @@ pub(super) fn zones(zone: Zone) -> Neighbours<Zone> {
         .filter(|&z| z != zone)
         .map(|z| (format!("Zone::{z:?}"), z))
         .collect()
-}
-
-/// Instructions whose other operands are mutated separately. A search of several zones
-/// names both the person searching and the owner of the zones, even when they are the same.
-pub(super) fn instruction_players(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    fn actor(effect: &mut Effect) -> Option<&mut Players> {
-        match effect {
-            Effect::Unless { player, .. }
-            | Effect::Choose { player, .. }
-            | Effect::ChooseValue { player, .. }
-            | Effect::ChooseCards { player, .. }
-            | Effect::Search { player, .. }
-            | Effect::SearchZones {
-                searcher: player, ..
-            }
-            | Effect::Fateseal { player, .. }
-            | Effect::ExileUntil { player, .. }
-            | Effect::RevealUntil { player, .. }
-            | Effect::CreateCopies { player, .. }
-            | Effect::PermitCast { player, .. }
-            | Effect::MayCast { player, .. }
-            | Effect::UntapUpTo { player, .. }
-            | Effect::GetEmblem { player, .. } => Some(player),
-            _ => None,
-        }
-    }
-
-    if let Effect::SearchZones { owner, .. } = effect {
-        for (name, other) in chooser(*owner) {
-            let mut changed = effect;
-            if let Effect::SearchZones { owner, .. } = &mut changed {
-                *owner = leak(other);
-            }
-            add(Kind::EffectPlayers, format!("owner {name}"), changed);
-        }
-    }
-
-    let mut changed = effect;
-    let Some(&mut who) = actor(&mut changed) else {
-        return;
-    };
-    let build = |player| {
-        let mut changed = effect;
-        *actor(&mut changed).expect("same instruction") = player;
-        changed
-    };
-    if matches!(
-        effect,
-        Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. }
-    ) {
-        for (name, wrapped) in single_in(who, build) {
-            add(Kind::EffectPlayers, name, wrapped);
-        }
-        return;
-    }
-    let alternatives = match effect {
-        // The source's controller replaces the usual "you" alternative.
-        // This also tests which object supplies the controller.
-        _ if let Players::ControllerOf(target @ Objects::Target(_)) = who => {
-            here("Players", &who, controllers(target, &build))
-        }
-        Effect::Choose {
-            player: Players::ThatPlayer,
-            among:
-                Objects::InZoneOf {
-                    zone: Zone::Battlefield,
-                    ..
-                },
-            ..
-        } => recipients(who),
-        _ => chooser(who),
-    };
-    for (name, other) in alternatives {
-        add(Kind::EffectPlayers, name, build(other));
-    }
-}
-
-/// Change only the object whose controller acts, keeping the controller relation.
-fn controllers(target: Objects, build: &dyn Fn(Players) -> Effect) -> Neighbours<Players> {
-    objects_in(target, &|o| build(Players::ControllerOf(o)))
-        .into_iter()
-        .map(|(name, o)| (format!("controller of {name}"), Players::ControllerOf(o)))
-        .collect()
-}
-
-/// The neighbours of an instruction of a player and an amount.
-pub(super) fn player_count(
-    player: Players,
-    count: Amount,
-    build: impl Fn(Players, Amount) -> Effect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let mut others = recipients(player);
-    if let Players::ControllerOf(target @ Objects::Target(_)) = player {
-        others.extend(controllers(target, &|p| build(p, count)));
-    }
-    for (name, player) in others {
-        add(Kind::EffectPlayers, name, build(player, count));
-    }
-    let counts = if count == Amount::X {
-        // Announcing the same X still creates one more token or looks at one more card.
-        here(
-            "Amount",
-            &count,
-            vec![("X plus one".to_owned(), Amount::Plus(1, &Amount::X))],
-        )
-    } else {
-        amounts_matching(count, &|n| super::effects::accepted(build(player, n)))
-    };
-    for (name, count) in counts {
-        add(Kind::Amount, name, build(player, count));
-    }
-}
-
-/// Neighbours of an instruction whose operand names objects.
-pub(super) fn objects_of(
-    which: Objects,
-    build: impl Fn(Objects) -> Effect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    for (name, which) in objects_in(which, &build) {
-        add(Kind::EffectObjects, name, build(which));
-    }
-}
-
-/// Changes either the objects designated or whether they become prepared.
-pub(super) fn preparation(
-    objects: Objects,
-    prepared: bool,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    add(
-        Kind::EffectCondition,
-        "opposite designation".to_owned(),
-        Effect::SetPrepared {
-            objects,
-            prepared: !prepared,
-        },
-    );
-    objects_of(
-        objects,
-        |objects| Effect::SetPrepared { objects, prepared },
-        add,
-    );
 }

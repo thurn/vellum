@@ -1,11 +1,68 @@
 //! Neighbours of instructions that give a player counters or offer a payment of counters or
 //! mana.
 
-use vellum_card::{Cost, Effect, ManaCost};
+use vellum_card::{Amount, Cost, CounterKind, DividedTotal, Effect, ManaCost, Objects, SpecIx};
 
 use super::super::super::Kind;
 use super::super::super::costs::{parts, unsigned};
-use super::super::super::operands::{chooser, player_count, player_counters as counter_kinds};
+use super::super::super::operands::{
+    chooser, counters as object_counters, objects_of, player_count,
+    player_counters as counter_kinds,
+};
+
+/// Divided counter distribution (`Amount::Divided`): substituting `objects` while keeping
+/// `Amount::Divided` fails `CardDef::check`, so test another object with the full count, plus
+/// putting the full count or one more on each target, and another counter kind.
+pub(super) fn divided_counters(
+    which: Objects,
+    kind: CounterKind,
+    spec: SpecIx,
+    total: DividedTotal,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let (full, more) = match total {
+        DividedTotal::Fixed(n) => (Amount::Fixed(n), Amount::Fixed(n + 1)),
+        DividedTotal::X => (Amount::X, Amount::Plus(1, &Amount::X)),
+    };
+    objects_of(
+        which,
+        |objects| Effect::AddCounters {
+            objects,
+            kind,
+            count: full,
+        },
+        add,
+    );
+    let all_each = Effect::AddCounters {
+        objects: which,
+        kind,
+        count: full,
+    };
+    add(
+        Kind::EffectObjects,
+        "all counters to each target".to_owned(),
+        all_each,
+    );
+    let more_each = Effect::AddCounters {
+        objects: which,
+        kind,
+        count: more,
+    };
+    let count = usize::from(super::super::accepted(more_each));
+    super::super::super::noted("Amount", &Amount::Divided { spec, total }, count);
+    add(Kind::Amount, format!("{more:?} to each target"), more_each);
+    for (name, kind) in object_counters(kind) {
+        add(
+            Kind::PlacedCounter,
+            name,
+            Effect::AddCounters {
+                objects: which,
+                kind,
+                count: Amount::Divided { spec, total },
+            },
+        );
+    }
+}
 
 pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {

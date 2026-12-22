@@ -2,7 +2,8 @@
 
 use vellum_card::{CastFace, Duration, Effect, StackEffect, TargetChange};
 
-use super::super::super::operands::{objects_in, objects_of};
+use super::super::super::here;
+use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
 use super::Kind;
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
@@ -11,8 +12,13 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
     let mut found = Vec::new();
     if let StackEffect::ChangeTargets { of, how } = instruction {
         let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });
-        for (name, other) in objects_in(of, &|o| change(o, how)) {
-            found.push((name, change(other, how)));
+        let alternatives = valid_objects(of, &|o| change(o, how));
+        if alternatives.is_empty() {
+            fixed_object(of);
+        } else {
+            for (name, other) in here("Objects", &of, alternatives) {
+                found.push((name, change(other, how)));
+            }
         }
         if let TargetChange::ChangeOneTo(to) = how {
             let redirect = |o| change(of, TargetChange::ChangeOneTo(o));

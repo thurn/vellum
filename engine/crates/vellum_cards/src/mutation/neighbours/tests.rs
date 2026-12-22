@@ -458,8 +458,8 @@ fn a_replacement_changes_only_the_player_in_its_damage_match() {
                 && r.rewrite == replacement.rewrite
         })
     }));
-    // The permanent filter still names that opponent separately.
-    assert!(unmutated(def).contains(&"ability 0: Players::EachOpponent".to_owned()));
+    // The permanent filter also mutates its player independently, leaving nothing unmutated.
+    assert!(!unmutated(def).contains(&"ability 0: Players::EachOpponent".to_owned()));
 }
 
 /// Each leaf and controller inside a compound trigger subject filter mutates one at a time

@@ -249,17 +249,17 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             );
         }
         Effect::PutAnyOnBottom { player } => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::PutAnyOnBottom { player });
             }
         }
         Effect::Shuffle { player } => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::Shuffle { player });
             }
         }
         Effect::ShuffleInto { player, cards } => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 let shuffled = Effect::ShuffleInto { player, cards };
                 add(Kind::EffectPlayers, name, shuffled);
             }
@@ -425,7 +425,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::ManifestDread(player) => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::ManifestDread(player));
             }
         }
@@ -517,6 +517,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::MayPay { .. } => {
             counters::player_counters(*effect, &mut add);
         }
+        Effect::AddCounters {
+            objects: which,
+            kind,
+            count: vellum_card::Amount::Divided { spec, total },
+        } => counters::divided_counters(which, kind, spec, total, &mut add),
         Effect::AddCounters {
             objects: which,
             kind,
@@ -662,12 +667,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             flow::delay(ability, carrying, object, &mut add);
         }
         Effect::WinGame(player) => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::WinGame(player));
             }
         }
         Effect::LoseGame(player) => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::LoseGame(player));
             }
         }
@@ -675,7 +680,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             player,
             designation,
         } => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(
                     Kind::EffectPlayers,
                     name,
@@ -690,12 +695,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             turn::venture(player, *effect, &mut add);
         }
         Effect::RingTempts(player) => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::RingTempts(player));
             }
         }
         Effect::ControlPlayer(player) => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::ControlPlayer(player));
             }
         }
@@ -706,7 +711,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ExtraTurn(player, ability) => turn::extra_turn(player, ability, &mut add),
         Effect::ItBecomes(time) => turn::other_time(time, &mut add),
         Effect::ChangeSpeed { player, by } => {
-            for (name, player) in players(player) {
+            for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::ChangeSpeed { player, by });
             }
         }

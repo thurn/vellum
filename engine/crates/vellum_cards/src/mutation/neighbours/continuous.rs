@@ -38,6 +38,9 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
             out.push(("rule", kind, name, Ability::rule_change(leak(rule))));
         }
     }
+    if let Some(change) = ability.changes_mana() {
+        out.extend(small::mana_changes(change));
+    }
     out
 }
 
@@ -258,36 +261,74 @@ fn replacement_events(
             },
         ));
     }
-    if let Replaced::Counters {
-        objects,
-        kind,
-        only_effects,
-    } = replacement.replaces
-    {
-        let kinds = match kind {
-            Some(_) => vec![None],
-            None => vec![Some(CounterKind::PlusOne)],
-        };
-        let flipped = kinds
-            .into_iter()
-            .map(|kind| (kind, only_effects))
-            .chain([(kind, !only_effects)]);
-        for (kind, only_effects) in flipped {
-            let replaces = Replaced::Counters {
-                objects,
-                kind,
-                only_effects,
-            };
+    if let Replaced::Damage(matching) = replacement.replaces {
+        for (name, replaces) in small::damage_match_neighbours(matching) {
             out.push((
                 "replacement event",
                 Kind::ReplacementEvent,
-                format!("{replaces:?}"),
+                name,
                 Replacement {
                     replaces,
                     ..*replacement
                 },
             ));
         }
+    }
+    if let Replaced::Counters {
+        objects,
+        kind,
+        only_effects,
+    } = replacement.replaces
+    {
+        counter_replacement_events(replacement, objects, kind, only_effects, out);
+    }
+}
+
+fn counter_replacement_events(
+    replacement: &Replacement,
+    objects: &'static Filter,
+    kind: Option<CounterKind>,
+    only_effects: bool,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    for (name, changed) in filters(*objects) {
+        out.push((
+            "replacement event",
+            Kind::ReplacementEvent,
+            name,
+            Replacement {
+                replaces: Replaced::Counters {
+                    objects: leak(changed),
+                    kind,
+                    only_effects,
+                },
+                ..*replacement
+            },
+        ));
+    }
+    let kinds = match kind {
+        Some(_) => vec![None],
+        None => vec![Some(CounterKind::PlusOne)],
+    };
+    let flipped = kinds
+        .into_iter()
+        .map(|kind| (kind, only_effects))
+        .chain([(kind, !only_effects)]);
+    for (kind, only_effects) in flipped {
+        let replaces = Replaced::Counters {
+            objects,
+            kind,
+            only_effects,
+        };
+        out.push((
+            "replacement event",
+            Kind::ReplacementEvent,
+            format!("{replaces:?}"),
+            Replacement {
+                replaces,
+                ..*replacement
+            },
+        ));
     }
 }
 
@@ -649,10 +690,21 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             out
         }
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
-        // own neighbours change what it goads. AttacksPlayerIfAble: only encore's steps start
-        // it, as the one shared rule they name, and the card table accepts it of "each
-        // opponent" only.
-        G::PreventDamage | G::Goaded | G::AttacksPlayerIfAble(_) => Vec::new(),
+        // own neighbours change what it goads.
+        G::PreventDamage | G::Goaded => Vec::new(),
+        G::AttacksPlayerIfAble(objects) => operands::objects_matching(objects, &|o| {
+            super::effects::accepted(vellum_card::Effect::ChangeRule {
+                rule: leak(RuleChange {
+                    players: vellum_card::Players::EachOpponent,
+                    what: G::AttacksPlayerIfAble(o),
+                    when: When::AsUsual,
+                }),
+                duration: Duration::EndOfTurn,
+            })
+        })
+        .into_iter()
+        .map(|(name, o)| (name, G::AttacksPlayerIfAble(o)))
+        .collect(),
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::CastFromLibraryTop(filter) => filters(filter)
             .into_iter()

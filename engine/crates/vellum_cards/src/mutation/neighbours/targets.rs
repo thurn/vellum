@@ -10,8 +10,8 @@ use std::cell::Cell;
 use vellum_card::trigger::Subject;
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
 use vellum_card::{
-    Ability, Colors, Comparison, CounterKind, Declared, Filter, Keywords, Players, StatValue,
-    Subtype, Supertypes, TargetKind, TargetSpec, Trigger, TriggerEvent, Types, Zone,
+    Ability, Colors, Comparison, CounterKind, Declared, Filter, Keywords, Players, Recipients,
+    StatValue, Subtype, Supertypes, TargetKind, TargetSpec, Trigger, TriggerEvent, Types, Zone,
 };
 use vellum_kernel::listener::listens_to;
 
@@ -103,6 +103,75 @@ impl Scope {
     }
 }
 
+/// Change one target of an ability or mode. Check the rebuilt definition before
+/// counting a neighbour for any part of a compound filter.
+pub(super) fn target_neighbours(
+    targets: &'static [TargetSpec],
+    at: &str,
+    rebuild: impl Fn(&'static [TargetSpec]) -> Ability,
+    valid: &super::abilities::Placed,
+    out: &mut Vec<(String, super::Kind, String, Ability)>,
+) {
+    for (j, spec) in targets.iter().enumerate() {
+        let node = format!("{at}, target {j}");
+        let replace = |changed| {
+            let mut specs = targets.to_vec();
+            specs[j] = changed;
+            rebuild(leak_slice(specs))
+        };
+        let fixed_ability_filter = spec.kind.abilities().is_some()
+            && !matches!(spec.kind, TargetKind::SpellOrTriggeredAbility)
+            && matches!(spec.filter, Filter::Any);
+        let flips = filters(spec, &node, &|filter| {
+            valid(replace(TargetSpec { filter, ..*spec })).is_ok()
+        });
+        let count = flips.len();
+        if fixed_ability_filter && count == 0 {
+            record(
+                &node,
+                || what("Filter", &spec.filter),
+                roles::Coverage::FixedSubject,
+            );
+        } else {
+            record(&node, || what("Filter", &spec.filter), count);
+        }
+        for (name, filter) in flips {
+            out.push((
+                format!("{node} filter"),
+                super::Kind::TargetFilter,
+                name,
+                replace(TargetSpec { filter, ..*spec }),
+            ));
+        }
+        let optional = (spec.minimum == 0)
+            .then(|| {
+                replace(TargetSpec {
+                    optional: !spec.optional,
+                    ..*spec
+                })
+            })
+            .filter(|changed| !super::recording() || valid(*changed).is_ok());
+        record(
+            &node,
+            || what("TargetSpec", spec),
+            count + usize::from(optional.is_some()),
+        );
+        if let Some(changed) = optional {
+            out.push((
+                node,
+                super::Kind::TargetOptional,
+                if spec.optional {
+                    "required"
+                } else {
+                    "optional"
+                }
+                .to_owned(),
+                changed,
+            ));
+        }
+    }
+}
+
 /// The narrower filters of the target `spec`, at `node`, with a site recorded for each part of
 /// its filter. The site of the filter itself is the caller's, which adds its other neighbours
 /// to these.
@@ -183,11 +252,69 @@ fn parts_with(
                 .map(|(name, who)| (name, Filter::RingBearer(leak(who))))
                 .collect()
         }
+        Filter::Targets { what, only } => targets_filter_parts(what, only, scope, rebuild, valid),
         _ => leaf_parts(filter, scope)
             .into_iter()
             .filter(|(_, changed)| valid(rebuild(*changed)))
             .collect(),
     }
+}
+
+fn targets_filter_parts(
+    what: &'static Recipients,
+    only: bool,
+    scope: Scope,
+    rebuild: &dyn Fn(Filter) -> Filter,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
+    let mut out = Vec::new();
+    if only || matches!(scope, Scope::Target(_) | Scope::TriggerStack) {
+        let flipped = Filter::Targets { what, only: !only };
+        if valid(rebuild(flipped)) {
+            out.push((format!("targets only {}", !only), flipped));
+        }
+    }
+    let with_what = |changed: Recipients| Filter::Targets {
+        what: leak(changed),
+        only,
+    };
+    match *what {
+        Recipients::Permanents(objects) => {
+            out.extend(
+                operands::objects_matching(objects, &|o| {
+                    valid(rebuild(with_what(Recipients::Permanents(o))))
+                })
+                .into_iter()
+                .map(|(name, o)| (name, with_what(Recipients::Permanents(o)))),
+            );
+        }
+        Recipients::Players(who) => {
+            out.extend(
+                operands::chooser_matching(who, &|p| {
+                    valid(rebuild(with_what(Recipients::Players(p))))
+                })
+                .into_iter()
+                .map(|(name, p)| (name, with_what(Recipients::Players(p)))),
+            );
+        }
+        Recipients::Both(who, objects) => {
+            out.extend(
+                operands::chooser_matching(who, &|p| {
+                    valid(rebuild(with_what(Recipients::Both(p, objects))))
+                })
+                .into_iter()
+                .map(|(name, p)| (name, with_what(Recipients::Both(p, objects)))),
+            );
+            out.extend(
+                operands::objects_matching(objects, &|o| {
+                    valid(rebuild(with_what(Recipients::Both(who, o))))
+                })
+                .into_iter()
+                .map(|(name, o)| (name, with_what(Recipients::Both(who, o)))),
+            );
+        }
+    }
+    out
 }
 
 /// Candidate substitutions for a non-compound, non-player filter leaf.
@@ -233,14 +360,10 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             )]
         }
         Filter::Stat { stat, cmp, value } => stat_parts(stat, cmp, value),
-        Filter::Targets { what, only }
-            if only || matches!(scope, Scope::Target(_) | Scope::TriggerStack) =>
-        {
-            vec![(
-                format!("targets only {}", !only),
-                Filter::Targets { what, only: !only },
-            )]
-        }
+        Filter::Named(_) => vec![(
+            "filter creatures".to_owned(),
+            Filter::Types(Types::CREATURE),
+        )],
         Filter::Attacking | Filter::Blocking | Filter::Blocked | Filter::Unblocked => {
             role_parts(filter, scope)
         }
@@ -482,6 +605,7 @@ pub(super) fn subject_only_flips(
     ability: &Ability,
     node: &str,
     fixed_subject: bool,
+    valid: &super::abilities::Placed,
 ) -> Neighbours<Trigger> {
     let (filter, wrap): (Filter, fn(Filter) -> Subject) = match trigger.subject {
         Subject::A(filter) => (filter, Subject::A),
@@ -505,18 +629,17 @@ pub(super) fn subject_only_flips(
         );
     let scope = Scope::for_trigger(trigger.event);
     let zones = ability.zones();
-    let valid = |f: Filter| {
-        tests_subject
-            && listens_to(
-                &Trigger {
-                    subject: wrap(f),
-                    ..*trigger
-                },
-                zones,
-            )
-            .is_ok()
+    let check = |f: Filter| {
+        if !tests_subject {
+            return false;
+        }
+        let changed = Trigger {
+            subject: wrap(f),
+            ..*trigger
+        };
+        listens_to(&changed, zones).is_ok() && valid(ability.with_trigger(leak(changed))).is_ok()
     };
-    at(&subject_node, || filters_matching(filter, scope, &valid))
+    at(&subject_node, || filters_matching(filter, scope, &check))
         .into_iter()
         .map(|(name, filter)| {
             (

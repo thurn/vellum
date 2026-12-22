@@ -1,8 +1,11 @@
 //! Small rule-change neighbour tables split out of `continuous.rs`.
 
-use vellum_card::{Governed, PlayerRules};
+use vellum_card::{
+    Ability, Added, DamageMatch, Filter, Governed, ManaChange, PlayerRules, Recipients, Replaced,
+    Tapped, Types,
+};
 
-use super::Neighbours;
+use super::{Kind, Neighbours, costs, leak};
 
 pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
     let bits = [
@@ -37,4 +40,151 @@ pub(super) fn skipped_steps(step: vellum_card::TurnStep) -> Neighbours<Governed>
     .filter(|&other| other != step)
     .map(|other| (format!("skip {other:?}"), Governed::TakeStep(other)))
     .collect()
+}
+
+/// Neighbours of a permanent's mana-changing ability ([`ManaChange`]).
+pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, String, Ability)> {
+    let mut out = Vec::new();
+    let mut push = |name: String, changed: ManaChange| {
+        out.push((
+            "mana change",
+            Kind::ManaProduct,
+            name,
+            Ability::mana_change(leak(changed)),
+        ));
+    };
+    match *change {
+        ManaChange::Adds { tapped, added } => {
+            match tapped {
+                Tapped::A(filter) => {
+                    push(
+                        "your permanents".to_owned(),
+                        ManaChange::Adds {
+                            tapped: Tapped::Your(filter),
+                            added,
+                        },
+                    );
+                    for (name, f) in super::filters(filter) {
+                        push(
+                            name,
+                            ManaChange::Adds {
+                                tapped: Tapped::A(f),
+                                added,
+                            },
+                        );
+                    }
+                }
+                Tapped::Your(filter) => {
+                    push(
+                        "any player's permanents".to_owned(),
+                        ManaChange::Adds {
+                            tapped: Tapped::A(filter),
+                            added,
+                        },
+                    );
+                    for (name, f) in super::filters(filter) {
+                        push(
+                            name,
+                            ManaChange::Adds {
+                                tapped: Tapped::Your(f),
+                                added,
+                            },
+                        );
+                    }
+                }
+                Tapped::AttachedTo => {
+                    push(
+                        "your lands".to_owned(),
+                        ManaChange::Adds {
+                            tapped: Tapped::Your(Filter::Types(Types::LAND)),
+                            added,
+                        },
+                    );
+                }
+            }
+            if let Added::AnyColor(n) = added {
+                for v in costs::unsigned(n).filter(|&v| v > 0) {
+                    push(
+                        format!("any color {v}"),
+                        ManaChange::Adds {
+                            tapped,
+                            added: Added::AnyColor(v),
+                        },
+                    );
+                }
+            }
+        }
+        ManaChange::Multiplies { tapped, by } => {
+            for (name, f) in super::filters(tapped) {
+                push(name, ManaChange::Multiplies { tapped: f, by });
+            }
+            for v in costs::unsigned(by).filter(|&v| v > 1) {
+                push(
+                    format!("multiply by {v}"),
+                    ManaChange::Multiplies { tapped, by: v },
+                );
+            }
+        }
+        ManaChange::ReplaceIfAtLeast {
+            tapped,
+            min_amount,
+            replacement,
+        } => {
+            for (name, f) in super::filters(tapped) {
+                push(
+                    name,
+                    ManaChange::ReplaceIfAtLeast {
+                        tapped: f,
+                        min_amount,
+                        replacement,
+                    },
+                );
+            }
+        }
+    }
+    out
+}
+
+/// Neighbours of a [`DamageMatch`]'s source filter and permanent recipients.
+pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbours<Replaced> {
+    let mut out: Neighbours<Replaced> = super::filters(matching.source)
+        .into_iter()
+        .map(|(name, source)| {
+            (
+                format!("damage source {name}"),
+                Replaced::Damage(leak(DamageMatch {
+                    source,
+                    ..*matching
+                })),
+            )
+        })
+        .collect();
+    if let Some(to) = matching.to {
+        match to {
+            Recipients::Permanents(objects) => {
+                out.extend(super::affected(objects).into_iter().map(|(name, o)| {
+                    (
+                        format!("damage to {name}"),
+                        Replaced::Damage(leak(DamageMatch {
+                            to: Some(Recipients::Permanents(o)),
+                            ..*matching
+                        })),
+                    )
+                }));
+            }
+            Recipients::Both(who, objects) => {
+                out.extend(super::affected(objects).into_iter().map(|(name, o)| {
+                    (
+                        format!("damage to {name}"),
+                        Replaced::Damage(leak(DamageMatch {
+                            to: Some(Recipients::Both(who, o)),
+                            ..*matching
+                        })),
+                    )
+                }));
+            }
+            Recipients::Players(_) => {}
+        }
+    }
+    out
 }

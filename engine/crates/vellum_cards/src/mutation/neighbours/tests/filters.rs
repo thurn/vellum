@@ -201,3 +201,263 @@ fn casting_conditions_change_one_term_or_one_operand_at_a_time() {
         );
     }
 }
+
+#[test]
+fn replacement_damage_source_and_counters_filters_are_mutated() {
+    use vellum_card::{CounterKind, DamageMatch, Replaced, Replacement, Rewrite, Types};
+    const DAMAGE_MATCH: DamageMatch = DamageMatch {
+        source: Filter::Whose(&Players::You),
+        to: None,
+        combat: None,
+    };
+    const DAMAGE_REP: Replacement = Replacement {
+        replaces: Replaced::Damage(&DAMAGE_MATCH),
+        rewrite: Rewrite::Multiply(2),
+    };
+    const COUNTERS_FILTER: Filter =
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+    const COUNTERS_REP: Replacement = Replacement {
+        replaces: Replaced::Counters {
+            objects: &COUNTERS_FILTER,
+            kind: Some(CounterKind::PlusOne),
+            only_effects: false,
+        },
+        rewrite: Rewrite::Multiply(2),
+    };
+    const ABILITIES: &[Ability] = &[
+        Ability::replacing(&DAMAGE_REP),
+        Ability::replacing(&COUNTERS_REP),
+    ];
+
+    let base = card("Grizzly Bears");
+    let synthetic = with_face(
+        base,
+        0,
+        Face {
+            abilities: ABILITIES,
+            ..base.faces[0]
+        },
+    );
+    let missing = unmutated(synthetic);
+    assert!(missing.is_empty(), "{missing:?}");
+    assert!(mutants(synthetic).iter().any(|m| {
+        m.def.front().abilities[0].replacement().is_some_and(|r| {
+            matches!(
+                r.replaces,
+                Replaced::Damage(d) if matches!(d.source, Filter::Whose(Players::EachOpponent))
+            )
+        })
+    }));
+    assert!(mutants(synthetic).iter().any(|m| {
+        m.def.front().abilities[1].replacement().is_some_and(|r| {
+            matches!(
+                r.replaces,
+                Replaced::Counters {
+                    objects: Filter::All([Filter::Types(t), Filter::Whose(Players::You)]),
+                    ..
+                } if *t == Types::ARTIFACT
+            )
+        })
+    }));
+}
+
+#[test]
+fn mana_change_tapped_filter_is_mutated() {
+    use vellum_card::{Added, ManaChange, Tapped, Types};
+    const CHANGE: ManaChange = ManaChange::Adds {
+        tapped: Tapped::Your(Filter::Types(Types::LAND)),
+        added: Added::TypeProduced,
+    };
+    const ABILITIES: &[Ability] = &[Ability::mana_change(&CHANGE)];
+
+    let base = card("Grizzly Bears");
+    let synthetic = with_face(
+        base,
+        0,
+        Face {
+            abilities: ABILITIES,
+            ..base.faces[0]
+        },
+    );
+    let missing = unmutated(synthetic);
+    assert!(missing.is_empty(), "{missing:?}");
+    assert!(mutants(synthetic).iter().any(|m| {
+        m.def.front().abilities[0].changes_mana().is_some_and(|c| {
+            matches!(
+                c,
+                ManaChange::Adds {
+                    tapped: Tapped::Your(Filter::Types(t)),
+                    ..
+                } if *t == Types::CREATURE
+            )
+        })
+    }));
+}
+
+#[test]
+fn ingest_that_player_in_library_top_is_mutated() {
+    const ABILITIES: &[Ability] = &[Ability::INGEST];
+    let base = card("Grizzly Bears");
+    let synthetic = with_face(
+        base,
+        0,
+        Face {
+            abilities: ABILITIES,
+            ..base.faces[0]
+        },
+    );
+    let missing = unmutated(synthetic);
+    assert!(missing.is_empty(), "{missing:?}");
+    assert!(mutants(synthetic).iter().any(|m| {
+        matches!(
+            m.def.front().abilities[0].body(),
+            Behavior::Data(Effect::Exile(Objects::LibraryTop {
+                players: Players::EachOther(Players::ThatPlayer),
+                ..
+            }))
+        )
+    }));
+}
+
+#[test]
+fn divided_counters_and_targets_filter_mutate_in_scope_only() {
+    use vellum_card::{
+        CounterKind, DividedTotal, Recipients, SpecIx, TargetKind, TargetSpec, Trigger, Types, Zone,
+    };
+    const TARGET_CREATURE_YOU_CONTROL: TargetSpec = TargetSpec::one(
+        TargetKind::Permanent,
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+    )
+    .range(1, 2);
+    const DISTRIBUTE: Effect = Effect::AddCounters {
+        objects: Objects::Target(SpecIx::new(0)),
+        kind: CounterKind::PlusOne,
+        count: Amount::Divided {
+            spec: SpecIx::new(0),
+            total: DividedTotal::Fixed(2),
+        },
+    };
+    const TRIGGER_TARGETS_THIS: Trigger = Trigger::casts(
+        Players::You,
+        Filter::Targets {
+            what: &Recipients::Permanents(Objects::This),
+            only: false,
+        },
+    );
+    const GAIN_LIFE: Effect = Effect::GainLife {
+        player: Players::You,
+        amount: Amount::Fixed(1),
+    };
+    const CREATURE_ABILITIES: &[Ability] = &[
+        Ability::triggered(&Trigger::ENTERS)
+            .target(&TARGET_CREATURE_YOU_CONTROL)
+            .effect(&DISTRIBUTE),
+        Ability::triggered(&TRIGGER_TARGETS_THIS).effect(&GAIN_LIFE),
+    ];
+    const SPELL_ABILITIES: &[Ability] = &[Ability::spell()
+        .target(&TARGET_CREATURE_YOU_CONTROL)
+        .effect(&DISTRIBUTE)];
+    let bear = card("Grizzly Bears");
+    let creature = with_face(
+        bear,
+        0,
+        Face {
+            abilities: CREATURE_ABILITIES,
+            ..bear.faces[0]
+        },
+    );
+    let missing = unmutated(creature);
+    assert!(missing.is_empty(), "creature: {missing:?}");
+    assert!(mutants(creature).iter().any(|m| {
+        matches!(
+            m.def.front().abilities[0].body(),
+            Behavior::Data(Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(2),
+                ..
+            })
+        )
+    }));
+    // On a non-Aura creature with no targets on ability 1, `Objects::AttachedTo` and
+    // out-of-scope `Objects::Target` must not be emitted; `Objects::This` falls back to
+    // `Objects::All` creatures.
+    assert!(mutants(creature).iter().any(|m| {
+        m.def.front().abilities[1].trigger().is_some_and(|t| {
+            matches!(
+                t.subject,
+                vellum_card::Subject::A(Filter::Targets {
+                    what: Recipients::Permanents(Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(ty),
+                    }),
+                    ..
+                }) if *ty == Types::CREATURE
+            )
+        })
+    }));
+    assert!(mutants(creature).iter().all(|m| m.def.check().is_ok()));
+
+    // On a spell, divided counters still substitutes `Objects::Target(0)` with a valid
+    // fixed-count mutant rather than leaving `Objects::Target` unmutated.
+    let ritual = card("Dark Ritual");
+    let spell = with_face(
+        ritual,
+        0,
+        Face {
+            abilities: SPELL_ABILITIES,
+            ..ritual.faces[0]
+        },
+    );
+    let spell_missing = unmutated(spell);
+    assert!(spell_missing.is_empty(), "spell: {spell_missing:?}");
+    assert!(mutants(spell).iter().any(|m| {
+        matches!(
+            m.def.front().abilities[0].body(),
+            Behavior::Data(Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(2),
+                ..
+            })
+        )
+    }));
+}
+
+#[test]
+fn encore_attacks_player_if_able_mutates_those() {
+    let bear = card("Grizzly Bears");
+    let encore_steps = Ability::encore_steps(1);
+    let encore_seq = vellum_card::Effect::Sequence(Box::leak(Box::new(encore_steps)));
+    let encore_body = Box::leak(Box::new(vellum_card::Effect::ForEachPlayer {
+        players: Players::EachOpponent,
+        effect: Box::leak(Box::new(encore_seq)),
+    }));
+    let encore_abilities: &'static [Ability] = Box::leak(Box::new([
+        Ability::encore(vellum_card::mana("{3}{B}"), encore_body),
+        Ability::encore_sacrifice(),
+    ]));
+    let encore_card = with_face(
+        bear,
+        0,
+        Face {
+            abilities: encore_abilities,
+            ..bear.faces[0]
+        },
+    );
+    let encore_missing = unmutated(encore_card);
+    assert!(
+        !encore_missing.iter().any(|l| l.ends_with("Objects::Those")),
+        "encore: {encore_missing:?}"
+    );
+    assert!(mutants(encore_card).iter().any(|m| {
+        matches!(
+            m.def.front().abilities[0].body(),
+            Behavior::Data(Effect::ForEachPlayer {
+                effect: Effect::Sequence([_, _, Effect::ChangeRule { rule, .. }, _]),
+                ..
+            }) if matches!(
+                rule.what,
+                vellum_card::Governed::AttacksPlayerIfAble(o) if o != Objects::Those
+            )
+        )
+    }));
+}
