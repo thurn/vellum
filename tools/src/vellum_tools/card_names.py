@@ -63,6 +63,75 @@ WORD: re.Pattern[str] = re.compile(r"\w+(?:['’]\w+)*")
 # A name given as a constant of `vellum_cards::names` or a deck of `vellum_cards::decks`.
 CONSTANT_PATH: re.Pattern[str] = re.compile(r"\b(names|decks)::([A-Z][A-Z0-9_]*)\b")
 
+# Generic engine and rules vocabulary types in Rust whose variants and type names are rules
+# concepts rather than card references (e.g. `Effect::Regenerate`, `CounterKind::Charge`,
+# `Shape::Catalog`). Ordinary identifiers, strings, and other enums still count.
+RUST_VOCABULARY_TYPES: tuple[str, ...] = (
+    "Candidates",
+    "CastingName",
+    "Catalog",
+    "CounterKind",
+    "Designation",
+    "Effect",
+    "KeywordEffect",
+    "PaidCost",
+    "Purpose",
+    "ReducingKeyword",
+    "Shape",
+    "ShapeBody",
+    "Shaped",
+    "Subtype",
+)
+_RUST_VOCAB_ALT: str = "|".join(RUST_VOCABULARY_TYPES)
+RUST_VOCAB_PATH: re.Pattern[str] = re.compile(
+    rf"\b(?:{_RUST_VOCAB_ALT})::([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+RUST_VOCAB_ENUM: re.Pattern[str] = re.compile(
+    rf"\benum\s+(?:{_RUST_VOCAB_ALT})\b[^{{;]*\{{"
+)
+RUST_VOCAB_TYPE_USES: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        rf"\b(?:struct|enum|trait|impl(?:<[^>]*>)?(?:\s+\w+\s+for)?)\s+({_RUST_VOCAB_ALT})\b"
+    ),
+    re.compile(rf"\buse\s+[A-Za-z0-9_:]+::({_RUST_VOCAB_ALT})\b"),
+    re.compile(
+        rf"(?:[:<,(]|->)\s*(?:&\s*(?:'[a-z_]+\s+)?(?:mut\s+)?)?({_RUST_VOCAB_ALT})\b"
+    ),
+    re.compile(rf"\b({_RUST_VOCAB_ALT})\s*\{{"),
+)
+PURPOSES_MACRO: re.Pattern[str] = re.compile(r"\bpurposes!\s*\{")
+PURPOSES_ENTRY: re.Pattern[str] = re.compile(
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*=>\s*([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+NUMBERED_KEYWORD_FORMAT: re.Pattern[str] = re.compile(
+    r'format!\(\s*"([A-Z][a-z]+)\s+\{(?:n|count|cost|amount)\}(?:"|\s+\()'
+)
+
+# Module-level Python tables declaring generic counter, keyword, or effect vocabularies.
+PYTHON_VOCABULARY_TABLES: frozenset[str] = frozenset(
+    {
+        "PT_COUNTERS",
+        "KEYWORD_COUNTERS",
+        "_SHARED_WORD_COUNTERS",
+        "_FORGE_ONLY_WORD_COUNTERS",
+        "_XMAGE_ONLY_WORD_COUNTERS",
+        "COUNTER_KINDS",
+        "OPTION_KEYWORDS",
+        "GRAVEYARD_KEYWORDS",
+        "FACE_DOWN_KEYWORDS",
+        "REPEATED_KEYWORDS",
+        "UNBUILT_KEYWORDS",
+        "UNSUPPORTED_KEYWORDS",
+        "OBJECT_EFFECTS",
+        "PLAYER_COUNTS",
+        "RUST_VOCABULARY_TYPES",
+    }
+)
+RUST_FIELD_LINE: re.Pattern[str] = re.compile(r"^\s*[a-z_][a-z0-9_]*\s*:")
+RUST_QUALIFIED_TYPE_PATH: re.Pattern[str] = re.compile(
+    r"\b(?!(?:names|decks)::)(?:[a-z][a-z0-9_]*::){2,}[A-Z][A-Za-z0-9_]*\b"
+)
+
 
 def lex_c_like(source: str, rust: bool) -> tuple[str, str]:
     """`source` with each comment blanked (`code`), and with each string and character
@@ -157,8 +226,276 @@ def blank_test_items(code: str, skeleton: str) -> str:
     return "".join(chars)
 
 
+def _blank_span(chars: list[str], start: int, end: int) -> None:
+    for i in range(start, end):
+        if chars[i] != "\n":
+            chars[i] = " "
+
+
+def _matching_brace(skeleton: str, open_index: int) -> int:
+    depth = 0
+    for k in range(open_index, len(skeleton)):
+        depth += {"{": 1, "}": -1}.get(skeleton[k], 0)
+        if depth == 0:
+            return k
+    return len(skeleton) - 1
+
+
+def _blank_rust_enum_variants(
+    chars: list[str], skeleton: str, body_start: int, body_end: int
+) -> None:
+    """Blank top-level variant identifiers declared inside a reviewed Rust vocabulary enum."""
+    brace = paren = bracket = 0
+    expect_variant = True
+    i = body_start
+    while i < body_end:
+        c = skeleton[i]
+        if c in "[]":
+            bracket = max(0, bracket + (1 if c == "[" else -1))
+        elif bracket > 0 or c == "#":
+            pass
+        elif c in "{}":
+            brace = max(0, brace + (1 if c == "{" else -1))
+            if c == "{":
+                expect_variant = False
+        elif c in "()":
+            paren = max(0, paren + (1 if c == "(" else -1))
+            if c == "(":
+                expect_variant = False
+        elif brace == 0 and paren == 0:
+            if c == ",":
+                expect_variant = True
+            elif expect_variant and (c.isalpha() or c == "_"):
+                j = i + 1
+                while j < body_end and (skeleton[j].isalnum() or skeleton[j] == "_"):
+                    j += 1
+                _blank_span(chars, i, j)
+                expect_variant = False
+                i = j
+                continue
+            elif not c.isspace():
+                expect_variant = False
+        i += 1
+
+
+def _skip_rust_pattern_payload(skeleton: str, pos: int) -> int:
+    """Advance past whitespace and an optional `{ ... }` or `( ... )` pattern payload."""
+    n = len(skeleton)
+    while pos < n and skeleton[pos].isspace():
+        pos += 1
+    if pos < n and skeleton[pos] in "{(":
+        open_c, close_c = skeleton[pos], ("}" if skeleton[pos] == "{" else ")")
+        depth = 0
+        while pos < n:
+            depth += (skeleton[pos] == open_c) - (skeleton[pos] == close_c)
+            pos += 1
+            if depth == 0:
+                break
+        while pos < n and skeleton[pos].isspace():
+            pos += 1
+    return pos
+
+
+def _rust_match_arm_end(skeleton: str, start: int) -> int:
+    """End index of a Rust match arm body starting at `start`."""
+    n = len(skeleton)
+    while start < n and skeleton[start].isspace():
+        start += 1
+    if start < n and skeleton[start] == "{":
+        return _matching_brace(skeleton, start) + 1
+    brace = paren = bracket = 0
+    for i in range(start, n):
+        c = skeleton[i]
+        if c == "}" and brace == paren == bracket == 0:
+            return i
+        if c == "," and brace == paren == bracket == 0:
+            return i
+        brace = max(0, brace + (c == "{") - (c == "}"))
+        paren = max(0, paren + (c == "(") - (c == ")"))
+        bracket = max(0, bracket + (c == "[") - (c == "]"))
+    return n
+
+
+def blank_rust_vocabulary(code: str, skeleton: str) -> str:
+    """Blank reviewed Rust generic vocabulary uses while preserving strings and card checks."""
+    chars = list(code)
+    for m in RUST_VOCAB_PATH.finditer(skeleton):
+        _blank_span(chars, m.start(), m.end())
+        variant = m.group(1)
+        after = _skip_rust_pattern_payload(skeleton, m.end())
+        if skeleton.startswith("=>", after):
+            arm_start = after + 2
+            arm_end = _rust_match_arm_end(skeleton, arm_start)
+            arm_text = code[arm_start:arm_end]
+            for hit in re.finditer(rf"\b{re.escape(variant)}\b", arm_text):
+                _blank_span(chars, arm_start + hit.start(), arm_start + hit.end())
+    for m in RUST_VOCAB_ENUM.finditer(skeleton):
+        close = _matching_brace(skeleton, m.end() - 1)
+        _blank_rust_enum_variants(chars, skeleton, m.end(), close)
+    for pattern in RUST_VOCAB_TYPE_USES:
+        for m in pattern.finditer(skeleton):
+            _blank_span(chars, m.start(1), m.end(1))
+    for m in PURPOSES_MACRO.finditer(skeleton):
+        close = _matching_brace(skeleton, m.end() - 1)
+        block = skeleton[m.end() : close]
+        for entry in PURPOSES_ENTRY.finditer(block):
+            _blank_span(chars, m.end() + entry.start(1), m.end() + entry.end(1))
+            _blank_span(chars, m.end() + entry.start(2), m.end() + entry.end(2))
+    for m in NUMBERED_KEYWORD_FORMAT.finditer(code):
+        _blank_span(chars, m.start(1), m.end(1))
+    return "".join(chars)
+
+
+def _node_bounds(node: ast.AST) -> tuple[int, int, int, int] | None:
+    lineno = getattr(node, "lineno", None)
+    col_offset = getattr(node, "col_offset", None)
+    end_lineno = getattr(node, "end_lineno", None)
+    end_col_offset = getattr(node, "end_col_offset", None)
+    if (
+        lineno is None
+        or col_offset is None
+        or end_lineno is None
+        or end_col_offset is None
+    ):
+        return None
+    return lineno, col_offset, end_lineno, end_col_offset
+
+
+def _blank_node_span(blanked: list[list[str]], node: ast.AST) -> None:
+    bounds = _node_bounds(node)
+    if bounds is None:
+        return
+    lineno, col_offset, end_lineno, end_col_offset = bounds
+    for r in range(lineno - 1, end_lineno):
+        a = col_offset if r == lineno - 1 else 0
+        b = end_col_offset if r == end_lineno - 1 else len(blanked[r])
+        for k in range(a, min(b, len(blanked[r]))):
+            if blanked[r][k] != "\n":
+                blanked[r][k] = " "
+
+
+def _blank_regex_in_node(
+    blanked: list[list[str]],
+    node: ast.AST,
+    pattern: re.Pattern[str],
+    *,
+    rust_field_only: bool = False,
+) -> None:
+    bounds = _node_bounds(node)
+    if bounds is None:
+        return
+    lineno, col_offset, end_lineno, end_col_offset = bounds
+    for r in range(lineno - 1, end_lineno):
+        a = col_offset if r == lineno - 1 else 0
+        b = end_col_offset if r == end_lineno - 1 else len(blanked[r])
+        segment = "".join(blanked[r][a : min(b, len(blanked[r]))])
+        if rust_field_only and not RUST_FIELD_LINE.match(segment):
+            continue
+        for m in pattern.finditer(segment):
+            for k in range(a + m.start(), a + m.end()):
+                if blanked[r][k] != "\n":
+                    blanked[r][k] = " "
+
+
+def _blank_python_vocabulary(blanked: list[list[str]], tree: ast.Module) -> None:
+    """Blank reviewed Python vocabulary declarations and keyword handler self-references."""
+    registered_handlers: dict[str, set[str]] = defaultdict(set)
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Assign):
+            if stmt.targets and all(
+                isinstance(t, ast.Name) and t.id in PYTHON_VOCABULARY_TABLES
+                for t in stmt.targets
+            ):
+                _blank_node_span(blanked, stmt.value)
+        elif (
+            isinstance(stmt, ast.AnnAssign)
+            and isinstance(stmt.target, ast.Name)
+            and stmt.target.id in PYTHON_VOCABULARY_TABLES
+            and stmt.value is not None
+        ):
+            _blank_node_span(blanked, stmt.value)
+
+    for node in ast.walk(tree):
+        # `KEYWORDS.register("Afflict", ...)` and its handler function.
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "register"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "KEYWORDS"
+            and len(node.args) >= 2
+        ):
+            first_arg = node.args[0]
+            if isinstance(first_arg, ast.Constant) and isinstance(first_arg.value, str):
+                kw = first_arg.value
+                _blank_node_span(blanked, first_arg)
+                handler = node.args[1]
+                if isinstance(handler, ast.Name):
+                    registered_handlers[handler.id].add(kw)
+                else:
+                    kw_pat = re.compile(rf"\b{re.escape(kw)}\b")
+                    for sub in ast.walk(handler):
+                        if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                            _blank_regex_in_node(blanked, sub, kw_pat)
+        # `for keyword, handler in (("Harmonize", harmonize), ...):`
+        elif isinstance(node, ast.For):
+            target = node.target
+            loop_iter = node.iter
+            if (
+                isinstance(target, ast.Tuple)
+                and target.elts
+                and isinstance(loop_iter, (ast.Tuple, ast.List))
+            ):
+                first_target = target.elts[0]
+                if isinstance(first_target, ast.Name) and first_target.id == "keyword":
+                    for elt in loop_iter.elts:
+                        if isinstance(elt, ast.Tuple) and len(elt.elts) >= 2:
+                            first_elt, second_elt = elt.elts[0], elt.elts[1]
+                            if isinstance(first_elt, ast.Constant) and isinstance(
+                                first_elt.value, str
+                            ):
+                                _blank_node_span(blanked, first_elt)
+                                if isinstance(second_elt, ast.Name):
+                                    registered_handlers[second_elt.id].add(
+                                        first_elt.value
+                                    )
+        # `if keyword in ("Foretell", "Harmonize", ...):`
+        elif (
+            isinstance(node, ast.Compare)
+            and isinstance(node.left, ast.Name)
+            and node.left.id == "keyword"
+            and len(node.ops) == 1
+            and isinstance(node.ops[0], (ast.In, ast.NotIn))
+            and len(node.comparators) == 1
+        ):
+            comp = node.comparators[0]
+            if isinstance(comp, (ast.Tuple, ast.List, ast.Set)) and all(
+                isinstance(e, ast.Constant) and isinstance(e.value, str)
+                for e in comp.elts
+            ):
+                _blank_node_span(blanked, comp)
+        # Rust field-type declarations containing a qualified Rust type path, e.g.
+        # `probe: Option<game_probe::explain::Probe>`.
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            _blank_regex_in_node(
+                blanked, node, RUST_QUALIFIED_TYPE_PATH, rust_field_only=True
+            )
+
+    for stmt in tree.body:
+        if isinstance(stmt, ast.FunctionDef) and stmt.name in registered_handlers:
+            kws = registered_handlers[stmt.name]
+            kw_pat = re.compile(
+                "|".join(
+                    rf"\b{re.escape(kw)}\b" for kw in sorted(kws, key=len, reverse=True)
+                )
+            )
+            for sub in ast.walk(stmt):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                    _blank_regex_in_node(blanked, sub, kw_pat)
+
+
 def python_code(source: str) -> str:
-    """Python `source` without comments and docstrings, which cite cards as examples."""
+    """Python `source` without comments, docstrings, or reviewed generic vocabulary tables."""
     lines = source.splitlines(keepends=True)
     blanked: list[list[str]] = [list(line) for line in lines]
 
@@ -173,7 +510,8 @@ def python_code(source: str) -> str:
     for t in tokenize.generate_tokens(io.StringIO(source).readline):
         if t.type == tokenize.COMMENT:
             blank(t.start[0] - 1, t.start[1], t.end[0] - 1, t.end[1])
-    for node in ast.walk(ast.parse(source)):
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
         if isinstance(
             node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
         ):
@@ -190,6 +528,7 @@ def python_code(source: str) -> str:
                     (first.end_lineno or first.lineno) - 1,
                     first.end_col_offset or 0,
                 )
+    _blank_python_vocabulary(blanked, tree)
     return "".join("".join(row) for row in blanked)
 
 
@@ -199,7 +538,11 @@ def code_of(path: Path) -> str:
     if path.suffix == ".py":
         return python_code(source)
     code, skeleton = lex_c_like(source, rust=path.suffix == ".rs")
-    return blank_test_items(code, skeleton) if path.suffix == ".rs" else code
+    if path.suffix != ".rs":
+        return code
+    code = blank_test_items(code, skeleton)
+    skeleton = blank_test_items(skeleton, skeleton)
+    return blank_rust_vocabulary(code, skeleton)
 
 
 def in_scope_files(root: Path) -> list[Path]:
@@ -239,12 +582,25 @@ class NameIndex:
         found: list[tuple[int, str]] = []
         for word in WORD.finditer(line):
             for name in self.by_first_word.get(word.group(0), ()):
-                end = word.start() + len(name)
-                if line.startswith(name, word.start()) and not (
-                    end < len(line) and (line[end].isalnum() or line[end] == "_")
+                start = word.start()
+                end = start + len(name)
+                if not line.startswith(name, start):
+                    continue
+                if end < len(line) and (line[end].isalnum() or line[end] == "_"):
+                    continue
+                # A hyphenated compound such as `Jump-start` is one word, not the card `Jump`.
+                if (
+                    start >= 2
+                    and line[start - 1] == "-"
+                    and (line[start - 2].isalnum() or line[start - 2] == "_")
+                ) or (
+                    end + 1 < len(line)
+                    and line[end] == "-"
+                    and (line[end + 1].isalnum() or line[end + 1] == "_")
                 ):
-                    found.append((word.start(), name))
-                    break
+                    continue
+                found.append((start, name))
+                break
         for m in CONSTANT_PATH.finditer(line):
             if m.group(1) == "decks" or m.group(2) in self.constants:
                 found.append((m.start(), m.group(0)))

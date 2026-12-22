@@ -167,3 +167,119 @@ def test_names_has_a_constant_for_every_deck_card_and_card_file() -> None:
     assert constants["JACE_VRYNS_PRODIGY"] == "Jace, Vryn's Prodigy"
     assert constants["FOREST"] == "Forest"
     assert set(card_files.implemented()) <= set(constants.values())
+
+
+def test_generic_vocabulary_passes_while_card_references_fail_side_by_side(
+    tmp_path: Path,
+) -> None:
+    wave_index = card_names.NameIndex(
+        [
+            "Afflict",
+            "Catalog",
+            "Enrage",
+            "Fabricate",
+            "Harmonize",
+            "Jump",
+            "Lifelink",
+            "Pain",
+            "Pain // Suffering",
+            "Phyresis",
+            "Ponder",
+            "Probe",
+            "Regenerate",
+        ],
+        {"PAIN", "PONDER", "PROBE", "REGENERATE"},
+    )
+    # Benign generic vocabulary uses in Rust pass.
+    write(
+        tmp_path,
+        f"{ENGINE}/vocab_ok.rs",
+        "use catalog::Catalog;\n"
+        "pub enum Effect { Regenerate(Objects) }\n"
+        "pub enum Designation { Enrage }\n"
+        "pub struct Catalog { pub n: usize }\n"
+        "fn handle(e: Effect, d: Designation) -> Option<Catalog> {\n"
+        '    let _ = match e { Effect::Regenerate(_) => format!("Afflict {n}") };\n'
+        '    let _ = match d { Designation::Enrage => format!("Enrage — {text}") };\n'
+        '    let _ = "Jump-start";\n'
+        "    Some(Catalog { n: 0 })\n"
+        "}\n",
+    )
+    # Benign uses alongside genuine violations in the same Rust file: only violations report.
+    write(
+        tmp_path,
+        f"{ENGINE}/vocab_mixed.rs",
+        "fn check(e: Effect, d: Designation) {\n"
+        "    let _ = Effect::Regenerate(x);\n"
+        "    let _ = match d {\n"
+        '        Designation::Enrage => format!("Enrage — {text}"),\n'
+        '        Designation::Other => format!("Pain"),\n'
+        "    };\n"
+        "    enum SpecialCard { Regenerate }\n"
+        "    let _ = SpecialCard::Regenerate;\n"
+        '    let _ = "Regenerate";\n'
+        '    let _ = "Pain // Suffering";\n'
+        "    let _ = names::PROBE;\n"
+        "}\n",
+    )
+    # Benign generic vocabulary uses in Python pass.
+    write(
+        tmp_path,
+        "tools/src/vellum_tools/vocab_ok.py",
+        'CORE_FIELDS = """\nprobe: Option<game_probe::explain::Probe>\n"""\n'
+        '_SHARED_WORD_COUNTERS = tuple("Pain Phyresis".split())\n'
+        'KEYWORD_COUNTERS = {"Lifelink": ("Lifelink", "LIFELINK")}\n'
+        'OBJECT_EFFECTS = {"Regenerate": "regenerate"}\n'
+        'def harmonize(v):\n    return f"Harmonize {v}"\n'
+        'KEYWORDS.register("Harmonize", harmonize)\n'
+        'def check_kw(keyword):\n    return keyword in ("Foretell", "Harmonize")\n'
+        'HYPHEN = "Jump-start"\n',
+    )
+    # Benign uses alongside genuine violations in the same Python file: only violations report.
+    write(
+        tmp_path,
+        "tools/src/vellum_tools/vocab_mixed.py",
+        '_SHARED_WORD_COUNTERS = ("Pain", "Phyresis")\n'
+        'CORE_FIELDS = """\nprobe: Option<game_probe::explain::Probe>\n"""\n'
+        'def harmonize():\n    a = "Harmonize"\n    b = "Ponder"\n    return a, b\n'
+        'KEYWORDS.register("Harmonize", harmonize)\n'
+        'CARD = "Probe"\n'
+        "def branch(card):\n"
+        '    if card == "Pain":\n'
+        "        return True\n"
+        '    if card in ("Phyresis", "Pain // Suffering"):\n'
+        "        return True\n"
+        '    return card == "Jump"\n',
+    )
+    # TypeScript: comments and hyphenated compounds pass; card strings fail.
+    write(
+        tmp_path,
+        "tools/src/vellum_tools/card_ref.ts",
+        "// Probe in comment\n"
+        'const ok = "Jump-start";\n'
+        'const bad1 = "Pain";\n'
+        'const bad2 = "Pain // Suffering";\n',
+    )
+    hits = card_names.scan(tmp_path, wave_index)
+    assert f"{ENGINE}/vocab_ok.rs" not in hits
+    assert "tools/src/vellum_tools/vocab_ok.py" not in hits
+    assert hits[f"{ENGINE}/vocab_mixed.rs"] == [
+        (5, "Pain"),
+        (7, "Regenerate"),
+        (8, "Regenerate"),
+        (9, "Regenerate"),
+        (10, "Pain // Suffering"),
+        (11, "names::PROBE"),
+    ]
+    assert hits["tools/src/vellum_tools/vocab_mixed.py"] == [
+        (7, "Ponder"),
+        (10, "Probe"),
+        (12, "Pain"),
+        (14, "Phyresis"),
+        (14, "Pain // Suffering"),
+        (16, "Jump"),
+    ]
+    assert hits["tools/src/vellum_tools/card_ref.ts"] == [
+        (3, "Pain"),
+        (4, "Pain // Suffering"),
+    ]

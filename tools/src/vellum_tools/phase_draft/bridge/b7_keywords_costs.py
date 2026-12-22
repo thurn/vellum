@@ -45,7 +45,7 @@ CASTING = {
     "Disguise": ("CastingOption::Disguise(Cost::mana({cost}))", ()),
     "Megamorph": ("CastingOption::Megamorph(Cost::mana({cost}))", ()),
 }
-UNSUPPORTED = (
+UNSUPPORTED_KEYWORDS = (
     "Prototype",
     "Mutate",
     "Overload",
@@ -372,7 +372,7 @@ def unsupported(name: str) -> KeywordReader:
 
 for _name in CASTING:
     KEYWORDS.register(_name, casting(_name))
-for _name in UNSUPPORTED:
+for _name in UNSUPPORTED_KEYWORDS:
     KEYWORDS.register(_name, unsupported(_name))
 KEYWORDS.register("Escape", escape)
 KEYWORDS.register("Retrace", bare_casting("Retrace"))

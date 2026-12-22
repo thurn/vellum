@@ -43,22 +43,21 @@ FUZZY_LENGTH = 8
 HAND_Y = 900.0
 # Card names that Arena also writes on its own buttons and headings.
 INTERFACE: frozenset[str] = frozenset(
-    name.lower()
-    for name in (
-        "Cancel",
-        "Library",
-        "Graveyard",
-        "Exile",
-        "Victory",
-        "Defeat",
-        "Draft",
-        "Sideboard",
-        "Opponent",
-        "Reward",
-        "Done",
-        "Undo",
-        "Arena",
-        "X",
+    (
+        "cancel",
+        "library",
+        "graveyard",
+        "exile",
+        "victory",
+        "defeat",
+        "draft",
+        "sideboard",
+        "opponent",
+        "reward",
+        "done",
+        "undo",
+        "arena",
+        "x",
     )
 )
 # How long after a stack event what happens still belongs to it.

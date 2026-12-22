@@ -166,5 +166,5 @@ def lockfile_problems(repo: Path) -> list[str]:
         done.stderr.strip() or f"cargo metadata exited with status {done.returncode}"
     )
     return [
-        f"Could not resolve Cargo.lock with --locked. Refresh Cargo.lock if it is stale.\n{detail}"
+        f"Could not resolve Cargo.lock with --locked; update Cargo.lock if it is stale.\n{detail}"
     ]

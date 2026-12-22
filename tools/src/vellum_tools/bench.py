@@ -102,7 +102,7 @@ def parse_busy(top: str) -> float:
 
 
 def parse_battery(pmset_batt: str) -> bool:
-    return "'Battery Power'" in pmset_batt
+    return "'battery power'" in pmset_batt.lower()
 
 
 def parse_low_power(pmset: str) -> bool:
