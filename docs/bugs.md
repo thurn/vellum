@@ -6,6 +6,14 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Slimefoot's controller gained only one life when Deafening Clarion killed
+  Slimefoot and a Saproling together.** The engine could forget Slimefoot's
+  granted lifelink and ignored it once Slimefoot left the battlefield. Damage
+  now uses the source's last known keywords and controller. A rules scenario
+  checks that the controller ends at 22 life and the opponent at 19 after the
+  trigger resolves.
+  [Fix](https://github.com/thurn/vellum/commit/5506d4cdf2fe4f885db8f1f37264e10c593a3505).
+
 - **Two copies of The One Ring with one burden counter each cost only one life
   when one phased in beside the other.** The legend rule put one Ring into the
   graveyard while its upkeep trigger was waiting. Reading counters did not cause
