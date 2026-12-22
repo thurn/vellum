@@ -321,6 +321,50 @@ def test_payments_replay_the_lands_vellum_tapped() -> None:
     assert lines.index(tap) < lines.index(cast)
 
 
+def test_counted_mana_is_replayed_in_a_payment_with_a_color_choice() -> None:
+    cradle = "Gaea's Cradle"
+    commons = "Archway Commons"
+    tap = {"parts": [{"action": "Tap", "of": "This"}]}
+    cards = card_facts.Cards(
+        {
+            name: {
+                "faces": [
+                    {
+                        "name": name,
+                        "abilities": [
+                            {"kind": "Mana", "cost": tap, "produces": production}
+                        ],
+                    }
+                ]
+            }
+            for name, production in (
+                (cradle, {"colors": [], "amount": 0}),
+                (
+                    commons,
+                    {"colors": ["White", "Blue", "Black", "Red", "Green"], "amount": 1},
+                ),
+            )
+        },
+        {
+            cradle: "{T}: Add {G} for each creature you control.",
+            commons: "{T}: Add one mana of any color.",
+        },
+    )
+    payment = xmage_payment.Payments(cards)
+    mana: list[card_facts.Json] = [
+        {"source": commons, "color": "Black", "amount": 1, "restricted": False},
+        {"source": cradle, "color": "Green", "amount": 2, "restricted": False},
+    ]
+
+    assert payment.pay(
+        "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, [commons, cradle], mana, None
+    ) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Archway Commons", "{T}: Add one mana of any color");',
+        'setChoice(playerA, "Black");',
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Gaea\'s Cradle", "{T}: Add {G}");',
+    ]
+
+
 def test_recorded_mana_sources_are_replayed_with_a_land_type_changer_in_hand() -> None:
     # Get Lost can be paid for with a Plains and a Volcanic Island even though Ancient Tomb
     # can also pay the generic cost. Blood Moon in hand does not change the recorded sources.
@@ -409,11 +453,10 @@ def test_payments_are_left_to_xmage_where_land_types_change() -> None:
     assert repeated.unsupported == "a payment after one XMage chose the sources of"
 
 
-def test_a_filter_land_payment_xmage_would_have_to_solve_is_refused() -> None:
-    # Get Lost costs {1}{W}. Vellum paid with a Plains, a Mystic Gate (a filter land, paid for
-    # with the Plains' mana) and a Gaea's Cradle, whose mana no ability text names, so the taps
-    # cannot be scripted. XMage's own payment can fail to feed the filter land, and then it
-    # reports the spell as not castable, so the scenario is refused instead.
+@pytest.mark.parametrize("counted_text", [True, False])
+def test_filter_land_payment_needs_all_taps_scripted(counted_text: bool) -> None:
+    # Vellum uses the Plains' mana to activate Mystic Gate while paying for Get Lost.
+    # XMage can fail to feed the filter land if the script has to leave payment to it.
     name = "Get Lost on a creature gives two Maps; one explores a land into hand"
     entry = next(e for e in json.loads(FIXTURE.read_text()) if e["name"] == name)
     player = entry["setup"]["players"][0]
@@ -470,10 +513,20 @@ def test_a_filter_land_payment_xmage_would_have_to_solve_is_refused() -> None:
         ],
     )
     faces = xmage_java.Faces.load(card_store.STORE, card_facts.named_cards([entry]))
+    if not counted_text:
+        faces.oracle["Gaea's Cradle"] = ""
     known = XMAGE_CARDS | {"Mystic Gate", "Gaea's Cradle"}
     export = xmage_export.export_one(entry, 1, faces, known)
-    assert export.unsupported is not None
-    assert "through a filter land" in export.unsupported, export.unsupported
+    if counted_text:
+        assert export.unsupported is None
+        assert [line for line in export.body if line.startswith("tapSource(")][:3] == [
+            'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Plains", "{T}: Add {W}");',
+            'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Gaea\'s Cradle", "{T}: Add {G}");',
+            'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Mystic Gate", "{W/U}, {T}: Add {W}{W}");',
+        ]
+    else:
+        assert export.unsupported is not None
+        assert "through a filter land" in export.unsupported
 
 
 def test_activation_replays_recorded_mana_with_land_type_changer_in_hand() -> None:

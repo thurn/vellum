@@ -16,6 +16,7 @@ from .card_facts import (
 from .mana_symbols import (
     SYMBOLS,
     has_priced_mana,
+    has_variable_mana_tap,
     made_for_taps,
     priced_mana_text,
     untapped_counter_mana,
@@ -320,6 +321,8 @@ class Payments:
                     text = None
             elif text is None:
                 text = self.cards.replaced_mana_source_text(name)
+                if text is None and len(produced) == 1:
+                    text = _counted_mana_text(self.cards, name, made)
                 if text is None and _any_type_mana(self.cards, name):
                     text = "{T}: Add one mana of any type"
             if text is None:
@@ -359,6 +362,24 @@ def split_mana_ability(text: str, colors: list[str]) -> str:
         + ": Add "
         + "".join(symbol * colors.count(color) for color, symbol in SYMBOLS.items())
     )
+
+
+def _counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:
+    """Select a single tap ability whose fixed color matches the recorded mana.
+
+    XMage computes the amount when the ability resolves, so its text does not
+    contain the number of mana symbols that the payment records.
+    """
+    if (
+        made["restricted"]
+        or source in cards.modal_back
+        or not has_variable_mana_tap(cards.abilities(source))
+    ):
+        return None
+    text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
+    if any(p.startswith(text + " for each ") for p in cards.paragraphs(source)):
+        return text
+    return None
 
 
 def _any_type_mana(cards: Cards, source: str) -> bool:

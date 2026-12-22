@@ -484,6 +484,25 @@ def test_first_priority_action_records_whether_setup_stack_should_be_empty(
     assert scenarios[0].get("settle_setup_stack", False) == (not stack)
 
 
+def test_opening_priority_pass_requires_the_setup_trigger() -> None:
+    entry = dumped()[0]
+    entry["actions"] = [
+        {"action": "Answer", "player": 0, "kind": "Priority", "pick": {"pick": "Pass"}},
+        {"action": "PlayLand", "player": 0, "card": "Island"},
+    ]
+    priority: Json = {"kind": "Priority", "flips": [], "forced": []}
+    entry["trace"] = [
+        {**priority, "stack": [{"name": "Purple-Crystal Crab", "spell": False}]},
+        {**priority, "stack": []},
+    ]
+
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+
+    assert skipped == []
+    assert scenarios[0]["opening_stack"] == 1
+    assert [s["op"] for s in steps(scenarios[0])] == ["answer", "play_land"]
+
+
 def test_a_decision_answered_for_a_controlled_player_is_scripted_as_theirs() -> None:
     # While player 1 controls player 0 (CR 724.5), the scenario names player 1 as the one who
     # casts, but Forge gives player 0 a controller of its own, which casts from player 0's hand.

@@ -361,6 +361,8 @@ public final class VellumForgeHarness {
         boolean stopped;
         // The first scripted priority action in Vellum came after any setup triggers resolved.
         boolean settleSetupStack;
+        // How many objects Vellum has on the stack at its opening priority decision.
+        int openingStack;
         // The script's answer to a target requested by the opening stack, if any.
         int setupTarget;
 
@@ -391,6 +393,7 @@ public final class VellumForgeHarness {
         Run(JsonObject scenario) {
             this.scenario = scenario;
             setupTarget = scenario.has("setup_target") ? scenario.get("setup_target").getAsInt() : -1;
+            openingStack = scenario.has("opening_stack") ? scenario.get("opening_stack").getAsInt() : 0;
             settleSetupStack = scenario.has("settle_setup_stack")
                     && scenario.get("settle_setup_stack").getAsBoolean();
             for (JsonElement step : scenario.getAsJsonArray("steps")) {
@@ -855,6 +858,14 @@ public final class VellumForgeHarness {
             boolean active = phases.getPlayerTurn() == player;
             if (System.getenv("VELLUM_FORGE_TRACE") != null) {
                 notes.add("priority p" + seat(player) + " " + where() + " mode " + mode + " next " + next);
+            }
+            if (openingStack > 0) {
+                // GameState can move a permanent to the graveyard before its dies trigger
+                // is registered. A pass for that trigger would instead advance the phase.
+                if (game.getStack().size() < openingStack) {
+                    throw new Unsupported("an opening stack with triggers Forge did not put on the stack");
+                }
+                openingStack = 0;
             }
             if (next <= setupTarget && game.getStack().isEmpty()) {
                 // Loading a GameState can move permanents to the graveyard before the
