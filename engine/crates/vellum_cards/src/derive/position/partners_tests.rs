@@ -97,14 +97,41 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
     }
 }
 
+/// An Aura cannot start unattached. Check the actual battlefield after the
+/// preparatory spells resolve, before the card under test is played.
+fn attached_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
+    use vellum_scenario::{Action, Assertion, Live};
+
+    crate::derive::of_card(def).iter().any(|scenario| {
+        let mut live = Live::new(&CARDS, scenario).unwrap();
+        for &action in scenario.actions {
+            if matches!(action, Action::Cast { card, .. } | Action::Activate { card, .. } if card == def.name) {
+                return live.snapshot().unwrap().iter().any(|fact| {
+                    let Assertion::PermanentState { object, state } = fact else {
+                        return false;
+                    };
+                    let Some(name) = object.name else {
+                        return false;
+                    };
+                    object.player == seat && state.attached_to.is_some() && matches(filter, seat, &|part| {
+                        printed(part, Permanent::new(name), CARDS.get(name).unwrap().front(), Zone::Battlefield)
+                    }) == Some(true)
+                });
+            }
+            live.act(action).unwrap();
+        }
+        false
+    })
+}
+
 #[test]
 fn printed_battlefield_filters_have_a_partner_in_the_pool() {
-    use crate::derive::witness::{ATTACHED_AURA, requires_aura};
+    use crate::derive::witness::requires_aura;
     use vellum_card::{Objects, TargetKind};
 
     let mut missing = Vec::new();
     for &def in CARDS.cards() {
-        let mut check = |filter: Filter, can_cast_aura: bool| {
+        let mut check = |filter: Filter| {
             // Skip filters that `matches` with `printed` can never evaluate to `Some(true)`
             // on a starting board permanent (for example combat states, designations,
             // modifications, or values chosen as a permanent enters).
@@ -120,18 +147,9 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                         printed(part, permanent, face, Zone::Battlefield)
                     }) == Some(true)
                 });
-                // A witness casts its partner before targeting it, so an Aura never
-                // starts on the board unattached.
-                let aura_partner = can_cast_aura
-                    && requires_aura(filter)
-                    && seat == P0
-                    && ATTACHED_AURA.hand.iter().any(|&name| {
-                        let face = CARDS.get(name).expect("an Aura witness card").front();
-                        matches(filter, seat, &|part| {
-                            printed(part, Permanent::new(name), face, Zone::Battlefield)
-                        }) == Some(true)
-                    });
-                if partner.is_none() && !aura_partner {
+                if partner.is_none()
+                    && !(requires_aura(filter) && attached_partner(def, filter, seat))
+                {
                     missing.push(format!(
                         "{} needs a board prop for {filter:?} on seat {seat}",
                         def.name
@@ -152,7 +170,7 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                 },
             ) = node
             {
-                check(*filter, false);
+                check(*filter);
             }
         });
         for target in def.faces.iter().flat_map(|face| {
@@ -167,7 +185,7 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                     | TargetKind::PermanentOrPlayer
                     | TargetKind::SpellOrPermanent
             ) {
-                check(target.filter, target.kind == TargetKind::Permanent);
+                check(target.filter);
             }
         }
     }

@@ -303,6 +303,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     };
     let mut battlefield: Vec<Permanent> = lands.into_iter().map(Permanent::new).collect();
     let mut hand = without(HAND, card);
+    let mut opponent_hand = without(OPPONENT_HAND, card);
     let mut opponent_added: &[Permanent] = &[];
     let mut opponent_graveyard = without(&[props::SORCERY.card], card);
     let mut graveyard = without(&[props::INSTANT.card], card);
@@ -315,6 +316,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         }
         battlefield.extend_from_slice(witness.mine);
         hand.extend_from_slice(witness.hand);
+        opponent_hand.extend(witness.opponent_hand());
         opponent_added = witness.theirs;
     }
     let exile = leak(
@@ -381,7 +383,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         ..PlayerSetup::NEW
     };
     scenario.setup.players[1] = PlayerSetup {
-        hand: leak(without(OPPONENT_HAND, card)),
+        hand: leak(opponent_hand),
         permanents: leak(opponent),
         graveyard: leak(opponent_graveyard),
         library: opponent_library,

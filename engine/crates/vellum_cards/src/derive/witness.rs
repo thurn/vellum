@@ -26,6 +26,7 @@ use vellum_scenario_types::{ME, Resolve, THEM};
 use crate::{names, props};
 
 pub(in crate::derive) mod aggregates;
+mod aura;
 mod combat;
 pub(in crate::derive) mod damage;
 mod devotion;
@@ -48,6 +49,7 @@ pub(super) use trigger::{
     additional_trigger_openings, condition_contrasts, trigger_contrasts, trigger_openings,
 };
 
+pub(super) use aura::requires_aura;
 use combat::FIGHT_PAIR;
 pub(super) use followed::followed;
 use keywords::{
@@ -66,7 +68,7 @@ pub(super) struct Witness {
     pub(super) mine: &'static [Permanent],
     /// Player 1's added permanents.
     pub(super) theirs: &'static [Permanent],
-    /// Player 0's added cards in hand, which the prelude casts.
+    /// Player 0's added cards in hand.
     pub(super) hand: &'static [&'static str],
     /// Player 1's added cards in their graveyard, on top.
     pub(super) theirs_graveyard: &'static [&'static str],
@@ -74,18 +76,30 @@ pub(super) struct Witness {
     pub(super) mine_graveyard: &'static [&'static str],
     /// Player 0's added cards on top of their library, top first.
     pub(super) mine_library: &'static [&'static str],
-    /// What player 0 does before the opening, every question answered.
+    /// What the players do before the opening, every question answered.
     pub(super) prelude: &'static [Action],
 }
 
 impl Witness {
+    /// The opponent casts these spells from hand during the prelude.
+    pub(super) fn opponent_hand(&self) -> impl Iterator<Item = &'static str> {
+        self.prelude.iter().filter_map(|&action| match action {
+            Action::Cast {
+                player: vellum_scenario::P1,
+                card,
+                ..
+            } => Some(card),
+            _ => None,
+        })
+    }
+
     /// Every card the witness adds, wherever it puts it: the cards the scenario names.
     pub(super) fn cards(&self) -> impl Iterator<Item = &'static str> {
         let permanents = self.mine.iter().chain(self.theirs).map(|p| p.card);
         let cards = (self.hand.iter().chain(self.theirs_graveyard))
             .chain(self.mine_graveyard)
             .chain(self.mine_library);
-        permanents.chain(cards.copied())
+        permanents.chain(cards.copied()).chain(self.opponent_hand())
     }
 }
 
@@ -189,32 +203,6 @@ const KEEP_CHOICES: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
-
-/// A spell that targets an Aura needs one cast onto a creature. A loose Aura on the starting
-/// battlefield would go to the graveyard before the spell could target it.
-pub(super) const ATTACHED_AURA: Witness = Witness {
-    words: "with an attached Aura",
-    mine: &[Permanent::new(props::THIEF.card)],
-    theirs: &[],
-    hand: &[names::HOLY_STRENGTH],
-    theirs_graveyard: &[],
-    mine_graveyard: &[],
-    mine_library: &[],
-    prelude: &[
-        ME.casts(names::HOLY_STRENGTH),
-        ME.targets(props::THIEF.card),
-        Resolve,
-    ],
-};
-
-pub(super) fn requires_aura(filter: Filter) -> bool {
-    match filter {
-        Filter::SubtypeWord(word) => word.read(&Words::NONE) == Subtype::Aura,
-        Filter::All(parts) => parts.iter().copied().any(requires_aura),
-        Filter::AnyOf(parts) => parts.iter().copied().all(requires_aura),
-        _ => false,
-    }
-}
 
 /// A creature card in player 1's graveyard, for a spell that targets one, as Animate Dead's
 /// "enchant creature card in a graveyard": the starting graveyards hold an instant and a
@@ -729,13 +717,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     if abilities.clone().any(targets_abilities) {
         found.borrow_mut().push(&ABILITY_TO_TARGET);
     }
-    if abilities.clone().any(|a| {
-        a.targets()
-            .iter()
-            .any(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
-    }) {
-        found.borrow_mut().push(&ATTACHED_AURA);
-    }
+    found.borrow_mut().extend(aura::witness(def));
     if abilities
         .clone()
         .any(|a| a.targets().iter().any(|t| t.up_to_carried))

@@ -56,6 +56,41 @@ fn protection_from_a_color_added_on_the_stack_prevents_casting() {
 }
 
 #[test]
+fn generated_serene_heart_destroys_both_players_auras() {
+    let card = CARDS.get(names::SERENE_HEART).unwrap();
+    let generated = vellum_cards::derive::for_card(card);
+    assert!(generated.failures.is_empty(), "{:?}", generated.failures);
+    assert!(generated.scenarios.iter().any(|scenario| {
+        let Some(cast) = scenario.actions.iter().position(|action| {
+            matches!(
+                action,
+                Action::Cast {
+                    card: names::SERENE_HEART,
+                    ..
+                }
+            )
+        }) else {
+            return false;
+        };
+        let before = scenario.actions(&scenario.actions[..cast]);
+        let board = vellum_scenario::outcome(&CARDS, &before).unwrap();
+        let after = vellum_scenario::outcome(&CARDS, scenario).unwrap();
+        [(P0, names::HOLY_STRENGTH), (P1, names::BUOYANCY)]
+            .into_iter()
+            .all(|(seat, aura)| {
+                board.iter().any(|fact| {
+                    matches!(fact, Assertion::Controls { player, card, count: 1 }
+                        if *player == seat && *card == aura)
+                }) && after.iter().any(|fact| {
+                    matches!(fact, Assertion::Count {
+                        player, zone: Zone::Graveyard, card: Some(card), count: 1
+                    } if *player == seat && *card == aura)
+                })
+            })
+    }));
+}
+
+#[test]
 fn generated_evoke_scenarios_answer_the_enters_trigger_in_both_orders() {
     let card = CARDS.get(names::SUBTLETY).expect("Subtlety is implemented");
     let generated = vellum_cards::derive::for_card(card);
