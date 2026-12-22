@@ -99,7 +99,9 @@ def test_join_tap_and_counters_says_one_sentence_for_one_target() -> None:
 
 
 def test_count_one_card_in_graveyard_reads_a_card_as_one_or_more() -> None:
-    more = "~ gets +1/+1 as long as there are one or more Lesson cards in your graveyard."
+    more = (
+        "~ gets +1/+1 as long as there are one or more Lesson cards in your graveyard."
+    )
     for one in ("there's a", "there is a"):
         text = f"~ gets +1/+1 as long as {one} Lesson card in your graveyard."
         assert render_diff.count_one_card_in_graveyard(text, PLAIN) == more
