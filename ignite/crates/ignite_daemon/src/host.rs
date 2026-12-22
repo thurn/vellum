@@ -221,7 +221,7 @@ pub struct Host {
     /// commands.
     handed_back: Mutex<HashSet<Handle>>,
     runs: Mutex<HashMap<RequestId, Arc<Pending<RunReply>>>>,
-    built: Mutex<HashMap<RequestId, Arc<Pending<builds::Completed>>>>,
+    built: Mutex<HashMap<RequestId, Arc<builds::PendingBuild>>>,
     /// The cores granted to each verb process by `host-borrow-cores` and not yet returned.
     borrowed: Mutex<HashMap<Handle, Vec<u64>>>,
 }
@@ -314,18 +314,21 @@ impl Host {
     /// A verb process waiting on any of these is not stuck, however long it goes without a new
     /// step.
     pub fn busy(&self, handle: &Handle) -> bool {
-        fn waited_on<T: Clone>(
-            calls: &Mutex<HashMap<RequestId, Arc<Pending<T>>>>,
+        fn waited_on<P, T: Clone>(
+            calls: &Mutex<HashMap<RequestId, Arc<P>>>,
             handle: &Handle,
             abandon: Duration,
+            result: impl Fn(&P) -> &Pending<T>,
         ) -> bool {
-            crate::handles::lock(calls).iter().any(|(id, pending)| {
+            crate::handles::lock(calls).iter().any(|(id, call)| {
+                let pending = result(call);
                 id.handle() == handle && pending.unsettled() && !pending.abandoned(abandon)
             })
         }
+        let abandon = self.timing.abandon;
         !self.starter.runs_of(handle).is_empty()
-            || waited_on(&self.runs, handle, self.timing.abandon)
-            || waited_on(&self.built, handle, self.timing.abandon)
+            || waited_on(&self.runs, handle, abandon, |run| run)
+            || waited_on(&self.built, handle, abandon, |build| &build.result)
     }
 
     /// The verb process of `handle` has ended and the daemon runs its verb again itself, under

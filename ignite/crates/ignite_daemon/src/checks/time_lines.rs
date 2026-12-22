@@ -54,6 +54,7 @@ impl Stopwatch {
         Stage {
             name,
             seconds: at.seconds_since(self.0).max(0.0),
+            from: self.0,
             at,
         }
     }
@@ -63,6 +64,7 @@ impl Stopwatch {
 pub(crate) struct Stage {
     name: &'static str,
     pub(super) seconds: f64,
+    from: Timestamp,
     at: Timestamp,
 }
 
@@ -262,6 +264,7 @@ impl CheckRun {
             declared_families,
             records,
             stages,
+            wait_time: _,
             slow_steps,
             spent,
         } = other;
@@ -315,29 +318,61 @@ impl CheckRun {
     }
 }
 
-/// The `took` line: the command's seconds, `total`, split into its stages, with what no stage
-/// covers as `other`. `None` for a command quicker than [`SHOWN_S`], which needs no account.
-///
-/// `took     301 s: opening the tree 3 s, finding families 14 s, listing 130 s, running 154 s`
+/// The `took` line splits elapsed time into stage work, waiting and other work.
+/// Only time when no active family could make progress is charged to waiting.
 pub(crate) fn took_line(run: &CheckRun, total: f64) -> Option<(String, String)> {
     if total < SHOWN_S {
         return None;
     }
-    let mut parts: Vec<String> = run
-        .stages
+    let total = Timestamp::EPOCH.plus_seconds(total).millis();
+    let spans = &run.wait_time.spans;
+    let waiting: i64 = spans
         .iter()
-        .filter(|stage| stage.seconds >= KEPT_S)
-        .map(|Stage { name, seconds, .. }| format!("{name} {seconds:.0} s"))
-        .collect();
-    let covered: f64 = run.stages.iter().map(|stage| stage.seconds).sum();
-    let other = total - covered;
-    if other >= KEPT_S {
-        parts.push(format!("other {other:.0} s"));
+        .map(|(from, to)| to.millis() - from.millis())
+        .sum();
+    let mut parts = Vec::new();
+    let mut waiting_at = None;
+    for stage in run.stages.iter().filter(|stage| stage.seconds >= KEPT_S) {
+        let blocked: i64 = spans
+            .iter()
+            .map(|(from, to)| (to.min(&stage.at).millis() - from.max(&stage.from).millis()).max(0))
+            .sum();
+        let stage_ms = stage.at.millis() - stage.from.millis();
+        parts.push((stage.name, (stage_ms - blocked).max(0)));
+        if blocked > 0 {
+            waiting_at.get_or_insert(parts.len());
+        }
     }
-    let text = if parts.is_empty() {
-        format!("{total:.0} s")
+    if waiting > 0 {
+        parts.insert(waiting_at.unwrap_or(parts.len()), ("waiting", waiting));
+    }
+    let other = total - parts.iter().map(|(_, millis)| millis).sum::<i64>();
+    // Carry fractional seconds forward so the displayed parts add to the displayed total.
+    parts.push(("other", other.max(0)));
+    let seconds = |millis| (millis + 500) / 1000;
+    let mut elapsed = 0;
+    let named: Vec<_> = parts
+        .into_iter()
+        .filter_map(|(name, millis)| {
+            let before = seconds(elapsed);
+            elapsed += millis;
+            let rounded = seconds(elapsed) - before;
+            match name {
+                "other" | "waiting" if rounded == 0 => None,
+                "waiting" => run
+                    .wait_time
+                    .longest
+                    .as_ref()
+                    .map(|reason| format!("waiting {rounded} s ({reason})")),
+                _ => Some(format!("{name} {rounded} s")),
+            }
+        })
+        .collect();
+    let total = seconds(total);
+    let text = if named.is_empty() {
+        format!("{total} s")
     } else {
-        format!("{total:.0} s: {}", parts.join(", "))
+        format!("{total} s: {}", named.join(", "))
     };
     Some(("took".to_owned(), text))
 }
@@ -499,7 +534,13 @@ fn family_text(time: &ListingTime) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, Barrier};
+
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::traits::Clock;
+
     use super::*;
+    use crate::steps::{self, Kind, Steps, Work};
 
     fn built(rebuilt: Option<usize>) -> Built {
         Built {
@@ -603,10 +644,8 @@ mod tests {
                 ("running", 150.0),
             ]
             .into_iter()
-            .map(|(name, seconds)| Stage {
-                name,
-                seconds,
-                at: Timestamp::EPOCH,
+            .map(|(name, seconds)| {
+                Stopwatch(Timestamp::EPOCH).ended(name, Timestamp::EPOCH.plus_seconds(seconds))
             })
             .collect(),
             ..CheckRun::default()
@@ -615,10 +654,76 @@ mod tests {
             took_line(&run, 301.0),
             Some((
                 "took".to_owned(),
-                "301 s: finding families 14 s, listing 130 s, running 150 s, other 6 s".to_owned()
+                "301 s: finding families 14 s, listing 130 s, running 150 s, other 7 s".to_owned()
             ))
         );
         assert_eq!(took_line(&run, 4.0), None);
+    }
+
+    fn listing_with_waits(list: impl FnOnce(&FakeClock)) -> String {
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let steps = Steps::new(clock.clone());
+        let activity = steps.begin(Kind::Verb("test".into()), Work::default());
+        let _entered = activity.enter();
+        let started = Stopwatch(clock.now());
+        let measurement = steps::timing::measure();
+        list(&clock);
+        let stage = started.ended("listing", clock.now());
+        let run = CheckRun {
+            wait_time: measurement.finish(),
+            stages: vec![stage.clone()],
+            ..CheckRun::default()
+        };
+        took_line(&run, stage.seconds).unwrap().1
+    }
+
+    #[test]
+    fn the_took_line_separates_a_wait_from_listing() {
+        let line = listing_with_waits(|clock| {
+            clock.advance(1.0);
+            let _waiting = steps::waiting("published products in use in tree-07");
+            clock.advance(495.0);
+        });
+        assert_eq!(
+            line,
+            "496 s: listing 1 s, waiting 495 s (published products in use in tree-07)"
+        );
+    }
+
+    #[test]
+    fn parallel_waits_count_once_and_only_while_every_family_is_blocked() {
+        let line = listing_with_waits(|clock| {
+            let first_waiting = Barrier::new(2);
+            let both_waiting = Barrier::new(2);
+            let second_may_work = Barrier::new(2);
+            let second_working = Barrier::new(2);
+            let done = Barrier::new(2);
+            crate::checks::prepare::on_threads(vec![true, false], |first, _| {
+                if first {
+                    clock.advance(1.0);
+                    let _waiting = steps::waiting("published products in use in tree-07");
+                    first_waiting.wait();
+                    both_waiting.wait();
+                    clock.advance(485.0);
+                    second_may_work.wait();
+                    second_working.wait();
+                    clock.advance(5.0);
+                } else {
+                    first_waiting.wait();
+                    clock.advance(5.0);
+                    let waiting = steps::waiting_for_cores("two cores for checks");
+                    both_waiting.wait();
+                    second_may_work.wait();
+                    drop(waiting);
+                    second_working.wait();
+                }
+                done.wait();
+            });
+        });
+        assert_eq!(
+            line,
+            "496 s: listing 11 s, waiting 485 s (published products in use in tree-07)"
+        );
     }
 
     #[test]

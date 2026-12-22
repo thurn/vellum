@@ -82,6 +82,10 @@ fn a_finished_verb_releases_its_build_reservation_without_starting_a_command() {
                 break;
             }
         }
+        assert!(matches!(
+            send(&registry, call).unwrap(),
+            BuildReply::Waiting { what } if format!("waiting for {what}").starts_with(prefix)
+        ));
         activity
     };
     let first = build(&owner, "tests");

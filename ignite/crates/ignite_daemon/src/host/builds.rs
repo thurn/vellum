@@ -11,7 +11,8 @@
 //! thread. After a restart the build manager joins a build still running in its supervisor or
 //! finds the product current, so nothing is built twice.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
+use std::thread::ThreadId;
 use std::time::Instant;
 
 use ignite_core::protocol::host::{
@@ -22,6 +23,7 @@ use ignite_core::traits::{BuildFor, Builds, Error, Result};
 use super::{Host, Pending};
 use crate::handles::lock;
 use crate::server::Context;
+use crate::steps::Activity;
 use crate::steps::waited::BUILDING_PREFIX;
 
 // A delayed retry may reuse only its own result. The request ID covers
@@ -32,6 +34,12 @@ pub(super) enum Order {
     Express(ExpressBuild),
 }
 pub(super) type Completed = (Order, Result<BuildReply>);
+
+pub(super) struct PendingBuild {
+    pub(super) result: Arc<Pending<Completed>>,
+    activity: Weak<Activity>,
+    thread: ThreadId,
+}
 
 impl Host {
     pub(super) fn build(self: &Arc<Self>, ctx: &Context, call: Build) -> Result<BuildReply> {
@@ -115,12 +123,18 @@ impl Host {
             )));
         }
         let pending = self.pending_build(ctx, handle, id, order.clone(), work)?;
-        match pending.wait(self.timing.block) {
+        match pending.result.wait(self.timing.block) {
             Some((original, reply)) if &original == order => reply,
             Some(_) => Err(Error::Invalid(format!(
                 "request {id} already names a different build"
             ))),
-            None => Ok(BuildReply::Waiting { what }),
+            None => Ok(BuildReply::Waiting {
+                what: pending
+                    .activity
+                    .upgrade()
+                    .and_then(|activity| activity.thread_wait(pending.thread))
+                    .unwrap_or(what),
+            }),
         }
     }
 
@@ -131,26 +145,32 @@ impl Host {
         id: &RequestId,
         order: Order,
         work: impl FnOnce(&dyn Builds) -> Result<BuildReply> + Send + 'static,
-    ) -> Result<Arc<Pending<Completed>>> {
+    ) -> Result<Arc<PendingBuild>> {
         let mut built = lock(&self.built);
-        built.retain(|_, pending| !pending.stale());
+        built.retain(|_, pending| !pending.result.stale());
         if let Some(pending) = built.get(id) {
             return Ok(pending.clone());
         }
         let activity = self.running(ctx, handle)?;
-        let pending = Pending::new(Instant::now());
-        built.insert(id.clone(), pending.clone());
+        let result = Pending::new(Instant::now());
+        let owner = Arc::downgrade(&activity);
         let builds = self.builds.clone();
-        let settled = pending.clone();
+        let settled = result.clone();
         let thread = format!("ignite-host-build-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
             let _entered = activity.enter();
             settled.settle((order, work(builds.as_ref())));
         });
-        if let Err(error) = spawned {
-            built.remove(id);
-            return Err(Error::Io(format!("cannot start a build thread: {error}")));
-        }
+        let thread = spawned
+            .map_err(|error| Error::Io(format!("cannot start a build thread: {error}")))?
+            .thread()
+            .id();
+        let pending = Arc::new(PendingBuild {
+            result,
+            activity: owner,
+            thread,
+        });
+        built.insert(id.clone(), pending.clone());
         Ok(pending)
     }
 }

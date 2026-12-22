@@ -76,6 +76,15 @@ impl ContainerUse {
     }
 }
 
+impl State {
+    pub(super) fn charge_waits(&mut self, now: Timestamp) {
+        self.waited.charge(&self.waits, now);
+        if let Some(timing) = &mut self.timing {
+            timing.charge(&self.waits, now);
+        }
+    }
+}
+
 impl Tally {
     /// Charges the time since the last change to the innermost of `waits`, which are about to
     /// change. Call it before every change to an activity's waits.
@@ -387,9 +396,8 @@ impl Waiting {
         let Some((activity, id)) = &self.held else {
             return;
         };
-        let now = activity.clock.now();
         let mut state = lock(&activity.state);
-        let state = &mut *state;
+        let now = activity.clock.now();
         let Some(index) = state.waits.iter().position(|wait| wait.id == *id) else {
             return;
         };
@@ -411,7 +419,7 @@ impl Waiting {
         let cause = build_wait.map_or_else(|| cause(what, false), BuildWait::cause);
         let changed_text = state.waits[index].what != what;
         if changed_text || state.waits[index].cause != cause {
-            state.waited.charge(&state.waits, now);
+            state.charge_waits(now);
             state.waits[index].cause = cause;
         }
         if changed_text {

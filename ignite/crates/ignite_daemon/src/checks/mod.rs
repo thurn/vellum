@@ -303,6 +303,7 @@ pub struct CheckRun {
     pub records: Vec<(CheckName, ignite_core::ids::RecordId)>,
     /// The command's sequential stages, with their time spans (the `took` line).
     pub(crate) stages: Vec<time_lines::Stage>,
+    pub(crate) wait_time: crate::steps::timing::WaitTime,
     /// Steps of at least a second inside the stages, with their seconds (the `slow` line).
     pub slow_steps: Vec<(String, f64)>,
     /// What each family's check commands spent (see `ignite_core::family_budget`).

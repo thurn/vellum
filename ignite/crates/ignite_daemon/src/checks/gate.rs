@@ -189,6 +189,7 @@ impl Checks {
         excused: &Excused,
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
+        let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
         gated
@@ -199,6 +200,7 @@ impl Checks {
         tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);
         gated.over_budget = self.over_budget(&gated.run.spent, Place::Landing);
+        gated.run.wait_time = measurement.finish();
         let gate = started.ended("gate", ctx.clock.now());
         gated.seconds = gate.seconds;
         self.record_gate(&tree.id, options, &gate, &gated.run);

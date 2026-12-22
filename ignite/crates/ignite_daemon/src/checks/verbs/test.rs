@@ -45,6 +45,7 @@ impl Verb for TestVerb {
         let options = options("test", req, flags.contains(&"--rerun"));
         let mut run = CheckRun::default();
         let started = Stopwatch::start(ctx);
+        let measurement = crate::steps::timing::measure();
         let (checks, tree) = match self.tree(ctx, req) {
             Ok(opened) => opened,
             Err(reply) => return reply,
@@ -123,6 +124,7 @@ impl Verb for TestVerb {
         lines.extend(listed_line(&run));
         lines.extend(found.skipped_line());
         lines.extend(slow_line(&run));
+        run.wait_time = measurement.finish();
         lines.extend(took_line(&run, started.seconds(ctx)));
         lines.push(("ran".to_owned(), ran_line(&run)));
         lines.extend(failure_lines(&run));

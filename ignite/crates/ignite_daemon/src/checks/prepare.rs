@@ -735,14 +735,17 @@ pub(super) fn on_threads<I: Send, T: Send>(
     work: impl Fn(I, &mut CheckRun) -> T + Sync,
 ) -> Vec<(T, CheckRun)> {
     let activity = crate::steps::current();
+    let timing = crate::steps::timing::fork(activity.as_ref(), items.len());
     let work = &work;
     thread::scope(|scope| {
         let threads: Vec<_> = items
             .into_iter()
             .map(|item| {
                 let activity = activity.clone();
+                let timing = timing.as_ref();
                 scope.spawn(move || {
                     let _entered = activity.as_ref().map(crate::steps::Activity::enter);
+                    let _timed = timing.map(crate::steps::timing::Fork::enter);
                     let mut own = CheckRun::default();
                     let found = work(item, &mut own);
                     (found, own)

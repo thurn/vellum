@@ -74,6 +74,7 @@ mod admission;
 mod failed;
 mod gate;
 mod own_stop;
+pub(crate) mod timing;
 mod view;
 pub mod waited;
 
@@ -120,6 +121,7 @@ enum Stop {
 /// One thing work waits for, with its own number and start.
 struct Wait {
     id: u64,
+    thread: Option<std::thread::ThreadId>,
     what: String,
     at: Timestamp,
     /// A wait in the scheduler's queue for cores (see [`waiting_for_cores`]).
@@ -140,6 +142,7 @@ struct State {
     /// Seconds spent in waits for cores that have ended.
     cores_waited_s: f64,
     waited: waited::Tally,
+    timing: Option<timing::Timing>,
     stop: Stop,
     /// How many [`critical`] guards are held.
     critical: u32,
@@ -203,6 +206,7 @@ impl Activity {
                 next_wait: 0,
                 cores_waited_s: 0.0,
                 waited: waited::Tally::default(),
+                timing: None,
                 stop: Stop::Running,
                 critical: 0,
                 finished: false,
@@ -425,14 +429,14 @@ impl Activity {
         build: Option<Arc<crate::build::BuildProgress>>,
         build_wait: Option<waited::BuildWait>,
     ) -> u64 {
-        let at = self.clock.now();
         let mut state = lock(&self.state);
-        let state = &mut *state;
-        state.waited.charge(&state.waits, at);
+        let at = self.clock.now();
+        state.charge_waits(at);
         let id = state.next_wait;
         state.next_wait += 1;
         state.waits.push(Wait {
             id,
+            thread: Some(std::thread::current().id()),
             what: what.to_owned(),
             at,
             cores,
@@ -449,10 +453,9 @@ impl Activity {
     }
 
     fn pop_wait(&self, id: u64) {
-        let now = self.clock.now();
         let mut state = lock(&self.state);
-        let state = &mut *state;
-        state.waited.charge(&state.waits, now);
+        let now = self.clock.now();
+        state.charge_waits(now);
         if let Some(at) = state.waits.iter().position(|wait| wait.id == id) {
             let wait = state.waits.remove(at);
             if wait.cores {
@@ -501,6 +504,7 @@ impl Activity {
                 // The host protocol carries only the text of a wait.
                 Wait {
                     id,
+                    thread: None,
                     what: what.clone(),
                     at: now,
                     cores: false,
