@@ -385,17 +385,13 @@ impl Modification {
             Modification::Chosen {
                 kind: ChosenKind::BasicLandType,
                 ..
-            } => Some(
+            }
+            | Modification::AddEveryBasicLandType => Some(
                 BasicLandTypes::ALL
                     .subtypes()
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
             Modification::AddKeywords(keywords) => Some(keywords.landwalk()),
-            Modification::AddEveryBasicLandType => Some(
-                BasicLandTypes::ALL
-                    .subtypes()
-                    .fold(Subtypes::NONE, Subtypes::with),
-            ),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)

@@ -190,17 +190,12 @@ impl Ctx {
         if matches!(
             rule.what,
             Governed::PreventDamage
+                | Governed::Block(Objects::Target(_))
                 | Governed::Counter(Objects::All {
                     zone: Zone::Stack,
                     ..
                 })
         ) && duration == Duration::EndOfTurn
-        {
-            return vec![format!("{} this turn", self.rule_change(rule))];
-        }
-        // "Target creature can't block this turn."
-        if matches!(rule.what, Governed::Block(Objects::Target(_)))
-            && duration == Duration::EndOfTurn
         {
             return vec![format!("{} this turn", self.rule_change(rule))];
         }
