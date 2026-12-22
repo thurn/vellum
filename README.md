@@ -26,13 +26,12 @@ sudo apt install ./vellum-*-linux-x64.deb
 ```
 
 Open Vellum from the applications menu or run `vellum` as your regular user. On
-first launch, choose where to install the game. The default is
-`~/Games/Vellum`. Later updates install there without administrator access.
+first launch, choose where to install the game. The default is `~/Games/Vellum`.
+Later updates install there without administrator access.
 
 To uninstall, open **About** from the main menu, select **Uninstall** at the
-bottom and confirm. Removing the system launcher requires administrator
-approval and affects all users. Vellum keeps your saved games, decks and
-settings.
+bottom and confirm. Removing the system launcher requires administrator approval
+and affects all users. Vellum keeps your saved games, decks and settings.
 
 ### Build from source on other Linux distributions
 
