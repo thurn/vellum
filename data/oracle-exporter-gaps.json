@@ -962,44 +962,8 @@
   {
     "oracle": "xmage",
     "card": "Generated",
-    "scenario": "Generated 24",
-    "gap": "The random scenario attacks with Emrakul, the Aeons Torn, and XMage asks the defending player to choose the permanents annihilator sacrifices even when they have no more than that many; the exporter has no answer to that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 27",
-    "gap": "The random scenario pays with Ugin's Labyrinth; the exporter finds a mana ability by the text of its cost and effect, and finds none for a mana ability whose text has a second sentence, \"If a card is exiled with this land, add {C}{C} instead\"."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 45",
-    "gap": "The non-starting player holds Gemstone Caverns; XMage offers its opening-hand action (beginning the game with it on the battlefield) before the first turn, and the exporter has no answer to that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 64",
-    "gap": "The non-starting player holds Gemstone Caverns; XMage offers its opening-hand action (beginning the game with it on the battlefield) before the first turn, and the exporter has no answer to that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
     "scenario": "Generated 100",
     "gap": "The exporter taps Plains before Azorius Signet. XMage spends the white mana on the Signet's activation and leaves only one white mana for Adeline, Resplendent Cathar. Tapping Plains after the Signet lets XMage cast Adeline."
-  },
-  {
-    "oracle": "forge",
-    "card": "Generated",
-    "scenario": "Generated 70",
-    "gap": "The random scenario casts Frost Breath with no targets. Vellum pays {2}{U} with Snow-Covered Island and City of Traitors's {C}{C}. The exporter scripts only sources that make one mana, so it taps the Island and leaves the {2} to Forge's AI, whose payment leaves one colorless mana in the pool."
-  },
-  {
-    "oracle": "forge",
-    "card": "Generated",
-    "scenario": "Generated 23",
-    "gap": "The random scenario casts Unyielding Gatekeeper for {1}{W} while Skycloud Expanse's mana ability, {1}, {T}: Add {W}{U}, is among the sources Vellum taps. When the harness replays that activation with the mana Vellum recorded, Forge's mana pool does not hold the recorded colorless mana, and the harness stops with \"Forge lacks the recorded mana\"."
   },
   {
     "oracle": "forge",
@@ -1386,12 +1350,6 @@
     "gap": "XMage ends its choice of up to two creature cards from the hand as soon as no other creature card is there, while Vellum still asks for the second pick. The exporter does not track which cards are in the hand, so it queues a skip that XMage never asks for."
   },
   {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 39",
-    "gap": "The random scenario casts Subtlety with Snow-Covered Island, Plateau, Mystic Gate and Talon Gates of Madara after sacrificing Flooded Strand; XMage asks the caster for a choice while it pays, and the exporter has no answer to that choice."
-  },
-  {
     "oracle": "forge",
     "card": "Pestermite",
     "scenario": "Pestermite untaps a tapped permanent",
@@ -1542,12 +1500,6 @@
     "gap": "XMage asks to order the two identical attack triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
   },
   {
-    "oracle": "forge",
-    "card": "Generated",
-    "scenario": "Generated 86",
-    "gap": "The random scenario casts Channeled Dragonfire for {R} while Talon Gates of Madara's mana ability, {1}, {T}: Add one mana of any color, is among the sources Vellum taps. When the harness replays that activation with the mana Vellum recorded, Forge's mana pool does not hold the recorded mana, and the harness stops with \"Forge lacks the recorded mana\"."
-  },
-  {
     "oracle": "xmage",
     "card": "Archon of Cruelty",
     "scenario": "generated 18: face an opponent attack on the battlefield",
@@ -1654,33 +1606,6 @@
     "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
   },
   {
-    "oracle": "forge",
-    "card": "Generated",
-    "scenario": "Generated 20",
-    "gap": "The random scenario pays the {1} for Transguild Promenade's enters trigger with Buried Ruin. The exporter does not script which land pays a cost during a resolution, so Forge taps Desert of the Fervent, which Vellum taps later to cast Lone Missionary."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 20",
-    "failure": "Can't find ability to activate command: Cast Lone Missionary",
-    "gap": "The random scenario pays the {1} for Transguild Promenade's enters trigger with Buried Ruin. The exporter does not script which land pays a cost during a resolution, so XMage chooses a land itself and cannot cast Lone Missionary with the lands that are left."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 25",
-    "failure": "no untapped Temple of Mystery of PlayerA has {T}: Add {U}",
-    "gap": "The random scenario pays the {1} for Archway Commons's enters trigger with Great Furnace. The exporter does not script which land pays a cost during a resolution, so XMage taps Temple of Mystery, which Vellum taps later to activate Ingenious Skaab."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 59",
-    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The random scenario casts Nocturnal Hunger with Elfhame Palace, Seaside Citadel and Gateway Plaza. The exporter scripts no payment for the cast, so XMage pays it and asks for a choice that the exporter has no answer to."
-  },
-  {
     "oracle": "xmage",
     "card": "Invasion Submersible",
     "scenario": "generated 14: activate ability 1 on the battlefield with every permanent an enchantment",
@@ -1727,6 +1652,13 @@
     "card": "The Fire Nation Drill",
     "scenario": "generated 88: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
     "gap": "Vellum answers a crew choice that Forge never asks for, and the harness does not handle that purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hindering Touch",
+    "scenario": "generated 22: respond to Leonin Scimitar spell from hand",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks the spell's controller to pay {2} for each storm copy, even when they cannot pay it again after paying for the first. The exporter has no answer to the second question."
   },
   {
     "oracle": "xmage",

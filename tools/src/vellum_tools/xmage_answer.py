@@ -281,6 +281,8 @@ def queue_answer(
         )
         exporter.lines.extend(choices)
         return
+    if what == "Yes" and purpose_of(action, p) == "unless-pays":
+        exporter.payments.float_for_unless(exporter, who, p)
     if kind == "YesNo" and source is not None:
         exporter.unless_pays.pop(source, None)
         if exporter.ward_payers and exporter.cards.has_ward(source):
@@ -477,6 +479,7 @@ def queue_answer(
     elif kind == "Priority" and what == "Pass":
         if p.stack:
             exporter.prepare(who, p)
+            exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     elif kind == "Target" and card is not None:
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")

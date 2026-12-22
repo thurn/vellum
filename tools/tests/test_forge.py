@@ -484,6 +484,36 @@ def test_first_priority_action_records_whether_setup_stack_should_be_empty(
     assert scenarios[0].get("settle_setup_stack", False) == (not stack)
 
 
+def test_unless_payment_replays_the_source_used_before_the_next_spell() -> None:
+    entry = dumped()[0]
+    entry["actions"] = [
+        {"action": "Answer", "player": 0, "kind": "YesNo", "pick": {"pick": "Yes"}},
+        {
+            "action": "Cast",
+            "player": 0,
+            "card": "Thieving Skydiver",
+            "face": 0,
+            "costs": 0,
+        },
+    ]
+    entry["trace"] = [
+        {"kind": "YesNo", "purpose": "unless-pays", "forced": [], "flips": []},
+        {
+            "kind": "Priority",
+            "forced": [],
+            "flips": [],
+            "taps": ["Plains"],
+            "mana": [{"source": "Plains", "color": "White", "restricted": False}],
+        },
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert steps(scenarios[0])[0]["pick"] == {
+        "pick": "Yes",
+        "taps": [{"card": "Plains", "color": "W", "restricted": False}],
+    }
+
+
 def test_opening_priority_pass_requires_the_setup_trigger() -> None:
     entry = dumped()[0]
     entry["actions"] = [

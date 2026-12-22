@@ -322,8 +322,110 @@ def test_payments_replay_the_lands_vellum_tapped() -> None:
     assert lines.index(tap) < lines.index(cast)
 
 
+@pytest.mark.parametrize("passes", [False, True])
+@pytest.mark.parametrize("answer", ["Yes", "No"])
+def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
+    answer: str, passes: bool
+) -> None:
+    # Archway Commons asks for {1} as its trigger resolves. Left to itself, XMage could tap
+    # the land that Vellum keeps for its next spell.
+    entry = next(
+        e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
+    )
+    commons = "Archway Commons"
+    entry["cards"][commons] = {"faces": [{"name": commons, "abilities": []}]}
+    position = entry["trace"][0] | {
+        "decider": 1,
+        "stack": [{"name": commons, "spell": False, "controller": 1}],
+        "forced": [],
+        "flips": [],
+        "taps": [],
+        "mana": [],
+    }
+    island = {"source": "Island", "color": "Blue", "amount": 1, "restricted": False}
+    paid: dict[str, object] = {}
+    if answer == "Yes":
+        paid = {"taps": ["Island"], "mana": [island]}
+    life = {
+        "action": "Assert",
+        "assertion": {"assert": "Life", "player": 0, "life": 20},
+    }
+    entry["trace"] = [
+        position | {"stack": []},
+        position,
+        position | {"kind": "YesNo", "purpose": "unless-pays"},
+        position | {"stack": []} | paid,
+    ]
+    entry["actions"] = [
+        life,
+        (
+            {
+                "action": "Answer",
+                "player": 1,
+                "kind": "Priority",
+                "pick": {"pick": "Pass"},
+            }
+            if passes
+            else {"action": "Resolve"}
+        ),
+        {"action": "Answer", "player": 1, "kind": "YesNo", "pick": {"pick": answer}},
+        life,
+    ]
+    faces = xmage_java.Faces.load(card_store.STORE)
+    (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS | {commons})
+    assert export.unsupported is None
+    taps = [i for i, line in enumerate(export.body) if line.startswith("tapSource(")]
+    resolve = next(
+        i for i, line in enumerate(export.body) if line.startswith("resolveTop(")
+    )
+    assert taps == ([resolve - 1] if answer == "Yes" else [])
+    if taps:
+        assert 'playerA, "Island", "{T}: Add {U}"' in export.body[taps[0]]
+
+
+def test_a_lands_own_mana_trigger_only_blocks_a_payment_that_taps_it() -> None:
+    # Forbidden Orchard on either side says nothing about a payment that taps a Plains.
+    orchard = "Forbidden Orchard"
+
+    def source(name: str, color: str, *others: card_facts.Json) -> card_facts.Json:
+        ability = {
+            "kind": "Mana",
+            "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+            "produces": {"colors": [color], "amount": 1},
+        }
+        return {"faces": [{"name": name, "abilities": [ability, *others]}]}
+
+    triggered: card_facts.Json = {"kind": "Triggered"}
+    cards: card_facts.Cards = card_facts.Cards(
+        {
+            "Plains": source("Plains", "White"),
+            orchard: source(orchard, "Green", triggered),
+        },
+        {
+            "Plains": "{T}: Add {W}.",
+            orchard: "{T}: Add {G}.\nWhenever you tap this land for mana, target opponent "
+            "creates a 1/1 colorless Spirit creature token.",
+        },
+    )
+
+    def pay(name: str, color: str) -> list[str]:
+        mana: list[card_facts.Json] = [
+            {"source": name, "color": color, "amount": 1, "restricted": False}
+        ]
+        at = "1, PhaseStep.PRECOMBAT_MAIN"
+        return xmage_payment.Payments(cards).pay(
+            "playerA", at, False, [name], mana, None
+        )
+
+    assert pay("Plains", "White") == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Plains", "{T}: Add {W}");'
+    ]
+    assert pay(orchard, "Green") == []
+
+
 def test_counted_mana_is_replayed_in_a_payment_with_a_color_choice() -> None:
     cradle = "Gaea's Cradle"
+    citadel = "Seaside Citadel"
     commons = "Archway Commons"
     tap = {"parts": [{"action": "Tap", "of": "This"}]}
     cards = card_facts.Cards(
@@ -339,6 +441,7 @@ def test_counted_mana_is_replayed_in_a_payment_with_a_color_choice() -> None:
                 ]
             }
             for name, production in (
+                (citadel, {"colors": ["White", "Blue", "Green"], "amount": 1}),
                 (cradle, {"colors": [], "amount": 0}),
                 (
                     commons,
@@ -347,19 +450,27 @@ def test_counted_mana_is_replayed_in_a_payment_with_a_color_choice() -> None:
             )
         },
         {
+            citadel: "{T}: Add {G}, {W}, or {U}.",
             cradle: "{T}: Add {G} for each creature you control.",
             commons: "{T}: Add one mana of any color.",
         },
     )
     payment = xmage_payment.Payments(cards)
     mana: list[card_facts.Json] = [
+        {"source": citadel, "color": "White", "amount": 1, "restricted": False},
         {"source": commons, "color": "Black", "amount": 1, "restricted": False},
         {"source": cradle, "color": "Green", "amount": 2, "restricted": False},
     ]
 
     assert payment.pay(
-        "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, [commons, cradle], mana, None
+        "playerA",
+        "1, PhaseStep.PRECOMBAT_MAIN",
+        False,
+        [citadel, commons, cradle],
+        mana,
+        None,
     ) == [
+        'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Seaside Citadel", "{T}: Add {W}");',
         'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Archway Commons", "{T}: Add one mana of any color");',
         'setChoice(playerA, "Black");',
         'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Gaea\'s Cradle", "{T}: Add {G}");',

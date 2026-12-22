@@ -105,6 +105,33 @@ class Payments:
         lines[before:before] = commands
         self.resolve_at = (offer.turn, offer.step, before + len(commands))
 
+    def float_for_unless(self, exporter: Exporter, who: str, asked: Position) -> None:
+        """Float the mana Vellum paid at `asked`, where `who` accepted a cost that prevents
+        an effect ("sacrifice it unless you pay {1}"), before the resolution that asks for it.
+        XMage would otherwise tap a source of its own choice, which a later payment may need.
+        A payment that cannot be replayed exactly stays XMage's to make.
+        """
+        self.as_made = False
+        paid = exporter.trace[exporter.index + 1 : exporter.index + 2]
+        at = self.resolve_at
+        if (
+            not paid
+            or not paid[0].taps
+            or at is None
+            or at[:2] != (asked.turn, asked.step)
+            # The trigger would resolve before the ability that asks for this payment.
+            or _has_tapped_for_mana_trigger(self.cards, paid[0].taps)
+        ):
+            return
+        try:
+            commands = self.as_made_taps(
+                who, exporter.at(asked), paid[0].taps, paid[0].mana
+            )
+        except Unsupported:
+            return
+        exporter.lines[at[2] : at[2]] = commands
+        self.resolve_at = (*at[:2], at[2] + len(commands))
+
     def pay(
         self,
         who: str,
@@ -134,7 +161,7 @@ class Payments:
         restricted = any(map(self.cards.restricted_mana, taps))
         if stack and restricted:
             raise Unsupported("a payment with restricted mana onto a stack")
-        triggers = not restricted and _has_tapped_for_mana_trigger(self.cards)
+        triggers = not restricted and _has_tapped_for_mana_trigger(self.cards, taps)
         if stack or triggers:
             if who in self.left_to_xmage and taps:
                 raise Unsupported(
@@ -533,14 +560,19 @@ def _extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
     return choices
 
 
-def _has_tapped_for_mana_trigger(cards: Cards) -> bool:
-    """Whether any card in the scenario has a non-mana trigger on tapping a permanent for
-    mana (e.g. Burning Earth, Manabarbs). Pre-tapping lands at priority before `castSpell`
-    would resolve those triggers before the spell is cast instead of stacking them above it.
+def _has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
+    """Whether any card in the scenario has a non-mana trigger that tapping `taps` for mana
+    could set off (e.g. Burning Earth, Manabarbs). A land that triggers only on its own tap,
+    as Forbidden Orchard, matters only when it is one of `taps`. Pre-tapping lands at
+    priority before `castSpell` would resolve those triggers before the spell is cast
+    instead of stacking them above it.
     """
     for name in cards.faces:
         if any(a.get("kind") == "Triggered" for a in cards.abilities(name)) and any(
-            "for mana," in p and "adds " not in p and "add " not in p.lower()
+            "for mana," in p
+            and "adds " not in p
+            and "add " not in p.lower()
+            and (name in taps or "you tap this land for mana," not in p)
             for p in cards.paragraphs(name)
         ):
             return True

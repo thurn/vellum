@@ -16,6 +16,7 @@ from . import card_store, cards
 from .forge_payment import (
     add_mode_mana,
     add_payment_details,
+    add_unless_payment,
     floating_mana,
     mixed_mana,
     payment,
@@ -26,6 +27,7 @@ from .forge_payment import (
     resolve_after_choice,
     resolved_in_cast,
     sick_setup,
+    starts_payment,
     taps,
 )
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
@@ -633,6 +635,8 @@ def export(
                         steps.append({"op": "resolve"})
                     add_payment_details(converted, position)
                     add_mode_mana(converted, action, position)
+                    if purpose == "unless-pays" and i + 1 < len(trace):
+                        add_unless_payment(converted, trace[i + 1], described)
                     kind = converted.get("kind")
                     if kind == "TakeByType" and "take_by_type_limit" in position:
                         converted["limit"] = position["take_by_type_limit"]
@@ -640,11 +644,7 @@ def export(
                         converted["category"] = position.get(
                             "keep_by_type_category", []
                         )
-                if converted is not None and (
-                    converted["op"] in ("cast", "activate")
-                    or converted.get("kind") == "CastOffer"
-                    and cast(JsonObject, converted["pick"])["pick"] == "Cast"
-                ):
+                if converted is not None and starts_payment(converted):
                     if converted.get("cost") == "Escape":
                         graveyard = cast(
                             "list[int] | None", position.get("graveyard_cards")
