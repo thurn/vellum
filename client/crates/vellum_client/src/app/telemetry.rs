@@ -571,8 +571,7 @@ impl Hooks {
         }
     }
 
-    /// The host opened: notes the display's rate, the graphics adapter and the frame log path,
-    /// and sends `tier_chosen` when the startup measurement chose the tier.
+    /// Records the display rate, graphics adapter and frame log path when the host opens.
     pub fn opened(&mut self, opened: &Opened, tiered: Option<&Tiered>, frame_log: Option<&Path>) {
         self.display_hz = opened.display_hz;
         let Some(telemetry) = &self.telemetry else {
@@ -584,11 +583,20 @@ impl Hooks {
             if let Some(display) = &mut facts.display {
                 display.hz = opened.display_hz;
             }
-            if let Some(tiered) = tiered {
-                facts.set_tier(&tiered.tier);
-            }
         });
         if let Some(tiered) = tiered {
+            self.tier_chosen(tiered);
+        }
+        self.update_native();
+    }
+
+    /// On Linux the driver can finish preparing Enhanced after the first frame.
+    pub(super) fn tier_chosen(&mut self, tiered: &Tiered) {
+        // The first frame with the chosen tier is still startup. Do not report the
+        // transition from the temporary Baseline tier as a player changing settings.
+        self.tier = None;
+        if let Some(telemetry) = &self.telemetry {
+            telemetry.update_facts(|facts| facts.set_tier(&tiered.tier));
             telemetry.record(&Event::TierChosen {
                 setting: tiered.setting.clone(),
                 median_ms: tiered.median_ms,
@@ -596,7 +604,6 @@ impl Hooks {
                 tier: tiered.tier.clone(),
             });
         }
-        self.update_native();
     }
 
     /// The host can drop the tier before the first frame. Record it once at the change.

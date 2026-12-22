@@ -10,6 +10,13 @@ use kit_frame::frame::Frame;
 
 use crate::renderer::{Drawn, Renderer};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Startup {
+    Immediate,
+    Mobile,
+    Deferred,
+}
+
 /// How many frames may wait for the display at once. With one, every frame waited for the
 /// compositor to hand back the previous drawable before it could start.
 const FRAMES_IN_FLIGHT: u32 = 2;
@@ -173,7 +180,14 @@ impl Renderer {
         let surface = instance
             .create_surface(window)
             .map_err(|error| format!("no surface for the window: {error}"))?;
-        Self::on_surface(instance, surface, width, height, lighting, false)
+        Self::on_surface(
+            instance,
+            surface,
+            width,
+            height,
+            lighting,
+            Startup::Immediate,
+        )
     }
 
     /// A renderer on the GPU adapter that can present to a host's `native` surface, and that
@@ -202,7 +216,14 @@ impl Renderer {
         let instance = wgpu::Instance::new(descriptor);
         // SAFETY: the caller's promise, passed on.
         let surface = unsafe { create_native(&instance, native) }?;
-        Self::on_surface(instance, surface, width, height, lighting, mobile)
+        let startup = if mobile {
+            Startup::Mobile
+        } else if cfg!(target_os = "linux") {
+            Startup::Deferred
+        } else {
+            Startup::Immediate
+        };
+        Self::on_surface(instance, surface, width, height, lighting, startup)
     }
 
     /// A new surface on this renderer's GPU, for the native surface a host supplies after it
@@ -241,9 +262,10 @@ impl Renderer {
         width: u32,
         height: u32,
         lighting: Lighting,
-        mobile: bool,
+        startup: Startup,
     ) -> Result<(Self, Surface), String> {
-        let (adapter, device, queue) = window_device(&instance, Some(&surface), mobile)?;
+        let (adapter, device, queue) =
+            window_device(&instance, Some(&surface), startup == Startup::Mobile)?;
         let surface = configure(&device, &adapter, surface, width, height, None)?;
         let renderer = Self::from_window_device(
             instance,
@@ -252,7 +274,7 @@ impl Renderer {
             queue,
             surface.config.format,
             lighting,
-            mobile,
+            startup,
         );
         Ok((renderer, surface))
     }
@@ -271,7 +293,13 @@ impl Renderer {
             wgpu::TextureFormat::Bgra8Unorm
         };
         Ok(Self::from_window_device(
-            instance, adapter, device, queue, format, lighting, false,
+            instance,
+            adapter,
+            device,
+            queue,
+            format,
+            lighting,
+            Startup::Immediate,
         ))
     }
 
@@ -282,11 +310,17 @@ impl Renderer {
         queue: wgpu::Queue,
         format: wgpu::TextureFormat,
         lighting: Lighting,
-        mobile: bool,
+        startup: Startup,
     ) -> Self {
-        let mut renderer =
-            Self::with_profile(device, queue, format, lighting, mobile.then_some(&adapter));
         let info = adapter.get_info();
+        let mut renderer = Self::with_profile(
+            device,
+            queue,
+            format,
+            lighting,
+            (startup == Startup::Mobile).then_some(&adapter),
+            startup == Startup::Deferred && info.backend == wgpu::Backend::Vulkan,
+        );
         renderer.adapter = format!("{} ({:?})", info.name, info.backend);
         renderer.gpu = Some((instance, adapter));
         renderer

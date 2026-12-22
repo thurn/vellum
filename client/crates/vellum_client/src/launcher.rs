@@ -1,7 +1,6 @@
-//! The Linux menu entry. The release tarball holds no `.desktop` file, so on a Linux desktop
-//! start the library writes `$XDG_DATA_HOME/applications/com.playvellum.desktop` and its icon.
-//! The library does this, not the host, because a library update reaches players and an
-//! installed host does not.
+//! The standalone Linux tarball has no desktop entry. Its host registers itself under
+//! `$XDG_DATA_HOME/applications/com.playvellum.desktop`. Keeping registration in the
+//! library lets updates reach players who already have the host installed.
 
 use std::path::{Path, PathBuf};
 
@@ -81,6 +80,15 @@ fn write_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&temp, path)
 }
 
+/// Tests and tools also start the library in computer mode. Only the standalone host needs
+/// an entry. The Debian package already registers its launcher, which manages host updates.
+#[cfg(any(target_os = "linux", test))]
+fn needs_entry(host: &Path, packaged_entry: &Path) -> bool {
+    host.file_name()
+        .is_some_and(|name| name == "vellum_desktop")
+        && !packaged_entry.is_file()
+}
+
 /// On a Linux desktop start, installs the entry for the running host. A failure is not an error
 /// for the player: there is just no menu entry.
 pub fn install_for_host(version_dir: Option<&Path>) {
@@ -95,6 +103,9 @@ pub fn install_for_host(version_dir: Option<&Path>) {
         let Ok(host) = std::env::current_exe() else {
             return;
         };
+        if !needs_entry(&host, Path::new("/usr/share/applications/vellum.desktop")) {
+            return;
+        }
         let icon = version_dir.map(|dir| dir.join(VERSION_ICON));
         if let Err(error) = install(&data, &host, icon.as_deref()) {
             vellum_session::journal::warn(
@@ -121,6 +132,15 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(&icon, b"png").unwrap();
         let host = Path::new("/opt/my games/vellum_desktop");
+
+        let packaged = root.join("vellum.desktop");
+        assert!(needs_entry(host, &packaged));
+        assert!(!needs_entry(
+            Path::new("target/debug/deps/all-abc"),
+            &packaged
+        ));
+        std::fs::write(&packaged, "Exec=/usr/bin/vellum").unwrap();
+        assert!(!needs_entry(host, &packaged));
 
         assert!(install(&data, host, Some(&icon)).unwrap());
         let entry = data.join("applications").join(ENTRY_NAME);

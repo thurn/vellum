@@ -101,6 +101,26 @@ impl<T: Ticks> FrameLoop<T> {
         self
     }
 
+    /// The player may have changed graphics while the driver compiled the pipelines.
+    /// Keep the running clock and rate rule, and apply the probe only in Automatic.
+    pub(crate) fn finish_setup(&mut self, chosen: Chosen) {
+        self.enhanced_available = chosen.enhanced_available;
+        self.client
+            .set_enhanced_available(chosen.enhanced_available);
+        let graphics = self.client.graphics_setting();
+        if graphics == Graphics::Automatic {
+            let previous = self.client.tier();
+            self.client
+                .handle(Input::Device(DeviceInput::Tier(chosen.tier)));
+            if previous != self.client.tier() {
+                self.note_change(self.hz, previous, None);
+            }
+        }
+        self.set_graphics(graphics);
+        self.feed.graphics_ready();
+        self.handle(Input::Nudge);
+    }
+
     /// Carries out a move of the window to a display of `display_hz`, or a change of the
     /// display's mode: the rate rule starts again at the new display's rate, and the ticks
     /// are asked for the rate it chooses. A loop with no rate rule ignores it.

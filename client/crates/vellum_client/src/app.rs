@@ -118,8 +118,7 @@ struct AppFeed {
     measures: crate::field::Measures,
     /// The host's clock at the latest frame, in nanoseconds.
     clock: u64,
-    /// How the tier was chosen, which the host's setup writes before it opens and `opened`
-    /// moves into the frame log.
+    /// The host leaves the graphics choice here when its pipelines are ready.
     tier: crate::tier::Pending,
     /// Watches for safe moments on the start screen to request a library swap, in desktop library
     /// runs whose build has an updater.
@@ -434,20 +433,16 @@ impl Feed for AppFeed {
     }
 
     fn opened(&mut self, opened: &Opened) {
-        self.run.display_hz = opened.display_hz;
-        self.run.adapter.clone_from(&opened.adapter);
-        let log = FrameLog::create(&self.log_dir, &self.run)
-            .map_err(|error| format!("the frame log could not be written: {error}"));
-        let tiered = self.tier.borrow_mut().take();
-        self.telemetry.opened(
-            opened,
-            tiered.as_ref(),
-            log.as_ref().ok().map(FrameLog::path),
-        );
-        if let (Ok(log), Some(tiered)) = (&log, tiered) {
-            log.tier(tiered);
+        self.open_frame_log(opened);
+    }
+
+    fn graphics_ready(&mut self) {
+        if let Some(tiered) = self.tier.borrow_mut().take() {
+            self.telemetry.tier_chosen(&tiered);
+            if let Some(Ok(log)) = self.log.borrow().as_ref() {
+                log.tier(tiered);
+            }
         }
-        *self.log.borrow_mut() = Some(log);
     }
 
     fn thermal_drop(&mut self) {

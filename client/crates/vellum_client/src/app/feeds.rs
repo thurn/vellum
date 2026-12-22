@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use vellum_host::{Feed, Inbox};
+use vellum_host::{Feed, Inbox, Opened};
 
 use super::process::ProcessClaim;
 use super::{AppFeed, Exit, Finish, Installed, Source, StandIn, game, journal, swap, telemetry};
@@ -13,11 +13,30 @@ use crate::audio::Audio;
 use crate::bugs::Bugs;
 use crate::console::ConsoleService;
 use crate::fixture::Fixture;
-use crate::frame_log::Run;
+use crate::frame_log::{FrameLog, Run};
 use crate::multiplayer::connect::installed_connector;
 use crate::places::{checkout, now_ms};
 use crate::session;
 use crate::settings::Saver;
+
+impl AppFeed {
+    pub(super) fn open_frame_log(&mut self, opened: &Opened) {
+        self.run.display_hz = opened.display_hz;
+        self.run.adapter.clone_from(&opened.adapter);
+        let log = FrameLog::create(&self.log_dir, &self.run)
+            .map_err(|error| format!("the frame log could not be written: {error}"));
+        let tiered = self.tier.borrow_mut().take();
+        self.telemetry.opened(
+            opened,
+            tiered.as_ref(),
+            log.as_ref().ok().map(FrameLog::path),
+        );
+        if let (Ok(log), Some(tiered)) = (&log, tiered) {
+            log.tier(tiered);
+        }
+        *self.log.borrow_mut() = Some(log);
+    }
+}
 
 /// The feed of a phone's app (`vellum_client`'s C functions): it replays `fixture`, the recording
 /// `name`, writes its frame log in `log_dir`, and summarizes it when the replay ends. The

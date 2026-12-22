@@ -21,6 +21,9 @@ pub trait Feed {
     /// Called once, when the host has opened its window or target and before the first frame.
     fn opened(&mut self, _opened: &Opened) {}
 
+    /// The startup tier measurement finished after the window opened.
+    fn graphics_ready(&mut self) {}
+
     /// Heat forced Automatic graphics from Enhanced to Baseline, possibly before any tick.
     fn thermal_drop(&mut self) {}
 

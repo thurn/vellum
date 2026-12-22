@@ -127,6 +127,7 @@ fn a_computer_host_runs_the_whole_computer_app_through_the_c_functions() {
         .env("VELLUM_PROFILE", PROFILE)
         .env("VELLUM_CACHE", home.path().join("cache"))
         .env("VELLUM_TEST_VERSION_DIR", &version_dir)
+        .env("XDG_DATA_HOME", home.path().join("share"))
         .env_remove("VELLUM_BUGS")
         // Under cargo a bug report asks git for the commit; an installed app has no checkout,
         // so the child runs as one and its report must hold the build's commit.
@@ -138,6 +139,13 @@ fn a_computer_host_runs_the_whole_computer_app_through_the_c_functions() {
         "the child failed.\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        !home
+            .path()
+            .join("share/applications/com.playvellum.desktop")
+            .exists(),
+        "a computer-mode test must never register its executable in the app picker"
     );
     // A filter that matched no test would succeed too.
     assert!(

@@ -449,3 +449,64 @@ fn native_metal_samples_the_main_pass_gpu_time() {
     assert!(host.frames_shown() > 0, "Metal presented no menu frames");
     panic!("no main pass GPU time reached the frame loop");
 }
+
+/// The layout checks cannot tell whether the Vulkan driver blocked the first present.
+/// Exercise the same deferred setup on an offscreen target and check the order, not elapsed time.
+#[test]
+fn first_frame_precedes_enhanced_measurement() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::{Arc, mpsc};
+    use std::time::Duration;
+
+    use app_client::settings::Graphics;
+    use kit_ui::input::Tier;
+    use vellum_host::Feed;
+
+    #[derive(Default)]
+    struct Seen {
+        tiers: Vec<Tier>,
+        measurements: usize,
+    }
+    struct Record(Rc<RefCell<Seen>>);
+    impl Feed for Record {
+        fn before(&mut self, client: &mut Client, _: u64) {
+            self.0.borrow_mut().tiers.push(client.tier());
+        }
+    }
+
+    let seen = Rc::new(RefCell::new(Seen::default()));
+    let measured = Rc::clone(&seen);
+    let (send, wake) = mpsc::channel();
+    let mut host = NativeSurface::new(
+        Client::new(crate::test_data::data(), Config::LARGEST),
+        60.0,
+        Some(Arc::new(move || {
+            let _ = send.send(());
+        })),
+        |_| Box::new(Record(Rc::clone(&seen))),
+    )
+    .with_setup(move |renderer, _| {
+        assert!(renderer.enhanced_available());
+        measured.borrow_mut().measurements += 1;
+        Chosen::new(Graphics::Automatic, true, Tier::Enhanced)
+    });
+    host.offscreen_with_limits(320, 180, vellum_render::Limits::Deferred)
+        .unwrap();
+    let _ = host.frame(0);
+    assert_eq!(host.frames_shown(), 1);
+    assert_eq!(seen.borrow().tiers, [Tier::Baseline]);
+    assert_eq!(seen.borrow().measurements, 0);
+    let mut now = 0;
+    while seen.borrow().measurements == 0 {
+        wake.recv_timeout(Duration::from_secs(120))
+            .expect("the worker wakes the display");
+        now += 20_000_000;
+        let _ = host.frame(now);
+    }
+    let _ = host.frame(now + 20_000_000);
+    assert_eq!(seen.borrow().measurements, 1);
+    assert_eq!(seen.borrow().tiers.last(), Some(&Tier::Enhanced));
+    assert!(host.frames_shown() >= 2);
+    host.shutdown_workers();
+}

@@ -64,12 +64,12 @@ pub struct NativeSurface {
     initial_thermal: Option<Thermal>,
     /// The Automatic tier without a probe, including the previous library's handoff.
     automatic: Tier,
-    /// What runs on the renderer before the first frame and chooses the tier, in place of
+    /// What runs once the renderer is ready and chooses the tier, in place of
     /// `automatic`: the app's startup probe (`with_setup`).
     setup: Option<Setup>,
 }
 
-/// The host's setup before the first frame, as `WinitHost::run` takes it: it may draw with the
+/// The host's setup once the pipelines are ready, as `WinitHost::run` takes it: it may draw with the
 /// renderer, and chooses the tier the client starts in.
 type Setup = Box<dyn FnOnce(&mut Renderer, Opening) -> Chosen>;
 
@@ -131,8 +131,8 @@ impl NativeSurface {
         self
     }
 
-    /// Runs `setup` on the renderer before the first frame, to choose the tier the client starts
-    /// in, as the desktop's winit host does.
+    /// Chooses the tier once the pipelines are ready. On the Linux desktop the first frames
+    /// draw in Baseline while the Enhanced pipelines compile.
     #[must_use]
     pub fn with_setup(
         mut self,
@@ -238,7 +238,7 @@ impl NativeSurface {
                 }
             }
             State::Running(mut running) => {
-                let Running { frames, screen } = &mut *running;
+                let Running { frames, screen, .. } = &mut *running;
                 let attached = match &mut screen.output {
                     Output::Surface(Some(surface)) => {
                         screen.renderer.resize(surface, width, height);
@@ -270,15 +270,25 @@ impl NativeSurface {
     ///
     /// When there is no GPU adapter or device.
     pub fn offscreen(&mut self, width: u32, height: u32) -> Result<(), String> {
+        self.offscreen_with_limits(width, height, vellum_render::Limits::Downlevel)
+    }
+
+    /// Opens a windowless target with the requested device limits and startup behavior.
+    ///
+    /// # Errors
+    ///
+    /// When there is no GPU adapter or device with those limits.
+    pub fn offscreen_with_limits(
+        &mut self,
+        width: u32,
+        height: u32,
+        limits: vellum_render::Limits,
+    ) -> Result<(), String> {
         let size = surface_input(width, height, 1.0, Insets::default());
         match std::mem::replace(&mut self.state, State::Moving) {
             State::Waiting(mut waiting) => {
                 let lighting = waiting.0.data().lighting;
-                let renderer = match Renderer::headless_for_profile(
-                    vellum_render::Limits::Downlevel,
-                    lighting,
-                    self.mobile,
-                ) {
+                let renderer = match Renderer::headless_for_profile(limits, lighting, self.mobile) {
                     Ok(renderer) => renderer,
                     Err(error) => {
                         self.state = State::Waiting(waiting);
@@ -321,15 +331,17 @@ impl NativeSurface {
         output: Output,
         (size, opening): (Input, Opening),
     ) {
-        // The setup runs before the feed hears of the opening, as the winit host's does, so
-        // that the feed's frame log can record how the tier was chosen.
-        let chosen = match self.setup.take() {
-            Some(setup) => setup(&mut renderer, opening),
-            None => Chosen::new(
+        let pending = renderer.enhanced_pending().then_some(opening);
+        let chosen = if pending.is_some() {
+            Chosen::new(client.graphics_setting(), false, Tier::Baseline)
+        } else if let Some(setup) = self.setup.take() {
+            setup(&mut renderer, opening)
+        } else {
+            Chosen::new(
                 client.graphics_setting(),
                 renderer.enhanced_available(),
                 self.automatic,
-            ),
+            )
         };
         feed.opened(&Opened {
             display_hz: self.display_hz,
@@ -355,6 +367,7 @@ impl NativeSurface {
         renderer.set_render_scale(frames.render_scale(self.fullscreen));
         self.state = State::Running(Box::new(Running {
             frames,
+            pending,
             screen: Screen::new(renderer, output),
         }));
     }
@@ -393,7 +406,7 @@ impl NativeSurface {
                 crate::frames::drop_contained(client);
             }
             State::Running(running) => {
-                let Running { frames, screen } = *running;
+                let Running { frames, screen, .. } = *running;
                 frames.shutdown_workers();
                 crate::frames::drop_contained(screen);
             }
@@ -614,12 +627,30 @@ impl NativeSurface {
         let State::Running(running) = &mut self.state else {
             return Wake::Never;
         };
-        let Running { frames, screen } = &mut **running;
+        let Running {
+            frames,
+            screen,
+            pending,
+        } = &mut **running;
         if screen.reload_requested {
             return Wake::Never;
         }
         for input in self.receiver.try_iter() {
             frames.handle(input);
+        }
+        if screen.renderer.finish_enhanced()
+            && let Some(opening) = pending.take()
+        {
+            let chosen = if let Some(setup) = self.setup.take() {
+                setup(&mut screen.renderer, opening)
+            } else {
+                Chosen::new(
+                    frames.client().graphics_setting(),
+                    screen.renderer.enhanced_available(),
+                    self.automatic,
+                )
+            };
+            frames.finish_setup(chosen);
         }
         frames.update_assets(update);
         if std::mem::replace(&mut self.fullscreen, fullscreen) != fullscreen {
@@ -643,6 +674,12 @@ impl NativeSurface {
             if let Some(ticked) = frames.tick(since, screen) {
                 self.last_drawn = Some(since);
                 self.shown += u64::from(ticked.shown.is_some());
+                if self.shown == 1 && ticked.shown.is_some() && pending.is_some() {
+                    let inbox = self.inbox.clone();
+                    screen.renderer.start_enhanced(move || {
+                        inbox.send(Input::Nudge);
+                    });
+                }
             }
             if screen.reload_requested {
                 return Wake::Never;
@@ -710,5 +747,6 @@ fn surface_input(width: u32, height: u32, scale: f32, safe_area: Insets) -> Inpu
 /// The frame loop and what it draws on, once the platform has passed a surface.
 struct Running {
     frames: FrameLoop<Platform>,
+    pending: Option<Opening>,
     screen: Screen,
 }

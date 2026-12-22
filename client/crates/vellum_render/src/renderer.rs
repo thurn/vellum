@@ -32,6 +32,7 @@ use kit_frame::frame::PaintTable;
 mod composition;
 mod over_under;
 mod uploads;
+mod warmup;
 
 use composition::FinalPass;
 
@@ -58,6 +59,8 @@ const _: () = assert!(LIT_OFFSET + size_of::<Lit>() as u64 <= PAINT_OFFSET);
 pub enum Limits {
     /// wgpu's default limits.
     Default,
+    /// Default limits with the Linux desktop's asynchronous Enhanced setup.
+    Deferred,
     /// wgpu's downlevel limits for OpenGL ES 3.0 and WebGL 2: the floor's feature set, so that
     /// a shader or buffer the floor could not run fails with a validation error.
     Downlevel,
@@ -110,6 +113,7 @@ pub struct Renderer {
     backdrop: Filter,
     inset: crate::inset::Compositor,
     panel_blur: Option<PanelBlur>,
+    warmup: warmup::Warmup,
     render_scale: u32,
     upscale: Option<Upscale>,
     /// Present when the renderer counts the fragments each frame shades.
@@ -137,7 +141,7 @@ impl Renderer {
         target_format: wgpu::TextureFormat,
         lighting: Lighting,
     ) -> Self {
-        Self::with_profile(device, queue, target_format, lighting, None)
+        Self::with_profile(device, queue, target_format, lighting, None, false)
     }
 
     pub(crate) fn with_profile(
@@ -146,6 +150,7 @@ impl Renderer {
         target_format: wgpu::TextureFormat,
         lighting: Lighting,
         mobile_adapter: Option<&wgpu::Adapter>,
+        defer_enhanced: bool,
     ) -> Self {
         let profile = Profile::new(&device, target_format, mobile_adapter);
         let lighting = profile.lighting(lighting);
@@ -191,7 +196,12 @@ impl Renderer {
                 [&faces[0].view, &faces[1].view, &atlas.view],
             )
         });
-        let enhanced = Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting);
+        let warmup = warmup::Warmup::new(&device, defer_enhanced);
+        let enhanced = if warmup.pending() {
+            None
+        } else {
+            Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting)
+        };
         let backdrop = Filter::new(&device, target_format);
         let inset = crate::inset::Compositor::new(&device, target_format);
         let panel_blur = enhanced
@@ -224,6 +234,7 @@ impl Renderer {
             backdrop,
             inset,
             panel_blur,
+            warmup,
             render_scale: scale::FULL,
             upscale: None,
             counter: None,
@@ -286,7 +297,9 @@ impl Renderer {
         // Under the floor's limits the device also leaves out the mapped frame buffers, which
         // OpenGL ES lacks, so that the tests run the path the floor takes.
         let (required_limits, mapped) = match limits {
-            Limits::Default => (wgpu::Limits::default(), mapped_features(&adapter)),
+            Limits::Default | Limits::Deferred => {
+                (wgpu::Limits::default(), mapped_features(&adapter))
+            }
             Limits::Downlevel => (
                 wgpu::Limits::downlevel_webgl2_defaults(),
                 wgpu::Features::empty(),
@@ -309,6 +322,7 @@ impl Renderer {
             wgpu::TextureFormat::Rgba8Unorm,
             lighting,
             mobile.then_some(&adapter),
+            limits == Limits::Deferred,
         );
         renderer.adapter.clone_from(&name);
         Ok((renderer, name))

@@ -1,4 +1,4 @@
-//! Choosing the tier at startup (docs/vellum-3d.md, "Choosing a tier"). Before the first frame,
+//! Choosing the tier at startup (docs/vellum-3d.md, "Choosing a tier"). Once the renderer is ready,
 //! with the setting at Automatic, the app draws the `stress-255` board in the Enhanced tier
 //! into an offscreen target of the window's size once unmeasured and then
 //! for the count in `tier-probe.json`, waiting for the GPU after each. It chooses Enhanced
@@ -7,6 +7,9 @@
 //! slow frame says more about the load than about the GPU. A wrong choice of Enhanced
 //! corrects itself, because the rate rule drops the tier when frames stay late. The setting at
 //! Baseline or Enhanced fixes the tier instead, and measures nothing.
+//!
+//! On Linux the native host shows the first frame with Baseline while the Enhanced pipelines
+//! compile. It runs this measurement as soon as they are ready.
 //!
 //! On this Mac (an Apple M5 Max at 1600 by 900 points, scale 1, while the machine ran other
 //! sessions' checks) choosing the tier took about 50 ms, which is the time the measurement
@@ -67,7 +70,7 @@ pub struct Tiered {
     /// chosen by this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub median_ms: Option<f64>,
-    /// How long choosing the tier took before the first frame, in milliseconds.
+    /// How long choosing the tier took, in milliseconds.
     #[serde(default)]
     pub took_ms: f64,
     /// The configured frame count when the setting is Automatic.
@@ -225,7 +228,7 @@ pub fn choose(
 /// The frame log's `tier` line, once the host's setup has chosen the tier.
 pub(crate) type Pending = Rc<RefCell<Option<Tiered>>>;
 
-/// The host's setup before the first frame, which chooses the tier for the graphics setting of
+/// The host's graphics setup, which chooses the tier for the graphics setting of
 /// `settings` (Automatic without any) with `choose`, and where it leaves the frame log's line
 /// for the app's feed to write once the log exists.
 pub(crate) fn setup(
