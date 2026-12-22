@@ -623,6 +623,7 @@ pub(super) fn settle_matrix(
             failed: None,
             incomplete: Some("nightly job interrupted before a result".into()),
             failures: Vec::new(),
+            blocked: None,
             missing_manifest: false,
             stopped: false,
         },

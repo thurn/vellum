@@ -20,6 +20,7 @@ struct Sweep {
     failures: Vec<native::Failure>,
     incomplete: Option<String>,
     findings: Vec<(String, Failure)>,
+    build_failed: bool,
 }
 
 impl Checks {
@@ -69,6 +70,7 @@ impl Checks {
             failures,
             incomplete,
             findings,
+            build_failed,
         } = result.unwrap_or_else(|error| Sweep {
             incomplete: Some(error.to_string()),
             ..Sweep::default()
@@ -92,6 +94,7 @@ impl Checks {
             } else {
                 incomplete
             },
+            blocked: (build_failed && !stopped).then_some(native::Blocker::Build),
             missing_manifest,
             stopped,
         })
@@ -268,13 +271,14 @@ impl Sweep {
             failures,
             incomplete,
             findings,
+            build_failed: !run.build_failures.is_empty() || !run.listing_build_failures.is_empty(),
         }
     }
 }
 
 /// Why a sweep that gave no verdict on every check did not finish, in the order an operator
 /// would fix it: checks killed as hung, then a failed listing or build, then any other check
-/// left without a verdict, with the last line its command wrote. `None` when every check has a
+/// left without a verdict, with a diagnostic from its output. `None` when every check has a
 /// verdict and only a failure or a disabled check is missing.
 fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
     let incomplete = || {
@@ -298,19 +302,19 @@ fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
         });
     }
     if let Some((_, output)) = run.incomplete_families.iter().find(|(f, _)| f == family) {
-        return Some(format!(
-            "its `list` command failed{}",
-            said(Some(output.as_path()))
-        ));
+        return Some(format!("its `list` command failed{}", said(output)));
     }
     if let Some((_, product)) = run.listing_build_failures.iter().find(|(f, _)| f == family) {
-        return Some(format!("the listing's build of `{product}` failed"));
+        let detail = run
+            .build_failures
+            .iter()
+            .find(|(name, _)| name == product)
+            .map(|(_, output)| said(output))
+            .unwrap_or_default();
+        return Some(format!("the listing's build of `{product}` failed{detail}"));
     }
     if let Some((product, output)) = run.build_failures.first() {
-        return Some(format!(
-            "the build of `{product}` failed{}",
-            said(Some(output.as_path()))
-        ));
+        return Some(format!("the build of `{product}` failed{}", said(output)));
     }
     let first = incomplete().next()?;
     let why = match first.reason {
@@ -321,27 +325,38 @@ fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
         Some(IncompleteReason::NotListed) => "was not listed",
         Some(IncompleteReason::Unreported) | None => "ended with no outcome",
     };
-    // The last line of the output usually names what stopped the command.
-    let last = diagnostic(first)
-        .lines()
-        .rev()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
-        .unwrap_or_default();
-    Some(format!("`{}` {why}{last}", first.check))
+    let detail = detail(&diagnostic(first));
+    Some(format!("`{}` {why}{detail}", first.check))
 }
 
-/// `: <the last line>` of the output at `path`, or nothing when it has none.
-fn said(path: Option<&Path>) -> String {
-    path.and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| {
-            text.lines()
-                .rev()
-                .map(str::trim)
-                .find(|line| !line.is_empty())
-                .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
-        })
+fn said(path: &Path) -> String {
+    std::fs::read_to_string(path)
+        .map(|text| detail(&text))
+        .unwrap_or_default()
+}
+
+/// Cargo can write pages of fingerprint tracing after the compiler error. Prefer the
+/// diagnostic to Cargo's final summary, then fall back to the last useful line.
+fn detail(text: &str) -> String {
+    let mut last = None;
+    let mut summary = None;
+    for line in text.lines().map(str::trim) {
+        if line.is_empty() || line.contains("cargo::core::compiler::fingerprint") {
+            continue;
+        }
+        last = Some(line);
+        if line.starts_with("error: could not compile") {
+            summary = Some(line);
+        } else if line.starts_with("error[")
+            || line.starts_with("error:")
+            || line.contains(" error:")
+        {
+            return format!(": {}", line.chars().take(300).collect::<String>());
+        }
+    }
+    summary
+        .or(last)
+        .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
         .unwrap_or_default()
 }
 

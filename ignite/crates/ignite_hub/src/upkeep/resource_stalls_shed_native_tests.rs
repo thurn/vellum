@@ -61,6 +61,7 @@ fn report(conn: &mut Connection, master: &str, minute: u32, outcome: Option<bool
         failed: failure.as_ref().map(|f| f.key.check.clone()),
         failures: failure.into_iter().collect(),
         incomplete: outcome.is_none().then(|| "transport unavailable".into()),
+        blocked: None,
         missing_manifest: false,
         stopped: false,
     }
@@ -318,6 +319,7 @@ fn sweep(conn: &mut Connection, master: &str, minute: u32, names: &[String]) -> 
         failed: Some(failures[0].key.check.clone()),
         failures,
         incomplete: None,
+        blocked: None,
         missing_manifest: false,
         stopped: false,
     }

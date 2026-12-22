@@ -235,3 +235,186 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         assert_eq!((row.passed, row.total), (row.total, row.total));
     }
 }
+
+#[test]
+fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
+    use crate::land::env::MachineTrees;
+    use crate::steps::{Kind, Work};
+    use ignite_core::ids::Handle;
+    use ignite_core::traits::Reserve;
+
+    let world = turns_world();
+    let mut hub = hub(&world);
+    let policy = Policy::from_config(&world.ctx.config);
+    let both = [schedule("matrix"), schedule("daily")];
+    candidate_round::publish_schedules(&hub, &policy, &both, Timestamp::EPOCH).unwrap();
+    let f = crate::trees::tests::Fixture::with_landing(0, 1, 1);
+    let mut source = FakeTrees::new(&world.dir, &[]);
+    source.head = f.tip();
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        source,
+    );
+    let sweep = NativeSweep::new(
+        checks,
+        Arc::new(MachineTrees {
+            trees: f.trees.clone(),
+        }),
+    );
+    let claim = Request::Claim {
+        master: f.tip(),
+        yielding: None,
+    };
+    let landing = f.trees.lease_landing("land", &f.tip()).unwrap().unwrap();
+    let mut lost = None;
+    for (minute, family) in ["daily", "matrix", "daily", "matrix"]
+        .into_iter()
+        .enumerate()
+    {
+        let ctx = at(&world, REPAIR_AFTER_S + minute as f64 * 60.);
+        let now = ctx.clock.now();
+        let reply = native::apply(&mut hub, &ctx.machine, &claim, now).unwrap();
+        assert!(reply.reserve);
+        let job = reply.job.unwrap();
+        assert_eq!(job.schedule.family, family);
+        assert_eq!(job.due, Timestamp::EPOCH);
+        assert_eq!(job.verified, None);
+        if minute == 2 {
+            assert!(native::apply(&mut hub, &ctx.machine, lost.as_ref().unwrap(), now).is_err());
+            f.trees
+                .release_landing(&landing.tree, Some(&f.tip()))
+                .unwrap();
+        }
+        let id = format!("N-{}", minute + 1);
+        f.record_handle(&id, "running");
+        let work =
+            crate::steps::global().begin(Kind::Verb(NativeSweep::NAME.into()), Work::default());
+        work.attach_handle(&Handle::new(id).unwrap());
+        let report = {
+            let _entered = work.enter();
+            sweep.report(&ctx, &job, true).unwrap()
+        };
+        work.finish();
+        if minute < 2 {
+            assert_eq!(counts(&report), (0, 0, false));
+            assert!(world.launcher.runs.lock().unwrap().is_empty());
+            assert_eq!(
+                f.trees.row(&landing.tree).unwrap().ticket.as_deref(),
+                Some("land")
+            );
+            lost.get_or_insert_with(|| report.clone());
+        } else {
+            assert!(counts(&report).2, "{report:?}");
+        }
+        native::apply(&mut hub, &ctx.machine, &report, now).unwrap();
+    }
+    for row in native::active(&hub).unwrap() {
+        assert_eq!(row.verified, Some(f.tip()));
+    }
+    for command in world.launcher.runs.lock().unwrap().iter() {
+        assert_eq!(command.cores, 1);
+        assert_eq!(command.reserve, Some(Reserve::TipRound));
+    }
+}
+
+#[test]
+fn a_failed_listing_build_reports_the_compiler_error_and_retries_on_repaired_master() {
+    use ignite_core::traits::BuildResult;
+    let manifest = r#"
+[product.binary]
+build = "builder"
+inputs = ["src"]
+outputs = ["out"]
+
+[family.matrix]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos"]
+native_tier = "scheduled"
+needs = ["binary"]
+list = "lister matrix"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let mut world = world(manifest, &[], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let mut hub = hub(&world);
+    let ctx = at(&world, REPAIR_AFTER_S);
+    let now = ctx.clock.now();
+    let claim = |master| Request::Claim {
+        master,
+        yielding: None,
+    };
+    let first = native::apply(
+        &mut hub,
+        &ctx.machine,
+        &claim(Commit::new("abc1234").unwrap()),
+        now,
+    )
+    .unwrap()
+    .job
+    .unwrap();
+    let output = world.dir.join("build.log");
+    fs::write(
+        &output,
+        "error[E0425]: cannot find value `size`\n\
+         error: could not compile `binary`\n\
+         DEBUG cargo::core::compiler::fingerprint: fingerprint at: out\n",
+    )
+    .unwrap();
+    world.builds.script(
+        &tree(),
+        "binary",
+        BuildResult::Failed {
+            output,
+            usage: Usage::default(),
+        },
+    );
+    let failed = world
+        .checks
+        .native_report(&ctx, &tree(), &first, true)
+        .unwrap();
+    assert_eq!(counts(&failed), (0, 0, false), "{failed:?}");
+    native::apply(&mut hub, &ctx.machine, &failed, now).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    let reason = row.unfinished.unwrap();
+    assert!(
+        reason.contains("binary") && reason.contains("error[E0425]: cannot find value"),
+        "{reason}"
+    );
+    assert!(!reason.contains("fingerprint"));
+    assert_eq!(row.failure, Some(reason));
+    assert_eq!(row.verified, None);
+
+    let repaired = Commit::new("def5678").unwrap();
+    let retry = native::apply(
+        &mut hub,
+        &ctx.machine,
+        &claim(repaired.clone()),
+        row.next_try,
+    )
+    .unwrap()
+    .job
+    .unwrap();
+    assert_eq!(retry.target.as_ref(), Some(&repaired));
+    let mut source = FakeTrees::new(&world.dir, &[]);
+    source.head = repaired.clone();
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    world.builds.script(&tree(), "binary", BuildResult::Current);
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"matrix:new"}"#.into();
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        source,
+    );
+    let done = checks.native_report(&ctx, &tree(), &retry, true).unwrap();
+    assert_eq!(counts(&done), (1, 1, true), "{done:?}");
+    native::apply(&mut hub, &ctx.machine, &done, row.next_try).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    assert_eq!(row.verified, Some(repaired));
+    assert_eq!(row.unfinished, None);
+}

@@ -536,6 +536,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
                 total: 4,
                 failed: None,
                 failures: Vec::new(),
+                blocked: None,
                 missing_manifest: false,
                 incomplete: (passed < 4).then(|| "<offline>".into()),
                 stopped: false,
@@ -634,6 +635,7 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
                 incomplete: Some(
                     "`a-smoke:frames` was killed: hung: ended at its hang limit after 900 s".into(),
                 ),
+                blocked: None,
                 missing_manifest: false,
                 stopped: false,
             },

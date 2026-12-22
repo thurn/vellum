@@ -317,6 +317,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
             failed: None,
             incomplete: None,
             failures: Vec::new(),
+            blocked: None,
             missing_manifest: false,
             stopped: false,
         },

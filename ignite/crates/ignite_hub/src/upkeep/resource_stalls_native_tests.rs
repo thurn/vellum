@@ -76,6 +76,7 @@ fn attempt(conn: &mut Connection, now: Timestamp, incomplete: &str) {
             failed: None,
             failures: Vec::new(),
             incomplete: Some(incomplete.into()),
+            blocked: None,
             missing_manifest: false,
             stopped: false,
         },

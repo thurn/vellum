@@ -26,7 +26,7 @@ impl Parts {
         let hostname = self.hostname.clone();
         self.start_loop("ignite-native", Duration::from_hours(6), move |ticker| {
             loop {
-                thread::sleep(Duration::from_secs(60));
+                thread::sleep(Duration::from_secs(native::POLL_S));
                 ticker.round(|| {
                     crate::manifests::refresh_schedule_policy(&mut ctx);
                     if !ctx.config.gate.zero_extra_builds
@@ -192,6 +192,7 @@ impl NativeSweep {
             // hub counts the native time it got instead of blaming the sweep.
             fault => Ok(native::Request::Report {
                 stopped: fault.is_ok(),
+                blocked: fault.is_ok().then_some(native::Blocker::NoTree),
                 family: job.schedule.family.clone(),
                 platform: job.schedule.platform,
                 target: target.clone(),

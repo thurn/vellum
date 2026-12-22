@@ -23,6 +23,8 @@ pub const STALLED_TURN_S: f64 = 3.0 * TURN_S;
 /// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
 /// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
 pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
+/// A busy tree can be free when the daemon next asks for a native sweep.
+pub const POLL_S: u64 = 60;
 /// How long an attempt that did not finish waits before the sweep is offered again.
 pub const RETRY_S: f64 = 300.0;
 /// The longest wait before retrying a sweep whose attempts are stuck in a row.
@@ -93,10 +95,9 @@ pub struct Coverage {
     /// deadline goes ahead of the host's other due sweeps only while its attempts progress.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stalled: bool,
-    /// Whether the latest reported attempt ran its listing to an end that was not the end of
-    /// its turn, yet gave no verdict and passed no more checks than before: it was killed as
-    /// hung, or its command failed before reporting a check. A retry on the same pin would
-    /// repeat it, so the next claim moves the pin to master (see the hub's `stale_pin`).
+    /// Whether the last run on this pin made no progress because a build failed or a
+    /// listed suite ended without a verdict. A tree denial gives no new evidence about
+    /// that pin. The next claim moves a stuck pin to master (see the hub's `stale_pin`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stuck: bool,
     /// How many reported attempts in a row were `stuck`. Each one after the first doubles the
@@ -160,7 +161,11 @@ impl Coverage {
     /// only once `master` moves, so its retries back off: on jarvis in December 2026 a
     /// `client-interface-frame-limits` sweep that was killed at its 900-second hang limit was
     /// retried every five minutes, about 50 times and 12 core-hours a day.
-    pub fn retry_after(&self) -> f64 {
+    pub fn retry_after(&self, blocked: Option<Blocker>) -> f64 {
+        // A tree denial spent no build time. Keep the backoff for the next real failure.
+        if blocked == Some(Blocker::NoTree) && !self.schedule.cloud {
+            return POLL_S as f64;
+        }
         let doublings = self.stuck_streak.saturating_sub(1).min(16);
         (RETRY_S * f64::from(1u32 << doublings)).min(STUCK_RETRY_MAX_S)
     }
@@ -243,6 +248,14 @@ pub struct Failure {
     pub output: String,
 }
 
+/// Why an attempt could not run its checks, even when there was no inventory to report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Blocker {
+    NoTree,
+    Build,
+}
+
 /// The authenticated host asks for one family. A retry keeps the master's
 /// original SHA across other promotions and daemon restarts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -267,6 +280,8 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         failures: Vec<Failure>,
         incomplete: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        blocked: Option<Blocker>,
         /// Master may not yet include a new declaration on staging.
         #[serde(default)]
         missing_manifest: bool,

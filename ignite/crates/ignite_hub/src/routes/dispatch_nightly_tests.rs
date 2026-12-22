@@ -128,6 +128,7 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
             failed: None,
             incomplete: None,
             failures: Vec::new(),
+            blocked: None,
             missing_manifest: false,
             stopped: false,
         }),

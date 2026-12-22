@@ -8,7 +8,7 @@ use ignite_core::config::Os;
 use ignite_core::ids::{Commit, MachineId};
 use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::native::{Coverage, REPAIR_AFTER_S, Request, Schedule, TURN_S};
+use ignite_core::tipround::native::{Blocker, Coverage, REPAIR_AFTER_S, Request, Schedule, TURN_S};
 use rusqlite::Connection;
 
 const REPAIR: &str = "family-0";
@@ -73,6 +73,7 @@ fn report(job: &Coverage, passed: u32, total: u32) -> Request {
         failed: None,
         failures: Vec::new(),
         incomplete: (passed < total || total == 0).then(|| "the run ended with no outcome".into()),
+        blocked: None,
         missing_manifest: false,
         stopped: false,
     }
@@ -149,30 +150,84 @@ fn a_repair_sweep_that_finds_no_spare_tree_keeps_its_place() {
     job = take(&mut conn, &machine, at);
     assert_eq!(job.schedule.family, REPAIR);
     // The daemon found no spare tree, so it reports a stopped attempt with no listing.
-    let Request::Report {
-        family,
-        platform,
-        target,
-        attempt,
-        ..
-    } = report(&job, 0, 0)
-    else {
-        unreachable!()
-    };
-    let no_tree = Request::Report {
-        family,
-        platform,
-        target,
-        attempt,
-        passed: 0,
-        total: 0,
-        failed: None,
-        failures: Vec::new(),
-        incomplete: Some("no spare tree for platform checks".into()),
-        missing_manifest: false,
-        stopped: true,
-    };
-    apply(&mut conn, &machine, &no_tree, now(at + 1.)).unwrap();
+    apply(&mut conn, &machine, &denied(&job), now(at + 1.)).unwrap();
     at += TURN_S;
     assert_eq!(take(&mut conn, &machine, at).schedule.family, REPAIR);
+}
+
+fn denied(job: &Coverage) -> Request {
+    let mut busy = report(job, 0, 0);
+    if let Request::Report {
+        blocked,
+        stopped,
+        incomplete,
+        ..
+    } = &mut busy
+    {
+        *blocked = Some(Blocker::NoTree);
+        *stopped = true;
+        *incomplete = Some("no spare tree for platform checks".into());
+    }
+    busy
+}
+
+/// A busy tree should not repeat a failed build's long backoff or hide the evidence
+/// that this pin is stuck. The repair must start with its own inventory.
+#[test]
+fn a_tree_denial_between_a_stuck_build_and_a_repair_preserves_the_pin_evidence() {
+    use super::tests::{claim, setup};
+    let (mut conn, machine, _) = setup();
+    let mut at = now(REPAIR_AFTER_S);
+    let mut job = take(&mut conn, &machine, REPAIR_AFTER_S);
+    apply(&mut conn, &machine, &report(&job, 3, 5), at).unwrap();
+    let measured = Some(at);
+    for wait in [300., 600.] {
+        at = at.plus_seconds(300.);
+        job = apply(&mut conn, &machine, &claim("aaaa"), at)
+            .unwrap()
+            .job
+            .unwrap();
+        assert_eq!((job.passed, job.total, job.measured), (3, 5, measured));
+        let mut failed = report(&job, 0, 0);
+        if let Request::Report { blocked, .. } = &mut failed {
+            *blocked = Some(Blocker::Build);
+        }
+        apply(&mut conn, &machine, &failed, at).unwrap();
+        let row = super::active(&conn).unwrap().pop().unwrap();
+        assert_eq!(row.next_try, at.plus_seconds(wait));
+    }
+    at = at.plus_seconds(600.);
+    let busy = apply(&mut conn, &machine, &claim("aaaa"), at)
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!((busy.passed, busy.total, busy.measured), (3, 5, measured));
+    apply(&mut conn, &machine, &denied(&busy), at).unwrap();
+    let row = super::active(&conn).unwrap().pop().unwrap();
+    assert_eq!(row.stuck_streak, 2);
+    assert_eq!(row.next_try, at.plus_seconds(60.));
+    assert_eq!((row.passed, row.total, row.measured), (3, 5, measured));
+    assert!(
+        apply(&mut conn, &machine, &claim("bbbb"), at.plus_seconds(59.))
+            .unwrap()
+            .job
+            .is_none()
+    );
+    at = row.next_try;
+    let fresh = apply(&mut conn, &machine, &claim("bbbb"), at)
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(fresh.target, Some(Commit::new("bbbb").unwrap()));
+    assert_eq!(fresh.due, job.due);
+    assert_eq!((fresh.passed, fresh.total, fresh.measured), (0, 0, None));
+    assert_eq!(fresh.verified, None);
+    assert!(apply(&mut conn, &machine, &report(&busy, 5, 5), at).is_err());
+    apply(&mut conn, &machine, &report(&fresh, 2, 2), at).unwrap();
+    let passed = super::active(&conn).unwrap().pop().unwrap();
+    assert_eq!(passed.verified, fresh.target);
+    assert_eq!(
+        (passed.passed, passed.total, passed.stuck_streak),
+        (2, 2, 0)
+    );
 }
