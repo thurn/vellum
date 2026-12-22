@@ -1,0 +1,80 @@
+//! Cast Auras before the opening so they enter attached to legal hosts.
+
+use vellum_card::words::Words;
+use vellum_card::{CardDef, Filter, Node, Objects, Subtype, TargetKind, Zone};
+use vellum_scenario::Permanent;
+use vellum_scenario_types::{ME, Resolve, THEM};
+
+use super::Witness;
+use crate::{names, props};
+
+/// A spell that targets an Aura needs one cast onto a creature. A loose Aura on the starting
+/// battlefield would go to the graveyard before the spell could target it.
+const ATTACHED_AURA: Witness = Witness {
+    words: "with an attached Aura",
+    mine: &[Permanent::new(props::THIEF.card)],
+    theirs: &[],
+    hand: &[names::HOLY_STRENGTH],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[
+        ME.casts(names::HOLY_STRENGTH),
+        ME.targets(props::THIEF.card),
+        Resolve,
+    ],
+};
+
+pub(in crate::derive) fn requires_aura(filter: Filter) -> bool {
+    match filter {
+        Filter::SubtypeWord(word) => word.read(&Words::NONE) == Subtype::Aura,
+        Filter::All(parts) => parts.iter().copied().any(requires_aura),
+        Filter::AnyOf(parts) => parts.iter().copied().all(requires_aura),
+        _ => false,
+    }
+}
+
+/// A group effect can distinguish Auras by controller. The opponent casts an Aura
+/// with flash using the two Islands in the starting position.
+const BOTH_AURAS: Witness = Witness {
+    words: "with an Aura controlled by each player",
+    prelude: &[
+        ME.casts(names::HOLY_STRENGTH),
+        ME.targets(props::THIEF.card),
+        Resolve,
+        ME.passes(),
+        THEM.casts(names::BUOYANCY),
+        THEM.targets(props::VANILLA.card),
+        Resolve,
+    ],
+    ..ATTACHED_AURA
+};
+
+pub(super) fn witness(def: &CardDef) -> Option<&'static Witness> {
+    let mut group = false;
+    def.walk(&mut |node| {
+        if let Node::Objects(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }
+            | Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                filter,
+                ..
+            },
+        ) = node
+        {
+            group |= requires_aura(*filter);
+        }
+    });
+    if group {
+        return Some(&BOTH_AURAS);
+    }
+    def.faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::targets)
+        .any(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
+        .then_some(&ATTACHED_AURA)
+}
