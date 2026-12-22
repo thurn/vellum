@@ -15,7 +15,7 @@ use crate::element::{
     Align, Element, Justify, Overflow, Position, Shown, TextAlign, column, row, text,
 };
 use crate::widgets::{
-    ButtonStyle, ButtonTone, ButtonWidth, button_styled, icons, screen::whole_window,
+    ButtonSize, ButtonStyle, ButtonTone, ButtonWidth, button_styled, icons, screen::whole_window,
 };
 use kit_base::geometry::Window;
 use kit_base::paint::MenuSurface;
@@ -72,7 +72,24 @@ impl Card {
         style
     }
 
-    /// A full-width action grows with the text when its label wraps.
+    /// Menu links scale with the card. Wrapped or enlarged text can make them taller.
+    #[must_use]
+    pub fn navigation(self, label: &str) -> Element {
+        button_styled(
+            label,
+            ButtonStyle {
+                size: ButtonSize::Large,
+                width: ButtonWidth::Full,
+                ..ButtonStyle::SECONDARY
+            },
+        )
+        .surface(MenuSurface::Button)
+        .min_height((self.height * ratio::ACTION_HEIGHT).max(size::TARGET))
+        .style(self.display_type(type_style::NAVIGATION, type_style::LABEL.size))
+        .drop_shadow(shadow::OPENING_TITLE.to_vec())
+    }
+
+    /// A full-width command in a form grows with the text when its label wraps.
     #[must_use]
     pub fn action(self, label: &str) -> Element {
         button_styled(
@@ -136,7 +153,10 @@ impl Card {
         let room = (self.height - 2.0 * size::HAIRLINE - reserved).max(0.0);
         let short_header = self.height * ratio::SHORT_HEADER;
         let list_room = (room - short_header).max(0.0);
-        let actions_height = count * self.control_height();
+        let actions_height: f32 = actions
+            .iter()
+            .filter_map(|action| action.style.min_height)
+            .sum();
         let gap = self.height * ratio::ACTION_GAP;
         let gap = ((list_room - actions_height) / spaces).clamp(space::S.min(gap), gap);
         let list = actions_height + (count - 1.0).max(0.0) * gap;

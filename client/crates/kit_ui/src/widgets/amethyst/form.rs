@@ -62,7 +62,7 @@ impl Card {
         pair.gap(space::M).shrink(0.0)
     }
 
-    /// The minimum height of a button or form control before its text is measured.
+    /// The minimum height of a compact control before its text is measured.
     #[must_use]
     pub fn control_height(self) -> f32 {
         if self.compact {

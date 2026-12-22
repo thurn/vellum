@@ -31,7 +31,9 @@ pub enum ButtonTone {
 pub enum ButtonSize {
     /// Fixed height (`BUTTON_HEIGHT`) with single-line shrink-to-fit text for in-game bars.
     Standard,
-    /// Minimum height (`COMPACT_HEIGHT`) with wrapping text for menu cards and dialogs.
+    /// A wrapping navigation button at the reference card size. Cards scale it to fit.
+    Large,
+    /// A wrapping button for form controls and dialog answers.
     Compact,
 }
 
@@ -93,10 +95,16 @@ pub fn button_frame(name: &str, style: ButtonStyle) -> Element {
             element.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
             element.style.fit = true;
         }
-        ButtonSize::Compact => {
-            element.style.text = type_style::CAPTION;
-            element.style.min_height = Some(size::COMPACT_HEIGHT);
-            element.style.min_width = Some(size::BUTTON_COMPACT_MIN_WIDTH);
+        ButtonSize::Large | ButtonSize::Compact => {
+            if style.size == ButtonSize::Large {
+                element.style.text = type_style::NAVIGATION;
+                element.style.min_height = Some(size::REFERENCE * ratio::ACTION_HEIGHT);
+                element.style.min_width = Some(size::BUTTON_MIN_WIDTH);
+            } else {
+                element.style.text = type_style::CAPTION;
+                element.style.min_height = Some(size::COMPACT_HEIGHT);
+                element.style.min_width = Some(size::BUTTON_COMPACT_MIN_WIDTH);
+            }
             element.style.padding = [
                 space::S,
                 size::BUTTON_PADDING,

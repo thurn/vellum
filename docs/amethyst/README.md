@@ -165,7 +165,7 @@ in position must still distinguish states in grayscale.
 | Vellum wordmark | Cinzel      |   77 |    515 |
 | Page title      | Cinzel      |   43 |    520 |
 | Section heading | Cinzel      |   24 |    560 |
-| Main action     | Crimson Pro |   34 |    500 |
+| Main action     | Crimson Pro |   34 |    590 |
 | Setting label   | Crimson Pro |   21 |    450 |
 | Field value     | Open Sans   |   16 |    500 |
 | Help text       | Open Sans   |   15 |    400 |
@@ -337,13 +337,19 @@ explicit axes:
     actions and all non-primary buttons.
   - `Ghost`: transparent at rest with no border or shadow, lit on hover or
     keyboard focus.
-- **Size (`ButtonSize`):** `Standard` uses a fixed `BUTTON_HEIGHT` (48 pt) with
-  single-line shrink-to-fit text (`type_style::BUTTON`, 24 pt Crimson Pro at
-  weight 590); `Compact` uses `COMPACT_HEIGHT` (36 pt min) with wrapping text
-  (`type_style::CAPTION`) for menu cards and dialogs.
-- **Width (`ButtonWidth`):** `Intrinsic` sizes to the label above its minimum
-  width (`BUTTON_MIN_WIDTH` 192 pt for standard, `BUTTON_COMPACT_MIN_WIDTH` 132
-  pt for compact); `Full` stretches across its container without shrinking.
+- **Size (`ButtonSize`)**
+  - `Large` is for navigation, including the main menu and Single Player.
+    Each action takes at least 8.8% of the card height, with a 40-point minimum
+    on short cards. At 2560 × 1440 the buttons are about 100 points tall.
+    The 34-point main action label scales with the card and stays at least
+    21 points. Wrapped labels and larger text can increase the button height.
+  - `Standard` keeps in-game buttons 48 points tall. The 24-point label
+    shrinks to fit one line.
+  - `Compact` lets dialog answers and form controls wrap. Their minimum height
+    is 36 points on desktop and 40 points on phones.
+- **Width (`ButtonWidth`)**. `Intrinsic` fits the label subject to a minimum
+  width of 192 points for large and standard buttons and 132 points for compact buttons.
+  `Full` stretches across the container without shrinking.
 
 Disabled buttons render flat slate with dim type and queue nothing when pressed.
 In the **action dock** at the bottom right of the table, every action button is

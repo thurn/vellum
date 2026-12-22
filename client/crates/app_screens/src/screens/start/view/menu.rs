@@ -21,7 +21,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let words = input.words;
     let card = Card::fit(input.window, input.column.is_some());
     let link = |page: Page| {
-        card.action(&words.format(&page.title()))
+        card.navigation(&words.format(&page.title()))
             .on_press(Message::Menu(MenuAction::Visit(page)))
     };
     let title = words.format(&page.title());
@@ -87,7 +87,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
 
 fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element) -> Element {
     let settings = card
-        .action(&input.words.format(&Msg::screen_settings()))
+        .navigation(&input.words.format(&Msg::screen_settings()))
         .on_press(SettingsMessage::Open);
     let reserved = if input.update_notice {
         size::TARGET
@@ -96,7 +96,7 @@ fn home(card: Card, title: &str, input: &Inputs, link: impl Fn(Page) -> Element)
     };
     let card_view = if let Some(continuable) = input.saved_game {
         let resume = card
-            .action(&input.words.format(&Msg::screen_continue()))
+            .navigation(&input.words.format(&Msg::screen_continue()))
             .on_press(Message::Continue(continuable.clone()));
         card.home(
             title,
@@ -362,7 +362,7 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
             .on_press(Message::ResumeHosted)
     });
     let host = card
-        .action(&words.format(&Page::HostGame.title()))
+        .navigation(&words.format(&Page::HostGame.title()))
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
     card.body()
         .gap(space::L)
@@ -423,7 +423,7 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
 /// opening a room of that format at once.
 fn host_formats(card: Card, input: &Inputs) -> Element {
     let picks = FormatPick::ALL.map(|pick| {
-        card.action(&input.words.format(&pick.title()))
+        card.navigation(&input.words.format(&pick.title()))
             .on_press(Message::Host(pick))
     });
     card.body().gap(space::M).children(picks)

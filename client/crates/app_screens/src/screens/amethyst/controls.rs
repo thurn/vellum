@@ -135,8 +135,8 @@ fn buttons_section(card: Card, demo: &Demo, input: &Inputs) -> Element {
         .child(variant_label("Standard · Intrinsic · Table surface"))
         .child(standard_button_rows(false))
         .child(variant_label("Full width · Card surface"))
-        .child(card.action(&main_label).on_press(msg(Message::Press)))
-        .child(card.action(&main_disabled).enabled(false))
+        .child(card.navigation(&main_label).on_press(msg(Message::Press)))
+        .child(card.navigation(&main_disabled).enabled(false))
         .child(segmented_row(
             card,
             demo,

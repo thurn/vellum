@@ -419,10 +419,9 @@ fn a_child_overflowing_a_box_that_does_not_clip_takes_presses_where_it_is_drawn(
     assert_eq!(pressed, id);
 }
 
-// The generic checks catch overlap and small touch targets, but an oversized
-// desktop button can pass both. Measure the three faces after layout.
+// The generic checks cannot tell whether a wrapped label expanded its button.
 #[test]
-fn amethyst_buttons_grow_from_the_same_minimum_with_larger_or_wrapped_text() {
+fn amethyst_buttons_grow_beyond_their_minimum_with_larger_or_wrapped_text() {
     use kit_ui::widgets::amethyst::Card;
 
     for (compact, minimum) in [(false, 36.0), (true, 40.0)] {
@@ -433,22 +432,25 @@ fn amethyst_buttons_grow_from_the_same_minimum_with_larger_or_wrapped_text() {
         layer.show(Some(
             column()
                 .width(180.0)
-                .child(card.action("Play"))
+                .child(card.navigation("Play"))
                 .child(card.button("Back"))
                 .child(card.primary_button("Start"))
-                .child(card.action(long))
+                .child(card.navigation(long))
                 .child(card.button(answer)),
         ));
         let normal = write(&mut layer);
         layer.set_font_scale(1.5);
         let large = write(&mut layer);
-        for name in ["Play", "Back", "Start"] {
+        let play = find(&normal, Role::Button, "Play").1[3];
+        assert!(play > minimum);
+        assert!(find(&large, Role::Button, "Play").1[3] >= play);
+        for name in ["Back", "Start"] {
             assert!(close(find(&normal, Role::Button, name).1[3], minimum));
             assert!(find(&large, Role::Button, name).1[3] > minimum);
         }
         let [_, _, width, height] = find(&normal, Role::Button, answer).1;
         assert!(width < card.width && height > minimum);
-        assert!(find(&normal, Role::Button, long).1[3] > minimum);
+        assert!(find(&normal, Role::Button, long).1[3] > play);
         assert!(find(&large, Role::Button, long).1[3] > find(&normal, Role::Button, long).1[3]);
     }
 }
@@ -573,7 +575,7 @@ fn menu_and_in_game_buttons_share_unified_face_border_shadow_and_radius() {
     assert!(close(in_game_secondary.style.radius, size::FIELD_RADIUS));
 
     for menu_secondary in [
-        card.action("Play"),
+        card.navigation("Play"),
         card.button("Back"),
         card.marked_button(icons::LINK, "Copy"),
     ] {

@@ -93,6 +93,45 @@ fn rotate(page: &mut Page) {
     page.still();
 }
 
+// A short button can pass the overlap and reachability checks while leaving
+// most of a large menu empty. Check both pages at the reported window sizes.
+#[test]
+fn navigation_buttons_scale_with_the_card_on_both_start_pages() {
+    for (width, height, scale, bottom, expected) in [
+        (2560.0, 1440.0, 1.5, 0.0, 100.0),
+        (1180.0, 820.0, 2.0, 25.0, 55.0),
+        (780.0, 360.0, 2.0, 0.0, 40.0),
+    ] {
+        let mut page = home_at(Size { width, height });
+        page.resize(Window {
+            size: Size { width, height },
+            safe_area: Insets {
+                bottom,
+                ..Insets::default()
+            },
+            scale,
+            size_class: None,
+        });
+        page.still();
+        let check = |page: &mut Page, labels: [&str; 4]| {
+            for label in labels {
+                let rect = page.find(&format!("button \"{label}\"")).rect();
+                assert!(
+                    (rect.height - expected).abs() <= 1.0,
+                    "{width} {label}: {rect:?}"
+                );
+            }
+        };
+        check(
+            &mut page,
+            ["Single Player", "Multiplayer", "Settings", "About"],
+        );
+        page.nav(Nav::Confirm);
+        page.still();
+        check(&mut page, ["Draft", "Dandân", "Constructed", "Commander"]);
+    }
+}
+
 #[test]
 fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     let mut page = home();

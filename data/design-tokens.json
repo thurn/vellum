@@ -269,12 +269,19 @@
         "line_height": 1.2,
         "note": "A section heading inside a scrolling menu."
       },
+      "NAVIGATION": {
+        "font": "CrimsonPro",
+        "weight": 590,
+        "size": 34,
+        "line_height": 1.15,
+        "note": "A large navigation label at the reference card height."
+      },
       "ACTION": {
         "font": "CrimsonPro",
         "weight": 590,
         "size": 22,
         "line_height": 1.15,
-        "note": "A main menu action."
+        "note": "A full-width command in a form or dialog."
       },
       "LABEL": {
         "font": "CrimsonPro",
@@ -632,7 +639,7 @@
       },
       "COMPACT_HEIGHT": {
         "value": 36,
-        "note": "The minimum height of a desktop menu button or compact form control."
+        "note": "The minimum height of compact desktop controls and dialog answers."
       },
       "BUTTON_COMPACT_MIN_WIDTH": {
         "value": 132,
@@ -1542,6 +1549,10 @@
       "ACTION_WIDTH": {
         "value": 0.786,
         "note": "The main actions span this fraction of the card width."
+      },
+      "ACTION_HEIGHT": {
+        "value": 0.088,
+        "note": "The minimum height of a navigation button as a fraction of the card height."
       },
       "ACTION_GAP": {
         "value": 0.028,
