@@ -6,7 +6,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::joins::{joined_by_and, joined_by_then, starts_sentence_with_then};
 use super::words::{colors, list};
-use crate::effect::{Amount, Condition, Effect, LibraryPosition, Objects, Players, Regeneration};
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::target::TargetKind;
@@ -374,10 +374,8 @@ impl Ctx {
         if let Some(clauses) = self.exile_until_then_bottom(effects) {
             return clauses;
         }
-        if let Some(clauses) = self.counters_named_x(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self.exile_run(effects) {
+        if let Some(clauses) = (self.counters_named_x(effects)).or_else(|| self.exile_run(effects))
+        {
             return clauses;
         }
         if let Some(clauses) = self.revealed_to_hand(effects) {
@@ -502,6 +500,9 @@ impl Ctx {
         if is_first_clause && let Some(clauses) = self.first_trigger_instruction(effect) {
             return clauses;
         }
+        if let Some(clauses) = self.after_choice(previous, effect) {
+            return clauses;
+        }
         match (previous, effect) {
             // After a copy "that's tapped and attacking", "it" could be the creature copied, so
             // Oracle says "the token": "Exile the token at end of combat."
@@ -577,32 +578,6 @@ impl Ctx {
                     last.push_str(" if it wasn't cast this way");
                 }
                 clauses
-            }
-            // "If you don't cast that card this way, put it into your hand": the cast was offered
-            // only within a mana value, so "if you don't" could be of an offer never made.
-            (
-                Some(Effect::MayCast {
-                    card,
-                    free_below: Some(_),
-                    ..
-                }),
-                Effect::If {
-                    condition: Condition::Not(Condition::Did),
-                    then,
-                    otherwise: None,
-                },
-            ) => self.unless_cast(*card, then),
-            // "The owner of target creature puts it into their library second from the top or on
-            // the bottom. You create a Clue token."
-            (
-                Some(Effect::PutIntoLibrary {
-                    position: LibraryPosition::FromTopOrBottom(_),
-                    ..
-                }),
-                _,
-            ) => {
-                self.state_you = true;
-                self.effect(effect)
             }
             (
                 _,

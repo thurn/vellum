@@ -403,21 +403,21 @@ impl Ctx {
         });
         self.plural = false;
         let mut clauses = vec![exile];
-        let mut found = match *when_found {
-            // The one card it stopped at is "that card", with no "for each".
-            Effect::ForEachObject {
-                objects: Objects::Those,
-                effect,
-            } => {
-                let saved = self.each.replace(EachObject {
-                    yours: player == Players::You,
-                    reference: FOUND_CARD,
-                });
-                let clauses = self.effect(effect);
-                self.each = saved;
-                clauses
-            }
-            _ => self.effect(when_found),
+        // The one card it stopped at is "that card", with no "for each".
+        let mut found = if let Effect::ForEachObject {
+            objects: Objects::Those,
+            effect,
+        } = *when_found
+        {
+            let saved = self.each.replace(EachObject {
+                yours: player == Players::You,
+                reference: FOUND_CARD,
+            });
+            let clauses = self.effect(effect);
+            self.each = saved;
+            clauses
+        } else {
+            self.effect(when_found)
         };
         if matches!(matching, ExileMatch::SharesTypeWithTriggeringSpell)
             && let Some(clause) = found.first_mut()

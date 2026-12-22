@@ -274,15 +274,14 @@ impl Ctx {
                 && matches!(trigger.event, TriggerEvent::Attacks)
                 && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
             // "At the beginning of your draw step, if this artifact is tapped, it deals 1 damage
-            // to you."
-            || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
-                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            // "At the beginning of your end step, if Katara is tapped, put a +1/+1 counter on
-            // her."
+            // to you." So too "if Katara is tapped, put a +1/+1 counter on her."
             || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
                 && matches!(
                     ability.body(),
-                    Behavior::Data(Effect::AddCounters { objects: Objects::This, .. })
+                    Behavior::Data(
+                        Effect::DealDamage { .. }
+                            | Effect::AddCounters { objects: Objects::This, .. }
+                    )
                 ))
             // "When this Spacecraft enters, it deals damage equal to ...", and "When this
             // creature dies, it deals damage equal to its power ...", where no intervening "if"

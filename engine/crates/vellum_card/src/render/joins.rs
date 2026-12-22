@@ -428,25 +428,12 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
             })
         );
     }
+    if loses_life_and(before, after) {
+        return true;
+    }
     matches!(
         (before, after),
         (
-            Effect::LoseLife { .. },
-            Effect::GainLife {
-                player: Players::You,
-                ..
-            }
-        ) | (
-            // "You lose 1 life and create a Clue token."
-            Effect::LoseLife {
-                player: Players::You,
-                ..
-            },
-            Effect::CreateTokens {
-                player: Players::You,
-                ..
-            }
-        ) | (
             Effect::CreateTokens {
                 player: Players::You,
                 ..
@@ -492,6 +479,29 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
                 player: Players::You,
                 ..
             } | Effect::Scry {
+                player: Players::You,
+                ..
+            }
+        )
+    )
+}
+
+/// "Target player loses 1 life and you gain 1 life", "you lose 1 life and create a Clue token".
+const fn loses_life_and(before: &Effect, after: &Effect) -> bool {
+    matches!(
+        (before, after),
+        (
+            Effect::LoseLife { .. },
+            Effect::GainLife {
+                player: Players::You,
+                ..
+            }
+        ) | (
+            Effect::LoseLife {
+                player: Players::You,
+                ..
+            },
+            Effect::CreateTokens {
                 player: Players::You,
                 ..
             }
