@@ -299,7 +299,7 @@ def test_script_reuses_sources_and_binary_on_identical_inputs_and_rebuilds_on_ch
     """Fixture executing `startup.script` with stubbed guest tools: identical inputs skip both
     source transfer and Cargo compilation while still running warm-up and Callgrind; changed or
     deleted inputs trigger a source sync and rebuild."""
-    home = tmp_path / "home"
+    home: Path = tmp_path / "home"
     home.mkdir()
     callgrind_fixture = home / "callgrind.fixture"
     callgrind_fixture.write_text(CALLGRIND)
@@ -339,7 +339,15 @@ echo "first frame shown"
         if shutil.which("rsync") is None
         else ""
     )
-    stubs = f"""export HOME={home}
+    monkeypatch.setattr(startup.counts.vm_host, "NATIVE", False)
+    stubs: str = f"""export HOME="$PWD"
+df() {{
+  if [ -f "$HOME/full" ] || [ -f "$2/release/stale" ]; then
+    echo "/dev/guest 96000000 91000000 5000000 95% /"
+  else
+    echo "/dev/guest 96000000 56000000 40000000 59% /"
+  fi
+}}
 export PATH="{bin_dir}:$PATH"
 {rsync_shim}rustc() {{ echo "rustc 1.94.0-test"; }}
 cargo() {{
@@ -511,6 +519,38 @@ EOF
         result = client_startup_counts.run([client_startup_counts.CHECK])
         assert result[0].outcome == "pass"
 
+    # A toolchain change requires a build even with matching sources. Only clearing
+    # the stale artifacts will make the first build fit. The next cannot fit at all.
+    target = home / "targets/client-gate"
+    stale = target / "release/stale"
+    stale.touch()
+    monkeypatch.setattr(source, "source_digest", lambda: "d2")
+
+    def run_guest(script: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [bash_executable, "-c", stubs + script],
+            cwd=home,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    monkeypatch.setattr(source, "run_without_sources", run_guest)
+    stubs = stubs.replace("1.94.0-test", "1.95.0-test")
+    assert startup.measure() is not None
+    assert not stale.exists()
+    assert startup.measure() is not None
+    assert len(builds_log.read_text().splitlines()) == 4
+    (home / "full").touch()
+    stubs = stubs.replace("1.95.0-test", "1.96.0-test")
+    (failure,) = client_startup_counts.run([client_startup_counts.CHECK])
+    assert failure.outcome == "incomplete"
+    assert "compile" in failure.message and "/dev/guest" in failure.message
+    assert "5000000 KiB" in failure.message
+    assert not (target / ".vellum-startup-stamp").exists()
+    assert (home / "client-source/client/keep.rs").read_text() == "v2\n"
+    assert len(builds_log.read_text().splitlines()) == 4
+
 
 def test_count_builds_keep_incremental_state_across_a_dependency_edit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -625,6 +665,7 @@ echo "first frame shown"
         if shutil.which("rsync") is None
         else ""
     )
+    monkeypatch.setattr(startup.counts.vm_host, "NATIVE", True)
     stubs = f"""export HOME={shlex.quote(str(home))}
 export PATH="{bin_dir}:$PATH"
 {rsync_shim}rustc() {{ echo "rustc 1.94.0-test"; }}

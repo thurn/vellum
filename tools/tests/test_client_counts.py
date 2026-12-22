@@ -209,6 +209,11 @@ def test_the_machine_script_counts_every_board_at_once_under_callgrind() -> None
 @pytest.mark.parametrize(
     ("scenario", "outcome", "expected"),
     [
+        ("reclaim", "pass", ""),
+        ("space", "pass", ""),
+        ("native", "pass", ""),
+        ("full", "incomplete", "build client-frame-counts|/dev/guest|5000000 KiB"),
+        ("unknown", "incomplete", "build client-frame-counts|cannot read free space"),
         ("sync", "incomplete", "source sync|No space left on device"),
         ("build", "incomplete", "build client-frame-counts|error: failed to link"),
         (
@@ -262,7 +267,8 @@ def test_frame_count_verdict_from_the_guest_script(
     monkeypatch.setattr(client_frame_counts, "pack_path", lambda: tmp_path / "pack")
     monkeypatch.setattr(frame_profiles, "registered", lambda _kind: profile)
     monkeypatch.setattr(gate, "read_budgets", lambda: budgets)
-    monkeypatch.setattr(counts.vm_host, "NATIVE", True)
+    monkeypatch.setattr(counts.vm_host, "NATIVE", scenario == "native")
+    monkeypatch.setattr(counts.shutil, "which", lambda name: name)
     monkeypatch.setattr(vm, "start", lambda: 0)
     monkeypatch.setattr(vm, "provision_script", lambda _channel: "set -euo pipefail\n")
     monkeypatch.setattr(vm, "JOBS_SCRIPT", "export CARGO_BUILD_JOBS=2\n")
@@ -284,7 +290,20 @@ def test_frame_count_verdict_from_the_guest_script(
     )
     fixture_tools: str = """
 export HOME="$PWD"
+df() {
+  [ "$2" = "$HOME/targets/client-gate" ] || return 1
+  if [ "$fixture" = unknown ]; then
+    echo "no data"
+  elif [ "$fixture" = full ] || [ "$fixture" = native ] ||
+       { [ "$fixture" = reclaim ] && [ -f "$2/release/deps/stale" ]; }; then
+    echo "/dev/guest 96000000 91000000 5000000 95% /"
+  else
+    echo "/dev/guest 96000000 56000000 40000000 59% /"
+  fi
+}
 cargo() {
+  mkdir -p "$CARGO_TARGET_DIR/release"
+  touch "$CARGO_TARGET_DIR/release/client-frame-counts"
   if [ "$fixture" = build ]; then
     printf 'error: failed to link %02000d\\n' 0 >&2
     return 7
@@ -317,11 +336,27 @@ valgrind() {
             timeout=15,
         )
 
+    target = tmp_path / "targets/client-gate"
+    stale = target / "release/deps/stale"
+    stamp = target / ".vellum-startup-stamp"
+    keep = [
+        tmp_path / "targets/count-gate/release/deps/other",
+        tmp_path / "client-source/client/input",
+        tmp_path / "calibration/profile",
+    ]
+    for path in [stale, stamp, *keep]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
     monkeypatch.setenv("IGNITE_CORES", "2")
     monkeypatch.setattr(source, "run_with_sources", run_guest)
     (result,) = client_frame_counts.run([client_frame_counts.CHECK])
     assert result.outcome == outcome, result.message
-    assert all(fragment in result.message for fragment in expected.split("|"))
+    assert all(fragment in result.message for fragment in expected.split("|")), result
+    assert all(path.exists() for path in keep)
+    evicted = scenario in ("reclaim", "full")
+    assert stale.exists() == stamp.exists() == (not evicted)
+    built = scenario not in ("full", "unknown", "sync")
+    assert (target / "release/client-frame-counts").exists() == built
     if outcome == "incomplete":
         assert len(result.message) < 300
         assert capsys.readouterr().err.splitlines()[-1] == result.message

@@ -31,6 +31,11 @@ from . import frame_profiles, gate, source, vm
 
 # In the machine: the build directory the gate keeps warm between runs.
 TARGET = "$HOME/targets/client-gate"
+BUILD_STAMP = f"{TARGET}/.vellum-startup-stamp"
+DISK_ERROR = "guest build disk error"
+# The guest ran out of space with 5 GiB free after rustc exited. Reserve room for
+# temporary linker output and Callgrind dumps as well as the next Cargo build.
+BUILD_SPACE_KIB = 16 * 1024 * 1024
 PROGRAM = "client-frame-counts"
 STAGE = "frame-count-stage "
 # The distribution packages the probe reports as `dpkg:<package>`, which a sharer of another
@@ -51,6 +56,40 @@ def release_build(channel: str) -> list[str]:
             ["--config", f"profile.release.package.{package}.incremental=true"]
         )
     return build
+
+
+def build_space_script() -> str:
+    """Check inside the locked guest. Both count binaries share the release directory,
+    so either build can invalidate the startup stamp. Never prune a native host."""
+    if vm_host.NATIVE:
+        return ""
+    return f"""(
+target="{TARGET}"
+disk_error() {{
+  echo "{DISK_ERROR}: $* at $target"
+  exit 1
+}}
+if [[ "$HOME" != /* || "$HOME" == / || -L "$HOME/targets" || -L "$target" || -L "$target/release" ]]; then
+  disk_error "unsafe build directory"
+fi
+mkdir -p "$target" || disk_error "cannot create build directory"
+check_space() {{
+  usage=$(df -Pk "$target" | tail -n 1) || disk_error "df failed"
+  read -r disk size used free rest <<< "$usage"
+  [[ "$free" =~ ^[0-9]+$ ]] || disk_error "cannot read free space from df"
+}}
+check_space
+if ((free < {BUILD_SPACE_KIB})); then
+  echo "Low space on $disk ($free KiB free), clearing $target/release" >&2
+  rm -f -- "{BUILD_STAMP}" || disk_error "cannot invalidate startup stamp"
+  rm -rf -- "$target/release" || disk_error "cannot clear release directory"
+  check_space
+  if ((free < {BUILD_SPACE_KIB})); then
+    disk_error "$disk has $free KiB free after cleanup, need {BUILD_SPACE_KIB} KiB"
+  fi
+fi
+)
+"""
 
 
 def runtime_script(channel: str) -> str:
@@ -243,7 +282,7 @@ def script(
 echo '{STAGE}build setup'
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
 {vm.LAVAPIPE_SCRIPT}echo '{STAGE}build {PROGRAM}'
-CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
+{build_space_script()}CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
 echo '{STAGE}prepare Callgrind dumps'
 # The dumps are one file per frame, over a gigabyte for a run. They go on the machine's disk,
 # not `/tmp`, which is a 6 GiB tmpfs: a run that was killed before it removed its directory

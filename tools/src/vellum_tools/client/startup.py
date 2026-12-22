@@ -40,7 +40,7 @@ from . import counts, gate, source, vm
 
 PROGRAM = "vellum"
 CHECK_KEY = "instructions"
-BUILD_STAMP = f"{counts.TARGET}/.vellum-startup-stamp"
+BUILD_STAMP: str = counts.BUILD_STAMP
 SOURCES_MISMATCH = "startup-sources-mismatch"
 SOURCES_BASE = "startup-sources-base"
 SOURCES_SYNCED = "startup-sources-synced"
@@ -248,6 +248,11 @@ _startup_mark lock
             'echo "startup: reusing synced sources" >&2\n'
         )
     build_cmd = shlex.join(build)
+    compile_script = (
+        counts.build_space_script() + f'rm -f "{BUILD_STAMP}"\n'
+        f'echo "startup: building {PROGRAM}" >&2\n'
+        f"CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {build_cmd}\n"
+    )
     if source_digest is not None:
         build_block = (
             f"_startup_build_key=\"$(printf '%s|%s|%s' {shlex.quote(source_digest)}"
@@ -256,19 +261,13 @@ _startup_mark lock
             f'    && [ "$(cat {BUILD_STAMP})" = "$_startup_build_key" ]; then\n'
             f'  echo "startup: reusing {PROGRAM}" >&2\n'
             "else\n"
-            f"  rm -f {BUILD_STAMP}\n"
-            f'  echo "startup: building {PROGRAM}" >&2\n'
-            f"  CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {build_cmd}\n"
+            f"{compile_script}"
             f"  mkdir -p {counts.TARGET}\n"
             f"  printf '%s\\n' \"$_startup_build_key\" > {BUILD_STAMP}\n"
             "fi\n"
         )
     else:
-        build_block = (
-            f"rm -f {BUILD_STAMP}\n"
-            f'echo "startup: building {PROGRAM}" >&2\n'
-            f"CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {build_cmd}\n"
-        )
+        build_block = compile_script
     work = f"""{counts.runtime_script(channel)}_startup_mark sources
 {sync_block}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
@@ -401,7 +400,8 @@ def parse(stdout: str) -> Startup | None:
 
 
 def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
-    """The machine script's output and the count, or `None` when the machine could not count."""
+    """Return the script output and count. Raise SetupError for a guest disk failure
+    so Ignite reports the failing phase and filesystem. Other failures return `None`."""
     t0 = time.monotonic()
     if vm.start() != 0:
         return None
@@ -498,6 +498,11 @@ def measure(*, wait: bool = True) -> tuple[str, Startup] | None:
     if run.returncode != 0:
         sys.stderr.write(run.stdout)
         failed_in = last_phase(run.stdout)
+        for line in run.stdout.splitlines():
+            if line.startswith(counts.DISK_ERROR):
+                raise calibration.SetupError(
+                    f"Startup failed during {failed_in}: {line}"
+                )
         where = f" during {failed_in}" if failed_in in PHASE_NAMES else ""
         bench.log(
             f"the startup count script failed{where} with exit code {run.returncode}"
