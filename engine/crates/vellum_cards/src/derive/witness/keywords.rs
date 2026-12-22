@@ -1,13 +1,14 @@
 //! Witnesses of the instructions that keywords define ([`KeywordEffect`]).
 
 use vellum_card::definition::Shape;
-use vellum_card::{AbilityKind, CardDef, FaceIx, Keywords, Types};
+use vellum_card::{Ability, AbilityKind, CardDef, FaceIx, Keywords, TimeOfDay, Types};
+use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
 use super::Witness;
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{LAST_TURN, Place};
 use crate::derive::recipe::{Opening, Recipe, open_recipe};
 use crate::{CARDS, names, props};
 
@@ -221,12 +222,44 @@ pub(super) fn keyword_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
 /// - Back-face `REACH` and `VIGILANCE` (`Bird Admirer`, `Tireless Hauler`)
 /// - `Effect::Proliferate` beside a creature with a `+1/+1` counter (`Martyr for the Cause`, etc.)
 /// - `Effect::Manifest` followed by a 1-mana `Lightning Bolt` from P1 (exposing Ward {2} on Cloak)
+/// - Daybound and nightbound as the next turn begins
 pub(in crate::derive) fn extra_keyword_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     improvise_x_and_devoid_counter_openings(def, &mut out);
     convoke_combat_and_back_face_openings(def, &mut out);
     proliferate_and_manifest_openings(def, &mut out);
+    day_night_openings(def, &mut out);
     out
+}
+
+/// A face with daybound transforms after a turn without spells. A face with
+/// nightbound transforms after its controller casts two spells on their turn.
+/// Keep the turn change even when the transformation triggers no ability.
+fn day_night_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.shape != Shape::Transforming {
+        return;
+    }
+    for face in [FaceIx::FRONT, FaceIx::BACK] {
+        let abilities = def.face(face).abilities;
+        let mut opening = if abilities.iter().any(Ability::is_daybound) {
+            let mut opening = Opening::new(def, Place::Battlefield(face), "day becomes night");
+            opening.start.setup.day_night = TimeOfDay::Day;
+            opening
+        } else if abilities.iter().any(Ability::is_nightbound) {
+            let mut opening = Opening::new(def, Place::Battlefield(face), "night becomes day");
+            opening.start.setup.day_night = TimeOfDay::Night;
+            opening.cast(def, P0, props::VANILLA.card);
+            opening.cast(def, P0, props::COLORLESS_CREATURE.card);
+            opening
+        } else {
+            continue;
+        };
+        opening.stimuli.extend([
+            Stimulus::PassUntil(LAST_TURN, TurnStep::Upkeep),
+            Stimulus::Keep,
+        ]);
+        out.push(opening);
+    }
 }
 
 fn improvise_x_and_devoid_counter_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
