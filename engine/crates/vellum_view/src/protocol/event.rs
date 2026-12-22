@@ -332,6 +332,25 @@ pub fn heard<L: Layout>(
                         def.other_face_name(face).map(str::to_owned),
                     ));
                 }
+                if let Event::Cast { costs, .. } = *event
+                    && let Some((card, face, picks)) = said.modes
+                {
+                    let def = t.def(card);
+                    if let Some(modal) = def
+                        .face(face)
+                        .spell_ability_with(costs)
+                        .and_then(vellum_card::Ability::modes)
+                    {
+                        let text = vellum_card::render::render_chosen_modes(
+                            def,
+                            face,
+                            modal,
+                            picks,
+                            &said.words,
+                        );
+                        heard.modes.push((before, text));
+                    }
+                }
                 if let Event::StepBegins { turn, .. } = *event {
                     heard.step_turns.push((before, turn));
                 }

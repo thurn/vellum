@@ -134,18 +134,24 @@ pub struct Tag<L: Layout = Small> {
     /// [`Sink::together`]: crate::event::Sink::together
     /// [`Sink::push_joined`]: crate::event::Sink::push_joined
     pub together: bool,
-    /// For an [`Event::StackArrival`] or an [`Event::Ability`], the text changes its entry
-    /// read its text through as the event was kept ([`State::entry_words`]); none for any
-    /// other event. An ability's entry names a set of words the state captured as it
+    /// The text changes in force at stack arrival, ability announcement or modal cast
+    /// ([`State::entry_words`]). An ability's entry names a set of words the state captured as it
     /// triggered or was activated (see [CR 113.7a]: "Once activated or triggered, an ability
     /// exists on the stack independently of its source"), and the state forgets that set once
     /// the stack is empty, so the entry alone no longer says them by the time a view reads it.
     ///
     /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
-    /// [`Event::StackArrival`]: crate::event::Event::StackArrival
-    /// [`Event::Ability`]: crate::event::Event::Ability
     /// [`State::entry_words`]: crate::state::State::entry_words
     pub words: Words,
+    /// The face and modes announced for a cast. A spell can resolve before the next
+    /// view, when its slot no longer holds the choices (see [CR 601.2b]).
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    pub modes: Option<(
+        crate::LargeCardIx,
+        vellum_card::FaceIx,
+        vellum_card::ModePicks,
+    )>,
 }
 
 impl<L: Layout> Tag<L> {
@@ -206,6 +212,7 @@ impl<L: Layout> Scopes<L> {
             cause: self.cause(),
             together,
             words: Words::NONE,
+            modes: None,
         }
     }
 

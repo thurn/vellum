@@ -317,3 +317,38 @@ fn the_faces_in_view_are_the_hands_then_the_stack_then_the_battlefield() {
     let face = |name| list.find(name).unwrap();
     assert_eq!(faces, [face("Mountain"), face("Swamp"), face("Island")]);
 }
+
+/// The story checks geometry. Its tree cannot tell which scan layer the board drew.
+#[test]
+fn announced_modes_use_the_stack_face_for_both_seats() {
+    use game_table::faces::Faces;
+    use kit_ui::input::FaceSize;
+    use vellum_protocol::protocol::{Side, ZoneName};
+
+    let name = "Warping Wail";
+    let records = card_records_among([name], TokenMakers::NONE);
+    let mut list = FaceList::from_records(&records);
+    let base = list.find(name).unwrap();
+    let printed = list.get(base).unwrap().text.rules.clone().unwrap();
+    let chosen = "Choose one —\n• Counter target sorcery spell.";
+    let mut builder = ViewBuilder::new();
+    for side in [Side::YOU, Side::OPPONENT] {
+        builder.card(ZoneName::Stack, side, name).text = Some(chosen.to_owned());
+    }
+    builder.card(ZoneName::Hand, Side::YOU, name);
+    let view = builder.build();
+    assert!(list.sync_view(&view));
+    let announced = list.find_object(&view.objects[0]).unwrap();
+    assert_ne!(announced, base);
+    let mut faces = Faces::new(list);
+    faces.arrived(base, FaceSize::Board, 1);
+    faces.arrived(announced, FaceSize::Board, 2);
+    for object in &view.objects[..2] {
+        let (face, layer) = faces.listed_board_of(object, name);
+        assert_eq!(layer, Some(2));
+        let face = face.unwrap();
+        assert_eq!(face.mode.as_deref(), Some(chosen));
+        assert_eq!(face.text.rules.as_ref(), Some(&printed));
+    }
+    assert_eq!(faces.listed_board_of(&view.objects[2], name).1, Some(1));
+}

@@ -97,9 +97,13 @@ pub(crate) struct Geometry {
 impl Geometry {
     /// The frame for a face at `size`.
     pub(crate) fn new(size: FaceSize) -> Self {
+        Self::with_variant(size, Variant::of(size))
+    }
+
+    /// A phone can need the full rules box at board resolution.
+    pub(super) fn with_variant(size: FaceSize, variant: Variant) -> Self {
         let (width, height) = dimensions(size);
         let (width, height) = (width as f32, height as f32);
-        let variant = Variant::of(size);
         let em = match variant {
             Variant::Full => width / 12.0,
             Variant::Field => width / 10.0,

@@ -110,6 +110,8 @@ pub struct Heard {
     pub copies: Vec<(usize, Copied)>,
     /// The actual turn number for each step beginning, by its index in the view's events.
     pub step_turns: Vec<(usize, u16)>,
+    /// The announced modes of each modal spell, by its cast event in the view.
+    pub modes: Vec<(usize, String)>,
     /// Card faces revealed before a shuffle in the same step could rebind their slots (for
     /// example, a hand revealed for a free mulligan that immediately returns to the library).
     pub revealed: Vec<(ObjectId, String, Option<String>)>,
@@ -135,9 +137,15 @@ pub struct Said {
     /// It happened as one event of the rules with the engine event before it
     /// ([`vellum_engine::event::Tag`]'s `together`).
     pub together: bool,
-    /// The text changes the entry of an [`Event::StackArrival`] or an [`Event::Ability`] read
-    /// its text through as it happened ([`vellum_engine::event::Tag`]'s `words`).
+    /// The text changes in force at stack arrival, ability announcement or modal cast
+    /// ([`vellum_engine::event::Tag`]'s `words`).
     pub words: Words,
+    /// The face and modes chosen for a cast, before resolution cleared them.
+    pub modes: Option<(
+        vellum_engine::LargeCardIx,
+        vellum_card::FaceIx,
+        vellum_card::ModePicks,
+    )>,
 }
 
 /// The stack as the engine's events tell it, each entry by the name scripts give it: a
@@ -209,6 +217,7 @@ impl Names {
                 moved: arrives.or(leaves),
                 together: tagged.tag.together,
                 words: tagged.tag.words,
+                modes: tagged.tag.modes,
             });
         }
         said
@@ -288,6 +297,7 @@ mod tests {
             cause,
             together,
             words,
+            modes: None,
         };
         Tagged { event, tag }
     }

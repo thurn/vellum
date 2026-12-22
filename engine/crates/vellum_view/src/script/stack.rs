@@ -22,6 +22,24 @@ pub(super) struct Held {
 }
 
 impl Builder<'_> {
+    pub(super) fn show_modes(&mut self, i: usize, slot: ObjectId, cause: Option<Subject>) {
+        // If the cast and resolution share a view, the final card is already off
+        // the stack. Show its choices for the same interval as its targets.
+        if let Some((_, modes)) = self.modes.iter().find(|(event, _)| *event == i)
+            && let Some(object) = self.table.objects.get(&slot)
+            && object.text.as_ref() != Some(modes)
+        {
+            let mut object = object.clone();
+            object.text = Some(modes.clone());
+            self.emit(
+                Act::Set {
+                    fact: Fact::Object { object },
+                },
+                cause,
+            );
+        }
+    }
+
     /// Whether the table's stack holds `subject`.
     pub(super) fn stacked(&self, subject: Subject) -> bool {
         self.table.stack.iter().any(|e| e.subject() == subject)

@@ -217,6 +217,7 @@ pub(super) struct Builder<'a> {
     pub(super) moves: &'a [(usize, Move)],
     /// The turn number of each step-beginning event ([`Heard::step_turns`]).
     step_turns: &'a [(usize, u16)],
+    pub(super) modes: &'a [(usize, String)],
     /// The players as the view the script comes with leaves them.
     pub(super) players: &'a Players,
     /// The copies of spells put on the stack ([`Heard::copies`]).
@@ -284,6 +285,7 @@ impl<'a> Builder<'a> {
             copies: &heard.copies,
             revealed: &heard.revealed,
             step_turns: &heard.step_turns,
+            modes: &heard.modes,
             players: &view.players,
             beats: Vec::new(),
             ends: Vec::new(),
@@ -434,7 +436,7 @@ impl<'a> Builder<'a> {
                 slot,
                 item,
                 controller,
-            } => self.cast(*slot, *controller, item, cause),
+            } => self.cast(i, *slot, *controller, item, cause),
             GameEvent::Ability { item, .. } => self.announce(item, said),
             &GameEvent::ClassLevel { slot, level } => self.level_class(slot, level, cause),
             GameEvent::Attack { attackers, .. } => self.attack(attackers, cause),
@@ -548,7 +550,14 @@ impl<'a> Builder<'a> {
 
     /// The spell in `slot` is announced: as its cast completed it, if the table has it another
     /// way.
-    fn cast(&mut self, slot: ObjectId, controller: Side, item: &StackItem, cause: Option<Subject>) {
+    fn cast(
+        &mut self,
+        i: usize,
+        slot: ObjectId,
+        controller: Side,
+        item: &StackItem,
+        cause: Option<Subject>,
+    ) {
         let subject = Subject::Object { slot };
         let entry = self.table.stack.iter().find(|e| e.subject() == subject);
         let Some(entry) = entry else { return };
@@ -557,6 +566,7 @@ impl<'a> Builder<'a> {
             let fact = Fact::Item { subject, item };
             self.emit(Act::Set { fact }, cause);
         }
+        self.show_modes(i, slot, cause);
         if self.drains(controller) {
             self.drain(controller, subject, cause);
         }

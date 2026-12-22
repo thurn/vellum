@@ -335,6 +335,23 @@ impl<L: Layout> Sink<L> {
         }
     }
 
+    /// Records the modes and the words of the spell on the cast event just kept.
+    /// See [CR 601.2b]: "If the spell is modal, the player announces the mode choice".
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    pub fn cast_modes(
+        &mut self,
+        entry: &StackEntry<L>,
+        picks: vellum_card::ModePicks,
+        words: vellum_card::Words,
+    ) {
+        use crate::CardId as _;
+        if let Some(tag) = self.tags.last_mut() {
+            tag.modes = Some((entry.card().wide(), entry.face(), picks));
+            tag.words = words;
+        }
+    }
+
     /// Notes that the entry the state has just taken from `index` of its stack left it.
     #[inline]
     pub fn departed(&mut self, index: impl FnOnce() -> usize) {

@@ -613,3 +613,52 @@ fn interface_font_scale_keeps_printed_card_text_at_its_original_size() {
     assert!(large > normal);
     assert_eq!(frame(&card, FaceSize::Full), printed);
 }
+
+/// The scene checks cannot see the ink in a texture. Only the selected lines should
+/// change when a different pair is announced, on the scan and the drawn frame alike.
+#[test]
+fn announced_modes_change_the_ink_of_the_selected_bullets() {
+    let mut spell = made_up(
+        "Command",
+        &[],
+        FaceText {
+            rules: Some("Choose two —\n• Draw a card.\n• Gain 3 life.\n• Scry 1.".into()),
+            ..FaceText::default()
+        },
+    );
+    for size in SIZES {
+        let (width, height) = dimensions(size);
+        let scan = [240, 240, 240, 255].repeat((width * height) as usize);
+        let render = |spell: &MatchFace| [mode_over(scan.clone(), spell, size), frame(spell, size)];
+        spell.mode = Some("Draw a card.\nScry 1.".into());
+        let first = render(&spell);
+        spell.mode = Some("Gain 3 life.\nScry 1.".into());
+        let second = render(&spell);
+        for (a, b) in first.iter().zip(second.iter()) {
+            let colored_rows = |pixels: &[u8], blue: bool| {
+                pixels
+                    .chunks_exact(width as usize * 4)
+                    .enumerate()
+                    .skip(height as usize * 3 / 5)
+                    .filter_map(|(y, row)| {
+                        let colored = row.as_chunks::<4>().0.iter().any(|p| {
+                            if blue {
+                                p[2].saturating_sub(p[0]) > 80
+                            } else {
+                                p[0].saturating_sub(p[2]) > 80
+                            }
+                        });
+                        colored.then_some(y)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let last = colored_rows(a, false);
+            assert!(!last.is_empty());
+            assert_eq!(last, colored_rows(b, false));
+            let top = colored_rows(a, true);
+            let middle = colored_rows(b, true);
+            assert!(top.last().unwrap() < middle.first().unwrap());
+            assert!(middle.last().unwrap() < last.first().unwrap());
+        }
+    }
+}

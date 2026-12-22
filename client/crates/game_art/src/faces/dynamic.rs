@@ -10,7 +10,7 @@
 use kit_ui::input::FaceId;
 use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{
-    Candidate, CandidateView, CastingName, ObjectView, PlayerView, StackItem, Status,
+    Candidate, CandidateView, CastingName, ObjectView, PlayerView, StackItem, Status, ZoneName,
 };
 use vellum_protocol::script::Act;
 
@@ -22,7 +22,7 @@ pub(super) struct ChangedFace {
     type_line: Option<String>,
     text: Option<String>,
     cost: Option<String>,
-    mode: bool,
+    mode: Option<ModeDisplay>,
     face: FaceId,
 }
 
@@ -35,25 +35,41 @@ pub(super) struct CustomPlate {
     face: FaceId,
 }
 
-/// What a changed face prints in place of its card's: a type line, rules text and a mana cost,
-/// each where it differs, and whether the rules are one mode of a modal spell, which the face
-/// prints over its scan's rules box.
+/// The chooser shows one option in isolation. The stack emphasizes the announced
+/// modes among all the printed options, even when only one was chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ModeDisplay {
+    Chooser,
+    Stack,
+}
+
+/// What a changed face prints in place of the printed type line, rules or cost.
 #[derive(Clone, Copy)]
 struct Changed<'a> {
     type_line: Option<&'a str>,
     rules: Option<&'a str>,
     cost: Option<&'a str>,
-    mode: bool,
+    mode: Option<ModeDisplay>,
 }
 
 impl<'a> Changed<'a> {
+    fn object(object: &'a ObjectView) -> Self {
+        Self {
+            type_line: object.type_line.as_deref(),
+            rules: object.text.as_deref(),
+            cost: object.cost.as_deref(),
+            mode: (object.zone == ZoneName::Stack && object.text.is_some())
+                .then_some(ModeDisplay::Stack),
+        }
+    }
+
     /// The face of a modal spell's chooser that shows only the mode whose words are `rules`.
     const fn mode(type_line: Option<&'a str>, rules: &'a str) -> Self {
         Changed {
             type_line,
             rules: Some(rules),
             cost: None,
-            mode: true,
+            mode: Some(ModeDisplay::Chooser),
         }
     }
 }
@@ -63,20 +79,24 @@ impl FaceList {
     /// `view` not already in the list. Returns whether any face was added.
     pub fn sync_view(&mut self, view: &PlayerView) -> bool {
         let mut added = self.add_class_sections(view);
-        for object in &view.objects {
+        // A spell that resolves in the same update as its cast may show its modes
+        // only in the script, before its card reaches the graveyard.
+        let steps = view
+            .script
+            .iter()
+            .flat_map(|script| script.beats.iter().flatten());
+        let spells = steps
+            .clone()
+            .filter_map(|step| step.act.object())
+            .filter(|object| object.zone == ZoneName::Stack && object.text.is_some());
+        for object in view.objects.iter().chain(spells) {
             if object.type_line.is_none() && object.text.is_none() && object.cost.is_none() {
                 continue;
             }
             let Some(base) = self.find_printed_object(object) else {
                 continue;
             };
-            let changed = Changed {
-                type_line: object.type_line.as_deref(),
-                rules: object.text.as_deref(),
-                cost: object.cost.as_deref(),
-                mode: false,
-            };
-            added |= self.add_text_face(base, changed);
+            added |= self.add_text_face(base, Changed::object(object));
         }
         if let Status::Deciding { decision } = &view.status
             && let ShapeBody::Mode {
@@ -124,12 +144,10 @@ impl FaceList {
         }
         // An ability that goes on the stack and resolves within one script, as a cycling
         // ability does, is on no view's stack, so the script's `emerge` steps are read too.
-        let emerging = (view.script.iter())
-            .flat_map(|script| script.beats.iter().flatten())
-            .filter_map(|step| match &step.act {
-                Act::Emerge { item, .. } => Some(item),
-                _ => None,
-            });
+        let emerging = steps.filter_map(|step| match &step.act {
+            Act::Emerge { item, .. } => Some(item),
+            _ => None,
+        });
         for item in view.stack_with_resolving().chain(emerging) {
             let StackItem::Ability {
                 name,
@@ -150,15 +168,7 @@ impl FaceList {
 
     /// Zero-allocation lookup of a previously registered text-changed face.
     pub(super) fn find_changed_object(&self, base: FaceId, object: &ObjectView) -> Option<FaceId> {
-        self.text_face(
-            base,
-            Changed {
-                type_line: object.type_line.as_deref(),
-                rules: object.text.as_deref(),
-                cost: object.cost.as_deref(),
-                mode: false,
-            },
-        )
+        self.text_face(base, Changed::object(object))
     }
 
     /// A copy of the spell's face that shows only one mode, whose words are `rules`.
@@ -209,7 +219,7 @@ impl FaceList {
                 type_line,
                 rules: candidate.text.as_deref(),
                 cost,
-                mode: false,
+                mode: None,
             },
         ))
     }
@@ -275,14 +285,20 @@ impl FaceList {
                 Some(std::mem::replace(&mut printed.text.type_line, current));
         }
         if let Some(rules) = rules {
-            printed.text.rules = Some(rules.to_owned());
+            // The view supplies the announced instructions. Keep the whole printed list
+            // alongside them for the stack. Spree prints a plus sign instead of a bullet.
+            let stack_modes = mode == Some(ModeDisplay::Stack)
+                && printed.text.rules.as_deref().is_some_and(|text| {
+                    text.lines()
+                        .any(|line| line.starts_with("• ") || line.starts_with("+ "))
+                });
+            if !stack_modes {
+                printed.text.rules = Some(rules.to_owned());
+            }
+            if stack_modes || mode == Some(ModeDisplay::Chooser) {
+                printed.mode = Some(rules.to_owned());
+            }
         }
-        // A mode's words are printed over the scan's rules box, as Arena's mode chooser shows
-        // each mode. Other changed words leave the scan as printed.
-        printed.mode = rules.filter(|_| mode).map(str::to_owned);
-        // The picture stays the card's scan. A changed type line is drawn over the scan's type
-        // line, and a changed cost over its cost corner; changed rules text is said by the
-        // inspector and by the plates of the abilities the card puts on the stack.
         if let Some(cost) = cost
             && printed.text.mana_cost.as_deref() != Some(cost)
         {

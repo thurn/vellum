@@ -1,11 +1,11 @@
-//! One mode of a modal spell drawn over its card's scan, for the mode chooser.
+//! The chooser shows one mode. On the stack, emphasize the announced modes and fade the rest.
 
 use kit_base::atlas::FaceSize;
 use kit_text::text::fonts::Font;
 use tiny_skia::{Pixmap, Shader};
 
-use super::layout::{Box2, Geometry, TextStyle};
-use super::paint::{Canvas, Rgb, color};
+use super::layout::{Box2, Geometry, TextStyle, Typesetter};
+use super::paint::{Canvas, Rgb, color, mix};
 use super::{FRAMES_DRAWN, INK, with_typesetter};
 use crate::encode::dimensions;
 use crate::faces::MatchFace;
@@ -19,9 +19,8 @@ const SCAN_RULES: [f32; 4] = [0.074, 0.926, 0.625, 0.906];
 pub(super) const LIGHT_INK: Rgb = [0xf3, 0xee, 0xe4];
 
 /// `pixels`, a decoded scan of `face` at `size`, with the rules box covered in its own paper
-/// color and the face's one mode (`MatchFace::mode`) printed in it, left-aligned and centered
-/// from top to bottom, as Arena's mode chooser shows each mode of a modal spell. `pixels`
-/// unchanged when the face shows no mode.
+/// color and the face's modes printed in it. Leaves the scan alone outside the chooser
+/// and the stack.
 #[must_use]
 pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
     let Some(words) = &face.mode else {
@@ -60,6 +59,12 @@ pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
             line_height: 1.22,
             color: ink,
         };
+        if let Some(printed) = face.text.rules.as_deref().filter(|s| *s != words) {
+            let pad = 0.015 * card.width;
+            let room = rules.inset(pad, pad, pad, pad);
+            draw_modes(&mut canvas, text, room, style, paper, printed, words);
+            return canvas.pixmap.take();
+        }
         let pad = 0.04 * card.width;
         let room = rules.inset(pad, pad, pad, pad);
         let set = text.set_block_to_fit(words, style, (room.width, room.height), false);
@@ -67,6 +72,83 @@ pub fn mode_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
         canvas.text(&set, (room.x, y));
         canvas.pixmap.take()
     })
+}
+
+/// The view gives the announced instructions, including each repetition. Match only
+/// complete mode paragraphs. When Oracle and the view word a mode differently, or
+/// a mode was picked twice, show the announced instructions verbatim instead of
+/// guessing which bullets to color or losing the number of repetitions.
+pub(super) fn draw_modes(
+    canvas: &mut Canvas,
+    text: &mut Typesetter,
+    room: Box2,
+    style: TextStyle,
+    paper: Rgb,
+    printed: &str,
+    announced: &str,
+) {
+    // A choose-one spell retains its heading. A reminder can precede it in print.
+    let bulleted = announced.contains("\n• ");
+    let picks: Vec<_> = announced
+        .lines()
+        .filter(|line| !line.is_empty() && (!bulleted || line.starts_with("• ")))
+        .map(|line| line.strip_prefix("• ").unwrap_or(line))
+        .collect();
+    let mut lines: Vec<_> = printed.lines().map(|line| (line, style)).collect();
+    let mut matched = !picks.is_empty();
+    for (line, ink) in &mut lines {
+        if line.starts_with("• ") || line.starts_with("+ ") {
+            ink.color = mix(style.color, 0.38, paper);
+        }
+    }
+    for (index, pick) in picks.iter().enumerate() {
+        let mut candidates = lines.iter_mut().filter(|(line, _)| {
+            line.strip_prefix("• ")
+                .or_else(|| line.starts_with("+ ").then_some(*line))
+                == Some(*pick)
+        });
+        let Some((_, ink)) = candidates.next() else {
+            matched = false;
+            break;
+        };
+        if candidates.next().is_some() || picks[..index].contains(pick) {
+            matched = false;
+            break;
+        }
+        ink.weight = 750.0;
+        ink.color = match (luminance(paper) > 128.0, index % 2) {
+            (true, 0) => [0x0b, 0x43, 0x83],
+            (true, _) => [0x82, 0x36, 0x04],
+            (false, 0) => [0x9b, 0xd9, 0xff],
+            (false, _) => [0xff, 0xca, 0x6b],
+        };
+    }
+    if !matched {
+        let set = text.set_block_to_fit(announced, style, (room.width, room.height), false);
+        canvas.text(
+            &set,
+            (room.x, room.y + (room.height - set.height).max(0.0) / 2.0),
+        );
+        return;
+    }
+    // All paragraphs shrink together, so wrapped lines keep the same weight and size.
+    let mut size = style.size;
+    for attempt in 0..=8 {
+        let blocks: Vec<_> = lines
+            .iter()
+            .map(|(line, ink)| text.set(line, TextStyle { size, ..*ink }, Some(room.width), false))
+            .collect();
+        let height: f32 = blocks.iter().map(|block| block.height).sum();
+        if height <= room.height + 0.5 || attempt == 8 {
+            let mut y = room.y + (room.height - height).max(0.0) / 2.0;
+            for block in blocks {
+                canvas.text(&block, (room.x, y));
+                y += block.height;
+            }
+            break;
+        }
+        size *= (room.height / height).sqrt() * 0.98;
+    }
 }
 
 /// The paper color of a box on a scan (the rules box, or the type bar): the median of its

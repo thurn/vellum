@@ -410,3 +410,46 @@ fn a_cards_text_follows_a_land_word_change() {
         ),
     );
 }
+
+/// No player can respond after the mode is chosen. The next view already has both
+/// spells in graveyards, but the stack must show what the caster chose until then.
+#[test]
+fn announced_modes_survive_a_cast_and_resolution_in_one_view() {
+    use vellum_cards::props::Prop;
+    use vellum_scenario::prelude::{Pick, THEM, TurnStep, advance_to};
+    use vellum_session::protocol::ZoneName;
+
+    const COUNTER: Scenario = Scenario::new("Both players see the counter mode before resolution")
+        .hand(P0, &[names::WARPING_WAIL])
+        .battlefield(
+            P0,
+            &[names::STRIP_MINE, names::STRIP_MINE, Prop::GreenCreature],
+        )
+        .hand(P1, &[Prop::Sorcery])
+        .battlefield(P1, &[names::PLAINS])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(Prop::Sorcery),
+            ME.casts(names::WARPING_WAIL),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            advance_to(2, TurnStep::BeginningOfCombat),
+        ]);
+    let views = crate::common::views(&COUNTER, |_, _, _| {});
+    for seat in 0..2 {
+        let spell = views
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| step.act.object())
+            .find(|object| {
+                object.zone == ZoneName::Stack
+                    && object.name.as_deref() == Some(names::WARPING_WAIL)
+                    && object.text.is_some()
+            })
+            .expect("the stack shows the announced mode");
+        assert_eq!(
+            spell.text.as_deref(),
+            Some("Choose one —\n• Counter target sorcery spell.")
+        );
+    }
+}

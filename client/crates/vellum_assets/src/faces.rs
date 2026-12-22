@@ -51,9 +51,8 @@ pub struct MatchFace {
     /// the scan with the current type line, `text.type_line`, drawn over the printed one
     /// (`frame::type_line_over`). `None` when the scan's type line is the current one.
     pub printed_type_line: Option<String>,
-    /// For a face that shows one mode of a modal spell in the mode chooser, that mode's words.
-    /// The face is the scan with its rules box covered and these words printed in it
-    /// (`frame::mode_over`), as Arena shows each mode of a "Choose two" Command.
+    /// The option in the chooser or the announced modes on the stack. On the stack
+    /// `text.rules` holds the full list so both scans and drawn frames can fade the rest.
     pub mode: Option<String>,
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active.
@@ -93,12 +92,15 @@ impl MatchFace {
         }
     }
 
-    /// Makes this face show one mode of a modal spell: its scan with `mode`'s words in the rules
-    /// box. Each mode is a picture of its own, so both cache keys name the words.
+    /// A single chosen mode can have the same words as its chooser option. The stack
+    /// also shows the other modes, so its cache key includes the full list.
     #[must_use]
     pub fn with_mode(mut self, mode: Option<String>) -> Self {
         if let Some(words) = &mode {
-            let suffix = format!("-mode-{:08x}", fnv(words));
+            let mut suffix = format!("-mode-{:08x}", fnv(words));
+            if let Some(printed) = self.text.rules.as_deref().filter(|s| *s != words) {
+                let _ = write!(suffix, "-stack-{:08x}", fnv(printed));
+            }
             self.key.push_str(&suffix);
             if let Some(fallback) = &mut self.fallback {
                 fallback.key.push_str(&suffix);

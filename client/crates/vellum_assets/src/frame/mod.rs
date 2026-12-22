@@ -15,8 +15,7 @@
 //! rules text a text-changing effect altered is its scan unchanged: the inspector says the new
 //! words. A face whose type line an effect changed is its scan with the current type line over
 //! the printed one ([`type_line_over`]).
-//! A face that shows one mode of a modal spell is its scan with that mode's words over the
-//! rules box ([`mode_over`]).
+//! The chooser and the stack show modes over the scan's rules box ([`mode_over`]).
 //!
 //! The frame's colors and lengths are the web stylesheets' own values, so that both clients draw
 //! the same frame.
@@ -48,7 +47,7 @@ pub use mode::mode_over;
 pub use type_line::type_line_over;
 
 use crate::encode::dimensions;
-use crate::faces::{FaceText, MatchFace};
+use crate::faces::MatchFace;
 use adventure::draw_adventure_rules;
 use layout::{Box2, Geometry, LOYALTY_SHIELD, TextStyle, Typesetter, Variant};
 use paint::{Canvas, Rgb, color, hsl, linear, mix, radial, stops, vertical};
@@ -334,7 +333,13 @@ fn draw_frame(
     let colors = &face.colors;
     let printed = &face.text;
     let adventure = face.adventure.as_ref();
-    let g = Geometry::new(size);
+    // The phone stack uses board textures. Its modal spells still need the rules box
+    // while a scan is missing.
+    let g = if face.mode.is_some() {
+        Geometry::with_variant(size, Variant::Full)
+    } else {
+        Geometry::new(size)
+    };
     let em = g.em;
     let key = frame_key(colors, &printed.type_line);
     let palette = palette(key);
@@ -398,7 +403,7 @@ fn draw_frame(
         if let Some(adventure) = adventure {
             draw_adventure_rules(canvas, text, rules, palette, printed, adventure, foot, em);
         } else {
-            draw_rules(canvas, text, rules, palette, printed, foot, em);
+            draw_rules(canvas, text, rules, palette, face, foot, em);
         }
     }
     if stats {
@@ -626,7 +631,7 @@ fn draw_rules(
     text: &mut Typesetter,
     rules: Box2,
     palette: Palette,
-    printed: &FaceText,
+    face: &MatchFace,
     foot: bool,
     em: f32,
 ) {
@@ -638,7 +643,7 @@ fn draw_rules(
     canvas.fill_box(rules, 0.0, fill);
     canvas.edge_outside(rules, 0.0, 0.08 * 0.7 * em, color(palette.rim_lo, 1.0));
     canvas.edge_inside(rules, 0.0, 0.06 * 0.7 * em, color(palette.rim_lo, 0.45));
-    let Some(words) = printed.rules.as_deref().filter(|w| !w.is_empty()) else {
+    let Some(words) = face.text.rules.as_deref().filter(|w| !w.is_empty()) else {
         return;
     };
     // `.card-rules`: 0.7em text, padded 0.35em by 0.45em in that em, 1.1em at the foot beside
@@ -653,6 +658,10 @@ fn draw_rules(
         line_height: 1.2,
         color: INK,
     };
+    if let Some(chosen) = face.mode.as_deref().filter(|s| *s != words) {
+        mode::draw_modes(canvas, text, room, style, paper, words, chosen);
+        return;
+    }
     let set = text.set_block_to_fit(words, style, (room.width, room.height), false);
     let top = room.y + ((room.height - set.height) / 2.0).max(0.0);
     canvas.text(&set, (room.x, top));

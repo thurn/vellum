@@ -53,16 +53,15 @@ pub struct ListedFace {
     pub plate: Option<Plate>,
     /// For a face whose cost a cost reduction changed, the mana cost its scan prints: the face
     /// is the scan with the current cost, `text.mana_cost`, drawn over the scan's cost corner.
-    /// `None` for a face whose cost is the printed one. A change to the rules text never changes
-    /// the picture: the scan stays as printed, and the inspector says the new words.
+    /// `None` for a face whose cost is the printed one. The inspector shows text-changing effects.
     pub printed_cost: Option<String>,
     /// For a face whose type line an effect changed, the type line its scan prints: the face is
     /// the scan with the current type line, `text.type_line`, drawn over the printed one, as a
     /// copy of a Zombie made by Mockingbird is a Zombie Bird. `None` when the type line is the
     /// printed one.
     pub printed_type_line: Option<String>,
-    /// For a face that shows one mode of a modal spell in the mode chooser, that mode's words,
-    /// which are printed over the scan's rules box. `None` for every other face.
+    /// The option shown in the chooser or the announced modes on the stack. On the stack,
+    /// `text.rules` retains the full list so the renderer can fade unchosen modes.
     pub mode: Option<String>,
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active for this lookup.
@@ -718,15 +717,17 @@ impl Faces {
         self.listed_board_at(self.list.printing(ix))
     }
 
-    /// The listed face and board-size layer that draw `shown`. A hand card whose cost changed,
-    /// or a permanent whose type line changed, uses its changed face once that face's layer is
-    /// ready. A known token printing supplies its own frame while its image is loading.
+    /// The listed face and board-size layer that draw `shown`. A changed cost, type line or
+    /// choice of modes uses its changed face once that layer is ready.
     pub fn listed_board_of(
         &self,
         shown: &ObjectView,
         name: &str,
     ) -> (Option<&ListedFace>, Option<u16>) {
-        if shown.cost.is_some() || shown.type_line.is_some() {
+        if shown.cost.is_some()
+            || shown.type_line.is_some()
+            || (shown.zone == ZoneName::Stack && shown.text.is_some())
+        {
             let changed = self.listed_board_at(self.list.find_object(shown));
             if changed.1.is_some() {
                 return changed;

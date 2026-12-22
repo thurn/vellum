@@ -548,6 +548,14 @@ pub(super) fn finish<L: Layout>(
             s.unprepare(source)?;
         }
         event::settle(s, t, sink, cast)?;
+        // See CR 601.2b: "If the spell is modal, the player announces the mode choice".
+        // An unanswered spell can leave the stack before either seat gets a view.
+        if sink.records() && t.can(Capability::ModalSpells) {
+            let picks = s.spell_modes(spell.slot);
+            if !picks.is_empty() {
+                sink.cast_modes(top(s), picks, s.entry_words(top(s)));
+            }
+        }
         if t.can(Capability::CastResolutionTriggers) {
             super::gift::promise(s, t)?;
             super::option_triggers::trigger_on_cast(s, t)?;
