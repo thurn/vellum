@@ -534,3 +534,97 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
     );
     assert!(emergency::in_force(&conn, clock.now()).unwrap().is_none());
 }
+
+#[test]
+fn open_staging_adaptation_owns_active_train_until_closed() {
+    use ignite_core::tipround::shared::train::{BranchDisposition, Disposition, LandingGroup, Pin};
+    use ignite_store::hub::{candidate_round, train};
+
+    let clock = start();
+    let mut conn = train_hub(&clock);
+    clock.advance(2.0 * 3600.0 + 1.0);
+    let ticket = landing(&mut conn, &clock);
+    let receipt: Commit = "bbbb".parse().unwrap();
+    let accepted_at = clock.now();
+    candidate_round::accept(&conn, &receipt, accepted_at, false).unwrap();
+
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    let record = train::start(
+        &tx,
+        &"aaaa".parse().unwrap(),
+        clock.now(),
+        &receipt,
+        &[LandingGroup {
+            receipt: receipt.clone(),
+            accepted_at,
+            commits: vec![receipt.clone()],
+            tickets: vec![(ticket.parse().unwrap(), None)],
+            dependents: Vec::new(),
+        }],
+        clock.now(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+
+    let adaptation = apply(
+        &mut conn,
+        vec![create(
+            "Adapt release train 1 repair to staging",
+            TicketType::Bug,
+            None,
+            &[],
+        )],
+        clock.now(),
+    )[0]
+    .clone();
+
+    let repair: Commit = "cccc".parse().unwrap();
+    let disposition = Disposition {
+        pin: Pin {
+            train: record.pin.train,
+            generation: 2,
+            head: repair.clone(),
+        },
+        source: repair.clone(),
+        owner: ticket.parse().unwrap(),
+        train: BranchDisposition::Applied(repair.clone()),
+        staging: BranchDisposition::Adaptation(adaptation.parse().unwrap()),
+        evidence: Vec::new(),
+        verified_replacement: None,
+    };
+    conn.execute(
+        "INSERT INTO train_dispositions(train, source, excluded, disposition_json)
+         VALUES (?1, ?2, 0, ?3)",
+        params![
+            i64::try_from(record.pin.train.0).unwrap(),
+            repair.as_str(),
+            serde_json::to_string(&disposition).unwrap(),
+        ],
+    )
+    .unwrap();
+
+    let upkeep = super::Upkeep::new(None).unwrap();
+    clock.advance(6.0 * 3600.0);
+    assert!(
+        upkeep
+            .incident_pass(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        params![adaptation],
+    )
+    .unwrap();
+
+    let filed = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let escalation = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
+    assert_eq!(
+        escalation.title,
+        "Release train 1 has been active for six hours"
+    );
+}

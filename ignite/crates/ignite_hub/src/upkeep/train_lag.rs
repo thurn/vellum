@@ -4,7 +4,7 @@
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, Ticket, TicketFields, TicketType};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
-use ignite_core::tipround::shared::train::{Phase, TrainId};
+use ignite_core::tipround::shared::train::{BranchDisposition, Phase, TrainId};
 use ignite_store::Result;
 use ignite_store::hub::{
     candidate_round, incidents::STALE, tickets, train, train::safety::WaitingCut,
@@ -99,11 +99,19 @@ fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
             return Ok(true);
         }
     }
+    for decision in train::dispositions(conn, train)? {
+        if let BranchDisposition::Adaptation(id) = decision.staging
+            && tickets::load(conn, id.as_str())?
+                .is_some_and(|ticket| ticket.status != Status::Closed)
+        {
+            return Ok(true);
+        }
+    }
     Ok(false)
 }
 
-/// File the six-hour escalation of the active train, unless an open repair ticket or a freeze
-/// owns it.
+/// File the six-hour escalation of the active train, unless an open repair or staging adaptation
+/// ticket or a freeze owns it.
 ///
 /// This alert was right when it fired on release train 3 (December 16). Train 3's repair
 /// ticket had been closed, and every macOS round left 12,527 `XMage` oracle checks without a
