@@ -6,7 +6,7 @@ use vellum_card::{Amount, Cost, CounterKind, DividedTotal, Effect, ManaCost, Obj
 use super::super::super::Kind;
 use super::super::super::costs::{parts, unsigned};
 use super::super::super::operands::{
-    chooser, counters as object_counters, objects_of, player_count,
+    chooser, counters as object_counters, objects_in, objects_of, player_count,
     player_counters as counter_kinds,
 };
 
@@ -153,5 +153,22 @@ pub(super) fn one_kind_doubled(
             name,
             Effect::DoubleCounters { objects, kind },
         );
+    }
+}
+
+/// "Put its counters on" (`Effect::PutCountersOf`): the counters of another object, or put on
+/// another object.
+pub(super) fn counters_of(
+    from: Objects,
+    to: Objects,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, from) in objects_in(from, &|from| Effect::PutCountersOf { from, to }) {
+        let effect = Effect::PutCountersOf { from, to };
+        add(Kind::EffectObjects, format!("counters of {name}"), effect);
+    }
+    for (name, to) in objects_in(to, &|to| Effect::PutCountersOf { from, to }) {
+        let effect = Effect::PutCountersOf { from, to };
+        add(Kind::EffectObjects, format!("counters on {name}"), effect);
     }
 }

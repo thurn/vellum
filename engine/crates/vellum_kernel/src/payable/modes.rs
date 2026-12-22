@@ -8,7 +8,7 @@ use super::Unpayable;
 
 /// Whether the ability is a kind the casting steps choose modes for: an instant's or a
 /// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
-/// more modes on a condition, nor an X to announce (see CR 700.2a and CR 700.2b). Only a
+/// more modes on a condition, nor an X to announce (see CR 700.2a and see CR 700.2b). Only a
 /// triggered ability may choose "up to" an amount or a mode that hasn't been chosen, and none
 /// may repeat a mode, since its stack entry keeps a bit for each
 /// ([`crate::stack::TriggerModes`]).
