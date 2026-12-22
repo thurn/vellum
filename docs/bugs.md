@@ -22,6 +22,13 @@ fixed in the same session. Newest first.
   `a_power_off_the_battlefield_counts_each_token_of_a_stack` reads such a card
   in a library.
 
+- **An ability waiting for a chosen creature to die this turn could not fire.**
+  The delayed trigger store checked the source leaving and earthbent lands,
+  but ignored the object a spell had chosen. The death check now compares
+  the stored object with the permanent just before it leaves. A Fatal Fissure
+  scenario kills a different creature first and checks that only the chosen
+  creature's death lets the player earthbend.
+
 - **Slimefoot's controller gained only one life when Deafening Clarion killed
   Slimefoot and a Saproling together.** The engine could forget Slimefoot's
   granted lifelink and ignored it once Slimefoot left the battlefield. Damage

@@ -40,7 +40,9 @@ pub(crate) fn new_targets<L: Layout>(
     let spec_ix = entry.targets.as_slice()[place.index()].spec();
     let (source, words) = match itself.changing {
         Some(_) => (entry.source(), s.entry_words(entry)),
-        // A copy has no source, and its words are the original's as printed.
+        // See CR 707.10b: "A copy of an ability has the same source as the original ability."
+        None if entry.spell().is_none() => (entry.source(), s.entry_words(entry)),
+        // A spell copy has no source, and its words are the original's as printed.
         None => (None, Words::NONE),
     };
     let mut set = candidates_through(

@@ -280,6 +280,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // blocker available leaves unblocked: two blockers would only ask how the attacker
         // divides its damage, which the oracles do not answer alike.
         TriggerEvent::Attacks
+        | TriggerEvent::AbilityTriggers { .. }
         | TriggerEvent::PlayerAttacks(_)
         | TriggerEvent::AttacksWith(_)
         | TriggerEvent::AttacksWithOther(_)
@@ -393,6 +394,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto
+        | TriggerEvent::EntersFrom(_)
         | TriggerEvent::CastsFrom(_)
         | TriggerEvent::Reflexive
         | TriggerEvent::Exploits
@@ -459,7 +461,7 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
                     && (triggered.event == TriggerEvent::Mutates
                         || matches!(triggered.event, TriggerEvent::Dies | TriggerEvent::Leaves)))
         {
-            recipes.extend(trigger(*triggered));
+            recipes.extend(triggered.events().copied().flat_map(trigger));
             recipes.extend(paid_removal(place, face, ability, triggered));
         }
         if let Some(replaced) = ability.replacement() {

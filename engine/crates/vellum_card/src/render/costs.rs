@@ -61,7 +61,11 @@ impl Ctx {
             // Suspend's special action says its timing in the keyword's own words.
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
-        let when = ability.condition().and_then(|&c| self.turn_point(c));
+        let when = match ability.condition() {
+            Some(Condition::TurnOf(Players::You)) => Some("during your turn".to_owned()),
+            Some(&condition) => self.turn_point(condition),
+            None => None,
+        };
         match (ability.condition(), ability.limit()) {
             // "Activate only during your upkeep and only once each turn."
             (Some(_), limit) if let Some(when) = when => {

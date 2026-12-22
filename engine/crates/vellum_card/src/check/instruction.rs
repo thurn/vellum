@@ -437,7 +437,10 @@ impl Scope<'_> {
                         Some(trigger) => {
                             trigger.delayed
                                 && !trigger.exact_turn
-                                && trigger.until.is_none()
+                                && (trigger.until.is_none()
+                                    || (matches!(trigger.subject, crate::Subject::Carried(_))
+                                        && object.is_some()
+                                        && matches!(trigger.until, Some(Duration::EndOfTurn))))
                                 && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
                         }
                         None => false,

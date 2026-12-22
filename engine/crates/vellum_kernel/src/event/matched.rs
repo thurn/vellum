@@ -26,6 +26,7 @@ const _: () = assert!(size_of::<Event<crate::layout::Small>>() == 56);
 #[derive(Clone, Copy, Debug)]
 pub enum MatchedEvent<L: Layout> {
     Enters {
+        from: Zone,
         object: ObjectRef<L>,
         reason: Reason,
         multiplicity: L::Multiplicity,
@@ -276,10 +277,12 @@ impl<L: Layout> Event<L> {
             &Event::ZoneChange {
                 object,
                 to: Zone::Battlefield,
+                from,
                 reason,
                 multiplicity,
                 ..
             } => MatchedEvent::Enters {
+                from,
                 object,
                 reason,
                 multiplicity,

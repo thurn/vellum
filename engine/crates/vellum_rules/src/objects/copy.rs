@@ -83,6 +83,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     let count = run.scene().amount(count)?;
     let chosen = run.scene().objects(spells);
+    let abilities = run.scene().abilities(spells);
     let entry = &run.resolution().entry;
     // See CR 707.9b: the exception is one the ability's own face lists, and the copy takes it
     // after those of what it copies. Its color words read through the text changes of the
@@ -133,6 +134,10 @@ pub(crate) fn instruction<L: Layout>(
     // The copies go on above the entries there now, whose places stay as they are.
     for place in 0..run.state().stack().len() {
         let original = run.state().stack()[place].clone();
+        if place < 64 && abilities & (1 << place) != 0 {
+            copies.make_ability(run, place, &original)?;
+            continue;
+        }
         let Some(slot) = (original.spell())
             .map(|spell| spell.slot)
             .filter(|&slot| chosen.contains(slot))
@@ -177,6 +182,40 @@ struct Copies<L: Layout> {
 }
 
 impl<L: Layout> Copies<L> {
+    /// CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
+    /// or ability and all decisions made for it, including modes, targets, the value of X,
+    /// and additional or alternative costs." An ability keeps its source and the information
+    /// it triggered on. Putting the copy directly on the stack never triggers it again.
+    fn make_ability(
+        &self,
+        run: &mut Run<'_, '_, L>,
+        place: usize,
+        original: &StackEntry<L>,
+    ) -> Result<(), Stop> {
+        let modes = run.state().entry_modes(original);
+        let shares = run.state().stack_shares(place);
+        for _ in 0..self.count.to_u64() {
+            let (game, resolution) = run.resolving();
+            let mut copy = original.clone();
+            match &mut copy.item {
+                StackItem::Triggered { of, .. } => of.controller = self.controller.into(),
+                StackItem::Activated { of, .. } => of.controller = self.controller.into(),
+                StackItem::Spell { .. } => return Ok(()),
+            }
+            copy.batch = L::Batch::ONE;
+            if self.new_targets && !copy.targets.is_empty() {
+                retarget_copy(game, resolution, self.controller, &mut copy, modes, None)?;
+            }
+            game.state
+                .put_on_stack_with_words(game.sink, copy, Some(original.words))?;
+            game.state.keep_stack_shares(shares.clone())?;
+            if game.table.listens_anywhere().hears(EventKind::Targeted) {
+                casting::top_targeted(game.state, game.table)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Puts `count` copies of the spell whose entry is `original` and whose copiable values
     /// are `what` on the stack, noting each in `made`.
     fn make(
@@ -372,13 +411,24 @@ fn choose_new_targets<L: Layout>(
         face: copy.face(),
         costs: copy.costs(),
     };
-    let Some(ability) = copy.ability_in(game.table) else {
-        return Ok(());
-    };
     let colors = game
         .table
         .can(Capability::Hexproof)
         .then(|| what.colors(game.table));
+    retarget_copy(game, resolution, controller, copy, modes, colors)
+}
+
+fn retarget_copy<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    controller: Seat,
+    copy: &mut StackEntry<L>,
+    modes: ModePicks,
+    colors: Option<vellum_card::Colors>,
+) -> Result<(), Stop> {
+    let Some(ability) = copy.ability_in(game.table) else {
+        return Ok(());
+    };
     for i in 0..copy.targets.len() {
         let place = TargetPlace::new(i);
         let target = copy.targets.as_slice()[i];

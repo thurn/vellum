@@ -83,7 +83,12 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, count))
         }
-        MatchedEvent::Enters { object, reason, .. } => {
+        MatchedEvent::Enters {
+            object,
+            reason,
+            from,
+            ..
+        } => {
             let ClassifiedTrigger::Enters(kind) = classified else {
                 return Ok(None);
             };
@@ -94,12 +99,19 @@ pub(super) fn fires<L: Layout>(
                     (reason == Reason::Play && whose(player) && subject.matches(object, words))
                         .then(|| info(Some(object), player, L::Count::ZERO))
                 }
+                // CR 603.6a: "Each time an event puts one or more permanents onto the
+                // battlefield, all permanents on the battlefield ... are checked for any
+                // enters-the-battlefield triggers that match the event." A spell cast
+                // from exile enters from the stack.
+                EntersTrigger::EntersFrom(zone) if from != zone => None,
                 // The amount is the X its spell was cast with
                 // ([CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)): "If an object's
                 // enters-the-battlefield triggered ability ... refers to X, and the spell that became
                 // that object as it resolved had a value of X chosen for any of its costs, the value
                 // of X for that ability is the same as the value of X for that spell".
-                EntersTrigger::Enters | EntersTrigger::EntersOrTransforms => subject
+                EntersTrigger::Enters
+                | EntersTrigger::EntersFrom(_)
+                | EntersTrigger::EntersOrTransforms => subject
                     .matches(object, words)
                     .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
                 // Triggers are matched as the move finishes, before anything else can tap or untap

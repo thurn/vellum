@@ -14,10 +14,14 @@ impl PartialEq for TriggerEvent {
                 TriggerEvent::DealsDamage { dealing: d, to: t } if dealing == d && to == t
             ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
+            TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
             TriggerEvent::CastsFrom(a) => matches!(other, TriggerEvent::CastsFrom(b) if a == b),
             TriggerEvent::FirstStep(a) => matches!(other, TriggerEvent::FirstStep(b) if a == b),
             TriggerEvent::ClassLevel(a) => matches!(other, TriggerEvent::ClassLevel(b) if a == b),
             TriggerEvent::Step(a) => matches!(other, TriggerEvent::Step(b) if a == b),
+            TriggerEvent::AbilityTriggers { cause } => {
+                matches!(other, TriggerEvent::AbilityTriggers { cause: other } if cause == other)
+            }
             TriggerEvent::PlayerAttacks(a) => {
                 matches!(other, TriggerEvent::PlayerAttacks(b) if a == b)
             }
@@ -104,11 +108,12 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => step.hash(h),
             TriggerEvent::DealsDamage { dealing, to } => (dealing, to).hash(h),
             TriggerEvent::ClassLevel(level) => level.hash(h),
+            TriggerEvent::AbilityTriggers { cause } => cause.hash(h),
             TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {
                 declared.hash(h);
             }
             TriggerEvent::AttacksWithOther(filter) => filter.hash(h),
-            TriggerEvent::CastsFrom(zone) => zone.hash(h),
+            TriggerEvent::EntersFrom(zone) | TriggerEvent::CastsFrom(zone) => zone.hash(h),
             TriggerEvent::Draws(draws) => draws.hash(h),
             TriggerEvent::Takes(designation) => designation.hash(h),
             TriggerEvent::Room(room) => room.name.hash(h),

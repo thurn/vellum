@@ -550,7 +550,7 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Sacrificing the source instead of exploiting a creature.
         Event::Exploits => Event::Sacrifices,
         // Without "untapped", a permanent that enters tapped triggers it too.
-        Event::EntersUntapped => Event::Enters,
+        Event::EntersUntapped | Event::EntersFrom(_) => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
         Event::Transforms => Event::EntersOrTransformsInto,
@@ -570,7 +570,9 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         },
         Event::BlocksOrBecomesBlocked { by: Some(by) } => Event::BecomesBlocked { by: Some(by) },
         // With a count of attackers, or with any number of them.
-        Event::AttacksWith(_) => Event::PlayerAttacks(vellum_card::Declared::ANY),
+        Event::AttacksWith(_) | Event::AbilityTriggers { .. } => {
+            Event::PlayerAttacks(vellum_card::Declared::ANY)
+        }
         // Turned sideways, or upright again.
         Event::BecomesTapped => Event::BecomesUntapped,
         Event::BecomesUntapped => Event::BecomesTapped,

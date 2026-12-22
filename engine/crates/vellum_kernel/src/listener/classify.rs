@@ -17,6 +17,7 @@ use crate::event::EventKind;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EntersTrigger {
     Enters,
+    EntersFrom(Zone),
     EntersUntapped,
     PlaysLand,
     /// "Enters or transforms into [this face]": matched against an entry and against a
@@ -29,6 +30,7 @@ pub enum EntersTrigger {
 pub enum AttackTrigger {
     Attacks,
     PlayerAttacks(Declared),
+    AbilityTriggers,
     AttacksWith(Declared),
     AttacksWithOther(&'static Filter),
 }
@@ -202,6 +204,7 @@ impl ClassifiedTrigger {
     #[inline]
     pub const fn classify(event: TriggerEvent) -> Result<Self, EventlessTrigger> {
         Ok(match event {
+            TriggerEvent::EntersFrom(zone) => Self::Enters(EntersTrigger::EntersFrom(zone)),
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
@@ -210,6 +213,9 @@ impl ClassifiedTrigger {
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
             TriggerEvent::Blocks => Self::Block,
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::Attacking,
+            } => Self::Attack(AttackTrigger::AbilityTriggers),
             TriggerEvent::PlayerAttacks(declared) => {
                 Self::Attack(AttackTrigger::PlayerAttacks(declared))
             }

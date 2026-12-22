@@ -43,6 +43,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::BatchedZoneTriggers.bit();
     }
+    if ability
+        .trigger()
+        .is_some_and(|tr| matches!(tr.event, TriggerEvent::AbilityTriggers { .. }))
+    {
+        found |= Capability::AbilityTriggers.bit();
+    }
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }

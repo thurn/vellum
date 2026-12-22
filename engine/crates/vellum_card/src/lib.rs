@@ -109,7 +109,7 @@ pub use shortcut::{
 };
 pub use target::{Abilities, Takes, TargetKind, TargetSpec, TargetTone};
 pub use trigger::{
-    Act, Acts, CastNumber, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
+    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
     TriggerEvent,
 };
 pub use walk::{FilterIx, Node};
@@ -146,9 +146,9 @@ pub mod prelude {
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, AlsoPays,
         Amount, Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace,
-        CastNumber, CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind,
-        Colors, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
-        CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, Departure,
+        CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause, Choose, Chosen,
+        ChosenKind, Colors, CommanderKeyword, Comparison, Condition, CopyChange, CopyException,
+        Cost, CostAction, CostPart, CounterKind, DamageMatch, DeckCondition, Declared, Departure,
         DieResult, Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face,
         FaceIx, Filter, FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords,
         Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest,

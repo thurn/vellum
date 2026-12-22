@@ -56,6 +56,7 @@ pub mod shared;
 pub mod tallies;
 pub mod targets_filter;
 pub mod tokens;
+pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
 pub mod zones;
@@ -101,6 +102,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     crimes::BY_CARD,
     damage::BY_CARD,
     delayed_triggers::BY_CARD,
+    trigger_events::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,
     dungeons::BY_CARD,

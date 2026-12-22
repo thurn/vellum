@@ -160,6 +160,19 @@ impl Ctx {
             }
         };
         match trigger.event {
+            TriggerEvent::AbilityTriggers {
+                cause: crate::Cause::Attacking,
+            } => {
+                let Subject::A(filter) = trigger.subject else {
+                    return String::new();
+                };
+                let noun = self
+                    .noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "whenever {noun} attacking causes a triggered ability of that creature to trigger"
+                )
+            }
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
             TriggerEvent::Miracle => "when you reveal this card this way".to_owned(),
             TriggerEvent::Room(_) => "when you move your venture marker into this room".to_owned(),
@@ -167,6 +180,7 @@ impl Ctx {
                 (first..=last).map(roman).collect::<Vec<_>>().join(", ")
             }
             TriggerEvent::Enters
+            | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
@@ -505,8 +519,10 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
-        let duration = if trigger.event == TriggerEvent::Attacks
-            && trigger.until == Some(Duration::EndOfTurn)
+        let duration = if matches!(
+            trigger.event,
+            TriggerEvent::Attacks | TriggerEvent::Dies | TriggerEvent::Leaves
+        ) && trigger.until == Some(Duration::EndOfTurn)
         {
             " this turn"
         } else {
@@ -536,6 +552,8 @@ impl Ctx {
             {
                 "it"
             }
+            TriggerEvent::AbilityTriggers { .. } => "that ability",
+            TriggerEvent::Casts if trigger.this_turn => "it",
             TriggerEvent::Discards
             | TriggerEvent::Draws(_)
             | TriggerEvent::PutIntoGraveyard { .. }
@@ -558,6 +576,7 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. } => "that permanent",
             TriggerEvent::Enters
+            | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::Attacks
@@ -625,6 +644,9 @@ impl Ctx {
     pub(super) fn event_verb(&mut self, trigger: &Trigger) -> String {
         match trigger.event {
             TriggerEvent::Enters => "enters".to_owned(),
+            TriggerEvent::EntersFrom(zone) => {
+                format!("enters from {}", super::filters::zone_name(zone))
+            }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)
@@ -701,7 +723,8 @@ impl Ctx {
                 self.transforms_into(trigger.event)
             }
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
-            TriggerEvent::PlayerAttacks(_)
+            TriggerEvent::AbilityTriggers { .. }
+            | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

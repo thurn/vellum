@@ -24,6 +24,13 @@ pub use damage::{DamageTaker, Dealing, DealtTo};
 pub use room::Room;
 pub use subject::Subject;
 
+/// Which event caused a second ability to trigger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Cause {
+    /// A creature attacking caused its own ability to trigger.
+    Attacking,
+}
+
 /// What a triggered ability triggers on
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)): "Whenever a game event
 /// or game state matches a triggered ability's trigger event, that ability automatically
@@ -43,6 +50,8 @@ pub use subject::Subject;
 pub struct Trigger {
     /// What happens.
     pub event: TriggerEvent,
+    /// An alternative event for the same ability, with its own subject and player.
+    pub alternative: Option<&'static Trigger>,
     /// Which object it happens to or which does it, for an event that has one.
     pub subject: Subject,
     /// Which player it happens to or who does it, for an event that has one: any of these
@@ -63,6 +72,8 @@ pub struct Trigger {
     pub next_turn: bool,
     /// Whether this delayed ability can trigger only in the extra turn an effect schedules.
     pub exact_turn: bool,
+    /// Whether a one-shot delayed trigger expires with the turn that created it.
+    pub this_turn: bool,
     /// The ordinal and scope of a cast event, if this trigger counts spells this turn.
     pub cast_number: Option<CastNumber>,
     /// How long a delayed triggered ability with a stated duration lasts ([`Trigger::until`]):
@@ -92,6 +103,8 @@ pub enum TriggerEvent {
     /// "When [subject] enters"
     /// ([CR 603.6a](https://yawgatog.com/resources/magic-rules/#R6036a)).
     Enters,
+    /// A permanent entered the battlefield directly from the specified zone.
+    EntersFrom(Zone),
     /// "Whenever [whose] play [subject]", a land: a player plays a land
     /// ([CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)): "Playing a land is a
     /// special action ... the player simply puts the land onto the battlefield." Only a land
@@ -127,6 +140,9 @@ pub enum TriggerEvent {
     /// you attack with three or more creatures" says ([`Trigger::attack_with`]). The amount is
     /// the number of the subject's creatures declared.
     PlayerAttacks(Declared),
+    /// "[Subject] attacking causes a triggered ability of that creature to trigger."
+    /// The event names the ability on the stack (CR 603.3b).
+    AbilityTriggers { cause: Cause },
     /// "At the beginning of [whose] [step]"
     /// ([CR 500.6](https://yawgatog.com/resources/magic-rules/#R5006)): "When a phase or
     /// step begins, any abilities that trigger 'at the beginning of' that phase or step
@@ -516,6 +532,11 @@ pub enum TriggerEvent {
 }
 
 impl Trigger {
+    /// Each event that can trigger the ability, with its subject and player in text order.
+    pub fn events(&self) -> impl Iterator<Item = &Self> {
+        std::iter::successors(Some(self), |trigger| trigger.alternative)
+    }
+
     /// "When this enters."
     pub const ENTERS: Trigger = Trigger::of(TriggerEvent::Enters, Subject::This);
     /// "When this enters untapped."
@@ -588,12 +609,14 @@ impl Trigger {
     pub const fn of(event: TriggerEvent, subject: Subject) -> Trigger {
         Trigger {
             event,
+            alternative: None,
             subject,
             whose: Players::EachPlayer,
             batched: false,
             delayed: false,
             next_turn: false,
             exact_turn: false,
+            this_turn: false,
             cast_number: None,
             until: None,
         }

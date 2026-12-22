@@ -20,9 +20,17 @@ impl Ctx {
         } else {
             format!("{who} attack")
         };
+        let attack = if declared.per_player() {
+            format!("{attack} a player")
+        } else {
+            attack
+        };
         let (filter, other) = match trigger.subject {
             Subject::A(crate::Filter::Any) if declared == Declared::ANY => {
                 return format!("whenever {attack}");
+            }
+            Subject::A(crate::Filter::Any) if declared.per_player() => {
+                (crate::Filter::Types(crate::Types::CREATURE), "")
             }
             Subject::A(filter) => (filter, ""),
             Subject::Another(filter) => (filter, "other "),
@@ -35,7 +43,10 @@ impl Ctx {
         let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
         let how_many = declared_count(declared);
         // Argent Dais's "Whenever two or more creatures attack": any player's attack.
-        if trigger.whose == Players::EachPlayer && declared != Declared::ANY {
+        if trigger.whose == Players::EachPlayer
+            && declared != Declared::ANY
+            && !declared.per_player()
+        {
             return format!("whenever {how_many} {other}{attackers} attack");
         }
         format!("whenever {attack} with {how_many} {other}{attackers}")

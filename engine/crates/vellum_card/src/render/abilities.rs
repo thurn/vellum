@@ -193,15 +193,12 @@ impl Ctx {
         }
     }
 
-    /// A triggered ability's clauses ([CR 603.1](https://yawgatog.com/resources/magic-rules/#R6031)):
-    /// "Triggered abilities have a trigger condition and an effect. They are written as
-    /// '[When/Whenever/At] [trigger condition or event], [effect]. [Instructions (if
-    /// any).]'"
-    pub(super) fn triggered(&mut self, ability: &Ability) -> Vec<String> {
-        let Some(trigger) = ability.trigger() else {
-            return self.body(ability.body());
-        };
+    fn trigger_lead(&mut self, trigger: &crate::Trigger, ability: &Ability) -> String {
         let mut lead = self.trigger_text(trigger);
+        for other in trigger.events().skip(1) {
+            lead.push_str(" and ");
+            lead.push_str(&self.trigger_text(other));
+        }
         // "At the beginning of each player's upkeep, this artifact deals 1 damage to that
         // player": Oracle text says whose step it is when the effect refers to that player.
         if names_the_steps_player(ability) {
@@ -210,7 +207,18 @@ impl Ctx {
         if ability.limit() == crate::Limit::FirstTimeEachTurn {
             lead.push_str(" for the first time each turn");
         }
-        let lead = self.trigger_condition(lead, ability);
+        self.trigger_condition(lead, ability)
+    }
+
+    /// A triggered ability's clauses ([CR 603.1](https://yawgatog.com/resources/magic-rules/#R6031)):
+    /// "Triggered abilities have a trigger condition and an effect. They are written as
+    /// '[When/Whenever/At] [trigger condition or event], [effect]. [Instructions (if
+    /// any).]'"
+    pub(super) fn triggered(&mut self, ability: &Ability) -> Vec<String> {
+        let Some(trigger) = ability.trigger() else {
+            return self.body(ability.body());
+        };
+        let lead = self.trigger_lead(trigger, ability);
         // A state trigger about the object names it, so its instructions say "it": "When
         // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
         // condition on this object also refers to it as "it" when the body immediately deals
@@ -310,6 +318,12 @@ impl Ctx {
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;
         match clauses.first_mut() {
+            Some(first)
+                if matches!(trigger.subject, Subject::Carried(_))
+                    && matches!(ability.body(), Behavior::Data(Effect::Earthbend { .. })) =>
+            {
+                *first = format!("{lead}, you {}", super::words::uncapitalized(first));
+            }
             Some(first) => *first = format!("{lead}, {}", super::words::uncapitalized(first)),
             None => clauses.push(lead),
         }

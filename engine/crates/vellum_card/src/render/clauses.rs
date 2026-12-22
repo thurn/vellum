@@ -6,6 +6,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::joins::{joined_by_and, joined_by_then, starts_sentence_with_then};
 use super::words::{colors, list};
+use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
@@ -252,11 +253,9 @@ impl Ctx {
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
         // a check of the city's blessing after another instruction starts its own sentence
         // with "Then", because that instruction can be what gives the blessing.
-        let then_blessing = previous.is_some()
-            && matches!(
-                condition,
-                Condition::Holds(_, crate::PlayerDesignation::CitysBlessing)
-            );
+        let total = Self::counter_total_after(condition, previous);
+        let blessing = matches!(condition, Condition::Holds(_, CitysBlessing));
+        let say_then = total.is_some() || previous.is_some() && blessing;
         // A condition about the object's own counters names it, so the instruction after says
         // "it": "If there are no mining counters on this land, sacrifice it."
         let names_this = matches!(
@@ -266,7 +265,7 @@ impl Ctx {
         let named_target = self.destroyed_target_in_graveyard(condition, previous);
         let condition = match &named_target {
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
-            None => self.condition_after(condition, previous),
+            None => total.unwrap_or_else(|| self.condition_after(condition, previous)),
         };
         self.state_you |= state_you;
         let saved_it = self.this_is_it;
@@ -291,7 +290,7 @@ impl Ctx {
             clause.push_str(" if ");
             clause.push_str(&condition);
         } else {
-            let then = if then_blessing { "then " } else { "" };
+            let then = if say_then { "then " } else { "" };
             prefix(&mut clauses, &format!("{then}if {condition}, "));
         }
         if let Some(otherwise) = otherwise {
@@ -346,6 +345,10 @@ impl Ctx {
                 unreachable!("the card table refuses this subject for a cast trigger")
             }
         };
+        if trigger.this_turn {
+            let cast = cast.replacen(" cast", " next cast", 1);
+            return format!("when {cast} {spell} this turn");
+        }
         if let Some(zone) = from {
             let name = super::filters::zone_name(zone);
             if zone == Zone::Hand {

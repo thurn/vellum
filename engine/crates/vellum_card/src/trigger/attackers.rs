@@ -8,8 +8,8 @@ use crate::filter::Filter;
 
 /// How many creatures a declaration of attackers must have, for
 /// [`TriggerEvent::AttacksWith`] and [`TriggerEvent::PlayerAttacks`], packed in one byte: the
-/// low five bits are the number (at most 31) and the top bit says "exactly" rather than "at
-/// least".
+/// low five bits are the number (at most 31), bit six counts each attacked player
+/// separately and the top bit says "exactly" rather than "at least".
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -24,6 +24,20 @@ pub struct Declared(u8);
 impl Declared {
     /// The bit that says "exactly" rather than "at least".
     const EXACTLY: u8 = 0x80;
+    /// Count separately for each attacked player.
+    const PLAYER: u8 = 0x40;
+
+    /// "Attack a player with ...", excluding attacks on planeswalkers and battles.
+    #[must_use]
+    pub const fn at_player(self) -> Self {
+        Self(self.0 | Self::PLAYER)
+    }
+
+    /// Whether the declaration is counted separately for each attacked player.
+    pub const fn per_player(self) -> bool {
+        self.0 & Self::PLAYER != 0
+    }
+
     /// The bits of the number.
     const NUMBER: u8 = 0x1f;
 

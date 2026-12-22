@@ -1,7 +1,7 @@
 //! Triggered abilities: matching events and state, and putting waiting triggers on the
 //! stack in APNAP order (architecture §8.3).
 //!
-//! Implements: CR 107.3m, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
+//! Implements: CR 107.3m, CR 508.3e, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
 
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -101,6 +101,8 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
     let carries_x = (ability(t, &tr.of).trigger()).is_some_and(|trigger| {
         trigger.is_this(TriggerEvent::Enters)
             || trigger.is_this(TriggerEvent::EntersUntapped)
+            || (matches!(trigger.event, TriggerEvent::EntersFrom(_))
+                && matches!(trigger.subject, vellum_card::Subject::This))
             || trigger.is_this(TriggerEvent::BecomesMonstrous)
             || trigger.event == TriggerEvent::Cycles
     });
@@ -326,6 +328,34 @@ pub(super) fn match_kind<L: Layout>(
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
     visit_kind(s, t, e.kind(), |s, trigger, of, words| {
+        if let TriggerEvent::PlayerAttacks(declared) = trigger.event
+            && declared.per_player()
+            && let &MatchedEvent::Attack { player, attackers } = e
+        {
+            // CR 508.3e: "triggers if one or more creatures the first player controls
+            // are declared as attackers attacking the second player." Count the matching
+            // creatures separately for each player.
+            for defender in s.players().in_seat_order() {
+                let group = attackers.filter(|slot| {
+                    s.object(slot).attack_target()
+                        == Some(crate::state::AttackTarget::Player(defender))
+                });
+                if group != Bitboard::EMPTY {
+                    fire_through(
+                        s,
+                        t,
+                        trigger,
+                        of,
+                        &MatchedEvent::Attack {
+                            player,
+                            attackers: group,
+                        },
+                        words,
+                    )?;
+                }
+            }
+            return Ok(());
+        }
         fire_through(s, t, trigger, of, e, words)
     })
 }

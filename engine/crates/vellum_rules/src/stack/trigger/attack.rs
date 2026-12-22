@@ -156,7 +156,8 @@ pub(super) fn attack_trigger<L: Layout>(
             })
             .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
         }
-        AttackTrigger::PlayerAttacks(_)
+        AttackTrigger::AbilityTriggers
+        | AttackTrigger::PlayerAttacks(_)
         | AttackTrigger::AttacksWith(_)
         | AttackTrigger::AttacksWithOther(_) => None,
     })
@@ -233,4 +234,70 @@ fn has_other_attacker<L: Layout>(
         return false;
     }
     others.any(|other| filter.matches(s, subject.table, other, you, &words))
+}
+
+/// CR 603.3b: "Second, each player, in APNAP order, puts all remaining triggered
+/// abilities they control on the stack in any order they choose." The first ability
+/// now has a stack position. Record it before choosing its targets so a trigger
+/// removed for lack of targets still caused the second ability to trigger.
+#[cold]
+pub(super) fn ability_triggered<L: Layout>(
+    s: &mut State<L>,
+    t: &crate::table::GameTable,
+    tr: &crate::state::PendingTrigger<L>,
+) -> Result<(), Full> {
+    use crate::card::TriggerEvent;
+    use crate::replacement::event::EventKind;
+    use crate::state::PendingTrigger;
+    let Some(attacker) = tr.of.source else {
+        return Ok(());
+    };
+    if tr.info.object != Some(attacker)
+        || !super::ability(t, &tr.of).trigger().is_some_and(|trigger| {
+            matches!(
+                trigger.event,
+                TriggerEvent::Attacks
+                    | TriggerEvent::AttacksWith(_)
+                    | TriggerEvent::AttacksWithOther(_)
+            )
+        })
+    {
+        return Ok(());
+    }
+    let place = s.stack().len() - 1;
+    super::visit_kind(s, t, EventKind::Attack, |s, trigger, of, words| {
+        if !matches!(
+            trigger.event,
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::Attacking
+            }
+        ) {
+            return Ok(());
+        }
+        let subject = MatchSubject {
+            state: s,
+            table: t,
+            subject: &trigger.subject,
+            source: of.source.map(|r| r.slot),
+            controller: of.controller.seat(),
+        };
+        if subject.matches(attacker, || {
+            words.unwrap_or_else(|| subject.source.map_or(Words::NONE, |slot| s.words_of(slot)))
+        }) {
+            let info = TriggerInfo::new(None, tr.of.controller.seat(), L::Count::ZERO)
+                .with_stack_entry(place);
+            let words = words.map(|w| s.capture_ability_words(w)).transpose()?;
+            super::enqueue(
+                s,
+                t,
+                PendingTrigger {
+                    of,
+                    info,
+                    words,
+                    batch: tr.batch,
+                },
+            )?;
+        }
+        Ok(())
+    })
 }

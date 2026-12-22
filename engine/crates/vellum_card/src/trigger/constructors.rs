@@ -161,6 +161,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::State(condition), Subject::A(Filter::Any))
     }
 
+    /// "Whenever ... and whenever ...", two events that trigger the same ability.
+    #[must_use]
+    pub const fn also(self, other: &'static Trigger) -> Trigger {
+        Trigger {
+            alternative: Some(other),
+            ..self
+        }
+    }
+
     /// This trigger, for these players.
     #[must_use]
     pub const fn whose(self, whose: Players) -> Trigger {
@@ -175,6 +184,23 @@ impl Trigger {
             delayed: true,
             ..self
         }
+    }
+
+    /// "When you next ... this turn". The turn limits which event can trigger the
+    /// ability. The word "next" still limits it to one occurrence (CR 603.7b).
+    #[must_use]
+    pub const fn next_this_turn(self) -> Trigger {
+        Trigger {
+            this_turn: true,
+            ..self.next()
+        }
+    }
+
+    /// "Whenever ... while ...". This is part of the event, so unlike an intervening
+    /// "if" it need not hold again when the ability resolves (CR 603.4).
+    #[must_use]
+    pub const fn while_(&'static self, condition: &'static Condition) -> crate::Ability {
+        crate::Ability::triggered(self).triggers_while(condition)
     }
 
     /// This trigger as a delayed one with a stated duration

@@ -89,7 +89,7 @@ impl Ability {
             }
             term.amount.walk(visit);
         }
-        if let Some(trigger) = self.trigger() {
+        for trigger in self.trigger().into_iter().flat_map(crate::Trigger::events) {
             if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) =
                 &trigger.subject
             {

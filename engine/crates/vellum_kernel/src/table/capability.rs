@@ -247,6 +247,8 @@ pub enum Capability {
     /// permanent, the rows of the table of grants it has (`vellum_rules`' `trigger`), for the
     /// kinds those abilities listen to ([`super::GameTable::listens_granted`]).
     GrantsTriggers,
+    /// A trigger listens for another ability triggering (see CR 603.3b).
+    AbilityTriggers,
     /// A card has a dies, leaves-the-battlefield or leaves-a-graveyard trigger, which is
     /// matched before the objects move (see CR 603.10a).
     LooksBackOnLeaving,

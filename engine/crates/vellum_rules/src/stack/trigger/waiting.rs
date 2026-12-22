@@ -52,9 +52,25 @@ pub fn next_to_stack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
 ) -> Option<(Seat, L::Queue<L::Index, 64>)> {
-    let player = s
-        .players_in_turn_order(s.players())
-        .find(|&p| s.triggers().iter().any(|tr| tr.of.controller.seat() == p))?;
+    // CR 603.3b: "First, each player, in APNAP order, puts each triggered ability
+    // they control with a trigger condition that isn’t another ability triggering on
+    // the stack in any order they choose." Only then do the other triggers go on.
+    let second = |tr: &PendingTrigger<L>| {
+        ability(t, &tr.of).trigger().is_some_and(|trigger| {
+            matches!(
+                trigger.event,
+                vellum_card::TriggerEvent::AbilityTriggers { .. }
+            )
+        })
+    };
+    let first_pass =
+        t.can(Capability::AbilityTriggers) && s.triggers().iter().any(|tr| !second(tr));
+    let eligible = |tr: &PendingTrigger<L>| !first_pass || !second(tr);
+    let player = s.players_in_turn_order(s.players()).find(|&p| {
+        s.triggers()
+            .iter()
+            .any(|tr| tr.of.controller.seat() == p && eligible(tr))
+    })?;
     let mut kept: L::Queue<L::Index, 64> = Default::default();
     let mut firsts: L::Queue<PendingTrigger<L>, 64> = Default::default();
     // Found only once two triggers of one ability have different sources or objects.
@@ -64,6 +80,7 @@ pub fn next_to_stack<L: Layout>(
     let asks_order = s.profile().asks_trigger_order.contains(s.decider(player));
     for (i, tr) in s.triggers().iter().enumerate() {
         if tr.of.controller.seat() != player
+            || !eligible(tr)
             || (!asks_order
                 && firsts
                     .iter()
@@ -256,5 +273,8 @@ pub fn put_on_stack<L: Layout>(
         },
         tr.words,
     )?;
+    if t.can(Capability::AbilityTriggers) {
+        super::attack::ability_triggered(s, t, &tr)?;
+    }
     crate::casting::target_trigger(s, t, sink)
 }

@@ -188,7 +188,10 @@ impl Ctx {
             })
         };
         let mut clauses = vec![copy];
-        if new_targets && controller == Players::You {
+        if new_targets && controller == Players::You && self.trigger.is_some_and(|t| t.this_turn) {
+            use std::fmt::Write as _;
+            let _ = write!(clauses[0], " and you may choose new targets for {the_copy}");
+        } else if new_targets && controller == Players::You {
             clauses.push(format!("you may choose new targets for {the_copy}"));
         } else if new_targets {
             clauses.push(format!("they may choose new targets for {the_copy}"));

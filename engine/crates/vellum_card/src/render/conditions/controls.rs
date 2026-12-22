@@ -6,6 +6,32 @@ use super::super::filters::Kind;
 use super::Ctx;
 
 impl Ctx {
+    /// When a permanent gets a counter and immediately checks the total,
+    /// the second instruction refers to it as "it".
+    pub(in crate::render) fn counter_total_after(
+        condition: Condition,
+        previous: Option<&Effect>,
+    ) -> Option<String> {
+        use crate::{Amount, Comparison};
+        if let Some(Effect::AddCounters {
+            objects: Objects::This,
+            kind,
+            ..
+        }) = previous
+            && let Condition::Compare(
+                Amount::Counters(Objects::This, counted),
+                Comparison::AtLeast,
+                Amount::Fixed(n),
+            ) = condition
+            && *kind == counted
+            && n > 1
+        {
+            let many = super::super::words::how_many(Comparison::AtLeast, n);
+            return Some(format!("it has {many} {} counters on it", kind.name()));
+        }
+        None
+    }
+
     /// The antecedent of "if that artifact is put into a graveyard this way" after a
     /// destroy instruction. Its outcome includes all objects that left the battlefield,
     /// so the condition checks which zone they reached.

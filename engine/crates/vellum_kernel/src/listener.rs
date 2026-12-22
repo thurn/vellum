@@ -139,7 +139,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersUntapped)
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersUntapped)
         | ClassifiedTrigger::TurnedFaceUp
         // The permanent tapped or untapped, or counters are put on, any player's.
         | ClassifiedTrigger::Tapped
@@ -148,6 +148,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Blocked(_)
         | ClassifiedTrigger::CountersPut(_) => (About::Either, false),
         ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves => (About::Either, trigger.batched),
+        ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
@@ -232,6 +233,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
+        (About::Either, Subject::Carried(_))
+            if trigger.delayed && matches!(kind, EventKind::Dies | EventKind::Leaves) =>
+        {
+            Ok(())
+        }
         // A delayed ability matched against each attacker of a declaration in turn, in the
         // delayed-trigger store (`vellum_rules`' `delayed_triggers`).
         (
@@ -320,6 +326,9 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
     let once = trigger.until.is_none();
     match kind {
         EventKind::Step if once && !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
+        EventKind::Dies | EventKind::Leaves if matches!(trigger.subject, Subject::Carried(_)) => {
+            Ok(None)
+        }
         EventKind::Leaves if once && matches!(trigger.subject, Subject::This) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
@@ -393,24 +402,29 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
             let Some(trigger) = ability.trigger() else {
                 continue;
             };
-            first_time(ability, trigger)?;
-            if let Some(kind) = listens_to(trigger, ability.zones())? {
-                // An "enters or transforms into" ability is indexed under entries, and the
-                // game must also produce the transform events it is matched against.
-                if trigger.event == TriggerEvent::EntersOrTransformsInto {
-                    delayed_events |= Listens::event(EventKind::Transformed);
+            // See CR 603.2: "Whenever a game event or game state matches a triggered
+            // ability’s trigger event, that ability automatically triggers." Both events
+            // put the same ability on the stack.
+            for trigger in trigger.events() {
+                first_time(ability, trigger)?;
+                if let Some(kind) = listens_to(trigger, ability.zones())? {
+                    // An "enters or transforms into" ability is indexed under entries, and the
+                    // game must also produce the transform events it is matched against.
+                    if trigger.event == TriggerEvent::EntersOrTransformsInto {
+                        delayed_events |= Listens::event(EventKind::Transformed);
+                    }
+                    let index = u8::try_from(index).expect("a face of at most 64 abilities");
+                    listeners.push(Listener {
+                        kind,
+                        face,
+                        ability: AbilityIx::new(index),
+                        trigger,
+                        zones: ability.zones(),
+                    });
+                } else if trigger.delayed && trigger.event == TriggerEvent::CombatDamageBatch {
+                    // Combat only emits damage batches in games with a subscriber.
+                    delayed_events |= Listens::event(EventKind::CombatDamageBatch);
                 }
-                let index = u8::try_from(index).expect("a face of at most 64 abilities");
-                listeners.push(Listener {
-                    kind,
-                    face,
-                    ability: AbilityIx::new(index),
-                    trigger,
-                    zones: ability.zones(),
-                });
-            } else if trigger.delayed && trigger.event == TriggerEvent::CombatDamageBatch {
-                // Combat only emits damage batches in games with a subscriber.
-                delayed_events |= Listens::event(EventKind::CombatDamageBatch);
             }
         }
     }

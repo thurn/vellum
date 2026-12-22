@@ -99,8 +99,18 @@ pub(crate) fn instruction<L: Layout>(
     // the first occurrence that isn’t skipped." Only a turn that actually begins gets a number.
     let turn = trigger::ability(game.table, &of)
         .trigger()
-        .filter(|trigger| trigger.next_turn)
-        .and_then(|_| NonZeroU16::new(game.state.turn().number() + 1));
+        .and_then(|trigger| {
+            // CR 603.7b: "A delayed triggered ability will trigger only once". A restriction
+            // to this turn also discards it at turn end if the event never happens.
+            let now = game.state.turn().number();
+            if trigger.this_turn {
+                NonZeroU16::new(now)
+            } else if trigger.next_turn {
+                NonZeroU16::new(now + 1)
+            } else {
+                None
+            }
+        });
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;
     Ok(Outcome::NOTHING)
@@ -270,11 +280,23 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             s.retain_delayed(|d| !earthbent(d));
         }
         s.fire_delayed(|d| {
-            d.of.source == Some(object)
-                && !d.of.ability.is_earthbend()
-                && trigger::ability(t, &d.of)
-                    .trigger()
-                    .is_some_and(|trigger| trigger.is_this(TriggerEvent::Leaves))
+            if d.of.ability.is_earthbend() {
+                return false;
+            }
+            let Some(trigger) = trigger::ability(t, &d.of).trigger() else {
+                return false;
+            };
+            // See CR 700.4: "The term dies means 'is put into a graveyard from the
+            // battlefield.'" Match the object as it leaves. Even with time left in the
+            // turn it cannot leave twice (see CR 400.7: "An object that moves from one
+            // zone to another becomes a new object").
+            if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
+                d.info.object == Some(object)
+                    && (trigger.event == TriggerEvent::Leaves
+                        || (to == Zone::Graveyard && trigger.event == TriggerEvent::Dies))
+            } else {
+                d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
+            }
         })?;
     }
     Ok(())

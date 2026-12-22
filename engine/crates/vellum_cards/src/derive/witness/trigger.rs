@@ -75,6 +75,7 @@ pub(in crate::derive) fn trigger_openings(def: &'static CardDef) -> Vec<Opening>
             continue;
         };
         let face = def.face(ix);
+        event_origins(def, place, face, &mut out);
         if !face.abilities.iter().any(attacks) {
             continue;
         }
@@ -144,6 +145,64 @@ pub(in crate::derive) fn trigger_openings(def: &'static CardDef) -> Vec<Opening>
     out.extend(events::subject_and_event_openings(def));
     filter_trigger_openings(def, &mut out);
     out
+}
+
+/// Exercise the event where it can happen. Casting a permanent from hand never
+/// puts it onto the battlefield from exile, and a main-phase cast misses combat.
+fn event_origins(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Opening>) {
+    for (ability, trigger) in face.abilities.iter().flat_map(|ability| {
+        ability
+            .trigger()
+            .into_iter()
+            .flat_map(vellum_card::Trigger::events)
+            .filter(|t| !t.delayed)
+            .map(move |trigger| (ability, trigger))
+    }) {
+        match trigger.event {
+            TriggerEvent::EntersFrom(Zone::Exile) => {
+                let mut opening = Opening::new(def, place, "return a creature from exile");
+                opening.permanent(P0, props::GREEN_CREATURE.card);
+                add_mana_for(&mut opening, P0, names::MOMENTARY_BLINK, 1);
+                opening.cast(def, P0, names::MOMENTARY_BLINK);
+                opening.aim(P0, props::GREEN_CREATURE.card);
+                opening.stimuli.push(Stimulus::Keep);
+                out.push(opening);
+            }
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::Attacking,
+            } => {
+                let mut opening =
+                    Opening::new(def, place, "attack with a creature with firebending");
+                opening.permanent(P0, names::FIRE_SAGES);
+                opening.admit(def, names::FIRE_SAGES);
+                opening
+                    .stimuli
+                    .extend([Stimulus::AttackThrough(TURN), Stimulus::Keep]);
+                out.push(opening);
+            }
+            TriggerEvent::Casts
+                if ability.condition_at_trigger_only()
+                    && matches!(
+                        ability.condition(),
+                        Some(vellum_card::Condition::Is(
+                            vellum_card::Objects::This,
+                            Filter::Attacking
+                        ))
+                    ) =>
+            {
+                let mut opening = Opening::new(def, place, "cast an instant while attacking");
+                opening.permanent(P0, names::SWAMP);
+                opening.stimuli.extend([
+                    Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
+                    Stimulus::PassPriorityTo(P0),
+                ]);
+                opening.cast(def, P0, names::DARK_RITUAL);
+                opening.stimuli.push(Stimulus::Keep);
+                out.push(opening);
+            }
+            _ => {}
+        }
+    }
 }
 
 fn filter_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {

@@ -583,6 +583,25 @@ impl Ctx {
                 within_x,
             } => self.may_cast(player, card, free, free_below, copy, face, within_x),
             // Turns, later events and the game.
+            Effect::Delay {
+                ability,
+                object: Some(Objects::Target(spec)),
+                ..
+            } if self
+                .face
+                .and_then(|face| face.abilities.get(ability.index()))
+                .and_then(crate::Ability::trigger)
+                .is_some_and(|t| matches!(t.subject, crate::Subject::Carried(_))) =>
+            {
+                // The spell chooses the object now. The delayed trigger can have
+                // separate targets that are chosen only when the event happens.
+                let target = self.target(spec);
+                let mut clauses = self.delay(ability, None);
+                if let Some(target) = target {
+                    clauses.insert(0, format!("choose {target}"));
+                }
+                clauses
+            }
             Effect::Delay { ability, .. } => self.delay(ability, None),
             Effect::GrantTrigger { ability } => self.grant_trigger(ability),
             Effect::Reflexive {
