@@ -86,6 +86,13 @@
       "Chronicler of Heroes: when ~ enters , {+if there is a +1/+1 counter among creatures you control ,+} draw a card [-if you control a creature with a +1/+1 counter on it-] ."
     ]
   },
+  "Crescent Island Temple": {
+    "reason": "wording",
+    "note": "Oracle puts the Shrine count before the instruction to create tokens. The renderer puts it after the token description. Both create one Monk token with prowess per Shrine you control.",
+    "diff": [
+      "Crescent Island Temple: when ~ enters [-, for each Shrine you control-] , create a 1/1 red Monk creature token with prowess {+for each Shrine you control+} ."
+    ]
+  },
   "Crumb and Get It": {
     "reason": "wording",
     "note": "Oracle says \"that creature also gains indestructible\" and the renderer says \"it gains indestructible\". Both mean the one target, which already got +2/+2 from the sentence before.",
@@ -210,6 +217,13 @@
       "Kaito, Bane of Nightmares: 0 : surveil 2 . [-then-] draw a card for each opponent who lost life this turn ."
     ]
   },
+  "Kyoshi Island Plaza": {
+    "reason": "wording",
+    "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
+    "diff": [
+      "Kyoshi Island Plaza: when ~ enters , search your library for [-up to X-] {+a+} basic land [-cards , where X is the number of Shrines-] {+card for each Shrine+} you control [-.-] {+,+} put [-those cards-] {+them+} onto the battlefield tapped , then shuffle ."
+    ]
+  },
   "Life and Limb": {
     "reason": "wording",
     "note": "The renderer lists each modification of the one static ability as its own clause (a creature land, a Saproling, a Forest, green, base power and toughness 1/1), where Oracle gives them as one phrase, \"1/1 green Saproling creatures and Forest lands in addition to their other types\". The set is the same (all Forests and Saprolings, where Oracle repeats \"all\") and the six modifications are the same.",
@@ -271,6 +285,13 @@
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
     "diff": [
       "Necrotic Ooze: [-as long as-] ~ [-is on the battlefield , it-] has all activated abilities of all creature cards in all graveyards ."
+    ]
+  },
+  "Northern Air Temple": {
+    "reason": "wording",
+    "note": "Oracle names the number of Shrines you control as X and uses it for both life changes. The renderer describes the same count in both clauses. The opponents lose that much life, then you gain that much life in one event.",
+    "diff": [
+      "Northern Air Temple: when ~ enters , each opponent loses [-X-] life [-and you gain X life , where X is-] {+equal to+} the number of Shrines you control {+and you gain 1 life for each Shrine you control+} ."
     ]
   },
   "Pestermite": {
@@ -341,6 +362,13 @@
     "note": "The renderer says \"its controller\" for the controller of the creature just exiled, the same creature Oracle names.",
     "diff": [
       "Solitude: when ~ enters , exile up to one other target creature . [-that creature's-] {+its+} controller gains life equal to its power ."
+    ]
+  },
+  "Southern Air Temple": {
+    "reason": "wording",
+    "note": "Oracle defines X as the number of Shrines you control. The renderer states that count directly. Both put that many +1/+1 counters on each creature you control.",
+    "diff": [
+      "Southern Air Temple: when ~ enters , put [-X-] {+a+} +1/+1 [-counters-] {+counter for each Shrine you control+} on each creature you control [-, where X is the number of Shrines you control-] ."
     ]
   },
   "Sphinx of False Conclusions": {
