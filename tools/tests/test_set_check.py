@@ -58,7 +58,11 @@ class HandCommands(Commands):
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        if args[:1] != build.COMMAND_RUN or len(args) < 2 or args[1] not in ("check", "run"):
+        if (
+            args[:1] != build.COMMAND_RUN
+            or len(args) < 2
+            or args[1] not in ("check", "run")
+        ):
             return super().__call__(args, cwd, env)
         self.ran.append(args)
         names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
