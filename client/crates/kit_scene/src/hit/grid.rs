@@ -6,7 +6,8 @@ use kit_space::arrange::upright_press_square;
 use kit_ui::input::{Rect, Size};
 
 use super::{
-    Shear, bounds, catches_anywhere, grid_area, intersection, is_within, redirect, within,
+    Scratch, Shear, bounds, catches_anywhere, grid_area, hit_with_overlaps, intersection,
+    is_within, redirect, within,
 };
 
 /// The cells `free_rect` and `covered` measure an element on: its box cut along the edges of
@@ -169,8 +170,22 @@ impl Grid {
         area: Rect,
         shear: Shear,
     ) {
+        self.build_cells_from_pick_table_with(frame, index, area, shear, CELL, MOST_CUTS);
+    }
+
+    /// [`Self::build_cells_from_pick_table`] with an explicit cell size and maximum uniform cuts
+    /// per axis. Used by `uncovered_point` to try a coarse grid before falling back to `CELL`.
+    pub(super) fn build_cells_from_pick_table_with(
+        &mut self,
+        frame: &Frame,
+        index: u32,
+        area: Rect,
+        shear: Shear,
+        cell_size: f32,
+        most_cuts: f32,
+    ) {
         let box_of = |other: u32| shear.bounds(&frame.resolved[other as usize]);
-        let room = MOST_CUTS as usize + 1 + 2 * self.candidates.len() + 4;
+        let room = most_cuts as usize + 1 + 2 * self.candidates.len() + 4;
         let Self {
             xs,
             ys,
@@ -185,7 +200,7 @@ impl Grid {
         ] {
             edges.clear();
             edges.reserve(room);
-            let cuts = (length / CELL).ceil().clamp(1.0, MOST_CUTS) as u32;
+            let cuts = (length / cell_size).ceil().clamp(1.0, most_cuts) as u32;
             edges.extend((0..=cuts).map(|cut| start + length * cut as f32 / cuts as f32));
             *side = length / cuts as f32;
         }
@@ -700,4 +715,38 @@ impl Grid {
             open,
         )
     }
+}
+
+/// Tries to find a reachable uncovered rectangle on a coarse grid before falling back to `CELL`.
+pub(super) fn try_coarse_uncovered_point(
+    frame: &Frame,
+    index: u32,
+    area: Rect,
+    scratch: &mut Scratch,
+) -> Option<Vec2> {
+    const COARSE_CELL: f32 = 16.0;
+    const COARSE_MOST_CUTS: f32 = 16.0;
+    scratch.grid.build_cells_from_pick_table_with(
+        frame,
+        index,
+        area,
+        Shear::NONE,
+        COARSE_CELL,
+        COARSE_MOST_CUTS,
+    );
+    scratch.probes +=
+        scratch
+            .grid
+            .free_cells_prepared_with_centres(frame, index, true, &[], &mut scratch.free);
+    let rect = scratch
+        .grid
+        .search(&scratch.free, Size::default(), false, &mut scratch.open)?;
+    let centre = rect.centre();
+    if hit_with_overlaps(frame, &scratch.overlaps, centre)
+        .is_some_and(|at| is_within(frame, at, index))
+    {
+        scratch.last_free_rect = Some(rect);
+        return Some(centre);
+    }
+    None
 }

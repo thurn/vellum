@@ -406,3 +406,74 @@ fn a_cached_listing_measures_again_only_the_cards_near_a_change() {
     assert_eq!(targets.len(), 4);
     assert_eq!((cached.take_probes(), fresh.take_probes()), (1, 4));
 }
+
+/// A control whose centre is covered finds a press point on a coarse grid first (far fewer
+/// probes than cutting a 200x260 pt box into 4x4 pt cells), and still falls back to the fine
+/// grid when only a narrow strip remains uncovered.
+#[test]
+fn uncovered_point_prefers_coarse_grid_and_falls_back_for_narrow_strip() {
+    use glam::Vec2;
+    use kit_frame::frame::{ElementId, Place, Role};
+    use kit_scene::targets::{Listing, focus_targets_into};
+
+    let make = |blocker_w: f32| {
+        let mut frame = Frame::with_capacity(4, 0, 1024);
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+        let mut target = table_card(1, 100.0, 100.0, 1.0);
+        target.role = Role::Button;
+        target.place = Place::Layer;
+        target.pose = None;
+        target.interactive = true;
+        target.corners = [
+            Vec2::new(100.0, 360.0),
+            Vec2::new(300.0, 360.0),
+            Vec2::new(300.0, 100.0),
+            Vec2::new(100.0, 100.0),
+        ];
+        builder.resolved("target", target);
+        let mut blocker = table_card(2, 100.0, 100.0, 0.5);
+        blocker.place = Place::Layer;
+        blocker.pose = None;
+        blocker.interactive = true;
+        blocker.corners = [
+            Vec2::new(100.0, 360.0),
+            Vec2::new(100.0 + blocker_w, 360.0),
+            Vec2::new(100.0 + blocker_w, 100.0),
+            Vec2::new(100.0, 100.0),
+        ];
+        builder.resolved("blocker", blocker);
+        builder.finish();
+        frame
+    };
+
+    let mut targets = Vec::new();
+    let mut listing = Listing::default();
+    focus_targets_into(
+        &make(120.0),
+        Scope::Screen,
+        &on_table,
+        &mut targets,
+        &mut listing,
+    );
+    let coarse_probes = listing.take_probes();
+    assert!(
+        targets.iter().any(|t| t.id == ElementId(1)),
+        "target should be reachable on the uncovered right half"
+    );
+    assert!(
+        coarse_probes < 1_000,
+        "coarse grid should find a press point without probing thousands of 4x4 cells (got {coarse_probes})"
+    );
+
+    focus_targets_into(
+        &make(194.0),
+        Scope::Screen,
+        &on_table,
+        &mut targets,
+        &mut listing,
+    );
+    assert!(
+        targets.iter().any(|t| t.id == ElementId(1)),
+        "fine-grid fallback should still find a 6 pt uncovered strip"
+    );
+}

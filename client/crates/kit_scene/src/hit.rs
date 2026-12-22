@@ -255,7 +255,13 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
     {
         return None;
     }
+    // When `covered_at_least` did not already build the fine grid, try a coarse grid first so
+    // finding a press point on a mostly visible card with a covered centre does not test
+    // thousands of 4×4 pt cells. Fall back to the fine `CELL` grid if the coarse grid finds none.
     if prepared < Some(Prepared::Cells) {
+        if let Some(point) = grid::try_coarse_uncovered_point(frame, index, area, scratch) {
+            return Some(point);
+        }
         scratch
             .grid
             .build_cells_from_pick_table(frame, index, area, Shear::NONE);
