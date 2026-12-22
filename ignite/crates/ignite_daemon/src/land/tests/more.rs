@@ -860,3 +860,148 @@ fn deliver_all_drops_a_record_when_the_hub_reports_it_not_held_and_does_not_retr
     assert!(second.is_empty(), "{second:?}");
     assert_eq!(world.hub.landed_attempts.lock().unwrap().len(), 1);
 }
+
+fn held_with_unrelated_family() -> World {
+    let world = world_with_checks(vec![
+        ("platform:ffi", vec!["a.txt"]),
+        ("platform:other", vec!["b.txt"]),
+        ("interface:slow", vec!["c.txt"]),
+    ]);
+    world.hub.hub.set_open_regressions(vec![OpenRegression {
+        check: "platform:ffi".parse().unwrap(),
+        ticket: TicketId::new("t.1").unwrap(),
+        off: true,
+        retiring: false,
+    }]);
+    world
+}
+
+/// A worker whose fix already reached staging has no commit to land. When staging moves with an
+/// unrelated landing while the held check runs, revalidating only the held check skips unrelated
+/// families, reuses the passing key on unchanged inputs, and restores at the current staging tip.
+#[test]
+fn no_commit_restoration_on_moving_staging_skips_unrelated_families_and_restores_on_current_pass() {
+    let world = held_with_unrelated_family();
+    world.hold("tree-01", "t.1", "local_a", &[]);
+    let git = world.git.clone();
+    world
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            git.land_other(&[("c.txt", "unrelated ui change")]);
+        }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("restored platform:ffi"),
+        "{}",
+        reply.text
+    );
+    assert!(world.landings().is_empty());
+    let restored = world.hub.restored.lock().unwrap();
+    assert_eq!(restored.len(), 1, "{restored:?}");
+    assert_eq!(restored[0].staging, world.git.tip_now());
+    assert_eq!(restored[0].passes.len(), 1);
+    assert_eq!(restored[0].passes[0].check.as_str(), "platform:ffi");
+    let judged = world.gate.judged.lock().unwrap();
+    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert!(
+        judged
+            .iter()
+            .all(|(_, families)| families == &vec!["platform".to_owned()]),
+        "unrelated families were judged: {judged:?}"
+    );
+    let passes = world.gate.passes.lock().unwrap();
+    assert_eq!(passes.len(), 2, "{passes:?}");
+    assert_eq!(passes[0], vec!["platform:ffi".to_owned()]);
+    assert!(
+        passes[1].is_empty(),
+        "unchanged held inputs should hit cache on the moved tip: {passes:?}"
+    );
+}
+
+/// If staging advances during a no-commit restoration and breaks the held check's inputs, the
+/// revalidation pass re-runs the held check against the new tip and rejects the stale pass from
+/// the earlier tip.
+#[test]
+fn no_commit_restoration_rejects_stale_evidence_when_moving_staging_breaks_held_check() {
+    let world = held_with_unrelated_family();
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("platform:ffi", "a.txt", "broken"));
+    world.hold("tree-01", "t.1", "local_a", &[]);
+    let git = world.git.clone();
+    world
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            git.land_other(&[("a.txt", "broken")]);
+        }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(world.hub.restored.lock().unwrap().is_empty());
+    assert!(world.landings().is_empty());
+    let judged = world.gate.judged.lock().unwrap();
+    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert!(
+        judged
+            .iter()
+            .all(|(_, families)| families == &vec!["platform".to_owned()]),
+        "unrelated families were judged: {judged:?}"
+    );
+}
+
+/// A failing held check on staging is rejected without running unrelated families or restoring
+/// the check.
+#[test]
+fn no_commit_restoration_rejects_failing_held_check_without_running_unrelated_families() {
+    let world = held_with_unrelated_family();
+    world
+        .gate
+        .failing
+        .lock()
+        .unwrap()
+        .insert("platform:ffi".to_owned());
+    world.hold("tree-01", "t.1", "local_a", &[]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(world.hub.restored.lock().unwrap().is_empty());
+    let judged = world.gate.judged.lock().unwrap();
+    assert_eq!(judged.len(), 1, "{judged:?}");
+    assert_eq!(judged[0].1, vec!["platform".to_owned()]);
+}
+
+/// A real commit on a ticket holding a switched-off check still runs the normal gate across
+/// every in-scope family.
+#[test]
+fn real_edit_with_held_check_still_runs_the_normal_gate() {
+    let world = held_with_unrelated_family();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "fixed")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landings = world.landings();
+    assert_eq!(landings.len(), 1);
+    assert_eq!(landings[0].switch_on, vec!["platform:ffi".parse().unwrap()]);
+    let judged = world.gate.judged.lock().unwrap();
+    assert!(
+        judged
+            .iter()
+            .any(|(_, families)| families.contains(&"interface".to_owned())),
+        "real edit should run the normal gate: {judged:?}"
+    );
+}

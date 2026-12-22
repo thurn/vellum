@@ -116,6 +116,7 @@ fn world_with(
         steal_after_acquire: AtomicBool::new(false),
         moves_to: Mutex::new(None),
         emergency_down: AtomicBool::new(false),
+        restored: Mutex::default(),
     });
     hub.hub.set_open_regressions(Vec::new());
     let git = Arc::new(TestGit::with_clock(

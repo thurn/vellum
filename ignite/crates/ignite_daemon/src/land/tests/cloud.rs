@@ -88,6 +88,7 @@ impl Container {
             steal_after_acquire: AtomicBool::new(false),
             moves_to: Mutex::new(None),
             emergency_down: AtomicBool::new(false),
+            restored: Mutex::default(),
         });
         let gate = Arc::new(CacheGate {
             checks,
@@ -367,7 +368,10 @@ fn a_gate_on_staging_carries_over_when_an_unrelated_landing_moves_staging() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(!container.hub.open_regressions().unwrap()[0].off);
     assert!(container.hub.hub.landings().is_empty());
-    assert_eq!(container.gate.judged.lock().unwrap().len(), 1);
+    assert_eq!(
+        *container.gate.passes.lock().unwrap(),
+        vec![vec!["unit:a".to_owned()], Vec::new()]
+    );
 }
 
 #[test]

@@ -2995,5 +2995,10 @@
     "label": "Phase baseline cache pruning (`tools/src/vellum_tools/cache_prune.py`) now retains the single newest verified `phase/baselines/entry-*` snapshot during routine size-ceiling pruning (`prune_hourly()`), while preserving age eviction (`MAX_AGE_DAYS`), low-space disk-pressure recovery (`recover_free_space`), and atomic lock-guarded pair removal. `tools/src/vellum_tools/card_ingest/baseline_cache.py` also normalizes worktree-local `CARGO_TARGET_DIR`/`CARGO_BUILD_BUILD_DIR` and `CARGO_HOME` symlink aliases to `~/.cargo`, records safe fixed reason codes for misses, invalidations, and bypasses without logging environment values, and `tools/src/vellum_tools/card_ingest/driver.py` overlaps clean baseline acquisition with manifest selection before any draft write. Consecutive matching waves in separate worktrees across hourly prunes now reuse one snapshot instead of rebuilding and waiting on the entry lock.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Restoring or retiring held checks without a commit (`settle_without_commits` and `gate_staging_pass` in `ignite/crates/ignite_daemon/src/land/retire_only.rs`, backed by `Checks::verify_held` in `ignite/crates/ignite_daemon/src/checks/run_named.rs` and `Held::checks_to_restore`, `Held::retire_families`, and `Held::note_fresh` in `ignite/crates/ignite_daemon/src/claim/off_checks.rs`) now judges only the held switched-off checks, their required builds, and authoritative listings of families needed for explicit retirements instead of running the full landing gate across unrelated families, while still revalidating held inputs when staging moves and enforcing staging-tip equality and hub validation.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

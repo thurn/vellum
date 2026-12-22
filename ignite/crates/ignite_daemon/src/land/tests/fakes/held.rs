@@ -1,0 +1,118 @@
+//! Targeted held-check verification for [`CacheGate`] in landing tests.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use ignite_core::ids::CheckName;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultKey;
+
+use super::{CacheGate, key};
+use crate::checks::{CheckRun, RunOptions};
+use crate::land::env::GateTree;
+use crate::server::Context;
+
+impl CacheGate {
+    /// Records incomplete family listings and authoritative listings for `judged` in `run`.
+    pub(super) fn record_listings(
+        &self,
+        judged: &[String],
+        incomplete_families: &HashSet<String>,
+        run: &mut CheckRun,
+    ) {
+        let declared = self.declared.lock().unwrap();
+        run.declared_families
+            .extend(declared.iter().map(|family| (*family).to_owned()));
+        for family in judged {
+            if incomplete_families.contains(family) {
+                run.incomplete_families
+                    .push((family.clone(), PathBuf::from("list.log")));
+            }
+        }
+        for (name, _) in &self.checks {
+            let check = CheckName::new(*name).unwrap();
+            let family = check.family().to_owned();
+            if judged.contains(&family)
+                && !incomplete_families.contains(&family)
+                && !self.cold.contains(&family.as_str())
+            {
+                run.authoritative_listings
+                    .entry(family)
+                    .or_default()
+                    .insert(check);
+            }
+        }
+    }
+
+    /// Judges only the held `checks` to restore and lists only `retire_families` (plus the
+    /// families of `checks`), without running unrelated families.
+    pub(super) fn verify_held_run(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        retire_families: &[String],
+        _options: &RunOptions,
+    ) -> CheckRun {
+        let mut judged: Vec<String> = Vec::new();
+        for check in checks {
+            let family = check.family().to_owned();
+            if !judged.contains(&family) {
+                judged.push(family);
+            }
+        }
+        for family in retire_families {
+            if !judged.contains(family) {
+                judged.push(family.clone());
+            }
+        }
+        self.judged
+            .lock()
+            .unwrap()
+            .push((tree.path.clone(), judged.clone()));
+        let hook = self.hooks.lock().unwrap().pop_front();
+        if let Some(hook) = hook {
+            hook();
+        }
+        if crate::steps::stop_requested() {
+            self.passes.lock().unwrap().push(Vec::new());
+            return CheckRun {
+                skipped: u32::try_from(checks.len()).unwrap(),
+                ..CheckRun::default()
+            };
+        }
+        let incomplete_families: HashSet<String> = judged
+            .iter()
+            .filter(|family| self.family_incomplete(ctx, &tree.path, family))
+            .cloned()
+            .collect();
+        let keys: Vec<ResultKey> = self
+            .checks
+            .iter()
+            .filter(|(name, _)| {
+                let family = CheckName::new(*name).unwrap().family().to_owned();
+                checks.iter().any(|check| check.as_str() == *name)
+                    && !incomplete_families.contains(&family)
+                    && !self.cold.contains(&family.as_str())
+            })
+            .map(|(name, paths)| key(ctx, &tree.path, name, paths))
+            .collect();
+        let hits = ctx.hub.lookup(&keys).unwrap();
+        let mut run = CheckRun::default();
+        self.record_listings(&judged, &incomplete_families, &mut run);
+        let mut ran = Vec::new();
+        for (key, hit) in keys.into_iter().zip(hits) {
+            if hit.is_some_and(|h| h.outcome == Outcome::Pass) {
+                run.from_cache += 1;
+                run.outcomes.push((key.check.clone(), Outcome::Pass));
+                run.passed_keys.push(key);
+                continue;
+            }
+            run.ran += 1;
+            ran.push(key.check.to_string());
+            self.record_check_outcome(ctx, &tree.path, &key, &mut run);
+        }
+        self.passes.lock().unwrap().push(ran);
+        run
+    }
+}

@@ -49,6 +49,8 @@ pub struct LeaseHub {
     pub moves_to: Mutex<Option<ignite_core::protocol::hub::landing_move::MoveTarget>>,
     /// Makes only `GET /emergency` fail, as an outage or a hub that refuses the token would.
     pub emergency_down: AtomicBool,
+    /// Proofs passed to `POST /regressions/restore`, in call order.
+    pub restored: Mutex<Vec<ignite_core::protocol::hub::RegressionRestore>>,
 }
 
 impl LeaseHub {
@@ -354,6 +356,7 @@ impl Hub for LeaseHub {
         &self,
         proof: &ignite_core::protocol::hub::RegressionRestore,
     ) -> Result<()> {
+        self.restored.lock().unwrap().push(proof.clone());
         let mut open = self.open_regressions()?;
         for key in &proof.passes {
             open.iter_mut()

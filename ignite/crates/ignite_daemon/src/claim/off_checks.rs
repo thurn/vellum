@@ -140,6 +140,38 @@ impl Held {
         }
     }
 
+    /// Replaces any prior pass's listings and declared families before recording `run`, so a
+    /// no-commit revalidation pass at a newer staging tip never reuses stale evidence.
+    pub fn note_fresh(&mut self, run: &CheckRun) {
+        self.listings.clear();
+        self.declared.clear();
+        self.note(run);
+    }
+
+    /// Switched-off checks held by this ticket that must pass on staging to be restored (those
+    /// not explicitly requested for retirement).
+    pub fn checks_to_restore(&self) -> Vec<CheckName> {
+        self.checks
+            .iter()
+            .filter(|check| !self.requested_retire.contains(check))
+            .cloned()
+            .collect()
+    }
+
+    /// Families that need an authoritative listing on staging to confirm explicit check
+    /// retirements requested for open regressions held by this ticket.
+    pub fn retire_families(&self) -> Vec<String> {
+        let mut families: Vec<String> = self
+            .requested_retire
+            .iter()
+            .filter(|check| self.all_open.contains(*check))
+            .map(|check| check.family().to_owned())
+            .collect();
+        families.sort();
+        families.dedup();
+        families
+    }
+
     /// The checks whose open regressions the ticket holds, switched off or not.
     pub fn open(&self) -> &BTreeSet<CheckName> {
         &self.all_open

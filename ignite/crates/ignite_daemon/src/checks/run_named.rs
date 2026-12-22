@@ -74,6 +74,87 @@ impl Checks {
         checks.run_prepared(ctx, &tree, prepared, options, &mut run);
         run
     }
+
+    /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
+    /// to confirm explicit check retirements, without listing, building or running unrelated
+    /// families.
+    pub fn verify_held(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        checks: &[CheckName],
+        retire_families: &[String],
+        options: &RunOptions,
+    ) -> CheckRun {
+        let started = super::Stopwatch::start(ctx);
+        let mut run = CheckRun::default();
+        let (runner, mut open) = match self.open_for(ctx, tree, super::RunStage::Gate) {
+            Ok(opened) => opened,
+            Err(error) => {
+                run.incomplete_families
+                    .push((format!("tree {tree}: {error}"), std::path::PathBuf::new()));
+                return run;
+            }
+        };
+        run.declared_families.clone_from(&runner.settings.declared);
+        let check_set: std::collections::HashSet<CheckName> = checks.iter().cloned().collect();
+        open.signals.required.extend(check_set.iter().cloned());
+        let retire_set: std::collections::HashSet<&str> =
+            retire_families.iter().map(String::as_str).collect();
+        let restore_families: std::collections::HashSet<&str> = checks
+            .iter()
+            .map(CheckName::family)
+            .filter(|family| !retire_set.contains(family))
+            .collect();
+        let empty_scopes = std::collections::BTreeMap::new();
+        let mut prepared = Vec::new();
+        if !retire_set.is_empty() {
+            let among: Vec<_> = runner
+                .families()
+                .filter(|(name, _)| retire_set.contains(name))
+                .collect();
+            if !among.is_empty() {
+                prepared.extend(runner.prepare_families(
+                    ctx,
+                    &open,
+                    &among,
+                    options,
+                    &mut run,
+                    None,
+                    &empty_scopes,
+                    None,
+                ));
+            }
+        }
+        if !restore_families.is_empty() {
+            let among: Vec<_> = runner
+                .families()
+                .filter(|(name, _)| restore_families.contains(name))
+                .collect();
+            if !among.is_empty() {
+                prepared.extend(runner.prepare_families(
+                    ctx,
+                    &open,
+                    &among,
+                    options,
+                    &mut run,
+                    None,
+                    &empty_scopes,
+                    Some(&check_set),
+                ));
+            }
+        }
+        for family in &mut prepared {
+            family.keep(|check| check_set.contains(check), &mut run);
+        }
+        prepared.retain(|family| !family.keyed.is_empty());
+        if !prepared.is_empty() {
+            runner.run_prepared(ctx, &open, prepared, options, &mut run);
+        }
+        let gate = started.ended("gate", ctx.clock.now());
+        runner.record_gate(&open.id, options, &gate, &run);
+        run
+    }
 }
 
 impl Checks {

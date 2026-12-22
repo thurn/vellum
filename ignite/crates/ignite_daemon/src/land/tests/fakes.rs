@@ -20,6 +20,7 @@ use crate::land::both_sides::Sides;
 use crate::land::env::{CheckVerdict, GateTree, LandGate};
 use crate::server::Context;
 
+mod held;
 mod hub;
 mod results;
 mod trees;
@@ -502,6 +503,17 @@ impl LandGate for CacheGate {
         gated
     }
 
+    fn verify_held(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        retire_families: &[String],
+        options: &RunOptions,
+    ) -> CheckRun {
+        self.verify_held_run(ctx, tree, checks, retire_families, options)
+    }
+
     fn fixes(&self, check: &CheckName) -> Vec<CheckFix> {
         let fixes = self.fixes.lock().unwrap();
         fixes
@@ -620,37 +632,6 @@ impl LandGate for CacheGate {
 }
 
 impl CacheGate {
-    /// Records incomplete family listings and authoritative listings for `judged` in `run`.
-    fn record_listings(
-        &self,
-        judged: &[String],
-        incomplete_families: &HashSet<String>,
-        run: &mut CheckRun,
-    ) {
-        let declared = self.declared.lock().unwrap();
-        run.declared_families
-            .extend(declared.iter().map(|family| (*family).to_owned()));
-        for family in judged {
-            if incomplete_families.contains(family) {
-                run.incomplete_families
-                    .push((family.clone(), PathBuf::from("list.log")));
-            }
-        }
-        for (name, _) in &self.checks {
-            let check = CheckName::new(*name).unwrap();
-            let family = check.family().to_owned();
-            if judged.contains(&family)
-                && !incomplete_families.contains(&family)
-                && !self.cold.contains(&family.as_str())
-            {
-                run.authoritative_listings
-                    .entry(family)
-                    .or_default()
-                    .insert(check);
-            }
-        }
-    }
-
     /// Evaluates one check in `path` and records its outcome (and failure, if any) in `run`.
     fn record_check_outcome(
         &self,

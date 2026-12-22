@@ -1,16 +1,14 @@
 //! A landing with nothing to push can prove repairs or retire a deleted check.
 //!
 //! `ignite land --retire-check <check>` normally retires the check with the landing that deletes
-//! it. A worker on a ticket to restore a disabled check whose deletion already reached `staging`
-//! has no commit to land: its branch holds nothing, or only a change that `staging` holds
-//! already. The landing used to end with "nothing to land", the retirement never ran, and
-//! `ignite close` refused while the check stayed switched off. Only a justiciar, with
-//! `--allow-off-checks`, could close the ticket.
+//! it. A worker on a ticket to restore a disabled check whose fix or deletion already reached
+//! `staging` has no commit to land: its branch holds nothing, or only a change that `staging`
+//! holds already.
 //!
-//! Such a landing now runs the gate's listing at the tip, as a landing with commits does, and
-//! settles the retirement the same way (see [`crate::claim::off_checks::Held::settle`]). The hub
-//! records the tip's listing as the evidence and keeps the check switched off until a verified
-//! tip that follows confirms the deletion (`POST /regressions/retire` with `listed_at`).
+//! Such a landing judges only the ticket's held switched-off checks, their required builds, and
+//! authoritative listings of the families needed for explicit retirements at the staging tip,
+//! without running unrelated families. When `staging` advances before restoration completes, it
+//! rebases onto the new tip and revalidates the held inputs there.
 
 use ignite_core::ids::{Commit, SessionId, TicketId};
 use ignite_core::protocol::Class;
@@ -20,11 +18,10 @@ use ignite_core::traits::Error;
 
 use super::args::LandArgs;
 use super::env::{GateTree, TicketTree};
-use super::passes::Passed;
 use super::replies::{failed_gate, nothing_to_land};
 use super::{Landing, MAX_PASSES, Stop, line, short, stop};
 use crate::checks::verbs::render;
-use crate::checks::{CheckRun, Excused, RunOptions};
+use crate::checks::{CheckRun, GateRun, RunOptions};
 use crate::claim::off_checks::{Held, Settled};
 use crate::server::{Context, error_reply};
 use crate::steps;
@@ -32,9 +29,8 @@ use crate::steps;
 impl Landing {
     /// Verify held checks against staging without manufacturing a landing.
     ///
-    /// Loops like a normal landing when `staging` advances while the gate runs, carrying over
-    /// passing families whose inputs the new commits did not touch so unrelated landings do not
-    /// discard a verification-only gate's results.
+    /// Loops when `staging` advances while the held checks run, rebasing onto the new tip and
+    /// revalidating only the held checks and retirement families against the new tip's inputs.
     pub(super) fn settle_without_commits(
         &self,
         ctx: &Context,
@@ -54,7 +50,7 @@ impl Landing {
                 &[line("conflict", "no session holds the ticket")],
             )
         })?;
-        // Retiring changes no source, so it is never an Ignite-only landing.
+        // Retiring or restoring changes no source, so it is never an Ignite-only landing.
         self.refuse_if_frozen(ctx, held, &session, &ticket, false, &|| false)?;
         let options = RunOptions {
             verb: "land".to_owned(),
@@ -69,24 +65,9 @@ impl Landing {
             tree: held.tree.clone(),
             path: held.path.clone(),
         };
-        let holder = format!("{}:{ticket}", ctx.machine);
-        let mut last_passed: Option<Passed> = None;
         for _ in 0..MAX_PASSES {
-            let Some((tip, gated)) = self.gate_staging_pass(
-                ctx,
-                &staging,
-                held,
-                off,
-                &options,
-                &tree,
-                &holder,
-                &mut last_passed,
-            )?
-            else {
-                continue;
-            };
-            off.note(&gated.run);
-            off.note_known(&gated, &ticket);
+            let (tip, run) = self.gate_staging_pass(ctx, &staging, held, off, &options, &tree)?;
+            off.note_fresh(&run);
             let settled = off.settle(&ticket)?;
             if !settled.still_failing.is_empty() {
                 return Err(stop(
@@ -98,14 +79,11 @@ impl Landing {
                 ));
             }
             if !settled.switch_on.is_empty() && ctx.git.tip(&staging).map_err(io)? != tip {
-                last_passed = Some(Passed::new(tip, Vec::new(), gated));
                 continue;
             }
-            match finish_staging(ctx, args, &ticket, &session, &tip, &settled, &gated.run) {
+            match finish_staging(ctx, args, &ticket, &session, &tip, &settled, &run) {
                 Ok(reply) => return Ok(reply),
-                Err(FinishError::Moved) => {
-                    last_passed = Some(Passed::new(tip, Vec::new(), gated));
-                }
+                Err(FinishError::Moved) => {}
                 Err(FinishError::Stop(stop)) => return Err(stop),
             }
         }
@@ -121,7 +99,6 @@ impl Landing {
         ))
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn gate_staging_pass(
         &self,
         ctx: &Context,
@@ -130,9 +107,7 @@ impl Landing {
         off: &Held,
         options: &RunOptions,
         tree: &GateTree,
-        holder: &str,
-        last_passed: &mut Option<Passed>,
-    ) -> Result<Option<(Commit, crate::checks::GateRun)>, Stop> {
+    ) -> Result<(Commit, CheckRun), Stop> {
         let io = |e: Error| Box::new(error_reply(&e));
         let tip = ctx.git.tip(staging).map_err(io)?;
         steps::step(format!("rebasing onto {staging} {}", short(&tip)));
@@ -146,39 +121,23 @@ impl Landing {
                 )],
             ));
         }
-        let carried = match last_passed {
-            Some(earlier) => earlier.carried(ctx, &at.head, &[], None).map_err(io)?,
-            None => None,
-        };
-        let pass = super::base::Pass {
-            repair: None,
-            holder,
-            tree,
-            borrowable: false,
-            rebased: &at,
-            options,
-            carried: carried.as_ref(),
-            earlier: last_passed.as_ref(),
-            onto_tip: true,
-            own: off.open(),
-        };
-        steps::step(format!("running the gate in {}", held.tree));
-        let mut excused = Excused::new();
-        let gated = match self.gate_pass(ctx, &pass, &mut excused) {
-            Ok(gated) => gated,
-            Err(moved) => {
-                *last_passed = super::base::partial_passed(&at.head, &[], *moved.partial)
-                    .or(last_passed.take());
-                return Ok(None);
-            }
-        };
+        let restore_checks = off.checks_to_restore();
+        let retire_families = off.retire_families();
+        steps::step(format!("verifying held checks in {}", held.tree));
+        let run = self
+            .gate
+            .verify_held(ctx, tree, &restore_checks, &retire_families, options);
         if steps::stop_requested() {
             return Err(super::stopped());
         }
-        if !gated.run.passed() {
+        if !run.passed() {
+            let gated = GateRun {
+                run,
+                ..GateRun::default()
+            };
             return Err(Box::new(failed_gate(staging, &at, &gated, &held.path)));
         }
-        Ok(Some((tip, gated)))
+        Ok((tip, run))
     }
 }
 
