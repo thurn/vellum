@@ -493,6 +493,7 @@ api! {
         vellum_client_activate(*mut VellumClient, *const u8, u32) -> u32;
         vellum_client_retired(*mut VellumClient);
         vellum_check_resume(*const c_char, *const c_char) -> u32;
+        vellum_client_new_with_release_serial(*const VellumConfig, u64) -> *mut VellumClient;
     }
 }
 

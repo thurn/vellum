@@ -442,10 +442,6 @@ VELLUM_API uint32_t vellum_threads_running(void);
  * names nothing, the recording cannot be read, or starting fails. */
 VELLUM_API VellumClient *vellum_client_new(const VellumConfig *config);
 
-/* As for vellum_client_new, with the mobile bundle's release serial. Pass zero if unknown. */
-VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfig *config,
-                                                               uint64_t serial);
-
 /* VELLUM_STATUS_FAILED once the client has failed, else VELLUM_STATUS_OK. Call it
  * after vellum_client_frame, which returns no status. */
 VELLUM_API uint32_t vellum_client_status(VellumClient *app);
@@ -711,5 +707,10 @@ VELLUM_API void vellum_client_retired(VellumClient *app);
  * starts the host to run it only when the host's host_interface is at least
  * 2 << 16 | 13. */
 VELLUM_API uint32_t vellum_check_resume(const char *save, const char *version_dir);
+
+/* Optional since 2.17. As for vellum_client_new, with the mobile bundle's release serial.
+ * Pass zero if unknown. */
+VELLUM_API VellumClient *vellum_client_new_with_release_serial(const VellumConfig *config,
+                                                               uint64_t serial);
 
 #endif
