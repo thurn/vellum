@@ -5373,7 +5373,8 @@ fixed in the same session. Newest first.
   in `engine/crates/vellum_kernel/src/observation/tests.rs`.
 
 - **Multi-target spells with target-based cost taxes panicked with an empty
-  `Target` decision.** In `engine/crates/vellum_rules/src/casting/targets/costs.rs`,
+  `Target` decision.** In
+  `engine/crates/vellum_rules/src/casting/targets/costs.rs`,
   `costs::some_payable` checked only the first required target spec, and
   `costs::affordable` checked only the cost raise of the current single pick.
   When a spell such as Consume Strength required two distinct creatures and only
@@ -5385,7 +5386,8 @@ fixed in the same session. Newest first.
   `affordable` now check that a legal distinct assignment exists across all
   remaining required target picks whose cost satisfies the caster's mana
   (pruning early via `continuous::spell_cost::targets_only_raise` when no
-  target-based rule lowers spell costs). Guards: `"Consume Strength cannot be
-  cast when the only second creature is taxed past available mana"` and
-  `"Consume Strength skips taxed creature when only two free creatures are
-  affordable"` in `engine/cards/cards_2001/apc/consume_strength.rs`.
+  target-based rule lowers spell costs). Guards:
+  `"Consume Strength cannot be cast when the only second creature is taxed past available mana"`
+  and
+  `"Consume Strength skips taxed creature when only two free creatures are affordable"`
+  in `engine/cards/cards_2001/apc/consume_strength.rs`.
