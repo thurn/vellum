@@ -379,13 +379,28 @@ impl Table {
     /// Holds up the cards of `held`, each going from where it is drawn now to its place in
     /// `poses` (from `tray_poses`) over `over`, in nanoseconds since the client started, eased
     /// by `curve`. A put-back's library is drawn there at once. Allocates nothing.
-    pub fn lift(&mut self, held: Held, poses: TrayPoses, over: (u64, u64), curve: Curve) {
+    /// A card the pointer just released starts at its drawn pose in `dropped`.
+    pub fn lift(
+        &mut self,
+        held: Held,
+        poses: TrayPoses,
+        over: (u64, u64),
+        curve: Curve,
+        dropped: Option<(usize, Pose)>,
+    ) {
         // An accepted drop already has its destinations in the preview.
         if !self.tray.reordering
             || held.kind != TrayKind::SingleBox
             || self.tray.poses != poses.cards
         {
-            self.move_tray(poses, over, curve, false, None);
+            // Sorting an open tray keeps the faces above the shade. A dropped
+            // card has already left its old place by the time the reply arrives.
+            let sorting = self.held.as_ref().is_some_and(|up| up.kind == held.kind);
+            let carried = dropped.map(|(slot, pose)| {
+                self.tray.starts(slot, pose);
+                slot
+            });
+            self.move_tray(poses, over, curve, sorting, carried);
         }
         self.held = Some(held);
     }

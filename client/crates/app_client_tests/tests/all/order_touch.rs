@@ -1,4 +1,4 @@
-//! Replays the touches from the Halimar Depths capture at their recorded times. The
+//! Replays captured library prompts through mouse and touch input. The
 //! interface checks cannot assert the slot a drag previews or the command it sends.
 
 use app_client::command::{Reply, Request, SessionCommand};
@@ -9,12 +9,12 @@ use glam::Vec2;
 use kit_frame::frame::{Frame, PaintBand, Role, StateBits};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::PointerPhase::{self, Cancel, Down, Move, Up};
-use kit_ui::input::{Key, KeyCode, KeyPhase, Modifiers};
+use kit_ui::input::{Key, KeyCode, KeyPhase, Modifiers, Tier};
 use vellum_protocol::prompt::{ButtonId, Click, ClickReply, ClickRequest, PromptView, ShapeBody};
 use vellum_protocol::protocol::{DecisionId, ObjectId, Status};
 use vellum_protocol::script::Subject;
 
-use super::flat_layer::{centre, edges, find};
+use super::flat_layer::{centre, edges, find, pointer};
 use super::touch::{client_in, finger};
 
 const MS: u64 = 1_000_000;
@@ -23,21 +23,33 @@ const METAMORPHOSE: u16 = 48;
 const MEMORY_LAPSE: u16 = 274;
 
 pub(super) fn captured_order() -> (Client, DecisionId, PromptView) {
+    captured_tray("story/game_table/halimar-depths-ipad")
+}
+
+fn captured_tray(name: &str) -> (Client, DecisionId, PromptView) {
     let stories = app_client::stories::embedded();
     let source = stories
         .iter()
-        .find(|source| source.name == "story/game_table/halimar-depths-ipad")
-        .expect("the Halimar Depths capture");
+        .find(|source| source.name == name)
+        .expect("the tray capture");
     let story = Story::parse(&source.text).unwrap();
     let Body::Capture { capture, .. } = story.body else {
         panic!("the story replays the report's captured view");
     };
     let update = Recording(capture.messages).views().unwrap().pop().unwrap();
     let Status::Deciding { decision } = &update.view.status else {
-        panic!("Halimar Depths asks for the library order");
+        panic!("the capture asks for the library order");
     };
     let (id, prompt) = (decision.id, (*decision.prompt).clone());
-    let mut client = client_in(update, story.header.window, story.safe_area.unwrap());
+    let size = story.header.window;
+    let safe_area = story.safe_area.unwrap_or_default();
+    let mut client = client_in(update, size, safe_area);
+    client.handle(Input::Device(DeviceInput::Surface {
+        size,
+        scale: capture.scale,
+        safe_area,
+    }));
+    client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
     client.frame(capture.at);
     commands(&mut client);
     (client, id, prompt)
@@ -295,4 +307,196 @@ fn opening_the_report_description_requests_native_text_entry() {
         std::iter::from_fn(|| client.next_request())
             .any(|request| matches!(request, Request::BeginTextEntry { .. }))
     );
+}
+
+// A frame can have the right number of objects and the right slot boxes even
+// when the faces are all in one slot or behind the prompt's shade.
+fn face(frame: &Frame, id: u16) -> Vec2 {
+    let mut cards = frame
+        .resolved
+        .iter()
+        .enumerate()
+        .filter(|(_, element)| element.role == Role::Card && element.id.0 == u32::from(id));
+    let (index, card) = cards.next().unwrap_or_else(|| panic!("missing face #{id}"));
+    assert!(cards.next().is_none(), "duplicate face #{id}");
+    assert!(
+        matches!(
+            PaintBand::of(card),
+            PaintBand::ShownObjects | PaintBand::Dragged
+        ),
+        "face #{id} is in {:?} at {:?}",
+        PaintBand::of(card),
+        edges(frame, index)
+    );
+    centre(frame, index)
+}
+
+#[test]
+fn order_drops_after_closing_the_console_keep_three_places() {
+    let (mut client, decision, mut prompt) = captured_tray("story/game_table/ponder-order-drops");
+    // The player toggled the console earlier in the game. The table paused while it was open.
+    for at in [1_057_789, 1_058_967] {
+        client.frame(at * MS);
+        for phase in [KeyPhase::Down, KeyPhase::Up] {
+            client.handle(Input::Device(DeviceInput::Key(Key {
+                code: KeyCode::Backquote,
+                phase,
+                modifiers: Modifiers::default(),
+            })));
+        }
+    }
+    let frame = client.frame(1_139_600 * MS);
+    let places = [39, 33, 47].map(|id| face(frame, id));
+
+    for (start, x, y, end, to, after) in [
+        (1_139_648, 966., 652., 1_141_170, 1707., [33, 47, 39]),
+        (1_143_607, 1301., 617., 1_143_813, 1666., [33, 39, 47]),
+        (1_144_523, 962., 602., 1_144_966, 1618., [39, 47, 33]),
+    ] {
+        let moved = after[2];
+        let mut mouse = |at, phase, point| {
+            client.frame(at * MS);
+            client.handle(pointer(phase, point));
+            client.frame(at * MS);
+        };
+        let from = Vec2::new(x, y);
+        let target = Vec2::new(to, 605.);
+        mouse(start, Down, from);
+        mouse(start + 40, Move, from.lerp(target, 0.2));
+        mouse(start + 100, Move, from.lerp(target, 0.6));
+        mouse(start + 160, Move, target);
+        let frame = client.frame((start + 180) * MS);
+        assert!(face(frame, moved).distance(target) < 5.);
+        assert!(face(frame, after[0]).x < face(frame, after[1]).x);
+        client.frame(end * MS);
+        client.handle(pointer(Up, target));
+        client.frame(end * MS);
+        assert_eq!(
+            commands(&mut client),
+            [drop(decision, prompt.revision, moved, 3)]
+        );
+        reply(&mut client, &mut prompt, after);
+        client.frame((end + 16) * MS);
+        client.handle(pointer(Move, Vec2::new(400., 300.)));
+        let frame = client.frame((end + 500) * MS);
+        for (card, place) in after.into_iter().zip(places) {
+            let drawn = face(frame, card);
+            assert!(
+                drawn.distance(place) < 1.,
+                "#{card} at {drawn:?}, expected {place:?}"
+            );
+        }
+    }
+    let frame = client.frame(1_146_000 * MS);
+    let mut top_first = [33, 39, 47];
+    top_first.sort_by(|&a, &b| face(frame, b).x.total_cmp(&face(frame, a).x));
+    assert_eq!(top_first, [33, 47, 39]);
+    let done = centre(frame, find(frame, Role::Button, "Done"));
+    client.handle(pointer(Down, done));
+    client.handle(pointer(Up, done));
+    assert_eq!(
+        commands(&mut client),
+        [ClickRequest {
+            decision,
+            revision: 3,
+            click: Click::Button {
+                button: ButtonId::Confirm
+            }
+        }]
+    );
+}
+
+#[test]
+fn put_back_faces_stay_above_the_shade_on_release_and_reply() {
+    let (mut client, _, mut prompt) = captured_tray("story/game_table/brainstorm-touch-drops");
+    let hand = [274, 275, 276, 284, 291, 309, 311];
+    let mut at = 610_000;
+    // The library has its top card lowest. Drop two cards there, move
+    // the front card behind the other, then move the new front card back.
+    for (id, pile, target, top) in [
+        (291, 0, Vec2::new(391., 366.), vec![291]),
+        (311, 0, Vec2::new(403., 354.), vec![311, 291]),
+        (311, 0, Vec2::new(383., 257.), vec![291, 311]),
+        (291, 1, Vec2::new(656., 362.), vec![311]),
+    ] {
+        let frame = client.frame(at * MS);
+        let (x, y, right, bottom) = edges(frame, card_index(frame, id));
+        // The hand exposes a strip along the left edge of each card.
+        let from_library = x < 480.;
+        let from = if from_library {
+            Vec2::new(f32::midpoint(x, right), bottom - 40.)
+        } else {
+            Vec2::new(x + 22., f32::midpoint(y, bottom))
+        };
+        touch(&mut client, at, Down, from.x, from.y);
+        for step in 1u8..=6 {
+            let point = from.lerp(target, f32::from(step) / 6.);
+            at += 65;
+            touch(&mut client, at, Move, point.x, point.y);
+            let frame = client.frame(at * MS);
+            for card in hand {
+                face(frame, card);
+            }
+        }
+        at += 16;
+        touch(&mut client, at, Up, target.x, target.y);
+        let sent = commands(&mut client);
+        let [
+            ClickRequest {
+                click:
+                    Click::Drop {
+                        on: Subject::Object { slot },
+                        pile: dest,
+                        at: before,
+                    },
+                ..
+            },
+        ] = sent.as_slice()
+        else {
+            panic!("expected a drop of #{id}, got {sent:?}")
+        };
+        assert_eq!((*slot, *dest), (ObjectId(id), pile));
+        if pile == 0 {
+            assert_eq!(*before, if from_library { 2 } else { 0 });
+        }
+        let frame = client.frame(at * MS);
+        assert!(face(frame, id).distance(target) < 5.);
+        let ShapeBody::Split { piles } = &mut prompt.body else {
+            unreachable!()
+        };
+        piles[0].cards = top.iter().copied().map(ObjectId).collect();
+        piles[1].cards = hand
+            .into_iter()
+            .filter(|card| !top.contains(card))
+            .map(ObjectId)
+            .collect();
+        prompt.revision += 1;
+        client.handle(Input::Reply(Reply::Click(Ok(ClickReply::Open {
+            prompt: Box::new(prompt.clone()),
+        }))));
+        for dt in [16, 32, 64, 128, 500] {
+            let frame = client.frame((at + dt) * MS);
+            for card in hand {
+                face(frame, card);
+            }
+            if dt == 16 {
+                assert!(
+                    face(frame, id).distance(target) < 75.,
+                    "jump after drop of #{id}"
+                );
+            }
+        }
+        let frame = client.frame((at + 500) * MS);
+        for card in hand {
+            assert_eq!(
+                face(frame, card).x < 480.,
+                top.contains(&card),
+                "pile of #{card}"
+            );
+        }
+        if top.len() == 2 {
+            assert!(face(frame, top[0]).y > face(frame, top[1]).y);
+        }
+        at += 1000;
+    }
 }

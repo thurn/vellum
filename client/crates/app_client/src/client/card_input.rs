@@ -113,7 +113,7 @@ impl Client {
                 self.cancel_gesture();
                 return true;
             }
-            let table_now = self.features.bug().table_time(self.now);
+            let table_now = self.table_time(self.now);
             self.show.carry_card(slot, pointer.position, table_now);
             self.routes.scrolling.cancel();
             self.layer.point_at(None, None);
@@ -194,7 +194,7 @@ impl Client {
                     game_play::named_curve(entry.timing.curve),
                 )
             });
-        let now = self.features.bug().table_time(self.now);
+        let now = self.table_time(self.now);
         self.show
             .preview_tray_order(moving, (now, now.saturating_add(length)), curve);
     }

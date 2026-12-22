@@ -229,7 +229,7 @@ impl Client {
     /// Draws the card in `slot` carried at `at`, as a drag does on each move. A drag within an
     /// order tray's row leaves the prompt's view alone, and so does this.
     fn carry_to(&mut self, slot: usize, at: Vec2) {
-        let table_now = self.features.bug().table_time(self.now);
+        let table_now = self.table_time(self.now);
         self.show.carry_card(slot, at, table_now);
         self.routes.scrolling.cancel();
         self.layer.point_at(None, None);

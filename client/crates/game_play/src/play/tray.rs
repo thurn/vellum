@@ -11,7 +11,7 @@ use super::compile::{nanoseconds, subject_of};
 use crate::beat::Laid;
 use crate::light::Lit;
 use crate::verbs::fly;
-use game_table::table::{Camera, Held, Moves, TrayPoses};
+use game_table::table::{Camera, Held, Moves, TrayKind, TrayPoses};
 use kit_base::pose::{Curve, Pose, Segment};
 use kit_frame::frame::ShowPlacement;
 
@@ -32,7 +32,34 @@ impl Show {
     /// Holds up the cards of `held`, each going to its place in `poses` over `over`, in
     /// nanoseconds since the client started (`Table::lift`).
     pub fn lift_tray(&mut self, held: Held, poses: TrayPoses, over: (u64, u64), curve: Curve) {
-        self.table.lift(held, poses, over, curve);
+        // In an order row the pointer is already falling into its previewed slot.
+        let dropped = if held.kind == TrayKind::SingleBox {
+            None
+        } else {
+            self.take_tray_drop(&poses, over.0)
+        };
+        self.table.lift(held, poses, over, curve, dropped);
+    }
+
+    /// Continue a fall into the revised tray from where the pointer drew it.
+    /// A card still held follows the pointer until the player lets go.
+    fn take_tray_drop(&mut self, poses: &TrayPoses, now: u64) -> Option<(usize, Pose)> {
+        let tuning = &self.table.data().pointer;
+        let slot = self.pointer.carried_slot(now, tuning.fall_ms)?;
+        if self.pointer.held().is_some()
+            || !self.table.in_tray(slot)
+            || !poses
+                .cards
+                .iter()
+                .any(|(card, _)| usize::from(card.0) == slot)
+        {
+            return None;
+        }
+        let rest = self.drawn_pose(slot, now)?;
+        let pose = self
+            .pointer
+            .hand_over(slot, &rest, (now, self.table.camera()), tuning)?;
+        Some((slot, pose))
     }
 
     /// Slides the other cards into the order proposed by a dragged card.

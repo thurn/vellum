@@ -98,16 +98,7 @@ impl Table {
         let on = Subject::Object {
             slot: ObjectId(u16::try_from(slot).expect("slots are u16")),
         };
-        let earlier_face = || {
-            self.objects
-                .cards
-                .get(slot)
-                .copied()
-                .flatten()
-                .map_or(face, |resting| {
-                    face_of(faces, &shown_view.objects[resting.view_index as usize])
-                })
-        };
+        let earlier_face = || earlier.map_or(face, |record| face_of(faces, record));
         // A card shown in a box (`held_at`) is drawn there, and its effects at the place
         // the table holds it.
         let effects_on_card = if held_at.is_some() {
@@ -130,6 +121,11 @@ impl Table {
             dim_unavailable_hand_pick(shown.slot, shown_view, &mut look);
         }
         (dress.pointer)(slot, &self.camera, &mut look);
+        // A released card still belongs above the tray shade while it falls
+        // from the pointer and waits for the prompt's new order.
+        if !under_way && look.state & StateBits::MOVING != 0 && self.in_tray(slot) {
+            look.state |= StateBits::LAYOUT_MOTION;
+        }
         let (jolt, at) = (
             (dress.jostle, &self.data.shown.jolt),
             (&self.layout, &self.camera),

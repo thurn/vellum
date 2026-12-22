@@ -26,6 +26,12 @@ pub(super) fn focus_catalog_prompt(features: &mut Features, layer: &mut Layer, s
 }
 
 impl Client {
+    /// Input and preview motions use the same clock as drawing. Both the console
+    /// and the bug report pause the table while the host clock keeps running.
+    pub(super) fn table_time(&self, now: u64) -> u64 {
+        self.features.bug().table_time(self.console_frame(now))
+    }
+
     /// Repaint a settled game without rebuilding its geometry. Any tint that samples the
     /// clock is refreshed, and one-shot sounds are cleared.
     pub(super) fn reuse_game_frame(&mut self, now: u64) -> bool {
@@ -42,7 +48,7 @@ impl Client {
             return false;
         }
         self.now = now;
-        self.frame.repaint(self.features.bug().table_time(now));
+        self.frame.repaint(self.table_time(now));
         true
     }
 
@@ -86,7 +92,7 @@ impl Client {
         self.prepare_scroll(now);
         self.prepare_story(now);
         self.layer.prepare_tip();
-        self.prepare_table(self.features.bug().table_time(now));
+        self.prepare_table(self.table_time(now));
         self.settle_navigation();
     }
 

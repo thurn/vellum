@@ -12,7 +12,7 @@ fn put_back(table: &mut Table, top: Vec<ObjectId>, hand: Vec<ObjectId>, now: u64
         kind: TrayKind::PutBack,
     };
     let poses = table.tray_poses(&held);
-    table.lift(held, poses, (now, now + 200), Curve::EASE_OUT);
+    table.lift(held, poses, (now, now + 200), Curve::EASE_OUT, None);
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn a_surveil_keeps_both_drop_targets_in_a_tall_window() {
                 "the graveyard left of the library, apart, at {at}: {boxes:?}"
             );
             let poses = table.tray_poses(&held);
-            table.lift(held.clone(), poses, (0, 200), Curve::EASE_OUT);
+            table.lift(held.clone(), poses, (0, 200), Curve::EASE_OUT, None);
             for (pile, carried) in [(0, second), (1, first)] {
                 let point = table
                     .tray_drop_point(pile)
@@ -228,7 +228,7 @@ fn a_drag_preview_moves_the_carried_card_whatever_order_its_index_came_from() {
         kind: TrayKind::SingleBox,
     };
     let rest = table.tray_poses(&held);
-    table.lift(held, rest.clone(), (0, 0), Curve::EASE_OUT);
+    table.lift(held, rest.clone(), (0, 0), Curve::EASE_OUT, None);
     let pose_of = |table: &Table, card: ObjectId| {
         let slot = usize::from(card.0);
         let rest = table.rest(slot).unwrap();
