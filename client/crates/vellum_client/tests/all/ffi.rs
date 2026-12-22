@@ -7,6 +7,7 @@
 mod lobby_discovery;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod mobile_telemetry;
+mod startup;
 mod text_entry;
 
 use std::ffi::{CStr, CString, c_char, c_void};

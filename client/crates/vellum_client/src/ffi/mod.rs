@@ -281,6 +281,34 @@ unsafe fn run_client<T>(
     }
 }
 
+/// Attaches a windowless target under the surface watchdog with the device limits and
+/// pipeline startup of a native host. The C offscreen entry point uses downlevel limits,
+/// which cannot exercise Enhanced setup.
+///
+/// # Errors
+///
+/// Returns the renderer's startup error or reports that the client failed.
+///
+/// # Safety
+///
+/// `app` must come from `vellum_client_new` and not be closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+pub unsafe fn offscreen_with_limits(
+    app: *mut VellumClient,
+    width: u32,
+    height: u32,
+    limits: vellum_render::Limits,
+) -> Result<(), String> {
+    // SAFETY: the caller's promise.
+    unsafe {
+        with_setup_client(app, Err("the client failed".to_owned()), |app| {
+            app.surface_host
+                .offscreen_with_limits(width, height, limits)
+        })
+    }
+}
+
 /// Makes the next call with `app` panic inside its guard, for the test that a panic fails the
 /// client instead of unwinding into the host.
 ///
