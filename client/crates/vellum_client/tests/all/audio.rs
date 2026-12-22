@@ -169,14 +169,20 @@ fn with_no_output_the_thread_drops_what_it_is_sent() {
     assert_eq!(audio.stop(), 4);
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum OutputEvent {
     Open,
     Played(u8),
 }
 
+enum Loss {
+    Never,
+    AfterPlay,
+    Flag(Arc<AtomicBool>),
+}
+
 struct ScriptedSink {
-    devices: VecDeque<Option<(u8, bool)>>,
+    devices: VecDeque<Option<(u8, Loss)>>,
     events: Arc<Mutex<Vec<OutputEvent>>>,
 }
 
@@ -184,9 +190,9 @@ impl Sink for ScriptedSink {
     fn open(&mut self) -> Result<Box<dyn Mixer>, String> {
         self.events.lock().unwrap().push(OutputEvent::Open);
         match self.devices.pop_front().flatten() {
-            Some((id, lost_after_play)) => Ok(Box::new(FakeMixer {
+            Some((id, loss)) => Ok(Box::new(FakeMixer {
                 id,
-                lost_after_play,
+                loss,
                 playing: RefCell::default(),
                 events: Arc::clone(&self.events),
             })),
@@ -197,7 +203,7 @@ impl Sink for ScriptedSink {
 
 struct FakeMixer {
     id: u8,
-    lost_after_play: bool,
+    loss: Loss,
     playing: RefCell<Vec<Box<dyn Source + Send>>>,
     events: Arc<Mutex<Vec<OutputEvent>>>,
 }
@@ -221,7 +227,11 @@ impl Mixer for FakeMixer {
     }
 
     fn lost(&self) -> bool {
-        self.lost_after_play && !self.playing.borrow().is_empty()
+        match &self.loss {
+            Loss::Never => false,
+            Loss::AfterPlay => !self.playing.borrow().is_empty(),
+            Loss::Flag(flag) => flag.load(Ordering::Relaxed),
+        }
     }
 }
 
@@ -256,7 +266,13 @@ fn play_through(
 
     let events = Arc::new(Mutex::new(Vec::new()));
     let opener = ScriptedSink {
-        devices: devices.into(),
+        devices: devices
+            .into()
+            .into_iter()
+            .map(|entry| {
+                entry.map(|(id, lost)| (id, if lost { Loss::AfterPlay } else { Loss::Never }))
+            })
+            .collect(),
         events: Arc::clone(&events),
     };
     let audio = prepare(Audio::start_with_opener(opener, Some(effects)));
@@ -604,7 +620,7 @@ fn first_position(audio: &Audio) -> vellum_client::audio::Position {
 
 fn one_device() -> ScriptedSink {
     ScriptedSink {
-        devices: [Some((1, false))].into(),
+        devices: [Some((1, Loss::Never))].into(),
         events: Arc::default(),
     }
 }
@@ -701,4 +717,72 @@ fn an_update_plays_the_music_on_from_where_it_would_have_got_to() {
             resumed.at
         );
     }
+}
+
+fn wait_for_event(events: &Arc<Mutex<Vec<OutputEvent>>>, target: OutputEvent) {
+    let until = Instant::now() + Duration::from_secs(5);
+    while !events.lock().unwrap().contains(&target) {
+        assert!(Instant::now() < until, "never saw {target:?}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn losing_the_device_during_music_reopens_and_resumes_without_a_new_cue() {
+    use OutputEvent::{Open, Played};
+    let (lost_first, events) = (Arc::new(AtomicBool::new(false)), Arc::default());
+    let sink = ScriptedSink {
+        devices: [
+            Some((1, Loss::Flag(Arc::clone(&lost_first)))),
+            Some((2, Loss::Never)),
+        ]
+        .into(),
+        events: Arc::clone(&events),
+    };
+    let audio = Audio::start_with_opener(sink, Some(Vec::new()));
+    audio.music(Some(Music::Menu));
+    let before = first_position(&audio);
+    std::thread::sleep(Duration::from_millis(150));
+    lost_first.store(true, Ordering::Relaxed);
+    wait_for_event(&events, Played(2));
+    let after = first_position(&audio);
+    let _ = audio.stop();
+
+    assert_eq!(
+        *events.lock().unwrap(),
+        vec![Open, Played(1), Open, Played(2)]
+    );
+    assert_eq!((after.music, after.variant), (before.music, before.variant));
+    assert!(
+        after.at >= before.at,
+        "restarted from {:?} < {:?}",
+        after.at,
+        before.at
+    );
+}
+
+#[test]
+fn a_failed_reopen_during_music_retries_and_resumes_when_the_device_returns() {
+    use OutputEvent::{Open, Played};
+    let (lost_first, events) = (Arc::new(AtomicBool::new(false)), Arc::default());
+    let sink = ScriptedSink {
+        devices: [
+            Some((1, Loss::Flag(Arc::clone(&lost_first)))),
+            None,
+            Some((2, Loss::Never)),
+        ]
+        .into(),
+        events: Arc::clone(&events),
+    };
+    let audio = Audio::start_with_opener(sink, Some(Vec::new()));
+    audio.music(Some(Music::Menu));
+    first_position(&audio);
+    lost_first.store(true, Ordering::Relaxed);
+    wait_for_event(&events, Played(2));
+    let _ = audio.stop();
+
+    assert_eq!(
+        *events.lock().unwrap(),
+        vec![Open, Played(1), Open, Open, Played(2)]
+    );
 }

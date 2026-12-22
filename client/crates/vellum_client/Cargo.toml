@@ -142,6 +142,13 @@ rodio = { version = "0.23.0", default-features = false, features = ["wav", "mp4"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav", "mp4"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Activates cpal's pure-Rust PulseAudio backend (which also connects to PipeWire via
+# pipewire-pulse), replacing ALSA's 2-period compatibility plugin over PipeWire/PulseAudio
+# where buffer/quantum mismatches cause sporadic dropouts. Pure ALSA systems still fall back
+# to ALSA when no PulseAudio socket is present. Same release rodio already links.
+cpal = { version = "0.18.2", default-features = false, features = ["pulseaudio"] }
+
 # The Kotlin host's strings and Surface, in place of hand-written JNI and NDK declarations. The
 # releases wgpu already links on Android.
 [target.'cfg(target_os = "android")'.dependencies]

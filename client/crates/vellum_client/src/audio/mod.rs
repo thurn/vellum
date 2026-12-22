@@ -304,6 +304,7 @@ struct Thread {
     manifest: Manifest,
     opener: Option<Box<dyn Sink>>,
     mixer: Option<Box<dyn Mixer>>,
+    reopen_at: Option<Instant>,
     reported_unavailable: bool,
     sender: Sender<Message>,
     effects: Option<Vec<Vec<Clip>>>,
@@ -370,6 +371,7 @@ fn run(
         manifest,
         opener,
         mixer: None,
+        reopen_at: None,
         reported_unavailable: false,
         sender: sender.clone(),
         effects,
@@ -396,6 +398,7 @@ fn run(
         let message = match receiver.recv_timeout(thread.wait()) {
             Ok(message) => message,
             Err(RecvTimeoutError::Timeout) => {
+                thread.poll_output();
                 thread.poll();
                 continue;
             }
@@ -767,14 +770,6 @@ impl Thread {
         {
             self.start(next, variant);
         }
-    }
-
-    /// Writes where the track playing is for `Audio::position`, or that none plays.
-    fn publish(&self, position: Option<Position>) {
-        *self
-            .position
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = position;
     }
 }
 
