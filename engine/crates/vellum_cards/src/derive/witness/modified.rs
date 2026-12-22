@@ -5,7 +5,7 @@
 //! the equipped one, and one that reads "colored" for "multicolored" differs on the one-color
 //! creature.
 
-use vellum_card::{CounterKind, Filter, Node};
+use vellum_card::{CounterKind, Effect, Filter, Modification, Node};
 use vellum_engine::card::CardDef;
 use vellum_scenario::Permanent;
 use vellum_scenario_types::{ME, Resolve};
@@ -104,4 +104,50 @@ pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         found.push(&TWO_COLORS_AND_ONE);
     }
     found
+}
+
+/// Player 0's creature with a +1/+1 counter beside player 1's 5/5 Gurmag Angler, so an
+/// intervening-if "if you control a creature with a +1/+1 counter on it" fires and any
+/// negative-toughness modification it applies to opponents' creatures leaves a surviving
+/// creature to show both the P/T delta and its duration.
+const COUNTER_AND_LARGE_CREATURE: Witness = Witness {
+    words: "with a +1/+1 counter on your creature and a large opponent creature",
+    mine: &[Permanent::new(props::VANILLA.card).counters(CounterKind::PlusOne, 1)],
+    theirs: &[Permanent::new(names::GURMAG_ANGLER)],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Late counter-filter witnesses appended in `followed` so earlier scenario numbers stay put.
+pub(super) fn late_modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let (mut already, mut has_plus_one) = (false, false);
+    def.walk(&mut |node| match node {
+        Node::Filter(Filter::Modified | Filter::Equipped | Filter::Enchanted { .. }) => {
+            already = true;
+        }
+        Node::Filter(Filter::WithCounter(Some(CounterKind::PlusOne))) => has_plus_one = true,
+        _ => {}
+    });
+    if already || !has_plus_one {
+        return Vec::new();
+    }
+    let shrinks = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::data_effects)
+        .any(|effect| {
+            effect.any(&|e| {
+                matches!(e, Effect::Modify { modifications, .. }
+                    if modifications.iter().any(|m| matches!(m, Modification::ModifyPt(_, t) if *t < 0)))
+            })
+        });
+    if shrinks {
+        vec![&COUNTER_AND_LARGE_CREATURE]
+    } else {
+        vec![&COUNTER_ON_CREATURE]
+    }
 }

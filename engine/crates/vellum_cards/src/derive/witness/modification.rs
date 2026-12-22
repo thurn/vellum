@@ -16,6 +16,8 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, source_name};
 use crate::{names, props};
 
+mod openings;
+
 /// A 5/5 of player 1's, Gurmag Angler, whose delve does nothing on the battlefield, for a
 /// modification that lowers toughness by `lowered`, with enough +1/+1 counters that it
 /// survives the modification lowered by one more. The creatures of the starting positions have
@@ -112,6 +114,7 @@ pub(super) fn modification_openings(def: &'static CardDef, out: &mut Vec<Opening
     attacking_modify_openings(def, out);
     static_protection_openings(def, out);
     static_grant_openings(def, out);
+    openings::extra_openings(def, out);
 }
 
 fn has_while_source(ability: &Ability) -> bool {
@@ -405,24 +408,41 @@ fn static_grant_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         }
     }
     if attached_grant {
+        let shrinks = front.grants.iter().any(|g| {
+            g.kind() == AbilityKind::Activated
+                && matches!(g.body(), Behavior::Data(e) if e.any(&|i| {
+                    matches!(i, Effect::Modify { modifications, .. }
+                        if modifications.iter().any(|m| matches!(m, Modification::ModifyPt(_, t) if *t < 0)))
+                }))
+        });
+        let (wearer, other) = if shrinks {
+            (props::GREEN_CREATURE.card, props::VANILLA.card)
+        } else {
+            (props::VANILLA.card, props::GREEN_CREATURE.card)
+        };
         let mut opening = Opening::new(def, Place::Hand, "enchant own creature and activate grant");
-        opening.permanent(P0, props::VANILLA.card);
-        opening.admit(def, props::VANILLA.card);
-        opening.permanent(P0, props::GREEN_CREATURE.card);
-        opening.admit(def, props::GREEN_CREATURE.card);
+        opening.permanent(P0, wearer);
+        opening.admit(def, wearer);
+        opening.permanent(P0, other);
+        opening.admit(def, other);
+        if shrinks && def.name != names::INDOMITABLE_ANCIENTS {
+            opening.permanent(P1, names::INDOMITABLE_ANCIENTS);
+            opening.admit(def, names::INDOMITABLE_ANCIENTS);
+        }
         opening
             .stimuli
             .push(Stimulus::Try(Action::cast(P0, def.name)));
-        opening.aim(P0, props::VANILLA.card);
-        opening.stimuli.push(Stimulus::Try(Action::activate_granted(
-            P0,
-            props::VANILLA.card,
-            0,
-        )));
+        opening.aim(P0, wearer);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate_granted(P0, wearer, 0)));
+        if shrinks && def.name != names::INDOMITABLE_ANCIENTS {
+            opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+        }
         opening.stimuli.push(Stimulus::Act(Action::assert(
             Assertion::ActivationAvailable {
                 player: P0,
-                card: props::GREEN_CREATURE.card,
+                card: other,
                 available: false,
             },
         )));

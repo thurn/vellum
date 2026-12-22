@@ -483,7 +483,7 @@ impl Generator<'_> {
             }
         }
         for opening in witness::effect_openings(def) {
-            for (words, stimuli) in play::past_temporary_modifications(def, &opening.stimuli) {
+            for (words, stimuli) in play::past_effect_modifications(def, &opening.stimuli) {
                 self.play_recipe(&recipe::Opening {
                     label: format!("{} {words}", opening.label),
                     stimuli,

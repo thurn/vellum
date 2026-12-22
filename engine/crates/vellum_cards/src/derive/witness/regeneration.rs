@@ -3,14 +3,16 @@
 
 use std::cell::RefCell;
 
-use vellum_card::{CostPart, Filter, Seat, Zone};
+use vellum_card::{CostPart, Filter, Seat, Subject, TriggerEvent, Zone};
 use vellum_engine::card::{CardDef, Condition, Effect, FaceIx, Objects};
 use vellum_scenario::{P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
 
 use super::Witness;
+use crate::derive::play::Stimulus;
 use crate::derive::position::partners::{candidate, matches, printed};
 use crate::derive::position::{Place, start, with_filter_partners};
+use crate::derive::recipe::{Opening, source_name};
 use crate::{CARDS, names, props};
 
 /// `Effect::Destroy`'s `regeneration`: regeneration shields from Death Ward on permanents a
@@ -171,6 +173,13 @@ pub(super) fn target_shields(def: &'static CardDef) -> Vec<&'static Witness> {
         if !chooses && shielded().any(|(seat, p)| accepts(filter, seat, p)) {
             continue;
         }
+        if super::requires_aura(filter)
+            && def.name != names::HOLY_STRENGTH
+            && def.name != names::REKNIT
+        {
+            out.push(&SHIELDED_AURA);
+            continue;
+        }
         // Reknit and the destroy effect can only name a permanent no other permanent shares a
         // name with, such as a basic land paying for spells.
         let used =
@@ -214,6 +223,100 @@ pub(super) fn target_shields(def: &'static CardDef) -> Vec<&'static Witness> {
 
 /// What pays for Reknit, {1}{G/W}.
 const SHIELD_MANA: &[Permanent] = &[Permanent::new(names::FOREST), Permanent::new(names::FOREST)];
+
+/// An Aura cast onto a creature and shielded with Reknit, for abilities that destroy an Aura.
+const SHIELDED_AURA: Witness = Witness {
+    words: "with a regeneration shield on an attached Aura",
+    mine: &[
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::FOREST),
+        Permanent::new(names::FOREST),
+        Permanent::new(props::THIEF.card),
+    ],
+    theirs: &[],
+    hand: &[names::HOLY_STRENGTH, names::REKNIT],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[
+        ME.casts(names::HOLY_STRENGTH),
+        ME.targets(props::THIEF.card),
+        Resolve,
+        ME.casts(names::REKNIT),
+        ME.targets(names::HOLY_STRENGTH),
+        Resolve,
+    ],
+};
+
+/// Shield a matching permanent with Reknit and then destroy `def` when `def` has a `Dies`
+/// trigger that destroys a permanent, so `Regeneration::Allowed` vs `Forbidden` is observed.
+pub(super) fn dies_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::REKNIT || def.name == names::GET_LOST {
+        return;
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let source = source_name(def, place);
+        for ability in def.face(ix).abilities {
+            let is_dies = ability.trigger().is_some_and(|t| {
+                !t.delayed
+                    && matches!(t.subject, Subject::This)
+                    && matches!(t.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+            });
+            if !is_dies {
+                continue;
+            }
+            for (effect, targets) in crate::derive::instructions(ability) {
+                let filter = std::cell::Cell::new(None);
+                effect.any(&|e| {
+                    let found = match e {
+                        Effect::Destroy {
+                            objects: Objects::Target(spec),
+                            ..
+                        } => targets.get(spec.index()).map(|t| t.filter),
+                        Effect::Destroy {
+                            objects: Objects::All { filter, .. },
+                            ..
+                        } => Some(*filter),
+                        _ => None,
+                    };
+                    if found.is_some() {
+                        filter.set(found);
+                    }
+                    found.is_some()
+                });
+                let Some(filter) = filter.get() else {
+                    continue;
+                };
+                let used = |name: &str| {
+                    name == def.name || name == names::REKNIT || name == names::GET_LOST
+                };
+                let Some((seat, permanent)) = candidate(def, filter, &used) else {
+                    continue;
+                };
+                let mut opening = Opening::new(
+                    def,
+                    place,
+                    "shield target with Reknit then die to trigger destroy",
+                );
+                opening.permanent(P0, names::FOREST);
+                opening.permanent(P0, names::FOREST);
+                opening.permanent(P0, names::PLAINS);
+                opening.permanent(P0, names::PLAINS);
+                opening.permanent(seat, permanent.card);
+                opening.admit(def, permanent.card);
+                opening.cast(def, P0, names::REKNIT);
+                opening.aim(P0, permanent.card);
+                opening.cast(def, P0, names::GET_LOST);
+                opening.aim(P0, source);
+                opening.stimuli.push(Stimulus::Keep);
+                out.push(opening);
+            }
+        }
+    }
+}
 
 fn leak(permanents: Vec<Permanent>) -> &'static [Permanent] {
     Vec::leak(permanents)

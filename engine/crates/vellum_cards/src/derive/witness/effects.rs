@@ -3,9 +3,9 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostPart, Duration, Effect, Face,
-    Filter, KeywordEffect, Node, Objects, Players, Span, Subject, Subtype, Tally, TargetKind,
-    TriggerEvent, TurnStep, Types,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostPart, CounterKind, Duration,
+    Effect, Face, Filter, KeywordEffect, Keywords, Node, Objects, Players, Span, Subject, Subtype,
+    Tally, TargetKind, TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -40,6 +40,9 @@ pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> 
     super::keywords::keyword_openings(def, &mut out);
     super::own::static_layer_openings(def, &mut out);
     out.extend(crate::derive::recipe::exiled_instead_openings(def));
+    super::damage::damage_openings(def, &mut out);
+    super::library::library_openings(def, &mut out);
+    super::regeneration::dies_destroy_shield_openings(def, &mut out);
     out
 }
 
@@ -220,32 +223,50 @@ fn activated_permit_from_exile_openings(def: &'static CardDef, out: &mut Vec<Ope
 
 /// Deal damage to an attacking creature large enough to survive neighboring damage amounts.
 fn large_combat_target_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
-    let targets_combat = |ability: &Ability| {
-        let mut combat = false;
+    let targets_combat = |ability: &Ability| -> Option<bool> {
+        let (mut combat, mut flying) = (false, false);
         for target in ability.targets() {
-            target.filter.walk(&mut |node| {
-                if matches!(
-                    node,
-                    Node::Filter(Filter::Attacking | Filter::Blocking | Filter::Blocked)
-                ) {
+            target.filter.walk(&mut |node| match node {
+                Node::Filter(Filter::Attacking | Filter::Blocking | Filter::Blocked) => {
                     combat = true;
                 }
+                Node::Filter(Filter::Keywords(k)) if k.contains(Keywords::FLYING) => {
+                    flying = true;
+                }
+                _ => {}
             });
         }
-        combat && has_effect(ability, &|e| matches!(e, Effect::DealDamage { .. }))
+        (combat && has_effect(ability, &|e| matches!(e, Effect::DealDamage { .. })))
+            .then_some(flying)
     };
-    if def.name == names::INDOMITABLE_ANCIENTS {
+    let add_attacker = |opening: &mut Opening, flying: bool| {
+        if flying {
+            let setup = &mut opening.start.setup.players[P0.index()];
+            setup.permanents = Vec::leak(
+                [
+                    setup.permanents,
+                    &[Permanent::new(names::WIND_DRAKE).counters(CounterKind::PlusOne, 8)],
+                ]
+                .concat(),
+            );
+            opening.admit(def, names::WIND_DRAKE);
+        } else {
+            opening.permanent(P0, names::INDOMITABLE_ANCIENTS);
+            opening.admit(def, names::INDOMITABLE_ANCIENTS);
+        }
+    };
+    if def.name == names::INDOMITABLE_ANCIENTS || def.name == names::WIND_DRAKE {
         return;
     }
-    if def
+    if let Some(flying) = def
         .front()
         .abilities
         .iter()
-        .any(|a| a.kind() == AbilityKind::Spell && targets_combat(a))
+        .filter(|a| a.kind() == AbilityKind::Spell)
+        .find_map(targets_combat)
     {
         let mut opening = Opening::new(def, Place::Hand, "damage a large attacking creature");
-        opening.permanent(P0, names::INDOMITABLE_ANCIENTS);
-        opening.admit(def, names::INDOMITABLE_ANCIENTS);
+        add_attacker(&mut opening, flying);
         opening.stimuli.extend([
             Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
             Stimulus::PassPriorityTo(P0),
@@ -260,16 +281,18 @@ fn large_combat_target_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         };
         let source = source_name(def, place);
         for (i, ability) in def.face(ix).abilities.iter().enumerate() {
-            if ability.kind() != AbilityKind::Activated || !targets_combat(ability) {
+            let Some(flying) = (ability.kind() == AbilityKind::Activated)
+                .then(|| targets_combat(ability))
+                .flatten()
+            else {
                 continue;
-            }
+            };
             let Ok(index) = u8::try_from(i) else {
                 continue;
             };
             let mut opening =
                 Opening::new(def, place, "activate damage on a large attacking creature");
-            opening.permanent(P0, names::INDOMITABLE_ANCIENTS);
-            opening.admit(def, names::INDOMITABLE_ANCIENTS);
+            add_attacker(&mut opening, flying);
             opening.stimuli.extend([
                 Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
                 Stimulus::PassPriorityTo(P0),
@@ -513,13 +536,15 @@ fn equipment_other_dies_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
         }
         let source = source_name(def, place);
         let mut opening = Opening::new(def, place, "equip one creature while another dies");
+        opening.permanent(P0, names::MOUNTAIN);
         opening.permanent(P0, props::GREEN_CREATURE.card);
         opening.permanent(P0, props::THIEF.card);
         opening
             .stimuli
             .push(Stimulus::Try(Action::activate(P0, source, equip_ix)));
         opening.aim(P0, props::GREEN_CREATURE.card);
-        opening.cast(def, P0, names::GET_LOST);
+        // Use a sorcery so it cannot be cast in response to Equip before attachment resolves.
+        opening.cast(def, P0, names::STRANGLE);
         opening.aim(P0, props::THIEF.card);
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);

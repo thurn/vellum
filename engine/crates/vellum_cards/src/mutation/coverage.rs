@@ -599,12 +599,21 @@ fn generated_effect_recipients_and_sequences() {
 /// `Seen::ByOracles`.
 #[test]
 fn generated_scenarios_exercise_amounts_durations_and_static_modifications() {
+    use Kind::{
+        Amount, DamageRecipients, ModifyDuration, ModifyModification, Regeneration, StaticAffected,
+    };
     for (card, kinds) in [
-        ("Sower of Temptation", &[Kind::ModifyDuration][..]),
-        ("Psionic Gift", &[Kind::Amount][..]),
-        ("White Knight", &[Kind::StaticAffected][..]),
-        ("Kraul Harpooner", &[Kind::ModifyModification][..]),
-        ("Angel of Renewal", &[Kind::Amount][..]),
+        ("Sower of Temptation", &[ModifyDuration][..]),
+        ("Psionic Gift", &[Amount][..]),
+        ("White Knight", &[StaticAffected][..]),
+        ("Kraul Harpooner", &[ModifyModification][..]),
+        ("Angel of Renewal", &[Amount][..]),
+        ("Dromad Purebred", &[Amount][..]),
+        ("Craw Giant", &[ModifyModification, ModifyDuration][..]),
+        ("Endoskeleton", &[ModifyDuration][..]),
+        ("Zhao Zilong, Tiger General", &[ModifyModification][..]),
+        ("Damn", &[Regeneration][..]),
+        ("Lightning Bolt", &[Amount, DamageRecipients][..]),
     ] {
         let def = CARDS
             .get(card)

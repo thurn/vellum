@@ -5,14 +5,20 @@
 
 use std::cell::Cell;
 
+use vellum_card::words::Words;
 use vellum_card::{
-    Amount, CardDef, CastingOption, Comparison, Condition, Effect, Filter, LibraryOrder,
-    LibraryRest, Node, Objects, Taken, TriggerEvent,
+    Ability, AbilityKind, Amount, Behavior, CardDef, CastingOption, Comparison, Condition, Effect,
+    Filter, LibraryOrder, LibraryRest, Node, Objects, Players, Subject, Subtype, Taken,
+    TriggerEvent,
 };
 use vellum_engine::Zone;
+use vellum_scenario::{Action, P0, Permanent};
 
 use super::Witness;
-use crate::names;
+use crate::derive::play::Stimulus;
+use crate::derive::position::{Place, partners};
+use crate::derive::recipe::{Opening, source_name};
+use crate::{CARDS, names};
 
 /// The top six cards of player 0's library, with `creatures` among lands.
 const fn top(words: &'static str, library: &'static [&'static str]) -> Witness {
@@ -178,6 +184,10 @@ pub(in crate::derive) fn needed_library_len(def: &CardDef, base: usize) -> usize
                             count: Amount::Fixed(n),
                             ..
                         } if !checks_empty_library => bump(n),
+                        Effect::Draw {
+                            count: Amount::Count(_),
+                            ..
+                        } if !checks_empty_library => bump(10),
                         _ => {}
                     }
                     false
@@ -186,4 +196,249 @@ pub(in crate::derive) fn needed_library_len(def: &CardDef, base: usize) -> usize
         }
     }
     needed.get()
+}
+
+const EXTRA_PLAINS: Witness = Witness {
+    words: "with extra Plains",
+    mine: &[Permanent::new(names::PLAINS), Permanent::new(names::PLAINS)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+const EXTRA_ISLANDS: Witness = Witness {
+    words: "with extra Islands",
+    mine: &[Permanent::new(names::ISLAND), Permanent::new(names::ISLAND)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+const EXTRA_SWAMPS: Witness = Witness {
+    words: "with extra Swamps",
+    mine: &[Permanent::new(names::SWAMP), Permanent::new(names::SWAMP)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+const EXTRA_MOUNTAINS: Witness = Witness {
+    words: "with extra Mountains",
+    mine: &[
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::MOUNTAIN),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+const EXTRA_FORESTS: Witness = Witness {
+    words: "with extra Forests",
+    mine: &[Permanent::new(names::FOREST), Permanent::new(names::FOREST)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Extra basic lands for player 0 when `def` counts a basic land subtype on the battlefield
+/// under `Players::You`, so `You` and `EachOpponent` yield different counts.
+pub(super) fn late_count_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let mut out: Vec<&'static Witness> = Vec::new();
+    def.walk(&mut |node| {
+        let Node::Amount(Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) = node
+        else {
+            return;
+        };
+        let (mut yours, mut subtype) = (false, None);
+        filter.walk(&mut |part| match part {
+            Node::Filter(Filter::Whose(Players::You)) => yours = true,
+            Node::Filter(Filter::SubtypeWord(w)) => subtype = Some(w.read(&Words::NONE)),
+            _ => {}
+        });
+        if !yours {
+            return;
+        }
+        let witness: &'static Witness = match subtype {
+            Some(Subtype::Plains) => &EXTRA_PLAINS,
+            Some(Subtype::Island) => &EXTRA_ISLANDS,
+            Some(Subtype::Swamp) => &EXTRA_SWAMPS,
+            Some(Subtype::Mountain) => &EXTRA_MOUNTAINS,
+            Some(Subtype::Forest) => &EXTRA_FORESTS,
+            _ => return,
+        };
+        if !out.iter().any(|&w| std::ptr::eq(w, witness)) {
+            out.push(witness);
+        }
+    });
+    out
+}
+
+/// Gated openings for non-subtype filtered searches and draw triggers, appended in
+/// `effect_openings`.
+pub(super) fn library_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    filtered_search_openings(def, out);
+    draw_trigger_openings(def, out);
+}
+
+fn stat_search_filter(ability: &Ability) -> Option<Filter> {
+    let found = Cell::new(None);
+    if let Behavior::Data(effect) = ability.body() {
+        effect.any(&|e| {
+            if let Effect::Search { filter, .. } = e
+                && !matches!(filter, Filter::Any)
+            {
+                let (mut has_subtype, mut has_stat) = (false, false);
+                filter.walk(&mut |node| match node {
+                    Node::Filter(Filter::SubtypeWord(_)) => has_subtype = true,
+                    Node::Filter(Filter::Stat { .. }) => has_stat = true,
+                    _ => {}
+                });
+                if !has_subtype && has_stat {
+                    found.set(Some(*filter));
+                }
+            }
+            false
+        });
+    }
+    found.get()
+}
+
+fn stat_search_partner(def: &CardDef, filter: Filter) -> Option<&'static str> {
+    CARDS
+        .cards()
+        .iter()
+        .copied()
+        .find(|c| {
+            c.name != def.name
+                && partners::matches(filter, P0, &|part| {
+                    partners::printed(part, Permanent::new(c.name), c.front(), Zone::Library)
+                }) == Some(true)
+        })
+        .map(|c| c.name)
+}
+
+/// Put two cards matching a non-subtype `Effect::Search` filter (such as "a creature card
+/// with mana value 6 or greater") on top of player 0's library so searching for 1 finds one
+/// and leaves a second to separate `Amount::Fixed(0)` and `Amount::Fixed(2)`.
+fn filtered_search_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        match place {
+            Place::Hand => {
+                for ability in def.front().abilities {
+                    if !matches!(ability.kind(), AbilityKind::Spell | AbilityKind::Triggered) {
+                        continue;
+                    }
+                    let Some(card) =
+                        stat_search_filter(ability).and_then(|f| stat_search_partner(def, f))
+                    else {
+                        continue;
+                    };
+                    let mut opening = Opening::new(
+                        def,
+                        Place::Hand,
+                        "cast with matching stat-filtered cards in library",
+                    );
+                    let setup = &mut opening.start.setup.players[P0.index()];
+                    setup.library = Vec::leak([&[card, card], setup.library].concat());
+                    opening.admit(def, card);
+                    opening
+                        .stimuli
+                        .extend([Stimulus::Try(Action::cast(P0, def.name)), Stimulus::Keep]);
+                    out.push(opening);
+                }
+            }
+            Place::Battlefield(ix) => {
+                let source = source_name(def, place);
+                for (i, ability) in def.face(ix).abilities.iter().enumerate() {
+                    let Some(card) =
+                        stat_search_filter(ability).and_then(|f| stat_search_partner(def, f))
+                    else {
+                        continue;
+                    };
+                    if ability.kind() == AbilityKind::Activated
+                        && let Ok(index) = u8::try_from(i)
+                    {
+                        let mut opening = Opening::new(
+                            def,
+                            place,
+                            "activate with matching stat-filtered cards in library",
+                        );
+                        let setup = &mut opening.start.setup.players[P0.index()];
+                        setup.library = Vec::leak([&[card, card], setup.library].concat());
+                        opening.admit(def, card);
+                        opening.stimuli.extend([
+                            Stimulus::Try(Action::activate(P0, source, index)),
+                            Stimulus::Keep,
+                        ]);
+                        out.push(opening);
+                    } else if ability.trigger().is_some_and(|t| {
+                        matches!(t.subject, Subject::This)
+                            && matches!(t.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+                    }) {
+                        let mut opening = Opening::new(
+                            def,
+                            place,
+                            "die with matching stat-filtered cards in library",
+                        );
+                        let setup = &mut opening.start.setup.players[P0.index()];
+                        setup.library = Vec::leak([&[card, card], setup.library].concat());
+                        opening.admit(def, card);
+                        opening.permanent(P0, names::PLAINS);
+                        opening.permanent(P0, names::PLAINS);
+                        opening.cast(def, P0, names::GET_LOST);
+                        opening.aim(P0, source);
+                        opening.stimuli.push(Stimulus::Keep);
+                        out.push(opening);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Cast Divination (draw two cards) when a permanent triggers on a player drawing cards,
+/// including "whenever you draw your second card each turn".
+fn draw_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name == names::DIVINATION {
+        return;
+    }
+    for place in Place::of(def) {
+        let Place::Battlefield(ix) = place else {
+            continue;
+        };
+        let wants_draw = def.face(ix).abilities.iter().any(|a| {
+            a.trigger()
+                .is_some_and(|t| !t.delayed && matches!(t.event, TriggerEvent::Draws(_)))
+        });
+        if !wants_draw {
+            continue;
+        }
+        let mut opening = Opening::new(def, place, "draw two cards with Divination");
+        opening.permanent(P0, names::ISLAND);
+        opening.permanent(P0, names::ISLAND);
+        opening.permanent(P0, names::PLAINS);
+        opening.cast(def, P0, names::DIVINATION);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
 }

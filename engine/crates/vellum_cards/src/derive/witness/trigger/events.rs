@@ -544,14 +544,14 @@ fn counters_put(
         Subject::A(_) | Subject::Another(_) | Subject::ThisOr(_) => props::GREEN_CREATURE.card,
         _ => return,
     };
-    let setup_target = |opening: &mut Opening| {
-        if recipient == props::GREEN_CREATURE.card {
-            opening.permanent(P0, props::GREEN_CREATURE.card);
-        }
+    let ally = if recipient == props::GREEN_CREATURE.card {
+        props::GREEN_CREATURE.card
+    } else {
+        props::VANILLA.card
     };
     if t.batched && def.name != names::ELVEN_RITE {
         let mut batch = Opening::new(def, place, "put two +1/+1 counters in one batch");
-        setup_target(&mut batch);
+        batch.permanent(P0, ally);
         batch.permanent(P0, names::FOREST);
         batch.permanent(P0, names::FOREST);
         batch.cast(def, P0, names::ELVEN_RITE);
@@ -559,9 +559,11 @@ fn counters_put(
         batch.stimuli.push(Stimulus::Keep);
         out.push(batch);
     }
-    if kind == Some(CounterKind::PlusOne) && def.name != names::SCAR {
+    if matches!(kind, Some(CounterKind::PlusOne | CounterKind::MinusOne)) && def.name != names::SCAR
+    {
         let mut wrong = Opening::new(def, place, "put a -1/-1 counter instead");
-        setup_target(&mut wrong);
+        wrong.permanent(P0, ally);
+        wrong.permanent(P0, names::SWAMP);
         wrong.cast(def, P0, names::SCAR);
         wrong.aim(P0, recipient);
         wrong.stimuli.push(Stimulus::Keep);
@@ -569,7 +571,7 @@ fn counters_put(
     }
     if def.name != names::BATTLEGROWTH {
         let mut twice = Opening::new(def, place, "put +1/+1 counters twice separately");
-        setup_target(&mut twice);
+        twice.permanent(P0, ally);
         twice.permanent(P0, names::FOREST);
         twice.permanent(P0, names::FOREST);
         let setup = &mut twice.start.setup.players[P0.index()];

@@ -210,7 +210,8 @@ pub(in crate::derive) fn with_extra_stops(
     let stops = extra_stops(def);
     for (label, stimuli) in openings.clone() {
         openings.extend(
-            extended(&stops, &stimuli).map(|(words, longer)| (format!("{label} {words}"), longer)),
+            extended(&stops, &stimuli, false)
+                .map(|(words, longer)| (format!("{label} {words}"), longer)),
         );
     }
 }
@@ -220,8 +221,27 @@ pub(in crate::derive) fn with_extra_stops(
 fn extended<'a>(
     stops: &'a [(&'static str, Stimulus)],
     stimuli: &'a [Stimulus],
+    advance_last_turn: bool,
 ) -> impl Iterator<Item = (&'static str, Vec<Stimulus>)> + 'a {
-    stops.iter().filter_map(move |&(words, stop)| {
+    let active_turn = if advance_last_turn {
+        stimuli
+            .iter()
+            .filter_map(|s| match *s {
+                Stimulus::PassUntil(t, step) if step != TurnStep::Upkeep => Some(t),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(TURN)
+    } else {
+        TURN
+    };
+    stops.iter().filter_map(move |&(words, mut stop)| {
+        if advance_last_turn
+            && matches!(stop, Stimulus::PassUntil(t, TurnStep::Upkeep) if t == LAST_TURN)
+            && active_turn == LAST_TURN
+        {
+            stop = Stimulus::PassUntil(LAST_TURN + 1, TurnStep::Upkeep);
+        }
         let reaches = match stop {
             Stimulus::PassUntil(turn, step) => stimuli
                 .iter()
@@ -242,7 +262,7 @@ pub(in crate::derive) fn past_triggered_modifications(
     stimuli: &[Stimulus],
 ) -> Vec<(&'static str, Vec<Stimulus>)> {
     let stops = stops_of(def, |a| a.kind() == AbilityKind::Triggered);
-    extended(&stops, stimuli).collect()
+    extended(&stops, stimuli, false).collect()
 }
 
 /// Like [`past_triggered_modifications`], for temporary modifications of any ability (including
@@ -253,7 +273,18 @@ pub(in crate::derive) fn past_temporary_modifications(
     stimuli: &[Stimulus],
 ) -> Vec<(&'static str, Vec<Stimulus>)> {
     let stops = stops_of(def, |_| true);
-    extended(&stops, stimuli).collect()
+    extended(&stops, stimuli, false).collect()
+}
+
+/// Like [`past_temporary_modifications`], also advancing `Duration::EndOfTurn` stops on
+/// opponent-turn (`LAST_TURN`) openings to `LAST_TURN + 1` upkeep. Used only on appended
+/// `effect_openings` so earlier scenario numbers stay unchanged.
+pub(in crate::derive) fn past_effect_modifications(
+    def: &CardDef,
+    stimuli: &[Stimulus],
+) -> Vec<(&'static str, Vec<Stimulus>)> {
+    let stops = stops_of(def, |_| true);
+    extended(&stops, stimuli, true).collect()
 }
 
 /// Stop on each side of a turn change after the trigger source is in place.

@@ -1,11 +1,17 @@
 //! Witnesses for instructions that deal or prevent damage.
 
-use vellum_card::{CardDef, Effect, PreventSide, Recipients};
-use vellum_scenario::Permanent;
+use vellum_card::{
+    AbilityKind, Amount, CardDef, CounterKind, Effect, Filter, Keywords, Node, PreventSide,
+    Recipients, Subject, TriggerEvent, Types,
+};
+use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::ME;
 
 use super::Witness;
 use super::followed::{Followed, openings_with};
+use crate::derive::play::Stimulus;
+use crate::derive::position::Place;
+use crate::derive::recipe::{Opening, source_name};
 use crate::names;
 
 /// `Effect::DealDamage` to a creature: player 1's 2/10 with no abilities, which survives up to
@@ -22,6 +28,120 @@ pub(super) const LARGE_CREATURE: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
+
+/// A 10/10 flying creature of player 1's (Wind Drake with eight +1/+1 counters) for damage
+/// spells and abilities that target only creatures with flying: `INDOMITABLE_ANCIENTS` has no
+/// flying, and the default flier dies to both `n` and `n - 1` damage.
+const LARGE_FLIER: Witness = Witness {
+    words: "with a flying creature of toughness 10",
+    mine: &[],
+    theirs: &[Permanent::new(names::WIND_DRAKE).counters(CounterKind::PlusOne, 8)],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Late damage witnesses appended in `followed` so earlier scenario numbers stay unchanged.
+pub(super) fn late_damage_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let mut needs_flier = false;
+    for ability in def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+    {
+        let deals_damage = ability
+            .data_effects()
+            .any(|e| e.any(&|i| matches!(i, Effect::DealDamage { .. })));
+        if !deals_damage {
+            continue;
+        }
+        for target in ability.targets() {
+            target.filter.walk(&mut |node| {
+                if let Node::Filter(Filter::Keywords(k)) = node
+                    && k.contains(Keywords::FLYING)
+                {
+                    needs_flier = true;
+                }
+            });
+        }
+    }
+    if needs_flier {
+        vec![&LARGE_FLIER]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Gated damage openings appended in `effect_openings`:
+/// 1) Cast an `Amount::X` damage spell with `X = 1` targeting a large creature so `only players`
+///    and `Objects::This` recipients cannot hide behind `X = 0` or player-only branches.
+/// 2) Deal 1 nonlethal damage with Cunning Sparkmage to a creature that triggers on being dealt
+///    damage (`TriggerEvent::IsDealtDamage`).
+pub(super) fn damage_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    if def.name != names::INDOMITABLE_ANCIENTS
+        && def.front().abilities.iter().any(|a| {
+            a.kind() == AbilityKind::Spell
+                && !a.targets().is_empty()
+                && a.data_effects().any(|e| {
+                    e.any(&|i| {
+                        matches!(
+                            i,
+                            Effect::DealDamage {
+                                to: Recipients::Both(..) | Recipients::Permanents(_),
+                                amount: Amount::X,
+                            }
+                        )
+                    })
+                })
+        })
+    {
+        let mut opening = Opening::new(def, Place::Hand, "cast with X = 1 at a creature");
+        opening.permanent(P1, names::INDOMITABLE_ANCIENTS);
+        opening.admit(def, names::INDOMITABLE_ANCIENTS);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::cast(P0, def.name)));
+        opening.stimuli.push(Stimulus::Aim(ME.x(1)));
+        opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+    }
+    if def.name != names::CUNNING_SPARKMAGE {
+        for place in Place::of(def) {
+            let Place::Battlefield(ix) = place else {
+                continue;
+            };
+            let face = def.face(ix);
+            if !face.types.contains(Types::CREATURE) {
+                continue;
+            }
+            let wants_damage = face.abilities.iter().any(|a| {
+                a.trigger().is_some_and(|t| {
+                    !t.delayed
+                        && matches!(t.subject, Subject::This)
+                        && matches!(t.event, TriggerEvent::IsDealtDamage { .. })
+                })
+            });
+            if !wants_damage {
+                continue;
+            }
+            let source = source_name(def, place);
+            let mut opening = Opening::new(def, place, "deal 1 nonlethal damage to this creature");
+            opening.permanent(P0, names::CUNNING_SPARKMAGE);
+            opening.admit(def, names::CUNNING_SPARKMAGE);
+            opening.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                names::CUNNING_SPARKMAGE,
+                0,
+            )));
+            opening.aim(P0, source);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
+}
 
 /// A shield against damage to a player shows nothing until damage comes. Player 0 casts
 /// Flame Rift ("deals 4 damage to each player") once the shield is up, so each life total
