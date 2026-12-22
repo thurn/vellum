@@ -1,0 +1,23 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Omashu City
+//! Land
+//!
+//! This land enters tapped.
+//! {T}: Add {R} or {G}.
+//! {4}, {T}, Sacrifice this land: Draw a card.
+// End of the generated card header.
+// Phase draft bb595d92751b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::OmashuCity
+    .abilities(&[
+        Ability::replacing(&Replacement::ENTERS_TAPPED),
+        Ability::tap_for_mana(ManaSet {
+            colors: 0b01_1000,
+            amount: 1,
+        }),
+        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .effect(&draw(you(), 1)),
+    ])
+    .card();
