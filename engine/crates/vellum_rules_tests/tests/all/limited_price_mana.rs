@@ -15,8 +15,8 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::{CardTable, Opt, Payment, Profile, reference};
 use vellum_card::{
-    Ability, AbilityIx, CardDef, Cost, CostPart, Face, ManaColor, ManaCost, ManaSet,
-    ObjectAbility, Purpose, Types, Zone, mana as cost,
+    Ability, AbilityIx, CardDef, Cost, CostPart, Face, ManaColor, ManaCost, ManaSet, ObjectAbility,
+    Purpose, Types, Zone, mana as cost,
 };
 
 const FACE: Face = Face {
@@ -134,13 +134,13 @@ fn a_payment_uses_up_the_turns_activation() {
         permanents(&mut g, LAND.name, 4);
         let barrels = permanents(&mut g, BARRELS.name, 2);
         let spell = g.give(g.me, BLUE_RED.name, Zone::Hand);
-        let second = g.give(g.me, BLUE_RED.name, Zone::Hand);
         g.pick(cast(spell));
         assert_eq!(g.s.object(spell).zone(), Zone::Stack, "{payment:?}");
         assert!(barrels.iter().all(|&slot| !g.s.object(slot).is_tapped()));
         assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6], "{payment:?}");
         assert!(!payable(&mut g, "{R}"), "{payment:?}");
         assert!(payable(&mut g, "{2}"), "{payment:?}");
+        let second = g.give(g.me, BLUE_RED.name, Zone::Hand);
         assert!(!g.offers_cast(second), "{payment:?}");
     }
 }

@@ -254,7 +254,7 @@ fn activations<L: Layout>(
             // here, once, as its limit says (see CR 602.5b).
             if cost.parts().is_empty() {
                 let copies = s.multiplicity(slot);
-                if a.limit() == crate::card::Limit::None || copies > UNITS as u64 {
+                if copies > UNITS as u64 {
                     return None;
                 }
                 for _ in 0..copies {

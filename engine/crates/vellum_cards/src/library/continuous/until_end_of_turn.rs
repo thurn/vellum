@@ -61,10 +61,7 @@ pub(super) const BONUS_FOR_FLYING: &[Scenario] = &[
 pub(super) const EVERY_BASIC_LAND_TYPE: &[Scenario] = &[
     Scenario::new("a Town gains the five basic land types, stays a Town and loses them again")
         .interaction(&[names::ADVENTURERS_INN])
-        .battlefield(
-            P0,
-            &[names::ADVENTURERS_INN, names::ISLAND, names::ISLAND],
-        )
+        .battlefield(P0, &[names::ADVENTURERS_INN, names::ISLAND, names::ISLAND])
         .battlefield(P1, &[names::FOREST])
         .hand(P0, &[names::ENERGYBENDING])
         .library(P0, &[names::SWAMP, names::SWAMP])

@@ -324,9 +324,7 @@ impl RuleKind {
             (
                 Governed::Block(Objects::This | Objects::AttachedTo | Objects::Target(_)),
                 When::Never,
-            ) => {
-                for_controller(RuleKind::CantBlock)
-            }
+            ) => for_controller(RuleKind::CantBlock),
             // "This creature can't attack or block." and an Aura's "Enchanted creature can't
             // attack or block.": a ban on attacking that the table also lists with the bans on
             // blocking (`RuleChanges::number`), asked of the creature itself or of the Aura or

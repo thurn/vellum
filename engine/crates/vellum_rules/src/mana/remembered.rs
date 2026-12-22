@@ -572,12 +572,14 @@ pub(super) fn add_amount<L: Layout>(
     debug_assert!(
         matches!(
             ability.body(),
-            Behavior::Data(&Effect::AddMana {
-                player: Players::You,
-                ..
-            } | &Effect::AddProduct {
-                player: Players::You,
-            })
+            Behavior::Data(
+                &Effect::AddMana {
+                    player: Players::You,
+                    ..
+                } | &Effect::AddProduct {
+                    player: Players::You,
+                }
+            )
         ),
         "a restricted mana ability only adds mana"
     );

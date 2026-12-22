@@ -16,8 +16,8 @@ use vellum_card::{
 mod modes;
 
 use crate::table::{
-    is_hand_mana, is_limited_mana_price, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
-    removed_counter,
+    is_hand_mana, is_limited_mana_price, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price,
+    is_untap_with_mana_price, removed_counter,
 };
 use modes::check_modes;
 

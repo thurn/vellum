@@ -107,10 +107,7 @@ fn only_a_power_and_toughness_change_finds_its_set_by_a_keyword() {
         zone: Zone::Battlefield,
         filter: vellum_card::prelude::power_at_most(1),
     };
-    assert_eq!(
-        applied(&of(powerful, &[BIGGER])),
-        Err(Unapplied::Affected)
-    );
+    assert_eq!(applied(&of(powerful, &[BIGGER])), Err(Unapplied::Affected));
 }
 
 /// A static ability has no resolution, so nothing was done before it, nothing was
