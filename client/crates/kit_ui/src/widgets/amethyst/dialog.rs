@@ -2,9 +2,15 @@
 //! independently so both answers stay available at large text sizes.
 
 use super::Card;
-use crate::element::{Element, TextAlign, column, text};
+use crate::element::{Align, Element, TextAlign, column, holder, text};
 use kit_base::paint::MenuSurface;
-use kit_base::tokens::{color, type_style};
+use kit_base::tokens::{color, size, space, type_style};
+
+/// The name of the box reserving space for the turning spinner on [`Card::progress`].
+pub const PROGRESS_SPINNER: &str = "progress spinner";
+/// The side in logical points of the space reserved for the spinner on [`Card::progress`],
+/// matching the spinner artwork's native size so it draws without scaling.
+pub const PROGRESS_SPINNER_SIZE: f32 = size::THINKING;
 
 impl Card {
     #[must_use]
@@ -62,11 +68,24 @@ impl Card {
     /// Once the session accepts a request there is no second action to take.
     #[must_use]
     pub fn progress(self, title: &str, status: &str) -> Element {
+        let spinner_slot = holder()
+            .name(PROGRESS_SPINNER)
+            .width(PROGRESS_SPINNER_SIZE)
+            .height(PROGRESS_SPINNER_SIZE)
+            .shrink(0.0)
+            .passes(true);
         self.assemble(
             self.masthead(title, None, None),
             self.body()
                 .child(column().grow(1.0))
-                .child(self.action(status).enabled(false))
+                .child(
+                    column()
+                        .align_items(Align::Center)
+                        .gap(space::L)
+                        .shrink(0.0)
+                        .child(spinner_slot)
+                        .child(self.action(status).enabled(false)),
+                )
                 .child(column().grow(1.0)),
             None,
         )

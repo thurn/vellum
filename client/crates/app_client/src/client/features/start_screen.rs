@@ -4,13 +4,62 @@ use app_screens::failure::Failure;
 use app_screens::screens::analytics::Message as AnalyticsMessage;
 use app_screens::screens::start::{self, StartScreen};
 use app_screens::screens::{Screen, start::menu::Page, tools::Tool};
-use kit_ui::element::Element;
+use game_hud::art::spinner;
+use glam::Vec2;
+use kit_ui::element::{Element, Shown, floats, holder};
+use kit_ui::layout::FloatLook;
+use kit_ui::widgets::amethyst::{PROGRESS_SPINNER, PROGRESS_SPINNER_SIZE};
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
 use crate::command::OpenRoom;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
 impl Client {
+    /// Whether the start screen's dealing progress card is showing its turning spinner.
+    pub(in crate::client) fn dealing_spinner_turning(&self) -> bool {
+        self.features.screen == Screen::Start
+            && self.features.sheet.is_none()
+            && self.features.failure.is_none()
+            && self.features.start_dealing()
+            && matches!(self.menu_page(), Some(Page::Format(_)))
+    }
+
+    /// Shows, hides and turns the spinner on the dealing progress card for the frame at `now`.
+    /// Like the update notice spinner, it asks for frames through `Client::display_wake` so it
+    /// never keeps a story or test from coming to rest.
+    pub(in crate::client) fn place_dealing_spinner(&mut self, now: u64) {
+        if !self.dealing_spinner_turning() {
+            if self.features.dealing_spinner_since.take().is_some() {
+                self.layer.float(floats::DEALING_SPINNER, None);
+            }
+            return;
+        }
+        let since = *self.features.dealing_spinner_since.get_or_insert_with(|| {
+            self.layer
+                .float(floats::DEALING_SPINNER, Some(dealing_ring()));
+            now
+        });
+        let Some(rect) = self
+            .layer
+            .screen_element(PROGRESS_SPINNER)
+            .and_then(|id| self.layer.element_rect(id))
+        else {
+            return;
+        };
+        let turn = self.data().hud.thinking.turn_ns();
+        let turns = (now.saturating_sub(since) as f32 / turn).fract();
+        self.layer.set_float_look(
+            floats::DEALING_SPINNER,
+            FloatLook {
+                point: Vec2::new(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5),
+                anchor: Vec2::splat(0.5),
+                scale: PROGRESS_SPINNER_SIZE / spinner::SIZE,
+                icon_progress: turns,
+                ..FloatLook::default()
+            },
+        );
+    }
+
     pub(in crate::client) fn take_lobbies(&mut self, lobbies: Vec<LobbyOffer>) {
         if super::update::<StartScreen>(self, &start::Message::Lobbies(lobbies)) {
             self.show_screen();
@@ -251,6 +300,20 @@ impl Mounted for StartScreen {
             }
         }
     }
+}
+
+/// The name of the turning spinner float shown on the dealing progress card.
+pub const DEALING_SPINNER_NAME: &str = "dealing spinner";
+
+/// The spinner at the size of its artwork, which its float scales down to `PROGRESS_SPINNER_SIZE`.
+fn dealing_ring() -> Element {
+    let mut ring = holder()
+        .name(DEALING_SPINNER_NAME)
+        .width(spinner::SIZE)
+        .height(spinner::SIZE)
+        .passes(true);
+    ring.shows = Some(Shown::Layers(spinner::menu_artwork()));
+    ring
 }
 
 /// The session command a press on the room's card gives.

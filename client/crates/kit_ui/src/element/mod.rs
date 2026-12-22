@@ -473,6 +473,9 @@ pub mod floats {
     /// The turning spinner beside the update notice, a float of its own so that it can be drawn
     /// smaller than its artwork (`FloatLook::scale`).
     pub const UPDATE_SPINNER: FloatId = FloatId(49);
+    /// The turning spinner on the menu card's dealing progress view, a float of its own so that it
+    /// can be drawn at its chosen size (`FloatLook::scale`) without re-laying out the screen.
+    pub const DEALING_SPINNER: FloatId = FloatId(83);
     /// One row of named counters for each player.
     pub const PLAYER_COUNTERS: [FloatId; SIDES] = [
         FloatId(44),

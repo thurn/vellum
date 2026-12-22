@@ -31,6 +31,12 @@ impl Layer {
         self.screen.as_ref().and_then(|node| find(node, name))
     }
 
+    /// Returns the laid-out border box of `element` in the current screen, in logical points.
+    #[must_use]
+    pub fn element_rect(&self, element: kit_frame::frame::ElementId) -> Option<Rect> {
+        self.find(element).map(|node| node.rect)
+    }
+
     /// Sets the pose of a decorative element and its children without changing their layout.
     pub fn pose_element(
         &mut self,

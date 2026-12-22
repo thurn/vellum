@@ -171,6 +171,7 @@ impl Client {
     pub(super) fn tick_layer(&mut self, now: u64) -> bool {
         // The update notice's floats are shown, placed and turned before the layer moves on.
         self.place_update_notice(now);
+        self.place_dealing_spinner(now);
         let ticked = self.layer.tick(now);
         if ticked.began {
             self.features.prompts.record_transition(now, ticked.length);

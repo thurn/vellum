@@ -235,6 +235,8 @@ pub(super) struct Features {
     pub sheet: Option<Sheet>,
     /// What the client knows about updates of the app, and what its update notice shows.
     pub update_notice: super::update_notice::UpdateNotice,
+    /// Client clock (ns) when the dealing progress spinner began turning.
+    pub dealing_spinner_since: Option<u64>,
     /// State of the one-time in-game bug report callout.
     pub bug_hint: super::bug_hint::BugHint,
     pub failure: Option<super::Failure>,
@@ -303,6 +305,7 @@ impl Default for Features {
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
             update_notice: super::update_notice::UpdateNotice::default(),
+            dealing_spinner_since: None,
             bug_hint: super::bug_hint::BugHint::default(),
             failure: None,
             refused: false,

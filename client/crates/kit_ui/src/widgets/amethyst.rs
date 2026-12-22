@@ -9,6 +9,7 @@ mod options;
 pub mod preferences;
 
 pub use controls::{binding, binding_icon, checkbox, icon, info, section, text_field, tick_mark};
+pub use dialog::{PROGRESS_SPINNER, PROGRESS_SPINNER_SIZE};
 pub use options::option;
 
 use crate::element::{

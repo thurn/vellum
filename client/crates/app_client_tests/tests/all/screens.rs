@@ -407,6 +407,47 @@ fn a_fair_start_keeps_the_start_screen_until_the_new_game_sends_a_view() {
         "{}",
         page.tree()
     );
+    page.set_looking(true);
+    page.still();
+    let spinner_draws = |page: &mut Page| {
+        let frame = page.frame();
+        let owner = frame
+            .resolved
+            .iter()
+            .position(|item| frame.name(item.name) == "dealing spinner")?;
+        let draws: Vec<_> = frame
+            .draws
+            .iter()
+            .zip(&frame.owners)
+            .filter(|(_, index)| usize::try_from(**index) == Ok(owner))
+            .map(|(draw, _)| (draw.model, draw.tint))
+            .collect();
+        Some(draws)
+    };
+    let start_draws = spinner_draws(&mut page).expect("the dealing spinner is shown");
+    assert!(
+        start_draws
+            .iter()
+            .any(|(_, tint)| *tint == kit_base::tokens::color::HEADING),
+        "the dealing spinner draws its arcs"
+    );
+    let spinner_rect = page.find("region \"dealing spinner\"").rect();
+    let button_rect = page.find(dealing).rect();
+    assert!(
+        spinner_rect.y + spinner_rect.height <= button_rect.y,
+        "the dealing spinner sits above the Dealing… button: spinner={spinner_rect:?}, button={button_rect:?}"
+    );
+    assert_eq!(
+        page.client_mut().display_wake(),
+        kit_frame::frame::Wake::Now,
+        "the dealing spinner asks for live frames"
+    );
+    page.step(app_client::driver::Duration(200_000_000));
+    let later_draws = spinner_draws(&mut page).expect("the dealing spinner stays while dealing");
+    assert_ne!(
+        start_draws, later_draws,
+        "the dealing spinner turns over time"
+    );
     // Enter presses the start button, which sends nothing more while the deal is judged.
     page.key(kit_ui::input::KeyCode::Enter);
     page.still();
@@ -423,6 +464,10 @@ fn a_fair_start_keeps_the_start_screen_until_the_new_game_sends_a_view() {
         page.tree()
     );
     assert!(page.try_find("region \"game over\"").is_err());
+    assert!(
+        spinner_draws(&mut page).is_none(),
+        "the dealing spinner disappears once dealt"
+    );
 }
 
 #[test]
