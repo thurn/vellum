@@ -192,6 +192,23 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
             });
         }
     }
+    // A label below the card can overlap the prompt bar on a small phone. If another
+    // option already needs space above its card, put plain labels in that space too.
+    if displays.iter().any(|display| !display.captions.is_empty()) {
+        for way in &ways {
+            if !displays.iter().any(|display| display.button == way.id) {
+                displays.to_mut().push(WayDisplay {
+                    button: way.id,
+                    captions: vec![WayCaption {
+                        heading: Msg::default(),
+                        name: way.label.clone(),
+                        casting: None,
+                    }],
+                    level: None,
+                });
+            }
+        }
+    }
     let upper = displays
         .iter()
         .map(|way| {
