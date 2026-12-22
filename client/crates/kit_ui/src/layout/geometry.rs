@@ -1,8 +1,8 @@
 //! Flat geometry in logical points, shared by painting and scene placement.
 
-use glam::Vec2;
-use kit_base::geometry::plane::Zoom;
-use kit_frame::frame::{ScreenClip, StateBits};
+use glam::{Affine3A, Vec2};
+use kit_base::geometry::plane::{ScreenPlane, Zoom};
+use kit_frame::frame::{Draw, ScreenClip, StateBits};
 
 use super::{Layer, Node, panel::mask_of, write::moved};
 use crate::element::{Gradient, Overflow};
@@ -139,4 +139,29 @@ pub(super) fn corners(rect: Rect, turn: f32) -> [Vec2; 4] {
     let center = corners[0].midpoint(corners[2]);
     let rotation = Vec2::from_angle(turn);
     corners.map(|corner| center + rotation.rotate(corner - center))
+}
+
+/// A rounded panel runs along the diagonal. Scale a unit square to the
+/// stroke’s length and thickness before rotating it so the caps stay circular.
+pub(super) fn diagonal(
+    camera: &ScreenPlane,
+    rect: Rect,
+    rising: bool,
+    thickness: f32,
+    tint: [u8; 4],
+) -> Draw {
+    let span = Vec2::new(rect.width, rect.height);
+    let center = Vec2::new(rect.x, rect.y) + span / 2.0;
+    let unit = Rect {
+        x: center.x - 0.5,
+        y: center.y - 0.5,
+        width: 1.0,
+        height: 1.0,
+    };
+    let angle = rect.height.atan2(rect.width);
+    let size = Vec2::new(span.length() + thickness, thickness);
+    let transform = camera.layer_transform(unit)
+        * Affine3A::from_rotation_z(if rising { angle } else { -angle })
+        * Affine3A::from_scale(size.extend(1.0));
+    Draw::panel(transform, tint, tint, size, thickness / 2.0, 0.0)
 }

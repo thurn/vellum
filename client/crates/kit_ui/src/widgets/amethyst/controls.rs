@@ -3,9 +3,11 @@
 
 use super::Card;
 use crate::element::{
-    Align, Element, Justify, Position, Presence, Shown, TextAlign, Timing, column, row, text,
+    Align, Element, Justify, Position, Property, Shown, TextAlign, Timing, Transition, column, row,
+    text,
 };
 use crate::widgets::{FieldState, IconButtonStyle, IconId, field, icon_button_styled, icons};
+use glam::Vec2;
 use kit_base::paint::MenuSurface;
 use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -71,54 +73,69 @@ pub fn info(name: &str, expanded: bool) -> Element {
     icon(icons::INFO, name).selected(expanded)
 }
 
-/// The bundled typefaces lack a check glyph. Two diagonal strokes form one
-/// mark so an option and a checkbox can show the same saved value.
-pub(super) fn mark() -> Element {
-    let short = size::CHECK * ratio::QUARTER;
-    mark_row().children(strokes(short))
+// Animate the box between the endpoints, keeping the pen width constant. Moving
+// the rising box up as it grows keeps its lower left corner at the bend.
+const fn stroke(duration: f32, delay: f32) -> [Transition; 3] {
+    let timing = Timing::new(duration, delay, Curve::LINEAR);
+    [
+        Transition::new(Property::Width, timing),
+        Transition::new(Property::Height, timing),
+        Transition::new(Property::Translation, timing),
+    ]
 }
 
-/// The mark of a checkbox that is `checked`. Its two strokes appear one after the other, short
-/// end first, as if drawn with a pen, and disappear in the reverse order. The row keeps its
-/// size without strokes so the strokes do not move while they come and go. With Reduce Motion
-/// on, the layer ignores the timings and the strokes change at once. A list can show it alone
-/// as a yes that is not a control, such as a player being ready.
+/// A check for both toggles and selected rows. The longer stroke takes twice
+/// as long to draw. Erasing follows the same path in reverse.
 #[must_use]
 pub fn tick_mark(checked: bool) -> Element {
-    let short = size::CHECK * ratio::QUARTER;
-    let first = ratio::TICK_MS * ratio::QUARTER;
-    let rest = ratio::TICK_MS - first;
-    let timed = |delay, duration| Timing::new(duration, delay, Curve::LINEAR);
-    let [mut short_stroke, mut long_stroke] = strokes(short);
-    short_stroke = short_stroke
-        .name("tick short")
-        .enter(Presence::fade(timed(0.0, first)))
-        .leave(Presence::fade(timed(rest, first)));
-    long_stroke = long_stroke
-        .name("tick long")
-        .enter(Presence::fade(timed(first, rest)))
-        .leave(Presence::fade(timed(0.0, rest)));
-    mark_row()
-        .width(short + short * 2.0 - size::HAIRLINE)
-        .height(short * 2.0)
-        .children(
-            checked
-                .then_some([short_stroke, long_stroke])
-                .into_iter()
-                .flatten(),
-        )
-}
+    const THICKNESS: f32 = size::CHECK * ratio::QUARTER / 2.0;
+    const RADIUS: f32 = THICKNESS / 2.0;
+    const SHORT: f32 = size::CHECK * ratio::QUARTER - RADIUS;
+    const LONG: f32 = SHORT * 2.0;
+    const FIRST: f32 = ratio::TICK_MS * SHORT / (SHORT + LONG);
+    const REST: f32 = ratio::TICK_MS - FIRST;
+    const DOWN: &[Transition] = &stroke(FIRST, 0.0);
+    const UP: &[Transition] = &stroke(REST, FIRST);
+    const ERASE_UP: &[Transition] = &stroke(REST, 0.0);
+    const ERASE_DOWN: &[Transition] = &stroke(FIRST, REST);
 
-fn mark_row() -> Element {
-    row().name("mark").align_items(Align::End).shrink(0.0)
-}
-
-fn strokes(short: f32) -> [Element; 2] {
-    let stroke = |side, ink| row().width(side).height(side).background_image(vec![ink]);
-    [
-        stroke(short, gradient::FALL),
-        stroke(short * 2.0, gradient::RISE).margin([0.0, 0.0, 0.0, -size::HAIRLINE]),
-    ]
+    let bend = Vec2::new(RADIUS + SHORT, RADIUS + LONG);
+    let leg = |name, origin: Vec2, length, rising, timing| {
+        let side = if checked { length } else { 0.0 };
+        let mut line = row()
+            .name(name)
+            .position(Position::Absolute)
+            .inset([Some(origin.y), None, None, Some(origin.x)])
+            .width(side)
+            .height(side)
+            .translation(Vec2::new(0.0, if rising { -side } else { 0.0 }))
+            .transition(timing)
+            .color(color::TEXT);
+        line.shows = Some(Shown::Diagonal {
+            rising,
+            thickness: THICKNESS,
+        });
+        line
+    };
+    row()
+        .name("mark")
+        .shrink(0.0)
+        .width(SHORT + LONG + THICKNESS)
+        .height(LONG + THICKNESS)
+        .child(leg(
+            "tick short",
+            bend - Vec2::splat(SHORT),
+            SHORT,
+            false,
+            if checked { DOWN } else { ERASE_DOWN },
+        ))
+        .child(leg(
+            "tick long",
+            bend,
+            LONG,
+            true,
+            if checked { UP } else { ERASE_UP },
+        ))
 }
 
 #[must_use]

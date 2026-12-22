@@ -111,6 +111,9 @@ pub enum Shown {
     /// An icon `size` logical points on a side, centred in the element's content box and
     /// tinted with its text color.
     Icon(IconId, u16),
+    /// A round-ended line between opposite corners of the paint box. The caps extend
+    /// half the thickness past each corner. A rising line starts at the bottom left.
+    Diagonal { rising: bool, thickness: f32 },
     /// A stack of icons whose cells share the element's content box.
     Layers(LayeredIcon),
 }

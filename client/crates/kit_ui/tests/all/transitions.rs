@@ -314,42 +314,82 @@ fn a_descendant_changing_size_stops_the_slide_of_the_rows_around_it() {
     close(lower.corners[3].y, top + 48.0);
 }
 
+// The layout checks see the same occupied row when two complete strokes fade in.
+// Follow the tip of each stroke to distinguish drawing from fading.
+fn tick_points(frame: &Frame) -> [Vec2; 3] {
+    let down = element(frame, "tick short");
+    let up = element(frame, "tick long");
+    close(down.opacity, 1.0);
+    close(up.opacity, 1.0);
+    [down.corners[3], down.corners[1], up.corners[2]]
+}
+
+fn close_point(actual: Vec2, expected: Vec2) {
+    close(actual.x, expected.x);
+    close(actual.y, expected.y);
+}
+
 #[test]
 fn a_checkbox_tick_is_drawn_short_stroke_first_and_erased_long_stroke_first() {
     use kit_ui::widgets::amethyst::checkbox;
     let mut layer = started(checkbox("Option", false));
-    let drawn = |layer: &Layer, name: &str| {
-        let frame = draw(layer);
-        frame
-            .resolved
-            .iter()
-            .find(|element| frame.name(element.name) == name)
-            .map(|element| element.opacity)
-    };
-    assert_eq!(drawn(&layer, "tick short"), None);
-
     layer.show(Some(checkbox("Option", true)));
     layer.tick(10 * MS);
     layer.tick(35 * MS);
-    // 25 ms into a 150 ms drawing: the short stroke (a quarter, 37.5 ms) is two thirds drawn.
-    close(drawn(&layer, "tick short").expect("drawn"), 25.0 / 37.5);
-    close(drawn(&layer, "tick long").expect("drawn"), 0.0);
+    let down = tick_points(&draw(&layer));
     layer.tick(110 * MS);
-    close(drawn(&layer, "tick short").expect("drawn"), 1.0);
-    close(
-        drawn(&layer, "tick long").expect("drawn"),
-        (100.0 - 37.5) / 112.5,
-    );
-    layer.tick(200 * MS);
-    assert_eq!(drawn(&layer, "tick long"), Some(1.0));
+    let up = tick_points(&draw(&layer));
+    layer.tick(160 * MS);
+    let full = draw(&layer);
+    let [start, bend, end] = tick_points(&full);
+    assert!(start.x < bend.x && bend.x < end.x);
+    assert!(end.y < start.y && start.y < bend.y);
+    close_point(bend, element(&full, "tick long").corners[0]);
+
+    // The first 50 ms draw the short leg. The next 100 ms draw the longer one.
+    close_point(down[0], start);
+    close_point(down[1], start.midpoint(bend));
+    close_point(down[2], bend);
+    close_point(up[1], bend);
+    close_point(up[2], bend.midpoint(end));
 
     layer.show(Some(checkbox("Option", false)));
     layer.tick(210 * MS);
     layer.tick(260 * MS);
-    // 50 ms into the erasing: the long stroke (112.5 ms) is partly gone, the short one waits.
-    close(
-        drawn(&layer, "tick long").expect("drawn"),
-        1.0 - 50.0 / 112.5,
-    );
-    close(drawn(&layer, "tick short").expect("drawn"), 1.0);
+    let erasing = tick_points(&draw(&layer));
+    close_point(erasing[1], bend);
+    close_point(erasing[2], bend.midpoint(end));
+    layer.tick(335 * MS);
+    let erasing = tick_points(&draw(&layer));
+    close_point(erasing[1], start.midpoint(bend));
+    close_point(erasing[2], bend);
+}
+
+#[test]
+fn a_selected_option_and_a_reduced_motion_checkbox_show_the_same_complete_tick() {
+    use kit_ui::widgets::{
+        MenuRow,
+        amethyst::{checkbox, option},
+    };
+    let mut item = MenuRow::new("Loop");
+    item.checked = true;
+    let selected = draw(&started(option(&item)));
+    let mut layer = started(checkbox("Option", false));
+    layer.set_reduced_motion(true);
+    layer.show(Some(checkbox("Option", true)));
+    layer.tick(10 * MS);
+    let checked = draw(&layer);
+    let relative = |frame: &Frame| {
+        let mark = element(frame, "mark").corners;
+        let points = tick_points(frame);
+        for point in points {
+            assert!(point.cmpgt(mark[3]).all() && point.cmplt(mark[1]).all());
+        }
+        let bottom_left = Vec2::new(points[0].x, points[1].y);
+        close_point(bottom_left.midpoint(points[2]), mark[3].midpoint(mark[1]));
+        points.map(|point| point - mark[3])
+    };
+    for (a, b) in relative(&selected).into_iter().zip(relative(&checked)) {
+        close_point(a, b);
+    }
 }

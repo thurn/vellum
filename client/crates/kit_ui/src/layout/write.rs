@@ -379,6 +379,10 @@ impl Layer {
     ) {
         let clip = look.clip.map_or(0, |(_, entry)| entry);
         let content = moved(node.content, look.point);
+        let tint = || {
+            let color = ink(node, state, look.tint, self.focus_shown);
+            faded(look.filters.color(color), look.opacity)
+        };
         let draw = match node.element.shows {
             Some(Shown::Icon(icon, side)) => {
                 let Some(sprite) = self.icons.get(icon, side) else {
@@ -411,12 +415,7 @@ impl Layer {
                 if let Some(missing) = shadowed {
                     builder.undrawn(index, missing);
                 }
-                let tint = faded(
-                    look.filters
-                        .color(ink(node, state, look.tint, self.focus_shown)),
-                    look.opacity,
-                );
-                Draw::icon(camera.layer_transform(at), tint, sprite)
+                Draw::icon(camera.layer_transform(at), tint(), sprite)
             }
             Some(
                 Shown::Face(face, size)
@@ -446,6 +445,13 @@ impl Layer {
                     draw = draw.with_face_cutout();
                 }
                 draw
+            }
+            Some(Shown::Diagonal { rising, thickness }) => {
+                let rect = moved(node.paint_rect(), look.point);
+                if rect.width <= 0.0 || rect.height <= 0.0 {
+                    return;
+                }
+                super::geometry::diagonal(camera, rect, rising, thickness, tint())
             }
             Some(Shown::Layers(icon)) => {
                 let missing = self.write_icon_layers(icon, content, look, clip, builder, camera);

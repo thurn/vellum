@@ -2,7 +2,7 @@
 //! considers a different row. Only the owner's action changes the value.
 
 use super::Card;
-use super::controls::mark;
+use super::controls::tick_mark;
 use super::preferences::caret;
 use crate::element::{
     Action, Align, Anchor, Element, Justify, Overflow, Presence, Timing, row, text,
@@ -72,7 +72,7 @@ pub fn option(item: &MenuRow) -> Element {
                 .width(size::CHECK)
                 .shrink(0.0)
                 .justify_content(Justify::Center)
-                .child(mark().scale(kit_base::tokens::ratio::TICK_SCALE))
+                .child(tick_mark(true).scale(kit_base::tokens::ratio::TICK_SCALE))
         }));
     choice.style.padding[3] = space::M;
     choice.press.clone_from(&item.action);
