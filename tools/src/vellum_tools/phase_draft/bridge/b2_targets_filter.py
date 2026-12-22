@@ -154,7 +154,11 @@ def plain_spell(word: str | None, valid_card: object) -> str | None:
     if word == "colorless":
         return "Filter::Colorless" if valid_card is None else None
     if word == "multicolored":
-        return "Filter::Multicolored" if valid_card is None else None
+        if valid_card is None or typed(
+            valid_card, ["Card"], [{"type": "Multicolored"}]
+        ):
+            return "Filter::Multicolored"
+        return None
     if word == "instant or sorcery":
         both = [
             {"type": "Typed", "type_filters": [t], "controller": None, "properties": []}
@@ -239,7 +243,7 @@ def cast_who(who: str, valid_target: object) -> str | None:
             "properties": [],
         }
         return "Players::EachOpponent" if valid_target == opponent else None
-    return "each_player()" if valid_target is None else None
+    return "each_player()" if valid_target in (None, {"type": "Player"}) else None
 
 
 def plain_cast(node: Node, build: Build) -> str:

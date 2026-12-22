@@ -305,7 +305,10 @@ def unless_cost(node: Node, build: Build) -> str:
     if payer != {"type": "Controller"}:
         raise Unsupported("trigger.unless_pay: unsupported payer", "unless_pay.payer")
     cost = Node(paid.take("cost"), "unless_pay.cost")
-    cost.expect("type", "Fixed", required=True)
+    if cost.fields.get("type") == "Mana":
+        cost.take("type")
+    else:
+        cost.expect("type", "Fixed", required=True)
     mana = mana_cost(cost.take("cost"))
     cost.finish()
     paid.finish()

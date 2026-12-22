@@ -15,7 +15,10 @@ from typing import cast
 from . import card_store, paths
 
 PIN: Path = paths.REPO / "data" / "phase-data.json"
-URL = "https://data.phase-rs.dev/card-data.json"
+
+
+def card_data_url(card_data_hash: str) -> str:
+    return f"https://data.phase-rs.dev/card-data-{card_data_hash}.json"
 
 
 def read(pin: Path = PIN) -> dict[str, card_store.Json] | str:
@@ -35,9 +38,15 @@ def cache_path(kind: str, card_data_hash: str) -> Path:
 @cache
 def load(pin: Path, destination: Path) -> dict[str, card_store.Json]:
     release = cast(dict[str, str], json.loads(pin.read_text()))
+    card_data_hash = release["card_data_hash"]
     return cast(
         dict[str, card_store.Json],
-        pinned_json(URL, destination, release["sha256"], release["card_data_hash"]),
+        pinned_json(
+            card_data_url(card_data_hash),
+            destination,
+            release["sha256"],
+            card_data_hash,
+        ),
     )
 
 

@@ -88,7 +88,8 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   card-data release by its published `card_data_hash` and the SHA-256 of the
   JSON bytes. `just card brief` and `just card new` use Phase's typed parse as a
   drafting source. The MIT/Apache-2.0 project publishes the JSON at
-  `https://data.phase-rs.dev/card-data.json`. Vellum stores it in
+  `https://data.phase-rs.dev/card-data-<card_data_hash>.json`. The hash is the
+  first 16 hexadecimal digits of the file's SHA-256. Vellum stores the file in
   `$VELLUM_CACHE/phase/card-data-<card_data_hash>.json` and verifies it against
   the pin when loading it. Phase publishes its current coverage report at
   `https://data.phase-rs.dev/coverage-data.json` and replaces it at each

@@ -338,6 +338,12 @@ def ward(value: object, build: Build) -> Ability:
 
 
 def cumulative_upkeep(value: object, build: Build) -> Ability:
+    if isinstance(value, dict):
+        node = Node(value, "keyword:CumulativeUpkeep")
+        node.expect("type", "Mana", required=True)
+        mana = cost_of("Cumulative upkeep", node.take("cost"), build)
+        node.finish()
+        return Ability(f"Ability::cumulative_upkeep(Cost::mana({mana}))")
     if not isinstance(value, str):
         raise reject("CumulativeUpkeep", "type")
     if re.fullmatch(MANA, value):

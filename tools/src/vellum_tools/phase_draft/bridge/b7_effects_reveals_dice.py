@@ -82,6 +82,7 @@ def hand(code: Node, build: Build, text: str) -> tuple[re.Match[str], Target, ob
     if len(matches) != 1:
         raise reject("effect:RevealHand.description")
     match = matches[0]
+    code.expect("reveal", bool(match["reveal"]))
     player = (match["reveal"] or match["look"]).lower()
     if kind != HAND_TARGETS[player]:
         raise reject(f"effect:RevealHand.target:{kind}")
@@ -109,7 +110,7 @@ def hand(code: Node, build: Build, text: str) -> tuple[re.Match[str], Target, ob
 def reveal_hand(code: Node, build: Build) -> str:
     text = description(build)
     match, subject, filtering = hand(code, build, text)
-    if build.scope.duration is not None or filtering != ANY:
+    if build.scope.duration is not None or filtering not in (ANY, {"type": "None"}):
         raise reject("effect:RevealHand.card_filter")
     if text[match.end() :] not in ("", "."):
         raise reject("effect:RevealHand.description")

@@ -248,14 +248,22 @@ def optional_data(value: object) -> Node:
 
 
 def optional_mana(value: object, build: Build) -> list[tuple[str, Ability]]:
-    """Phase's copy of a kicker's cost, or the {0} of a gift, which the keyword's reader
+    """Phase's copy of a kicker or buyback cost, or the {0} of a gift, which the keyword's reader
     has already read."""
     data = optional_data(value)
     mana = mana_cost(data.take("cost"))
     data.finish()
     kicker = f"CastingOption::Kicker {{ cost: {mana}, "
     gift = mana == NONE and "CastingOption::Gift" in build.casting
-    if not gift and not any(option.startswith(kicker) for option in build.casting):
+    copied = any(
+        f"CastingOption::{name}({mana})" in build.casting
+        for name in ("Buyback", "Offspring")
+    )
+    if (
+        not gift
+        and not copied
+        and not any(option.startswith(kicker) for option in build.casting)
+    ):
         raise Unsupported(
             "additional_cost: an optional cost no keyword pays",
             "card.additional_cost.data:Mana",

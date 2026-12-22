@@ -155,6 +155,10 @@ def dig(code: Node, build: Build) -> str:
     rest_destination = code.take("rest_destination")
     if rest_destination == "Library":
         order = bottom_order(description, "Dig")
+        code.expect(
+            "rest_order",
+            "random" if order == "LibraryOrder::Random" else "player_choice",
+        )
         rest = f"LibraryRest::Bottom({order})"
     elif rest_destination == "Graveyard":
         order = ""

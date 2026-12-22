@@ -21,6 +21,7 @@ from . import (
     store_cards,
 )
 from .draft_reading import Candidate as Candidate
+from .phase_draft import shapes
 from .phase_draft.build import token_face
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
@@ -115,10 +116,12 @@ def phase_candidates(
         source_text, context
     ) != render_diff.normalize(oracle.text, context):
         return PhaseCandidates(note="The Phase and card store Oracle texts differ.")
+    lines = render_diff.strip_reminder_text(oracle.text, context).splitlines()
+    entry = shapes.card(entry, lines, context)
     cost = entry.get("mana_cost")
     shards = cost.get("shards", []) if isinstance(cost, dict) else []
     build = Build(
-        oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines(),
+        oracle_lines=lines,
         has_x="X" in shards,
         card_type=entry.get("card_type"),
         is_spell=context.spell,

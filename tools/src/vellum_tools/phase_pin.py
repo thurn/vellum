@@ -6,6 +6,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import sys
 import urllib.request
 from collections.abc import Callable
@@ -27,9 +28,15 @@ def consistent_pair(fetch: Callable[[str], bytes]) -> tuple[bytes, bytes]:
     """Coverage then card data then coverage again; retry if a release came between."""
     for _ in range(ATTEMPTS):
         first = fetch(COVERAGE_URL)
-        cards = fetch(phase_data.URL)
-        if fetch(COVERAGE_URL) == first:
-            return first, cards
+        release = str(json.loads(first)["card_data_hash"])
+        if not re.fullmatch(r"[0-9a-f]{16}", release):
+            raise ValueError(f"invalid Phase card_data_hash: {release}")
+        cards = fetch(phase_data.card_data_url(release))
+        if fetch(COVERAGE_URL) != first:
+            continue
+        if not hashlib.sha256(cards).hexdigest().startswith(release):
+            raise ValueError(f"card data SHA-256 differs from Phase release {release}")
+        return first, cards
     raise RuntimeError(
         f"Phase published a release during each of {ATTEMPTS} download attempts"
     )

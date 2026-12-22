@@ -326,6 +326,12 @@ def craft(value: object, build: Build) -> Ability:
 
 def splice(value: object, build: Build) -> Ability:
     match = SPLICE.fullmatch(keyword_line("Splice", build))
+    if isinstance(value, dict) and match is not None:
+        node = Node(value, "keyword:Splice")
+        node.expect("subtype", "Arcane", required=True)
+        checked_cost("Splice", node.take("cost"), match[1])
+        node.finish()
+        value = "Arcane"
     if value != "Arcane" or match is None:
         raise reject("Splice", "template")
     printed = re.findall(r"\{([^{}]+)\}", match[1])

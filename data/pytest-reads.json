@@ -161,7 +161,7 @@
       "data/phase-data.json"
     ],
     "tools/src/vellum_tools/phase_data.py": [
-      "data/phase-coverage-63afd55f125ac2b4.json.gz",
+      "data/phase-coverage-12cfd6b9ff07182c.json.gz",
       "data/phase-data.json"
     ],
     "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [
@@ -616,6 +616,9 @@
     "tools/tests/test_phase_draft_faces.py": [
       "tools/tests/fixtures/phase-draft-faces.json"
     ],
+    "tools/tests/test_phase_draft_release.py": [
+      "tools/tests/fixtures/phase-draft-release.json"
+    ],
     "tools/tests/test_phase_draft_statics.py": [
       "tools/tests/fixtures/phase-draft-statics.json"
     ],
@@ -633,6 +636,9 @@
     ],
     "tools/tests/test_phase_keywords_params.py": [
       "tools/tests/fixtures/phase-keywords-params.json"
+    ],
+    "tools/tests/test_phase_pin.py": [
+      "data/phase-data.json"
     ],
     "tools/tests/test_phase_registries.py": [
       "tools/src/vellum_tools/phase_draft/bridge",

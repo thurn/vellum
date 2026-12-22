@@ -281,6 +281,30 @@ def source_stat(name: str, stat: str) -> Reader:
     return read
 
 
+def scoped_stat(name: str, stat: str) -> Reader:
+    """Phase now says which object supplied the stat. Check that the
+    instruction actually has that object before borrowing the old reader."""
+
+    def read(node: Node, build: Build) -> str:
+        scope = node.take("scope")
+        subject = source_object(name, build)
+        if (
+            (
+                scope == {"type": "CostPaidObject"}
+                and subject.startswith("Objects::Paid(")
+            )
+            or (scope == {"type": "Target"} and subject.startswith("Objects::Target("))
+            or (scope == {"type": "Source"} and subject == "Objects::This")
+            or (scope == {"type": "EventSource"} and subject == "Objects::TriggeredOn")
+        ):
+            return f"Amount::{stat}({subject})"
+        raise reject(
+            f"qty:{name}.scope", "the instruction does not identify that object"
+        )
+
+    return read
+
+
 def tracked_size(node: Node, build: Build) -> str:
     """`qty:TrackedSetSize`: how many objects the instruction before took or revealed."""
     if not any(step in MOVING for step in build.chain):
@@ -310,6 +334,12 @@ QUANTITIES.register("PreviousEffectAmount", previous_amount)
 QUANTITIES.register("TrackedSetSize", tracked_size)
 for _key, _stat in STATS.items():
     QUANTITIES.register(_key, source_stat(_key, _stat))
+for _name, _stat in (
+    ("Power", "Power"),
+    ("Toughness", "Toughness"),
+    ("ObjectManaValue", "ManaValue"),
+):
+    QUANTITIES.register(_name, scoped_stat(_name, _stat))
 TARGETS.register("TrackedSet", tracked_set)
 CONDITIONS.register("IfYouDo", did)
 __all__ = ["amount", "condition", "cost_facts", "event_amount"]
