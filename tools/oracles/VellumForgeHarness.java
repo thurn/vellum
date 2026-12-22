@@ -63,6 +63,7 @@ import forge.game.player.PlayerController;
 import forge.game.player.RegisteredPlayer;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
+import forge.game.ability.effects.CharmEffect;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.spellability.AbilitySub;
 import forge.game.spellability.OptionalCostValue;
@@ -2570,6 +2571,10 @@ public final class VellumForgeHarness {
         @Override
         public List<AbilitySub> chooseModeForAbility(SpellAbility sa, List<AbilitySub> possible,
                 int min, int max, boolean allowRepeat) {
+            if (max == 0) {
+                // "Choose up to X" with X at 0: Vellum asks nothing (CR 700.2b).
+                return new ArrayList<>();
+            }
             if (!run.scriptedModes(player, sa)) {
                 return super.chooseModeForAbility(sa, possible, min, max, allowRepeat);
             }
@@ -3246,6 +3251,18 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostDiscard discard
                         && "Card".equals(discard.getType()) && discard.getAbilityAmount(ability) == 1
                         ? run.new ScriptedDiscard(discard) : part);
+                ability.setPayCosts(payment);
+            }
+            // "You may sacrifice an artifact or creature. If you do, ..." is a cost of the trigger
+            // in Forge, whose AI picks what to sacrifice as it pays. Replay Vellum's choice.
+            if (ability.getPayCosts() != null && run.isAnswerFor(run.peekPastAsserts(), player, "sacrifice")
+                    && ability.getPayCosts().getCostParts().stream().anyMatch(part -> part instanceof CostSacrifice sac
+                            && !sac.payCostFromSource() && Integer.valueOf(1).equals(sac.getAbilityAmount(ability)))) {
+                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+                picks.add(run.takeFor(player, "sacrifice"));
+                Cost payment = ability.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
+                        ? run.new ScriptedSacrifice(sac, picks) : part);
                 ability.setPayCosts(payment);
             }
             super.playSpellAbilityNoStack(ability, canSetupTargets);
@@ -4324,7 +4341,8 @@ public final class VellumForgeHarness {
                 // Vellum chooses the next trigger and then its targets before ordering
                 // the rest. Put each trigger on the stack before taking another choice.
                 SpellAbility sa = remaining.remove(nextTrigger(remaining));
-                if (sa.isTrigger() && !sa.isCopied() && scriptedTargets(sa)) {
+                if (sa.isTrigger() && !sa.isCopied()
+                        && (scriptedTargets(sa) || run.scriptedModes(player, sa))) {
                     run.checkAsserts();
                     if (run.mode == Run.Mode.RESOLVE && !run.onStack(run.resolving)) {
                         // The object a Resolve step waited on has resolved and its trigger, such
@@ -4335,6 +4353,11 @@ public final class VellumForgeHarness {
                         run.stopped = true;
                     }
                     run.mode = Run.Mode.PLAY;
+                    // A modal trigger's controller chooses its modes and then their targets as
+                    // it is put on the stack, and it is removed if none is chosen (CR 603.3c).
+                    if (sa.getApi() == ApiType.Charm && !CharmEffect.makeChoices(sa)) {
+                        continue;
+                    }
                     run.chooseTargets(player, sa);
                     ComputerUtil.playStack(sa, player, getGame());
                 } else if (sa.isCopied() && sa.isMayChooseNewTargets() && scriptedTargets(sa)) {

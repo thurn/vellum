@@ -111,6 +111,10 @@ pub struct AbilityFacts {
     pub gift: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TargetFacts>,
+    /// Whether its controller chooses among modes, as it is cast, activated or put on the stack
+    /// (see CR 700.2).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub modal: bool,
     /// Its effect data's instructions, in the order written.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub instructions: Vec<Instruction>,
@@ -495,6 +499,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         },
         gift: ability.gift().is_some_and(|(_, permanent)| permanent),
         targets: ability.targets().iter().map(target_facts).collect(),
+        modal: ability.modes().is_some(),
         instructions,
         custom,
         changes_land_types: matches!(ability.body(), Behavior::Data(effect)
