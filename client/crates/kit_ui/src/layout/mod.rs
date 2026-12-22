@@ -562,14 +562,13 @@ impl Layer {
             self.fit(node);
         } else if let Some(words) = &node.element.text {
             // A little room past the measured width, so that breaking at exactly that width
-            // never wraps the last word for a rounding error. Single-line text fields stay on
-            // one line and scroll horizontally instead of wrapping.
-            let limit = if node.single_line_field() {
-                None
-            } else {
-                Some(node.content.width + 0.01)
-            };
-            let centered = node.element.style.text_align == crate::element::TextAlign::Center
+            // never wraps the last word for a rounding error. Entered text in a single-line
+            // field stays on one line and scrolls horizontally.
+            let single_line = node.single_line_field();
+            let placeholder = single_line && node.field_empty();
+            let limit = (!single_line || placeholder).then_some(node.content.width + 0.01);
+            let centered = !placeholder
+                && node.element.style.text_align == crate::element::TextAlign::Center
                 && node.element.style.truncate.is_none();
             if node
                 .block
@@ -577,13 +576,17 @@ impl Layer {
                 .is_none_or(|block| block.max_width != limit || block.centered != centered)
             {
                 let (style, spans) = (node.element.style.text, &node.element.spans);
-                node.block = Some(match node.element.style.truncate {
-                    Some(truncate) => self.text.truncated(words, style, spans, limit, truncate),
-                    None if centered => self
-                        .text
-                        .centered(words, style, spans, node.content.width + 0.01)
-                        .clone(),
-                    None => self.text.block(words, style, spans, limit).clone(),
+                node.block = Some(if placeholder {
+                    node.placeholder_block(&mut self.text, words)
+                } else {
+                    match node.element.style.truncate {
+                        Some(truncate) => self.text.truncated(words, style, spans, limit, truncate),
+                        None if centered => self
+                            .text
+                            .centered(words, style, spans, node.content.width + 0.01)
+                            .clone(),
+                        None => self.text.block(words, style, spans, limit).clone(),
+                    }
                 });
             }
         }

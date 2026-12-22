@@ -117,7 +117,11 @@ impl Compiled {
             });
         }
         self.tracks.clear();
-        for record in &self.segments {
+        // A planted jump can start before a segment already in the recording. Rebuild the
+        // tracks in time order, keeping the last recorded segment in charge at a shared start.
+        let mut by_start: Vec<_> = self.segments.iter().collect();
+        by_start.sort_by_key(|record| record.segment.start);
+        for record in by_start {
             add(&mut self.tracks, record.slot, record.segment);
         }
         true

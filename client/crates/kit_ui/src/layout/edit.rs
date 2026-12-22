@@ -12,7 +12,7 @@ use parley::{Affinity, BoundingBox, Cursor, PlainEditor, Selection};
 use super::{Layer, Node};
 use crate::input::{Key, KeyCode, KeyPhase, Rect};
 use kit_frame::frame::ElementId;
-use kit_text::text::Run;
+use kit_text::text::{Block, Run, Text, Truncate};
 
 use crate::widgets::{FieldState, Fields};
 
@@ -525,10 +525,7 @@ impl Layer {
         let raw = editing.editor.raw_text();
         node.block = if raw.is_empty() {
             // An empty field shows its placeholder, which is its element's text.
-            (node.element.text.as_ref()).map(|words| {
-                let style = node.element.style.text;
-                (self.text.block(words, style, &node.element.spans, width)).clone()
-            })
+            (node.element.text.as_ref()).map(|words| node.placeholder_block(&mut self.text, words))
         } else if !node.element.spans.is_empty() && node.element.text.as_deref() == Some(raw) {
             // A field whose owner colors its text (the debug console's syntax highlighting and
             // dim suggested text) is drawn with those colors. The editor laid out the same text
@@ -574,6 +571,9 @@ impl Layer {
         };
         let width = (!node.single_line_field()).then_some(node.content.width + 0.01);
         node.block = (node.element.text.as_ref()).map(|words| {
+            if node.field_empty() {
+                return node.placeholder_block(&mut self.text, words);
+            }
             let style = node.element.style.text;
             (self.text.block(words, style, &node.element.spans, width)).clone()
         });
@@ -623,6 +623,20 @@ impl Node {
             .field
             .as_ref()
             .is_none_or(|field| field.text.is_empty())
+    }
+
+    /// Fits a single-line field's hint in the space it has while empty. Only entered text
+    /// can scroll. A multiline field wraps its hint at the content width.
+    pub(super) fn placeholder_block(&self, text: &mut Text, words: &str) -> Block {
+        let (style, spans) = (self.element.style.text, &self.element.spans);
+        let width = Some(self.content.width + 0.01);
+        if self.single_line_field() {
+            let mut block = text.truncated(words, style, spans, width, Truncate::ELLIPSIS);
+            block.max_width = width;
+            block
+        } else {
+            text.block(words, style, spans, width).clone()
+        }
     }
 
     pub(super) fn max_field_scroll(&self) -> f32 {

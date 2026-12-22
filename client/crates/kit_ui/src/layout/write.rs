@@ -576,12 +576,10 @@ impl Layer {
             .filter(|editing| editing.id == node.id);
         // The words of each line are kept only while the frame is `looking`, so that no frame
         // of the app builds them.
-        let source = match editing {
+        let source = block.shown.as_deref().unwrap_or_else(|| match editing {
             Some(editing) => editing.shown(node),
-            None => (block.shown.as_deref())
-                .or(element.text.as_deref())
-                .unwrap_or(""),
-        };
+            None => element.text.as_deref().unwrap_or(""),
+        });
         let words = if builder.looking() {
             self.text.shaped_words(source)
         } else {

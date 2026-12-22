@@ -6,6 +6,7 @@ use kit_frame::frame::{Frame, FrameBuilder, TextLine};
 use kit_ui::element::{Element, column, text};
 use kit_ui::input::Tier;
 use kit_ui::layout::Layer;
+use kit_ui::widgets::{FieldState, field};
 
 const LONG: &str = "Return the selected documents to the folder where you originally found them";
 
@@ -60,6 +61,35 @@ fn an_ellipsis_keeps_a_long_line_inside_its_box() {
         "{words}"
     );
     assert!(inside(&frame, line), "{line:?}");
+}
+
+#[test]
+fn a_long_field_placeholder_fits_before_during_and_after_focus() {
+    let mut layer = Layer::new();
+    let state = FieldState {
+        placeholder: LONG.to_owned(),
+        ..FieldState::default()
+    };
+    layer.show(Some(column().width(160.0).child(field("query", &state))));
+    let check = |layer: &mut Layer| {
+        let frame = write(layer);
+        let lines = lines(&frame);
+        let [(line, words)] = lines.as_slice() else {
+            panic!("expected one placeholder line, got {lines:?}");
+        };
+        let prefix = words
+            .strip_suffix('…')
+            .expect("the hint ends with an ellipsis");
+        assert!(!prefix.is_empty() && LONG.starts_with(prefix), "{words}");
+        assert!(inside(&frame, line), "{line:?}");
+    };
+    check(&mut layer);
+    layer.focus_field("query");
+    assert!(layer.edited_id().is_some());
+    check(&mut layer);
+    layer.focus(None);
+    assert!(layer.edited_id().is_none());
+    check(&mut layer);
 }
 
 #[test]
