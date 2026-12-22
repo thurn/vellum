@@ -124,6 +124,22 @@ fn attached_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
     })
 }
 
+/// The ordinary pool excludes the source by name. A counted mana ability
+/// can instead start with a tapped copy beside the untapped source.
+fn copy_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
+    crate::derive::of_card(def).iter().any(|scenario| {
+        let board = scenario.setup.players[seat.index()].permanents;
+        board.iter().any(|p| p.card == def.name && !p.tapped)
+            && board.iter().any(|&p| {
+                p.card == def.name
+                    && p.tapped
+                    && matches(filter, seat, &|part| {
+                        printed(part, p, def.face(p.face), Zone::Battlefield)
+                    }) == Some(true)
+            })
+    })
+}
+
 #[test]
 fn printed_battlefield_filters_have_a_partner_in_the_pool() {
     use crate::derive::witness::requires_aura;
@@ -149,6 +165,7 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                 });
                 if partner.is_none()
                     && !(requires_aura(filter) && attached_partner(def, filter, seat))
+                    && !copy_partner(def, filter, seat)
                 {
                     missing.push(format!(
                         "{} needs a board prop for {filter:?} on seat {seat}",
