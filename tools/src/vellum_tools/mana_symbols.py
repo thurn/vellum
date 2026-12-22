@@ -54,15 +54,19 @@ def tap_text(ability: Json) -> str | None:
 
 
 def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
-    """XMage implements a tap printed as `{T}: Add {B} or {G}` as fixed-color abilities."""
-    if len(colors) != 2:
+    """XMage gives lands that list two or three colors a tap ability for each color."""
+    if len(colors) not in (2, 3):
         return False
-    first, second = (SYMBOLS[color] for color in colors)
-    return any(
-        p.rstrip(".")
-        in (f"{{T}}: Add {first} or {second}", f"{{T}}: Add {second} or {first}")
-        for p in paragraphs
-    )
+    symbols = {SYMBOLS[color] for color in colors}
+    for paragraph in paragraphs:
+        if not paragraph.startswith("{T}: Add "):
+            continue
+        choices = paragraph.removeprefix("{T}: Add ").rstrip(".")
+        separator = " or " if len(colors) == 2 else ", or "
+        first, found, last = choices.partition(separator)
+        if found and {*first.split(", "), last} == symbols:
+            return True
+    return False
 
 
 def has_priced_mana(abilities: list[Json]) -> bool:

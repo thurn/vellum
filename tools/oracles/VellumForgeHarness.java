@@ -3319,6 +3319,9 @@ public final class VellumForgeHarness {
             if (!pick.get("pick").getAsString().equals("Yes")) {
                 return false;
             }
+            if (pick.has("taps")) {
+                floatTaps(sa, pick.getAsJsonArray("taps"), true);
+            }
             if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostSacrifice sacrifice) {
                 JsonObject permanent = run.takeFollowingFor(player, "sacrifice");
                 if (permanent != null) {

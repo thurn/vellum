@@ -18,6 +18,31 @@ from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
 JsonObject = dict[str, object]
 
 
+def starts_payment(step: JsonObject) -> bool:
+    """Whether the harness will pay for a spell or an activated ability."""
+    return step["op"] in ("cast", "activate") or (
+        step.get("kind") == "CastOffer"
+        and cast(JsonObject, step["pick"])["pick"] == "Cast"
+    )
+
+
+def add_unless_payment(step: JsonObject, after: JsonObject, cards: Cards) -> None:
+    """Keep Forge from spending a later spell's source on an earlier trigger."""
+    if step.get("kind") != "YesNo":
+        return
+    pick = cast(JsonObject, step["pick"])
+    if pick["pick"] != "Yes":
+        return
+    names = cast(list[str], after.get("taps", []))
+    mana = cast(list[JsonObject], after.get("mana", []))
+    recorded = [
+        recorded_tap(cards, name, made)
+        for name, made in zip(names, made_for_taps(names, mana), strict=True)
+    ]
+    if recorded and None not in recorded:
+        step["pick"] = {**pick, "taps": recorded}
+
+
 def add_payment_details(step: JsonObject, position: JsonObject) -> None:
     """Record the source zone of a graveyard cast or the symbol a convoker pays."""
     if step["op"] == "cast" and position.get("cast_from") == "Graveyard":
