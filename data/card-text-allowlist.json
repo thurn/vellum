@@ -71,6 +71,13 @@
       "Chronicler of Heroes: when ~ enters , {+if there is a +1/+1 counter among creatures you control ,+} draw a card [-if you control a creature with a +1/+1 counter on it-] ."
     ]
   },
+  "Crumb and Get It": {
+    "reason": "wording",
+    "note": "Oracle says \"that creature also gains indestructible\" and the renderer says \"it gains indestructible\". Both mean the one target, which already got +2/+2 from the sentence before.",
+    "diff": [
+      "Crumb and Get It: gift a Food target creature you control gets +2/+2 until end of turn . if the gift was promised , [-that creature also-] {+it+} gains indestructible until end of turn ."
+    ]
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "The last ability chooses one card exiled with the Converter and puts it into the graveyard only if one was chosen; Oracle says \"put a card exiled with this artifact\", which is the same instruction. \"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\".",
