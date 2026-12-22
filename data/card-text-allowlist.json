@@ -955,5 +955,48 @@
     "diff": [
       "Earth Rumble Wrestlers: [-~ gets +1/+0 and has trample-] as long as you control a land creature or a land entered the battlefield under your control this turn {+, ~ gets +1/+0 and has trample+} ."
     ]
+  },
+  "Invasion Submersible": {
+    "reason": "wording",
+    "note": "Oracle says the Vehicle \"becomes an artifact creature. Put three +1/+1 counters on it\"; the renderer adds \"in addition to its other types\" (it keeps being a Vehicle) and names ~ for \"it\". Same instructions.",
+    "diff": [
+      "Invasion Submersible: exhaust — waterbend {3} : ~ becomes an artifact creature {+in addition to its other types+} . put three +1/+1 counters on [-it-] {+~+} ."
+    ]
+  },
+  "Otter-Penguin": {
+    "reason": "wording",
+    "note": "Oracle joins the pump and \"can't be blocked this turn\" with \"and\"; the renderer says them as two sentences naming ~. Both apply to the same creature as the trigger resolves.",
+    "diff": [
+      "Otter-Penguin: whenever you draw your second card each turn , ~ gets +1/+2 until end of turn [-and-] {+. ~+} can't be blocked this turn ."
+    ]
+  },
+  "Raven Eagle": {
+    "reason": "wording",
+    "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
+    "diff": [
+      "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
+    ]
+  },
+  "Waterbender Ascension": {
+    "reason": "wording",
+    "note": "Oracle says \"Then if it has four or more quest counters on it\"; the renderer says \"if there are four or more quest counters on ~\". The check happens after the counter is put, in the same order.",
+    "diff": [
+      "Waterbender Ascension: whenever a creature you control deals combat damage to a player , put a quest counter on ~ . [-then-] if [-it has-] {+there are+} four or more quest counters on [-it-] {+~+} , draw a card ."
+    ]
+  },
+  "Watery Grasp": {
+    "reason": "wording",
+    "note": "Oracle says the enchanted creature doesn't untap during its controller's untap step, and its owner shuffles it into their library; the renderer says \"your\" for a static lock the kernel holds against the creature's controller, and \"shuffle enchanted creature into its owner's library\" with the owner as the shuffling player.",
+    "diff": [
+      "Watery Grasp: enchanted creature doesn't untap during [-its controller's-] {+your+} untap step .",
+      "Watery Grasp: waterbend {5} : {+shuffle+} enchanted [-creature's owner shuffles it-] {+creature+} into [-their-] {+its owner's+} library ."
+    ]
+  },
+  "Wolfbat": {
+    "reason": "wording",
+    "note": "Oracle says \"return this card from your graveyard to the battlefield with a finality counter on it\"; the ability works only from the graveyard, and the renderer says \"return ~ to the battlefield under your control with a finality counter on it\". The card's owner is its controller either way.",
+    "diff": [
+      "Wolfbat: whenever you draw your second card each turn , you may pay {B} . if you do , return ~ [-from your graveyard-] to the battlefield {+under your control+} with a finality counter on it ."
+    ]
   }
 }

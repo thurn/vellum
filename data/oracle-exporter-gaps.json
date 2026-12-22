@@ -1679,5 +1679,11 @@
     "scenario": "Generated 59",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The random scenario casts Nocturnal Hunger with Elfhame Palace, Seaside Citadel and Gateway Plaza. The exporter scripts no payment for the cast, so XMage pays it and asks for a choice that the exporter has no answer to."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invasion Submersible",
+    "scenario": "generated 14: activate ability 1 on the battlefield with every permanent an enchantment",
+    "gap": "The exporter commands the activation as \"waterbend {3}\", which XMage does not find for this exhaust ability."
   }
 ]
