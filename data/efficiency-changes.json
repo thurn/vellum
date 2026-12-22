@@ -3025,5 +3025,10 @@
     "label": "Phase `fuzz` (`tools/src/vellum_tools/card_ingest/steps/fuzz.py`) now separates building the `vellum_search` `all` test binary (`cargo test --locked -p vellum_search --test all --no-run --message-format=json` with `CARGO_PROFILE_TEST_DEBUG_ASSERTIONS=true` and `CARGO_PROFILE_TEST_OVERFLOW_CHECKS=true`) from running `batch::`, reuses the exact built executable across pools and singles without a second Cargo invocation, and verifies from Cargo's artifact metadata that debug assertions and overflow checks remained enabled. Replacing `--release` (`lto = \"thin\"`, `codegen-units = 1`) with the checked `test` profile (`opt-level = 1`, `lto = false`, shared `target/debug` units with `build.STEP`) cut build cost on a 6-card batch from 371.10 s wall / 730.39 CPU-s to 20.02 s wall / 58.75 CPU-s initially and from 231.81 s wall / 404.17 CPU-s to 3.09 s wall / 3.68 CPU-s after a changed draft (play stayed under 0.25 CPU-s with byte-identical ordered game reports).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Reusing the checked script replay and copying fewer tables cut mean script discovery CPU time from 20.08 to 16.76 milliseconds per candidate across two paired runs of 7,871 candidates on 128 cards, including 754 follow-ons.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

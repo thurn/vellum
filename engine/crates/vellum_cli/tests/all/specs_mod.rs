@@ -82,7 +82,7 @@ fn review_shares_the_payment_choice_and_its_result() {
         let [payer, caster] = receive
             .recv_timeout(std::time::Duration::from_secs(5))
             .unwrap();
-        assert_eq!(caster.view.status, Status::Thinking);
+        assert_eq!(caster.view.status, Status::WaitingForHuman);
         let Status::Deciding { decision } = payer.view.status else {
             panic!("payer has no prompt")
         };
@@ -382,6 +382,9 @@ fn activated_and_nonactivated_cards_keep_groups_and_seat_plays() {
         let moments = spec.moments();
         let generated = spec.generated.get().unwrap();
         assert!(!moments.is_empty(), "{card} should generate moments");
+        let again = fresh(&TEST, &[card]).pop().unwrap();
+        again.moments();
+        crate::script_check::assert_same_discovery(generated, again.generated.get().unwrap());
 
         // Each scenario group stays contiguous in the final moment order.
         let mut seen_groups = Vec::new();
@@ -405,13 +408,30 @@ fn activated_and_nonactivated_cards_keep_groups_and_seat_plays() {
             );
         }
 
-        let has_follow_on = moments
+        let follow_on = moments
             .iter()
-            .any(|m| m.name.ends_with("-pass") || m.name.ends_with("-next-turn"));
+            .find(|m| m.name.ends_with("-pass") || m.name.ends_with("-next-turn"));
         assert_eq!(
-            has_follow_on, expect_follow_on,
+            follow_on.is_some(),
+            expect_follow_on,
             "{card}: follow-on presence mismatch"
         );
+
+        // Follow-ons start after a hidden setup. Check the reset and all
+        // later scripts against a new game built independently for each seat.
+        if let Some(m) = follow_on {
+            for view in View::ALL {
+                let (_, shown) = trace(&TEST, m, view).unwrap();
+                let mut digest = vellum_session::protocol::ViewDigest::default();
+                digest.add_views(&shown);
+                let play = generated
+                    .played
+                    .iter()
+                    .find(|p| p.name == m.name && p.view == view)
+                    .unwrap();
+                assert_eq!(digest.finish(), play.digest);
+            }
+        }
 
         // Every moment has both seats recorded independently in `played`.
         for m in moments {

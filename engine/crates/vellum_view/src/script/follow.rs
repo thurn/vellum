@@ -5,7 +5,7 @@
 //! scripts before gave them, and the spans they left open.
 
 use super::check::{carried, timed};
-use super::replay::{check, replay};
+use super::replay::checked;
 use super::{Open, Reset, Script, Table, spans};
 use crate::protocol::{PlayerView, StackItem};
 
@@ -29,16 +29,21 @@ impl Follow {
         let shown = self.shown.take();
         let script = view.script.as_ref().ok_or("the view has no script")?;
         timed(script)?;
+        let after = Table::of(view);
         let (table, open) = match (&script.reset, shown) {
-            (Some(_), _) => (Table::of(view), Vec::new()),
+            (Some(_), _) => (after.clone(), Vec::new()),
             (None, Some(shown)) => shown,
             (None, None) => return Err("no script that resets came before the view".to_owned()),
         };
-        if let Some(failure) = check(table.clone(), script, &Table::of(view)) {
-            return Err(failure);
-        }
-        let open = carried(table.clone(), &open, script)?;
-        self.shown = Some((replay(table, script)?, open));
+        // Only steps can change the open spans. Even an empty reset must still
+        // replay to check and assign the numbers on the stack.
+        let rules = (!script.beats.is_empty()).then(|| table.clone());
+        let replayed = checked(table, script, &after)?;
+        let open = match rules {
+            Some(start) => carried(start, &open, script)?,
+            None => open,
+        };
+        self.shown = Some((replayed, open));
         Ok(())
     }
 

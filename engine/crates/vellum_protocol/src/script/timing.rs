@@ -640,11 +640,16 @@ fn motion(
 /// whose act cannot be applied leaves the table as it was; the replay check, which a debug
 /// build runs on every script it builds, fails such a script.
 pub fn time_script(script: &Script, before: &Table) -> Vec<StepTiming> {
-    let mut table = before.clone();
-    if let Some(reset) = &script.reset {
-        let _ = replay::number(&mut table, reset);
+    // Only a later step reads the table changed by this one. A single
+    // step can read the original table unless a reset numbers abilities.
+    let steps = script.steps();
+    let mut table = std::borrow::Cow::Borrowed(before);
+    if steps != 0
+        && let Some(reset) = &script.reset
+    {
+        let _ = replay::number(table.to_mut(), reset);
     }
-    let mut timings = Vec::with_capacity(script.beats.iter().map(Vec::len).sum());
+    let mut timings = Vec::with_capacity(steps);
     for beat in &script.beats {
         let beside: Vec<&Act> = beat.iter().map(|step| &step.act).collect();
         for (i, step) in beat.iter().enumerate() {
@@ -656,7 +661,9 @@ pub fn time_script(script: &Script, before: &Table) -> Vec<StepTiming> {
                 timing = bolt::bolted(&step.act, from, timing);
             }
             timings.push(timing);
-            let _ = table.apply(&step.act);
+            if timings.len() < steps {
+                let _ = table.to_mut().apply(&step.act);
+            }
         }
     }
     timings

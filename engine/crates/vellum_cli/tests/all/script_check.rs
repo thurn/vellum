@@ -155,3 +155,71 @@ fn activated_and_nonactivated_cards_produce_matching_seat_checks() {
         "expected activated card follow-on moments"
     );
 }
+
+/// A setup error belongs to every cut of that scenario, even when a playable
+/// scenario with the same action follows it.
+#[test]
+fn failed_setups_keep_both_seat_digests_and_the_next_scenario() {
+    const LAND: &[Action] = &[Action::PlayLand {
+        player: P0,
+        card: TUNDRA,
+    }];
+    const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Bad setup")
+            .command_zone(P0, &[TUNDRA])
+            .actions(LAND),
+        Scenario::new("Valid setup")
+            .hand(P0, &[TUNDRA])
+            .actions(LAND),
+    ];
+    let Err(failure) = vellum_scenario::position(TEST.cards, &SCENARIOS[0]) else {
+        panic!("the command zone requires a Commander game");
+    };
+    let mut digest = ViewDigest::default();
+    digest.add(format!("failed: {failure}").as_bytes());
+    let def = TEST.cards.get(TUNDRA).unwrap();
+
+    let first = specs::auto::generate(&TEST, def, SCENARIOS);
+    let second = specs::auto::generate(&TEST, def, SCENARIOS);
+    assert_same_discovery(&first, &second);
+    for name in ["bad-setup", "bad-setup-0"] {
+        assert!(
+            first
+                .dropped
+                .contains(&(name.to_owned(), failure.to_string()))
+        );
+        for view in View::ALL {
+            let play = first
+                .played
+                .iter()
+                .find(|p| p.name == name && p.view == view)
+                .unwrap();
+            assert_eq!(play.digest, digest.finish());
+            assert!(play.panic.is_none());
+        }
+    }
+    assert!(first.moments.iter().any(|m| m.name == "valid-setup"));
+}
+
+/// The order of the retained moments and of every attempted play matters.
+/// The elapsed time of a play can vary between runs.
+pub(super) fn assert_same_discovery(
+    first: &specs::auto::Generated,
+    second: &specs::auto::Generated,
+) {
+    let order = |g: &specs::auto::Generated| {
+        g.moments
+            .iter()
+            .map(|m| (m.group, m.name, m.title, m.recorded))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(order(first), order(second));
+    assert_eq!(first.dropped, second.dropped);
+    assert_eq!(first.played.len(), second.played.len());
+    for (a, b) in first.played.iter().zip(&second.played) {
+        assert_eq!(
+            (&a.name, a.view, a.digest, &a.panic),
+            (&b.name, b.view, b.digest, &b.panic)
+        );
+    }
+}

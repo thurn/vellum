@@ -80,8 +80,6 @@ impl Screen {
         let script = match self.table.take() {
             None => self.reset(&mut after, view, heard),
             Some(before) => {
-                #[cfg(debug_assertions)]
-                let shown = (before.clone(), self.spans.clone());
                 let pregame = before.turn.number == 0;
                 let start = before.clone();
                 let mut builder = Builder::new(before, &after, view, heard, self);
@@ -127,7 +125,7 @@ impl Screen {
                 // Timed last, once nothing adds, removes or reorders a step.
                 let script = script.timed(&start);
                 #[cfg(debug_assertions)]
-                verify(shown, &script, &after, &spans);
+                verify(start, &self.spans, &script, &after, &spans);
                 // A release build starts the stage over rather than leave it out of step.
                 if table.shows(&after) {
                     (self.spans, self.broken, self.held) = (spans, broken, held);
@@ -189,14 +187,22 @@ impl Screen {
 /// had open, leaving open the ones the builder says it does, and it carries one timing for each
 /// of its steps.
 #[cfg(debug_assertions)]
-fn verify((before, open): (Table, Vec<Open>), script: &Script, after: &Table, spans: &[Open]) {
-    if let Some(failure) = super::replay::check(before.clone(), script, after) {
+fn verify(before: Table, open: &[Open], script: &Script, after: &Table, spans: &[Open]) {
+    // The builder only calls this for a continuation. With no steps the
+    // spans stay open, so replay can take the timing pass's starting table.
+    debug_assert!(script.reset.is_none());
+    let rules = (!script.beats.is_empty()).then(|| before.clone());
+    if let Some(failure) = super::replay::check(before, script, after) {
         panic!("a script does not replay to its view: {failure}");
     }
     if let Err(untimed) = check::timed(script) {
         panic!("a script is not timed step for step: {untimed}\nin the script\n{script}");
     }
-    match check::carried(before, &open, script) {
+    let carried = match rules {
+        Some(start) => check::carried(start, open, script),
+        None => Ok(open.to_vec()),
+    };
+    match carried {
         Err(broken) => panic!("a script breaks a rule: {broken}\nin the script\n{script}"),
         Ok(carried) => assert!(
             carried == spans,
