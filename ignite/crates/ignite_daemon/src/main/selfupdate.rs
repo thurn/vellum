@@ -96,7 +96,6 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::{self, JoinHandle};
 
 use ignite_core::ids::{Commit, Handle, MachineId};
-use ignite_core::protocol::hub::JusticiarReport;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Git, Hub, Result};
 
@@ -190,6 +189,9 @@ pub struct SelfUpdate {
     /// The check manifests' directory (`repository.checks`), whose files are not the daemon's
     /// code even where they lie under Ignite's source.
     pub checks: String,
+    /// The parsed `ignite.toml` this daemon started with. A release whose `ignite.toml` parses
+    /// to a different `Config` restarts the daemon so every component reads the new settings.
+    pub config: ignite_core::config::Config,
     pub restart: Box<dyn Restart + Send + Sync>,
     /// A stored build of a newer `master`, which the next heartbeat restarts into.
     pub ready: Mutex<Option<PathBuf>>,
@@ -276,11 +278,26 @@ impl SelfUpdate {
         };
         match self.updater().plan(&own)? {
             Plan::Build(tip) => {
+                if !self.check_release_config(&tip) {
+                    return Ok(());
+                }
                 self.window().saw(&tip, self.clock.now());
                 if let Some(executable) = self.stage(&tip) {
                     *self.ready() = Some(executable);
                 }
             }
+            Plan::Done(UpdateCheck::NotNeeded { tip }) => match self.settings_change(&tip) {
+                checkout::SettingsChange::Changed => {
+                    self.window().saw(&tip, self.clock.now());
+                    if let Some(executable) = self.stage(&tip) {
+                        *self.ready() = Some(executable);
+                    }
+                }
+                checkout::SettingsChange::Invalid(reason) => {
+                    self.reject_invalid_config(&tip, &reason);
+                }
+                checkout::SettingsChange::Unchanged => {}
+            },
             Plan::Done(UpdateCheck::Ahead { tip }) => {
                 // Said once per tip, not on every poll.
                 let mut seen = self.ahead_of.lock().unwrap_or_else(PoisonError::into_inner);
@@ -452,49 +469,15 @@ impl SelfUpdate {
 
     /// Records that making `commit` ready failed, for `reason`: it is not built again until
     /// another commit is wanted.
-    fn record_failure(&self, commit: &Commit, reason: &str) {
+    pub(super) fn record_failure(&self, commit: &Commit, reason: &str) {
         *self.failed() = Some((commit.clone(), reason.to_owned()));
     }
 
-    fn selftest_report(&self, commit: &Commit, reason: &str) -> JusticiarReport {
-        JusticiarReport {
-            subject: format!("release-selftest:{commit}"),
-            title: format!("Ignite release {commit} failed its selftest"),
-            details: format!(
-                "The daemon on {} built Ignite {commit}, ran `ignite internal selftest` with it \
-                 and it failed, so no daemon restarts into it: it is recorded in `bin/rejected` \
-                 and `bin/rollbacks.log` there, and the daemon stays on {}. The selftest parses \
-                 `ignite.toml` and the check manifests and applies the new build's migrations to \
-                 a copy of `daemon.db`. Fix the cause with a regression test and push a new \
-                 release through the release branch.\n\n{reason}",
-                self.host,
-                self.own.as_ref().map_or("its build", Commit::as_str),
-            ),
-            evidence: format!("{commit}@{}", self.host),
-            machine: self.machine.clone(),
-            host: self.host.clone(),
-            on_machine: true,
-            person: false,
-        }
-    }
-
     fn report_selftest(&self, commit: &Commit, reason: &str) {
-        use crate::justiciar::release_recovery;
-        let report = self.selftest_report(commit, reason);
-        if let Some(home) = self.store.home_dir() {
-            match release_recovery::queue_selftest(home, commit, self.clock.now(), report.clone()) {
-                Ok(()) => return,
-                Err(error) => {
-                    eprintln!("ignite: cannot save the selftest failure of {commit}: {error}");
-                }
-            }
-        }
-        if let Err(error) = self.hub.justiciar(&report) {
-            eprintln!("ignite: cannot report the selftest failure of {commit}: {error}");
-        }
+        self.queue_report(commit, &self.selftest_report(commit, reason));
     }
 
-    fn send_reports(&self) {
+    pub(super) fn send_reports(&self) {
         if let Some(home) = self.store.home_dir() {
             crate::justiciar::release_recovery::send_pending(home, self.hub.as_ref());
         }
@@ -593,10 +576,22 @@ impl SelfUpdate {
             },
         };
         let target = ExecutableStore::version_of(&executable);
+        let settings = target.as_ref().map(|target| self.settings_change(target));
+        if let (Some(target), Some(checkout::SettingsChange::Invalid(reason))) =
+            (&target, &settings)
+        {
+            self.reject_invalid_config(target, reason);
+            *self.ready() = None;
+            self.window().clear();
+            return;
+        }
         let changes = target
             .as_ref()
             .and_then(|target| self.changes_to_daemon(own, target));
-        if let (Some(target), Some([])) = (&target, changes.as_deref()) {
+        let settings_changed = matches!(settings, Some(checkout::SettingsChange::Changed));
+        if let (Some(target), Some([])) = (&target, changes.as_deref())
+            && !settings_changed
+        {
             self.adopt(target, reported.as_ref(), &executable);
             return;
         }
@@ -633,16 +628,8 @@ impl SelfUpdate {
         let Some((waited, held)) = self.hold(long, target.as_ref()) else {
             return;
         };
-        let mut reason = match (&target, &changes) {
-            (Some(target), Some(changes)) => format!(
-                "release {target} changes the daemon's code: {}",
-                summary(changes)
-            ),
-            (Some(target), None) => {
-                format!("release {target}, which was not compared with {own}")
-            }
-            (None, _) => format!("an executable outside the store, {}", executable.display()),
-        };
+        let mut reason =
+            Self::restart_reason(own, target.as_ref(), changes.as_deref(), &executable);
         reason.push_str(&waited_for(waited, held, self.window().waited_for_train()));
         self.restart_hub_first(reported.as_ref(), &executable);
         self.drain_and_restart(&executable, &reason);
@@ -650,6 +637,24 @@ impl SelfUpdate {
         // retry it every few seconds; the next move of `master` prepares it again.
         *self.ready() = None;
         self.window().clear();
+    }
+
+    /// Why the daemon restarts into `executable`, recorded in `starts.jsonl`.
+    fn restart_reason(
+        own: &Commit,
+        target: Option<&Commit>,
+        changes: Option<&[String]>,
+        executable: &std::path::Path,
+    ) -> String {
+        match (target, changes) {
+            (Some(target), Some(changes)) if !changes.is_empty() => format!(
+                "release {target} changes the daemon's code: {}",
+                summary(changes)
+            ),
+            (Some(target), Some(_)) => format!("release {target} changes ignite.toml"),
+            (Some(target), None) => format!("release {target}, which was not compared with {own}"),
+            (None, _) => format!("an executable outside the store, {}", executable.display()),
+        }
     }
 
     /// The files of the daemon's code that differ between `own` and `target`, or `None` when

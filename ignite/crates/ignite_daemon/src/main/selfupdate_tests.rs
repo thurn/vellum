@@ -129,6 +129,7 @@ fn daemon(master: &str) -> (SelfUpdate, Arc<FakeGit>, FakeRestart) {
         master: "master".to_owned(),
         promotion_branch: "master".to_owned(),
         checks: "manifests".to_owned(),
+        config: checkout::test_config("claude-opus-5-5"),
         restart: Box::new(restart.clone()),
         ready: Mutex::new(None),
         rounds: AtomicU32::new(0),

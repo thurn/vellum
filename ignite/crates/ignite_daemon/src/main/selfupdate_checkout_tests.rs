@@ -27,6 +27,20 @@ struct Checkout {
 const OLD_TOML: &str = "[repository]\nstaging = \"staging\"\n";
 const NEW_TOML: &str = "[repository]\nstaging = \"refs/ignite/staging\"\n";
 
+/// Minimal valid `ignite.toml` with `[pool.models.claude] high = model` and optional `extra`.
+pub(super) fn toml_with_claude_model(model: &str, extra: &str) -> String {
+    format!(
+        "[repository]\nremote = \"origin\"\nstaging = \"staging\"\nmaster = \"master\"\n\
+         trees = \"trees\"\nchecks = \"manifests\"\n[hub]\nurl = \"http://localhost:1\"\n\
+         project = \"test\"\n[gate]\nthreshold = 0.004\ncap = 400\n\
+         [pool.models.claude]\nhigh = \"{model}\"\n{extra}"
+    )
+}
+
+pub(super) fn test_config(model: &str) -> ignite_core::config::Config {
+    crate::manifests::parse_config("ignite.toml", &toml_with_claude_model(model, "")).unwrap()
+}
+
 impl Checkout {
     fn behind(dir: &Path) -> Arc<Checkout> {
         let toml = dir.join("ignite.toml");
@@ -120,4 +134,42 @@ fn a_checkout_that_never_holds_the_release_holds_the_restart_only_up_to_the_cap(
     clock.advance(1.0);
     update.after_heartbeat(Some(OLD), IDLE);
     assert_eq!(*restart.read.lock().unwrap(), [OLD_TOML]);
+}
+
+#[test]
+fn a_settings_only_restart_waits_for_the_quiet_window_and_main_checkout() {
+    let (mut update, git, _) = daemon(NEW);
+    let checkout = Checkout::behind(&tempdir());
+    *checkout.edited.lock().unwrap() = true;
+    let restart = ReadsToml {
+        toml: checkout.toml.clone(),
+        read: Arc::default(),
+    };
+    let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
+    update.checkout = checkout.clone();
+    update.restart = Box::new(restart.clone());
+    update.clock = clock.clone();
+    update.window = Mutex::new(RestartWindow::new(
+        ignite_core::config::SelfUpdateConfig::default(),
+    ));
+    git.set_changed(&commit(OLD), &commit(NEW), &["ignite.toml"]);
+    let toml = toml_with_claude_model("claude-opus-5-6", "");
+    git.set_file(&commit(NEW), "ignite.toml", &toml);
+    update.after_master_moved().unwrap();
+    settle(&update);
+
+    // Held by both the 15 s quiet window and the behind checkout.
+    update.after_heartbeat(Some(OLD), IDLE);
+    clock.advance(10.0);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert!(restart.read.lock().unwrap().is_empty());
+
+    // Even after the quiet window passes, the behind checkout holds the restart until it catches up.
+    clock.advance(10.0);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert!(restart.read.lock().unwrap().is_empty());
+
+    *checkout.edited.lock().unwrap() = false;
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(*restart.read.lock().unwrap(), [NEW_TOML]);
 }

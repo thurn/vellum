@@ -730,3 +730,64 @@ fn a_dashboard_action_holds_a_restart_at_most_the_landing_cap() {
     update.after_heartbeat(Some(OLD), ACTION);
     assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
 }
+
+#[test]
+fn a_release_changing_only_a_claude_model_in_ignite_toml_restarts_the_daemon() {
+    let (update, git, restart) = daemon(NEW);
+    let home = home_with_this_run(&update);
+    git.set_changed(&commit(OLD), &commit(NEW), &["ignite.toml"]);
+    let toml = checkout::toml_with_claude_model("claude-opus-5-6", "");
+    git.set_file(&commit(NEW), "ignite.toml", &toml);
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+    assert_eq!(
+        this_run(&home).reason.as_deref(),
+        Some("release e4f5a6b changes ignite.toml")
+    );
+}
+
+#[test]
+fn a_release_changing_only_a_comment_in_ignite_toml_does_not_restart() {
+    let (update, git, restart) = daemon(NEW);
+    let toml = checkout::toml_with_claude_model("claude-opus-5-5", "# only a comment\n\n");
+    git.set_changed(&commit(OLD), &commit(NEW), &["ignite.toml"]);
+    git.set_file(&commit(NEW), "ignite.toml", &toml);
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert!(restart.started().is_empty());
+
+    // Paired with a non-daemon file that builds a release, it is adopted without restarting.
+    git.set_changed(
+        &commit(OLD),
+        &commit(NEW),
+        &["ignite.toml", "ignite/crates/ignite_cli/src/a.rs"],
+    );
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert!(restart.started().is_empty());
+    assert_eq!(update.version(), Some(commit(NEW)));
+}
+
+#[test]
+fn a_release_whose_ignite_toml_does_not_parse_keeps_running_settings_and_is_reported() {
+    let (mut update, git, restart) = daemon(NEW);
+    let hub = Arc::new(FakeHub::default());
+    update.hub = hub.clone();
+    git.set_changed(&commit(OLD), &commit(NEW), &["ignite.toml"]);
+    git.set_file(&commit(NEW), "ignite.toml", "[pool.models.claude\n");
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert!(restart.started().is_empty());
+    assert_eq!(update.version(), Some(commit(OLD)));
+    assert_eq!(update.config, checkout::test_config("claude-opus-5-5"));
+    assert!(update.store.is_rejected(&commit(NEW)));
+    let reports = hub.justiciar_reports();
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].subject, format!("release-selftest:{NEW}"));
+    assert!(reports[0].title.contains("ignite.toml"));
+}

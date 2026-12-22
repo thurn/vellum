@@ -8,6 +8,7 @@ use std::sync::atomic::Ordering;
 use ignite_core::ids::Commit;
 use ignite_core::traits::Result;
 
+use super::checkout::SettingsChange;
 use super::{POLL_EVERY_ROUNDS, ROUND_S, SelfUpdate};
 use crate::deploy::{Checked, DeployState, LocalRelease, Work};
 use crate::update::{ExecutableStore, Plan, SOURCE, UpdateCheck};
@@ -71,7 +72,10 @@ impl DeployState for SelfUpdate {
         Ok(match self.updater().plan(&own)? {
             Plan::Build(tip) => (tip, Checked::Build),
             Plan::Done(UpdateCheck::Ahead { tip }) => (tip, Checked::Ahead),
-            Plan::Done(UpdateCheck::NotNeeded { tip }) => (tip, Checked::Unchanged),
+            Plan::Done(UpdateCheck::NotNeeded { tip }) => match self.settings_change(&tip) {
+                SettingsChange::Changed => (tip, Checked::Build),
+                SettingsChange::Unchanged | SettingsChange::Invalid(_) => (tip, Checked::Unchanged),
+            },
             Plan::Done(UpdateCheck::Rejected { tip }) => (tip, Checked::Rejected),
             Plan::Done(UpdateCheck::UpToDate | UpdateCheck::Ready { .. }) => {
                 (tip, Checked::Current)
@@ -184,6 +188,9 @@ impl SelfUpdate {
             if current(own) {
                 return Ok(None);
             }
+        }
+        if !self.check_release_config(hub) {
+            return Ok(None);
         }
         Ok(self.stage(hub))
     }

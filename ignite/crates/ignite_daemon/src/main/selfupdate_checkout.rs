@@ -19,6 +19,7 @@
 use std::path::PathBuf;
 
 use ignite_core::ids::Commit;
+use ignite_core::protocol::hub::JusticiarReport;
 use ignite_core::traits::Result;
 
 use super::SelfUpdate;
@@ -52,7 +53,116 @@ impl MainCheckout for RepositoryCheckout {
 pub const CHECKOUT_LACKS_RELEASE: &str =
     "the main checkout does not hold the release yet, so its `ignite.toml` would be the old one";
 
+/// Whether a release's `ignite.toml` parses to different settings from the daemon's own.
+pub(super) enum SettingsChange {
+    /// The release has no `ignite.toml`, or its `ignite.toml` parses to the same `Config`.
+    Unchanged,
+    /// The release's `ignite.toml` parses to a different `Config` from the running daemon's.
+    Changed,
+    /// The release's `ignite.toml` does not parse.
+    Invalid(String),
+}
+
 impl SelfUpdate {
+    /// Compares the `ignite.toml` at `target` with the `Config` this daemon started with.
+    /// Comments and formatting differences parse to equal `Config` values and count as
+    /// unchanged. A Git read error is logged and counts as unchanged so a transient Git failure
+    /// does not reject the release.
+    pub(super) fn settings_change(&self, target: &Commit) -> SettingsChange {
+        let text = match self.git.read_file(target, "ignite.toml") {
+            Ok(Some(text)) => text,
+            Ok(None) => return SettingsChange::Unchanged,
+            Err(error) => {
+                eprintln!("ignite: cannot read ignite.toml at release {target}: {error}");
+                return SettingsChange::Unchanged;
+            }
+        };
+        match crate::manifests::parse_config("ignite.toml", &text) {
+            Ok(fresh) if fresh == self.config => SettingsChange::Unchanged,
+            Ok(_) => SettingsChange::Changed,
+            Err(error) => SettingsChange::Invalid(error),
+        }
+    }
+
+    /// Checks whether `target`'s `ignite.toml` parses; if not, rejects the release and reports
+    /// it the way a failed selftest is reported, returning `false`.
+    pub(super) fn check_release_config(&self, target: &Commit) -> bool {
+        if let SettingsChange::Invalid(reason) = self.settings_change(target) {
+            self.reject_invalid_config(target, &reason);
+            return false;
+        }
+        true
+    }
+
+    /// Rejects `commit` because its `ignite.toml` does not parse, keeps the running settings,
+    /// and reports the failure to the justiciar once.
+    pub(super) fn reject_invalid_config(&self, commit: &Commit, reason: &str) {
+        if self.store.is_rejected(commit) {
+            return;
+        }
+        let detail = format!("ignite.toml does not parse: {reason}");
+        eprintln!("ignite: the release {commit} has an invalid ignite.toml: {reason}");
+        self.store
+            .reject_with_reason(commit, &detail, self.clock.now());
+        let report = JusticiarReport {
+            subject: format!("release-selftest:{commit}"),
+            title: format!("Ignite release {commit} has an invalid ignite.toml"),
+            details: format!(
+                "The daemon on {} read `ignite.toml` from Ignite release {commit} and it did \
+                 not parse, so no daemon restarts into it: it is recorded in `bin/rejected` and \
+                 `bin/rollbacks.log` there, and the daemon keeps its running settings on {}. Fix \
+                 `ignite.toml` and push a new release through the release branch.\n\n{reason}",
+                self.host,
+                self.own.as_ref().map_or("its build", Commit::as_str),
+            ),
+            evidence: format!("{commit}@{}", self.host),
+            machine: self.machine.clone(),
+            host: self.host.clone(),
+            on_machine: true,
+            person: false,
+        };
+        self.queue_report(commit, &report);
+        self.record_failure(commit, &detail);
+        self.send_reports();
+    }
+
+    pub(super) fn selftest_report(&self, commit: &Commit, reason: &str) -> JusticiarReport {
+        JusticiarReport {
+            subject: format!("release-selftest:{commit}"),
+            title: format!("Ignite release {commit} failed its selftest"),
+            details: format!(
+                "The daemon on {} built Ignite {commit}, ran `ignite internal selftest` with it \
+                 and it failed, so no daemon restarts into it: it is recorded in `bin/rejected` \
+                 and `bin/rollbacks.log` there, and the daemon stays on {}. The selftest parses \
+                 `ignite.toml` and the check manifests and applies the new build's migrations to \
+                 a copy of `daemon.db`. Fix the cause with a regression test and push a new \
+                 release through the release branch.\n\n{reason}",
+                self.host,
+                self.own.as_ref().map_or("its build", Commit::as_str),
+            ),
+            evidence: format!("{commit}@{}", self.host),
+            machine: self.machine.clone(),
+            host: self.host.clone(),
+            on_machine: true,
+            person: false,
+        }
+    }
+
+    pub(super) fn queue_report(&self, commit: &Commit, report: &JusticiarReport) {
+        use crate::justiciar::release_recovery;
+        if let Some(home) = self.store.home_dir() {
+            match release_recovery::queue_selftest(home, commit, self.clock.now(), report.clone()) {
+                Ok(()) => return,
+                Err(error) => {
+                    eprintln!("ignite: cannot save the failure report of {commit}: {error}");
+                }
+            }
+        }
+        if let Err(error) = self.hub.justiciar(report) {
+            eprintln!("ignite: cannot report the failure of {commit}: {error}");
+        }
+    }
+
     /// Whether the main checkout holds `release` after a fast-forward (see the module
     /// documentation). A checkout that cannot be fast-forwarded or asked counts as not holding
     /// it, so the restart waits up to the window's cap.

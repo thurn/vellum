@@ -189,6 +189,12 @@ pub fn cloud_tip_config(git: &dyn Git, repository: &Repository, fetch: bool) -> 
     tip(&repository.staging).and_then(read)
 }
 
+/// Parses `text` as `ignite.toml`, accepting unknown keys as a running daemon does.
+pub fn parse_config(file: &str, text: &str) -> Result<Config, String> {
+    let (config, _unknown) = Config::parse_with_unknown(file, text).map_err(|e| e.to_string())?;
+    Ok(config)
+}
+
 /// The `ignite.toml` at `root`, or `None` when there is no such file.
 fn read_config(root: &Path) -> Result<Option<Config>, String> {
     let path = root.join("ignite.toml");
@@ -197,9 +203,7 @@ fn read_config(root: &Path) -> Result<Option<Config>, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(format!("{}: {error}", path.display())),
     };
-    let (config, _unknown) =
-        Config::parse_with_unknown(&path.to_string_lossy(), &text).map_err(|e| e.to_string())?;
-    Ok(Some(config))
+    parse_config(&path.to_string_lossy(), &text).map(Some)
 }
 
 /// Reads the main checkout's manifests again and hands any change to the daemon's components.

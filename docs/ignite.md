@@ -742,15 +742,20 @@ How the executable is installed and kept current:
   `master` when that is unset. When the ref moves and Ignite's own source
   changed, each daemon builds the new executable in a tree of its own and points
   `bin/current` at it, so clients and the hub run it. The daemon restarts into
-  it only when the release changes the code the daemon runs: anything under
+  it only when the release changes the code the daemon runs — anything under
   `ignite/` except the `ignite_cli` crate, test files (`tests.rs`, `*_tests.rs`,
-  files under a `tests` directory), Markdown and the check manifests. A release
-  that changes none of that, such as a fix to the client alone, is taken on
-  without a restart: the daemon reports it as its version from then on and
-  compares later releases with it. A restart that is due waits for a quiet
-  window: until no newer release has appeared for `self_update.quiet_seconds`
-  (5), no newer release is still building and, when the release changes the
-  landing code (the daemon's `land` module), no landing runs, but at most
+  files under a `tests` directory), Markdown and the check manifests — or when
+  the release's `ignite.toml` parses to different settings from the ones the
+  daemon is running with. Comparing parsed settings means a change to comments
+  or formatting alone restarts nothing. A release whose `ignite.toml` does not
+  parse restarts nothing, keeps the running settings and is reported the same
+  way as a failed self-update. A release that changes none of the daemon's code
+  and no parsed settings, such as a fix to the client alone, is taken on without
+  a restart: the daemon reports it as its version from then on and compares
+  later releases with it. A restart that is due waits for a quiet window: until
+  no newer release has appeared for `self_update.quiet_seconds` (5), no newer
+  release is still building and, when the release changes the landing code (the
+  daemon's `land` module), no landing runs, but at most
   `self_update.cap_seconds` (30) from the first release it waits with, counted
   from when its build started. While a landing holds it, the limit is
   `self_update.landing_cap_seconds` (3600) instead: such a restart stops the
