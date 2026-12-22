@@ -272,24 +272,32 @@ fn a_coordinator_may_name_its_batch_descendant_lists_and_parent_plan() {
     let batch = "Use one `ignite ticket batch` to file the three shards and wait on them.";
     assert_eq!(needs("E.1", batch), []);
     assert_eq!(needs("E.2", batch), named("ignite ticket batch"));
+    // Every cloud session may name --ancestor lists and plain dep add; plan check stays for
+    // coordinators only.
     for command in [
         "ticket list --ancestor E",
         "list --ancestor=F --json",
-        "plan check E",
+        "ticket dep add E.1 E.2",
     ] {
         let text = format!("Run `ignite {command}`.");
         assert_eq!(needs("E.1", &text), [], "{text}");
-        assert!(!needs("E.2", &text).is_empty(), "{text}");
+        assert_eq!(needs("E.2", &text), [], "{text}");
     }
+    let plan = "Run `ignite plan check E`.";
+    assert_eq!(needs("E.1", plan), []);
+    assert_eq!(needs("E.2", plan), named("ignite plan check"));
     for command in [
         "ticket list",
         "list --all",
         "ticket list --ancestor E --all",
+        "ticket dep remove E.1 E.2",
+        "ticket dep add E.1 E.2 --external",
         "plan check F",
         "fleet",
     ] {
         let text = format!("Run `ignite {command}`.");
         assert!(!needs("E.1", &text).is_empty(), "{text}");
+        assert!(!needs("E.2", &text).is_empty(), "{text}");
     }
     let close = "Then `ignite ticket close` the stale shards in one `ignite ticket batch`.";
     assert_eq!(needs("E.1", close), named("ignite ticket close"));

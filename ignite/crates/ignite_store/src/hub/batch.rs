@@ -31,6 +31,7 @@ pub(crate) mod ancestors;
 pub mod automatic;
 mod create;
 mod epic_dependencies;
+pub use epic_dependencies::outer_epic;
 mod fields;
 mod moves;
 pub mod postmortem;

@@ -228,7 +228,7 @@ fn assert_only_a_labeled_ticket_adds_an_edge(hubs: &Hubs, tokens: &Tokens, epic:
         .as_bytes(),
     );
     assert_eq!(refused.status, 400, "{}", refused.text());
-    assert!(refused.text().contains("coordinator"), "{}", refused.text());
+    assert!(refused.text().contains("no epic"), "{}", refused.text());
 }
 
 /// A maintenance round's playbook notes, as rounds before this one left them.
@@ -695,8 +695,25 @@ fn only_a_coordinator_reads_open_descendants_and_its_parent_plan() {
         assert_eq!(read(path).status, 404, "{path}");
     }
     hubs.batch(&json!([{"op": "update", "id": id(2), "remove_labels": ["coordinator"]}]));
+    // Without the coordinator label, the session still lists its own epic, but cannot list
+    // another epic or check a plan.
+    assert_eq!(read(&list).status, 200);
+    let other_epic = format!("/descendants?ancestor={}", id(1));
+    let refused_other = read(&other_epic);
+    assert_eq!(refused_other.status, 403, "{}", refused_other.text());
+    assert!(
+        refused_other.text().contains(id(0)),
+        "{}",
+        refused_other.text()
+    );
+    let refused_plan = read(&plan);
+    assert_eq!(refused_plan.status, 403, "{}", refused_plan.text());
+    assert!(
+        refused_plan.text().contains("coordinator"),
+        "{}",
+        refused_plan.text()
+    );
     for path in [&list, &plan] {
-        assert_eq!(read(path).status, 403);
         assert_eq!(
             hubs.cloud("GET", path, Some(&tokens.report), b"").status,
             401

@@ -28,6 +28,9 @@ mod close;
 #[path = "cloud_routes/dispatch.rs"]
 mod dispatch;
 
+#[path = "cloud_routes/epic_scope.rs"]
+mod epic_scope;
+
 #[path = "cloud_routes/gate_failure.rs"]
 mod gate_failure;
 

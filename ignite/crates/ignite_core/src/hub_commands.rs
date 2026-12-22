@@ -91,7 +91,7 @@ pub const HUB_COMMANDS: &[HubCommand] = &[
     partly(&["ticket", "list"]),
     partly(&["plan", "check"]),
     whole(&["ticket", "close"]),
-    whole(&["ticket", "dep"]),
+    partly(&["ticket", "dep"]),
     partly(&["ticket", "update"]),
     partly(&["ticket", "batch"]),
 ];
@@ -111,6 +111,33 @@ fn list(command: &HubCommand) -> bool {
     matches!(command.words, ["list"] | ["ticket", "list"])
 }
 
+/// Only `dep add` for a plain non-external `blocks` edge can go to the cloud listener.
+fn plain_dep_add(args: &[&str]) -> bool {
+    let Some((&"add", rest)) = args.split_first() else {
+        return false;
+    };
+    let mut iter = rest.iter();
+    while let Some(arg) = iter.next() {
+        if *arg == "--external" {
+            return false;
+        }
+        if *arg == "--kind" {
+            if iter.next().copied() != Some("blocks") {
+                return false;
+            }
+        } else if let Some(kind) = arg.strip_prefix("--kind=")
+            && kind != "blocks"
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn dep(command: &HubCommand) -> bool {
+    command.words == ["ticket", "dep"]
+}
+
 /// The command in [`HUB_COMMANDS`] that `args` (the words after the program name, global
 /// flags such as `--json` included) runs and that a cloud session is refused whole, if any.
 pub fn refused_whole<S: AsRef<str>>(args: &[S]) -> Option<&'static HubCommand> {
@@ -123,7 +150,8 @@ pub fn refused_whole<S: AsRef<str>>(args: &[S]) -> Option<&'static HubCommand> {
     HUB_COMMANDS.iter().find(|command| {
         words.starts_with(command.words)
             && (command.refusal == Refusal::Whole
-                || list(command) && !descendants(&words[command.words.len()..]))
+                || list(command) && !descendants(&words[command.words.len()..])
+                || dep(command) && !plain_dep_add(&words[command.words.len()..]))
     })
 }
 
@@ -155,9 +183,11 @@ pub fn named_in(
             continue;
         };
         let args = &rest[command.words.len()..];
+        if list(command) && descendants(args) || dep(command) && plain_dep_add(args) {
+            continue;
+        }
         if coordinator
             && (command.words == COORDINATOR_COMMAND
-                || list(command) && descendants(args)
                 || command.words == ["plan", "check"]
                     && parent.is_some_and(|id| {
                         args.first()

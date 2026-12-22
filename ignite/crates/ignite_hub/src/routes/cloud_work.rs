@@ -308,7 +308,7 @@ pub(super) fn create(
             Operation::DepAdd { .. } => dep_refusal(conn, grant, &batch.ops[..index], op),
             _ => Ok(Some(
                 "every operation must be a create, an update of the session's own ticket, or a \
-                 dependency of a coordinator's own ticket on a ticket the batch creates"
+                 plain blocks dependency within the session's own epic"
                     .to_owned(),
             )),
         };
@@ -426,11 +426,10 @@ fn update_refusal(
 }
 
 /// Why the cloud creation route refuses the `dep_add` operation `op`, which follows `earlier` in
-/// its batch, or `None` when it may apply: the token's own ticket is labeled
-/// [`COORDINATOR_LABEL`], `op` makes that ticket wait (a plain `blocks` edge) on `$<index>`, and
-/// `earlier[index]` is a `create`. So a coordinator waits only on tickets its own batch files,
-/// and every other edge stays a fleet writer's to add. The batch itself still checks the graph,
-/// such as a cycle with the new ticket.
+/// its batch, or `None` when it may apply: the edge is a plain non-external `blocks` edge, and
+/// either both endpoints lie in the session's own outermost epic (including `$<index>` tickets
+/// created earlier in the batch), or the token's own ticket is a coordinator waiting on a
+/// `$<index>` ticket created earlier in the batch. The batch itself still checks cycles.
 fn dep_refusal(
     conn: &Connection,
     grant: &Grant,
@@ -446,32 +445,53 @@ fn dep_refusal(
     else {
         return Ok(None);
     };
-    if tickets::resolve(conn, id)?.as_ref() != Some(&grant.ticket) {
-        return Ok(Some(format!(
-            "a cloud session adds a dependency only to its own ticket {}, not {id}",
-            grant.ticket
-        )));
+    if *external {
+        return Ok(Some(
+            "a cloud session may not add an external dependency; only a plain blocks edge within \
+             its own epic is allowed"
+                .to_owned(),
+        ));
     }
-    if coordinator(conn, grant)?.is_none() {
-        return Ok(Some(format!(
-            "only a ticket labeled {COORDINATOR_LABEL} may add a dependency from a cloud session"
-        )));
+    if !matches!(kind, None | Some(EdgeKind::Blocks)) {
+        return Ok(Some(
+            "a cloud session may add only a plain blocks dependency, not another edge kind"
+                .to_owned(),
+        ));
     }
-    let created = on
+    let created_on = on
         .strip_prefix('$')
         .and_then(|index| index.parse::<usize>().ok())
         .and_then(|index| earlier.get(index))
         .is_some_and(|earlier| matches!(earlier, Operation::Create { .. }));
-    if !created {
-        return Ok(Some(format!(
-            "a coordinator waits only on a ticket created earlier in the same batch, named \
-             $<index>, not {on}"
-        )));
+    if created_on
+        && tickets::resolve(conn, id)?.as_ref() == Some(&grant.ticket)
+        && coordinator(conn, grant)?.is_some()
+    {
+        return Ok(None);
     }
-    if !matches!(kind, None | Some(EdgeKind::Blocks)) || *external {
+    let Some(own_epic) = batch::outer_epic(conn, grant.ticket.as_str())? else {
         return Ok(Some(
-            "a coordinator's dependency is a plain blocks edge".to_owned(),
+            "a cloud session whose ticket has no epic may not add dependencies; only dependencies \
+             between tickets of its own epic are allowed"
+                .to_owned(),
         ));
+    };
+    for endpoint in [id.as_str(), on.as_str()] {
+        match super::cloud_plan::endpoint_outer_epic(conn, earlier, endpoint)? {
+            Err(()) => {
+                return Ok(Some(format!(
+                    "{endpoint} is not a ticket created earlier in this batch; a cloud session \
+                     adds dependencies only between tickets of its own epic, {own_epic}"
+                )));
+            }
+            Ok(epic) if epic.as_deref() != Some(own_epic.as_str()) => {
+                return Ok(Some(format!(
+                    "a cloud session adds dependencies only between tickets of its own epic, \
+                     {own_epic}, not {endpoint}"
+                )));
+            }
+            Ok(_) => {}
+        }
     }
     Ok(None)
 }

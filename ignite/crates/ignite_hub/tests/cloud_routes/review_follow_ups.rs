@@ -114,11 +114,12 @@ fn a_cloud_review_files_a_blocking_follow_up_and_dispatch_waits_for_it() {
             && edge["dst"] == existing
             && edge["kind"] == "related")
     );
+    let outside = hubs.create("Outside", None);
     let edit = file(
         &hubs,
         &tokens,
         &json!({
-            "ops": [{"op": "dep_add", "id": review, "on": existing}]
+            "ops": [{"op": "dep_add", "id": review, "on": outside}]
         }),
     );
     assert_eq!(edit.status, 400, "{}", edit.text());

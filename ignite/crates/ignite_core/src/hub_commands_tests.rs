@@ -28,9 +28,36 @@ fn prose_and_cloud_commands_name_none() {
         "Comment with `ignite ticket comment TX1 x`, then `ignite close -m done`.",
         "Run `ignite check` and `ignite land`; read `ignite ticket show TX1`.",
         "`ignite release --needs fleet` when stuck.",
+        "List with `ignite ticket list --ancestor E1` or `ignite list --ancestor=E1 --json`.",
+        "Link with `ignite ticket dep add T1 T2` or `ignite ticket dep add T1 T2 --kind blocks`.",
         "Not `ignite` alone, nor `ledger`.",
     ] {
         assert_eq!(named_in(text, false, None), None, "{text}");
+    }
+}
+
+#[test]
+fn refused_list_and_dep_forms_are_still_named() {
+    let named = |text: &str| named_in(text, false, None).map(HubCommand::text);
+    for (text, expected) in [
+        ("Run `ignite ticket list`.", "ignite ticket list"),
+        ("Run `ignite list --all`.", "ignite list"),
+        (
+            "Run `ignite ticket list --ancestor E1 --all`.",
+            "ignite ticket list",
+        ),
+        ("Run `ignite ticket dep remove T1 T2`.", "ignite ticket dep"),
+        ("Run `ignite ticket dep list T1`.", "ignite ticket dep"),
+        (
+            "Run `ignite ticket dep add T1 T2 --external`.",
+            "ignite ticket dep",
+        ),
+        (
+            "Run `ignite ticket dep add T1 T2 --kind related`.",
+            "ignite ticket dep",
+        ),
+    ] {
+        assert_eq!(named(text), Some(expected.to_owned()), "{text}");
     }
 }
 
@@ -49,12 +76,35 @@ fn only_whole_refusals_are_refused_by_the_executable() {
         refused(&["fleet", "cloud", "on"]),
         Some("ignite fleet".to_owned())
     );
-    // The session may update its own ticket's notes and file tickets in a batch.
+    assert_eq!(
+        refused(&["ticket", "list"]),
+        Some("ignite ticket list".to_owned())
+    );
+    assert_eq!(
+        refused(&["ticket", "dep", "remove", "T1", "T2"]),
+        Some("ignite ticket dep".to_owned())
+    );
+    assert_eq!(
+        refused(&["ticket", "dep", "add", "T1", "T2", "--external"]),
+        Some("ignite ticket dep".to_owned())
+    );
+    assert_eq!(
+        refused(&["ticket", "dep", "add", "T1", "T2", "--kind=related"]),
+        Some("ignite ticket dep".to_owned())
+    );
+    // The session may update its own ticket's notes, file tickets in a batch, list descendants
+    // with --ancestor and add plain blocks dependencies.
     assert_eq!(
         refused(&["ticket", "update", "TX1", "--estimate", "30"]),
         None
     );
     assert_eq!(refused(&["ticket", "batch"]), None);
     assert_eq!(refused(&["ticket", "show", "TX1"]), None);
+    assert_eq!(refused(&["ticket", "list", "--ancestor", "E1"]), None);
+    assert_eq!(refused(&["ticket", "dep", "add", "T1", "T2"]), None);
+    assert_eq!(
+        refused(&["ticket", "dep", "add", "T1", "T2", "--kind", "blocks"]),
+        None
+    );
     assert_eq!(refused(&["close", "-m", "done"]), None);
 }

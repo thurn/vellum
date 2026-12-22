@@ -321,14 +321,32 @@ fn a_hub_command_is_refused_with_how_to_hand_the_ticket_on() {
     assert_eq!(refused.exit, Exit::Usage);
     assert!(refused.text.contains("ignite ledger"), "{}", refused.text);
     assert!(refused.text.contains("--needs fleet"), "{}", refused.text);
-    assert!(super::hub_command_refusal(&["ticket", "list"]).is_some());
+    let refused_list = super::hub_command_refusal(&["ticket", "list"]).unwrap();
+    assert!(
+        refused_list.text.contains("--ancestor"),
+        "{}",
+        refused_list.text
+    );
     assert!(super::hub_command_refusal(&["list", "--ancestor", "EX1", "--all"]).is_some());
+    let refused_remove =
+        super::hub_command_refusal(&["ticket", "dep", "remove", "T1", "T2"]).unwrap();
+    assert!(
+        refused_remove.text.contains("ignite ticket dep add"),
+        "{}",
+        refused_remove.text
+    );
+    assert!(super::hub_command_refusal(&["ticket", "dep", "list", "T1"]).is_some());
+    assert!(
+        super::hub_command_refusal(&["ticket", "dep", "add", "T1", "T2", "--external"]).is_some()
+    );
     // The session's own ticket and the ticket verbs the cloud listener serves still run.
     for args in [
         &["ticket", "update", "TX1", "--estimate", "30"][..],
         &["ticket", "show", "TX1"],
         &["ticket", "list", "--ancestor", "EX1", "--json"],
         &["list", "--ancestor=EX1"],
+        &["ticket", "dep", "add", "T1", "T2"],
+        &["ticket", "dep", "add", "T1", "T2", "--kind", "blocks"],
         &["plan", "check", "EX1"],
         &["close", "-m", "done"],
         &["check"],
@@ -589,4 +607,46 @@ fn a_coordinator_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_f
             CLOUD_REFUSAL
         );
     }
+}
+
+#[test]
+fn a_cloud_session_without_coordinator_lists_and_links_in_its_own_epic() {
+    let hubs = Hubs::start("epic-cli");
+    let epic = hubs.create("Set --type epic --release", None);
+    let other = hubs.create("Other --type epic --release", None);
+    let worker = hubs.create("Batch", Some(&epic));
+    let leftovers = hubs.create("Leftovers", Some(&epic));
+    let vocab = hubs.create("Vocab", Some(&epic));
+    let outside = hubs.create("Outside", Some(&other));
+    let cloud = start_cloud_session(&hubs, &worker, "worker-epic-cloud");
+
+    let listed = run(&cloud, &format!("list --ancestor {epic}"));
+    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
+    assert!(listed.text.contains(&leftovers), "{}", listed.text);
+    assert!(!listed.text.contains(&outside), "{}", listed.text);
+
+    let linked = run(&cloud, &format!("dep add {leftovers} {vocab}"));
+    assert_eq!(linked.exit, Exit::Success, "{}", linked.text);
+    let shown = hubs.fleet(&format!("show {leftovers}"));
+    assert!(shown.text.contains(&vocab), "{}", shown.text);
+
+    let refused_other = run(&cloud, &format!("list --ancestor {other}"));
+    assert_eq!(refused_other.exit, Exit::Usage, "{}", refused_other.text);
+    assert!(refused_other.text.contains(&epic), "{}", refused_other.text);
+
+    let refused_outside = run(&cloud, &format!("dep add {leftovers} {outside}"));
+    assert_eq!(
+        refused_outside.exit,
+        Exit::Usage,
+        "{}",
+        refused_outside.text
+    );
+    assert!(
+        refused_outside.text.contains(&epic),
+        "{}",
+        refused_outside.text
+    );
+
+    let refused_remove = run(&cloud, &format!("dep remove {leftovers} {vocab}"));
+    assert_eq!(refused_remove.exit, Exit::Usage, "{}", refused_remove.text);
 }

@@ -8,8 +8,9 @@ use super::{Run, Step, rejected};
 use crate::Result;
 use crate::hub::{cycles, edges};
 
+/// The outermost epic containing `id` (or `None` when neither `id` nor any ancestor is an epic).
 /// Nested epics can share work within the same outer epic.
-pub(super) fn outer_epic(conn: &Connection, id: &str) -> Result<Option<String>> {
+pub fn outer_epic(conn: &Connection, id: &str) -> Result<Option<String>> {
     Ok(conn
         .query_row(
             "WITH RECURSIVE ancestors(id, parent, type, depth) AS (

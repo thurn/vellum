@@ -6853,12 +6853,15 @@ writes its playbook through routes the cloud listener also serves (see
 sources above says so, such as a playbook body that names `ignite ticket list`.
 A ticket whose body or acceptance names, in a code span or at the start of a
 line, an `ignite` command that only a fleet machine can run (such as
-`ignite ledger`, `ignite ticket close` or `ignite ticket batch`) needs `fleet`.
-The table is `ignite_core::hub_commands::HUB_COMMANDS`. A ticket whose own
-labels include `coordinator` may name its batch, open descendant lists and a
-plan check of its parent (see "Coordinators" below). Other private commands
-still need `fleet`. The label on an epic does not make its children
-coordinators. `person` is the capability no machine offers, so every `[machine]`
+`ignite ledger`, `ignite ticket close`, a bare `ignite ticket list` or
+`ignite ticket dep remove`) needs `fleet`. The table is
+`ignite_core::hub_commands::HUB_COMMANDS`. Any ticket may name
+`ignite ticket list --ancestor <id>` (or `ignite list --ancestor <id>`) and
+`ignite ticket dep add <id> <on>` (plain `blocks`, not `--external`) without
+needing `fleet`. A ticket whose own labels include `coordinator` may also name
+its batch and a plan check of its parent (see "Coordinators" below). Other
+private commands still need `fleet`. The label on an epic does not make its
+children coordinators. `person` is the capability no machine offers, so every `[machine]`
 table lacks it. `ignite_core::needs::effective_needs` works out a ticket's needs
 with the source of each.
 
@@ -7294,9 +7297,12 @@ as a fleet worker, so the work token reads any ticket
 and `GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>`
 names, or the session's own), comments on any ticket
 (`POST /cloud/v1/comments`), tells any ticket's holder (`POST /cloud/v1/tells`),
-files tickets (`POST /cloud/v1/tickets`), and for a coordinator uploads
-attachments to its own ticket or its direct parent
-(`POST /cloud/v1/attachments`). Each of these runs the private API's own
+files tickets and adds plain `blocks` dependencies within its own epic
+(`POST /cloud/v1/tickets`), lists open descendants of its own epic or a ticket
+below it (`GET /cloud/v1/descendants?ancestor=<id>`), and for a coordinator
+lists open descendants of any epic, checks its parent plan
+(`GET /cloud/v1/plan?epic=<id>`) and uploads attachments to its own ticket or
+its direct parent (`POST /cloud/v1/attachments`). Each of these runs the private API's own
 handling with the writer taken from the token: the machine `cloud-<session>` and
 the session as the actor. It never reads a machine token or `X-Actor`. The work
 token also sends the session's own ticket's saved work as a git bundle
@@ -7559,17 +7565,25 @@ changed Ignite's source since the commit the container's `ignite` was built
 from.
 
 **Ticket commands.** In a cloud session, `ignite ticket show`,
-`ignite ticket comment`, `ignite ticket create` (with `--parent` too),
-`ignite ticket update` of the session's own ticket, `ignite ticket batch` of
-`create`, `update` and `dep_add` operations, `ignite ticket attach` on a
-coordinator's own ticket or its direct parent, `ignite ticket attachment list`
-and `ignite ticket attachment get` and `ignite ticket maintenance` of the
-session's own round reach the cloud listener with the work token, and
-`ignite tell` runs on the hub with the session as its sender. Reads, comments,
-tells and creates work on any ticket as they do on a fleet machine. An urgent
-`ignite tell --now` marks the comment as a fleet machine's does but does not
-wait to hear what the holder's daemon did. Every other ticket verb, such as
-`ignite ticket list`, fails with `not available in a cloud session`.
+`ignite ticket list --ancestor <id>` (and `ignite list --ancestor <id>`) for the
+session's own outermost epic or a ticket below it, `ignite ticket comment`,
+`ignite ticket create` (with `--parent` too), `ignite ticket update` of the
+session's own ticket, `ignite ticket dep add <id> <on>` (a plain `blocks` edge
+that is not `--external`) between two tickets of the session's own outermost
+epic, `ignite ticket batch` of `create`, `update` and `dep_add` operations,
+`ignite ticket attach` on a coordinator's own ticket or its direct parent,
+`ignite ticket attachment list` and `ignite ticket attachment get` and
+`ignite ticket maintenance` of the session's own round reach the cloud listener
+with the work token, and `ignite tell` runs on the hub with the session as its
+sender. Reads, comments, tells and creates work on any ticket as they do on a
+fleet machine. An urgent `ignite tell --now` marks the comment as a fleet
+machine's does but does not wait to hear what the holder's daemon did. A ticket
+with no epic cannot list descendants or add dependencies (unless it has the
+`coordinator` label). A `dep_add` may name a ticket created earlier in the same
+batch, and the batch's own check still refuses a cycle. Removing a dependency
+(`ignite ticket dep remove`), listing without `--ancestor` (or with extra
+filters), closing or updating any ticket but the session's own, and the fleet,
+status, ledger and flaky commands are refused.
 
 An update from a cloud session must name the session's own ticket, and it may
 change only these things on it:
@@ -7590,12 +7604,13 @@ lower its own ticket's `unfiled_minutes` in the same `ignite ticket batch`.
 **Coordinators.** A ticket labeled `coordinator` files new work and waits on it:
 for example, it files three measurement shards, makes itself depend on each and
 clears its `unfiled_minutes`, all in one `ignite ticket batch` with a version
-precondition on itself. From a cloud session, such a batch may also hold
-`dep_add` operations, but only ones that make the session's own ticket wait (a
-plain `blocks` edge, the default) on `$<index>`, a ticket that a `create`
-earlier in the same batch files. The hub refuses the whole batch for any other
-edge, for a `dep_add` on a ticket without the label, and for any operation that
-is not a `create`, an allowed update or such a `dep_add`. A stale version
+precondition on itself. Every cloud session may add plain non-external `blocks`
+dependencies between tickets of its own outermost epic (including `$<index>`
+tickets created earlier in the same batch); a `coordinator` also keeps the right
+to make its own ticket wait on a `$<index>` ticket created earlier in the same
+batch even when it has no epic. The hub refuses the whole batch for any other
+edge, for an external or non-`blocks` dependency, and for any operation that is
+not a `create`, an allowed update or an allowed `dep_add`. A stale version
 precondition is a conflict, so in every case nothing is filed. A cloud session
 cannot add or remove the `coordinator` label on its own ticket: a fleet writer
 adds it with `ignite ticket update <id> --add-label coordinator`, or a planner
@@ -7614,13 +7629,14 @@ coordinator run in the cloud in a future round, a fleet writer adds the
 
 To enable a planning round in the cloud, a fleet writer runs
 `ignite ticket update <planning-ticket> --add-label coordinator` before
-dispatch. Keep any independent capability requirements. The coordinator can run
-the following commands, with optional `--json` output.
+dispatch. Keep any independent capability requirements. Beyond what every cloud
+session can run in its own epic, the coordinator can run the following commands,
+with optional `--json` output.
 
 - `ignite ticket list --ancestor <epic>` (also `ignite list --ancestor <epic>`)
-  lists every non-closed descendant of one readable epic. Repeat it for each
-  epic to check for duplicate work. An unrestricted list, `--all` and other
-  collection filters require the fleet.
+  lists every non-closed descendant of any readable epic (not only its own).
+  Repeat it for each epic to check for duplicate work. An unrestricted list,
+  `--all` and other collection filters still require the fleet.
 - `ignite ticket batch <file>` applies the operations described above.
 - `ignite plan check <parent-epic>` checks the coordinator's immediate parent.
   Use the parent's current ID in the ticket text so dispatch can recognize it.

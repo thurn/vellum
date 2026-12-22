@@ -119,12 +119,22 @@ pub(crate) fn piped_refusal(
 pub(crate) fn hub_command_refusal<S: AsRef<str>>(args: &[S]) -> Option<Reply> {
     use ignite_core::hub_commands::{HUB_CAPABILITY, refused_whole};
     refused_whole(args).map(|command| {
-        let command = command.text();
+        let text = command.text();
+        let reason = match command.words {
+            ["list"] | ["ticket", "list"] => format!(
+                "{text} without --ancestor <id> (or with other filters) is not allowed in a \
+                 cloud session; pass only --ancestor <id> for a ticket in your own epic"
+            ),
+            ["ticket", "dep"] => format!(
+                "{text} in this form is not allowed in a cloud session; only `ignite ticket dep \
+                 add <id> <on>` (a plain blocks edge within your own epic) is allowed"
+            ),
+            _ => format!("{text} reads the hub's private data, which a cloud session cannot reach"),
+        };
         Reply::text(
             Exit::Usage,
             format!(
-                "refused  {command} reads the hub's private data, which a cloud session cannot \
-                 reach\n\
+                "refused  {reason}\n\
                  next     finish what you can, then `ignite release --needs {HUB_CAPABILITY} -m \
                  <note>` so that a fleet machine runs it"
             ),
