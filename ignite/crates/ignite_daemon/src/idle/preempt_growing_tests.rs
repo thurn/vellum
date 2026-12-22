@@ -158,3 +158,64 @@ fn a_growing_nightly_family_splits_only_as_far_as_max_per_command_requires() {
         vec![(2, true, 72), (2, true, 72)]
     );
 }
+
+#[test]
+fn a_nightly_assignment_that_expires_before_next_ends_cleanly_with_summary() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let tip = trees.tip();
+    let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    ));
+    let recorder = Arc::new(RecordingRuns::default());
+    let mut ctx = f.ctx.clone();
+    ctx.launcher = recorder;
+    ctx.tree = Some(lease.tree.clone());
+
+    let manifest = Manifest::from_files(&[(
+        PathBuf::from("checks/seeds.toml"),
+        GROWING_EXPLORE.to_owned(),
+    )])
+    .unwrap();
+    let mut idle = f.idle();
+    idle.settings.manifest = manifest.into();
+    idle.nightly_checkout(land);
+    idle.rerun = Arc::new(NothingToBuild);
+
+    f.hub.script_audit_work(AuditReply {
+        assigned: Some(Assignment {
+            id: 1,
+            commit: tip,
+            lane: Lane::Ui,
+            family: "seeds".to_owned(),
+            omitted: None,
+            ticket: Some(TicketId::new("T.1").unwrap()),
+            max_cpu_s: Some(1800),
+            expires: Some(f.clock.now()),
+            matrix: None,
+        }),
+        ..AuditReply::default()
+    });
+    f.hub.script_audit_work(AuditReply::default());
+
+    let reply = AuditVerb {
+        idle: Arc::new(idle),
+    }
+    .run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("Finished: nothing is left of this allocation"),
+        "expected clean finish summary, got: {}",
+        reply.text
+    );
+    assert!(
+        !reply.text.contains("exited with None"),
+        "must not abort with missing-exit error: {}",
+        reply.text
+    );
+}

@@ -60,8 +60,14 @@ impl Idle {
             if let Some(dir) = product.dir.as_deref() {
                 spec.cwd = path.join(dir);
             }
+            if meter.expired() {
+                return Ok(Some("the nightly allocation expired".into()));
+            }
             let run = meter.build(&spec);
             if run.exit != Some(0) {
+                if meter.expired() && run.exit.is_none() {
+                    return Ok(Some("the nightly allocation expired".into()));
+                }
                 return Ok(Some(format!(
                     "the build of {name} for this batch's commands ended with {:?}; its output is in {}",
                     run.exit,

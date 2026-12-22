@@ -92,6 +92,11 @@ impl Meter {
         let spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
         spent.build_s + spent.run_s
     }
+
+    pub(super) fn expired(&self) -> bool {
+        self.expires
+            .is_some_and(|at| at.seconds_since(self.clock.now()) < 1.)
+    }
 }
 
 impl Launcher for Meter {

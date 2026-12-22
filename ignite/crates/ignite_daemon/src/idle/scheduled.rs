@@ -491,23 +491,15 @@ impl Idle {
             return Ok((Some(why), false));
         }
         let key = format!("audit:{}:{name}", job.commit);
-        // A batch saved at an earlier commit is not played: the hub moves a night's batches
-        // to the newest promoted commit, and the checks are drawn afresh there.
-        let earlier = |saved: &str| {
-            saved != key
-                && saved
-                    .strip_prefix("audit:")
-                    .and_then(|rest| rest.split_once(':'))
-                    .is_some_and(|(_, family)| family == name)
-        };
-        if self.state().batches.keys().any(|saved| earlier(saved)) {
-            self.update(|state| state.batches.retain(|saved, _| !earlier(saved)))?;
-        }
+        self.drop_earlier_batches(&key, name)?;
         let saved = self.state().batches.get(&key).cloned();
         let used_saved_checks = saved.is_some();
         let batch = if let Some(saved) = saved {
             saved
         } else {
+            if meter.expired() {
+                return Ok((Some("the nightly allocation expired".into()), false));
+            }
             let batch = self.ask_next(ctx, name, family, tree, path)?;
             if batch.is_empty() {
                 return Ok((Some(format!("{name} printed no new checks to play")), false));
@@ -586,6 +578,22 @@ impl Idle {
             state.played.entry(name.clone()).or_default().extend(played);
         })?;
         Ok((None, used_saved_checks))
+    }
+
+    /// Drops any saved batch for `name` at an earlier commit: the hub moves a night's batches
+    /// to the newest promoted commit, and the checks are drawn afresh there.
+    fn drop_earlier_batches(&self, key: &str, name: &str) -> Result<()> {
+        let earlier = |saved: &str| {
+            saved != key
+                && saved
+                    .strip_prefix("audit:")
+                    .and_then(|rest| rest.split_once(':'))
+                    .is_some_and(|(_, family)| family == name)
+        };
+        if self.state().batches.keys().any(|saved| earlier(saved)) {
+            self.update(|state| state.batches.retain(|saved, _| !earlier(saved)))?;
+        }
+        Ok(())
     }
 
     /// Runs one slice of an exploration batch and parses its JSONL results.

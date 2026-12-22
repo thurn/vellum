@@ -415,12 +415,25 @@ impl Ledger {
             && now.seconds_since(waiter.since) < RECLAIM_SECONDS
     }
 
-    /// The cores that grants of classes below `class` could still give back ([`gives_back`]).
+    /// The cores that grants of classes below `class` could still give back ([`gives_back`]),
+    /// without shrinking any class below its floor.
     fn reclaimable(&self, class: Class) -> u32 {
-        self.held
-            .values()
-            .filter(|h| h.rank() > class)
-            .map(gives_back)
+        Class::ALL
+            .into_iter()
+            .map(|c| {
+                let raw: u32 = self
+                    .held
+                    .values()
+                    .filter(|h| h.class == c && h.rank() > class && !h.stopping)
+                    .map(gives_back)
+                    .sum();
+                let floor = self.class_floor(c);
+                if floor > 0 {
+                    raw.min(self.class_cores(c).saturating_sub(floor))
+                } else {
+                    raw
+                }
+            })
             .sum()
     }
 
@@ -466,18 +479,38 @@ impl Ledger {
     }
 
     /// Takes one core from each shrinking grant of a class below `class` that holds more than
-    /// one, and returns those grants with their new sizes. The command gives the core back when
-    /// one of its jobs ends, which for a compile is within seconds, so a waiting `land` request
-    /// gets a long build's cores one at a time instead of after the build.
+    /// one, without pushing a class with a floor below that floor, and returns those grants with
+    /// their new sizes. The command gives the core back when one of its jobs ends, which for a
+    /// compile is within seconds, so a waiting `land` request gets a long build's cores one at a
+    /// time instead of after the build.
     ///
     /// A grant that grew also gives back what it grew by, down to its first size, whatever its
     /// command. Growing agent commands (a screenshot comparison script, test builds started through
     /// `env`) took every free core while no landing waited and kept them, so landings, the
-    /// highest class, ran on one core with three more waiting for half an hour.
+    /// highest class, ran on one core with three more waiting for half an hour. Keeping each
+    /// class's floor stops a growing `batch` grant from being shrunk back below `floor.batch` in
+    /// the same step that `floor_reserve` let it grow.
     fn shrink_below(&mut self, class: Class) -> Vec<(u64, u32)> {
+        let mut excess: BTreeMap<Class, u32> = BTreeMap::from(Class::ALL.map(|c| {
+            let floor = self.class_floor(c);
+            let used = self.class_cores(c);
+            let limit = if floor > 0 {
+                used.saturating_sub(floor)
+            } else {
+                used
+            };
+            (c, limit)
+        }));
         let mut shrunk = Vec::new();
         for (&id, held) in &mut self.held {
             if held.rank() > class && !held.stopping && gives_back(held) > 0 {
+                let left = excess
+                    .get_mut(&held.class)
+                    .expect("every class is in excess");
+                if *left == 0 {
+                    continue;
+                }
+                *left -= 1;
                 held.cores -= 1;
                 // A higher class wants shared capacity. Keep any loan that still fits.
                 held.agent_lent = held.agent_lent.min(held.cores);
@@ -560,16 +593,22 @@ impl Ledger {
         stopped
     }
 
-    /// Whether `class` always gets a core when it holds none: `land`, and a class with a floor
-    /// (`tip` and `batch`).
-    fn guarantees_a_core(&self, class: Class) -> bool {
-        let floor = match class {
-            Class::Land => return self.class_cores(class) == 0,
+    /// The core floor reserved for `class`, or 0 for classes without one.
+    fn class_floor(&self, class: Class) -> u32 {
+        match class {
             Class::Tip => self.limits.floor.tip,
             Class::Batch => self.limits.floor.batch,
             _ => 0,
-        };
-        floor > 0 && self.class_cores(class) == 0
+        }
+    }
+
+    /// Whether `class` always gets a core when it holds none: `land`, and a class with a floor
+    /// (`tip` and `batch`).
+    fn guarantees_a_core(&self, class: Class) -> bool {
+        if class == Class::Land {
+            return self.class_cores(class) == 0;
+        }
+        self.class_floor(class) > 0 && self.class_cores(class) == 0
     }
 
     /// Marks the newest `idle` grants that hold a resource a higher class waits for as
@@ -626,11 +665,10 @@ impl Ledger {
     /// it already holds, while it has a request waiting or a growing grant that still lacks
     /// cores. A floor with nothing waiting or growing for it is not held back.
     fn floor_reserve(&self, class: Class) -> u32 {
-        let floor = match class {
-            Class::Tip => self.limits.floor.tip,
-            Class::Batch => self.limits.floor.batch,
-            _ => return 0,
-        };
+        let floor = self.class_floor(class);
+        if floor == 0 {
+            return 0;
+        }
         let missing = floor.saturating_sub(self.class_cores(class));
         if missing == 0 {
             return 0;
