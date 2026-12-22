@@ -39,12 +39,7 @@ impl Draw {
         column_top: f32,
     ) -> Self {
         let mut draw = Self::tabletop(transform, tint);
-        draw.params = [
-            cradle.x,
-            cradle.y,
-            -1.0,
-            (column_top - cradle.y).max(0.01),
-        ];
+        draw.params = [cradle.x, cradle.y, -1.0, (column_top - cradle.y).max(0.01)];
         draw
     }
 
