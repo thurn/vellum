@@ -264,6 +264,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the -1/-0 is given to a creature that attacks on the opponent's turn, the only turn the trigger lasts, and Tamiyo's controller's next turn begins right after that turn ends, so \"until your next turn\" and \"until end of turn\" end at the same moment",
     ),
     (
+        "Ajani, Nacatl Pariah",
+        "Ajani, Nacatl Avenger: ability 1, step 1",
+        "filter creatures",
+        "the reflexive trigger checks only the Cat Warrior creature tokens the preceding instruction creates. The implemented token replacements change only how many are created, so both filters count the same tokens",
+    ),
+    (
         "Gemstone Caverns",
         "ability 0, step 0",
         "under Players::You",
