@@ -19,10 +19,7 @@ static FOR_LESSONS: ManaRestriction = ManaRestriction {
 pub static CARD: CardDef = Printed::HermiticHerbalist
     .abilities(&[
         Ability::tap_for_mana(ManaSet::any_color(1)),
-        Ability::mana_of(
-            Cost::TAP,
-            &[Term::each_of(ManaSet::any_color(1).colors, 2)],
-        )
-        .spent_only(&FOR_LESSONS),
+        Ability::mana_of(Cost::TAP, &[Term::each_of(ManaSet::any_color(1).colors, 2)])
+            .spent_only(&FOR_LESSONS),
     ])
     .card();
