@@ -124,16 +124,14 @@ enum Settled {
 
 impl Settled {
     /// What is final before the first layer `spec` has a part in. An effect that only changes
-    /// power and toughness begins in layer 7 (see [CR 613.1f], see [CR 613.1g]): "Layer 6:
-    /// Ability-adding effects, keyword counters, ability-removing effects, and effects that say
-    /// an object can't have an ability are applied." and "Layer 7: Power- and/or
-    /// toughness-changing effects are applied." So "Creatures you control with flying get
-    /// +1/+1." reads the keywords each creature ends with. An effect with a part in an earlier
-    /// layer finds its set there (see [CR 613.6]), before the keywords are known.
+    /// power and toughness begins in layer 7, after layer 6 has given and taken every keyword
+    /// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
+    /// effects, and effects that say an object can't have an ability are applied." So
+    /// "Creatures you control with flying get +1/+1." reads the keywords each creature ends
+    /// with. An effect with a part in an earlier layer finds its set there (see CR 613.6),
+    /// before the keywords are known.
     ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
-    /// [CR 613.1g]: https://yawgatog.com/resources/magic-rules/#R6131g
-    /// [CR 613.6]: https://yawgatog.com/resources/magic-rules/#R6136
     fn before(spec: &LayerSpec) -> Settled {
         let changes_pt = |modification: &Modification| {
             matches!(

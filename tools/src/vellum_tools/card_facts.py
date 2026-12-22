@@ -16,7 +16,6 @@ from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
 from .mana_symbols import (
-    combination_tap_text,
     cut_card_name,
     nonmana_paragraphs,
     SELF_REFERENCE,
@@ -218,13 +217,7 @@ class Cards:
             and has_variable_mana_tap(self.abilities(card))
         ):
             return "{T}: Add"
-        if how == "Own":
-            combined = combination_tap_text(
-                ability, self.abilities(card), self.paragraphs(source)
-            )
-            if combined is not None:
-                return combined
-        text = tap_text(ability)
+        text = tap_text(ability, self.abilities(card), tap_add)
         offers = [p for p in tap_add if " or " in p]
         if text is None or any(text[-3:] in p for p in offers):
             return None

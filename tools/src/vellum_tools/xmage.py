@@ -43,6 +43,7 @@ from . import (
     xmage_forced,
     xmage_guards,
     xmage_java,
+    xmage_mana_choice,
     xmage_retarget,
 )
 from .card_facts import (
@@ -693,10 +694,10 @@ class Exporter:
             if priced:
                 self.pay(who, p, card)
                 if " or " in mana:
-                    mana = xmage_answer.split_mana_choice(self, mana)
+                    mana = xmage_mana_choice.split_mana_choice(self, mana)
             self.emit(self.cards.tap_source(self.at(p), who, card, mana))
             if mana.endswith("in any combination of colors"):
-                self.emit(xmage_answer.combination_choice(self, who))
+                self.emit(xmage_mana_choice.combination_choice(self, who))
             return None
         text = xmage_costs.ability_text(self.cards, written, how, index)
         if text is None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from itertools import permutations
 from typing import cast
 
@@ -42,9 +43,15 @@ SYMBOLS: dict[str, str] = {
 COUNTED_MANA: re.Pattern[str] = re.compile(r"(\{[WUBRGC]\}) for each .+")
 
 
-def tap_text(ability: Json) -> str | None:
+def tap_text(
+    ability: Json, abilities: Sequence[Json] = (), paragraphs: Sequence[str] = ()
+) -> str | None:
     """The text of a mana ability that costs only tapping its source and makes one kind of
-    mana, `{T}: Add` and what it makes, as XMage writes it; None for any other."""
+    mana, `{T}: Add` and what it makes, as XMage writes it, or the one ability of the card's
+    `abilities` that makes a combination of colors; None for any other."""
+    combined = combination_tap_text(ability, abilities, paragraphs)
+    if combined is not None:
+        return combined
     if ability.get("cost", {}) != {"parts": [{"action": "Tap", "of": "This"}]}:
         return None
     produces = cast(Json, ability["produces"])
@@ -67,7 +74,7 @@ def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
 
 
 def combination_tap_text(
-    ability: Json, abilities: list[Json], paragraphs: list[str]
+    ability: Json, abilities: Sequence[Json], paragraphs: Sequence[str]
 ) -> str | None:
     """The text of `ability`, one of a card's `abilities`, where it is the only one that costs
     just a tap and makes mana in any combination of colors: "{T}: Add two mana in any
