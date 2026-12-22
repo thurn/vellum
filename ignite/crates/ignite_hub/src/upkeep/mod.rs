@@ -4,6 +4,8 @@
 //!
 //! - records the version the daemon on the hub's machine asked the hub to report, for a release
 //!   that changes none of the hub's code ([`adopt_version`]);
+//! - requests a run of each dashboard action whose schedule says one is due, and files a ticket
+//!   for each scheduled run that failed ([`action_schedule`]);
 //! - expires reservations, restores [`machine_states`] and releases claims on [`offline`] hosts;
 //! - confirms repairs after ticket closure and a fresh pass ([`regressions`]);
 //! - files remedies for test-only regression fixes and flakes, and switches off ordinary
@@ -24,8 +26,6 @@
 //! - files one ticket for each kind of automatic ticket that workers closed three times in a
 //!   row with no result, and holds back new tickets of that kind ([`filing_loops`]);
 //! - files the copy of each meta-ticket whose schedule says one is due ([`schedules`]);
-//! - requests a run of each dashboard action whose schedule says one is due, and files a ticket
-//!   for each scheduled run that failed ([`action_schedule`]);
 //! - opens the tickets the hub filed pending once their automated source has a positive
 //!   allocation, its own or the General pool's ([`source_release`]);
 //! - closes tickets whose fault has stayed clear for an hour, unless a person touched them or
@@ -112,6 +112,7 @@ pub mod signature;
 pub mod silent;
 mod snapshot_copy;
 pub mod source_release;
+mod steps;
 pub mod stuck;
 mod tip_round_ends;
 mod unproven_holds;
@@ -173,7 +174,9 @@ mod unproven_holds_tests;
 
 use crate::routes::dispatch::adaptive;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use steps::{Steps, delete_expired};
 
 use rusqlite::Connection;
 
@@ -190,11 +193,6 @@ pub const BACKUP_SECONDS: f64 = 3_600.0;
 
 /// How long the thread waits between passes.
 pub const PASS_SECONDS: u64 = 60;
-
-/// A step that takes this long is named on standard error. Writers wait at most 20 s for the
-/// write lock (`ignite_store::hub::write_queue::WAIT`), so a step this slow that writes can
-/// make them fail.
-const SLOW_STEP: Duration = Duration::from_secs(2);
 
 /// What one pass did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -342,8 +340,36 @@ impl Upkeep {
         self.pass_with_backup_space(conn, || now, &disk_space)
     }
 
-    /// Files the meta-ticket copies and requests the dashboard action runs that their schedules
-    /// say are due, and files the failures of scheduled runs.
+    fn schedule_actions(
+        &self,
+        conn: &mut Connection,
+        now: Timestamp,
+        clock: impl Fn() -> Timestamp,
+        steps: &mut Steps,
+        report: &mut UpkeepReport,
+    ) {
+        if self
+            .actions
+            .run
+            .iter()
+            .any(|a| a.every_minutes.is_some() || a.at.is_some())
+        {
+            let offset = (self.local_offset)();
+            steps.keep(
+                "action_schedule::request_due",
+                action_schedule::request_due(conn, &self.actions, now, offset, clock)
+                    .map(|runs| report.actions_requested = runs),
+            );
+        }
+        // Always, so that a run of an action whose schedule was removed is still reported.
+        steps.keep(
+            "action_schedule::report_failures",
+            action_schedule::report_failures(conn, &self.actions, now)
+                .map(|filed| note(report, filed)),
+        );
+    }
+
+    /// Files the exploration jobs and meta-ticket copies due on this pass.
     fn file_scheduled(
         &self,
         conn: &mut Connection,
@@ -364,24 +390,6 @@ impl Upkeep {
             "schedules::file_due",
             schedules::file_due(conn, now).map(|copies| report.tickets_filed.extend(copies)),
         );
-        if self
-            .actions
-            .run
-            .iter()
-            .any(|a| a.every_minutes.is_some() || a.at.is_some())
-        {
-            steps.keep(
-                "action_schedule::request_due",
-                action_schedule::request_due(conn, &self.actions, now, (self.local_offset)())
-                    .map(|runs| report.actions_requested = runs),
-            );
-        }
-        // Always, so that a run of an action whose schedule was removed is still reported.
-        steps.keep(
-            "action_schedule::report_failures",
-            action_schedule::report_failures(conn, &self.actions, now)
-                .map(|filed| note(report, filed)),
-        );
     }
 
     fn pass_with_backup_space(
@@ -400,6 +408,9 @@ impl Upkeep {
                 adopt_version::adopt(conn, dir).map(|adopted| report.adopted_version = adopted),
             );
         }
+        // Queue orders before the regression and flake scans. Heartbeats on other
+        // connections can take the orders while those scans are still running.
+        self.schedule_actions(conn, now, &read_clock, &mut steps, &mut report);
         let mut staging = self
             .staging
             .as_ref()
@@ -427,7 +438,6 @@ impl Upkeep {
             "resource_stalls::file",
             resource_stalls::file(conn, now).map(|filed| note(&mut report, filed)),
         );
-        // Earlier upkeep can outlast the pickup window for a run dated at the pass start.
         self.file_scheduled(conn, read_clock(), &mut steps, &mut report);
         if let Some(files) = self.attachments.clone()
             && self
@@ -540,18 +550,20 @@ impl Upkeep {
             Ok(rules) => rules,
             Err(error) => return steps.keep("review protection", Err(error)),
         };
-        for result in [
-            invalid_checks::review(conn, &rules, now),
-            flaky::handle(conn, &rules, now),
-        ] {
+        let mut record = |name: &str, result: Result<invalid_checks::RemedyOutcome>| {
             steps.keep(
-                "invalid_checks::regressions and flaky::handle",
+                name,
                 result.map(|remedy| {
                     report.checks_switched_off.extend(remedy.switched_off);
                     note(report, remedy.filed);
                 }),
             );
-        }
+        };
+        record(
+            "invalid_checks::review",
+            invalid_checks::review(conn, &rules, now),
+        );
+        record("flaky::handle", flaky::handle(conn, &rules, now));
         steps.keep(
             "unproven_holds::switch_off",
             unproven_holds::switch_off(conn, &rules, now)
@@ -756,112 +768,6 @@ fn lapse_and_release(
         "flaky::recover_imported",
         flaky::recover_imported(conn, now).map(|restored| report.checks_restored = restored),
     );
-}
-
-/// The pass's steps that delete rows older than any reader needs.
-fn delete_expired(conn: &Connection, now: Timestamp, steps: &mut Steps, report: &mut UpkeepReport) {
-    steps.keep(
-        "metrics::delete_expired",
-        ignite_store::hub::metrics::delete_expired(conn, now)
-            .map(|deleted| report.metrics_deleted = deleted),
-    );
-    steps.keep(
-        "machine_snapshots::delete_expired",
-        ignite_store::hub::machine_snapshots::delete_expired(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "listings::prune",
-        ignite_store::hub::listings::prune(conn).map(|_| ()),
-    );
-    steps.keep(
-        "train::retention::prune",
-        ignite_store::hub::train::retention::prune(conn).map(|_| ()),
-    );
-    steps.keep(
-        "machine_speeds::refresh",
-        ignite_store::hub::machine_speeds::refresh(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "startups::refresh",
-        ignite_store::hub::startups::refresh(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "verdict_ages::refresh",
-        ignite_store::hub::verdict_ages::refresh(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "transcripts::delete_expired",
-        ignite_store::hub::transcripts::delete_expired(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "results::prune",
-        ignite_store::hub::results::prune(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "check_run_days::prune",
-        ignite_store::hub::check_run_days::prune(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "replay_evidence::prune",
-        ignite_store::hub::replay_evidence::prune(conn, now).map(|_| ()),
-    );
-    // After the deletions above, so the pages they freed go back to the filesystem.
-    steps.keep(
-        "compaction::release_free_pages",
-        ignite_store::hub::compaction::release_free_pages(conn),
-    );
-    // After `fleet::lapse`, so a reservation that lapsed on this pass ends its tokens now.
-    steps.keep(
-        "cloud_tokens::revoke_unheld",
-        ignite_store::hub::cloud_tokens::revoke_unheld(conn, now).map(|_| ()),
-    );
-    steps.keep(
-        "cloud_tokens::delete_expired",
-        ignite_store::hub::cloud_tokens::delete_expired(conn, now).map(|_| ()),
-    );
-}
-
-/// The steps of one pass: the first error, and the steps that were slow. Each step runs while
-/// its call to [`Steps::keep`] is built, so the time since the previous call is that step's. A
-/// step that holds the write lock for long makes every other writer wait, so slow steps are
-/// named on standard error.
-struct Steps {
-    last: Instant,
-    slow: Vec<String>,
-    first_error: Option<StoreError>,
-}
-
-impl Steps {
-    fn new() -> Self {
-        Steps {
-            last: Instant::now(),
-            slow: Vec::new(),
-            first_error: None,
-        }
-    }
-
-    /// Records the result of the step `step`, which just ended.
-    fn keep(&mut self, step: &str, result: Result<()>) {
-        let took = self.last.elapsed();
-        self.last = Instant::now();
-        if took >= SLOW_STEP {
-            self.slow
-                .push(format!("{step} {:.1} s", took.as_secs_f64()));
-        }
-        if let Err(error) = result
-            && self.first_error.is_none()
-        {
-            self.first_error = Some(error);
-        }
-    }
-
-    /// Names the slow steps, and returns the first error.
-    fn finish(self) -> Result<()> {
-        if !self.slow.is_empty() {
-            eprintln!("ignite hub upkeep: slow steps: {}", self.slow.join(", "));
-        }
-        self.first_error.map_or(Ok(()), Err)
-    }
 }
 
 /// Runs `justiciar::master_lag` only when candidate verification's incident state machine is off.

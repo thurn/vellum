@@ -52,6 +52,19 @@ fn by_hand<'a>(check: &'a str, state: CheckState, ticket: Option<&'a str>) -> Sw
 }
 
 #[test]
+fn only_listed_enabled_checks_have_pending_flakes() {
+    let mut conn = hub::open_in_memory().unwrap();
+    listed(&mut conn, &["rust:on", "rust:off"]);
+    checks::set_state(&conn, "rust:off", CheckState::Off).unwrap();
+    for name in ["rust:off", "rust:on", "rust:unlisted"] {
+        flaky(&conn, name, "aaaa", name, 1);
+    }
+    let pending = checks::pending_flakes(&conn).unwrap();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].check, "rust:on");
+}
+
+#[test]
 fn switching_by_hand_changes_the_state_and_records_who_did_it() {
     let mut conn = hub::open_in_memory().unwrap();
     listed(&mut conn, &["rust:a"]);

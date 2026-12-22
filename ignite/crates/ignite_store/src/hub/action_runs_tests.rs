@@ -118,6 +118,53 @@ fn an_action_runs_once_at_a_time_beside_other_actions() {
 }
 
 #[test]
+fn a_late_insert_gets_the_full_delivery_window() {
+    let conn = crate::hub::open_in_memory().unwrap();
+    let queued = at(UNCLAIMED_SECONDS + 120.0);
+    let request_late = |action, machine| {
+        request_at(&conn, action, machine, "schedule", at(0.0), || queued)
+            .unwrap()
+            .unwrap()
+    };
+    let timely = request_late("hourly", "m1");
+    let absent = request_late("daily", "m2");
+    assert_eq!(timely.requested_at, at(0.0));
+    let deadline = queued.plus_seconds(UNCLAIMED_SECONDS);
+    let orders = take_orders(&conn, "m1", deadline).unwrap();
+    assert_eq!(orders.len(), 1);
+    assert_eq!(orders[0].run, timely.id);
+    assert_eq!(
+        get(&conn, absent.id).unwrap().unwrap().state,
+        RunState::Queued
+    );
+    assert!(
+        take_orders(&conn, "m2", deadline.plus_seconds(1.0))
+            .unwrap()
+            .is_empty()
+    );
+    let failed = get(&conn, absent.id).unwrap().unwrap();
+    assert_eq!(failed.state, RunState::Failed);
+    assert!(lost(&failed));
+    assert_eq!(
+        get(&conn, timely.id).unwrap().unwrap().state,
+        RunState::Queued
+    );
+}
+
+#[test]
+fn a_heartbeat_already_in_flight_cannot_backdate_delivery() {
+    let conn = crate::hub::open_in_memory().unwrap();
+    let queued = at(UNCLAIMED_SECONDS + 1.0);
+    request_at(&conn, "hourly", "m1", "schedule", at(0.0), || queued)
+        .unwrap()
+        .unwrap();
+    assert_eq!(take_orders(&conn, "m1", at(1.0)).unwrap().len(), 1);
+    let run = latest(&conn, "hourly", queued).unwrap().unwrap();
+    assert_eq!(run.state, RunState::Queued);
+    assert!(take_orders(&conn, "m1", queued).unwrap().is_empty());
+}
+
+#[test]
 fn a_run_nobody_takes_or_reports_on_fails_by_itself() {
     let conn = crate::hub::open_in_memory().unwrap();
     let unclaimed = request(&conn, "ipad", "m1", "derek", at(0.0))

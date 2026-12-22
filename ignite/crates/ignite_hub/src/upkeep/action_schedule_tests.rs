@@ -3,6 +3,7 @@
 use std::cell::Cell;
 
 use rusqlite::Connection;
+use serde_json::json;
 
 use ignite_core::actions::{
     Action, ActionClass, ActionProgress, ActionRef, Actions, RunState, UNCLAIMED_SECONDS,
@@ -14,6 +15,7 @@ use ignite_store::hub::{self, action_runs, tickets};
 
 use super::Upkeep;
 use super::tests::start;
+use crate::routes::dispatch::tests::post;
 
 fn action(id: &str, every_minutes: Option<u32>, at: Option<&str>) -> Action {
     Action {
@@ -61,6 +63,54 @@ fn end(conn: &Connection, run: i64, state: RunState, now: Timestamp) {
         log: Some(format!("{}\nerror: upload refused\n", "x".repeat(10_000))),
     };
     action_runs::progress(conn, "m1", &report, now).unwrap();
+}
+
+#[test]
+fn a_slow_pass_delivers_each_due_action_on_the_first_heartbeat() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    let due = clock.now();
+    let machine = json!({"machine": "m-1", "name": "m1", "os": "macos", "cores": 4,
+                         "memory_mb": 8192, "families": [], "version": "d97ed0e"});
+    assert_eq!(post(&mut conn, "/machines/register", &machine, due).0, 200);
+    let mut upkeep = upkeep(vec![
+        action("hourly", Some(60), None),
+        action("daily", None, Some("02:00")),
+    ]);
+    // Twelve minutes elapse between the start of the pass and the first insert.
+    let read_clock = || {
+        let now = clock.now();
+        clock.set(due.plus_seconds(720.0));
+        now
+    };
+    let runs = upkeep
+        .pass_with_backup_space(&mut conn, read_clock, &super::disk_space)
+        .unwrap()
+        .actions_requested;
+    assert_eq!(runs.len(), 2);
+    let beat = json!({"machine": "m-1", "version": "d97ed0e", "workers": []});
+    clock.advance(5.0);
+    let (status, reply) = post(&mut conn, "/machines/heartbeat", &beat, clock.now());
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(
+        reply["actions"],
+        json!([
+            {"run": runs[0], "action": "hourly"},
+            {"run": runs[1], "action": "daily"}
+        ])
+    );
+    clock.advance(5.0);
+    let (status, reply) = post(&mut conn, "/machines/heartbeat", &beat, clock.now());
+    assert_eq!(status, 200, "{reply}");
+    assert!(reply.get("actions").is_none(), "{reply}");
+    for run in runs {
+        finish(&conn, run, clock.now());
+    }
+    // The original schedule still governs the next run.
+    assert_eq!(
+        pass(&mut upkeep, &mut conn, due.plus_seconds(3600.0)).len(),
+        1
+    );
 }
 
 #[test]

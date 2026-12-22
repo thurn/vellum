@@ -443,23 +443,7 @@ pub(super) fn heartbeat(
         .then(|| sheds::take_order(conn, beat))
         .flatten();
     let stops = sheds::take_stops(conn, beat);
-    // Like the stops, a failure here must not cost the machine its heartbeat. A run not
-    // delivered is counted as failed after a while (see `action_runs`).
-    // Actions name machines as `ignite.toml` does, by name rather than by ID.
-    let actions = fleet::name_of(conn, beat.machine.as_str())
-        .and_then(|name| match name {
-            Some(name) => action_runs::take_orders(conn, &name, now),
-            None => Ok(Vec::new()),
-        })
-        .unwrap_or_else(|error| {
-            eprintln!(
-                "ignite: action runs for {} not delivered: {error}",
-                beat.machine
-            );
-            Vec::new()
-        });
-    // The heartbeat was recorded above. The reply only reads, so it can take a snapshot
-    // without holding the write lock while assembling the fleet policy.
+    // Read the fleet policy without holding the write lock.
     let snapshot = conn
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(sql_failure)?;
@@ -476,7 +460,7 @@ pub(super) fn heartbeat(
         .as_ref()
         .and_then(|sample| sheds::holdings(&snapshot, beat, sample, now));
     let pause = fleet::fleet_pause(&snapshot, now).map_err(|e| store_failure(&e))?;
-    let reply = HeartbeatReply {
+    let mut reply = HeartbeatReply {
         fleet: Some(
             usage::notice(&snapshot, beat.machine.as_str(), now).map_err(|e| store_failure(&e))?,
         ),
@@ -489,7 +473,7 @@ pub(super) fn heartbeat(
         build_tickets,
         shed,
         stops,
-        actions,
+        actions: Vec::new(),
     };
     snapshot.commit().map_err(sql_failure)?;
     if let Some(sample) = &beat.sample
@@ -500,6 +484,22 @@ pub(super) fn heartbeat(
             beat.machine
         );
     }
+    // Take orders only once the rest of the reply is ready. A failed policy read
+    // must leave them for the next heartbeat. This short transaction can run while
+    // upkeep is still reviewing checks on its own connection.
+    // Actions name machines as `ignite.toml` does, by name rather than by ID.
+    reply.actions = fleet::name_of(conn, beat.machine.as_str())
+        .and_then(|name| match name {
+            Some(name) => action_runs::take_orders(conn, &name, now),
+            None => Ok(Vec::new()),
+        })
+        .unwrap_or_else(|error| {
+            eprintln!(
+                "ignite: action runs for {} not delivered: {error}",
+                beat.machine
+            );
+            Vec::new()
+        });
     Ok(Response::json(200, &json!(reply)))
 }
 

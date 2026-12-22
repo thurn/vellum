@@ -63,6 +63,7 @@ pub fn request_due(
     actions: &Actions,
     now: Timestamp,
     offset_minutes: i32,
+    clock: impl Fn() -> Timestamp,
 ) -> Result<Vec<i64>> {
     let mut requested = Vec::new();
     for action in &actions.run {
@@ -75,9 +76,14 @@ pub fn request_due(
         if next_run(action, last, open, now, offset_minutes) != Some(NextRun::Now) {
             continue;
         }
-        if let Ok(run) =
-            action_runs::request(conn, &action.id, &action.machine, SCHEDULE.actor, now)?
-        {
+        if let Ok(run) = action_runs::request_at(
+            conn,
+            &action.id,
+            &action.machine,
+            SCHEDULE.actor,
+            now,
+            &clock,
+        )? {
             requested.push(run.id);
         }
     }

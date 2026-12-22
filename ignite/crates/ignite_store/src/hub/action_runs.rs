@@ -32,8 +32,21 @@ pub fn request(
     by: &str,
     now: Timestamp,
 ) -> Result<std::result::Result<ActionRun, ActionRun>> {
+    request_at(conn, action, machine, by, now, || now)
+}
+
+/// The schedule uses the pass start for cadence. A slow pass or a wait for the write lock
+/// must leave the machine its full delivery window, so read the clock at the insert.
+pub fn request_at(
+    conn: &Connection,
+    action: &str,
+    machine: &str,
+    by: &str,
+    requested_at: Timestamp,
+    clock: impl FnOnce() -> Timestamp,
+) -> Result<std::result::Result<ActionRun, ActionRun>> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-    expire(&tx, now)?;
+    expire(&tx, requested_at)?;
     let busy = tx
         .query_row(
             &format!(
@@ -49,8 +62,14 @@ pub fn request(
     }
     tx.execute(
         "INSERT INTO action_runs (action, machine, requested_by, requested_at, state, updated_at, \
-         reported) VALUES (?1, ?2, ?3, ?4, 'queued', ?4, 0)",
-        params![action, machine, by, now.to_string()],
+         reported) VALUES (?1, ?2, ?3, ?4, 'queued', ?5, 0)",
+        params![
+            action,
+            machine,
+            by,
+            requested_at.to_string(),
+            clock().to_string()
+        ],
     )?;
     let id = tx.last_insert_rowid();
     tx.execute(
@@ -79,9 +98,11 @@ pub fn take_orders(conn: &Connection, machine: &str, now: Timestamp) -> Result<V
         })?;
         rows.collect::<rusqlite::Result<Vec<_>>>()?
     };
+    // A heartbeat can arrive before the insert and wait behind it for the write lock.
     for order in &orders {
         tx.execute(
-            "UPDATE action_runs SET delivered_at = ?2, updated_at = ?2 WHERE id = ?1",
+            "UPDATE action_runs SET delivered_at = max(updated_at, ?2), \
+             updated_at = max(updated_at, ?2) WHERE id = ?1",
             params![order.run, now.to_string()],
         )?;
     }
@@ -246,7 +267,7 @@ fn expire(conn: &Connection, now: Timestamp) -> Result<()> {
     let silent = now.plus_seconds(-SILENT_SECONDS).to_string();
     let mut statement = conn.prepare(&format!(
         "SELECT {COLUMNS}, delivered_at IS NULL FROM action_runs \
-         WHERE (state = 'queued' AND delivered_at IS NULL AND requested_at < ?1) \
+         WHERE (state = 'queued' AND delivered_at IS NULL AND updated_at < ?1) \
             OR (state IN ('queued', 'running') AND delivered_at IS NOT NULL AND updated_at < ?2)"
     ))?;
     let stale = statement

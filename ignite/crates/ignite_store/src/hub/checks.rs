@@ -549,10 +549,12 @@ pub fn record_flaky(conn: &Connection, report: &FlakyReport, now: Timestamp) -> 
 
 /// The unacknowledged check failures, excluding machine faults and switched-off checks.
 pub fn pending_flakes(conn: &Connection) -> Result<Vec<FlakyEvidence>> {
+    // Start with the few unfiled reports. An IN list made SQLite probe the flaky table
+    // for every enabled check in the catalog on each scan.
     flaky_evidence(
         conn,
         &format!(
-            "{} AND check_name IN (SELECT name FROM checks WHERE state != 'off')",
+            "{} AND EXISTS (SELECT 1 FROM checks WHERE name = flaky.check_name AND state != 'off')",
             counting_flaky()
         ),
         [],
