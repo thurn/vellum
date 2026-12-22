@@ -5,7 +5,7 @@ use std::fs;
 use ignite_git::refs;
 
 use super::*;
-use crate::trees::tests::Fixture;
+use crate::trees::tests::{Fixture, git};
 
 /// A machine with one ticket tree leased on its branch at the tip, and no landing tree, as a
 /// cloud container's checkout is.
@@ -186,4 +186,44 @@ fn nightly_checks_ownership_again_before_reusing_or_restoring_the_pin() {
     assert!(matches!(result, Err::<(), _>(Error::Invalid(_))));
     assert_eq!(refs::head(&lease.path).unwrap(), older);
     assert_eq!(refs::branch(&lease.path).unwrap(), None);
+}
+
+#[test]
+fn nightly_keeps_pin_across_continuations_and_switches_directly_between_pins() {
+    let (f, lease, land) = container();
+    let commits = refs::first_parents(&lease.path, &f.tip(), 3).unwrap();
+    let ticket = TicketId::new("T.1").unwrap();
+    let history = || git(&lease.path, &["reflog", "--format=%H", "HEAD"]);
+    let before = history();
+
+    // First invocation keeps the detached pin for the next continuation.
+    land.with_nightly(&lease.tree, &ticket, |checkout| {
+        checkout.on_master(&commits[1], true, |_, path| {
+            assert_eq!(refs::head(path)?, commits[1]);
+            Ok(())
+        })?;
+        checkout.keep_pin();
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(refs::head(&lease.path).unwrap(), commits[1]);
+    assert_eq!(refs::branch(&lease.path).unwrap(), None);
+
+    // Continuation at the same pin does not switch branches, and advancing to a
+    // second pin switches directly without bouncing through the ticket branch.
+    land.with_nightly(&lease.tree, &ticket, |checkout| {
+        checkout.on_master(&commits[1], true, |_, path| {
+            assert_eq!(refs::head(path)?, commits[1]);
+            Ok(())
+        })?;
+        checkout.on_master(&commits[2], true, |_, path| {
+            assert_eq!(refs::head(path)?, commits[2]);
+            Ok(())
+        })
+    })
+    .unwrap();
+    assert_eq!(refs::branch(&lease.path).unwrap(), Some(lease.branch));
+    assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
+    let expected = format!("{}\n{}\n{}\n", lease.at, commits[2], commits[1]);
+    assert_eq!(history(), format!("{expected}{before}"));
 }

@@ -168,6 +168,7 @@ impl Idle {
                 return Ok((false, format!("Stopped: {}.", tally.summary())));
             }
             if self.clock.now().seconds_since(started) >= NIGHTLY_WALL_S {
+                checkout.keep_pin();
                 return Ok((
                     true,
                     format!(

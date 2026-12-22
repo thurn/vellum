@@ -189,9 +189,11 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     };
     assert_eq!((first.id, second.id), (10, 11));
     assert_eq!((first.cpu_s, second.cpu_s), (8., 8.));
-    assert_restored(&lease);
-    let pair = format!("{}\n{pin}\n", lease.at);
-    assert_eq!(history(), format!("{pair}{before}"));
+    // Unfinished keeps the detached pin so the continuation does not bounce through
+    // the ticket branch and force Cargo to rebuild unchanged sources.
+    assert_eq!(refs::head(&lease.path).unwrap(), pin);
+    assert_eq!(refs::branch(&lease.path).unwrap(), None);
+    assert_eq!(history(), format!("{pin}\n{before}"));
 
     let seen: Vec<String> = observed.try_iter().collect();
     for needle in [
@@ -215,7 +217,7 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     };
     assert_eq!(continuation.exit, Exit::Success, "{}", continuation.text);
     assert_restored(&lease);
-    assert_eq!(history(), format!("{pair}{pair}{before}"));
+    assert_eq!(history(), format!("{}\n{pin}\n{before}", lease.at));
     assert!(
         continuation
             .text
