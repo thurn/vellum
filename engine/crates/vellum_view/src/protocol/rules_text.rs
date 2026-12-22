@@ -248,6 +248,7 @@ pub(super) fn object_rules<L: Layout>(
         .and_then(|card| changed(t, card, object.face(), &words));
     let (mut text, mut type_line) =
         changed.map_or((None, None), |(text, line)| (Some(text), Some(line)));
+    let mut copy_subtypes = None;
     if object.flags().has(Flag::Copy)
         && !object.face().is_face_down()
         && let Some(card) = obs.card(slot)
@@ -259,6 +260,7 @@ pub(super) fn object_rules<L: Layout>(
             t.subtypes().of(copy.face(t).subtypes.read(&words))
         };
         let subtypes = copy.with_excepted_subtypes(t, printed);
+        copy_subtypes = Some(subtypes);
         if subtypes != printed {
             let added: Vec<_> = subtypes
                 .iter(t.subtypes())
@@ -276,18 +278,18 @@ pub(super) fn object_rules<L: Layout>(
         && !object.face().is_face_down()
         && let Some(card) = obs.card(slot)
     {
-        // CR 613.1d: Layer 4 type-changing effects alter a permanent's effective supertypes,
-        // card types, and subtypes (for example CR 305.7 land-type changes such as Magus of
-        // the Moon or Harbinger of the Seas). Compare the derived Layer 4 characteristics
-        // against the printed face so unchanged permanents pay only three comparisons.
+        // CR 613.1d: "Layer 4: Type-changing effects are applied." Compare against the line
+        // after copy and text changes. Rebuilding it from the game's subtype numbers
+        // would reorder the printed subtypes and the ones the copy gained.
         let face = t.def(card).face(object.face());
         let d = obs.derived(slot);
         let supertypes = d.supertypes;
         let types = d.types;
         let subtypes = d.subtypes;
         let keywords = d.keywords;
-        let printed_subtypes = t.subtypes().of(face.subtypes.read(&Words::NONE));
-        if supertypes != face.supertypes || types != face.types || subtypes != printed_subtypes {
+        let prior_subtypes =
+            copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
+        if supertypes != face.supertypes || types != face.types || subtypes != prior_subtypes {
             // When a permanent has every creature type (CR 702.73a, e.g. an animated Mutavault),
             // omit the game's arbitrary numbered creature types rather than listing deck-specific
             // ones.
@@ -298,9 +300,8 @@ pub(super) fn object_rules<L: Layout>(
             };
             let effective =
                 effective_type_line(supertypes, types, shown_subtypes.iter(t.subtypes()));
-            if effective != printed_type_line(t.def(card).face_name(object.face())) {
-                type_line = Some(effective);
-            }
+            type_line = (effective != printed_type_line(t.def(card).face_name(object.face())))
+                .then_some(effective);
         }
         // CR 305.7: when an effect sets a land's subtype to one or more basic land types, the
         // land loses all abilities generated from its rules text and gains the intrinsic mana
