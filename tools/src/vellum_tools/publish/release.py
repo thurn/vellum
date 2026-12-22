@@ -146,7 +146,7 @@ def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[st
 
 
 def default_build(
-    commit: str, tree: Path, out_dir: Path, *, cross_linux: bool
+    commit: str, tree: Path, out_dir: Path, platform: str
 ) -> dict[str, dict[str, Any]]:
     """The release build of the checkout `tree`, with its target folder beside the tree so that
     cleaning the tree keeps the build warm."""
@@ -154,7 +154,8 @@ def default_build(
         commit,
         out_dir,
         root=tree,
-        cross_linux=cross_linux,
+        cross_linux=platform == pack_linux.PLATFORM,
+        cross_windows=platform == pack_windows.PLATFORM,
         workspace=tree / "client",
         target_dir=tree.parent / "target",
     )
@@ -444,7 +445,7 @@ def publish(
     report = (
         r.build(sha, tree, built)
         if r.build
-        else default_build(sha, tree, built, cross_linux=linux)
+        else default_build(sha, tree, built, platform)
     )
     r.step(f"built {len(report)} files into {built}")
     library = built / manifest.LIBRARY_NAMES[platform]
@@ -646,12 +647,14 @@ def publish(
     return m
 
 
-def target_platforms(requested: str, host: str | None = None) -> tuple[str, ...]:
+def target_platforms(
+    requested: str, host: str | None = None, *, rehearsal: bool = False
+) -> tuple[str, ...]:
     """Platforms to publish for `--platform <requested>` on `host` (`sys.platform` by default).
     Raises `Stop` when `host` cannot publish the requested platform(s)."""
     os_name = sys.platform if host is None else host
     supported = (
-        PLATFORMS
+        (manifest.PLATFORMS if rehearsal else PLATFORMS)
         if os_name == "darwin"
         else (pack_linux.PLATFORM,) if os_name == "linux" else ()
     )

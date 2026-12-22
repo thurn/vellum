@@ -23,6 +23,7 @@ from . import (
     pack_macos as pack_macos_module,
     pack_windows as pack_windows_module,
     page as page_module,
+    rehearse,
     release,
     symbols as symbols_module,
 )
@@ -364,6 +365,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     )
     verbs = p.add_subparsers(dest="verb", required=True)
     release.register(verbs)
+    rehearse.register(verbs)
     canary_module.register(verbs)
     v = verbs.add_parser("status", help="what the public channel serves")
     v.add_argument("--verify-key", action="store_true")

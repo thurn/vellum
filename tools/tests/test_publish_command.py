@@ -3,22 +3,28 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import struct
 import subprocess
+from itertools import chain
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
-from vellum_tools import cache_prune, paths
+from vellum_tools import cache_prune, linux_cross, paths, secrets, windows_cross
 from vellum_tools.client import release_build
 from vellum_tools.publish import (
+    canary,
+    cli,
     history,
     manifest,
     minisign,
     pack_ios,
+    pack_windows,
+    rehearse,
     release,
 )
 from vellum_tools.publish.store import MemoryStore
@@ -265,3 +271,174 @@ def test_next_serial_shares_one_sequence_across_platforms_and_reuses_same_commit
     assert (
         history.next_serial(store, "public", "macos-arm64", new_sha, {2: mac_32}) == 33
     )
+
+
+def _rehearse(*arguments: str) -> int:
+    parser = argparse.ArgumentParser()
+    cli.register(parser.add_subparsers())
+    args = parser.parse_args(["publish", "rehearse", *arguments])
+    return args.func(args)
+
+
+@pytest.fixture
+def rehearsal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    config: dict[str, str] = {
+        "manifest_key_path": "test.key",
+        "apple_identity": "test-identity",
+        "apple_notary_profile": "test-profile",
+        **{
+            key: "configured"
+            for key in chain(
+                cli.R2_KEYS, release.symbols_module.KEYS, pack_windows.SECRETS_KEYS
+            )
+        },
+    }
+
+    def forbidden(*args: Any, **kwargs: Any) -> NoReturn:
+        raise AssertionError(f"unexpected publication or build: {args!r}")
+
+    for module, name in (
+        (cli, "open_store"),
+        (release, "publish"),
+        (canary, "run_for"),
+        (release.page, "publish_page"),
+        (release.symbols_module, "upload_symbols"),
+        (pack_ios, "publish"),
+        (release_build, "build_release_artifacts"),
+    ):
+        monkeypatch.setattr(module, name, forbidden)
+    monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
+    monkeypatch.setattr(secrets, "load", lambda: secrets.fake(config))
+    monkeypatch.setattr(release, "secret_key", lambda _: KEY)
+    monkeypatch.setattr(release.sys, "platform", "darwin")
+    monkeypatch.setattr(linux_cross, "missing", lambda: None)
+    monkeypatch.setattr(windows_cross, "missing", lambda: None)
+    icon = tmp_path / "icon.png"
+    icon.write_bytes(b"\x89PNG\r\n\x1a\n")
+    monkeypatch.setattr(release_build, "LINUX_ICON", icon)
+
+    def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+        if command[:2] == ["git", "show"]:
+            assert command[2] == f"{SHA}:{rehearse.KEY_SOURCE}"
+            out = (
+                f'pub const RELEASE_PUBLIC_KEYS: &[&str] = &["{KEY.public().line()}"];'
+            )
+        elif command[:2] == ["git", "rev-parse"]:
+            out = SHA
+        elif command[0] in ("security", "xcrun"):
+            out = "test-identity"
+        else:
+            assert command[:2] != ["git", "fetch"]
+            return AdvancingGit()(command, cwd)
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+    def sign(built: Path, identity: str) -> None:
+        assert identity == "test-identity"
+        path = built / "libvellum_game.dylib"
+        path.write_bytes(path.read_bytes() + b"signed")
+
+    def pack(
+        commit: str,
+        built: Path,
+        body: bytes,
+        signature: bytes,
+        identity: str,
+        profile: str | None,
+    ) -> Path:
+        assert (identity, profile) == ("test-identity", "test-profile")
+        minisign.verify(KEY.public(), body, signature)
+        package = built.parent / "package"
+        (package / "Vellum.app").mkdir(parents=True)
+        (package / "Vellum.app" / "host").write_bytes(b"signed host")
+        dmg = package / "Vellum.dmg"
+        dmg.write_bytes(b"signed dmg")
+        return dmg
+
+    original: type[release.Release] = release.Release
+
+    def make_release(platform: str, cache: Path) -> release.Release:
+        return original(
+            platform,
+            tmp_path,
+            runner=run,
+            repo=tmp_path,
+            sign_library=sign,
+            pack=pack,
+            upload_symbols=forbidden,
+            build_ios=forbidden,
+        )
+
+    monkeypatch.setattr(release, "Release", make_release)
+    return config
+
+
+def test_rehearsal_checks_only_selected_targets_and_requires_real_keys(
+    rehearsal: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    del rehearsal["azure_profile"]
+    assert _rehearse("--check") == 1
+    output = capsys.readouterr()
+    assert "azure_profile" in output.err
+    assert "macos-arm64: ready" in output.out and "linux-x64: ready" in output.out
+    assert _rehearse("--check", "--platform", "windows-x64") == 1
+    assert _rehearse("--check", "--platform", "linux-x64") == 0
+    rehearsal["apple_identity"] = "-"
+    assert _rehearse("--check", "--platform", "macos-arm64") == 1
+    monkeypatch.setattr(release, "secret_key", lambda _: minisign.generate())
+    assert _rehearse("--check", "--platform", "linux-x64") == 1
+    assert "embedded release key" in capsys.readouterr().err
+
+
+def test_signed_rehearsal_keeps_all_three_channels_local(
+    rehearsal: dict[str, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    verified: set[str] = set()
+
+    def build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, Any]]:
+        assert commit == SHA
+        if options["cross_linux"]:
+            return _build(commit, out, **options)
+        platform = "win32" if options["cross_windows"] else "darwin"
+        out.mkdir(parents=True)
+        (out / release_build.host_name(platform)).write_bytes(b"host")
+        (out / release_build.library_name(platform)).write_bytes(
+            b"VELLUM-FACTS-1:\0" + struct.pack("<II", (2 << 16) | 5, 16)
+        )
+        return {}
+
+    def sign(self: pack_windows.Signing, path: Path) -> None:
+        path.write_bytes(path.read_bytes() + b"signed")
+
+    def verify(self: pack_windows.Signing, path: Path) -> None:
+        assert path.read_bytes().endswith(b"signed")
+        verified.add(path.name)
+
+    monkeypatch.setattr(release_build, "build_release_artifacts", build)
+    monkeypatch.setattr(pack_windows, "pe_imports", lambda _: [])
+    monkeypatch.setattr(pack_windows.Signing, "__init__", lambda self, *a, **kw: None)
+    monkeypatch.setattr(pack_windows.Signing, "check_access", lambda self: None)
+    monkeypatch.setattr(pack_windows.Signing, "sign", sign)
+    monkeypatch.setattr(pack_windows.Signing, "verify", verify)
+    assert _rehearse() == 0
+    assert verified == {"vellum_game.dll", "Vellum.exe", "VellumSetup.exe"}
+    for platform in manifest.PLATFORMS:
+        directory = tmp_path / "publish" / platform / "rehearse" / "package"
+        channel = directory / manifest.channel_key("public", platform, 2)
+        body = channel.read_bytes()
+        minisign.verify(KEY.public(), body, Path(f"{channel}.sig").read_bytes())
+        parsed = manifest.parse(body)
+        assert parsed.sha == SHA and parsed.host is not None
+        for entry in parsed.files:
+            data = (directory / "files" / entry.sha256).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == entry.sha256
+            if entry.path.endswith((".dylib", ".dll")):
+                assert data.endswith(b"signed")
+        if platform == "linux-x64":
+            deb = next(directory.glob("*.deb"))
+            minisign.verify(
+                KEY.public(), deb.read_bytes(), deb.with_suffix(".deb.sig").read_bytes()
+            )

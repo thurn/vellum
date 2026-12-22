@@ -163,7 +163,7 @@ class Signing:
             f"signature verification failed for {path.name}",
         )
 
-    def sign(self, path: Path) -> None:
+    def _token(self) -> str:
         token = self._run(
             [
                 "az",
@@ -180,6 +180,14 @@ class Signing:
         ).strip()
         if not token:
             raise PackError("Azure CLI returned no Artifact Signing token")
+        return token
+
+    def check_access(self) -> None:
+        """Check that Azure can issue a signing token without submitting a file."""
+        self._token()
+
+    def sign(self, path: Path) -> None:
+        token = self._token()
         # jsign reads file: passwords directly. Keep the token out of argv as well as logs,
         # and close the file before Java opens it so this works on Windows.
         with tempfile.TemporaryDirectory(prefix="vellum-jsign-") as scratch:
