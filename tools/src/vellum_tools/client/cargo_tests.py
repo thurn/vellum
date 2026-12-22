@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .. import paths as repo_paths
 from .. import workspace
 from . import paths
 
@@ -33,6 +34,7 @@ def run(arguments: list[str], packages: list[str], filters: list[str]) -> int:
     built = subprocess.run(
         ["cargo", *arguments],
         cwd=paths.WORKSPACE,
+        env=repo_paths.cargo_env(),
         stdout=subprocess.PIPE,
         encoding="utf-8",
         check=False,

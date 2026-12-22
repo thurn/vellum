@@ -276,7 +276,7 @@ def look(
         against.parent.mkdir(parents=True, exist_ok=True)
         packer = zlib.compressobj(wbits=-15)
         against.write_bytes(packer.compress(NO_SIGNATURES) + packer.flush())
-    step = ui.Ui(against)
+    step = ui.Ui(against, cli_built=True)
     step.run(cards, found.report, True)
     if moments and step.found is not None:
         found.moments = sorted(step.found.sweep.missing)

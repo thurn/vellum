@@ -1,19 +1,20 @@
 """Run Cargo in the native client's workspace."""
 
-import os
 import subprocess
 
+from .. import paths as repo_paths
 from .. import system
 from . import paths
 
 
 def run(arguments: list[str], env: dict[str, str] | None = None) -> int:
     """Runs cargo with `arguments` in The client's workspace, in `env` (this process's own by
-    default)."""
+    default), preserving any cloud-pack `CARGO_HOME` alias so the shared build directory is not
+    rebuilt."""
     return subprocess.run(
         ["cargo", *arguments],
         cwd=paths.WORKSPACE,
-        env=os.environ if env is None else env,
+        env=repo_paths.cargo_env(env),
         check=False,
     ).returncode
 

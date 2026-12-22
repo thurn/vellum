@@ -282,3 +282,35 @@ def test_missing_rulings_bulk_warns_and_does_not_fail_set_check(
     captured = capsys.readouterr()
     assert "skipping rulings check" in captured.err
     assert f"pass  {KEPT}" in captured.out
+
+
+def test_look_reuses_the_cli_that_build_just_compiled(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contextlib import ExitStack
+    from vellum_tools.card_ingest import driver
+    from vellum_tools.card_ingest.report import Report
+    from vellum_tools.card_ingest.steps import ui
+
+    seen: list[bool] = []
+
+    class FakeUi(ui.Ui):
+        def __init__(
+            self, baseline: Path | None = None, *, cli_built: bool = False
+        ) -> None:
+            super().__init__(baseline, cli_built=cli_built)
+            seen.append(cli_built)
+
+        def run(
+            self, cards: list[driver.Card], report: Report, measure: bool
+        ) -> list[driver.Card]:
+            return cards
+
+    monkeypatch.setattr(ui, "Ui", FakeUi)
+    cards: list[driver.Card] = list(set_check.named([KEPT], sources))
+    report = Report([KEPT])
+    with ExitStack() as resources:
+        set_check.look(cards, set_check.Verdicts(report), False, resources)
+    assert seen == [True]

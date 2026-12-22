@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 # tools/src/vellum_tools/paths.py: the checkout (a worktree or the main checkout) is four up.
@@ -197,13 +198,15 @@ def run_target_vars() -> dict[str, str]:
     return own_target_env(RUN_TARGET)
 
 
-def run_env() -> dict[str, str]:
-    """The environment for cargo building a binary `vl` runs ([`RUN_TARGET`])."""
-    env = {**os.environ, **run_target_vars()}
-    # Ignite gives its builds the pack's Cargo home, but a shell command such as
-    # `just set check` inherits the session's alias. Even two links to the same
-    # registry give Cargo different source fingerprints. Follow the lease's
-    # record only while it still points to the caller's own Cargo home.
+def cargo_env(base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The environment for any Cargo command in this checkout, engine or client.
+
+    Ignite gives its builds the cloud pack's Cargo home, while a shell command such as
+    `just set check` inherits the session's alias. Even two links to the same registry give
+    Cargo different source fingerprints and invalidate the shared `target` build directory.
+    Follow the lease's record only while it still points to the caller's own Cargo home.
+    """
+    env = dict(os.environ if base is None else base)
     record = REPO.with_name(f".{REPO.name}.cloud-pack-cargo-home")
     try:
         alias = Path(record.read_text().strip())
@@ -213,6 +216,11 @@ def run_env() -> dict[str, str]:
     except OSError:
         pass
     return env
+
+
+def run_env() -> dict[str, str]:
+    """The environment for cargo building a binary `vl` runs ([`RUN_TARGET`])."""
+    return {**cargo_env(), **run_target_vars()}
 
 
 def clippy_env() -> dict[str, str]:

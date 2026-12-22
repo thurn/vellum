@@ -1024,3 +1024,68 @@ def test_baseline_cache_rejects_failed_producer_changed_inputs_corruption_and_pr
     kept_bins = list(base_dir.glob("entry-*.bin"))
     assert len(kept_metas) <= baseline_cache.MAX_ENTRIES
     assert len(kept_bins) <= baseline_cache.MAX_ENTRIES
+
+
+def test_cli_built_skips_redundant_cli_build_when_binary_is_present(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fakes()
+    cli_builds = 0
+    client_builds = 0
+
+    def count_cli() -> str:
+        nonlocal cli_builds
+        cli_builds += 1
+        return ""
+
+    def count_client() -> str:
+        nonlocal client_builds
+        client_builds += 1
+        return ""
+
+    monkeypatch.setattr(ui, "build_cli", count_cli)
+    monkeypatch.setattr(ui, "build_client", count_client)
+    monkeypatch.setattr(ui, "listed", fake.listed)
+    monkeypatch.setattr(ui, "ran", fake.ran)
+    monkeypatch.setattr(ui, "swept", fake.swept)
+
+    present = False
+    monkeypatch.setattr(ui, "_cli_present", lambda: present)
+    one = card(tmp_path, PASSING)
+
+    # Missing binary still triggers `build_cli`.
+    ui.Ui(cli_built=True).run([one], Report(["cards_1993"]), measure=False)
+    assert (cli_builds, client_builds) == (1, 1)
+
+    # Present binary skips `build_cli` and only builds the client.
+    present = True
+    ui.Ui(cli_built=True).run([one], Report(["cards_1993"]), measure=False)
+    assert (cli_builds, client_builds) == (1, 2)
+
+    # Default `cli_built=False` still builds both.
+    ui.Ui().run([one], Report(["cards_1993"]), measure=False)
+    assert (cli_builds, client_builds) == (2, 3)
+
+
+def test_listed_calls_script_moments_without_scanning_all_card_files(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_scan(_root: Path) -> dict[str, str]:
+        raise AssertionError("card_files should not be called by ui.listed")
+
+    called: list[list[str]] = []
+
+    def fake_moments(_root: Path, cards: list[str]) -> dict[str, str]:
+        called.append(list(cards))
+        return {"kept-bear/cast/yours": "abc", "kept-bear/cast/theirs": "def"}
+
+    monkeypatch.setattr(ui.script, "card_files", fail_scan)
+    monkeypatch.setattr(ui.script, "moments", fake_moments)
+
+    assert ui.listed([]) == []
+    assert called == []
+    assert ui.listed(["kept-bear"]) == [
+        "script:kept-bear/cast/yours",
+        "script:kept-bear/cast/theirs",
+    ]
+    assert called == [["kept-bear"]]

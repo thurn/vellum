@@ -632,8 +632,22 @@ def test_set_check_uses_the_leases_registry_path(
     assert paths.run_env()["CARGO_HOME"] == str(session)
     record.write_text(f"{packed}\n")
     assert paths.run_env()["CARGO_HOME"] == str(packed)
+    assert paths.cargo_env()["CARGO_HOME"] == str(packed)
+    assert paths.cargo_env({"CARGO_HOME": str(session)})["CARGO_HOME"] == str(packed)
+    from vellum_tools.client import cargo as client_cargo
+
+    seen_env: list[dict[str, str]] = []
+
+    def fake_run(cmd, cwd=None, env=None, check=False):  # type: ignore[no-untyped-def]
+        seen_env.append(dict(env))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(client_cargo.subprocess, "run", fake_run)
+    assert client_cargo.run(["build"]) == 0
+    assert seen_env[-1]["CARGO_HOME"] == str(packed)
     packed.unlink()
     assert paths.run_env()["CARGO_HOME"] == str(session)
+    assert paths.cargo_env()["CARGO_HOME"] == str(session)
     packed.mkdir()
     assert paths.run_env()["CARGO_HOME"] == str(session)
 

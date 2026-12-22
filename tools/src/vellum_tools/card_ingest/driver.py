@@ -145,8 +145,13 @@ def verify(
     for found in cards:
         report.add(found.name)
     alive = list(cards) if resume is None else resume.alive
+    cli_built = resume is None or "build" not in resume.reused
     steps: tuple[Step, ...] = tuple(
-        ui.Ui(baseline) if step is ui.STEP and baseline is not None else step
+        (
+            ui.Ui(baseline, cli_built=cli_built)
+            if step is ui.STEP and (baseline is not None or cli_built)
+            else step
+        )
         for step in STEPS
     )
     for i, step in enumerate(steps, 1):

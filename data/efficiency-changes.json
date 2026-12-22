@@ -2985,5 +2985,10 @@
     "label": "Single-tree cloud checkouts (`prepare_checkout_build` in `ignite/crates/ignite_daemon/src/trees/slots/cleanup.rs` and `CleanupMode::Headroom` in `ignite/crates/ignite_daemon/src/trees/disk/ceiling.rs`) now base routine build preparation cleanup on actual volume free disk headroom (15 GB) instead of enforcing `[pool.cloud] tree_ceiling_gb = 40` under disk-pressure mode whenever free space is below 40 GB. Cloud sessions with at least 15 GB free keep their unpacked build pack and active Cargo incremental caches intact across `ignite test` runs instead of evicting 8.5–9.3 GB of incremental caches and triggering 290–350 s recompiles, while still reclaiming the headroom deficit plus a 20% buffer under real disk pressure.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Client Cargo invocations (`tools/src/vellum_tools/client/cargo.py` and `cargo_tests.py`) now preserve the cloud-pack `CARGO_HOME` alias via `paths.cargo_env`, preventing `client_cli.scoped_build(\"client\")` from invalidating Cargo registry fingerprints in the shared `target/` build directory against `paths.run_env()` on cloud-pack checkouts (where each `just set check --mark` UI step previously paid a 350-627 s rebuild). In `tools/src/vellum_tools/card_ingest/steps/ui.py`, `Ui(..., cli_built=True)` (used by `set_check.look` and `card_ingest/driver.py` after `build.STEP`) also skips the redundant `BUILD_CLI` invocation when `vellum_cli` is already built, and `ui.listed` calls `script.moments` directly instead of scanning all 4,586 card files in `script.card_files`. On warm local runs, `Ui.run` dropped from 10.93 s wall / 5.78 s CPU to 5.80 s wall / 4.17 s CPU for 1 card (Lightning Bolt) and from 14.67 s wall / 15.38 s CPU to 10.80 s wall / 11.14 s CPU for 6 cards, with all checks and windows preserved.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

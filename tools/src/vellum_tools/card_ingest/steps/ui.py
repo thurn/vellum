@@ -116,21 +116,41 @@ def target() -> Iterator[None]:
                 os.environ[key] = value
 
 
-def build() -> str:
-    """Builds the debug `vellum_cli`, and the client's recorder and inspector. What went wrong,
-    or `""`."""
+def build_cli() -> str:
+    """Builds the debug `vellum_cli`. What went wrong, or `""`."""
     done = card_check.command(BUILD_CLI)
     if done.returncode:
         return card_check.first_error(done.stdout + done.stderr)
+    return ""
+
+
+def build_client() -> str:
+    """Builds the client's recorder and inspector. What went wrong, or `""`."""
     if client_cli.scoped_build("client"):
         return "the client's recorder and inspector did not build"
     return ""
 
 
+def build() -> str:
+    """Builds the debug `vellum_cli`, and the client's recorder and inspector. What went wrong,
+    or `""`."""
+    return build_cli() or build_client()
+
+
+_DEFAULT_BUILD = build
+
+
+def _cli_present() -> bool:
+    with target():
+        return script.binary(paths.REPO).is_file()
+
+
 def listed(slugs: list[str]) -> list[str]:
     """The `script` checks of the cards with these slugs."""
+    if not slugs:
+        return []
     with target():
-        return [str(c["check"]) for c in script.script_checks(paths.REPO, slugs)]
+        return [f"script:{check}" for check in script.moments(paths.REPO, slugs)]
 
 
 def ran(checks: list[str]) -> dict[str, Result]:
@@ -245,15 +265,22 @@ def cpu_seconds() -> float:
 class Ui:
     name = "ui"
 
-    def __init__(self, baseline: Path | None = None) -> None:
+    def __init__(
+        self, baseline: Path | None = None, *, cli_built: bool = False
+    ) -> None:
         self.baseline = baseline
+        self.cli_built = cli_built
         # What the last run's interface sweep found, for a caller that wants its new moments.
         self.found: Layout | None = None
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
             return []
-        error = build()
+        error = (
+            build_client()
+            if build is _DEFAULT_BUILD and self.cli_built and _cli_present()
+            else build()
+        )
         if error:
             raise InfrastructureError(self.name, "ui:build", error)
         started = cpu_seconds()
