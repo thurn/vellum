@@ -420,7 +420,13 @@ fn the_bug_report_is_a_sheet_at_the_foot_that_keeps_its_draft_when_the_keyboard_
             "a sheet as wide as the window at its foot: {panel:?} at {size:?}"
         );
         // The game's own controls around the report are the game screen's to place.
-        let report = ["Whole window", "Close", "Submit", "AI play error?", "description"];
+        let report = [
+            "Whole window",
+            "Close",
+            "Submit",
+            "AI play error?",
+            "description",
+        ];
         let faults: Vec<String> = (layout_faults(&mut page).into_iter())
             .filter(|fault| {
                 report
