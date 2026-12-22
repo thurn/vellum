@@ -150,8 +150,21 @@ CLOUD_CLIENT_FAMILIES: tuple[str, ...] = (
 
 
 def test_declared_builds_cover_the_engine_and_the_client() -> None:
+    from vellum_tools import paths
+    from vellum_tools.ignite import rust
+
     builds = {b.product: b for b in cloud_builds.declared_builds(REPO)}
-    assert "rust-tests" in builds and "clippy" in builds
+    assert "rust-tests" in builds
+    assert builds["engine-bins"].command == paths.CLI_BUILD
+    lint = builds["clippy"]
+    assert lint.outputs == ("engine/target/clippy",)
+    assert lint.command[lint.command.index("-m") + 1 :] == [
+        "vellum_tools.ignite.rust",
+        "clippy",
+        "build",
+        *cloud_builds.side_scope(REPO, "engine"),
+    ]
+    assert "profile.dev.debug=0" in rust.clippy_command()
     # A container runs the client families, so the pack holds their builds.
     assert "client" in builds and "client-tests" in builds
     clippy = builds["client-clippy"]
@@ -569,10 +582,11 @@ def test_times_list_tracked_files_and_directories_but_not_targets(
     assert got["engine/Cargo.toml"] == (root / "engine/Cargo.toml").stat().st_mtime_ns
 
 
-def test_cargo_environment_matches_the_container_config() -> None:
+@pytest.mark.parametrize("script", ["setup.sh", "setup_codex.sh"])
+def test_cargo_environment_matches_the_container_config(script: str) -> None:
     """The pack must be built with the profile settings a container's Cargo config holds, or
     every fingerprint differs and the container rebuilds everything."""
-    text = (REPO / "tools/cloud/setup.sh").read_text()
+    text = (REPO / "tools/cloud" / script).read_text()
     block = re.search(r"CARGO_SETTINGS='(.*?)'", text, re.S)
     assert block is not None
     config = tomllib.loads(block.group(1))
@@ -588,6 +602,32 @@ def test_cargo_environment_matches_the_container_config() -> None:
 
     walk(config, "CARGO")
     assert cloud_pack.CARGO_ENV == expected
+    if script == "setup_codex.sh":
+        for key, value in expected.items():
+            assert f"export {key}=${{{key}:-{value}}}" in text
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="the pack uses Unix symlinks")
+def test_set_check_uses_the_leases_registry_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools import paths
+
+    monkeypatch.setattr(paths, "REPO", tmp_path / "checkout")
+    home = tmp_path / "registry-home"
+    home.mkdir()
+    session = tmp_path / "session"
+    session.symlink_to(home)
+    monkeypatch.setenv("CARGO_HOME", str(session))
+    packed = cloud_pack.ensure_pack_cargo_home(tmp_path / "packed")
+    record = tmp_path / ".checkout.cloud-pack-cargo-home"
+    assert paths.run_env()["CARGO_HOME"] == str(session)
+    record.write_text(f"{packed}\n")
+    assert paths.run_env()["CARGO_HOME"] == str(packed)
+    packed.unlink()
+    assert paths.run_env()["CARGO_HOME"] == str(session)
+    packed.mkdir()
+    assert paths.run_env()["CARGO_HOME"] == str(session)
 
 
 def test_pack_cargo_home_creates_and_updates_a_symlink(
@@ -1595,21 +1635,14 @@ def test_clippy_names_the_cargo_home_proxy_as_its_workspace_wrapper(
 def _clippy_units(
     crate: Path, alias: Path, monkeypatch: pytest.MonkeyPatch, verbose: bool = False
 ) -> tuple[set[str], str]:
-    """Runs the clippy command's prefix with `CARGO_HOME` at `alias` over the one-crate
-    workspace `crate` with lints capped, and returns its unit files and Cargo's output.
-    """
+    """Run the engine's Clippy command on a tiny package and report its units."""
     from vellum_tools.ignite import rust
 
     monkeypatch.setenv("CARGO_HOME", str(alias))
     prefix = rust._clippy_prefix()
     assert prefix[1] == "check"
-    command = [
-        *prefix,
-        "--target-dir",
-        "t",
-        "--config",
-        'build.rustflags=["--cap-lints=warn"]',
-    ]
+    monkeypatch.setattr(rust, "_CLIPPY_PREFIX", prefix)
+    command = rust.clippy_command(["-p", "tiny"])
     run = subprocess.run(
         [*command, *(["-v"] if verbose else [])],
         cwd=crate,
@@ -1617,7 +1650,7 @@ def _clippy_units(
         text=True,
         check=True,
     )
-    return set(os.listdir(crate / "t" / "debug" / "deps")), run.stderr
+    return set(os.listdir(crate / rust.CLIPPY_TARGET / "debug" / "deps")), run.stderr
 
 
 @pytest.mark.skipif(ON_WINDOWS, reason="the pack's CARGO_HOME alias is a symlink")
@@ -1655,13 +1688,30 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
         (side / "bin/clippy-driver").symlink_to(driver)
     alias = tmp_path / "pack-cargo-home"
     alias.symlink_to(producer)
-    built, _ = _clippy_units(crate, alias, monkeypatch)
+    # Exercise the build override with a build script. Cargo must reuse both
+    # that script and the library when the setup script supplies the settings.
+    (crate / "build.rs").write_text("fn main() {}\n")
+    setup = (REPO / "tools/cloud/setup.sh").read_text()
+    block = re.search(r"CARGO_SETTINGS='(.*?)'", setup, re.S)
+    assert block is not None
+    (container / "config.toml").write_text(block.group(1))
+    for key in cloud_pack.CARGO_ENV:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("CARGO_HOME", str(alias))
+    engine = ["cargo", "build", "--locked", "--profile", "test", "-v"]
+    with monkeypatch.context() as pack:
+        for key, value in cloud_pack.CARGO_ENV.items():
+            pack.setenv(key, value)
+        subprocess.run(engine, cwd=crate, capture_output=True, check=True)
+        built, _ = _clippy_units(crate, alias, pack)
     alias.unlink()
     alias.symlink_to(container)
+    warm = subprocess.run(engine, cwd=crate, capture_output=True, text=True, check=True)
+    assert "Fresh tiny" in warm.stderr
     restored, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
     assert restored == built
     assert "Fresh tiny" in output
     (crate / "src/lib.rs").write_text("pub fn f() -> bool { let x = 1; x == x }\n")
     edited, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
-    assert "Checking tiny" in output and "clippy::eq_op" in output
+    assert "clippy::eq_op" in output
     assert edited == built

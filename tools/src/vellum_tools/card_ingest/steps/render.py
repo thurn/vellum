@@ -19,13 +19,19 @@ if TYPE_CHECKING:
 class Render:
     name = "render"
 
-    def __init__(self, pins: bool = False) -> None:
+    def __init__(self, pins: bool = False, scenario: list[str] | None = None) -> None:
         self.pins = pins
+        self.scenario = scenario
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
             return []
-        command = render_diff.render_command([c.name for c in cards])
+        names = [c.name for c in cards]
+        command = (
+            [*self.scenario, "render", "--json", *names]
+            if self.scenario
+            else render_diff.render_command(names)
+        )
         try:
             found = render_diff.parse(card_check.command(command))
         except (KeyError, TypeError, ValueError) as error:

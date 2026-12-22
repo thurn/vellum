@@ -337,7 +337,9 @@ def verify(
     if not alive:
         return found
     with begin("render"):
-        render.Render(pins=True).run(alive, report, True)
+        # The build just produced the test-profile binary. A separate cargo run
+        # would build the dev profile and replace that binary before play.
+        render.Render(pins=True, scenario=build.COMMAND_RUN).run(alive, report, True)
     with begin("play"):
         play(alive, found)
     if fast:

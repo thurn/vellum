@@ -159,6 +159,8 @@ def test_fast_stops_before_the_oracles(
     sources: card.Sources, tree: HandCommands
 ) -> None:
     assert check(sources, KEPT, fast=True) == 0
+    [render] = [args for args in tree.ran if "render" in args]
+    assert render == [*build.COMMAND_RUN, "render", "--json", KEPT]
     assert not any("oracle" in args for args in tree.ran)
     assert check(sources, KEPT, fast=True, mark=True) == 2
 

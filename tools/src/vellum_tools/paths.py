@@ -199,7 +199,20 @@ def run_target_vars() -> dict[str, str]:
 
 def run_env() -> dict[str, str]:
     """The environment for cargo building a binary `vl` runs ([`RUN_TARGET`])."""
-    return {**os.environ, **run_target_vars()}
+    env = {**os.environ, **run_target_vars()}
+    # Ignite gives its builds the pack's Cargo home, but a shell command such as
+    # `just set check` inherits the session's alias. Even two links to the same
+    # registry give Cargo different source fingerprints. Follow the lease's
+    # record only while it still points to the caller's own Cargo home.
+    record = REPO.with_name(f".{REPO.name}.cloud-pack-cargo-home")
+    try:
+        alias = Path(record.read_text().strip())
+        home = env.get("CARGO_HOME") or Path.home() / ".cargo"
+        if alias.is_absolute() and alias.samefile(home):
+            env["CARGO_HOME"] = str(alias)
+    except OSError:
+        pass
+    return env
 
 
 def clippy_env() -> dict[str, str]:
