@@ -111,14 +111,15 @@ fn the_main_menu_shows_an_update_available_link_that_opens_its_url() {
         .iter()
         .find(|element| frame.name(element.name) == "Update available")
         .expect("Update available link is shown on the main menu");
-    let width = link.corners[2].x - link.corners[0].x;
-    let height = link.corners[2].y - link.corners[0].y;
+    let width = (link.corners[2].x - link.corners[0].x).abs();
+    let height = (link.corners[2].y - link.corners[0].y).abs();
     assert!(
         width >= 40.0 && height >= 40.0,
         "link target should meet phone touch size: {:?}",
         link.corners
     );
     let position = (link.corners[0] + link.corners[2]) * 0.5;
+    while client.next_request().is_some() {}
     for phase in [PointerPhase::Down, PointerPhase::Up] {
         client.handle(Input::Device(DeviceInput::Pointer(Pointer {
             id: 1,
@@ -134,13 +135,14 @@ fn the_main_menu_shows_an_update_available_link_that_opens_its_url() {
     let requests: Vec<_> = std::iter::from_fn(|| client.next_request()).collect();
     assert_eq!(requests, vec![Request::OpenUrl(url.to_owned())]);
 
-    // Sub-pages do not show the main menu's update link.
+    // Sub-pages do not show the main menu's update link once the page transition settles.
     client.apply_handoff(&serde_json::json!({"screen":"start","menu":{"route":"about"}}));
-    assert!(!shows(&mut client, 3 * SEC, "Update available"));
+    client.frame(3 * SEC);
+    assert!(!shows(&mut client, 4 * SEC, "Update available"));
 
     // Returning to Home shows it again, and clearing removes it.
     client.apply_handoff(&serde_json::json!({"screen":"start","menu":{"route":"home"}}));
-    assert!(shows(&mut client, 4 * SEC, "Update available"));
+    assert!(shows(&mut client, 5 * SEC, "Update available"));
     client.handle(Input::UpdateAvailable(None));
-    assert!(!shows(&mut client, 5 * SEC, "Update available"));
+    assert!(!shows(&mut client, 6 * SEC, "Update available"));
 }

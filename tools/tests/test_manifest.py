@@ -250,7 +250,7 @@ def test_ignite_family_shares_and_matrix_rollback() -> None:
         assert short["stage"] == "gate" and full["stage"] == "nightly"
         assert full["family_shares_only"] and full["schedule_hours"] == 24
         assert full["native_tier"] == "scheduled"
-        assert bool(full.get("schedule_cloud")) == (name == "oracle")
+        assert not full.get("schedule_cloud")
         for key in ("needs", "inputs", "digest_inputs", "platforms"):
             assert short[key] == full[key]
         for key in ("list", "run"):

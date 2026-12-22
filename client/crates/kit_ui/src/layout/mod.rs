@@ -563,21 +563,24 @@ impl Layer {
         } else if let Some(words) = &node.element.text {
             // A little room past the measured width, so that breaking at exactly that width
             // never wraps the last word for a rounding error. Single-line text fields stay on
-            // one line and scroll horizontally instead of wrapping.
-            let limit = if node.single_line_field() {
-                None
-            } else {
-                Some(node.content.width + 0.01)
-            };
+            // one line and scroll horizontally; empty placeholders truncate to the content box.
+            let placeholder = node.single_line_field() && node.field_empty();
+            let limit =
+                (!node.single_line_field() || placeholder).then_some(node.content.width + 0.01);
+            let truncate = node
+                .element
+                .style
+                .truncate
+                .or(placeholder.then_some(Truncate::ELLIPSIS));
             let centered = node.element.style.text_align == crate::element::TextAlign::Center
-                && node.element.style.truncate.is_none();
+                && truncate.is_none();
             if node
                 .block
                 .as_ref()
                 .is_none_or(|block| block.max_width != limit || block.centered != centered)
             {
                 let (style, spans) = (node.element.style.text, &node.element.spans);
-                node.block = Some(match node.element.style.truncate {
+                node.block = Some(match truncate {
                     Some(truncate) => self.text.truncated(words, style, spans, limit, truncate),
                     None if centered => self
                         .text

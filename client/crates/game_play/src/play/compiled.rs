@@ -116,6 +116,9 @@ impl Compiled {
                 step: index,
             });
         }
+        // A planted jump inserts a mid-flight segment at the end of `self.segments`; sort by
+        // start so `Track::append` receives each slot's segments in chronological order.
+        self.segments.sort_by_key(|record| record.segment.start);
         self.tracks.clear();
         for record in &self.segments {
             add(&mut self.tracks, record.slot, record.segment);

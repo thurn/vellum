@@ -192,6 +192,24 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
             });
         }
     }
+    // When any way in the row reserves upper caption space, place sibling ways' plain labels in
+    // that upper band too instead of leaving it blank and adding a lower caption that can push
+    // compact trays over the prompt bar.
+    if displays.iter().any(|display| !display.captions.is_empty()) {
+        for way in &ways {
+            if !displays.iter().any(|display| display.button == way.id) {
+                displays.to_mut().push(WayDisplay {
+                    button: way.id,
+                    captions: vec![WayCaption {
+                        heading: Msg::default(),
+                        name: way.label.clone(),
+                        casting: None,
+                    }],
+                    level: None,
+                });
+            }
+        }
+    }
     let upper = displays
         .iter()
         .map(|way| {

@@ -527,7 +527,22 @@ impl Layer {
             // An empty field shows its placeholder, which is its element's text.
             (node.element.text.as_ref()).map(|words| {
                 let style = node.element.style.text;
-                (self.text.block(words, style, &node.element.spans, width)).clone()
+                if single_line {
+                    let truncate = node
+                        .element
+                        .style
+                        .truncate
+                        .unwrap_or(kit_text::text::Truncate::ELLIPSIS);
+                    self.text.truncated(
+                        words,
+                        style,
+                        &node.element.spans,
+                        Some(node.content.width + 0.01),
+                        truncate,
+                    )
+                } else {
+                    (self.text.block(words, style, &node.element.spans, width)).clone()
+                }
             })
         } else if !node.element.spans.is_empty() && node.element.text.as_deref() == Some(raw) {
             // A field whose owner colors its text (the debug console's syntax highlighting and
@@ -572,10 +587,21 @@ impl Layer {
         let Some(node) = find_mut(&mut self.screen, id) else {
             return;
         };
-        let width = (!node.single_line_field()).then_some(node.content.width + 0.01);
+        let placeholder = node.single_line_field() && node.field_empty();
+        let width = (!node.single_line_field() || placeholder).then_some(node.content.width + 0.01);
         node.block = (node.element.text.as_ref()).map(|words| {
             let style = node.element.style.text;
-            (self.text.block(words, style, &node.element.spans, width)).clone()
+            if placeholder {
+                let truncate = node
+                    .element
+                    .style
+                    .truncate
+                    .unwrap_or(kit_text::text::Truncate::ELLIPSIS);
+                self.text
+                    .truncated(words, style, &node.element.spans, width, truncate)
+            } else {
+                (self.text.block(words, style, &node.element.spans, width)).clone()
+            }
         });
         node.clamp_field_scroll();
     }
