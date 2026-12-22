@@ -342,6 +342,21 @@ restore the old behavior.
   back in the land row, before the next turn's banner. The opponent's lands do
   the same at the top of the table (0VsYGs88NXA 41:22.0, GMOLhMTuijg 16:01.0,
   GMOLhMTuijg 16:06.0).
+- **A land with changed land subtypes.** When a continuous effect changes a
+  land's subtypes on the battlefield, such as Magus of the Moon or Harbinger of
+  the Seas replacing nonbasic lands with Mountains or Islands under CR 305.7, or
+  Urborg, Tomb of Yawgmoth adding Swamp, the affected land wears its effective
+  land subtypes on its card note bar across the top of the card, updates its
+  printed type bar over the scan, and shows the effective type line and
+  intrinsic mana text in the inspector. Basic lands and unaffected lands stay
+  unchanged, and the cue disappears as soon as the effect ends. Under Blood Moon
+  or Magus of the Moon, nonbasic lands on both sides change their frame border
+  to red while basic lands stay unchanged; hovering an affected nonbasic land
+  shows the type line "Land - Mountain" and the mana ability "{T}: Add {R}." in
+  place of its printed abilities. Under Harbinger of the Seas, nonbasic lands
+  change their frame border to blue while basic lands stay unchanged
+  (GMOLhMTuijg 12:15.0, 1y3mXeCC8tw 19:48.5, Jid9FrYiQSs 6:38.0, Ho50lkx10Zc
+  42:09.0).
 - **A library search that may find one card.** A library browser that can find
   one card or none is headed "Choose Up To One". The instruction under it says
   "({source}) Search for {what}." when it can name both the source and the kind

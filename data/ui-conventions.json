@@ -813,6 +813,32 @@
     },
     {
       "kind": "settled",
+      "name": "A land with changed land subtypes",
+      "rule": "When a continuous effect changes a land's subtypes on the battlefield, such as Magus of the Moon or Harbinger of the Seas replacing nonbasic lands with Mountains or Islands under CR 305.7, or Urborg, Tomb of Yawgmoth adding Swamp, the affected land wears its effective land subtypes on its card note bar across the top of the card, updates its printed type bar over the scan, and shows the effective type line and intrinsic mana text in the inspector. Basic lands and unaffected lands stay unchanged, and the cue disappears as soon as the effect ends.",
+      "arena": {
+        "does": "Under Blood Moon or Magus of the Moon, nonbasic lands on both sides change their frame border to red while basic lands stay unchanged; hovering an affected nonbasic land shows the type line \"Land - Mountain\" and the mana ability \"{T}: Add {R}.\" in place of its printed abilities. Under Harbinger of the Seas, nonbasic lands change their frame border to blue while basic lands stay unchanged.",
+        "evidence": [
+          {
+            "recording": "GMOLhMTuijg",
+            "time": "12:15.0"
+          },
+          {
+            "recording": "1y3mXeCC8tw",
+            "time": "19:48.5"
+          },
+          {
+            "recording": "Jid9FrYiQSs",
+            "time": "6:38.0"
+          },
+          {
+            "recording": "Ho50lkx10Zc",
+            "time": "42:09.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "A library search that may find one card",
       "rule": "A library browser that can find one card or none is headed \"Choose Up To One\". The instruction under it says \"({source}) Search for {what}.\" when it can name both the source and the kind of card. Decline takes none, and Submit takes the selection. The library's cards lie in one fan of full-size cards. A fan with more cards than fit scrolls sideways, and the cards scrolled past either end stack at that end, each showing an edge, instead of being cut off; a stacked card is pressed once it is scrolled out of the stack. On the desktop a slider lies under a fan that scrolls: a thin line centred under the fan, about four tenths of its width, with a pill on it that shows two arrows and stands as far along the line as the fan is scrolled. Dragging the pill, or pressing the line, scrolls the fan, and scrolling the fan any other way moves the pill. A phone draws no slider, since it has no room for one between the fan and the prompt's question, and a finger drags the fan itself. Only the searching player sees the browser.",
       "arena": {

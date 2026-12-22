@@ -840,3 +840,81 @@ fn a_spell_that_exiled_itself_rests_in_exile_while_the_view_still_lists_it() {
         }
     );
 }
+
+#[test]
+fn nonbasic_lands_with_changed_land_types_wear_their_subtype_note_until_cleared() {
+    let build = |magus_type: Option<&str>, magus_text: Option<&str>| {
+        let mut builder = ViewBuilder::new();
+        for (side, name, nonbasic) in [
+            (Side::YOU, "Tundra", true),
+            (Side::YOU, "Plateau", true),
+            (Side::YOU, "Flooded Strand", true),
+            (Side::YOU, "Island", false),
+            (Side::OPPONENT, "Tundra", true),
+        ] {
+            let card = builder.card(ZoneName::Battlefield, side, name);
+            card.types = vec![CardType::Land];
+            if nonbasic {
+                card.type_line = magus_type.map(str::to_owned);
+                card.text = magus_text.map(str::to_owned);
+            }
+        }
+        builder
+    };
+
+    let note_for = |frame: &Frame, name: &str, place: &str| {
+        tree(frame, &TreeOptions::default())
+            .unwrap()
+            .lines()
+            .find(|line| line.contains(&format!("card \"{name}\"")) && line.contains(place))
+            .expect("card in tree")
+            .to_owned()
+    };
+
+    let mut client = client();
+    // Under Magus of the Moon: nonbasics on both sides carry the "Mountain" note; basic Island does not.
+    let under_magus = frame_of(
+        &mut client,
+        &build(Some("Land \u{2014} Mountain"), Some("{T}: Add {R}.")),
+    );
+    for (name, place) in [
+        ("Tundra", "battlefield.yours.lands"),
+        ("Plateau", "battlefield.yours.lands"),
+        ("Flooded Strand", "battlefield.yours.lands"),
+        ("Tundra", "battlefield.theirs.lands"),
+    ] {
+        let line = note_for(&under_magus, name, place);
+        assert!(line.contains("Mountain"), "{name} at {place}: {line}");
+    }
+    let island = note_for(&under_magus, "Island", "battlefield.yours.lands");
+    assert!(
+        !island.contains("Mountain"),
+        "basic Island stays unchanged: {island}"
+    );
+
+    // When Magus leaves play: the note disappears from every nonbasic land.
+    let cleared = frame_of(&mut client, &build(None, None));
+    for (name, place) in [
+        ("Tundra", "battlefield.yours.lands"),
+        ("Plateau", "battlefield.yours.lands"),
+        ("Flooded Strand", "battlefield.yours.lands"),
+        ("Tundra", "battlefield.theirs.lands"),
+    ] {
+        let line = note_for(&cleared, name, place);
+        assert!(
+            !line.contains("Mountain"),
+            "{name} at {place} cleared: {line}"
+        );
+    }
+
+    // Another type-changing effect (Harbinger of the Seas): nonbasics carry "Island".
+    let under_harbinger = frame_of(
+        &mut client,
+        &build(Some("Land \u{2014} Island"), Some("{T}: Add {U}.")),
+    );
+    let tundra_island = note_for(&under_harbinger, "Tundra", "battlefield.yours.lands");
+    assert!(
+        tundra_island.contains("Island"),
+        "Tundra under Harbinger: {tundra_island}"
+    );
+}

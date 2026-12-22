@@ -17,7 +17,9 @@ use vellum_card::render::{
     render_casting_option, render_chosen_modes, render_face_read, render_mode,
 };
 use vellum_card_store::STORE;
-use vellum_engine::card::{Amount, FaceAbility, FaceIx, Players, Subtype, Words};
+use vellum_engine::card::{
+    Amount, FaceAbility, FaceIx, Players, Subtype, Supertypes, Types, Words,
+};
 use vellum_engine::state::{CastStep, Count, Flag, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
 use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_ability_paragraph};
@@ -269,6 +271,47 @@ pub(super) fn object_rules<L: Layout>(
             line.push_str(&added.join(" "));
         }
     }
+    if object.zone() == Zone::Battlefield
+        && !object.is_phased_out()
+        && !object.face().is_face_down()
+        && let Some(card) = obs.card(slot)
+    {
+        // CR 613.1d: Layer 4 type-changing effects alter a permanent's effective supertypes,
+        // card types, and subtypes (for example CR 305.7 land-type changes such as Magus of
+        // the Moon or Harbinger of the Seas). Compare the derived Layer 4 characteristics
+        // against the printed face so unchanged permanents pay only three comparisons.
+        let face = t.def(card).face(object.face());
+        let d = obs.derived(slot);
+        let supertypes = d.supertypes;
+        let types = d.types;
+        let subtypes = d.subtypes;
+        let keywords = d.keywords;
+        let printed_subtypes = t.subtypes().of(face.subtypes.read(&Words::NONE));
+        if supertypes != face.supertypes || types != face.types || subtypes != printed_subtypes {
+            // When a permanent has every creature type (CR 702.73a, e.g. an animated Mutavault),
+            // omit the game's arbitrary numbered creature types rather than listing deck-specific
+            // ones.
+            let shown_subtypes = if subtypes.every_creature_type() {
+                subtypes.without_types(t.subtypes(), Types::CREATURE.union(Types::KINDRED))
+            } else {
+                subtypes
+            };
+            let effective =
+                effective_type_line(supertypes, types, shown_subtypes.iter(t.subtypes()));
+            if effective != printed_type_line(t.def(card).face_name(object.face())) {
+                type_line = Some(effective);
+            }
+        }
+        // CR 305.7: when an effect sets a land's subtype to one or more basic land types, the
+        // land loses all abilities generated from its rules text and gains the intrinsic mana
+        // ability for each new basic land type (CR 305.6).
+        if text.is_none() && types.contains(Types::LAND) && !obs.shown().has_every_ability(slot) {
+            let mana = keywords.intrinsic_mana();
+            if mana != 0 {
+                text = Some(intrinsic_mana_text(mana));
+            }
+        }
+    }
     if object.zone() == vellum_engine::Zone::Stack
         && t.can(vellum_engine::table::Capability::ModalSpells)
         && let Some(modes) = chosen_modes(t, obs, slot)
@@ -380,6 +423,70 @@ fn changed(
         def.face(face).subtypes.read(words).iter(),
     );
     Some((text, line))
+}
+
+/// The effective type line of a battlefield permanent from its Layer 4 supertypes, card types,
+/// and subtypes ([CR 613.1d](https://yawgatog.com/resources/magic-rules/#R6131d)).
+fn effective_type_line(
+    supertypes: Supertypes,
+    types: Types,
+    subtypes: impl Iterator<Item = Subtype>,
+) -> String {
+    const SUPERTYPE_ORDER: [(Supertypes, &str); 4] = [
+        (Supertypes::BASIC, "Basic"),
+        (Supertypes::LEGENDARY, "Legendary"),
+        (Supertypes::SNOW, "Snow"),
+        (Supertypes::WORLD, "World"),
+    ];
+    const TYPE_ORDER: [(Types, &str); 11] = [
+        (Types::KINDRED, "Kindred"),
+        (Types::ENCHANTMENT, "Enchantment"),
+        (Types::ARTIFACT, "Artifact"),
+        (Types::LAND, "Land"),
+        (Types::CREATURE, "Creature"),
+        (Types::PLANESWALKER, "Planeswalker"),
+        (Types::BATTLE, "Battle"),
+        (Types::INSTANT, "Instant"),
+        (Types::SORCERY, "Sorcery"),
+        (Types::CONSPIRACY, "Conspiracy"),
+        (Types::DUNGEON, "Dungeon"),
+    ];
+    let mut left: Vec<&str> = Vec::new();
+    for (flag, name) in SUPERTYPE_ORDER {
+        if supertypes.contains(flag) {
+            left.push(name);
+        }
+    }
+    for (flag, name) in TYPE_ORDER {
+        if types.contains(flag) {
+            left.push(name);
+        }
+    }
+    let left = left.join(" ");
+    let right: Vec<&str> = subtypes.map(Subtype::name).collect();
+    if right.is_empty() {
+        left
+    } else {
+        format!("{left} — {}", right.join(" "))
+    }
+}
+
+/// The intrinsic mana ability text for a basic-land-type bitmask in W, U, B, R, G order
+/// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)).
+fn intrinsic_mana_text(mana: u8) -> String {
+    const SYMBOLS: [&str; 5] = ["{W}", "{U}", "{B}", "{R}", "{G}"];
+    let symbols: Vec<&str> = (0..5)
+        .filter(|&i| mana & (1 << i) != 0)
+        .map(|i| SYMBOLS[i])
+        .collect();
+    match symbols.as_slice() {
+        [one] => format!("{{T}}: Add {one}."),
+        [a, b] => format!("{{T}}: Add {a} or {b}."),
+        several => {
+            let (last, rest) = several.split_last().expect("mana mask is non-zero");
+            format!("{{T}}: Add {}, or {last}.", rest.join(", "))
+        }
+    }
 }
 
 /// The face's printed types and the subtypes the copy or text change gives it.

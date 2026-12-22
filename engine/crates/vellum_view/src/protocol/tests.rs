@@ -1081,6 +1081,256 @@ fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
     assert_eq!(you.commander_tax, vec![4]);
 }
 
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "covers entry, removal, opposing nonbasic, basic, and two type-changing effects"
+)]
+fn nonbasic_lands_under_land_type_effects_project_effective_type_line_and_text() {
+    use super::{Moment, ObjectId, StopsSetting, player_view};
+    use vellum_engine::card::{
+        Ability, BasicLandTypes, CardDef, Face, Filter, LayerSpec, Modification, Objects, Subtype,
+        SubtypeWords, Subtypes, Supertypes, Types,
+    };
+    use vellum_engine::{
+        CardTable, Decklist, Format, GameTable, Large, Observation, Profile, Seat, SlotId, State,
+        Zone,
+    };
+
+    static NONBASIC_LANDS: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[
+            Filter::Types(Types::LAND),
+            Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+        ]),
+    };
+    static MAGUS: CardDef = CardDef {
+        name: "Test Magus",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: NONBASIC_LANDS,
+                condition: None,
+                modifications: &[Modification::SetLandTypes(BasicLandTypes::MOUNTAIN)],
+            })],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static HARBINGER: CardDef = CardDef {
+        name: "Test Harbinger",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: NONBASIC_LANDS,
+                condition: None,
+                modifications: &[Modification::SetLandTypes(BasicLandTypes::ISLAND)],
+            })],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static URBORG: CardDef = CardDef {
+        name: "Test Urborg",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            supertypes: Supertypes::LEGENDARY,
+            types: Types::LAND,
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::LAND),
+                },
+                condition: None,
+                modifications: &[Modification::AddSubtype(Subtype::Swamp)],
+            })],
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static TUNDRA: CardDef = CardDef {
+        name: "Test Tundra",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::LAND,
+            subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Plains, Subtype::Island])),
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static FETCH: CardDef = CardDef {
+        name: "Test Fetch",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::LAND,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static ISLAND: CardDef = CardDef {
+        name: "Test Island",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            supertypes: Supertypes::BASIC,
+            types: Types::LAND,
+            subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Island])),
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS: CardTable =
+        CardTable::new(&[&MAGUS, &HARBINGER, &URBORG, &TUNDRA, &FETCH, &ISLAND]);
+    const DECK: &Decklist = &[
+        (4, "Test Magus"),
+        (4, "Test Harbinger"),
+        (4, "Test Urborg"),
+        (10, "Test Tundra"),
+        (10, "Test Fetch"),
+        (10, "Test Island"),
+    ];
+
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut state = State::<Large>::deal(&table, 1, Profile::EXACT).unwrap();
+    let find_in_lib = |state: &State<Large>, seat: Seat, name: &str| {
+        state
+            .library(seat)
+            .iter()
+            .copied()
+            .find(|&slot| state.name(&table, slot) == name)
+            .unwrap()
+    };
+
+    let your_tundra = find_in_lib(&state, Seat::P0, "Test Tundra");
+    let your_fetch = find_in_lib(&state, Seat::P0, "Test Fetch");
+    let your_island = find_in_lib(&state, Seat::P0, "Test Island");
+    let opp_tundra = find_in_lib(&state, Seat::P1, "Test Tundra");
+    let opp_magus = find_in_lib(&state, Seat::P1, "Test Magus");
+    let opp_harbinger = find_in_lib(&state, Seat::P1, "Test Harbinger");
+    let your_urborg = find_in_lib(&state, Seat::P0, "Test Urborg");
+
+    for slot in [your_tundra, your_fetch, your_island, opp_tundra] {
+        state.board().place(slot, Zone::Battlefield).unwrap();
+    }
+    vellum_engine::rederive(&mut state, &table).unwrap();
+
+    let obj = |view: &super::PlayerView, slot: vellum_engine::LargeSlot| {
+        view.objects
+            .iter()
+            .find(|o| o.slot == ObjectId(slot.num()))
+            .unwrap()
+            .clone()
+    };
+
+    // Before Magus enters, all lands keep their printed type lines and intrinsic mana.
+    let before = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &[],
+    );
+    assert_eq!(obj(&before, your_tundra).type_line, None);
+    assert_eq!(obj(&before, your_tundra).text, None);
+    assert_eq!(
+        state.intrinsic_mana(&table, your_tundra),
+        BasicLandTypes::PLAINS
+            .union(BasicLandTypes::ISLAND)
+            .mana()
+            .intrinsic_mana()
+    );
+
+    // Magus of the Moon enters: nonbasic lands on both sides become Mountains; basic Island is unchanged.
+    state.board().place(opp_magus, Zone::Battlefield).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    let under_magus = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &[],
+    );
+    for slot in [your_tundra, your_fetch, opp_tundra] {
+        let viewed = obj(&under_magus, slot);
+        assert_eq!(viewed.type_line.as_deref(), Some("Land — Mountain"));
+        assert_eq!(viewed.text.as_deref(), Some("{T}: Add {R}."));
+        assert_eq!(
+            state.intrinsic_mana(&table, slot),
+            BasicLandTypes::MOUNTAIN.mana().intrinsic_mana()
+        );
+    }
+    let basic = obj(&under_magus, your_island);
+    assert_eq!(basic.type_line, None);
+    assert_eq!(basic.text, None);
+    assert_eq!(
+        state.intrinsic_mana(&table, your_island),
+        BasicLandTypes::ISLAND.mana().intrinsic_mana()
+    );
+
+    // Magus leaves the battlefield: nonbasic lands return to their printed types and mana.
+    state.board().place(opp_magus, Zone::Graveyard).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    let after_removal = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &[],
+    );
+    for slot in [your_tundra, your_fetch, opp_tundra] {
+        let viewed = obj(&after_removal, slot);
+        assert_eq!(viewed.type_line, None);
+        assert_eq!(viewed.text, None);
+    }
+    assert_eq!(
+        state.intrinsic_mana(&table, your_tundra),
+        BasicLandTypes::PLAINS
+            .union(BasicLandTypes::ISLAND)
+            .mana()
+            .intrinsic_mana()
+    );
+
+    // Additive land-type effect (Urborg): adds Swamp without replacing rules text.
+    state.board().place(your_urborg, Zone::Battlefield).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    let under_urborg = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &[],
+    );
+    let tundra_urborg = obj(&under_urborg, your_tundra);
+    assert_eq!(
+        tundra_urborg.type_line.as_deref(),
+        Some("Land — Island Plains Swamp")
+    );
+    assert_eq!(tundra_urborg.text, None);
+    state.board().place(your_urborg, Zone::Graveyard).unwrap();
+
+    // Another CR 305.7 replacement effect (Harbinger of the Seas): nonbasics become Islands.
+    state
+        .board()
+        .place(opp_harbinger, Zone::Battlefield)
+        .unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    let under_harbinger = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &[],
+    );
+    let tundra_harbinger = obj(&under_harbinger, your_tundra);
+    assert_eq!(tundra_harbinger.type_line.as_deref(), Some("Land — Island"));
+    assert_eq!(tundra_harbinger.text.as_deref(), Some("{T}: Add {U}."));
+}
+
 /// `message` in English.
 fn english(message: &vellum_messages::Msg) -> String {
     vellum_words::Words::english().format(message)

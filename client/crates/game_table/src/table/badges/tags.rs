@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{
-    DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, Side, ZoneName,
+    CardType, DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, Side, ZoneName,
 };
 
 use super::{Badges, On, Plate, panel};
@@ -384,18 +384,23 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
     -drawn / 2.0
 }
 
-/// The one line a permanent shows near its top: the value it chose as it entered, or a short
-/// tag when a text-changing effect has altered its rules text, or else a battle's protector
-/// where it shows one (`shows_protector`), or else a face-down permanent's ward ({2} for
-/// disguise and cloak). A changed type line needs no tag: the card's face
-/// prints the current one over its scan's.
+/// The one line a permanent shows near its top: for a land whose type line was replaced by an
+/// effect that also rewrote its rules text (CR 305.7, such as Magus of the Moon or Harbinger
+/// of the Seas), its new land subtypes; otherwise the value it chose as it entered, or a land's
+/// changed subtypes (such as Urborg, Tomb of Yawgmoth), or a short tag when a text-changing
+/// effect has altered its rules text, or else a battle's protector where it shows one
+/// (`shows_protector`), or else a face-down permanent's ward ({2} for disguise and cloak).
+/// Other changed type lines need no tag: the card's face prints the current one over its scan's.
 fn said<'a>(
     object: &'a ObjectView,
     changed: &'a str,
     (protector, ring_bearer): (&'a [String; 2], &'a str),
 ) -> Option<&'a str> {
-    (object.chosen.as_deref())
-        .filter(|said| !said.is_empty())
+    let land_subtypes = changed_land_subtypes(object);
+    land_subtypes
+        .filter(|_| object.text.is_some())
+        .or_else(|| object.chosen.as_deref().filter(|said| !said.is_empty()))
+        .or(land_subtypes)
         .or_else(|| object.text.is_some().then_some(changed))
         .or_else(|| {
             (object.designations)
@@ -408,6 +413,16 @@ fn said<'a>(
         })
         // A disguised or cloaked permanent's ward, the one thing its face-down card says.
         .or(object.ward.as_deref())
+}
+
+/// The subtypes on a land's changed type line (the part after `" — "`), e.g. `"Mountain"` for
+/// a nonbasic land under Magus of the Moon (`"Land — Mountain"`).
+fn changed_land_subtypes(object: &ObjectView) -> Option<&str> {
+    if !object.types.contains(&CardType::Land) {
+        return None;
+    }
+    let (_, subtypes) = object.type_line.as_deref()?.split_once(" \u{2014} ")?;
+    (!subtypes.is_empty()).then_some(subtypes)
 }
 
 /// The protector a battle names on its face: only one who is not an opponent of its
@@ -542,6 +557,47 @@ mod tests {
         assert_eq!(
             said(&copy, "Text changed", (&labels(), "Ring-Bearer")),
             Some("Text changed")
+        );
+    }
+
+    #[test]
+    fn lands_with_changed_subtypes_show_their_effective_land_subtypes() {
+        let mut tundra = permanent(None);
+        tundra.name = Some("Tundra".to_owned());
+        tundra.types = vec![CardType::Land];
+        assert_eq!(
+            said(&tundra, "Text changed", (&labels(), "Ring-Bearer")),
+            None
+        );
+
+        // CR 305.7 (Magus of the Moon): type line and rules text replaced.
+        tundra.type_line = Some("Land \u{2014} Mountain".to_owned());
+        tundra.text = Some("{T}: Add {R}.".to_owned());
+        assert_eq!(
+            said(&tundra, "Text changed", (&labels(), "Ring-Bearer")),
+            Some("Mountain")
+        );
+
+        // Additive land type (Urborg): subtype added while rules text stays printed.
+        tundra.type_line = Some("Land \u{2014} Plains Island Swamp".to_owned());
+        tundra.text = None;
+        assert_eq!(
+            said(&tundra, "Text changed", (&labels(), "Ring-Bearer")),
+            Some("Plains Island Swamp")
+        );
+
+        // A chosen value stays visible while the land keeps its abilities, but a CR 305.7
+        // replacement that strips abilities shows the new basic land type instead.
+        tundra.chosen = Some("Goblin".to_owned());
+        assert_eq!(
+            said(&tundra, "Text changed", (&labels(), "Ring-Bearer")),
+            Some("Goblin")
+        );
+        tundra.type_line = Some("Land \u{2014} Island".to_owned());
+        tundra.text = Some("{T}: Add {U}.".to_owned());
+        assert_eq!(
+            said(&tundra, "Text changed", (&labels(), "Ring-Bearer")),
+            Some("Island")
         );
     }
 
