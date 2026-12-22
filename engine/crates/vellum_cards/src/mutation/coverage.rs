@@ -661,6 +661,22 @@ fn assert_generated_kills_at(cases: &[(&str, Kind, &str, Option<usize>)], exact:
     }
 }
 
+/// Generated scenarios kill search count-limit, search-filter, and observable damage/`-1/-1`
+/// counter boundary mutants under `Seen::ByOracles`.
+#[test]
+fn generated_search_and_amount_boundary_regressions() {
+    assert_no_generated_survivors(&[
+        ("Cultivate", Kind::Amount),
+        ("Cultivate", Kind::SearchFilter),
+        ("Invasion of Zendikar", Kind::Amount),
+        ("Invasion of Zendikar", Kind::SearchFilter),
+        ("Scattershot Archer", Kind::Amount),
+        ("Scar", Kind::Amount),
+        ("Soul Snuffers", Kind::Amount),
+        ("Roast", Kind::Amount),
+    ]);
+}
+
 /// Generated scenarios kill `ModifyDuration` (temporary protection expiry and blocking-trigger
 /// extra-turn expiry), `ModifyModification`, `PlacedCounter`, `DamageRecipients` and
 /// combat-only `Regeneration` mutants under `Seen::ByOracles`.

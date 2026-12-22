@@ -1,12 +1,15 @@
 //! Witnesses for amounts read over a set of objects: "the greatest [stat] among" and "the
 //! number of basic land types among".
 
-use vellum_card::{Amount, Node, Objects, Quality, Stat};
+use std::cell::Cell;
+
+use vellum_card::{Amount, Effect, Filter, Node, Objects, Quality, Stat, Types};
 use vellum_engine::Zone;
 use vellum_engine::card::CardDef;
 use vellum_scenario::Permanent;
 
 use super::Witness;
+use super::followed::Followed;
 use crate::{names, props};
 
 /// Savannah Lions, a 2/1 with mana value 1, under player 0's control: its power is greater
@@ -150,6 +153,38 @@ const FULL_HAND: Witness = Witness {
     prelude: &[],
 };
 
+/// Two distinct extra creatures not in the default starting position so sacrificing one
+/// creature is unambiguous and differs from sacrificing two.
+const TWO_EXTRA_CREATURES: Witness = Witness {
+    words: "with two extra creatures",
+    mine: &[
+        Permanent::new(names::SAVANNAH_LIONS),
+        Permanent::new(names::EAGER_CADET),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Two extra artifacts under player 0's control so artifact counts differ between `You` and
+/// `EachOpponent` and sacrificing one artifact differs from sacrificing two.
+const EXTRA_ARTIFACTS: Witness = Witness {
+    words: "with extra artifacts of your own",
+    mine: &[
+        Permanent::new(props::ARTIFACT.card),
+        Permanent::new(names::ORNITHOPTER),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// Later aggregate witnesses played after the standard openings so existing scenario numbers
 /// stay unchanged: distinct powers or names, scaled counts, halved odd amounts and contrasting
 /// graveyard, battlefield and hand counts.
@@ -200,4 +235,110 @@ pub(super) fn late_aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         found.push(&FULL_HAND);
     }
     found
+}
+
+/// Boundary aggregate witnesses appended at the end of `late_openings` so existing scenario
+/// numbers stay unchanged: distinct-quality counts over graveyard/battlefield/hand, extra
+/// artifacts for artifact counts or sacrifice-1, and extra creatures for sacrifice-1.
+pub(in crate::derive) fn boundary_followed(def: &CardDef) -> Vec<Followed> {
+    let (mut graveyard_distinct, mut battlefield_distinct, mut hand_distinct) =
+        (false, false, false);
+    let mut artifact_count = false;
+    def.walk(&mut |node| match node {
+        Node::Amount(Amount::Distinct(quality, objects))
+            if !matches!(quality, Quality::Power | Quality::Name) =>
+        {
+            match **objects {
+                Objects::CardsIn { zones, .. } => {
+                    graveyard_distinct |= zones.contains(&Zone::Graveyard);
+                    battlefield_distinct |= zones.contains(&Zone::Battlefield);
+                    hand_distinct |= zones.contains(&Zone::Hand);
+                }
+                Objects::InZoneOf { zone, .. } | Objects::All { zone, .. } => match zone {
+                    Zone::Graveyard => graveyard_distinct = true,
+                    Zone::Battlefield => battlefield_distinct = true,
+                    Zone::Hand => hand_distinct = true,
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        Node::Amount(Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) => {
+            filter.walk(&mut |part| {
+                if let Node::Filter(Filter::Types(t)) = part
+                    && t.contains(Types::ARTIFACT)
+                {
+                    artifact_count = true;
+                }
+            });
+        }
+        _ => {}
+    });
+    let (artifact_sac, creature_sac) = (Cell::new(false), Cell::new(false));
+    for effect in def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::data_effects)
+    {
+        effect.any(&|instruction| {
+            if let Effect::SacrificeChosen {
+                filter,
+                count: Amount::Fixed(1),
+                ..
+            } = *instruction
+            {
+                let mut wants_artifact = false;
+                let mut wants_creature = false;
+                let mut has_subtype = false;
+                filter.walk(&mut |part| match part {
+                    Node::Filter(Filter::Types(t)) => {
+                        if t.contains(Types::ARTIFACT) {
+                            wants_artifact = true;
+                        }
+                        if t.contains(Types::CREATURE) {
+                            wants_creature = true;
+                        }
+                    }
+                    Node::Filter(Filter::SubtypeWord(_)) => has_subtype = true,
+                    _ => {}
+                });
+                if wants_artifact {
+                    artifact_sac.set(true);
+                }
+                if wants_creature && !has_subtype {
+                    creature_sac.set(true);
+                }
+            }
+            false
+        });
+    }
+    artifact_count |= artifact_sac.get();
+    let mut found: Vec<&'static Witness> = Vec::new();
+    if graveyard_distinct {
+        found.push(&MORE_IN_OWN_GRAVEYARD);
+    }
+    if battlefield_distinct {
+        found.push(&CONTRASTING_OWN_CREATURES);
+    }
+    if creature_sac.get() {
+        found.push(&TWO_EXTRA_CREATURES);
+    }
+    if hand_distinct {
+        found.push(&FULL_HAND);
+    }
+    if artifact_count {
+        found.push(&EXTRA_ARTIFACTS);
+    }
+    found
+        .into_iter()
+        .map(|witness| Followed {
+            witness,
+            only: None,
+            then: None,
+        })
+        .collect()
 }

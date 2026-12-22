@@ -677,6 +677,10 @@ pub(in crate::derive) fn pick_graveyard_target(
     None
 }
 
+#[path = "partners_search.rs"]
+mod search;
+pub(in crate::derive) use search::{library_matches, search_near_misses};
+
 #[cfg(test)]
 #[path = "partners_tests.rs"]
 mod tests;

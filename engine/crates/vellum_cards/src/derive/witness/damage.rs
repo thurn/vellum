@@ -1,18 +1,22 @@
 //! Witnesses for instructions that deal or prevent damage.
 
+use std::cell::RefCell;
+
 use vellum_card::{
-    AbilityKind, Amount, CardDef, CounterKind, Effect, Filter, Keywords, Node, PreventSide,
-    Prevention, Recipients, Subject, TriggerEvent, Types,
+    Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, FaceIx, Filter, Keywords,
+    ModeCount, Node, Objects, PreventSide, Prevention, Recipients, Subject, TargetKind,
+    TriggerEvent, TurnStep, Types,
 };
-use vellum_scenario::{Action, P0, P1, Permanent};
+use vellum_engine::{DecisionKind, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 use vellum_scenario_types::ME;
 
 use super::Witness;
 use super::followed::{Followed, openings_with};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
+use crate::derive::position::{Place, TURN, partners};
 use crate::derive::recipe::{Opening, source_name};
-use crate::names;
+use crate::{CARDS, names};
 
 /// `Effect::DealDamage` to a creature: player 1's 2/10 with no abilities, which survives up to
 /// nine damage, so the damage marked on it, which the snapshot shows, is the amount dealt.
@@ -211,6 +215,393 @@ fn high_prevention_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 Action::activate(P0, source, index),
                 !ability.targets().is_empty(),
             );
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RecipientBoundary {
+    filter: Filter,
+    amount: u8,
+    target_index: Option<usize>,
+    minus_one: bool,
+    mode: Option<(usize, ModeCount)>,
+    has_sac_artifact: bool,
+}
+
+fn collect_boundaries(
+    effect: &Effect,
+    targets: &[vellum_card::TargetSpec],
+    mode: Option<(usize, ModeCount)>,
+    has_sac_artifact: bool,
+    out: &mut Vec<RecipientBoundary>,
+) {
+    let found = RefCell::new(Vec::new());
+    effect.any(&|e| {
+        let (objects, amount, minus_one) = match *e {
+            Effect::DealDamage {
+                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
+                amount: Amount::Fixed(n),
+            } if n >= 1 => (objects, n, false),
+            Effect::AddCounters {
+                objects,
+                kind: CounterKind::MinusOne,
+                count: Amount::Fixed(n),
+            } if n >= 1 => (objects, n, true),
+            _ => return false,
+        };
+        match objects {
+            Objects::Target(idx) => {
+                if let Some(spec) = targets.get(idx.index())
+                    && matches!(
+                        spec.kind,
+                        TargetKind::Permanent
+                            | TargetKind::SpellOrPermanent
+                            | TargetKind::PermanentOrPlayer
+                    )
+                {
+                    found.borrow_mut().push(RecipientBoundary {
+                        filter: spec.filter,
+                        amount,
+                        target_index: Some(idx.index()),
+                        minus_one,
+                        mode,
+                        has_sac_artifact,
+                    });
+                }
+            }
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            } => {
+                found.borrow_mut().push(RecipientBoundary {
+                    filter,
+                    amount,
+                    target_index: None,
+                    minus_one,
+                    mode,
+                    has_sac_artifact,
+                });
+            }
+            _ => {}
+        }
+        false
+    });
+    out.extend(found.into_inner());
+}
+
+fn ability_boundaries(ability: &Ability) -> Vec<RecipientBoundary> {
+    let mut out = Vec::new();
+    let has_sac_artifact = ability.data_effects().any(|e| {
+        e.any(&|i| {
+            matches!(i, Effect::SacrificeChosen { filter, .. } if {
+                let mut art = false;
+                filter.walk(&mut |n| {
+                    if let Node::Filter(Filter::Types(t)) = n && t.contains(Types::ARTIFACT) {
+                        art = true;
+                    }
+                });
+                art
+            })
+        })
+    });
+    if let Some(modal) = ability.modes() {
+        for (i, mode) in modal.modes.iter().enumerate() {
+            collect_boundaries(
+                mode.effect,
+                mode.targets,
+                Some((i, modal.choose)),
+                has_sac_artifact,
+                &mut out,
+            );
+        }
+    } else {
+        for effect in ability.data_effects() {
+            collect_boundaries(effect, ability.targets(), None, has_sac_artifact, &mut out);
+        }
+    }
+    out
+}
+
+fn filter_has_blocking(filter: Filter) -> bool {
+    let mut blocking = false;
+    filter.walk(&mut |node| {
+        if matches!(node, Node::Filter(Filter::Blocking)) {
+            blocking = true;
+        }
+    });
+    blocking
+}
+
+fn ancients_matches(filter: Filter) -> bool {
+    let Some(ancients) = CARDS.get(names::INDOMITABLE_ANCIENTS) else {
+        return false;
+    };
+    partners::matches(filter, P1, &|part| {
+        partners::printed(
+            part,
+            Permanent::new(names::INDOMITABLE_ANCIENTS),
+            ancients.front(),
+            Zone::Battlefield,
+        )
+    }) == Some(true)
+}
+
+fn pick_surviving_recipient(
+    def: &CardDef,
+    filter: Filter,
+    amount: u8,
+    used: &impl Fn(&str) -> bool,
+) -> Option<(vellum_card::Seat, Permanent)> {
+    let min_toughness = i32::from(amount) + 2;
+    let (seat, mut perm) = if def.name != names::INDOMITABLE_ANCIENTS
+        && !used(names::INDOMITABLE_ANCIENTS)
+        && ancients_matches(filter)
+    {
+        (P1, Permanent::new(names::INDOMITABLE_ANCIENTS))
+    } else {
+        partners::candidate(def, filter, used)?
+    };
+    let base_toughness = CARDS
+        .get(perm.card)
+        .and_then(|c| c.front().toughness)
+        .map_or(0, i32::from);
+    if base_toughness < min_toughness {
+        let extra = u8::try_from(min_toughness - base_toughness).unwrap_or(20);
+        perm = perm.counters(CounterKind::PlusOne, extra);
+    }
+    Some((seat, perm))
+}
+
+fn add_permanent(opening: &mut Opening, def: &CardDef, seat: vellum_card::Seat, perm: Permanent) {
+    let setup = &mut opening.start.setup.players[seat.index()];
+    setup.permanents = Vec::leak([setup.permanents, &[perm]].concat());
+    opening.admit(def, perm.card);
+}
+
+fn blocking_damage_opening(
+    def: &'static CardDef,
+    place: Place,
+    face_ix: FaceIx,
+    index: usize,
+    ability: &Ability,
+    amount: u8,
+) -> Option<Opening> {
+    if def.name == names::INDOMITABLE_ANCIENTS {
+        return None;
+    }
+    let mut blocker = Permanent::new(names::INDOMITABLE_ANCIENTS);
+    if amount >= 9 {
+        blocker = blocker.counters(CounterKind::PlusOne, amount - 7);
+    }
+    let mut opening = Opening::new(
+        def,
+        place,
+        format!("deal {amount} to a surviving blocking creature"),
+    );
+    add_permanent(&mut opening, def, P1, blocker);
+    if place == Place::Hand || !def.face(face_ix).types.contains(Types::CREATURE) {
+        opening.permanent(P0, names::GRIZZLY_BEARS);
+        opening.admit(def, names::GRIZZLY_BEARS);
+    }
+    opening
+        .stimuli
+        .push(Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers));
+    match place {
+        Place::Hand if ability.kind() == AbilityKind::Spell => {
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::cast_face(P0, def.name, face_ix)));
+        }
+        Place::Battlefield(_) if ability.kind() == AbilityKind::Activated => {
+            let ix = u8::try_from(index).ok()?;
+            let source = source_name(def, place);
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::activate(P0, source, ix)));
+        }
+        _ => return None,
+    }
+    opening.aim(P0, names::INDOMITABLE_ANCIENTS);
+    opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
+}
+
+fn push_damage_trigger(
+    def: &'static CardDef,
+    place: Place,
+    face_ix: FaceIx,
+    index: usize,
+    ability: &Ability,
+    recipient: (vellum_card::Seat, Permanent),
+    opening: &mut Opening,
+) -> bool {
+    let (seat, perm) = recipient;
+    match place {
+        Place::Hand => {
+            if ability.kind() == AbilityKind::Spell {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::cast_face(P0, def.name, face_ix)));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This | Subject::ThisOr(_))
+                    && matches!(t.event, TriggerEvent::Enters)
+            }) {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::cast(P0, def.name)));
+                true
+            } else {
+                false
+            }
+        }
+        Place::Battlefield(_) => {
+            let source = source_name(def, place);
+            if ability.kind() == AbilityKind::Activated
+                && let Ok(ix) = u8::try_from(index)
+            {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::activate(P0, source, ix)));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This)
+                    && matches!(t.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+            }) {
+                opening.permanent(P0, names::PLAINS);
+                opening.permanent(P0, names::PLAINS);
+                opening.cast(def, P0, names::GET_LOST);
+                opening.aim(P0, source);
+                true
+            } else if ability
+                .trigger()
+                .is_some_and(|t| matches!(t.event, TriggerEvent::Step(TurnStep::Upkeep)))
+            {
+                opening
+                    .stimuli
+                    .push(Stimulus::PassUntil(TURN + 2, TurnStep::Upkeep));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This)
+                    && matches!(t.event, TriggerEvent::DealsDamage { .. })
+            }) {
+                opening.start.setup.players[P1.index()].permanents = if seat == P1 {
+                    Vec::leak(vec![perm.tapped()])
+                } else {
+                    &[]
+                };
+                opening.stimuli.push(Stimulus::AttackThrough(TURN));
+                true
+            } else if ability
+                .trigger()
+                .is_some_and(|t| t.event == TriggerEvent::Cycles)
+                && def.name != names::LONELY_SANDBAR
+            {
+                opening.hand(P0, names::LONELY_SANDBAR);
+                opening.admit(def, names::LONELY_SANDBAR);
+                opening.stimuli.push(Stimulus::Try(Action::activate(
+                    P0,
+                    names::LONELY_SANDBAR,
+                    2,
+                )));
+                true
+            } else {
+                false
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Add openings with a creature matching the damage or `-1/-1` counter recipient filter and
+/// boosted to toughness `amount + 2`, so `amount - 1`, `amount`, and `amount + 1` all leave the
+/// creature alive with distinct marked damage or counter totals under `Seen::ByOracles`.
+pub(in crate::derive) fn observable_amount_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let faces: Vec<FaceIx> = match place {
+            Place::Hand if def.faces.len() >= 2 => vec![FaceIx::FRONT, FaceIx::BACK],
+            Place::Hand => vec![FaceIx::FRONT],
+            Place::Battlefield(ix) => vec![ix],
+            _ => continue,
+        };
+        for face_ix in faces {
+            for (index, ability) in def.face(face_ix).abilities.iter().enumerate() {
+                for b in ability_boundaries(ability) {
+                    if b.target_index.is_some() && filter_has_blocking(b.filter) {
+                        if let Some(opening) =
+                            blocking_damage_opening(def, place, face_ix, index, ability, b.amount)
+                        {
+                            out.push(opening);
+                        }
+                        continue;
+                    }
+                    let mut opening = Opening::new(def, place, String::new());
+                    let existing: Vec<&'static str> = opening
+                        .start
+                        .setup
+                        .players
+                        .iter()
+                        .flat_map(|p| p.permanents.iter().map(|perm| perm.card))
+                        .collect();
+                    let Some((seat, perm)) =
+                        pick_surviving_recipient(def, b.filter, b.amount, &|name| {
+                            existing.contains(&name)
+                        })
+                    else {
+                        continue;
+                    };
+                    let needs_new = b.minus_one
+                        || b.amount >= 9
+                        || b.mode.is_some()
+                        || b.target_index.is_none()
+                        || face_ix != FaceIx::FRONT
+                        || seat == P0
+                        || perm.tapped
+                        || perm.card != names::INDOMITABLE_ANCIENTS
+                        || b.has_sac_artifact
+                        || ability.kind() == AbilityKind::Triggered;
+                    if !needs_new {
+                        continue;
+                    }
+                    opening.label = format!(
+                        "observable {} {} on {}",
+                        b.amount,
+                        if b.minus_one { "-1/-1" } else { "damage" },
+                        perm.card
+                    );
+                    add_permanent(&mut opening, def, seat, perm);
+                    if b.has_sac_artifact {
+                        opening.permanent(P0, crate::props::ARTIFACT.card);
+                    }
+                    if !push_damage_trigger(
+                        def,
+                        place,
+                        face_ix,
+                        index,
+                        ability,
+                        (seat, perm),
+                        &mut opening,
+                    ) {
+                        continue;
+                    }
+                    if let Some((mode_idx, choose)) = b.mode {
+                        opening.stimuli.push(Stimulus::Aim(
+                            ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
+                        ));
+                        if choose.min == 1 && choose.max > 1 {
+                            opening
+                                .stimuli
+                                .push(Stimulus::Aim(ME.answers(DecisionKind::Mode, Pick::Done)));
+                        }
+                    }
+                    if b.target_index == Some(0) {
+                        opening.aim(P0, perm.card);
+                    }
+                    opening.stimuli.push(Stimulus::Keep);
+                    out.push(opening);
+                }
+            }
         }
     }
 }

@@ -476,6 +476,10 @@ pub(super) fn walk(
                 Some(Stimulus::Respond(action)) if stack && d.player == P0 => (action, true),
                 Some(Stimulus::TryRespond(..)) => (Action::pass(d.decider), false),
                 _ if stack => (Action::Resolve, false),
+                Some(Stimulus::Act(Action::Answer { .. })) => {
+                    walk.next += 1;
+                    continue;
+                }
                 Some(Stimulus::Act(action)) => (action, true),
                 Some(Stimulus::PassPriorityTo(player)) => {
                     if d.player == player {
@@ -539,8 +543,10 @@ pub(super) fn walk(
                 .into_iter()
                 .find(|a| matches!(a, Action::Answer { pick: Pick::Card { card }, .. } if *card == def.name))
                 .unwrap_or_else(|| vellum_scenario_types::ME.done_attacking())
-        } else if let Some(Stimulus::Act(answer @ Action::Answer { kind, .. })) = pending
+        } else if let Some(Stimulus::Act(answer @ Action::Answer { kind, pick, .. })) = pending
             && kind == d.kind
+            && (!matches!(pick, Pick::Card { .. })
+                || walk.live.picks(&d).iter().any(|&(_, a)| matches!((a, pick), (Action::Answer { pick: Pick::Card { card: c }, .. }, Pick::Card { card }) if c == card)))
         {
             // A lead's own answer, as its sorcery's target.
             walk.next += 1;

@@ -8,15 +8,16 @@ use std::cell::Cell;
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, CastingOption, Comparison, Condition, Effect,
-    Filter, LibraryOrder, LibraryRest, Node, Objects, Players, Subject, Subtype, Taken,
-    TriggerEvent,
+    FaceIx, Filter, LibraryOrder, LibraryRest, Node, Objects, Players, Stat, Subject, Subtype,
+    Taken, TriggerEvent, TurnStep,
 };
-use vellum_engine::Zone;
-use vellum_scenario::{Action, P0, Permanent};
+use vellum_engine::{DecisionKind, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
+use vellum_scenario_types::ME;
 
 use super::Witness;
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, partners};
+use crate::derive::position::{Place, TURN, partners};
 use crate::derive::recipe::{Opening, source_name};
 use crate::{CARDS, names};
 
@@ -299,6 +300,13 @@ pub(super) fn library_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     draw_trigger_openings(def, out);
 }
 
+/// Search count-boundary, near-miss filter, and deep/power-filtered dig openings appended at
+/// the end of `late_openings` so earlier scenario numbers stay unchanged.
+pub(in crate::derive) fn boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    search_boundary_openings(def, out);
+    dig_boundary_openings(def, out);
+}
+
 fn stat_search_filter(ability: &Ability) -> Option<Filter> {
     let found = Cell::new(None);
     if let Behavior::Data(effect) = ability.body() {
@@ -440,5 +448,302 @@ fn draw_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         opening.cast(def, P0, names::DIVINATION);
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
+    }
+}
+
+fn search_spec(ability: &Ability) -> Option<(Filter, usize)> {
+    let found = Cell::new(None);
+    for effect in ability.data_effects() {
+        effect.any(&|e| {
+            if let Effect::Search { filter, count, .. } = *e {
+                let requested = match count {
+                    Amount::Fixed(n) if n >= 1 => usize::from(n),
+                    _ => 1,
+                };
+                found.set(Some((filter, requested)));
+                return true;
+            }
+            false
+        });
+        if found.get().is_some() {
+            break;
+        }
+    }
+    found.get()
+}
+
+fn push_search_trigger(
+    def: &'static CardDef,
+    place: Place,
+    face_ix: FaceIx,
+    index: usize,
+    ability: &Ability,
+    opening: &mut Opening,
+) -> bool {
+    match place {
+        Place::Hand => {
+            if ability.kind() == AbilityKind::Spell {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::cast_face(P0, def.name, face_ix)));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This | Subject::ThisOr(_))
+                    && matches!(t.event, TriggerEvent::Enters)
+            }) {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::cast(P0, def.name)));
+                true
+            } else {
+                false
+            }
+        }
+        Place::Battlefield(_) => {
+            let source = source_name(def, place);
+            if ability.kind() == AbilityKind::Activated
+                && let Ok(ix) = u8::try_from(index)
+            {
+                opening
+                    .stimuli
+                    .push(Stimulus::Try(Action::activate(P0, source, ix)));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This)
+                    && matches!(t.event, TriggerEvent::Dies | TriggerEvent::Leaves)
+            }) {
+                opening.permanent(P0, names::PLAINS);
+                opening.permanent(P0, names::PLAINS);
+                opening.cast(def, P0, names::GET_LOST);
+                opening.aim(P0, source);
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This) && matches!(t.event, TriggerEvent::Attacks)
+            }) {
+                opening.stimuli.push(Stimulus::AttackThrough(TURN));
+                true
+            } else if ability.trigger().is_some_and(|t| {
+                matches!(t.subject, Subject::This)
+                    && matches!(t.event, TriggerEvent::DealsDamage { .. })
+            }) {
+                opening.start.setup.players[P1.index()].permanents = &[];
+                opening.stimuli.push(Stimulus::AttackThrough(TURN));
+                true
+            } else if ability
+                .trigger()
+                .is_some_and(|t| matches!(t.event, TriggerEvent::Step(TurnStep::Upkeep)))
+            {
+                opening
+                    .stimuli
+                    .push(Stimulus::PassUntil(TURN + 2, TurnStep::Upkeep));
+                true
+            } else {
+                false
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Build library positions with at least `requested + 1` distinct legal matches (so searching up
+/// to the permitted maximum separates `requested` from `requested - 1` and `requested + 1` and
+/// rejects type-swapped filter mutants) plus a near-miss library containing only cards that fail
+/// the printed filter while matching mutated filter leaves.
+fn search_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let faces: Vec<FaceIx> = match place {
+            Place::Hand => {
+                if def.faces.len() >= 2 {
+                    vec![FaceIx::FRONT, FaceIx::BACK]
+                } else {
+                    vec![FaceIx::FRONT]
+                }
+            }
+            Place::Battlefield(ix) => vec![ix],
+            _ => continue,
+        };
+        for face_ix in faces {
+            for (index, ability) in def.face(face_ix).abilities.iter().enumerate() {
+                let Some((filter, requested)) = search_spec(ability) else {
+                    continue;
+                };
+                if requested < 2 && filter == Filter::Any {
+                    continue;
+                }
+                let need = requested + 1;
+                let matches = partners::library_matches(def, filter, need);
+                if !matches.is_empty() {
+                    let mut hit = Opening::new(
+                        def,
+                        place,
+                        format!("search with {need} distinct matching cards in library"),
+                    );
+                    if push_search_trigger(def, place, face_ix, index, ability, &mut hit) {
+                        let setup = &mut hit.start.setup.players[P0.index()];
+                        let mut lib = matches.clone();
+                        for &c in setup.library {
+                            if !lib.contains(&c) {
+                                lib.push(c);
+                            }
+                        }
+                        setup.library = Vec::leak(lib);
+                        for &card in matches.iter().take(requested) {
+                            hit.stimuli.push(Stimulus::Act(
+                                ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card }),
+                            ));
+                        }
+                        hit.stimuli.push(Stimulus::Keep);
+                        for card in matches {
+                            hit.admit(def, card);
+                        }
+                        out.push(hit);
+                    }
+                }
+                if filter != Filter::Any {
+                    let misses = partners::search_near_misses(def, filter);
+                    if !misses.is_empty() {
+                        let mut miss =
+                            Opening::new(def, place, "search with only near-miss cards in library");
+                        if push_search_trigger(def, place, face_ix, index, ability, &mut miss) {
+                            let setup = &mut miss.start.setup.players[P0.index()];
+                            setup.library = Vec::leak(misses.clone());
+                            for card in misses {
+                                miss.admit(def, card);
+                            }
+                            miss.stimuli.push(Stimulus::Keep);
+                            out.push(miss);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+const DIG_FILLER_POOL: [&str; 12] = [
+    names::PLAINS,
+    names::ISLAND,
+    names::SWAMP,
+    names::MOUNTAIN,
+    names::FOREST,
+    names::SAVANNAH_LIONS,
+    names::GRIZZLY_BEARS,
+    names::EAGER_CADET,
+    names::GRAY_OGRE,
+    names::WIND_DRAKE,
+    names::ORNITHOPTER,
+    names::HILL_GIANT,
+];
+
+fn distinct_dig_library(
+    def: &CardDef,
+    lead: Option<&'static str>,
+    look: usize,
+) -> Vec<&'static str> {
+    let mut lib: Vec<&'static str> = lead.into_iter().collect();
+    for &c in &DIG_FILLER_POOL {
+        if lib.len() > look {
+            break;
+        }
+        if c != def.name && !lib.contains(&c) {
+            lib.push(c);
+        }
+    }
+    lib
+}
+
+fn dig_spec(ability: &Ability) -> Option<(usize, Option<Filter>, bool)> {
+    let found = Cell::new(None);
+    for effect in ability.data_effects() {
+        effect.any(&|e| {
+            if let Effect::Dig {
+                look: Amount::Fixed(look),
+                take,
+                rest,
+                ..
+            } = *e
+            {
+                let filter = match take {
+                    Taken::Choose(c) => Some(c.filter),
+                    _ => None,
+                };
+                let bottom_random = matches!(rest, LibraryRest::Bottom(LibraryOrder::Random));
+                found.set(Some((usize::from(look), filter, bottom_random)));
+                return true;
+            }
+            false
+        });
+    }
+    found.get()
+}
+
+/// Library positions for `Effect::Dig` with a power-filtered choice (such as Mayael the Anima) or
+/// a look count larger than the 6-card default library (so every looked-at card has a unique name
+/// and the `look`-th card can be chosen to separate `look` from `look - 1`).
+fn dig_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let faces: Vec<FaceIx> = match place {
+            Place::Hand => vec![FaceIx::FRONT],
+            Place::Battlefield(ix) => vec![ix],
+            _ => continue,
+        };
+        for face_ix in faces {
+            for (index, ability) in def.face(face_ix).abilities.iter().enumerate() {
+                let Some((look, filter, bottom_random)) = dig_spec(ability) else {
+                    continue;
+                };
+                let power_filter = filter.filter(|f| {
+                    let mut has_power = false;
+                    f.walk(&mut |node| {
+                        if matches!(
+                            node,
+                            Node::Filter(Filter::Stat {
+                                stat: Stat::Power,
+                                ..
+                            })
+                        ) {
+                            has_power = true;
+                        }
+                    });
+                    has_power
+                });
+                let (label, lib, pass_next_turn) = if let Some(f) = power_filter {
+                    let Some(&card) = partners::library_matches(def, f, 1).first() else {
+                        continue;
+                    };
+                    (
+                        "dig with an exclusive power-filtered match on top".to_owned(),
+                        distinct_dig_library(def, Some(card), look),
+                        false,
+                    )
+                } else if look >= 4 && bottom_random {
+                    let lib = distinct_dig_library(def, None, look);
+                    if lib.len() <= look {
+                        continue;
+                    }
+                    (
+                        format!("dig through {look} distinct cards and draw next turn"),
+                        lib,
+                        true,
+                    )
+                } else {
+                    continue;
+                };
+                let mut opening = Opening::new(def, place, label);
+                if push_search_trigger(def, place, face_ix, index, ability, &mut opening) {
+                    opening.start.setup.players[P0.index()].library = Vec::leak(lib.clone());
+                    for c in lib {
+                        opening.admit(def, c);
+                    }
+                    if pass_next_turn {
+                        opening
+                            .stimuli
+                            .push(Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain));
+                    }
+                    opening.stimuli.push(Stimulus::Keep);
+                    out.push(opening);
+                }
+            }
+        }
     }
 }

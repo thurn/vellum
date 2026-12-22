@@ -399,8 +399,12 @@ impl Generator<'_> {
     /// Play openings again from each position of [`witness::followed`] with filter partners:
     /// those it names, or every one, each followed by what it says player 0 does next.
     fn followed_positions(&mut self) {
+        self.play_followed(witness::followed(self.def));
+    }
+
+    fn play_followed(&mut self, list: Vec<witness::followed::Followed>) {
         let def = self.def;
-        for followed in witness::followed(def) {
+        for followed in list {
             let witness = followed.witness;
             if witness.cards().any(|card| card == def.name) {
                 continue;
@@ -506,6 +510,13 @@ impl Generator<'_> {
         for opening in recipe::late_mana_openings(self.cards, def) {
             self.play_recipe(&opening);
         }
+        let mut boundary = Vec::new();
+        witness::library::boundary_openings(def, &mut boundary);
+        witness::damage::observable_amount_openings(def, &mut boundary);
+        for opening in boundary {
+            self.play_recipe(&opening);
+        }
+        self.play_followed(witness::aggregates::boundary_followed(def));
     }
 
     /// Play the openings again with a card in a graveyard for each triggered ability that

@@ -25,14 +25,14 @@ use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::{names, props};
 
-mod aggregates;
+pub(in crate::derive) mod aggregates;
 mod combat;
-mod damage;
+pub(in crate::derive) mod damage;
 mod devotion;
 mod effects;
 mod entry;
 mod evidence;
-mod followed;
+pub(in crate::derive) mod followed;
 mod keyed;
 mod keywords;
 pub(in crate::derive) mod library;
