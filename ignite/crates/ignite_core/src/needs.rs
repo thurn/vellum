@@ -8,7 +8,9 @@
 //! - the files it changes, through `[capabilities.paths]`;
 //! - an `ignite` command in its text that only a fleet machine can run
 //!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`]. A ticket whose own labels
-//!   include [`COORDINATOR_LABEL`] may name its batch, descendant lists and parent plan check.
+//!   include [`COORDINATOR_LABEL`] may name its batch, descendant lists, parent plan check and
+//!   attachment uploads; one whose own labels include [`ATTACH_OWN_LABEL`] may name attachment
+//!   uploads.
 //!
 //! A maintenance round (the `maintenance` label) needs nothing for its role: the cloud listener
 //! serves it the active tickets and bug reports its playbook reviews, and merges its notes into
@@ -24,7 +26,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Capabilities;
-use crate::hub_commands::{self, COORDINATOR_LABEL, HUB_CAPABILITY};
+use crate::hub_commands::{self, ATTACH_OWN_LABEL, COORDINATOR_LABEL, HUB_CAPABILITY};
 use crate::ids::TicketId;
 
 /// The prefix of a label that says a ticket needs a capability, as in `needs:fleet`.
@@ -114,6 +116,7 @@ pub fn effective_needs(
         }
     };
     let mut coordinator = false;
+    let mut attach_own = false;
     let mut own_parent = None;
     let mut seen = HashSet::new();
     let mut current = Some(id.clone());
@@ -127,6 +130,7 @@ pub fn effective_needs(
         let own_labels = &ticket == id;
         if own_labels {
             coordinator = labels.iter().any(|label| label == COORDINATOR_LABEL);
+            attach_own = labels.iter().any(|label| label == ATTACH_OWN_LABEL);
             own_parent.clone_from(&parent);
         }
         for capability in labels
@@ -153,7 +157,8 @@ pub fn effective_needs(
         add(&mut needs, capability, source);
     }
     if capabilities.declares(HUB_CAPABILITY)
-        && let Some(command) = hub_commands::named_in(text, coordinator, own_parent.as_ref())
+        && let Some(command) =
+            hub_commands::named_in(text, coordinator, attach_own, own_parent.as_ref())
     {
         let source = NeedSource::Command {
             command: command.text(),

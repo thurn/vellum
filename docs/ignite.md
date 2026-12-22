@@ -6864,11 +6864,14 @@ line, an `ignite` command that only a fleet machine can run (such as
 `ignite ticket list --ancestor <id>` (or `ignite list --ancestor <id>`) and
 `ignite ticket dep add <id> <on>` (plain `blocks`, not `--external`) without
 needing `fleet`. A ticket whose own labels include `coordinator` may also name
-its batch and a plan check of its parent (see "Coordinators" below). Other
-private commands still need `fleet`. The label on an epic does not make its
-children coordinators. `person` is the capability no machine offers, so every
-`[machine]` table lacks it. `ignite_core::needs::effective_needs` works out a
-ticket's needs with the source of each.
+its batch, a plan check of its parent and `ignite ticket attach` (see
+"Coordinators" below). A ticket whose own labels include `attach-own` may name
+`ignite ticket attach` without needing `fleet` (see "Own-ticket result uploads"
+below). Other private commands still need `fleet`. Neither label on an epic
+makes its children coordinators or uploaders. `person` is the capability no
+machine offers, so every `[machine]` table lacks it.
+`ignite_core::needs::effective_needs` works out a ticket's needs with the source
+of each.
 
 **Maintenance rounds.** A maintenance round is a ticket labeled `maintenance`
 that does one round of a playbook: the meta-ticket of the same label whose body
@@ -7307,8 +7310,9 @@ files tickets and adds plain `blocks` dependencies within its own epic
 below it (`GET /cloud/v1/descendants?ancestor=<id>`), and for a coordinator
 lists open descendants of any epic, checks its parent plan
 (`GET /cloud/v1/plan?epic=<id>`) and uploads attachments to its own ticket or
-its direct parent (`POST /cloud/v1/attachments`). Each of these runs the private
-API's own handling with the writer taken from the token: the machine
+its direct parent (`POST /cloud/v1/attachments`), while a ticket labeled
+`attach-own` uploads attachments to its own held ticket only. Each of these runs
+the private API's own handling with the writer taken from the token: the machine
 `cloud-<session>` and the session as the actor. It never reads a machine token
 or `X-Actor`. The work token also sends the session's own ticket's saved work as
 a git bundle (`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle,
@@ -7628,10 +7632,38 @@ with `ignite ticket attach` to its own ticket or its direct parent through
 `POST /cloud/v1/attachments?ticket=<id>&name=<name>[&caption=<text>]`, which
 enforces the same file validation, deduplication, size limit, storage budget and
 private visibility as the private upload route and refuses every other target
-ticket and every session without the `coordinator` label. To let a measuring
-coordinator run in the cloud in a future round, a fleet writer adds the
-`coordinator` label to it (`ignite ticket update <id> --add-label coordinator`).
+ticket and every session without the `coordinator` or `attach-own` label. To let
+a measuring coordinator run in the cloud in a future round, a fleet writer adds
+the `coordinator` label to it
+(`ignite ticket update <id> --add-label coordinator`).
 `ignite_hub::routes::cloud_work` holds the route's checks.
+
+**Own-ticket result uploads (`attach-own`).** A fleet writer may label a shard
+ticket `attach-own` (`ignite ticket update <shard> --add-label attach-own`, or
+include `"attach-own"` in its labels when filing the shard) so its cloud session
+can return a gzipped report bundle as a private attachment on its own held
+ticket without receiving any coordinator rights. A ticket labeled `attach-own`
+cannot upload to its parent epic or any other ticket, cannot publish public
+artifacts (`ignite artifact put`), cannot list other epics or check plans, and
+cannot add or remove `attach-own` or `coordinator` on its own ticket.
+
+The attach, download and SHA-256 verification workflow between a cloud shard and
+a coordinator is:
+
+1. **Shard attaches its gzipped report bundle to its own ticket.** After writing
+   `<bundle>.tar.gz`, the shard computes the local SHA-256
+   (`sha256sum <bundle>.tar.gz` on Linux or `shasum -a 256 <bundle>.tar.gz` on
+   macOS), uploads it with
+   `ignite --json ticket attach <shard> <bundle>.tar.gz --no-comment`, checks
+   that `attachments[0].sha256` in the JSON reply equals the local SHA-256, and
+   posts the exact attachment filename and SHA-256 in its ticket comment.
+2. **Coordinator downloads and verifies the attachment byte for byte.** Before
+   merging or publishing via `ignite artifact put`, the coordinator reads the
+   recorded checksum from `ignite --json ticket attachment list <shard>` (or
+   `ignite --json ticket show <shard>`), downloads the file with
+   `ignite ticket attachment get <shard> <name> -o <dest>`, and confirms that
+   `sha256sum <dest>` (or `shasum -a 256 <dest>`) matches both the hub
+   attachment metadata `sha256` and the SHA-256 the shard reported.
 
 To enable a planning round in the cloud, a fleet writer runs
 `ignite ticket update <planning-ticket> --add-label coordinator` before

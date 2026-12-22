@@ -91,7 +91,7 @@ fn upload(
 }
 
 /// Validates, budget-checks, deduplicates and stores an uploaded attachment on `id` as `actor`.
-/// Shared by the private `POST /tickets/<id>/attachments` route and the cloud coordinator upload
+/// Shared by the private `POST /tickets/<id>/attachments` route and the cloud attachment upload
 /// route so both enforce the same size, media-type, budget, name-cleaning and deduplication rules.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn store_upload(

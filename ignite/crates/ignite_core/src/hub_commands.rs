@@ -11,7 +11,8 @@
 //! refuses a command the table marks [`Refusal::Whole`] before it sends anything, and says to
 //! release the ticket with `--needs` [`HUB_CAPABILITY`]. Dispatch treats a ticket whose text
 //! names any command in the table as needing [`HUB_CAPABILITY`], which the cloud never offers,
-//! except for the scoped commands served for a ticket labeled [`COORDINATOR_LABEL`].
+//! except for the scoped commands served for a ticket labeled [`COORDINATOR_LABEL`] or
+//! [`ATTACH_OWN_LABEL`].
 //!
 //! Seen in the week to Dec 11, 2026: 10 of the 23 cloud sessions that released their ticket with
 //! a `needs:` label did so because the work named one of these commands, such as a scheduled
@@ -36,6 +37,17 @@ pub const COORDINATOR_LABEL: &str = "coordinator";
 
 /// A coordinator files its work in one batch.
 pub const COORDINATOR_COMMAND: &[&str] = &["ticket", "batch"];
+
+/// The label a fleet writer puts on a ticket whose cloud session may upload attachments to its
+/// own held ticket only (for example, a shard returning a gzipped report bundle for a
+/// coordinator to download). Unlike [`COORDINATOR_LABEL`], it grants no parent-ticket upload,
+/// batch dependency, cross-epic list or plan-check rights. A cloud session cannot add or remove
+/// the label on its own ticket.
+pub const ATTACH_OWN_LABEL: &str = "attach-own";
+
+/// Attaching files to a ticket: served in the cloud only for [`COORDINATOR_LABEL`] (own ticket
+/// or direct parent) and [`ATTACH_OWN_LABEL`] (own ticket only).
+pub const ATTACH_COMMAND: &[&str] = &["ticket", "attach"];
 
 /// How much of a command a cloud session is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +106,7 @@ pub const HUB_COMMANDS: &[HubCommand] = &[
     partly(&["ticket", "dep"]),
     partly(&["ticket", "update"]),
     partly(&["ticket", "batch"]),
+    partly(ATTACH_COMMAND),
 ];
 
 /// Only an unfiltered list below one named epic can go to the cloud listener.
@@ -159,10 +172,12 @@ pub fn refused_whole<S: AsRef<str>>(args: &[S]) -> Option<&'static HubCommand> {
 /// `` `ignite ledger --hours 24` `` or `` `ignite ticket close X` ``, or on a line that starts
 /// with it, as in a fenced block. Prose that only mentions a command's name (the ledger, the
 /// fleet view) names none. For a `coordinator` (a ticket labeled [`COORDINATOR_LABEL`]),
-/// ignore its batch, descendant lists and checks of its own parent.
+/// ignore its batch, descendant lists, checks of its own parent and attachment uploads. For a
+/// ticket labeled [`ATTACH_OWN_LABEL`], ignore attachment uploads only.
 pub fn named_in(
     text: &str,
     coordinator: bool,
+    attach_own: bool,
     parent: Option<&TicketId>,
 ) -> Option<&'static HubCommand> {
     let spans = text
@@ -184,6 +199,9 @@ pub fn named_in(
         };
         let args = &rest[command.words.len()..];
         if list(command) && descendants(args) || dep(command) && plain_dep_add(args) {
+            continue;
+        }
+        if (coordinator || attach_own) && command.words == ATTACH_COMMAND {
             continue;
         }
         if coordinator

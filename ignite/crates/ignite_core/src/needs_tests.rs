@@ -304,3 +304,43 @@ fn a_coordinator_may_name_its_batch_descendant_lists_and_parent_plan() {
     let update = "Use `ignite ticket batch`, then `ignite ticket update E.2 --notes x`.";
     assert_eq!(needs("E.1", update), named("ignite ticket update"));
 }
+
+/// A ticket labeled `attach-own` may name `ignite ticket attach` without needing the fleet,
+/// while keeping every coordinator-only command on the fleet. Like `coordinator`, the label
+/// counts only on the ticket itself and is never inherited from an epic.
+#[test]
+fn attach_own_may_name_ticket_attach_without_coordinator_rights() {
+    let hub = FakeHub::default();
+    hub.insert_ticket(ticket("E", &["attach-own"]));
+    hub.insert_ticket(ticket("E.1", &["attach-own", "tier:light"]));
+    hub.insert_ticket(ticket("E.2", &["tier:light"]));
+    hub.insert_ticket(ticket("E.3", &["coordinator", "tier:light"]));
+    let lookup = |id: &TicketId| {
+        hub.ticket(id)
+            .ok()
+            .map(|detail| (detail.ticket.parent, detail.ticket.labels))
+    };
+    let needs = |id: &str, text: &str| {
+        effective_needs(&id.parse().unwrap(), lookup, &[], text, &capabilities())
+    };
+    let named = |command: &str| {
+        [need(
+            "fleet",
+            NeedSource::Command {
+                command: command.to_owned(),
+            },
+        )]
+    };
+    let attach = "Attach with `ignite ticket attach E.1 report.tar.gz --no-comment`.";
+    assert_eq!(needs("E.1", attach), []);
+    assert_eq!(needs("E.3", attach), []);
+    assert_eq!(needs("E.2", attach), named("ignite ticket attach"));
+    assert_eq!(
+        needs("E.1", "Run `ignite ticket batch`."),
+        named("ignite ticket batch")
+    );
+    assert_eq!(
+        needs("E.1", "Run `ignite plan check E`."),
+        named("ignite plan check")
+    );
+}

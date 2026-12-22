@@ -106,8 +106,9 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
 
 /// The cloud listener's route and query for a raw-bytes write of the private API: only
 /// uploading an attachment (`POST /tickets/<id>/attachments`), which goes to
-/// `POST /cloud/v1/attachments?ticket=<id>` (where the hub allows only a coordinator uploading
-/// to its own ticket or its direct parent). Every other raw-bytes write is refused.
+/// `POST /cloud/v1/attachments?ticket=<id>` (where the hub allows a coordinator to upload to its
+/// own ticket or its direct parent, and a ticket labeled `attach-own` to upload to its own held
+/// ticket only). Every other raw-bytes write is refused.
 pub fn cloud_bytes_write<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     match path {
         ["tickets", id, "attachments"] => {

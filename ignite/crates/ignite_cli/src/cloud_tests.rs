@@ -650,3 +650,95 @@ fn a_cloud_session_without_coordinator_lists_and_links_in_its_own_epic() {
     let refused_remove = run(&cloud, &format!("dep remove {leftovers} {vocab}"));
     assert_eq!(refused_remove.exit, Exit::Usage, "{}", refused_remove.text);
 }
+
+#[test]
+fn a_designated_shard_attaches_a_gzip_report_to_its_own_ticket_for_the_coordinator() {
+    let hubs = Hubs::start("shard-attach");
+    let epic = hubs.create("Phase --type epic --release", None);
+    let coord = hubs.create("Coordinate", Some(&epic));
+    let shard = hubs.create("Shard", Some(&epic));
+    let worker = hubs.create("Worker", Some(&epic));
+    let other = hubs.create("Other", None);
+    assert_eq!(
+        hubs.fleet(&format!("update {coord} --add-label coordinator"))
+            .exit,
+        Exit::Success
+    );
+    assert_eq!(
+        hubs.fleet(&format!("update {shard} --add-label attach-own"))
+            .exit,
+        Exit::Success
+    );
+
+    // Minimal valid gzip stream (header + empty deflate block + crc32 + isize).
+    let gzip: &[u8] = &[
+        0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let archive = hubs.dir.join("phase-shard-l001.tar.gz");
+    std::fs::write(&archive, gzip).unwrap();
+
+    let shard_hub = start_cloud_session(&hubs, &shard, "shard-cloud");
+    let attached = run(
+        &shard_hub,
+        &format!("attach {shard} {} --no-comment", archive.display()),
+    );
+    assert_eq!(attached.exit, Exit::Success, "{}", attached.text);
+    let attached_row = &attached.json.unwrap()["attachments"][0];
+    assert_eq!(attached_row["name"], "phase-shard-l001.tar.gz");
+    assert_eq!(attached_row["media_type"], "application/gzip");
+    let sha = attached_row["sha256"].as_str().unwrap().to_owned();
+    assert_eq!(sha.len(), 64);
+
+    // A cloud coordinator lists the shard's attachment, sees the same SHA-256, and downloads it
+    // byte for byte.
+    let coord_hub = start_cloud_session(&hubs, &coord, "coord-cloud");
+    let listed = run(&coord_hub, &format!("attachment list {shard}"));
+    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
+    let list_row = &listed.json.unwrap()["attachments"][0];
+    assert_eq!(list_row["name"], "phase-shard-l001.tar.gz");
+    assert_eq!(list_row["sha256"], sha.as_str());
+    let fetched = hubs.dir.join("coord-fetched.tar.gz");
+    let got = run(
+        &coord_hub,
+        &format!(
+            "attachment get {shard} phase-shard-l001.tar.gz -o {}",
+            fetched.display()
+        ),
+    );
+    assert_eq!(got.exit, Exit::Success, "{}", got.text);
+    assert_eq!(std::fs::read(&fetched).unwrap(), gzip);
+
+    // The shard cannot upload to its parent epic, the coordinator or an unrelated ticket, and
+    // cannot self-assign coordinator or remove attach-own.
+    for target in [&epic, &coord, &other] {
+        let refused = run(
+            &shard_hub,
+            &format!("attach {target} {} --no-comment", archive.display()),
+        );
+        assert_eq!(refused.exit, Exit::Usage, "{target}: {}", refused.text);
+    }
+    let promote = run(
+        &shard_hub,
+        &format!("update {shard} --add-label coordinator"),
+    );
+    assert_eq!(promote.exit, Exit::Usage, "{}", promote.text);
+    let demote = run(
+        &shard_hub,
+        &format!("update {shard} --remove-label attach-own"),
+    );
+    assert_eq!(demote.exit, Exit::Usage, "{}", demote.text);
+
+    // An undesignated worker cannot attach to its own ticket or self-assign attach-own.
+    let worker_hub = start_cloud_session(&hubs, &worker, "worker-cloud");
+    let worker_refused = run(
+        &worker_hub,
+        &format!("attach {worker} {} --no-comment", archive.display()),
+    );
+    assert_eq!(worker_refused.exit, Exit::Usage, "{}", worker_refused.text);
+    let self_assign = run(
+        &worker_hub,
+        &format!("update {worker} --add-label attach-own"),
+    );
+    assert_eq!(self_assign.exit, Exit::Usage, "{}", self_assign.text);
+}

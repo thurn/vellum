@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rusqlite::Connection;
 use serde_json::json;
 
-use ignite_core::hub_commands::COORDINATOR_LABEL;
+use ignite_core::hub_commands::{ATTACH_OWN_LABEL, COORDINATOR_LABEL};
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudProgress, CloudRelease,
@@ -173,8 +173,9 @@ pub(super) fn attachment(
 }
 
 /// `POST /cloud/v1/attachments[?ticket=<id>&name=<name>&caption=<text>]`: uploads an attachment
-/// for a declared coordinator to its own ticket or its direct parent, applying the private upload
-/// route's validation, deduplication, size and storage budget rules.
+/// for a declared coordinator (to its own ticket or its direct parent) or for a ticket labeled
+/// [`ATTACH_OWN_LABEL`] (to its own held ticket only), applying the private upload route's
+/// validation, deduplication, size and storage budget rules.
 pub(super) fn upload_attachment(
     conn: &mut Connection,
     grant: &Grant,
@@ -188,12 +189,14 @@ pub(super) fn upload_attachment(
         Ok(None) => return not_found(),
         Err(error) => return failure(500, &error.to_string()),
     };
-    if !own.labels.iter().any(|label| label == COORDINATOR_LABEL) {
+    let is_coordinator = own.labels.iter().any(|label| label == COORDINATOR_LABEL);
+    let is_attach_own = own.labels.iter().any(|label| label == ATTACH_OWN_LABEL);
+    if !is_coordinator && !is_attach_own {
         return failure(
             403,
             &format!(
-                "only a ticket labeled {COORDINATOR_LABEL} may upload attachments from a cloud \
-                 session"
+                "only a ticket labeled {COORDINATOR_LABEL} or {ATTACH_OWN_LABEL} may upload \
+                 attachments from a cloud session"
             ),
         );
     }
@@ -201,15 +204,21 @@ pub(super) fn upload_attachment(
         Ok(ticket) => ticket,
         Err(response) => return response,
     };
-    if target != grant.ticket && own.parent.as_ref() != Some(&target) {
-        return failure(
-            403,
-            &format!(
+    if target != grant.ticket && !(is_coordinator && own.parent.as_ref() == Some(&target)) {
+        let message = if is_coordinator {
+            format!(
                 "a coordinator uploads attachments only to its own ticket {} or its direct \
                  parent, not {target}",
                 grant.ticket
-            ),
-        );
+            )
+        } else {
+            format!(
+                "a ticket labeled {ATTACH_OWN_LABEL} uploads attachments only to its own ticket \
+                 {}, not {target}",
+                grant.ticket
+            )
+        };
+        return failure(403, &message);
     }
     let requested_name = query
         .iter()
@@ -349,9 +358,9 @@ const POLICY_LABEL_PREFIXES: [&str; 6] = [
     "lane:",
 ];
 
-/// The labels that give a ticket a role in the pool's own upkeep or let it coordinate from the
-/// cloud, which only a fleet writer changes.
-const POLICY_LABELS: [&str; 7] = [
+/// The labels that give a ticket a role in the pool's own upkeep or grant cloud coordination
+/// or own-ticket attachment upload rights, which only a fleet writer changes.
+const POLICY_LABELS: [&str; 8] = [
     "review",
     JUSTICIAR_LABEL,
     INCIDENT_LABEL,
@@ -359,6 +368,7 @@ const POLICY_LABELS: [&str; 7] = [
     VIZIER_LABEL,
     MAINTENANCE_LABEL,
     COORDINATOR_LABEL,
+    ATTACH_OWN_LABEL,
 ];
 
 /// Whether `label` steers dispatch or marks a ticket's role in the pool's upkeep.

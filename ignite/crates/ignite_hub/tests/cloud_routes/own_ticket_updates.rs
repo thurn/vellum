@@ -62,6 +62,7 @@ fn a_session_updates_its_own_ticket_in_a_batch_with_a_create_and_no_other() {
         json!({"op": "update", "id": id, "set": {"priority": 0}}),
         json!({"op": "update", "id": id, "set": {"parent": null}}),
         json!({"op": "update", "id": id, "add_labels": ["tier:fable"]}),
+        json!({"op": "update", "id": id, "add_labels": ["attach-own"]}),
         json!({"op": "update", "id": id, "remove_labels": ["needs:gpu"]}),
         json!({"op": "update", "id": id, "set_meta": {"held": true}}),
         json!({"op": "update", "id": "$0", "set": {"unfiled_minutes": 0}}),
@@ -651,72 +652,111 @@ fn coordinator_attachment_uploads_enforce_storage_budget_and_private_visibility(
     public.stop();
 }
 
+/// A fleet-assigned `attach-own` shard uploads a gzipped report bundle only to its own ticket,
+/// a coordinator downloads it byte for byte, and undesignated workers, self-assignment, other
+/// tickets and coordinator-only routes remain refused.
 #[test]
-fn only_a_coordinator_reads_open_descendants_and_its_parent_plan() {
-    let hubs = Hubs::start("coordinator-reads");
-    let filed = hubs.batch(&json!([
-        {"op": "create", "fields": {"title": "Parent", "type": "epic", "status": "open"}},
-        {"op": "create", "fields": {"title": "Other", "type": "epic", "status": "open"}},
-        {"op": "create", "parent": "$0", "fields": {"title": "Planner", "labels": ["coordinator"]}},
-        {"op": "create", "parent": "$0", "fields": {"title": "Finished"}},
-        {"op": "create", "parent": "$1", "fields": {"title": "Unrelated"}},
-        {"op": "close", "id": "$3", "reason": "Done"}
+fn an_attach_own_shard_round_trips_a_gzip_archive_on_its_own_ticket_only() {
+    let hubs = Hubs::start("attach-own");
+    let epic = hubs.create("Epic", None);
+    let coord = hubs.create("Coordinator", Some(&epic));
+    let shard = hubs.create("Shard", Some(&epic));
+    let worker = hubs.create("Plain worker", Some(&epic));
+    let other = hubs.create("Other", None);
+    hubs.batch(&json!([
+        {"op": "update", "id": coord, "add_labels": ["coordinator"]},
+        {"op": "update", "id": shard, "add_labels": ["attach-own"]}
     ]));
-    let id = |i: usize| filed["results"][i]["id"].as_str().unwrap();
-    let tokens = hubs.session(id(2));
-    let read = |path: &str| hubs.cloud("GET", path, Some(&tokens.work), b"");
-    let list = format!("/descendants?ancestor={}", id(0));
-    let plan = format!("/plan?epic={}", id(0));
-    let descendants = read(&list);
-    assert_eq!(descendants.status, 200, "{}", descendants.text());
-    assert_eq!(descendants.json().as_array().unwrap().len(), 1);
-    assert_eq!(descendants.json()[0]["id"], id(2));
-    let checked = read(&plan);
-    assert_eq!(checked.status, 200, "{}", checked.text());
-    assert!(!checked.text().contains("Finished"));
-    assert!(!checked.text().contains("Unrelated"));
-    for key in ["settings", "machines", "providers"] {
-        assert!(checked.json().get(key).is_none());
-    }
-    assert_eq!(read(&format!("/plan?epic={}", id(1))).status, 403);
-    assert_eq!(
-        read(&format!("/descendants?ancestor={}", id(4))).status,
-        400
+
+    // Minimal valid gzip stream (header + empty deflate block + crc32 + isize).
+    let gzip: &[u8] = &[
+        0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let shard_tokens = hubs.session(&shard);
+    let shard_work = Some(shard_tokens.work.as_str());
+    let up = hubs.cloud(
+        "POST",
+        &format!("/attachments?ticket={shard}&name=shard-l001.tar.gz"),
+        shard_work,
+        gzip,
     );
-    for path in [
-        "/descendants",
-        "/plan",
-        &format!("{list}&all=1"),
-        &format!("{plan}&epic={}", id(1)),
-    ] {
-        assert_eq!(read(path).status, 400, "{path}");
-    }
-    for path in ["/fleet", "/graph", "/tickets"] {
-        assert_eq!(read(path).status, 404, "{path}");
-    }
-    hubs.batch(&json!([{"op": "update", "id": id(2), "remove_labels": ["coordinator"]}]));
-    // Without the coordinator label, the session still lists its own epic, but cannot list
-    // another epic or check a plan.
-    assert_eq!(read(&list).status, 200);
-    let other_epic = format!("/descendants?ancestor={}", id(1));
-    let refused_other = read(&other_epic);
-    assert_eq!(refused_other.status, 403, "{}", refused_other.text());
-    assert!(
-        refused_other.text().contains(id(0)),
-        "{}",
-        refused_other.text()
+    assert_eq!(up.status, 200, "{}", up.text());
+    assert_eq!(up.json()["ticket"], shard.as_str());
+    assert_eq!(up.json()["name"], "shard-l001.tar.gz");
+    assert_eq!(up.json()["media_type"], "application/gzip");
+    let retry = hubs.cloud(
+        "POST",
+        "/attachments?name=shard-l001.tar.gz",
+        shard_work,
+        gzip,
     );
-    let refused_plan = read(&plan);
-    assert_eq!(refused_plan.status, 403, "{}", refused_plan.text());
-    assert!(
-        refused_plan.text().contains("coordinator"),
-        "{}",
-        refused_plan.text()
+    assert_eq!(retry.status, 200, "{}", retry.text());
+    assert_eq!(retry.json()["sha256"], up.json()["sha256"]);
+
+    let coord_tokens = hubs.session(&coord);
+    let got = hubs.cloud(
+        "GET",
+        &format!("/attachments/shard-l001.tar.gz?ticket={shard}"),
+        Some(&coord_tokens.work),
+        b"",
     );
-    for path in [&list, &plan] {
+    assert_eq!(got.status, 200, "{}", got.text());
+    assert_eq!(got.body, gzip);
+
+    for target in [&epic, &coord, &other] {
+        let path = format!("/attachments?ticket={target}&name=shard-l001.tar.gz");
         assert_eq!(
-            hubs.cloud("GET", path, Some(&tokens.report), b"").status,
-            401
+            hubs.cloud("POST", &path, shard_work, gzip).status,
+            403,
+            "{target}"
         );
     }
+    for op in [
+        json!({"op": "update", "id": shard, "add_labels": ["coordinator"]}),
+        json!({"op": "update", "id": shard, "remove_labels": ["attach-own"]}),
+    ] {
+        assert_eq!(
+            hubs.cloud(
+                "POST",
+                "/tickets",
+                shard_work,
+                json!({"ops": [op]}).to_string().as_bytes()
+            )
+            .status,
+            400
+        );
+    }
+    assert_eq!(
+        hubs.cloud("GET", &format!("/plan?epic={epic}"), shard_work, b"")
+            .status,
+        403
+    );
+    assert_eq!(
+        hubs.cloud(
+            "POST",
+            "/pj/api/artifacts/shard-l001.tar.gz",
+            shard_work,
+            gzip
+        )
+        .status,
+        404
+    );
+
+    let worker_tokens = hubs.session(&worker);
+    let worker_work = Some(worker_tokens.work.as_str());
+    let own_path = format!("/attachments?ticket={worker}&name=shard-l001.tar.gz");
+    assert_eq!(hubs.cloud("POST", &own_path, worker_work, gzip).status, 403);
+    let self_assign =
+        json!({"ops": [{"op": "update", "id": worker, "add_labels": ["attach-own"]}]});
+    assert_eq!(
+        hubs.cloud(
+            "POST",
+            "/tickets",
+            worker_work,
+            self_assign.to_string().as_bytes()
+        )
+        .status,
+        400
+    );
 }

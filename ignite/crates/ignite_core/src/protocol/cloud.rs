@@ -100,7 +100,8 @@ cloud_routes! {
     // The attachments of the ticket `?ticket=<id>` names (the token's own without it) and of
     // its ancestors, as a list of `Attachment`.
     Attachments => ("GET", "/attachments", Some(TokenScope::Work)),
-    // Uploads an attachment to a coordinator's own ticket or its direct parent (`?ticket=<id>`).
+    // Uploads an attachment to a coordinator's own ticket or direct parent, or to an
+    // `attach-own` ticket's own ticket (`?ticket=<id>`).
     UploadAttachment => ("POST", "/attachments", Some(TokenScope::Work)),
     // One attachment's file, from the nearest ticket in that chain that has that name.
     Attachment => ("GET", "/attachments/{name}", Some(TokenScope::Work)),
