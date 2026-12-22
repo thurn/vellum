@@ -12,7 +12,6 @@
 //! Nightbound (If a player casts at least two spells during their own turn, it becomes day next
 //! turn.)
 // End of the generated card header.
-// Phase draft 3f313f75a1ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -28,3 +27,33 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[Ability::nightbound()]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const INFILTRATOR: &str = Card::HarvesttideInfiltrator;
+    const ASSAILANT: &str = "Harvesttide Assailant";
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("It transforms at nightfall and transforms back at daybreak")
+                .at(1, P0, TurnStep::End)
+                .day()
+                .battlefield(P0, &[INFILTRATOR])
+                .hand(P1, &[Prop::ColorlessCreature, Prop::ColorlessCreature])
+                .actions(&[
+                    advance_to(2, TurnStep::Upkeep),
+                    it_is(TimeOfDay::Night),
+                    ME.controls(ASSAILANT, 1),
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.casts(Prop::ColorlessCreature),
+                    Resolve,
+                    THEM.casts(Prop::ColorlessCreature),
+                    Resolve,
+                    advance_to(3, TurnStep::Upkeep),
+                    it_is(TimeOfDay::Day),
+                    ME.controls(INFILTRATOR, 1),
+                ]),
+        ];
+}

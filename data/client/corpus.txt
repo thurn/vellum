@@ -3394,6 +3394,7 @@ harmonic-sliver/an-opponents-sliver-entering-triggers-for-the-opponent
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate-0
 harmonic-sliver/two-granting-slivers-make-a-third-slivers-enters-trigger-fire-twice
+harvesttide-infiltrator/it-transforms-at-nightfall-and-transforms-back-at-daybreak
 haunted-fengraf/ability-1
 haunted-fengraf/can-return-a-creature-card-put-into-the-graveyard-in-response
 haunted-fengraf/can-return-a-creature-card-put-into-the-graveyard-in-response-pass
