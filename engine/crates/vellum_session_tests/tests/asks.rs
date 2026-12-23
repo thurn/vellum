@@ -25,6 +25,7 @@ use vellum_session::protocol::{CardHandling, DecisionView, Moment, Side, player_
 use vellum_session::{DecisionId, SessionId, Status, StopsSetting};
 
 mod m6;
+mod optional;
 mod scenarios;
 
 /// A prompt in one line, as these tests expect it: the decision's kind, then the prompt's

@@ -10,6 +10,7 @@ mod defined_pt;
 mod event;
 mod hand_keyword;
 mod handling;
+mod optional;
 mod outcome;
 mod parity;
 mod progress;

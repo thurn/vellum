@@ -2952,6 +2952,12 @@ recordings do not show them.
   untaps all of them. No player gets priority in the untap step. Arena picks
   permanents to untap from the battlefield under "Untap up to two lands.", with
   Submit and the number picked (gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5).
+- **Words: optional counters and spell copies.** A player who may put counters
+  on the permanent whose ability asks is asked "Put {what} on it?", where {what}
+  reads, for example, a +1/+1 counter. A player who may copy the spell that
+  triggered the ability is asked "Copy that spell?". Both are answered Take
+  Action or Decline. Arena asks "(Arcbound Ravager) Put +1/+1 counters on target
+  creature?" with Decline and Take Action (fCpA9w_6hI0 3:40.5).
 - **Words: optional damage to a permanent.** A player who may have a card deal
   damage to a permanent is asked "Have {source} deal {count} damage to {card}?"
   with "Take Action" and "Decline", as Requiem Monolith asks the controller of

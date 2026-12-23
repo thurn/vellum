@@ -598,12 +598,20 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_choose_title(one))
             },
             Purpose::Arrange => Said::picks(of_them(to, false, most)),
-            // Arena asks a "may" in its card's words, which the record does not carry: the
-            // title is the asker's name.
+            // Arena asks a "may" in its card's words. Where the view does not know which effect
+            // asks, the title is the asker's name.
             // Modular's dies trigger says what it moves (`fCpA9w_6hI0 3:40.5`), without its source's
             // name (UI Conventions 14).
             Purpose::May if self.does == Does::Modular => {
                 Said::may(Msg::prompt_may_modular_title())
+            }
+            Purpose::May if self.does == Does::PutCountersOnIt => Said::may(named(
+                what,
+                |what| Msg::prompt_may_put_counters_title(what),
+                Msg::prompt_may_put_counters_unnamed(),
+            )),
+            Purpose::May if self.does == Does::CopyThatSpell => {
+                Said::may(Msg::prompt_may_copy_spell_title())
             }
             Purpose::May => Said::may(if let Some(what) = what {
                 Msg::prompt_may_create_tokens_title(what)

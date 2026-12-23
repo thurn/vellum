@@ -3,8 +3,7 @@
 use vellum_card::render::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
-    render_created_tokens, render_divided_recipients, render_optional_card_filter,
-    render_optional_target_subject,
+    render_divided_recipients, render_optional_card_filter, render_optional_target_subject,
 };
 use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
@@ -17,7 +16,7 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::ObjectId;
+use super::{ObjectId, optional};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
@@ -123,6 +122,10 @@ pub(super) fn decision_view<L: Layout>(
         Does::ColorAsEnters
     } else if vellum_engine::choosing_emerge_sacrifice(obs.shown()) {
         Does::Emerge
+    } else if d.prompt.purpose == Purpose::May
+        && let Some(does) = resolving.and_then(|entry| optional::does(entry.ability_in(t)?))
+    {
+        does
     } else {
         asker_does(t, resolving)
     };
@@ -564,7 +567,7 @@ fn decision_what<L: Layout>(
         return name(t, obs, d.about.sole()?).map(str::to_owned);
     }
     if d.prompt.purpose == Purpose::May {
-        return optional_token_words(t, obs, resolving?);
+        return optional::words(t, obs, resolving?);
     }
     if d.prompt.purpose == Purpose::Target && d.prompt.most == 1 {
         return one_target_what(t, obs, d);
@@ -724,52 +727,6 @@ fn exiled_counter_choice<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Opt
         return None;
     };
     Some(opponents_exiled_counter_card(*kind))
-}
-
-/// How the optional token creation names its tokens.
-fn optional_token_words<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    entry: &StackEntry<L>,
-) -> Option<String> {
-    let Effect::CreateTokens {
-        token,
-        count,
-        arrival,
-        ..
-    } = *optional_token_creation(entry.ability_in(t)?)?
-    else {
-        return None;
-    };
-    Some(render_created_tokens(
-        token,
-        count,
-        arrival,
-        &obs.shown().entry_words(entry),
-    ))
-}
-
-/// A token creation whose optional question is unambiguous in this ability.
-fn optional_token_creation(ability: &vellum_card::Ability) -> Option<&'static Effect> {
-    let Behavior::Data(effect) = ability.body() else {
-        return None;
-    };
-    let effects = match effect {
-        Effect::Sequence(effects) => *effects,
-        effect => std::slice::from_ref(effect),
-    };
-    let mut optional = None;
-    for effect in effects {
-        if let Effect::May { effect, .. } = *effect
-            && matches!(effect, Effect::CreateTokens { .. })
-            && optional.is_none()
-        {
-            optional = Some(effect);
-        } else if effect.any(&|e| matches!(e, Effect::May { .. })) {
-            return None;
-        }
-    }
-    optional
 }
 
 /// What the resolving ability that asks does, for the prompts Arena words after it.

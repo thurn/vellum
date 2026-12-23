@@ -5240,6 +5240,20 @@
     },
     {
       "kind": "not-seen",
+      "name": "Words: optional counters and spell copies",
+      "rule": "A player who may put counters on the permanent whose ability asks is asked \"Put {what} on it?\", where {what} reads, for example, a +1/+1 counter. A player who may copy the spell that triggered the ability is asked \"Copy that spell?\". Both are answered Take Action or Decline.",
+      "arena": {
+        "does": "Arena asks \"(Arcbound Ravager) Put +1/+1 counters on target creature?\" with Decline and Take Action.",
+        "evidence": [
+          {
+            "recording": "fCpA9w_6hI0",
+            "time": "3:40.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "not-seen",
       "name": "Words: optional damage to a permanent",
       "rule": "A player who may have a card deal damage to a permanent is asked \"Have {source} deal {count} damage to {card}?\" with \"Take Action\" and \"Decline\", as Requiem Monolith asks the controller of its target. Where the player may not see a name: \"Deal {count} damage to that permanent?\"",
       "arena": {

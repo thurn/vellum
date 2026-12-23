@@ -34,6 +34,10 @@ pub enum Does {
     Nothing,
     Connive,
     Modular,
+    /// The optional effect puts counters on the permanent whose ability asks.
+    PutCountersOnIt,
+    /// The optional effect copies the spell that the ability triggered on.
+    CopyThatSpell,
     PlayCard,
     /// A Siege's intrinsic ability, which offers to cast the card transformed.
     Siege,
