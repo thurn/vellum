@@ -495,6 +495,10 @@ impl Ctx {
             {
                 "that card's mana value".to_owned()
             }
+            // "The total mana value of other permanents you control".
+            Amount::ManaValue(objects @ Objects::Other(Objects::All { .. })) => {
+                format!("the total mana value of {}", self.counted_objects(objects))
+            }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
             }

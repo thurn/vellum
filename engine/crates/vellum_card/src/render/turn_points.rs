@@ -152,6 +152,10 @@ impl Ctx {
         condition: Condition,
     ) -> Option<String> {
         if ability.condition_at_trigger_only() {
+            // "Whenever a Mutant you control dies during your turn".
+            if condition == Condition::TurnOf(Players::You) {
+                return Some(" during your turn".to_owned());
+            }
             self.turn_point(condition).map(|when| format!(" {when}"))
         } else {
             None

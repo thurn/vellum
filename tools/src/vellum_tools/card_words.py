@@ -66,6 +66,18 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bthey lose (?=(?:\d+|x) life\b)", "that player loses "),
     # Counters added to a permanent as it arrives are added to any it gets anyway.
     (r"\badditional (?=[+-]\d+/[+-]\d+ counters?\b)", ""),
+    # Oracle text shortens "entered the battlefield this turn" to "entered this turn".
+    (r"\b(enter(?:s|ed)?) the battlefield this turn\b", r"\1 this turn"),
+    # A triggered ability that lasts the turn says so before or after its event.
+    (
+        r"(^|[.—] ?)until end of turn, (whenever [^.]*?\b(?:attacks?|dies?))\b",
+        r"\1\2 this turn",
+    ),
+    # An artifact creature keeps its other types (CR 205.1b), said or not.
+    (
+        r"\b(becomes? an artifact creature) in addition to (?:its|their) other types\b",
+        r"\1",
+    ),
     # Only effects create tokens, so these are one rule.
     (r"\ban effect would create\b", "would create"),
     (r"\b(?:would be|is|are) created\b", "create"),
