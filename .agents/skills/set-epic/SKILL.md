@@ -342,7 +342,6 @@ Children of the Playable epic, in the order they can start:
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
 | Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
 | UI sweeps | the card tickets they look at, and the leftovers for the last one | light | 40 to 60 cards each |
-| Random games | every card ticket | light | one |
 | Videos | sweeps and mechanic UI tickets | light | one, on a Mac |
 
 - **Batches are themed**, such as removal, or creatures with an enters trigger, so
@@ -412,7 +411,6 @@ Children of the Playable epic, in the order they can start:
   prompt, table state or effect, so that the landing gate guards it from then on, and
   then runs `just client corpus --update`. It covers the set's Phase drafts too, which
   nobody has looked at.
-- **Random games** follow `named_cards_keep_the_invariants` in `engine/AGENTS.md`.
 - **Videos** runs `just video retire <ids>` with exactly the ids that you added, and is
   left out when you added none. It needs a source Mac, so label it
   `machine:jarvis` or `machine:multivac`.
@@ -421,8 +419,11 @@ Children of the Proven epic, which depends on the Playable epic:
 
 1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
    settles everything `just set debt` lists for its cards. Beside them, one ticket
-   for the second run of random games, and one that runs the full window matrix over
-   the set's recordings and fixes what it finds.
+   that runs the full window matrix over the set's recordings and fixes what it
+   finds, and two `tier:light` tickets for the two runs of random games, which
+   follow `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run
+   depends on the first, because it uses other seeds. Never file a run under the
+   Playable epic, where its CPU time would delay the date that counts.
 2. Round two: one ticket for what is left, after all of round one.
 3. Round three: one ticket after that. It lists what still remains, with the reason, on
    the top epic, and closes. A remainder is not a failure.
