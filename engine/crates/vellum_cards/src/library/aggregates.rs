@@ -5,6 +5,7 @@
 //! [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 
 use vellum_engine::TurnStep;
+use vellum_engine::card::{Colors, ManaColor};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -13,6 +14,7 @@ use crate::{names, props};
 const BEARS: &str = props::GREEN_CREATURE.card;
 const TUNDRA: &str = props::NONBASIC_LAND.card;
 const FIELD: &str = names::FIELD_OF_THE_DEAD;
+const TILE: &str = names::WHITE_LOTUS_TILE;
 
 /// Fungal Sprouting with creatures of power 2 and 4 creates four Saprolings: the greatest
 /// power, not the total or the count. With a 2/1 Savannah Lions (mana value 1) and a 1/1
@@ -121,9 +123,52 @@ pub const DIFFERENT_NAMES: &[Scenario] = &[
         ]),
 ];
 
+/// White Lotus Tile counts the creatures of the type the most of them share: of a Human Soldier,
+/// an Elf Warrior, a Goblin Warrior and a Human Warrior, the three Warriors. A changeling is
+/// every creature type ([CR 702.73a]), so it makes a Human Soldier and an Elf Warrior two pairs
+/// and not one group of three.
+///
+/// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+pub const SHARING_A_CREATURE_TYPE: &[Scenario] = &[
+    Scenario::new("White Lotus Tile counts the creatures that share the most common type")
+        .battlefield(
+            P0,
+            &[
+                TILE,
+                names::EAGER_CADET,
+                names::ELVISH_WARRIOR,
+                names::GOBLIN_ASSAILANT,
+                names::DROMOKA_WARRIOR,
+            ],
+        )
+        .battlefield(P1, &[names::ELVISH_WARRIOR])
+        .actions(&[
+            ME.activates(TILE, 1),
+            ME.chooses_color(Colors::RED),
+            ME.mana(ManaColor::Red, 3),
+        ]),
+    Scenario::new("White Lotus Tile counts a changeling with each creature type")
+        .interaction(&[names::UNIVERSAL_AUTOMATON])
+        .battlefield(
+            P0,
+            &[
+                TILE,
+                names::EAGER_CADET,
+                names::ELVISH_WARRIOR,
+                names::UNIVERSAL_AUTOMATON,
+            ],
+        )
+        .actions(&[
+            ME.activates(TILE, 1),
+            ME.chooses_color(Colors::BLUE),
+            ME.mana(ManaColor::Blue, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FUNGAL_SPROUTING, GREATEST_POWER),
     (names::FIELD_OF_THE_DEAD, DIFFERENT_NAMES),
+    (names::WHITE_LOTUS_TILE, SHARING_A_CREATURE_TYPE),
 ];

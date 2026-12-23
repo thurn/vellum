@@ -277,6 +277,31 @@ pub enum Amount {
     ///
     /// [CR 702.121a]: https://yawgatog.com/resources/magic-rules/#R702121a
     PlayersAttacked,
+    /// "Your unspent mana": how much mana is in the players' mana pools, of every kind and
+    /// whatever restricts it ([CR 106.4]): "it can stay in the player's mana pool as unspent
+    /// mana." Of several players, their total. Ozai, the Phoenix King's "as long as you have six
+    /// or more unspent mana" compares yours.
+    ///
+    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    UnspentMana(Players),
+    /// "The excess damage dealt [to these permanents] this way": how much more than lethal
+    /// damage the last instruction of this effect that dealt damage dealt to each of them, in all
+    /// ([CR 120.10]): "If those sources together dealt an amount of damage to a creature greater
+    /// than lethal damage, excess damage equal to the difference was dealt to that creature."
+    /// Damage already marked on a creature counts toward lethal damage, and one damage is lethal
+    /// from a source with deathtouch ([CR 120.4a]). Razor Rings reads it of its target, and The
+    /// Last Agni Kai of the second of the two creatures that fought.
+    ///
+    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    /// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
+    ExcessDamage(Objects),
+    /// "The greatest number of [objects] that have a creature type in common": the size of the
+    /// largest set of them that share one creature type, or 0 with no object that has one. An
+    /// object with every creature type is in each set ([CR 702.73a]): "This object is every
+    /// creature type." White Lotus Tile reads it of the creatures you control.
+    ///
+    /// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+    GreatestSharingCreatureType(&'static Objects),
 }
 
 impl Amount {
@@ -330,8 +355,10 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::ColorsSpent
             | Amount::Divided { .. }
+            | Amount::ExcessDamage(_)
             | Amount::PlayersAttacked => true,
             Amount::Count(objects)
+            | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
@@ -341,6 +368,7 @@ impl Amount {
             | Amount::Half { of: amount, .. } => amount.needs_a_resolution(),
             Amount::PlayerCounters(players, _)
             | Amount::Life(players)
+            | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
             | Amount::Tally(players, ..)
@@ -389,6 +417,7 @@ impl Amount {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)
+            | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.names_paid(),
             Amount::Times(_, amount)
@@ -397,6 +426,7 @@ impl Amount {
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.names_paid(),
             Amount::Life(players)
+            | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
@@ -421,6 +451,7 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
+            | Amount::ExcessDamage(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.names_paid(),
         }

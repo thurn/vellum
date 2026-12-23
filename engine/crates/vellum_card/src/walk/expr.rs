@@ -150,6 +150,7 @@ impl Amount {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => {}
             Amount::Count(objects)
+            | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.walk(visit),
             Amount::Times(_, amount)
@@ -158,6 +159,7 @@ impl Amount {
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.walk(visit),
             Amount::Life(players)
+            | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
@@ -188,6 +190,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects)
+            | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => objects.walk(visit),
         }

@@ -71,7 +71,7 @@ impl<'a, L: Layout> SourceScan<'a, L> {
             return Production::Sequence;
         }
         let restricted = self.reads_restrictions
-            && s.definition(slot).facts(t).has_restricted_mana
+            && s.definition(slot).facts(t).has_restricted_mana()
             && can_tap(s, player, slot, d)
             && !(self.rich_mana && rich::has_extra_mana(s, t, slot));
         Production::Classes {
@@ -462,7 +462,7 @@ pub(in crate::mana) fn may_have_rich_mana<L: Layout>(
 ) -> bool {
     let facts = s.definition(slot).facts(t);
     facts.mana != ManaFace::Not
-        || facts.has_restricted_mana
+        || facts.has_restricted_mana()
         || t.can(Capability::GrantsMana)
         || !s.makes_card_mana(t, slot)
 }

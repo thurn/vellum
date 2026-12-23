@@ -212,10 +212,6 @@ pub struct State<L: Layout = Small> {
     pub(crate) outcome: Option<Outcome>,
     pub(crate) profile: Profile,
     pub(crate) flags: Flags,
-    /// What the static abilities of the permanents on the battlefield read that no layer
-    /// writes ([`Inputs`]), found with the layer results: a mutator that changes one of
-    /// these marks the results stale.
-    pub(crate) layer_inputs: Inputs,
     /// Whether the state triggers on the battlefield must be matched at the next state-based
     /// check: the layer results were stored, or a state trigger was waiting or on the stack,
     /// since they were last matched (`vellum_rules`' `match_states`). Bookkeeping about the
@@ -303,6 +299,11 @@ pub struct State<L: Layout = Small> {
     pub(crate) subgame_turns: L::SubgameTurns,
     /// Turns in games that ended by restarting. They date checkpoints and search horizons.
     pub(crate) restarted_turns: u16,
+    /// What the static abilities of the permanents on the battlefield read that no layer
+    /// writes ([`Inputs`]), found with the layer results: a mutator that changes one of
+    /// these marks the results stale. Here, beside another `u16`, it takes no more room than the
+    /// padding it fills.
+    pub(crate) layer_inputs: Inputs,
     pub(crate) player_counters: crate::player_counters::PlayerCounters<L>,
     /// The `PlayerMarks` store ([`crate::player_marks`]): who holds each designation.
     pub(crate) player_marks: crate::player_marks::PlayerMarks<L>,

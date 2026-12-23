@@ -10,7 +10,7 @@ impl Ctx {
     /// Adds "that targets [what]" to `noun`, or "that targets only a single [what]" with
     /// `only`, agreeing with the noun's number.
     pub(super) fn add_targets(&mut self, noun: &mut Noun, what: Recipients, only: bool) {
-        let target = self.targeted(what, only);
+        let target = self.targeted_by_spell(what, only);
         noun.numbered_suffix(
             format!("that targets {target}"),
             format!("that target {target}"),
@@ -19,7 +19,7 @@ impl Ctx {
 
     /// What a spell targets: "this creature", "you", "a creature you control", or with
     /// `only` "only a single creature you control".
-    fn targeted(&mut self, what: Recipients, only: bool) -> String {
+    pub(in crate::render) fn targeted_by_spell(&mut self, what: Recipients, only: bool) -> String {
         let named = match what {
             Recipients::Permanents(Objects::This) => self.this_word(),
             Recipients::Permanents(Objects::All {

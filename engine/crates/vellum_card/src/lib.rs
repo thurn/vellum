@@ -70,7 +70,8 @@ pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy, ChosenKind,
     DamageMatch, Draws, Duration, EntryAction, GOADED, Governed, HandSize, Layer, LayerSpec, Lends,
     Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection,
-    PtSigns, Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
+    PtSigns, Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped,
+    UnspentMana, When,
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,

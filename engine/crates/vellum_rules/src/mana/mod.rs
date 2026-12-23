@@ -39,6 +39,7 @@ mod rich;
 mod solver;
 mod sources;
 mod units;
+mod unspent;
 
 #[cfg(doc)]
 use crate::card::ManaColor;

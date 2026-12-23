@@ -217,6 +217,15 @@ impl<L: Layout> Scene<'_, L> {
                 let life = |p| self.s.player(p).life().to_i64();
                 self.players(players).in_seat_order().map(life).sum()
             }
+            // See CR 106.4: "it can stay in the player's mana pool as unspent mana."
+            Amount::UnspentMana(players) => {
+                let mana = |p| self.s.player(p).unspent_mana();
+                self.players(players).in_seat_order().map(mana).sum()
+            }
+            Amount::ExcessDamage(objects) => self.excess_damage(objects),
+            Amount::GreatestSharingCreatureType(objects) => {
+                self.greatest_sharing_creature_type(*objects)
+            }
             // No speed is 0 (see CR 702.179f).
             Amount::Speed(players) => self
                 .players(players)

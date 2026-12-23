@@ -151,7 +151,8 @@ impl Scope<'_> {
             },
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
-            | Amount::Distinct(_, objects) => self.objects(objects),
+            | Amount::Distinct(_, objects)
+            | Amount::GreatestSharingCreatureType(objects) => self.objects(objects),
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
@@ -159,6 +160,7 @@ impl Scope<'_> {
             | Amount::AtMost(_, amount)
             | Amount::Half { of: amount, .. } => self.amount(amount),
             Amount::Life(players)
+            | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
@@ -188,6 +190,7 @@ impl Scope<'_> {
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
             // `Amount::Divided` is checked by `instruction.rs` in the two places it is legal.

@@ -8,6 +8,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::combat::damage;
+use crate::combat::damage::excess::Excess;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
@@ -52,34 +53,23 @@ pub(crate) fn instruction<L: Layout>(
         unreachable!("a fighter is on the battlefield");
     };
     let (first, second) = (first.into(), second.into());
-    let dealt = if a == b {
-        let amount = count::<L>(power(a).saturating_mul(2))?;
-        damage::deal(
-            run.game(),
-            first,
-            Recipient::Permanent(first),
-            amount,
-            false,
-        )?
-        .to_u64()
-    } else {
-        let (to_second, to_first) = (count::<L>(power(a))?, count::<L>(power(b))?);
-        let one = damage::deal(
-            run.game(),
-            first,
-            Recipient::Permanent(second),
-            to_second,
-            false,
-        )?;
-        let other = damage::deal(
-            run.game(),
-            second,
-            Recipient::Permanent(first),
-            to_first,
-            false,
-        )?;
-        one.to_u64().saturating_add(other.to_u64())
+    let (from_first, from_second) = (power(a), power(b));
+    let mut excess = Excess::new(run.game().table);
+    let mut deal = |source, to, amount| -> Result<u64, Full> {
+        let game = run.game();
+        let to = Recipient::Permanent(to);
+        let lethal = excess.lethal(game.state, game.table, source, to);
+        let (dealt, to, _) = damage::dealt(game, source, to, amount, false, false)?;
+        excess.note(lethal, dealt, to)?;
+        Ok(dealt.to_u64())
     };
+    let dealt = if a == b {
+        deal(first, first, count::<L>(from_first.saturating_mul(2))?)?
+    } else {
+        let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
+        deal(first, second, to_second)?.saturating_add(deal(second, first, to_first)?)
+    };
+    excess.keep(run);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
 }
 

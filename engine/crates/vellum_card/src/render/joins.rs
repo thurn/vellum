@@ -395,6 +395,18 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
     )
 }
 
+/// Whether `effect` is a sentence of its own after the damage it reads: "Razor Rings deals 4 damage
+/// to target creature. You gain life equal to the excess damage dealt this way."
+const fn gains_excess_damage(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::GainLife {
+            amount: Amount::ExcessDamage(_),
+            ..
+        }
+    )
+}
+
 /// Whether Oracle text joins two instructions with "and": a player losing life and you
 /// gaining it, one player gaining life and getting counters, creating tokens and exiling cards,
 /// or putting counters on something and drawing a card (Yawgmoth, Thran Physician).
@@ -405,6 +417,9 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
     ) = (before, after)
     {
         return first == second;
+    }
+    if gains_excess_damage(after) {
+        return false;
     }
     // "Put a +1/+1 counter on target attacking creature and untap it."
     if let (

@@ -532,9 +532,20 @@ pub enum Capability {
     PermanentDamaged,
     /// An ability counts its own resolutions this turn.
     CountsResolutions,
+    /// A rule change keeps or replaces mana a player would lose as a step or phase ends
+    /// ([`vellum_card::PlayerRules::unspent_mana`]), so emptying the mana pools reads the
+    /// rules in force (see CR 500.5).
+    KeepsUnspentMana,
+    /// A card reads the excess damage an instruction dealt ([`Amount::ExcessDamage`]), so an
+    /// instruction that deals damage to permanents finds what was lethal to each (see CR
+    /// 120.10).
+    ExcessDamage,
+    /// A card reads how much unspent mana a player has ([`Amount::UnspentMana`]), so a payment
+    /// brings the layer results up to date after each change to the pool.
+    ReadsUnspentMana,
 }
 
-const _: () = assert!((Capability::CountsResolutions as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

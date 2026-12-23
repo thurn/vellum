@@ -2,6 +2,7 @@
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
 mod clauses;
+mod spend;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -10,7 +11,6 @@ use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, S
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::mana::{AlsoPays, ManaRestriction};
 use clauses::{abilities_of, combat_limit, zone_list};
 
 impl Ctx {
@@ -569,7 +569,22 @@ impl Ctx {
 
     /// What a spell's own static ability makes it cost: "this spell costs {1} less to cast for
     /// each creature on the battlefield".
-    pub(super) fn own_spell_cost(&mut self, change: SpellCost) -> String {
+    ///
+    /// `spells` asks what the spell itself targets, if anything ([`Filter::Targets`]): "this
+    /// spell costs {1} less to cast if it targets a creature with flying".
+    pub(super) fn own_spell_cost(&mut self, spells: Filter, change: SpellCost) -> String {
+        let cost = self.own_spell_cost_change(change);
+        if let Filter::Targets { what, only } = spells {
+            format!(
+                "{cost} if it targets {}",
+                self.targeted_by_spell(*what, only)
+            )
+        } else {
+            cost
+        }
+    }
+
+    fn own_spell_cost_change(&mut self, change: SpellCost) -> String {
         match change {
             SpellCost::More(n) => format!("this spell costs {{{n}}} more to cast"),
             SpellCost::Less(n) => format!("this spell costs {{{n}}} less to cast"),
@@ -632,6 +647,9 @@ impl Ctx {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -740,44 +758,5 @@ impl Ctx {
                 format!("{creatures} can attack only at a changed time")
             }
         }
-    }
-
-    /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
-    /// can't be countered." or "This mana can't be spent to cast a nonartifact spell."
-    /// ([CR 106.6]).
-    ///
-    /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
-    pub(super) fn spend_only(&mut self, restriction: &'static ManaRestriction) -> String {
-        if restriction.also == AlsoPays::Everything {
-            let spell = self
-                .noun(Filter::Not(&restriction.cast), Kind::Spell)
-                .indefinite(Kind::Spell);
-            return format!("This mana can't be spent to cast {spell}.");
-        }
-        let spell = self
-            .noun(restriction.cast, Kind::Spell)
-            .indefinite(Kind::Spell);
-        let rider = match restriction.rider {
-            Some(&RuleChange {
-                what: Governed::Counter(_),
-                when: When::Never,
-                ..
-            }) => ", and that spell can't be countered",
-            Some(_) => ", and that spell is changed",
-            None => "",
-        };
-        if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
-            // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
-            // colorless Eldrazi.": Oracle text says both halves in the plural.
-            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
-            let sources = self
-                .noun(abilities, Kind::Permanent)
-                .plural(Kind::Permanent);
-            return format!(
-                "Spend this mana only to cast {spells} or activate abilities of \
-                 {sources}{rider}."
-            );
-        }
-        format!("Spend this mana only to cast {spell}{rider}.")
     }
 }

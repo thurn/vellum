@@ -40,9 +40,28 @@ pub enum AlsoPays {
     /// Temple). A card that is not on the battlefield is no permanent, so the mana pays for none
     /// of its abilities.
     AbilitiesOf(&'static Filter),
+    /// The activated abilities of the sources the filter accepts, in any zone: "or activate an
+    /// ability of an Ally source" (Jasmine Dragon Tea Shop). A source need not be a permanent
+    /// ([CR 113.7]): "The source of an ability is the object that generated it." So the mana pays
+    /// for the ability of a card in a hand or a graveyard too, such as cycling, where
+    /// [`AlsoPays::AbilitiesOf`] pays only for a permanent's.
+    ///
+    /// [CR 113.7]: https://yawgatog.com/resources/magic-rules/#R1137
+    AbilitiesOfSources(&'static Filter),
     /// Everything but casting a spell `cast` rejects: "This mana can't be spent to cast a
     /// nonartifact spell." (the Powerstone token, The Mightstone and Weakstone). The mana pays
     /// for an activated ability of an object in any zone, such as cycling, and for a cost an
     /// effect or rule asks for, such as ward's or "unless that player pays".
     Everything,
+}
+
+impl AlsoPays {
+    /// The filter on the sources whose activated abilities the mana pays for, for a restriction
+    /// that names them.
+    pub const fn ability_sources(self) -> Option<&'static Filter> {
+        match self {
+            AlsoPays::AbilitiesOf(filter) | AlsoPays::AbilitiesOfSources(filter) => Some(filter),
+            AlsoPays::Nothing | AlsoPays::Everything => None,
+        }
+    }
 }

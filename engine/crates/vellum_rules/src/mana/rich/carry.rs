@@ -9,6 +9,7 @@ use crate::card::{AbilityIx, ManaColor, ObjectAbility};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::mana::unspent::settle_unspent;
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::GameTable;
@@ -217,6 +218,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             );
         }
     }
+    settle_unspent(s, t, sink)?;
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let permanent = tapped_source(s, slot);
     let ability = act.ability.map(|id| {

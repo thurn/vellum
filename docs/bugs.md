@@ -29,6 +29,15 @@ fixed in the same session. Newest first.
   kills a different creature first and checks that only the chosen creature's
   death lets the player earthbend.
 
+- **A spell that costs less for some targets could not be cast when the player
+  could pay only the lower cost, and could be aimed at a target whose cost they
+  could not pay.** The check of the total cost came before any target was
+  chosen, at full price, and the check of each target only looked at targets
+  that raise the cost. Where a rule can lower the cost, the engine now offers
+  the spell if some target leaves it payable, and offers only those targets. The
+  rules library casts Swampsnare Trap with two Swamps beside a creature with
+  flying and one without.
+
 - **Slimefoot's controller gained only one life when Deafening Clarion killed
   Slimefoot and a Saproling together.** The engine could forget Slimefoot's
   granted lifelink and ignored it once Slimefoot left the battlefield. Damage

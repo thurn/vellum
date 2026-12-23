@@ -31,6 +31,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use crate::{continuous, continuous::rule_change, interpret::choices, replacement};
 
+pub(crate) mod excess;
 mod one_gain;
 
 pub(crate) use one_gain::OneGain;
@@ -563,25 +564,30 @@ pub(crate) fn instruction<L: Layout>(
     let mut gain = OneGain::new(run.game().table);
     if let Some(players) = players {
         for player in run.in_turn_order(players) {
-            let damage = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
+            let (damage, _) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
                 .ok_or(Full::here())?;
         }
     }
     let to_players = dealt > 0;
+    let mut excess = excess::Excess::new(run.game().table);
     if let Some(objects) = permanents {
         let mut left = run.permanents(objects);
         damaged = left.slots();
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let to = Recipient::Permanent(permanent.into());
-            let damage = gain.deal(run.game(), source, to, amount)?;
+            let game = run.game();
+            let lethal = excess.lethal(game.state, game.table, source, to);
+            let (damage, to) = gain.deal(game, source, to, amount)?;
+            excess.note(lethal, damage, to)?;
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
                 .ok_or(Full::here())?;
         }
     }
     gain.gain(run.game())?;
+    excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
     // permanent.
     Ok(Outcome {
@@ -645,6 +651,7 @@ fn divided<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut dealt = 0_u32;
     let mut gain = OneGain::new(run.game().table);
+    let mut excess = excess::Excess::new(run.game().table);
     for &(target, share) in allocated.as_slice() {
         let to = if let Some(player) = target.as_player() {
             Recipient::Player(player)
@@ -653,12 +660,16 @@ fn divided<L: Layout>(
             damaged.insert(object.slot);
             Recipient::Permanent(object)
         };
-        let damage = gain.deal(run.game(), source, to, share)?;
+        let game = run.game();
+        let lethal = excess.lethal(game.state, game.table, source, to);
+        let (damage, to) = gain.deal(game, source, to, share)?;
+        excess.note(lethal, damage, to)?;
         dealt = dealt
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;
     }
     gain.gain(run.game())?;
+    excess.keep(run);
     Outcome::of(damaged, dealt)
 }
 

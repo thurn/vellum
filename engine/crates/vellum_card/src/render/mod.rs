@@ -189,6 +189,9 @@ struct Ctx {
     /// What "that many" says after an instruction that paid a number its player chose
     /// ([`crate::Effect::MayPayAnyCounters`]): "the amount of {E} paid this way".
     paid_this_way: Option<String>,
+    /// Whether an "if [it] is dealt excess damage this way" came before, so that the amount of
+    /// that damage ([`Amount::ExcessDamage`]) is "that much" in what follows.
+    excess_named: bool,
     /// What the instruction before exiled every object of a kind, for an amount that counts
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
@@ -315,6 +318,7 @@ impl Ctx {
             done_this_way: None,
             attached_said: None,
             paid_this_way: None,
+            excess_named: false,
             exiled_this_way: None,
             other_subject: false,
             state_you: false,
@@ -348,6 +352,7 @@ impl Ctx {
         self.linked_this_way = false;
         self.done_this_way = None;
         self.paid_this_way = None;
+        self.excess_named = false;
         self.exiled_this_way = None;
         self.other_subject = false;
         self.state_you = false;

@@ -56,15 +56,15 @@ pub(super) fn life_total(
 /// two seats holding the same mana have names of their own.
 pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
     // The name is a tree label for tests and tools, not text a player reads.
-    let kept = pool.until_end_of_combat;
+    let kept = pool.kept;
     let name = format!(
         "{} {}{}",
         whose(side),
         mana(pool),
-        if kept { " until end of combat" } else { "" }
+        if kept { " kept" } else { "" }
     );
-    // Mana kept until end of combat is drawn in the gold of a plaque, so it reads as set apart
-    // from mana that empties at the end of the step.
+    // Mana that isn't lost as the step ends, such as firebending's, is drawn in the gold of a
+    // plaque, so it reads as set apart from mana that empties then.
     let ink = if kept {
         kit_base::tokens::badge::PLAQUE_GOLD
     } else {

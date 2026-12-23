@@ -40,6 +40,15 @@ pub(in crate::casting) fn priced(t: &GameTable) -> bool {
     t.can(Capability::ManaValueAmount) && priced_by_targets(t)
 }
 
+/// Whether a spell with `ability`, which requires a target, may cost less for some targets than
+/// for others, so that its cost before any is chosen doesn't say whether it can be cast.
+#[inline]
+pub(in crate::casting) fn may_fall(t: &GameTable, ability: Option<&Ability>) -> bool {
+    priced(t)
+        && !targets_only_raise(t)
+        && ability.is_some_and(|a| a.targets().iter().any(|spec| spec.required() > 0))
+}
+
 /// Removes from `set` the targets the spell on top of the stack, being cast, could not pay
 /// for were it to choose them for its `spec`th target, after the targets it has chosen.
 /// When more required targets remain after this pick, a candidate is kept only if those
@@ -65,7 +74,8 @@ pub(super) fn affordable<L: Layout>(
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
     let words = s.entry_words(entry);
     let chosen = Queue::as_slice(&entry.targets);
-    let now = target_raise(s, t, c.player, face, x, chosen)?;
+    let itself = Itself::top(entry);
+    let now = target_raise(s, t, c.player, itself.spell, face, x, chosen)?;
     let cost = super::super::costs::total_cost(s, t, entry, c)?;
     let payability = super::super::costs::Payability::of(s, t, entry);
     let only_raise = targets_only_raise(t);
@@ -73,19 +83,27 @@ pub(super) fn affordable<L: Layout>(
     let need_count = remaining_needs(s, t, c, entry, &mut needs);
     let mut check_raise = |raise: i64| -> Result<bool, Full> {
         let delta = raise - now;
-        if delta <= 0 {
+        // The cost before a target is chosen was payable only where no target lowers it.
+        if delta <= 0 && only_raise {
             return Ok(true);
         }
         let mut raised = cost;
         raised.generic = add(raised.generic, delta);
         payability.covers(s, t, c, entry, raised)
     };
-    let itself = Itself::top(entry);
     let mut with: L::Queue<Target<L>, TARGETS> = entry.targets.clone();
     let mut pays = |target: Target<L>| -> Result<bool, Full> {
         with.push(target)?;
         let ok = if need_count == 0 {
-            let raise = target_raise(s, t, c.player, face, x, Queue::as_slice(&with))?;
+            let raise = target_raise(
+                s,
+                t,
+                c.player,
+                itself.spell,
+                face,
+                x,
+                Queue::as_slice(&with),
+            )?;
             check_raise(raise)?
         } else {
             has_payable_completion(
@@ -255,13 +273,13 @@ fn has_payable_completion<L: Layout>(
     payable: &mut impl FnMut(i64) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if only_raise && !Queue::as_slice(chosen).is_empty() {
-        let raise = target_raise(s, t, you, face, x, Queue::as_slice(chosen))?;
+        let raise = target_raise(s, t, you, itself.spell, face, x, Queue::as_slice(chosen))?;
         if !payable(raise)? {
             return Ok(false);
         }
     }
     let Some((&Some(need), rest)) = needs.split_first() else {
-        let raise = target_raise(s, t, you, face, x, Queue::as_slice(chosen))?;
+        let raise = target_raise(s, t, you, itself.spell, face, x, Queue::as_slice(chosen))?;
         return payable(raise);
     };
     let mut set = candidates_through(s, t, need.spec, you, itself, x, source, words);

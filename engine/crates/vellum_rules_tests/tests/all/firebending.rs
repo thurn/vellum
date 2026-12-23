@@ -6,10 +6,10 @@
 //!
 //! [CR 702.189a]: https://yawgatog.com/resources/magic-rules/#R702189a
 
-use vellum_card::CounterKind;
 use vellum_card::effect::build::{add_counters, this};
 use vellum_card::mana::mana;
 use vellum_card::prelude::firebending;
+use vellum_card::{CounterKind, Governed, PlayerRules, Players, RuleChange, When};
 use vellum_kernel::fixed::Full;
 
 use super::LAND;
@@ -65,9 +65,28 @@ static TWIN: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &FIREBENDER, &TWIN]);
+static BECOMES_BLACK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Player(PlayerRules::unspent_mana_becomes(ManaColor::Black)),
+    when: When::AsUsual,
+};
 
-const DECK: &Decklist = &[(40, LAND.name), (4, FIREBENDER.name), (4, TWIN.name)];
+/// "If you would lose unspent mana, that mana becomes black instead."
+static DARKENER: CardDef = vellum_card::card(
+    "Test Mana Darkener",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&BECOMES_BLACK)])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &FIREBENDER, &TWIN, &DARKENER]);
+
+const DECK: &Decklist = &[
+    (40, LAND.name),
+    (4, FIREBENDER.name),
+    (4, TWIN.name),
+    (4, DARKENER.name),
+];
 
 /// The red mana in `player`'s pool.
 fn red(s: &State, player: Seat) -> u8 {
@@ -279,6 +298,28 @@ fn mana_added_after_spending_the_firebending_mana_is_lost() {
     g.s.add_mana(me, None, ManaColor::Red, 1).unwrap();
     g.advance_to(TurnStep::DeclareBlockers);
     assert_eq!(red(&g.s, me), 0);
+}
+
+/// Firebending's mana isn't lost during combat, so "that mana becomes black instead" (CR 614.1a)
+/// changes only the other mana as those steps end, and changes the red mana as the last ends.
+/// The opponent's mana is lost.
+#[test]
+fn mana_that_becomes_black_instead_of_being_lost_spares_kept_mana() {
+    let mut g = Game::new();
+    let me = g.me;
+    let zuko = g.put(me, FIREBENDER.name);
+    g.put(me, DARKENER.name);
+    g.attack(&[zuko]);
+    g.resolve();
+    g.s.add_mana(me, None, ManaColor::Green, 2).unwrap();
+    g.s.add_mana(me.other(), None, ManaColor::Green, 2).unwrap();
+    g.advance_to(TurnStep::DeclareBlockers);
+    let amounts = |g: &Game, player| g.s.player(player).mana().amounts_u8();
+    assert_eq!(amounts(&g, me), [0, 0, 2, 3, 0, 0]);
+    assert_eq!(amounts(&g, me.other()), [0; 6]);
+    g.advance_to(TurnStep::PostcombatMain);
+    assert_eq!(amounts(&g, me), [0, 0, 5, 0, 0, 0]);
+    assert!(g.s.player(me).kept_mana().is_empty());
 }
 
 #[test]

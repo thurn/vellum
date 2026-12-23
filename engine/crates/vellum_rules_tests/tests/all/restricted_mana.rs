@@ -37,6 +37,13 @@ static ELDRAZI_ONLY: ManaRestriction = ManaRestriction {
     rider: None,
 };
 
+/// "Spend this mana only to activate an ability of an Eldrazi source."
+static ELDRAZI_SOURCES: ManaRestriction = ManaRestriction {
+    cast: Filter::Not(&Filter::Any),
+    also: AlsoPays::AbilitiesOfSources(&COLORLESS_ELDRAZI),
+    rider: None,
+};
+
 const LAND: Face = Face {
     types: Types::LAND,
     ..Face::EMPTY
@@ -68,6 +75,16 @@ static PAIR: CardDef = vellum_card::card(
         amount: 2,
     })
     .spent_only(&ELDRAZI_ONLY)])],
+);
+
+/// "{T}: Add {C}{C}. Spend this mana only to activate an ability of an Eldrazi source."
+static SOURCES: CardDef = vellum_card::card(
+    "Test Source Mana",
+    &[LAND.abilities(&[Ability::tap_for_mana(ManaSet {
+        colors: COLORLESS,
+        amount: 2,
+    })
+    .spent_only(&ELDRAZI_SOURCES)])],
 );
 
 /// A green Eldrazi with devoid, so colorless. "{2}: You gain 1 life." on the battlefield, and
@@ -136,7 +153,9 @@ static PAINT: CardDef = vellum_card::card(
         })])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&TEMPLE, &PAIR, &SPAWNER, &SCION, &CONSTRUCT, &PAINT]);
+static CARDS: CardTable = CardTable::new(&[
+    &TEMPLE, &PAIR, &SPAWNER, &SCION, &CONSTRUCT, &PAINT, &SOURCES,
+]);
 
 const DECK: &Decklist = &[
     (6, "Test Temple"),
@@ -145,6 +164,7 @@ const DECK: &Decklist = &[
     (4, "Test Small Eldrazi"),
     (4, "Test Construct"),
     (1, "Test Blue Artifacts"),
+    (2, "Test Source Mana"),
 ];
 
 fn game() -> Game {
@@ -293,6 +313,49 @@ fn restricted_mana_pays_for_an_ability_of_a_matching_permanent_only() {
     g.s.add_mana(g.me, None, ManaColor::Colorless, 2).unwrap();
     let d = g.current();
     assert!(super::cast::index_of(&d, activate(buried, 1)).is_some());
+}
+
+/// Mana for "an ability of an Eldrazi source" pays for the ability of an Eldrazi card in a
+/// graveyard as well as a permanent's, because a source need not be a permanent (CR 113.7), and
+/// for no spell.
+#[test]
+fn mana_for_a_source_pays_for_its_ability_in_any_zone() {
+    for (zone, ability) in [(Zone::Battlefield, 0), (Zone::Graveyard, 1)] {
+        let mut g = game();
+        let land = g.give(g.me, SOURCES.name, Zone::Battlefield);
+        let eldrazi = g.give(g.me, SPAWNER.name, zone);
+        let spell = g.give(g.me, SPAWNER.name, Zone::Hand);
+        let life = g.s.player(g.me).life();
+        assert_eq!(pays_casting(&mut g, generic(2), spell), Ok(false));
+        g.pick(activate(eldrazi, ability));
+        finish_payment(&mut g);
+        assert!(g.s.object(land).is_tapped());
+        assert!(g.s.player(g.me).remembered_mana().is_empty());
+        g.pass_both();
+        assert_eq!(g.s.player(g.me).life(), life + 1);
+    }
+}
+
+/// Restricted mana that becomes another color instead of being lost keeps its restriction, as
+/// Ozai, the Phoenix King's ruling says: "those restrictions or riders will remain associated
+/// with that mana when it becomes red."
+#[test]
+fn restricted_mana_that_changes_color_keeps_its_restriction() {
+    let mut g = game();
+    g.give(g.me, PAIR.name, Zone::Battlefield);
+    let scion = g.give(g.me, SCION.name, Zone::Hand);
+    g.pick(cast(scion));
+    finish_payment(&mut g);
+    let before = g.s.player(g.me).remembered_mana()[0];
+    let red = vellum_card::PlayerRules::unspent_mana_becomes(ManaColor::Red).unspent_mana();
+    g.s.empty_mana_pools_under(false, |_| red).unwrap();
+    let after = g.s.player(g.me).remembered_mana();
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].color, ManaColor::Red);
+    assert_eq!(after[0].restriction, before.restriction);
+    g.s.empty_mana_pools_under(false, |_| vellum_card::UnspentMana::default())
+        .unwrap();
+    assert!(g.s.player(g.me).remembered_mana().is_empty());
 }
 
 /// A card with devoid is colorless, and a colorless card an effect makes blue is colored.

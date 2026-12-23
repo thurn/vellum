@@ -161,6 +161,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
+        Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
+        Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::ColorsSpent) => Capability::ColorsSpent.bit(),
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
@@ -353,7 +355,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             Capabilities::when(
                 changes.contains(PlayerRules::ONE_DRAW_EACH_TURN),
                 Capability::CardsDrawn,
-            ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof);
+            ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
+                | Capabilities::when(
+                    !changes.unspent_mana().is_empty(),
+                    Capability::KeepsUnspentMana,
+                );
     }
     found
 }

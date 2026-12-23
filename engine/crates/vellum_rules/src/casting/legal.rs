@@ -324,45 +324,35 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             cost_refusal(x, cost)
         });
     }
-    if let Some(refusal) = {
-        let x = u64::from(least.unwrap_or(0));
-        cost_refusal(x, base(x))
-    } && !least.is_some_and(|least| {
-        higher_x_is_payable(s, t, now, face, least, |x| {
-            cost_refusal(x, base(x)).is_none()
+    // A spell that costs less for some targets may be payable with those alone, which the check
+    // of its targets below finds.
+    let ability = face.spell_ability_with(costs);
+    if !(TARGETS && target_costs::may_fall(t, ability))
+        && let Some(refusal) = {
+            let x = u64::from(least.unwrap_or(0));
+            cost_refusal(x, base(x))
+        }
+        && !least.is_some_and(|least| {
+            higher_x_is_payable(s, t, now, face, least, |x| {
+                cost_refusal(x, base(x)).is_none()
+            })
         })
-    }) {
+    {
         return Some(refusal);
     }
     let itself = Itself::casting(slot, face_index);
     (TARGETS
-        && (!targetable(
-            s,
-            t,
-            face.spell_ability_with(costs),
-            player,
-            itself,
-            0,
-            None,
-        ) || (!costs.is_empty()
-            && t.can(Capability::ModalSpells)
-            && super::modal::entwine_refused(s, t, face, costs, player, itself))
+        && (!targetable(s, t, ability, player, itself, 0, None)
+            || (!costs.is_empty()
+                && t.can(Capability::ModalSpells)
+                && super::modal::entwine_refused(s, t, face, costs, player, itself))
             || (target_costs::priced(t)
-                && !target_costs::some_payable(
-                    s,
-                    t,
-                    face.spell_ability_with(costs),
-                    face,
-                    player,
-                    itself,
-                    0,
-                    |raise| {
-                        let x = u64::from(least.unwrap_or(0));
-                        let mut cost = base(x);
-                        cost.generic = target_costs::add(cost.generic, raise);
-                        Ok(cost_refusal(x, cost).is_none())
-                    },
-                )
+                && !target_costs::some_payable(s, t, ability, face, player, itself, 0, |raise| {
+                    let x = u64::from(least.unwrap_or(0));
+                    let mut cost = base(x);
+                    cost.generic = target_costs::add(cost.generic, raise);
+                    Ok(cost_refusal(x, cost).is_none())
+                })
                 .unwrap_or(true))))
     .then_some(Refusal::Target)
 }

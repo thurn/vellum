@@ -4,7 +4,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::{Recipient, deal, dealt_gaining};
+use super::{Recipient, dealt, dealt_gaining};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
@@ -37,7 +37,8 @@ impl<L: Layout> OneGain<L> {
     }
 
     /// [`deal`](super::deal)s noncombat damage, keeping its lifelink for [`OneGain::gain`] in a game that
-    /// counts life gain events.
+    /// counts life gain events. Returns how much was dealt, and to what, which a replacement
+    /// effect may have changed.
     #[inline]
     pub(crate) fn deal(
         &mut self,
@@ -45,9 +46,9 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
-    ) -> Result<L::Count, Full> {
+    ) -> Result<(L::Count, Recipient<L>), Full> {
         if !self.keeps {
-            return deal(game, source, to, amount, false);
+            return dealt(game, source, to, amount, false, false).map(|(n, to, _)| (n, to));
         }
         self.deal_keeping(game, source, to, amount)
     }
@@ -60,14 +61,14 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
-    ) -> Result<L::Count, Full> {
-        let (dealt, _, _, lifelink) =
+    ) -> Result<(L::Count, Recipient<L>), Full> {
+        let (dealt, to, _, lifelink) =
             dealt_gaining::<L, false>(game, source, to, amount, false, false)?;
         if let Some(controller) = lifelink {
             let (_, total) = self.gain.get_or_insert((controller, L::Count::ZERO));
             *total = total.checked_add(dealt).ok_or_else(Full::here)?;
         }
-        Ok(dealt)
+        Ok((dealt, to))
     }
 
     /// Gains the kept lifelink, once, after all the damage is dealt.

@@ -1,0 +1,59 @@
+//! What a mana ability's mana may be spent on ([`ManaRestriction`]).
+
+use super::super::Ctx;
+use super::super::filters::Kind;
+use crate::continuous::{Governed, RuleChange, When};
+use crate::filter::Filter;
+use crate::{AlsoPays, ManaRestriction};
+
+impl Ctx {
+    /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
+    /// can't be countered." or "This mana can't be spent to cast a nonartifact spell."
+    /// ([CR 106.6]).
+    ///
+    /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+    pub(in crate::render) fn spend_only(
+        &mut self,
+        restriction: &'static ManaRestriction,
+    ) -> String {
+        if restriction.also == AlsoPays::Everything {
+            let spell = self
+                .noun(Filter::Not(&restriction.cast), Kind::Spell)
+                .indefinite(Kind::Spell);
+            return format!("This mana can't be spent to cast {spell}.");
+        }
+        let spell = self
+            .noun(restriction.cast, Kind::Spell)
+            .indefinite(Kind::Spell);
+        let rider = match restriction.rider {
+            Some(&RuleChange {
+                what: Governed::Counter(_),
+                when: When::Never,
+                ..
+            }) => ", and that spell can't be countered",
+            Some(_) => ", and that spell is changed",
+            None => "",
+        };
+        if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
+            // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of
+            // colorless Eldrazi.": Oracle text says both halves in the plural.
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            let sources = self
+                .noun(abilities, Kind::Permanent)
+                .plural(Kind::Permanent);
+            return format!(
+                "Spend this mana only to cast {spells} or activate abilities of \
+                 {sources}{rider}."
+            );
+        }
+        if let AlsoPays::AbilitiesOfSources(&abilities) = restriction.also {
+            // "Spend this mana only to cast an Ally spell or activate an ability of an Ally
+            // source."
+            let source = self.noun(abilities, Kind::Source).indefinite(Kind::Source);
+            return format!(
+                "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
+            );
+        }
+        format!("Spend this mana only to cast {spell}{rider}.")
+    }
+}

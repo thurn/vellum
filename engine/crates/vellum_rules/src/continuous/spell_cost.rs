@@ -398,9 +398,16 @@ fn own_changes<L: Layout>(
         let Governed::SpellCosts { spells, change } = rule.what else {
             continue;
         };
+        // "If it targets a creature with flying" asks for the targets chosen so far, none
+        // before the spell is cast ([`target_raise`] finds what choosing some would change).
+        let applies = if spells.reads_spell_targets() {
+            targeted(s, t, spells, face, x, spell, player, chosen(s, spell))
+        } else {
+            accepts(spells, face, x)
+        };
         if !ability.zones().contains(Zone::Stack)
             || !filter::is_for(&rule.players, player, player)
-            || !accepts(spells, face, x)
+            || !applies
             || !interpret::condition_holds_for(s, t, spell, player, ability)
         {
             continue;
@@ -640,7 +647,7 @@ fn targeted<L: Layout>(
 
 /// How much the rules that change what a spell costs by what it targets add to the generic
 /// mana of casting `face` of `spell` for `player` were its targets `targets`, less what they
-/// take away: what choosing a target would change of the total cost being determined (see
+/// take away, the spell's own abilities among them: what choosing a target would change of the total cost being determined (see
 /// [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player pays the
 /// total cost."
 ///
@@ -652,11 +659,29 @@ pub(crate) fn target_raise<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    spell: Option<L::Slot>,
     face: &Face,
     x: u64,
     targets: &[Target<L>],
 ) -> Result<i64, Full> {
     let (mut more, mut less, mut floor) = (0u64, 0u64, 0u8);
+    if t.can(Capability::SelfCostReduction)
+        && let Some(spell) = spell
+    {
+        for ability in face.abilities {
+            if let Some(rule) = ability.rule()
+                && let Governed::SpellCosts { spells, change } = rule.what
+                && spells.reads_spell_targets()
+                && ability.zones().contains(Zone::Stack)
+                && filter::is_for(&rule.players, player, player)
+                && targeted(s, t, spells, face, x, spell, player, targets)
+                && interpret::condition_holds_for(s, t, spell, player, ability)
+            {
+                let by = count_of(s, t, spell, player, player, change)?;
+                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+            }
+        }
+    }
     let rules = t.rules_of(RuleKind::SpellCost);
     let lost = s.any_abilities_lost();
     for (slot, d) in s.permanents_with_derived() {

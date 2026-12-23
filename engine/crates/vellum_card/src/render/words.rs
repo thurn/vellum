@@ -325,6 +325,18 @@ pub(super) fn colors_in_pair_order(set: Colors) -> Vec<String> {
     named
 }
 
+/// A kind of mana, in lower case: "red", "colorless".
+pub(crate) const fn mana_color(color: ManaColor) -> &'static str {
+    match color {
+        ManaColor::White => "white",
+        ManaColor::Blue => "blue",
+        ManaColor::Black => "black",
+        ManaColor::Red => "red",
+        ManaColor::Green => "green",
+        ManaColor::Colorless => "colorless",
+    }
+}
+
 /// The wording of one or more hexproof abilities with color qualities (CR 702.11f).
 pub(crate) fn hexproof_from(set: Colors) -> String {
     let from: Vec<_> = colors(set)
