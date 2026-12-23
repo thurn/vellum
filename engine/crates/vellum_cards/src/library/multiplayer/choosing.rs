@@ -100,7 +100,9 @@ pub const TWO_THIEVES: &[Scenario] = &[STOCKED
     .titled("two opponents' Notion Thieves pass a third player's draw along once each")
     .interaction(&[ADELINE, URZA, REKI, JACE])
     .at(3, P2, TurnStep::PrecombatMain)
-    .battlefield(P0, &[THIEF])
+    // P0's own Jace is something P0 could do once the loot has resolved, so the game stops
+    // there and not at P0's next draw.
+    .battlefield(P0, &[THIEF, JACE])
     .battlefield(P1, &[THIEF])
     .battlefield(P2, &[JACE])
     .hand(P2, &[names::MOUNTAIN])
@@ -110,8 +112,8 @@ pub const TWO_THIEVES: &[Scenario] = &[STOCKED
         Player(P2).activates(JACE, 0),
         Resolve,
         Player(P2).chooses(DecisionKind::ChooseObject, THIEF),
-        Player(P0).has(Zone::Hand, names::PLAINS, 1),
-        Player(P1).has(Zone::Hand, names::ISLAND, 0),
+        Player(P0).has_cards(Zone::Hand, 0),
+        Player(P1).has(Zone::Hand, names::ISLAND, 1),
         Player(P2).has_cards(Zone::Hand, 0),
     ])];
 
