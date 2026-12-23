@@ -62,6 +62,13 @@ PHRASES: list[tuple[str, str]] = [
         r"\1-done",
     ),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
+    # "Becomes a 3/3 Monk creature" is rendered only of types added to the permanent's own,
+    # which keeps the others (CR 205.1b). A type that is set renders in other words.
+    (
+        r"\b(becomes? an? [+-]?\w+/\w+ [^.]*?\bcreature(?: with [a-z ,]+?)?) in addition to "
+        r"(?:its|their) other types\b",
+        r"\1",
+    ),
     # "They lose 3 life" names a player again: only players lose life.
     (r"\bthey lose (?=(?:\d+|x) life\b)", "that player loses "),
     # Counters added to a permanent as it arrives are added to any it gets anyway.

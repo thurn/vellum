@@ -343,6 +343,8 @@ impl Ctx {
             .or_else(|| self.each_chooses_and_exiles(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))
+            .or_else(|| self.look_then_may_take(effects))
+            .or_else(|| self.draw_if_or_else(effects))
         {
             return clauses;
         }
@@ -354,6 +356,7 @@ impl Ctx {
             .or_else(|| self.tap_and_freeze(effects))
             .or_else(|| self.chosen_sacrifice(effects))
             .or_else(|| self.self_counter_and_draw(effects))
+            .or_else(|| self.add_each_kind(effects))
         {
             return vec![clause];
         }
@@ -445,6 +448,9 @@ impl Ctx {
             .or_else(|| self.exile_two_targets(effect, next))
             .or_else(|| self.chosen_return_to_hand(effect, next))
             .or_else(|| self.chosen_at_random(effect, next))
+            .or_else(|| self.chosen_put_on_top(effect, next))
+            .or_else(|| self.chosen_and_graveyard_exiled(effect, next))
+            .or_else(|| self.discard_up_to_then_draw(effect, next))
             .or_else(|| self.revealed_hand_discard_all(effect, next))
             .or_else(|| self.grant_hexproof_together(effect, next))
             .or_else(|| self.shuffle_then_mill(effect, next))
@@ -464,6 +470,9 @@ impl Ctx {
         }
         if let Some(clauses) = self.after_choice(previous, effect) {
             return clauses;
+        }
+        if let Some(clause) = self.drawn_for_destroyed(previous, effect) {
+            return vec![clause];
         }
         if (self.milled_this_way || matches!(previous, Some(Effect::Mill { .. })))
             && let Some(clause) = self.put_each_milled(effect)

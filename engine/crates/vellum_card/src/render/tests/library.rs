@@ -338,3 +338,55 @@ fn conditional_dig_names_the_shared_graveyard_once_and_renders_both_counts() {
         )
     );
 }
+
+/// Gurmag Nightwatch: "You may put one of those cards back on top of your library. Put the
+/// rest into your graveyard."
+#[test]
+fn a_look_that_may_put_one_back_and_bins_the_rest_renders_as_the_card_says() {
+    const NIGHTWATCH: Effect = dig_up_to_top(
+        you(),
+        Amount::Fixed(3),
+        Taken::None,
+        1,
+        LibraryRest::Graveyard,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&NIGHTWATCH)),
+        "Look at the top three cards of your library. You may put one of those cards back on \
+         top of your library. Put the rest into your graveyard."
+    );
+}
+
+/// Dispelling Exhale: the cost that a condition raises is said after the instruction, "counter
+/// that spell unless its controller pays {4} instead".
+#[test]
+fn a_counter_whose_cost_a_condition_raises_names_the_spell_again() {
+    use crate::cost::Cost;
+    use crate::effect::build::target;
+    use crate::effect::{Comparison, Condition};
+    use crate::mana::mana;
+    use crate::{Objects, TargetSpec};
+
+    const SPELL: TargetSpec = TargetSpec::spell();
+    const COUNTER: Effect = Effect::Counter(target());
+    const FOR_TWO: Effect = Effect::Unless {
+        effect: &COUNTER,
+        player: Players::ControllerOf(Objects::Target(crate::SpecIx::new(0))),
+        cost: Cost::of(mana("{2}"), &[]),
+    };
+    const FOR_FOUR: Effect = Effect::Unless {
+        effect: &COUNTER,
+        player: Players::ControllerOf(Objects::Target(crate::SpecIx::new(0))),
+        cost: Cost::of(mana("{4}"), &[]),
+    };
+    const EXHALE: Effect = Effect::If {
+        condition: Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(1)),
+        then: &FOR_FOUR,
+        otherwise: Some(&FOR_TWO),
+    };
+    let text = render_ability(&Ability::spell().target(&SPELL).effect(&EXHALE));
+    assert!(
+        text.ends_with("counter that spell unless its controller pays {4} instead."),
+        "{text}"
+    );
+}

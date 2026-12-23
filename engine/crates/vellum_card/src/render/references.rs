@@ -495,17 +495,15 @@ impl Ctx {
                     self.possessive(players)
                 )
             }
+            Amount::Power(Objects::Target(n)) if self.named_graveyard_card(n) => {
+                "that card's power".to_owned()
+            }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
             Amount::Toughness(objects) => {
                 format!("{} toughness", self.objects_possessive(objects))
             }
             // After naming one target card in a graveyard, Oracle says "that card's mana value".
-            Amount::ManaValue(Objects::Target(n))
-                if self.mentioned.get(n.index()) == Some(&true)
-                    && self.targets.get(n.index()).is_some_and(|spec| {
-                        spec.kind == TargetKind::GraveyardCard && !spec.several()
-                    }) =>
-            {
+            Amount::ManaValue(Objects::Target(n)) if self.named_graveyard_card(n) => {
                 "that card's mana value".to_owned()
             }
             // "The total mana value of other permanents you control".
@@ -568,6 +566,16 @@ impl Ctx {
             Amount::Devotion { players, colors } => self.devotion(players, colors),
             Amount::If { .. } => self.amount_if(amount),
         }
+    }
+
+    /// Whether the target is one card in a graveyard that the text has named, so that it is
+    /// "that card" next.
+    fn named_graveyard_card(&self, n: crate::SpecIx) -> bool {
+        self.mentioned.get(n.index()) == Some(&true)
+            && self
+                .targets
+                .get(n.index())
+                .is_some_and(|spec| spec.kind == TargetKind::GraveyardCard && !spec.several())
     }
 
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for

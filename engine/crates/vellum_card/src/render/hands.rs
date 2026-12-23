@@ -2,7 +2,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Effect, Objects};
+use crate::effect::{Condition, Effect, Objects};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -33,7 +33,21 @@ impl Ctx {
             return None;
         };
         let exile = matches!(action, Effect::Exile(Objects::Those));
-        if players != from || (!exile && !matches!(action, Effect::DiscardCards(Objects::Those))) {
+        // "You may choose a nonland card from it. If you do, exile that card."
+        let exile_if_chosen = *optional
+            && matches!(
+                action,
+                Effect::If {
+                    condition: Condition::Did,
+                    then: Effect::Exile(Objects::Those) | Effect::ExileLinked(Objects::Those),
+                    otherwise: None,
+                }
+            );
+        if players != from
+            || (!exile
+                && !exile_if_chosen
+                && !matches!(action, Effect::DiscardCards(Objects::Those)))
+        {
             return None;
         }
         let reveal = self.clause(**players, ("reveal", "reveals"), |c| {
@@ -49,6 +63,14 @@ impl Ctx {
         if exile {
             self.done_this_way = Some("exiled");
             return Some(vec![reveal, format!("{choose} and exile that card")]);
+        }
+        if exile_if_chosen {
+            self.done_this_way = Some("exiled");
+            return Some(vec![
+                reveal,
+                choose,
+                "if you do, exile that card".to_owned(),
+            ]);
         }
         let discard = self.discard_named(Objects::Those, Some(**players));
         Some(vec![reveal, choose, discard])

@@ -73,6 +73,26 @@ impl Ctx {
         Some((list(&parts, "and"), 1 + rest.len()))
     }
 
+    /// "Add {W}{U}{B}{R}{G}": one addition of mana of each of several kinds is said as one.
+    pub(super) fn add_each_kind(&mut self, effects: &[Effect]) -> Option<String> {
+        if effects.len() < 2 {
+            return None;
+        }
+        let mut mana = String::new();
+        for effect in effects {
+            let &Effect::AddManaOfKind {
+                player: Players::You,
+                kind,
+                amount: Amount::Fixed(n),
+            } = effect
+            else {
+                return None;
+            };
+            mana.push_str(&super::words::symbol(kind).repeat(usize::from(n)));
+        }
+        Some(self.clause(Players::You, ("add", "adds"), |_| mana))
+    }
+
     /// Joins "put a counter on this creature and draw a card" as a complete instruction.
     /// In a longer sequence, the draw may begin its own sentence, as in "Draw a card, then
     /// discard a card."

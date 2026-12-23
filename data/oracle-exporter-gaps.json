@@ -2273,5 +2273,47 @@
     "card": "Whiskervale Forerunner",
     "scenario": "generated 6: target the source with removal on the battlefield",
     "gap": "XMage asks for the revealed card and the yes-or-no in an order the exporter's commands do not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glacial Dragonhunt",
+    "scenario": "generated 25: cast from hand with a creature of toughness 10",
+    "gap": "XMage asks for the optional discard as one choice of up to one card. The exporter also queues a yes before the card, which XMage has no question for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glacial Dragonhunt",
+    "scenario": "generated 32: cast with options 1 from the graveyard with a 3-power creature to tap",
+    "gap": "XMage asks for the optional discard as one choice of up to one card. The exporter also queues a yes before the card, which XMage has no question for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Severance Priest",
+    "scenario": "generated 10: target the source with removal from hand",
+    "gap": "XMage asks for the optional card from the opponent's hand as one choice of up to one card. The exporter also queues a yes before the card, which XMage has no question for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Severance Priest",
+    "scenario": "generated 27: choose among two matching cards in opponent's hand from hand",
+    "gap": "XMage asks for the optional card from the opponent's hand as one choice of up to one card. The exporter also queues a yes before the card, which XMage has no question for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traveling Botanist",
+    "scenario": "generated 3: attack with your creatures on the battlefield",
+    "gap": "XMage asks a yes or no about the one card looked at (reveal it, or put it into the graveyard). The exporter queues the card that Vellum picked instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traveling Botanist",
+    "scenario": "generated 4: attack with your creatures on the battlefield",
+    "gap": "XMage asks a yes or no about the one card looked at (reveal it, or put it into the graveyard). The exporter queues the card that Vellum picked instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Stillness in Motion",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "Forge orders the five cards put on top of the library in its own prompt, which the script does not answer as Vellum's arrange picks do, so the game ends before the script does."
   }
 ]

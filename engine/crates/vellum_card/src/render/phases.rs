@@ -188,6 +188,11 @@ impl Ctx {
         ) = condition
             && self.discarded.is_some()
         {
+            // One card discarded is "a nonland card", and several are "one or more".
+            if self.discarded == Some(false) {
+                let noun = self.noun(*filter, kind).indefinite(kind);
+                return format!("you discard {noun} this way");
+            }
             let noun = self.noun(*filter, kind).plural(kind);
             return format!("you discard one or more {noun} this way");
         }
