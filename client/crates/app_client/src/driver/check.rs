@@ -510,6 +510,12 @@ impl Page {
         })
     }
 
+    /// Reports each battlefield row that hides cards it has room for.
+    fn check_hidden(&self, context: &Context, faults: &mut Vec<Fault>) {
+        let (frame, table) = (self.client.last_frame(), self.client.table());
+        faults.extend(game_probe::agent::hidden_with_room(frame, table, context));
+    }
+
     fn check_highlight(&self, context: &Context, faults: &mut Vec<Fault>) {
         if let (Some(focus), true) = self.focus()
             && focus.place == kit_frame::frame::Place::Layer
@@ -534,6 +540,7 @@ impl Page {
     ) -> usize {
         let frame = self.client.last_frame();
         self.check_highlight(context, faults);
+        self.check_hidden(context, faults);
         let initial = self.client.initial_focus_target(targets);
         // Reuse the previous fault-free result when picking inputs and `initial` match.
         if listing.cache_hit()
@@ -556,6 +563,7 @@ impl Page {
     pub(super) fn check_navigation(&self, context: &Context, faults: &mut Vec<Fault>) -> usize {
         let frame = self.client.last_frame();
         self.check_highlight(context, faults);
+        self.check_hidden(context, faults);
         let targets = self.client.focus_targets();
         let initial = self.client.initial_focus_target(&targets);
         faults.extend(navigable::navigable(frame, &targets, initial, context));

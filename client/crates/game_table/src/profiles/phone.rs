@@ -18,8 +18,10 @@
 //!   middle, the other permanents behind them, and the lands behind those, nearest their
 //!   player. Lands are drawn at most 40 points wide (`banded::Rows::land_width`) and are read by
 //!   pressing them, so their row is thin. Each row shrinks its cards as far as it needs to fit
-//!   its room, as the desktop's do (`row_zoom`), and only past `banded::Rows::least_scale` do
-//!   its cards overlap and scroll.
+//!   its room, as the desktop's do (`row_zoom`). A row that does not fit at its least size
+//!   stands as one pile, which a press opens in the viewer (`banded::Rows::collapse`). The
+//!   creatures' and other permanents' rows reach past the required rectangle to the
+//!   battlefield's edges, where `clearance::row_area` cuts them.
 //! - The middle band, between the two creatures' rows, is 50 millimetres of table: 44 points at
 //!   375 by 647, as tall as the web's middle while the stack is empty. The stack's items stand
 //!   about its middle. In portrait the front card sits near the right edge. Its width
