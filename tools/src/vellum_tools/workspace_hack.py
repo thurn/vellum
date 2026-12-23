@@ -161,9 +161,11 @@ def as_host(platform: str) -> Iterator[str]:
         launcher = Path(directory) / ("rustc.cmd" if windows else "rustc")
         command = [sys.executable, "-I", rustc_host.__file__]
         launcher.write_text(
-            f'@{subprocess.list2cmdline(command)} %*\n'
-            if windows
-            else f'#!/bin/sh\nexec {shlex.join(command)} "$@"\n',
+            (
+                f"@{subprocess.list2cmdline(command)} %*\n"
+                if windows
+                else f'#!/bin/sh\nexec {shlex.join(command)} "$@"\n'
+            ),
             encoding="utf-8",
         )
         launcher.chmod(0o755)
