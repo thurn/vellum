@@ -40,6 +40,16 @@
       "among"
     ]
   },
+  "Cloud of Darkness": {
+    "reason": "wording",
+    "note": "The renderer states the count in place of X: -1/-1 for each permanent card in your graveyard is -X/-X with X that count, fixed as the ability resolves.",
+    "missing": [
+      "-x/-x"
+    ],
+    "extra": [
+      "-1/-1"
+    ]
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
@@ -111,6 +121,17 @@
     "missing": [],
     "extra": [
       "long"
+    ]
+  },
+  "Judge Magister Gabranth": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out because the artifact need not be a creature.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
     ]
   },
   "Kaito, Bane of Nightmares": {
@@ -500,6 +521,16 @@
     "missing": [],
     "extra": [
       "3"
+    ]
+  },
+  "You're Not Alone": {
+    "reason": "wording",
+    "note": "The renderer gives +2/+2 under \"Otherwise\", where Oracle replaces it with +4/+4 by \"instead\". The creatures are counted as the spell resolves and exactly one of the two bonuses applies.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
     ]
   },
   "Zuko's Conviction": {
