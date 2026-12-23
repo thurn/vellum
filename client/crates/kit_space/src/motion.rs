@@ -140,9 +140,8 @@ impl Track {
                         .find(|after| after.start >= before.end() && after.moves())
                         .is_some_and(|after| t < after.start)
                 } else {
-                    (segments.iter()).any(|after| {
-                        t < after.start && after.moves() && after.step == before.step
-                    })
+                    (segments.iter())
+                        .any(|after| t < after.start && after.moves() && after.step == before.step)
                 }
         })
     }
@@ -290,7 +289,11 @@ impl Track {
         let dropped = |step| (self.segments[kept..].iter()).any(|s| s.moves() && s.step == step);
         let interrupted = (self.segments[..kept].iter())
             .rposition(Segment::moves)
-            .filter(|&last| self.segments[last].step.is_some_and(|step| dropped(Some(step))));
+            .filter(|&last| {
+                self.segments[last]
+                    .step
+                    .is_some_and(|step| dropped(Some(step)))
+            });
         if let Some(last) = interrupted {
             self.segments[last].cut = true;
         }

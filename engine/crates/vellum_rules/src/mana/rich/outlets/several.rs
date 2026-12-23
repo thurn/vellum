@@ -9,11 +9,64 @@
 
 use std::collections::BTreeSet;
 
-use crate::bitboard::Bitboard;
-use crate::fixed::Full;
-use crate::layout::Layout;
+use vellum_card::mana::SymbolCount;
+use vellum_kernel::UnsignedNumber;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Position, RichSupply, Search};
+use crate::bitboard::Bitboard;
+use crate::card::ManaCost;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::state::State;
+use crate::table::GameTable;
+
+use super::super::super::remembered::Paying;
+use super::{Position, RichSupply, Search, outlets, pays_unstacked};
+
+/// The most tokens [`pays_through_outlets`] takes off one stack, so that a cost of hundreds
+/// does not fill the board of the copy it searches.
+const MOST_PEELED: u64 = 16;
+
+/// Whether `player` can pay `cost` with none of `exclude` for what `paying` is for, activating
+/// outlets in some order as well as their other mana abilities. `false` at once where they
+/// control no outlet that could take a permanent.
+///
+/// The search takes each permanent once, and a stack of identical tokens is one permanent to
+/// it. So where an outlet could take a stack, the search runs on a copy of the game with as
+/// many tokens taken off the stack as the cost could use, each a permanent of its own.
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn pays_through_outlets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<bool, Full> {
+    if !L::Multiplicity::SUPPORTED || !s.has_stacks() {
+        return pays_unstacked(s, t, player, cost, exclude, paying);
+    }
+    let mut peeled = None;
+    for o in outlets(s, t, player, exclude) {
+        // Each activation adds at least one mana.
+        let most = (cost.total(0).to_u64())
+            .saturating_mul(o.takes.into())
+            .min(MOST_PEELED);
+        for slot in o.fodder.sorted(|slot| slot) {
+            let after = peeled.get_or_insert_with(|| s.clone());
+            let held = after.multiplicity(slot);
+            // A second outlet that takes the same stack finds what the first left of it.
+            for _ in 1..held.min(most) {
+                after.split_token_stack(&mut Sink::off(), slot, 1)?;
+            }
+        }
+    }
+    let s = peeled.as_ref().unwrap_or(s);
+    pays_unstacked(s, t, player, cost, exclude, paying)
+}
 
 /// `pool` with what an outlet adds.
 pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply {
@@ -26,9 +79,9 @@ pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply 
 
 impl<L: Layout> Search<'_, L> {
     /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents,
-    /// taps some of those it can take and what follows. A stack of interchangeable tokens counts for as
-    /// many as it holds, and is all tapped once one of it is, so what is left of it is used no
-    /// further.
+    /// taps some of those it can take and what follows. What is left of a stack of tokens
+    /// ([`pays_through_outlets`]) counts for as many as it holds, and is used no further once
+    /// one of them is tapped.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn tap_several(
         &self,

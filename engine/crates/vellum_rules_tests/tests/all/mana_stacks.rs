@@ -70,6 +70,14 @@ static CREATURE: CardDef = card(
         .power_toughness(1, 1)],
 );
 
+/// "{2}" sorcery with no effect.
+static TWO_MANA_SPELL: CardDef = card(
+    "Test Stack Two-Mana Spell",
+    &[Face::EMPTY
+        .cost(vellum_card::mana("{2}"))
+        .types(Types::SORCERY)],
+);
+
 static TABLE: CardTable = CardTable::new(&[
     &LAND,
     &X_ARTIFACT,
@@ -77,6 +85,7 @@ static TABLE: CardTable = CardTable::new(&[
     &TREASURE,
     &PAIR_TAPPER,
     &CREATURE,
+    &TWO_MANA_SPELL,
 ]);
 
 // The tokens are in the deck only so that the game table indexes them.
@@ -86,7 +95,8 @@ static DECK: &Decklist = &[
     (1, TREASURE.name),
     (1, PAIR_TAPPER.name),
     (1, CREATURE.name),
-    (34, "Test Land"),
+    (1, TWO_MANA_SPELL.name),
+    (33, "Test Land"),
 ];
 
 /// Puts a stack of `count` tokens of `def` onto the battlefield under `owner`'s control.
@@ -273,7 +283,11 @@ fn a_stack_of_tokens_pays_an_outlet_that_taps_two() {
             let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
                 panic!("expected priority");
             };
-            assert_eq!(d.kind, DecisionKind::Priority, "identical tokens ask nothing");
+            assert_eq!(
+                d.kind,
+                DecisionKind::Priority,
+                "identical tokens ask nothing"
+            );
             let offer = (0..d.candidates.len()).find(|&i| {
                 matches!(d.candidates.option(Choice(i as u16)),
                     Some(Opt::Activate { slot, .. }) if slot == tapper)
@@ -287,5 +301,49 @@ fn a_stack_of_tokens_pays_an_outlet_that_taps_two() {
             );
         }
         assert_eq!(activated, times, "{count} tokens");
+    }
+}
+
+/// Four tokens of one stack pay {2} through two activations while a spell is cast, and three
+/// don't, so the spell is offered only beside four (CR 605.3a). The board has no other mana.
+#[test]
+fn a_stack_of_tokens_pays_a_spell_through_two_activations() {
+    for (count, offered) in [(3, false), (4, true), (40, true)] {
+        let mut g = Game::with(&TABLE, DECK, Profile::EXACT);
+        let me = g.me;
+        g.give(me, PAIR_TAPPER.name, Zone::Battlefield);
+        let spell = g.give(me, TWO_MANA_SPELL.name, Zone::Hand);
+        let mut large = g.s.widen();
+        let spell: LargeSlot = spell.to().unwrap();
+        token_stack(&g.t, &mut large, me, &CREATURE, count);
+        let mut x = Scratch::<Large>::new();
+        let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+            panic!("expected priority");
+        };
+        let cast = Opt::Cast {
+            slot: spell,
+            face: FaceIx::FRONT,
+            costs: Castings::NONE,
+        };
+        let options = 0..d.candidates.len();
+        let offer = options
+            .map(|i| Choice(i as u16))
+            .find(|&c| d.candidates.option(c) == Some(cast));
+        assert_eq!(offer.is_some(), offered, "{count} tokens");
+        let Some(offer) = offer else { continue };
+        apply(&mut large, &g.t, &mut x, &mut Replay, offer);
+        // Every answer the payment offers keeps the spell payable, so the first will do.
+        while large.object(spell).zone() != Zone::Graveyard {
+            let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+                panic!("expected a payment question");
+            };
+            assert!(!d.is_empty());
+            apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0));
+        }
+        let tapped: u64 = (large.battlefield().iter())
+            .filter(|&&slot| large.object(slot).is_tapped())
+            .map(|&slot| u64::from(large.multiplicity(slot)))
+            .sum();
+        assert_eq!(tapped, 4, "{count} tokens");
     }
 }
