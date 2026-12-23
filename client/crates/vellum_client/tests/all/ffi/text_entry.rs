@@ -120,6 +120,54 @@ fn a_vellum_link_the_host_gives_opens_the_join_card_with_its_code() {
     }
 }
 
+/// A link that starts the app reaches the library before the session's first view does.
+#[test]
+#[allow(unsafe_code)]
+fn a_link_that_starts_the_app_opens_the_multiplayer_page() {
+    let _hook = crate::write_failures::hook_lock();
+    let dir = tempfile::tempdir().expect("a temporary home");
+    let path = CString::new(dir.path().to_string_lossy().as_bytes()).expect("no NUL in the path");
+    let (sender, woke) = channel::<u64>();
+    let config = VellumConfig {
+        fixture: std::ptr::null(),
+        mode: VELLUM_MODE_COMPUTER,
+        native_text_entry: 1,
+        wake: Some(woken),
+        context: std::ptr::from_ref(&sender).cast_mut().cast(),
+        ..replay_config(&path)
+    };
+    // SAFETY: the config's strings live for the call, and the callback's sender outlives the
+    // app, which is closed below.
+    let app = unsafe { vellum_client_new(&raw const config) };
+    assert!(!app.is_null(), "the app starts with no recording");
+    // SAFETY: `app` came from `vellum_client_new` and is used on this thread only, and each
+    // string lives for its call.
+    unsafe {
+        assert_eq!(vellum_client_offscreen(app, 1600, 900), VELLUM_STATUS_OK);
+        assert_eq!(
+            vellum_client_invite(app, c"vellum://j/abc-123".as_ptr()),
+            VELLUM_STATUS_OK
+        );
+        vellum_client_frame(app, 1_000_000_000);
+        // Only a hang reaches this limit: the session's first view comes within a second.
+        woke.recv_timeout(Duration::from_secs(120))
+            .expect("the start screen's first view wakes the host");
+        for frame in 3..6 {
+            vellum_client_frame(app, frame * 500_000_000);
+        }
+        assert!(
+            shows(app, INVITE),
+            "the Multiplayer page's Join card is open"
+        );
+        assert_eq!(
+            field(app, INVITE).expect("the app has not failed").text,
+            "abc-123",
+            "the field holds the link's code"
+        );
+        vellum_client_close(app);
+    }
+}
+
 #[test]
 #[allow(unsafe_code)]
 fn a_computer_host_types_composes_and_pastes_into_the_gallerys_search_field() {

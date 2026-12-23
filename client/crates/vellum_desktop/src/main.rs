@@ -325,6 +325,8 @@ fn run() -> Result<(), String> {
     let Some(options) = launch_options()? else {
         return Ok(());
     };
+    #[cfg(target_os = "macos")]
+    macos_invite::install();
     let data_dir = match options.data_dir.as_ref() {
         Some(dir) => dir.clone(),
         None => vellum_update::installed_base().ok_or("no home folder")?,

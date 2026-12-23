@@ -157,8 +157,6 @@ struct Running {
     _motion_observer: Option<crate::macos_motion::MotionObserver>,
     #[cfg(target_os = "macos")]
     _uninstall_menu: Option<crate::macos_uninstall::UninstallMenu>,
-    #[cfg(target_os = "macos")]
-    _invite_handler: Option<crate::macos_invite::InviteHandler>,
     motion: Option<bool>,
     /// The rate the ticks ask the display for.
     hz: f32,
@@ -239,8 +237,6 @@ impl App {
             _motion_observer: crate::macos_motion::MotionObserver::new(self.proxy.clone()),
             #[cfg(target_os = "macos")]
             _uninstall_menu: crate::macos_uninstall::UninstallMenu::install(self.proxy.clone()),
-            #[cfg(target_os = "macos")]
-            _invite_handler: crate::macos_invite::InviteHandler::install(),
             motion,
             window,
             translator,

@@ -48,30 +48,33 @@ define_class!(
     }
 );
 
-/// Keeps the handler registered for as long as it lives.
-pub(crate) struct InviteHandler {
-    _handler: Retained<Handler>,
-}
-
-impl InviteHandler {
-    /// Registers the `kAEGetURL` handler, or returns `None` off the main thread.
-    pub(crate) fn install() -> Option<Self> {
-        let mtm = MainThreadMarker::new()?;
-        // SAFETY: `NSObject`'s `init` on a freshly allocated object.
-        let handler: Retained<Handler> = unsafe { msg_send![Handler::alloc(mtm), init] };
-        // SAFETY: the manager is the shared `NSAppleEventManager`, `handler` implements the
-        // selector with the signature the manager calls, and the target stays alive in `Self`.
-        unsafe {
-            let manager: Retained<AnyObject> =
-                msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
-            let _: () = msg_send![
-                &*manager,
-                setEventHandler: &*handler,
-                andSelector: sel!(handleURL:withReplyEvent:),
-                forEventClass: GURL,
-                andEventID: GURL
-            ];
-        }
-        Some(Self { _handler: handler })
+/// Registers the `kAEGetURL` handler for the rest of the process. Does nothing off the main
+/// thread.
+///
+/// `main` calls this before anything runs the `AppKit` event loop. When a link starts the app,
+/// `AppKit` dispatches its event before `applicationDidFinishLaunching:`, which is where winit
+/// opens the window, and drops an event that has no handler. A link that arrives before the
+/// window waits in the queue.
+pub(crate) fn install() {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // SAFETY: `NSObject`'s `init` on a freshly allocated object.
+    let handler: Retained<Handler> = unsafe { msg_send![Handler::alloc(mtm), init] };
+    // SAFETY: the manager is the shared `NSAppleEventManager`, `handler` implements the selector
+    // with the signature the manager calls, and the target is never released.
+    unsafe {
+        let manager: Retained<AnyObject> =
+            msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
+        let _: () = msg_send![
+            &*manager,
+            setEventHandler: &*handler,
+            andSelector: sel!(handleURL:withReplyEvent:),
+            forEventClass: GURL,
+            andEventID: GURL
+        ];
     }
+    // The manager does not retain its target, and an error alert can run AppKit's event loop
+    // after the window has closed.
+    std::mem::forget(handler);
 }
