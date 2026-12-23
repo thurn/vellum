@@ -3127,7 +3127,7 @@
     "expect": "down"
   },
   {
-    "label": "A cloud container short of disk now deletes the incremental sessions that rustc has already replaced, then its largest caches, and starts at 10 GB free, where it deleted the caches used longest ago from 15 GB, which were the ones the next build of a check needed. Building the five products of an engine change again after an edit to `vellum_card` fell from 2,331 to 961 CPU-seconds, and its `client-boundary` build from 221 to 45, with at least 6.8 GB free throughout.",
+    "label": "A cloud container short of disk now deletes the incremental sessions that rustc has already replaced, then its largest caches, and starts at 10 GB free, where it deleted the caches used longest ago from 15 GB, which were the ones the next build of a check needed. Building the five products of an engine change again after an edit to `vellum_card` fell from 2,331 to 961 CPU-seconds, and its `client-boundary` build from 221 to 45, with at least 7.1 GB free throughout.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
