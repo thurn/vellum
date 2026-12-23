@@ -44,6 +44,14 @@ hud-control-renowned = Renowned
 # "Copy". Soulbond is not in the recordings.
 hud-control-paired = Paired
 
+# Composed: the label a suspected creature wears at the foot of its card, in the style of "Copy".
+# The rules' own word for the status. Suspecting is not in the recordings.
+hud-control-suspected = Suspected
+
+# Composed: the label a harnessed permanent wears at the foot of its card, in the style of "Copy".
+# The rules' own word for the status. Harnessing is not in the recordings.
+hud-control-harnessed = Harnessed
+
 # Composed: the label a battle wears when the player who protects it is not an opponent of its
 # controller, which no two-player game with Sieges shows: "Protected by you" cut to half.
 hud-control-protector-you = You protect

@@ -657,6 +657,11 @@ pub enum DesignationView {
     /// A prepared creature ([CR 723.1](https://yawgatog.com/resources/magic-rules/#R7231)),
     /// whose controller may cast the copy of its prepare spell in exile.
     Prepared,
+    /// A suspected permanent ([CR 701.60b](https://yawgatog.com/resources/magic-rules/#R70160b)).
+    Suspected,
+    /// A harnessed permanent ([CR 701.64b](https://yawgatog.com/resources/magic-rules/#R70164b)),
+    /// which has its ∞ abilities.
+    Harnessed,
     /// The creature is its controller's Ring-bearer ([CR 701.54e](https://yawgatog.com/resources/magic-rules/#R70154e)).
     RingBearer,
     /// A battle's protector ([CR 310.9](https://yawgatog.com/resources/magic-rules/#R3109)).

@@ -429,7 +429,8 @@ impl Badges {
             x += self.copy_label(line, x, (card, on), builder)
                 + self.tuning().copy.padding_x * self.em();
         }
-        // Renowned and paired creatures wear their status in the copy label's style, beside it.
+        // Renowned, paired, suspected and harnessed permanents wear their status in the copy
+        // label's style, beside it.
         for line in self.tags.statuses(object) {
             x += self.copy_label(line, x, (card, on), builder)
                 + self.tuning().copy.padding_x * self.em();

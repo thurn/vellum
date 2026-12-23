@@ -470,7 +470,9 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.saga_chapters,
         object.class_level(),
         object.renowned,
-        object.paired_with.is_some()
+        object.paired_with.is_some(),
+        object.designations.contains(&DesignationView::Suspected),
+        object.designations.contains(&DesignationView::Harnessed)
     ])
 }
 

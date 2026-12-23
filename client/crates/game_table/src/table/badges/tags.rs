@@ -51,6 +51,26 @@ pub(super) struct Line {
     pub ellipsis: Option<f32>,
 }
 
+/// How many statuses a permanent can wear as a label in the copy label's style.
+const STATUSES: usize = 4;
+
+/// Whether `object` has each of those statuses, and the word its label says.
+fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
+    let designated = |designation| object.designations.contains(&designation);
+    [
+        (object.renowned, Msg::hud_control_renowned),
+        (object.paired_with.is_some(), Msg::hud_control_paired),
+        (
+            designated(DesignationView::Suspected),
+            Msg::hud_control_suspected,
+        ),
+        (
+            designated(DesignationView::Harnessed),
+            Msg::hud_control_harnessed,
+        ),
+    ]
+}
+
 /// The shaped lines of the views so far.
 #[derive(Debug, Default)]
 pub(super) struct Tags {
@@ -66,9 +86,8 @@ pub(super) struct Tags {
     ring_bearer: String,
     /// "Copy", once some view holds a copy.
     copy: Option<Line>,
-    /// "Renowned" and "Paired", once some view holds a permanent with that status.
-    renowned: Option<Line>,
-    paired: Option<Line>,
+    /// The label of each status in [`statuses`], once some view holds a permanent with it.
+    statuses: [Option<Line>; STATUSES],
     /// "Plotted" and "Foretold", once some view holds an exiled card with that status.
     plotted: Option<Line>,
     foretold: Option<Line>,
@@ -150,21 +169,10 @@ impl Tags {
                 wanted.want(&line.block, scale);
                 self.lines.insert(said.to_owned(), line);
             }
-            for (shown, slot, msg) in [
-                (
-                    object.renowned,
-                    &mut self.renowned,
-                    Msg::hud_control_renowned(),
-                ),
-                (
-                    object.paired_with.is_some(),
-                    &mut self.paired,
-                    Msg::hud_control_paired(),
-                ),
-            ] {
+            for ((shown, msg), slot) in statuses(object).into_iter().zip(&mut self.statuses) {
                 if shown && slot.is_none() {
                     let block = text
-                        .unscaled_block(&words.format(&msg), copy_style(tuning))
+                        .unscaled_block(&words.format(&msg()), copy_style(tuning))
                         .clone();
                     wanted.want(&block, scale);
                     *slot = Some(whole(block));
@@ -183,8 +191,7 @@ impl Tags {
     pub fn want(&self, wanted: &mut Glyphs, scale: f32) {
         let lines = (self.lines.values())
             .chain(&self.copy)
-            .chain(&self.renowned)
-            .chain(&self.paired)
+            .chain(self.statuses.iter().flatten())
             .chain(&self.plotted)
             .chain(&self.foretold)
             .chain(self.tax_lines.values())
@@ -209,15 +216,11 @@ impl Tags {
         object.really.as_ref().and(self.copy.as_ref())
     }
 
-    /// The labels of `object`'s statuses on the battlefield, "Renowned" then "Paired", for those
-    /// it has and whose lines are shaped.
+    /// The labels of `object`'s statuses on the battlefield, in the order of [`statuses`], for
+    /// those it has and whose lines are shaped.
     pub fn statuses(&self, object: &ObjectView) -> impl Iterator<Item = &Line> {
-        let renowned = self.renowned.as_ref().filter(|_| object.renowned);
-        let paired = self
-            .paired
-            .as_ref()
-            .filter(|_| object.paired_with.is_some());
-        renowned.into_iter().chain(paired)
+        (statuses(object).into_iter().zip(&self.statuses))
+            .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown))
     }
 
     /// The label of an exiled card that is plotted or foretold, or of a card in a command zone
@@ -490,6 +493,20 @@ mod tests {
         battle.types = vec![vellum_protocol::protocol::CardType::Battle];
         battle.designations = vec![DesignationView::Protector { side: protector }];
         battle
+    }
+
+    #[test]
+    fn a_suspected_or_harnessed_permanent_wears_its_status() {
+        for (designation, at) in [
+            (DesignationView::Suspected, 2),
+            (DesignationView::Harnessed, 3),
+        ] {
+            let mut object = permanent(None);
+            assert!(statuses(&object).iter().all(|&(shown, _)| !shown));
+            object.designations = vec![designation];
+            let shown = statuses(&object).map(|(shown, _)| shown);
+            assert_eq!(shown, std::array::from_fn(|nth| nth == at));
+        }
     }
 
     #[test]

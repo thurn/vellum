@@ -18,9 +18,9 @@ use vellum_card::render::{
 };
 use vellum_card_store::STORE;
 use vellum_engine::card::{
-    Amount, FaceAbility, FaceIx, Players, Subtype, Supertypes, Types, Words,
+    Amount, FaceAbility, FaceIx, Keywords, Players, Subtype, Supertypes, Types, Words,
 };
-use vellum_engine::state::{CastStep, Count, Flag, Pending, StackEntry};
+use vellum_engine::state::{CastStep, Count, Flag, ObjectMarks, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
 use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_ability_paragraph};
 
@@ -365,27 +365,45 @@ pub(super) fn object_rules<L: Layout>(
 /// one paragraph each, for the inspector to show after its printed text
 /// ([CR 113.2c](https://yawgatog.com/resources/magic-rules/#R1132c)): "An object may also be
 /// granted additional abilities by a spell or ability". The printed text has no paragraph for
-/// them. Empty for a permanent with no granted ability, which costs one lookup.
+/// them. A suspected permanent also has two that no object prints
+/// ([CR 701.60c](https://yawgatog.com/resources/magic-rules/#R70160c)): "A suspected permanent
+/// has menace and “This creature can’t block” for as long as it’s suspected." Each is said only
+/// while the permanent has it, since a later effect can take its abilities away. Empty for a
+/// permanent with no granted ability, which costs two lookups.
 pub(super) fn granted_text<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
 ) -> Vec<String> {
     let object = obs.object(slot);
-    if object.zone() != Zone::Battlefield
-        || object.face().is_face_down()
-        || obs.granted_ability(slot, 0).is_none()
-    {
+    if object.zone() != Zone::Battlefield {
         return Vec::new();
     }
-    (0..=u8::MAX)
+    let mut lines = Vec::new();
+    if obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED) && !object.is_phased_out() {
+        let has = obs.derived(slot).keywords;
+        let given = [
+            (Keywords::MENACE, "Menace"),
+            (Keywords::CANT_BLOCK, "This creature can't block."),
+        ];
+        lines.extend(
+            (given.into_iter())
+                .filter(|&(keyword, _)| has.contains(keyword))
+                .map(|(_, line)| line.to_owned()),
+        );
+    }
+    if object.face().is_face_down() || obs.granted_ability(slot, 0).is_none() {
+        return lines;
+    }
+    let granted = (0..=u8::MAX)
         .map_while(|k| Some((k, obs.granted_ability(slot, k)?)))
         .filter_map(|(k, grant)| {
             let words = obs.ability_words(slot, vellum_card::ObjectAbility::Granted(k));
             let (face, index) = grant.printed(t);
             unprinted_read(t, grant.card, face, FaceAbility::Grant(index), &words)
-        })
-        .collect()
+        });
+    lines.extend(granted);
+    lines
 }
 
 /// Whether this face reads the total number of spells cast by all players this turn.

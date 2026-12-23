@@ -22,11 +22,12 @@ mod suspect;
 
 use vellum_card::{KeywordEffect, Objects};
 
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::Reason;
+use crate::replacement::event::{Event, Impact, Reason};
 use crate::state::Zone;
 use crate::zones;
 
@@ -66,6 +67,31 @@ pub(crate) fn keyword<L: Layout>(
             Ok(run.outcome())
         }
     }
+}
+
+/// Tells a player who watches that the resolving instruction changed what the permanents in
+/// `slots` are, for the cue on them. Nothing in the rules reads it, and a search records nothing.
+fn note_affected<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    slots: Bitboard<L::Slot>,
+    impact: Option<Impact>,
+) {
+    let (game, resolution) = run.resolving();
+    if !game.sink.records_resolution() {
+        return;
+    }
+    game.sink.together();
+    let mut permanents = game.state.permanents_in(slots);
+    while let Some(permanent) = game.state.next_permanent(&mut permanents) {
+        let slot = permanent.slot();
+        game.sink.note(Event::PermanentAffected {
+            object: game.state.object_ref(slot),
+            controller: game.state.controller(slot),
+            source_controller: resolution.entry.controller(),
+            impact,
+        });
+    }
+    game.sink.apart();
 }
 
 /// [`KeywordEffect::ExileFaceDown`]: "Exile [objects] face down" (see CR 406.3). The outcome is
