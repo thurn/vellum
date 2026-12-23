@@ -1,6 +1,6 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
-use vellum_card::{Amount, ChosenKind, CounterKind, Modification, Replacement, Rewrite};
+use vellum_card::{Amount, ChosenKind, CounterKind, Modification, Replacement, Rewrite, Zone};
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands};
 
@@ -161,4 +161,39 @@ pub(super) fn counter_rewrites(
         }
         _ => {}
     }
+}
+
+/// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
+/// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, and for a
+/// copy of a card, one of a permanent instead.
+pub(super) fn copy_rewrites(rewrite: Rewrite) -> Vec<(String, Rewrite)> {
+    let Rewrite::EnterAsCopy {
+        of,
+        zone,
+        except,
+        when_you_do,
+    } = rewrite
+    else {
+        return Vec::new();
+    };
+    let build = |zone, except, when_you_do| Rewrite::EnterAsCopy {
+        of,
+        zone,
+        except,
+        when_you_do,
+    };
+    let mut out = Vec::new();
+    if except.is_some() {
+        out.push(("an exact copy".to_owned(), build(zone, None, when_you_do)));
+    }
+    if when_you_do.is_some() {
+        out.push(("no linked ability".to_owned(), build(zone, except, None)));
+    }
+    if zone == Zone::Graveyard {
+        out.push((
+            "a permanent".to_owned(),
+            build(Zone::Battlefield, except, when_you_do),
+        ));
+    }
+    out
 }

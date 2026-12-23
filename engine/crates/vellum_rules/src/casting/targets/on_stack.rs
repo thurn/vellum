@@ -5,7 +5,9 @@
 use super::{Itself, TargetSet};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Abilities, TargetKind};
+use crate::card::{Abilities, TargetSpec};
+use crate::filter::{self, Filter};
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{StackEntry, StackItem, State};
 
@@ -15,15 +17,26 @@ use crate::state::{StackEntry, StackItem, State};
 #[inline(never)]
 pub(super) fn ability_domain<L: Layout>(
     s: &State<L>,
-    kind: TargetKind,
+    spec: &TargetSpec,
+    you: Seat,
     itself: Itself<L>,
 ) -> TargetSet<L> {
-    let kinds = kind.abilities().expect("an ability");
+    let kinds = spec.kind.abilities().expect("an ability");
     let below = s.stack().len() - usize::from(itself.on_stack);
+    let mut abilities = abilities(s, kinds, below);
+    // "Target activated or triggered ability you control": its controller is the player who
+    // put it on the stack (see CR 113.8).
+    if let Filter::Whose(players) = spec.filter {
+        for (place, entry) in s.stack().iter().enumerate().take(64) {
+            if !filter::is_for(players, entry.controller(), you) {
+                abilities &= !(1 << place);
+            }
+        }
+    }
     TargetSet {
         objects: Bitboard::EMPTY,
         players: PlayerSet::NOBODY,
-        abilities: abilities(s, kinds, below),
+        abilities,
     }
 }
 

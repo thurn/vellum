@@ -9,6 +9,7 @@
 //! Implements: CR 701.42a, CR 701.42b, CR 701.42c, CR 713.1a, CR 713.6
 
 use vellum_card::Filter;
+use vellum_kernel::event::EntersAs;
 
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -100,7 +101,7 @@ pub(crate) fn instruction<L: Layout>(
     let Some(melded) = meldable(s, game.table, source, other) else {
         return Ok(Outcome::NOTHING);
     };
-    game.sink.copies.push((source, Copiable::melded(melded)))?;
+    game.sink.copies.push(EntersAs::new(source, Copiable::melded(melded)))?;
     let entry = Entry {
         controller: Some(you),
         ..Entry::default()
@@ -121,7 +122,7 @@ pub(crate) fn instruction<L: Layout>(
         .sink
         .copies
         .iter()
-        .position(|&(slot, _)| slot == source)
+        .position(|entering| entering.copier == source)
     {
         game.sink.copies.remove(i);
     }

@@ -138,6 +138,11 @@ impl<L: Layout> Copiable<L> {
                 Some(def.face_name(FaceIx::BACK)),
             ];
         }
+        // A copy whose exception sets its name has that one name, whatever it copied
+        // (see CR 707.9b).
+        if let Some(name) = self.excepted_name(t) {
+            return [Some(name), None];
+        }
         let first = self.name(t);
         [
             (!first.is_empty()).then_some(first),

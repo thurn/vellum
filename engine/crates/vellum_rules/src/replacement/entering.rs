@@ -21,6 +21,7 @@ use vellum_card::prompt::Purpose;
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects, Prompt};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::copiable::additions::Addition;
+use vellum_kernel::event::{EntersAs, LinkedCopy};
 use vellum_kernel::query::Copiable;
 
 use super::{Move, Source, answer, replacements};
@@ -268,7 +269,7 @@ pub(super) fn entering<L: Layout>(
         entry = others::counters_entering(s, t, sink, slot, entry, copied, controller)?;
     }
     if let Some(values) = copied {
-        sink.copies.push((slot, values))?;
+        sink.copies.push(EntersAs::new(slot, values))?;
         entry.face = values.record(t).1;
     }
     if t.can(Capability::DayNight) {
@@ -310,17 +311,34 @@ pub(super) fn entering_copy<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
-) -> Result<Option<Copiable<L>>, Full> {
+) -> Result<(Option<Copiable<L>>, Option<LinkedCopy<L>>), Full> {
     if !t.can(Capability::ChoosesAsEnters) {
-        return Ok(None);
+        return Ok((None, None));
     }
-    let Some((values, x)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? else {
-        return Ok(None);
+    let Some((values, x, linked)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)?
+    else {
+        return Ok((None, None));
     };
     if !vellum_kernel::Number::is_zero(x) {
         proposal.entry.x = x;
     }
-    Ok(Some(values))
+    Ok((Some(values), linked))
+}
+
+/// Keeps `linked`, the "When you do" ability of the choice of what the object in `slot` enters
+/// as a copy of, beside the values it chose, until it arrives and the ability triggers.
+#[inline]
+pub(super) fn link_copy<L: Layout>(
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    linked: Option<LinkedCopy<L>>,
+) {
+    if linked.is_some()
+        && let Some(entering) = (sink.copies.as_mut_slice().iter_mut())
+            .find(|entering| entering.copier == slot)
+    {
+        entering.linked = linked;
+    }
 }
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
@@ -338,7 +356,9 @@ pub(super) fn entering_copy<L: Layout>(
 /// the permanent enters ([CR 614.12a]), among the permanents on the battlefield the filter
 /// accepts, read for that controller. Objects entering in the same batch are still off the
 /// battlefield. The permanent is chosen without a target, so hexproof and protection do not
-/// stop it. If the controller declines, remaining replacements see the object's uncopied
+/// stop it. A replacement that copies a card in a graveyard offers those of every player's
+/// graveyard instead, less the entering object itself, which may be coming from one. If the
+/// controller declines, remaining replacements see the object's uncopied
 /// characteristics.
 ///
 /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
@@ -360,11 +380,16 @@ fn copy_to_enter<L: Layout>(
 ) -> Result<Option<ChosenCopy<L>>, Full> {
     let values = entering_values(s, t, slot, entry, None);
     let face = values.face(t);
-    let Some((n, ability, of, except)) =
+    let Some((n, ability, of, zone, except, when_you_do)) =
         (0u8..)
             .zip(face.abilities)
             .find_map(|(n, a)| match a.replacement()?.rewrite {
-                Rewrite::EnterAsCopy { of, except } => Some((n, a, of, except)),
+                Rewrite::EnterAsCopy {
+                    of,
+                    zone,
+                    except,
+                    when_you_do,
+                } => Some((n, a, of, zone, except, when_you_do)),
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
@@ -406,18 +431,18 @@ fn copy_to_enter<L: Layout>(
     let limit = of
         .reads_amount()
         .map(|amount| copy_filter_amount(entry, *amount));
-    let eligible = s
-        .battlefield()
-        .iter()
-        .copied()
-        .filter(|&p| {
-            p != slot
-                && match limit {
-                    Some(x) => of.matches_x(s, t, p, player, &words, x),
-                    None => of.matches(s, t, p, player, &words),
-                }
-        })
-        .collect();
+    let accepts = |p| {
+        p != slot
+            && match limit {
+                Some(x) => of.matches_x(s, t, p, player, &words, x),
+                None => of.matches(s, t, p, player, &words),
+            }
+    };
+    let eligible = if zone == Zone::Graveyard {
+        s.in_zone(Zone::Graveyard).filter(accepts)
+    } else {
+        s.battlefield().iter().copied().filter(|&p| accepts(p)).collect()
+    };
     Candidates::<L>::extend_options(&mut options, eligible, |out, p| out.push(Opt::Object(p)))?;
     let d = Decision::options(
         player,
@@ -437,16 +462,22 @@ fn copy_to_enter<L: Layout>(
     crate::coverage::hit(ability);
     let mut copy = s.copiable(copied).recorded(t).with_flipped_status(t, false);
     let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
+    let (card, face) = values.record(t);
     if let Some(except) = except {
-        let (card, face) = values.record(t);
         copy = copy.with_addition(Addition::new(card, face, except))?;
     }
-    Ok(Some((copy, x)))
+    let linked = when_you_do.map(|ability| LinkedCopy {
+        card,
+        face,
+        ability,
+        copied: s.object_ref(copied),
+    });
+    Ok(Some((copy, x, linked)))
 }
 
-/// The copiable values a permanent chose to enter as a copy of, and the X it takes with them
-/// ([`copy_to_enter`]).
-type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count);
+/// The copiable values a permanent chose to enter as a copy of, the X it takes with them, and
+/// the ability that triggers on the choice ([`copy_to_enter`]).
+type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count, Option<LinkedCopy<L>>);
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
 /// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana
@@ -470,7 +501,7 @@ fn copy_filter_amount<L: Layout>(entry: Entry<L>, amount: Amount) -> u32 {
 pub(super) fn selected_copy<L: Layout>(sink: &Sink<L>, slot: L::Slot) -> Option<Copiable<L>> {
     sink.copies
         .iter()
-        .find_map(|&(copier, values)| (copier == slot).then_some(values))
+        .find_map(|entering| (entering.copier == slot).then_some(entering.values))
 }
 
 /// The copiable values the object in `slot` enters with as `entry` says: those of the

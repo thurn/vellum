@@ -8,9 +8,10 @@ use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::index::ExceptIx;
+use crate::index::{AbilityIx, ExceptIx};
 use crate::prompt::Purpose;
 
+mod as_copy;
 mod damage_match;
 mod dealt_to;
 mod draws;
@@ -148,26 +149,6 @@ impl Replacement {
     /// the name for as long as it stays ([`Replacement::choose_as_enters`]).
     pub const fn choose_name_as_enters_among(among: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardName, Some(among)))
-    }
-
-    /// "You may have this enter as a copy of any [permanent the filter accepts] on the
-    /// battlefield", "except [the exception at `except` of the face's list]"
-    /// ([CR 707.9]): "Copy effects may include modifications or exceptions to the copying
-    /// process." It becomes a copy as it enters ([CR 707.5]): "It doesn't enter the
-    /// battlefield, and then become a copy of that permanent." Such an effect is applied
-    /// before the other replacements of entering ([CR 616.1c]): "If any of the replacement
-    /// and/or prevention effects would cause an object to become a copy of another object as
-    /// it enters the battlefield, one of them must be chosen." The permanent is chosen, not
-    /// targeted ([CR 115.10a]): "Unless that object or player is identified by the word
-    /// 'target' in the text of that spell or ability, or the rule for that keyword ability,
-    /// it's not a target." Its controller may choose none.
-    ///
-    /// [CR 707.9]: https://yawgatog.com/resources/magic-rules/#R7079
-    /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
-    /// [CR 616.1c]: https://yawgatog.com/resources/magic-rules/#R6161c
-    /// [CR 115.10a]: https://yawgatog.com/resources/magic-rules/#R11510a
-    pub const fn enter_as_copy(of: &'static Filter, except: Option<ExceptIx>) -> Replacement {
-        Replacement::this_enters(Rewrite::EnterAsCopy { of, except })
     }
 
     /// "If [players] would draw a card, [the ability's body] instead."
@@ -492,12 +473,15 @@ pub enum Rewrite {
     Plus(u8),
     /// Damage plus an amount read for the replacement's source.
     PlusAmount(&'static Amount),
-    /// "You may have this enter as a copy of [a permanent the filter accepts] on the
-    /// battlefield", with the exception at `except` of the face's list
-    /// ([`crate::Face::excepts`]) if it has one ([`Replacement::enter_as_copy`]).
+    /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]", with
+    /// the exception at `except` of the face's list ([`crate::Face::excepts`]) if it has one.
+    /// `when_you_do` names the face's linked "When you do" ability
+    /// ([`Replacement::enter_as_copy`], [`Replacement::enter_as_copy_of_card`]).
     EnterAsCopy {
         of: &'static Filter,
+        zone: Zone,
         except: Option<ExceptIx>,
+        when_you_do: Option<AbilityIx>,
     },
     /// Gives an entering permanent its prepared designation (see CR 723.3a).
     EntersPrepared,

@@ -21,7 +21,7 @@ pub fn list(items: &[String]) -> String {
 pub fn object_name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
     match s.object(slot).face() {
         face if face.is_face_down() => format!("face-down {}", s.definition_name(t, slot)),
-        _ => match s.definition(slot).name(t) {
+        _ => match s.copiable(slot).name(t) {
             "" => "nameless token".to_owned(),
             name => name.to_owned(),
         },

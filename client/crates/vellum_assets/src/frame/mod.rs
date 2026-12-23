@@ -329,7 +329,7 @@ fn draw_frame(
     size: FaceSize,
     stats: bool,
 ) {
-    let name = &face.name;
+    let name = face.title.as_ref().unwrap_or(&face.name);
     let colors = &face.colors;
     let printed = &face.text;
     let adventure = face.adventure.as_ref();

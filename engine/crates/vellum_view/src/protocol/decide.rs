@@ -6,7 +6,7 @@ use vellum_card::render::{
     render_created_tokens, render_divided_recipients, render_optional_card_filter,
     render_optional_target_subject,
 };
-use vellum_card::{Behavior, Effect, Filter, Objects};
+use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::{CastStep, Pending, StackEntry, TurnStep};
@@ -544,6 +544,9 @@ fn decision_what<L: Layout>(
             )
         });
     }
+    if d.prompt.purpose == Purpose::EnterAsCopy {
+        return entering_copy_what(t, obs, d.about.sole()?);
+    }
     if d.prompt.purpose == Purpose::May {
         return optional_token_words(t, obs, resolving?);
     }
@@ -596,6 +599,22 @@ fn decision_what<L: Layout>(
         return Some(subject);
     }
     resolved_filter_what(t, obs, d, resolving)
+}
+
+/// What the permanent entering from `slot` may enter as a copy of: "a creature card".
+fn entering_copy_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<String> {
+    let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+    face.abilities
+        .iter()
+        .find_map(|ability| match ability.replacement()?.rewrite {
+            Rewrite::EnterAsCopy { of, .. } => Some(of),
+            _ => None,
+        })
+        .map(|of| render_card_filter(*of, &Words::NONE))
 }
 
 /// What the filter of the resolving spell or ability that `d` carries says its candidates

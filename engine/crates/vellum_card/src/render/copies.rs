@@ -7,6 +7,7 @@ use super::words::other_types;
 use super::words::with_article;
 use crate::effect::{Amount, Arrival, CopyChange, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 impl Ctx {
@@ -30,6 +31,7 @@ impl Ctx {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
                 CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
@@ -139,6 +141,7 @@ impl Ctx {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
             CopyChange::PowerToughness(..)
             | CopyChange::AddSubtype(_)
+            | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
@@ -151,6 +154,7 @@ impl Ctx {
                 CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => all,
@@ -217,6 +221,7 @@ impl Ctx {
                 with_article(subtype.name()),
                 other_types(subtype)
             ),
+            CopyChange::Name(name) => format!("{possessive} name is {name}"),
             CopyChange::WithoutSupertypes(_) => if plural {
                 "they aren't legendary"
             } else {
@@ -278,21 +283,56 @@ impl Ctx {
         format!("{subject} {verb} a copy of {of}{duration}{except}")
     }
 
+    /// What a copy exception says of one permanent, each change a clause, except that a power
+    /// and toughness and the subtypes right after it are one: "its name is Superior Spider-Man",
+    /// "it's a 4/4 Spider Human Hero in addition to its other types".
+    fn copy_changes(&mut self, changes: &[CopyChange]) -> Vec<String> {
+        let mut clauses = Vec::new();
+        let mut rest = changes;
+        while let [first, after @ ..] = rest {
+            let subtypes: Vec<&str> = after
+                .iter()
+                .map_while(|change| match *change {
+                    CopyChange::AddSubtype(subtype) => Some(subtype.name()),
+                    _ => None,
+                })
+                .collect();
+            if let CopyChange::PowerToughness(p, t) = *first
+                && !subtypes.is_empty()
+            {
+                let what = with_article(&format!("{p}/{t} {}", subtypes.join(" ")));
+                clauses.push(format!("it's {what} in addition to its other types"));
+                rest = &after[subtypes.len()..];
+            } else {
+                clauses.push(self.copy_change(*first, false));
+                rest = after;
+            }
+        }
+        clauses
+    }
+
     /// "You may have this creature enter as a copy of any creature on the battlefield,
-    /// except ..." (CR 707.9).
-    pub(super) fn enter_as_copy(&mut self, of: Filter, except: Option<ExceptIx>) -> String {
+    /// except ...", or "of any creature card in a graveyard, except ..." (CR 707.9).
+    pub(super) fn enter_as_copy(
+        &mut self,
+        of: Filter,
+        zone: Zone,
+        except: Option<ExceptIx>,
+    ) -> String {
         let this = self.this.clone();
-        let mut noun = self.noun(of, Kind::Permanent);
-        noun.before_with("on the battlefield".to_owned());
-        let noun = noun.singular(Kind::Permanent);
+        let (kind, place) = if zone == Zone::Graveyard {
+            (Kind::Card(None), "in a graveyard")
+        } else {
+            (Kind::Permanent, "on the battlefield")
+        };
+        let mut noun = self.noun(of, kind);
+        noun.before_with(place.to_owned());
+        let noun = noun.singular(kind);
         let clause = format!("you may have {this} enter as a copy of any {noun}");
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
-        let excepted: Vec<String> = changes
-            .iter()
-            .map(|&c| self.copy_change(c, false))
-            .collect();
+        let excepted = self.copy_changes(changes);
         if excepted.is_empty() {
             clause
         } else {

@@ -169,6 +169,7 @@ impl FaceList {
             plate: Some(plate),
             printed_cost: None,
             printed_type_line: None,
+            title: None,
             mode: None,
             declared_x: None,
             adventure: None,

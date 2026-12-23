@@ -213,7 +213,7 @@ impl Evaluate for Filter {
             // layout with no command zone.
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
-            Filter::Named(name) => s.definition(slot).name(t) == name,
+            Filter::Named(name) => s.copiable(slot).name(t) == name,
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             // Only a resolution names the other objects or chooses a name, and its interpreter

@@ -53,6 +53,7 @@ impl<L: Layout> Copiable<L> {
                 }
                 CopyChange::PowerToughness(..)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost

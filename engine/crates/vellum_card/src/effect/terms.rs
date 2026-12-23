@@ -378,6 +378,13 @@ pub enum CopyChange {
     Colors(ColorWords),
     /// "Except it's a [subtype] in addition to its other types" (CR 707.9b).
     AddSubtype(Subtype),
+    /// "Except its name is [name]" ([CR 707.9b]): "Some copy effects modify a characteristic as
+    /// part of the copying process. The final set of values for that characteristic becomes
+    /// part of the copiable values of the copy." So the legend rule reads this name, and a
+    /// copy of the copy has it too. Chameleon, Master of Disguise and Superior Spider-Man.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    Name(&'static str),
     /// "Except it isn't legendary if the spell is legendary", as Double Major's copy is made
     /// (CR 707.9b): the copy has none of these supertypes, whether or not the original had
     /// them, so only the legendary spell's copy is changed.

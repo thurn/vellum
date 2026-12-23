@@ -7,7 +7,7 @@
 //! effect on it among them ([`crate::copiable::additions`]), which it reads behind a flag of the object.
 //! Most readers want only what the card table keeps for each definition and face: the face's
 //! printed characteristics and abilities, the facts the scans read, the masks of what it may
-//! listen to or replace, its name, its key. Exceptions are read separately when the layers
+//! listen to or replace, its key. Exceptions are read separately when the layers
 //! apply them (see [CR 707.9b]): "Some copy effects modify a characteristic as
 //! part of the copying process. The final set of values for that characteristic becomes part
 //! of the copiable values of the copy." So those readers ask [`State::definition`], which is
@@ -32,8 +32,8 @@ use crate::table::{FaceFacts, GameTable};
 
 /// The definition and face an object has the values of, without the exceptions of a copy
 /// effect on it ([`State::definition`]). Its answers are [`Copiable`]'s of the same name,
-/// which none of the exceptions changes; what an exception changes (power and toughness) it
-/// does not answer.
+/// which none of the exceptions changes; what an exception changes (power and toughness, the name)
+/// it does not answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Definition<L: Layout = Small>(Copiable<L>);
 
@@ -107,12 +107,6 @@ impl<L: Layout> Definition<L> {
     #[inline]
     pub fn may_replace(self, t: &GameTable) -> Replaces {
         self.0.may_replace(t)
-    }
-
-    /// [`Copiable::name`].
-    #[inline]
-    pub fn name(self, t: &GameTable) -> &'static str {
-        self.0.name(t)
     }
 
     /// [`Copiable::record`]: the game index and face a stack entry or a pending trigger keeps

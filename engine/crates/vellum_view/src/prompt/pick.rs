@@ -376,6 +376,9 @@ impl Objects {
                 })
                 .collect()
         };
+        let tabs = (purpose == Purpose::EnterAsCopy)
+            .then(|| Tabs::both_graveyards(table, &tray, (prompt.title.clone(), Msg::default())))
+            .flatten();
         let limit = limits::Limit::open(table, &eligible);
         let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
         let most = table.record.most.max(1).min(all);
@@ -390,7 +393,7 @@ impl Objects {
             limit,
             eligible,
             tray,
-            tabs: None,
+            tabs,
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,

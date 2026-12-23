@@ -349,7 +349,7 @@ fn domain_of_kind<L: Layout>(
         TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
         TargetKind::GraveyardCard => s.in_zone(Zone::Graveyard),
         TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
-            return ability_domain(s, spec.kind, itself);
+            return ability_domain(s, spec, you, itself);
         }
         TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility => {
             let mut within = s.in_zone(Zone::Stack);

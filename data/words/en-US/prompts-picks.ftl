@@ -166,8 +166,10 @@ prompt-choose-from-exile = Choose { $what }.
 
 # Arena: _IBqPx0gcag 20:12.0, 26:31.0 ("(Mockingbird) Select object to copy.").
 # Composed: the same instruction when the entering card's name is unavailable.
+# `.card` is Composed for a card in a graveyard, on "Choose a card": `$what` is "a creature card".
 prompt-enter-as-copy =
     .title = Select object to copy.
+    .card = Choose { $what } to copy.
 
 # Composed: no recording shows an Aura entering other than from its own spell. The words follow
 # "Choose a creature to be your Ring-bearer." (vh8OpGnYC1U 35:12.0). `$source` is the Aura, and

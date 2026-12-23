@@ -110,6 +110,7 @@ impl Builder<'_> {
         object.keywords.clone_from(&next.keywords);
         object.pt = next.pt;
         object.copy_pt = next.copy_pt;
+        object.copy_name.clone_from(&next.copy_name);
         if counter == Counter::PlusOne
             && let Some(pt) = &mut object.pt
         {
