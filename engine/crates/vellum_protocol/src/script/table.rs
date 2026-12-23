@@ -155,7 +155,8 @@ impl Table {
     /// viewer ([`super::Heard::stack`]).
     /// An engine ability `names` has no number for stays unnumbered.
     pub fn named(view: &PlayerView, names: &[Subject]) -> Table {
-        let objects: BTreeMap<ObjectId, ObjectView> = view.objects.iter().map(|o| (o.slot, o.clone())).collect();
+        let objects: BTreeMap<ObjectId, ObjectView> =
+            view.objects.iter().map(|o| (o.slot, o.clone())).collect();
         let around = Table::around(view, &objects, names);
         Table { objects, ..around }
     }
