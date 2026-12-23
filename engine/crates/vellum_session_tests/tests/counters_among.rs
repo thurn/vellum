@@ -51,7 +51,7 @@ fn draws(c: &Candidate) -> bool {
 /// How many counters are on the permanent in `slot`.
 fn left(play: &Play, slot: ObjectId) -> i64 {
     let object = play.view.objects.iter().find(|o| o.slot == slot).unwrap();
-    object.counters.iter().map(|c| i64::from(c.count)).sum()
+    object.counters.iter().map(|c| c.count).sum()
 }
 
 #[test]
