@@ -49,6 +49,11 @@ impl ObjectMarks {
     /// read it: its ∞ abilities are withheld until then.
     pub const HARNESSED: ObjectMarks = ObjectMarks::of(1 << 9);
 
+    /// Counters of any kind were put on the permanent this turn, or it was given some as it
+    /// entered (see CR 122.6). Written only in a game with
+    /// [`crate::Capability::FirstCounters`], and cleared as the next turn begins.
+    pub const COUNTERS_PUT: ObjectMarks = ObjectMarks::of(1 << 10);
+
     /// The statuses the layers read: renowned, saddled and harnessed.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
         .union(ObjectMarks::SADDLED)
@@ -185,6 +190,18 @@ impl<L: Layout> State<L> {
             let done = (self.memos)
                 .end(|e| !(e.slot == slot && matches!(e.memo, Memo::Marks(m) if m.is_empty())));
             self.settle_ended(done);
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Forgets which permanents had counters put on them this turn
+    /// ([`ObjectMarks::COUNTERS_PUT`]), as the next turn begins.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_counters_put(&mut self) {
+        for slot in self.marked(ObjectMarks::COUNTERS_PUT).iter() {
+            self.unmark(slot, ObjectMarks::COUNTERS_PUT);
         }
     }
 }

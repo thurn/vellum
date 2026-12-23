@@ -268,6 +268,7 @@ impl Condition {
                 filter.walk(visit);
             }
             Condition::EnteredThisTurn(objects)
+            | Condition::FirstCountersThisTurn(objects)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)

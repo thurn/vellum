@@ -9,13 +9,14 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{Entry, Sink};
+use crate::replacement::event::{CounterAction, Entry, Event, Sink};
 use crate::stack::trigger;
 use crate::state::{
     AbilityMask, AbilityRef, CounterKind, ObjectRef, PendingTrigger, State, TriggerInfo,
     TriggeredAbility,
 };
 use crate::table::{Capability, GameTable};
+use crate::zones::counters::{Putter, Together, listened};
 use vellum_kernel::reference::Permanent;
 
 type Chapter<L> = (<L as Layout>::Card, FaceIx, TriggeredAbility, (u8, u8));
@@ -185,7 +186,8 @@ pub fn advance<L: Layout>(
     }
     let ordered = s.in_game_order(t, adding)?;
     // The lore each Saga had before, which the chapters it crosses are matched from.
-    let mut befores = L::Queue::<Option<L::Count>, 128>::default();
+    // The lore each Saga is given beside it.
+    let mut befores = L::Queue::<Option<(L::Count, L::Count)>, 128>::default();
     sink.together();
     for &slot in ordered.as_slice() {
         let object = s
@@ -204,17 +206,54 @@ pub fn advance<L: Layout>(
                 by_effect: false,
             },
         )?;
-        befores.push(Some(s.counters_of(slot, CounterKind::Lore)))?;
+        befores.push(Some((s.counters_of(slot, CounterKind::Lore), amount)))?;
         let layered = s.layers_read_counters(t, slot, CounterKind::Lore);
         sink.push(s.add_counters(object, CounterKind::Lore, amount, layered)?);
     }
     layers::refresh(s, t, sink)?;
     for (&slot, &before) in ordered.as_slice().iter().zip(befores.as_slice()) {
         use vellum_kernel::Number as _;
-        match_lore(s, t, slot, before.unwrap_or(L::Count::ZERO))?;
+        let before = before.map_or(L::Count::ZERO, |(before, _)| before);
+        match_lore(s, t, slot, before)?;
+    }
+    if listened(t) {
+        let placed = (ordered.as_slice().iter().copied()).zip(
+            befores
+                .as_slice()
+                .iter()
+                .flatten()
+                .map(|&(_, amount)| amount),
+        );
+        lore_put(s, t, active, placed)?;
     }
     sink.apart();
     Ok(())
+}
+
+/// Matches the lore counters `active` put on their Sagas at once against the abilities that
+/// listen for counters put, which a chapter ability is not. Out of line: only a game with such an
+/// ability comes here.
+#[cold]
+#[inline(never)]
+fn lore_put<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    active: Seat,
+    placed: impl Iterator<Item = (L::Slot, L::Count)>,
+) -> Result<(), Full> {
+    use vellum_kernel::Number as _;
+    let mut together = Together::new(Putter::other(active));
+    for (slot, amount) in placed.filter(|(_, amount)| !amount.is_zero()) {
+        let e = Event::CountersAdded {
+            object: s.object_ref(slot),
+            kind: CounterKind::Lore,
+            amount,
+            action: CounterAction::Plain,
+            by: Some(active),
+        };
+        together.matched(s, t, &e)?;
+    }
+    together.finish(s, t)
 }
 
 /// The final chapter number of the Saga permanent in this slot, if it has chapter abilities.

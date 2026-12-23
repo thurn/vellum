@@ -181,6 +181,14 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty()
                     && objects.all(|slot| self.s.tracked(Tracker::EnteredThisTurn, slot))
             }
+            // A permanent is marked once the triggers of the placement are matched, in a game with
+            // a card that asks (`vellum_kernel`'s `Capability::FirstCounters`), so as a trigger
+            // reads it the mark tells of an earlier placement.
+            Condition::FirstCountersThisTurn(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && !objects.any(|slot| self.s.marks(slot).contains(ObjectMarks::COUNTERS_PUT))
+            }
             // See CR 504.1: whether each of the players has drawn a card in their own draw step
             // this turn, counted in a game with a card that asks
             // (`vellum_kernel`'s `Capability::DrewInDrawStep`).

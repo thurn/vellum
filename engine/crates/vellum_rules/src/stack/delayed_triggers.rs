@@ -327,6 +327,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
         } else {
             s.retain_delayed(|d| !earthbent(d));
         }
+        let controller = s.controller(left);
         s.fire_delayed(|d| {
             if d.of.ability.is_earthbend() {
                 return false;
@@ -337,9 +338,12 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             // See CR 700.4: "The term dies means 'is put into a graveyard from the
             // battlefield.'" Match the object as it leaves. Even with time left in the
             // turn it cannot leave twice (see CR 400.7: "An object that moves from one
-            // zone to another becomes a new object").
+            // zone to another becomes a new object"). "When it dies under your control" asks who
+            // controls it just before it leaves (see CR 603.10a), and not what it is then: the
+            // subject's filter only names it.
             if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
                 d.info.object == Some(object)
+                    && is_for(&trigger.whose, controller, d.of.controller.seat())
                     && (trigger.event == TriggerEvent::Leaves
                         || (matches!(to, Zone::Graveyard | Zone::Exile)
                             && trigger.event == TriggerEvent::DiesOrExiled)

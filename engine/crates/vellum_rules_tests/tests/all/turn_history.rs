@@ -197,6 +197,29 @@ fn a_discard_counts_wherever_the_card_goes() {
     assert_eq!(tally(&g, Count::CardsDiscarded, me), 0);
 }
 
+/// A card that leaves a graveyard counts for its owner wherever it goes, and one that leaves
+/// another zone does not.
+#[test]
+fn a_card_that_left_a_graveyard_counts_for_its_owner() {
+    let mut g = game();
+    g.t.read_tallies(&[(Count::CardsLeftGraveyard, Span::ThisTurn)]);
+    let (me, them) = (g.me, g.them);
+    let mut give = |zone| g.give(me, "Test Land", zone);
+    let cards = [
+        give(Zone::Graveyard),
+        give(Zone::Graveyard),
+        give(Zone::Graveyard),
+        give(Zone::Hand),
+    ];
+    moves(&mut g, &cards[..2], Zone::Exile, Reason::Exile);
+    moves(&mut g, &cards[2..3], Zone::Hand, Reason::Effect);
+    moves(&mut g, &cards[3..], Zone::Graveyard, Reason::Discard);
+    assert_eq!(tally(&g, Count::CardsLeftGraveyard, me), 3);
+    assert_eq!(tally(&g, Count::CardsLeftGraveyard, them), 0);
+    g.s.begin_turn(&g.t).unwrap();
+    assert_eq!(tally(&g, Count::CardsLeftGraveyard, me), 0);
+}
+
 /// Creatures count for the player they enter under, still there or not, and an artifact and a
 /// land do not. Lands are counted apart.
 #[test]

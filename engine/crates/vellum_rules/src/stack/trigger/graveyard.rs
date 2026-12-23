@@ -52,3 +52,21 @@ pub(super) fn arrival<L: Layout>(
         })
         .map(|player| TriggerInfo::new(Some(object), player, L::Count::ZERO))
 }
+
+/// Matches a card that is leaving a graveyard, before it moves (see CR 603.10a). See CR 111.6: "A
+/// token isn't a card".
+pub(super) fn departure<L: Layout>(
+    s: &State<L>,
+    object: ObjectRef<L>,
+    whose: &Players,
+    subject: &MatchSubject<'_, L>,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    owner(s, object, subject.controller, true)
+        .filter(|&player| {
+            is_for(whose, player, subject.controller)
+                && !s.object(object.slot).is_token()
+                && subject.matches(object, words)
+        })
+        .map(|player| TriggerInfo::new(Some(object), player, L::Count::ZERO))
+}

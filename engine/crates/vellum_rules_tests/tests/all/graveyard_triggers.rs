@@ -94,6 +94,25 @@ static WATCHER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever one or more cards leave your graveyard during your turn, you gain 1 life."
+static TURN_WATCHER: CardDef = CardDef {
+    name: "Test Turn Watcher",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::triggered(
+            &Trigger::leaves_graveyard(Players::You, Filter::Any).batched(),
+        )
+        .triggers_while(&vellum_card::Condition::TurnOf(Players::You))
+        .effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// "When this card leaves your graveyard, you gain 1 life", which looks back in time to see
 /// itself leave (CR 603.10a).
 static GHOST: CardDef = CardDef {
@@ -184,7 +203,15 @@ static REST: CardDef = CardDef {
 };
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &MOEBA, &TITAN, &WATCHER, &GHOST, &COLLECTOR, &REST, &HERALD,
+    &LAND,
+    &MOEBA,
+    &TITAN,
+    &WATCHER,
+    &GHOST,
+    &COLLECTOR,
+    &REST,
+    &HERALD,
+    &TURN_WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -195,7 +222,8 @@ const DECK: &Decklist = &[
     (2, "Test Collector"),
     (2, "Test Rest"),
     (2, "Test Herald"),
-    (22, "Test Land"),
+    (2, "Test Turn Watcher"),
+    (20, "Test Land"),
 ];
 
 /// A game in the starting player's first main phase.
@@ -344,6 +372,40 @@ fn a_card_leaving_your_graveyard_by_exile_cast_or_return_to_hand_triggers() {
     move_to(&t, &mut s, &mut x, theirs, Zone::Exile, Reason::Exile);
     assert_eq!(s.triggers().len(), 3);
     assert!(s.triggers().iter().all(|tr| tr.of.controller.seat() == p));
+}
+
+/// Cards that leave at once trigger "one or more cards" once, however many leave and whatever
+/// other graveyards the batch empties. Cards of an opponent's graveyard alone, and any on the
+/// opponent's turn, trigger nothing.
+#[test]
+fn one_or_more_cards_leaving_your_graveyard_trigger_once_on_your_turn() {
+    let (t, mut s, p, mut x) = game();
+    put(&t, &mut s, &mut x, p, "Test Turn Watcher");
+    let mut leave = |s: &mut State, owners: &[Seat]| {
+        let cards = owners.iter().fold(Bitboard::EMPTY, |all, &owner| {
+            all | Bitboard::single(card_in(&t, s, owner, "Test Land", Zone::Graveyard))
+        });
+        event::move_batch(
+            s,
+            &t,
+            &mut x.events,
+            cards,
+            Zone::Exile,
+            Reason::Exile,
+            Entry::default(),
+        )
+        .unwrap();
+        s.triggers().len()
+    };
+    assert_eq!(
+        leave(&mut s, &[p.other(), p, p]),
+        1,
+        "once for two of three"
+    );
+    assert_eq!(leave(&mut s, &[p.other()]), 1, "none of yours left");
+    s.begin_turn(&t).unwrap();
+    assert_ne!(s.turn().active(), p);
+    assert_eq!(leave(&mut s, &[p]), 1, "on the opponent's turn");
 }
 
 /// Matched before the card moves (CR 603.10a), a card that triggers as it leaves its

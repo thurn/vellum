@@ -29,6 +29,7 @@ mod emblems;
 mod graveyards;
 mod inputs;
 mod mentions;
+mod player_totals;
 mod refusals;
 mod results;
 

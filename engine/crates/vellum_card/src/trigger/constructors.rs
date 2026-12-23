@@ -32,7 +32,7 @@ impl Trigger {
         Trigger::of(TriggerEvent::Takes(designation), Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever one or more" objects match a dies, leaves, or graveyard arrival event.
+    /// "Whenever one or more" objects match a dies or leaves event, or arrive in or leave a graveyard.
     #[must_use]
     pub const fn batched(self) -> Trigger {
         Trigger {

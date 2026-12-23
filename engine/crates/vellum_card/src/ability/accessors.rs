@@ -141,6 +141,13 @@ impl Ability {
         self.flags & CONDITION_AT_TRIGGER_ONLY != 0
     }
 
+    /// Whether the condition, once true as the ability triggered, needs no second check as it
+    /// resolves: it is part of the trigger event ([`Ability::condition_at_trigger_only`]) or asks
+    /// only about that event ([`Condition::settled_by_event`]).
+    pub fn condition_settled_at_trigger(&self) -> bool {
+        self.condition_at_trigger_only() || self.condition.is_some_and(Condition::settled_by_event)
+    }
+
     /// The rule it changes ([`Ability::rule_change`], [`Ability::starting`]).
     #[inline]
     pub const fn rule(&self) -> Option<&'static RuleChange> {

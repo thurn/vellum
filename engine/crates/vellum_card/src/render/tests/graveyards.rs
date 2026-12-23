@@ -46,6 +46,20 @@ fn a_card_leaving_a_graveyard_renders_as_its_oracle_trigger() {
     );
 }
 
+/// Attuned Hunter's "Whenever one or more cards leave your graveyard during your turn".
+#[test]
+fn several_cards_leaving_a_graveyard_render_as_their_oracle_trigger() {
+    static LEAVE: Trigger = Trigger::leaves_graveyard(Players::You, Filter::Any).batched();
+    assert_eq!(
+        render_ability(
+            &Ability::triggered(&LEAVE)
+                .triggers_while(&crate::effect::Condition::TurnOf(Players::You))
+                .effect(&GAIN)
+        ),
+        "Whenever one or more cards leave your graveyard during your turn, you gain 1 life."
+    );
+}
+
 /// Six's "During your turn, nonland permanent cards in your graveyard have retrace."
 #[test]
 fn granted_retrace_during_your_turn_renders_as_its_oracle_sentence() {

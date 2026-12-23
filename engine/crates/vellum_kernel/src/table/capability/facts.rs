@@ -151,6 +151,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {
             Capability::EnteredThisTurn.bit()
         }
+        Node::Condition(Condition::FirstCountersThisTurn(_)) => Capability::FirstCounters.bit(),
         Node::Amount(Amount::Devotion { .. }) => Capability::Devotion.bit(),
         Node::Amount(Amount::Speed(_)) => Capability::Speed.bit() | Capability::PlayerMarks.bit(),
         Node::Condition(Condition::ItIs(_)) => {

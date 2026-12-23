@@ -220,6 +220,13 @@ kinds! {
         /// each filter, by the number the game's table gives it
         /// ([`crate::trackers::Tallies::damager_filters`]).
         CombatDamagerKinds = "kinds of source that dealt them combat damage this turn, one bit each" => None,
+        /// The cards that left the player's graveyard this turn, for whatever zone, each counted
+        /// for its owner (see [CR 404.1]): "Any object that's countered, discarded, destroyed, or
+        /// sacrificed is put on top of its owner's graveyard". Essence Anchor's "if a card left
+        /// your graveyard this turn" reads it.
+        ///
+        /// [CR 404.1]: https://yawgatog.com/resources/magic-rules/#R4041
+        CardsLeftGraveyard = "cards that left their graveyard this turn" => None,
     }
 }
 

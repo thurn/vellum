@@ -75,6 +75,11 @@ pub enum Tally {
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".
     PlayedFromElsewhere,
+    /// The cards that left the player's graveyard, for whatever zone: Essence Anchor's "if a card
+    /// left your graveyard this turn". A token is no card ([CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    CardsLeftGraveyard,
 }
 
 /// When a [`Tally`] is counted over.

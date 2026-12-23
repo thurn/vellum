@@ -144,9 +144,12 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Untapped
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
-        ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves | ClassifiedTrigger::DiesOrExiled => {
-            (About::Either, trigger.batched)
-        },
+        // The player who controls the permanent as it leaves: of "one or more" of them, and of the
+        // one a delayed ability carries, "when it dies under your control this turn".
+        ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves | ClassifiedTrigger::DiesOrExiled => (
+            About::Either,
+            trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
+        ),
         ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block

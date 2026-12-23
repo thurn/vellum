@@ -111,6 +111,11 @@ impl Ctx {
                     "no {what} entered the battlefield under {whose} control {when}"
                 ));
             }
+            // "No card left your graveyard this turn".
+            (Tally::CardsLeftGraveyard, Some(false)) => {
+                let whose = self.possessive(players);
+                return Some(format!("no card left {whose} graveyard {when}"));
+            }
             _ => {}
         }
         let you = players == Players::You;
@@ -199,6 +204,9 @@ impl Ctx {
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
+            Tally::CardsLeftGraveyard => {
+                format!("{many} cards left {} graveyard {when}", whose(who, you))
+            }
             Tally::CardsDiscarded => format!("{who} discarded {many} cards {when}"),
             Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
@@ -288,6 +296,9 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             format!("a nonland permanent left the battlefield under {whose} control {when}")
         }
         Tally::SpellsWarped => format!("{who} warped a spell {when}"),
+        Tally::CardsLeftGraveyard => {
+            format!("a card left {} graveyard {when}", whose(who, you))
+        }
         Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
         Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => {
             let whose = whose(who, you);
@@ -333,6 +344,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::CombatDamageTaken
+        | Tally::CardsLeftGraveyard
         | Tally::LandsEntered
         | Tally::ArtifactsEntered
         | Tally::CreaturesEntered => return None,

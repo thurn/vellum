@@ -1,6 +1,7 @@
 //! The object a trigger's event is about.
 
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// The object a trigger's event is about.
 #[derive(Clone, Copy, Debug)]
@@ -33,4 +34,35 @@ pub enum Subject {
     /// own entering even if it is no longer an artifact. Kappa Cannoneer, Hero of Goma Fada,
     /// Angelic Accord's rally creatures (Tajuru Warcaller).
     ThisOr(Filter),
+}
+
+impl Subject {
+    /// Whether the filter names spells: it has [`Filter::InZone`] of the stack, alone or among its
+    /// parts or alternatives, as "a creature you control or a creature spell you control" says of
+    /// what becomes a target (Surrak, Elusive Hunter). Any other description means a permanent
+    /// ([CR 109.2]): "If a spell or ability uses a description of an object that includes a card
+    /// type or subtype, but doesn't refer to a specific zone or include the word 'card,' 'spell,'
+    /// 'source,' or 'scheme,' it means a permanent of that card type or subtype on the
+    /// battlefield."
+    ///
+    /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+    pub fn names_spells(&self) -> bool {
+        match self {
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) => {
+                names_spells(filter)
+            }
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_) => false,
+        }
+    }
+}
+
+fn names_spells(filter: &Filter) -> bool {
+    match filter {
+        Filter::InZone(zone) => *zone == Zone::Stack,
+        Filter::All(filters) | Filter::AnyOf(filters) => filters.iter().any(names_spells),
+        _ => false,
+    }
 }

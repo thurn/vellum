@@ -37,6 +37,17 @@ pub enum Condition {
     /// "If it entered this turn", "as long as this entered this turn": there is such an
     /// object, and every one is a permanent that entered the battlefield this turn.
     EnteredThisTurn(Objects),
+    /// "If it's the first time counters have been put on that creature this turn" (Stalwart
+    /// Successor), the intervening "if" of a counters-put trigger
+    /// ([`crate::TriggerEvent::CountersPut`]) about the permanent the counters were put on: no
+    /// counters of any kind were put on it earlier in the turn. Counters it was given as it
+    /// entered count ([CR 122.6]): "putting counters on that object while it's on the
+    /// battlefield and also to an object that's given counters as it enters the battlefield."
+    /// Counters of two kinds put at once are one time. What the event was does not change, so the
+    /// ability need not ask again as it resolves ([`Condition::settled_by_event`]).
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    FirstCountersThisTurn(Objects),
     /// "If it's on the battlefield": there is such an object, on the battlefield. Of the
     /// ability's source, it is still the object that it was when the ability triggered: one
     /// that left and came back is a new object
@@ -333,6 +344,7 @@ impl Condition {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }
             Condition::EnteredThisTurn(objects)
+            | Condition::FirstCountersThisTurn(objects)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
@@ -393,6 +405,7 @@ impl Condition {
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
+            | Condition::FirstCountersThisTurn(objects)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
@@ -419,6 +432,20 @@ impl Condition {
 }
 
 impl Condition {
+    /// Whether this asks only about the event that made an ability trigger, which nothing later
+    /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
+    /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
+    /// answer to such a question is then the same.
+    ///
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    pub const fn settled_by_event(&self) -> bool {
+        matches!(
+            self,
+            Condition::FirstCountersThisTurn(_)
+                | Condition::Not(Condition::FirstCountersThisTurn(_))
+        )
+    }
+
     /// Whether `test` holds of this condition or of one it is made of.
     pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
         test(self)
@@ -437,6 +464,7 @@ impl Condition {
                 | Condition::Compare(..)
                 | Condition::Is(..)
                 | Condition::EnteredThisTurn(_)
+                | Condition::FirstCountersThisTurn(_)
                 | Condition::OnBattlefield(_)
                 | Condition::Token(_)
                 | Condition::Cast(_)

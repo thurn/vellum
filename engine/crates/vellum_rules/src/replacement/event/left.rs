@@ -225,6 +225,43 @@ pub(super) fn note_discarded<L: Layout>(
     Ok(())
 }
 
+/// Whether a card of the game reads the cards that left a player's graveyard this turn: one load
+/// of the table.
+#[inline]
+pub(super) fn counts_leaving_graveyards(t: &GameTable) -> bool {
+    (t.tally_place(Count::CardsLeftGraveyard, Span::ThisTurn)).is_some()
+}
+
+/// Counts each card of the batch that leaves a graveyard for the player whose graveyard it is,
+/// its owner, before any of them moves (see [CR 404.1]): "Each player's graveyard starts out
+/// empty." In the shared-deck format it leaves every player's graveyard ("Anything referring to
+/// 'your' graveyard or library is referencing the shared zone"). A token that ceases to exist
+/// there is no card (see [CR 111.6]): "A token isn't a card".
+///
+/// [CR 404.1]: https://yawgatog.com/resources/magic-rules/#R4041
+/// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+#[cold]
+#[inline(never)]
+pub(super) fn note_left_graveyards<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+) -> Result<(), Full> {
+    for &(slot, from, dest, _, _) in moves {
+        if from != Zone::Graveyard || dest == Zone::Graveyard || s.object(slot).is_token() {
+            continue;
+        }
+        if s.shares_zones() {
+            for player in s.players().in_seat_order() {
+                s.count(t, Count::CardsLeftGraveyard, player)?;
+            }
+        } else if let Some(player) = s.object(slot).owner() {
+            s.count(t, Count::CardsLeftGraveyard, player)?;
+        }
+    }
+    Ok(())
+}
+
 /// Whether a card of the game reads the lands, the creatures or the artifacts that entered under
 /// a player's control this turn: one load of the table.
 #[inline]

@@ -65,6 +65,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::WonFlip
         | Condition::WonClash
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)

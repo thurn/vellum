@@ -1,0 +1,43 @@
+//! Totals over players that a static ability's amount reads as its layer applies.
+//!
+//! Implements: none. Reads the players' state for the layers.
+
+use vellum_card::Players;
+
+use super::LayerResults;
+use crate::layout::Layout;
+use crate::player::Player;
+use crate::player_set::PlayerSet;
+use crate::state::State;
+
+/// The total of `read` over `players`, as a static ability's amount reads unspent mana (see
+/// CR 106.4), from the state as the layers apply.
+pub(super) fn each_total<L: Layout>(
+    s: &State<L>,
+    players: Players,
+    results: &impl LayerResults,
+    read: impl Fn(&Player<L>) -> i64,
+) -> i64 {
+    // Read as the layer applies ([`reads_results`]), so this is the controller after
+    // layer 2: a permanent another player gained control of reads that player's mana.
+    let controller = results.you();
+    let who = match players {
+        Players::You => PlayerSet::only(controller),
+        Players::EachOpponent
+        | Players::EachPlayer
+        | Players::Target(_)
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_)
+        | Players::Enchanted
+        | Players::ThatPlayer
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Chosen
+        | Players::MostLife
+        | Players::SubgameNonwinners
+        | Players::EachOther(_) => s.opponents_of(controller),
+    };
+    who.in_seat_order()
+        .map(|p| read(s.player(p)))
+        .fold(0i64, i64::saturating_add)
+}

@@ -428,6 +428,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 // A land that left, and a spell cast for its mana cost.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),
                 Tally::SpellsWarped => Some(Tally::SpellsCast),
+                // A permanent card that arrived in the graveyard, and one that left it.
+                Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 _ => None,
             };
             if let Some(other) = tally_neighbour {

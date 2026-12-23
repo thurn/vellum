@@ -658,6 +658,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), so paying a crew cost leaves a memo
         /// on the Vehicle for each creature tapped ([`crate::Memo::CrewedBy`]).
         ReadsCrewedBy = 164,
+        /// A card asks whether it is the first time counters were put on a permanent this turn
+        /// ([`Condition::FirstCountersThisTurn`]), so each permanent given counters is marked for
+        /// the turn ([`crate::memos::ObjectMarks::COUNTERS_PUT`]).
+        FirstCounters = 165,
     }
     numbers below Capabilities::BITS;
 }
