@@ -76,7 +76,7 @@ pub(super) fn narrow<L: Layout>(
 }
 
 /// How many of `objects` `owner` owns.
-fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Seat) -> u32 {
+fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<Seat>) -> u32 {
     objects
         .filter(|slot| s.object(slot).owner() == owner)
         .count()
@@ -93,7 +93,7 @@ pub(in crate::casting) fn most<L: Layout>(
     set: TargetSet<L>,
 ) -> u64 {
     if spec.same_owner {
-        let most = (set.objects.sorted(|slot| slot))
+        let most = (set.objects.sorted(|slot| slot).into_iter())
             .map(|slot| owned_by(s, set.objects, s.object(slot).owner()))
             .max();
         return most.unwrap_or(0).into();
