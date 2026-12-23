@@ -14,6 +14,7 @@ use crate::derive::recipe::{self, Opening, source_name};
 use crate::{names, props};
 use events::{add_mana_for, equip_ability, has_subtype, with_targets};
 
+mod boundaries;
 mod contrasts;
 mod events;
 mod subjects;
@@ -59,6 +60,9 @@ pub(in crate::derive) fn condition_contrasts(generator: &mut crate::derive::Gene
         generator.play_recipe(&opening);
     }
     recipe::split_casts(generator);
+    for opening in boundaries::openings(def) {
+        generator.play_recipe(&opening);
+    }
 }
 
 fn attacks(ability: &Ability) -> bool {

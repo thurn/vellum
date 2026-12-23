@@ -250,7 +250,7 @@ fn conditions(
     }
 }
 
-fn power_filter(parts: &[Filter]) -> bool {
+pub(super) fn power_filter(parts: &[Filter]) -> bool {
     parts.iter().any(|p| {
         matches!(
             p,

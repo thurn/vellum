@@ -10,6 +10,7 @@ use vellum_scenario::{Action, Pick, Scenario};
 use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
 use crate::{CARDS, derive, tests::fixtures};
 
+mod boundaries;
 mod conditions;
 mod costs;
 mod mana;

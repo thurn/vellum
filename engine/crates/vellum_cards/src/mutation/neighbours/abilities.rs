@@ -544,6 +544,13 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
         // From this permanent, or from an attacker of you, to every attacker.
         Subject::This | Subject::AttackingYouOrYourPlaneswalkers => Subject::A(Filter::Any),
         Subject::A(_) | Subject::AttachedTo => Subject::This,
+        // A card is cycled from a hand, so it is never the permanent on the battlefield that
+        // listens for "another card". Every game plays the same without "another".
+        Subject::Another(_)
+            if trigger.event == TriggerEvent::Cycles && ability.zones() == ZoneSet::BATTLEFIELD =>
+        {
+            Subject::This
+        }
         Subject::Another(filter) => Subject::A(filter),
         // Without "this creature or", it no longer triggers on itself if it fails the filter.
         Subject::ThisOr(filter) => Subject::Another(filter),

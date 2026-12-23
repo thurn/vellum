@@ -212,28 +212,26 @@ fn generated_scenarios_resolve_delays_created_by_spells_and_activations() {
                 .iter()
                 .filter(|a| matches!(a, Action::Cast { .. }))
                 .count();
-            let hand = scenario.setup.players[0].hand.len() - casts + usize::from(paid);
+            // One game goes on to the upkeep after the delayed draw's, where nothing may
+            // trigger again. The only other card it draws is the draw step's between them.
+            let waits = scenario.name.contains("wait through two upkeeps");
+            let hand = scenario.setup.players[0].hand.len() - casts
+                + usize::from(paid)
+                + usize::from(waits);
             actions.push(ME.has_cards(Zone::Hand, u8::try_from(hand).unwrap()));
             let trace =
                 vellum_scenario::trace(cards, &scenario.actions(Vec::leak(actions))).unwrap();
             let end = trace.last().unwrap();
-            if paid {
-                assert_eq!(
-                    (end.turn, end.step),
-                    (upkeep, TurnStep::Upkeep),
-                    "{}",
-                    scenario.name
-                );
-                accepted = true;
+            let expected = if waits {
+                (upkeep + 2, TurnStep::Upkeep)
+            } else if paid {
+                (upkeep, TurnStep::Upkeep)
             } else {
-                assert_eq!(
-                    (end.turn, end.step),
-                    (scenario.setup.turn, scenario.setup.step),
-                    "{}",
-                    scenario.name
-                );
-                declined = true;
-            }
+                (scenario.setup.turn, scenario.setup.step)
+            };
+            assert_eq!((end.turn, end.step), expected, "{}", scenario.name);
+            accepted |= paid;
+            declined |= !paid;
         }
         assert!(accepted && declined, "{}", def.name);
     }
