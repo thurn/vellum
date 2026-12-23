@@ -5,6 +5,7 @@ use vellum_card::prelude::{
     Ability, Amount, CardDef, CounterKind, Face, ManaColor, ManaCost, ManaSet, Replacement, Types,
     card,
 };
+use vellum_card::{Chosen, Cost, CostAction, CostPart, Filter, Measure};
 use vellum_kernel::query::Copiable;
 use vellum_kernel::zone::Place;
 
@@ -42,14 +43,50 @@ static ROCK: CardDef = card(
         .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless))])],
 );
 
-static TABLE: CardTable = CardTable::new(&[&LAND, &X_ARTIFACT, &ROCK, &TREASURE]);
+/// "Tap two untapped creatures you control: Add {C}."
+static PAIR_TAPPER: CardDef = card(
+    "Test Stack Pair Tapper",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::mana(
+            Cost::of_parts(&[CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::CREATURE),
+                    measure: Measure::Count(2),
+                    other: false,
+                },
+            )]),
+            ManaSet::one(ManaColor::Colorless),
+        )])],
+);
+static CREATURE: CardDef = card(
+    "Test Stack Creature",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)],
+);
+
+static TABLE: CardTable = CardTable::new(&[
+    &LAND,
+    &X_ARTIFACT,
+    &ROCK,
+    &TREASURE,
+    &PAIR_TAPPER,
+    &CREATURE,
+]);
 
 // The tokens are in the deck only so that the game table indexes them.
 static DECK: &Decklist = &[
     (2, X_ARTIFACT.name),
     (1, ROCK.name),
     (1, TREASURE.name),
-    (36, "Test Land"),
+    (1, PAIR_TAPPER.name),
+    (1, CREATURE.name),
+    (34, "Test Land"),
 ];
 
 /// Puts a stack of `count` tokens of `def` onto the battlefield under `owner`'s control.
@@ -217,4 +254,38 @@ fn twenty_distinct_extra_sources_pay_x_of_twenty_in_large() {
     }
     assert_eq!(most, COUNT as u64);
     assert_eq!(large.counters_of(spell, CounterKind::Charge), COUNT as u64);
+}
+
+/// A mana ability that taps two creatures takes both from one stack of tokens and leaves the
+/// rest of the stack untapped, and is offered only while two are left.
+#[test]
+fn a_stack_of_tokens_pays_an_outlet_that_taps_two() {
+    for (count, times) in [(1, 0), (2, 1), (3, 1), (5, 2)] {
+        let mut g = Game::with(&TABLE, DECK, Profile::EXACT);
+        let me = g.me;
+        let tapper = g.give(me, PAIR_TAPPER.name, Zone::Battlefield);
+        let mut large = g.s.widen();
+        let tapper: LargeSlot = tapper.to().unwrap();
+        token_stack(&g.t, &mut large, me, &CREATURE, count);
+        let mut x = Scratch::<Large>::new();
+        let mut activated = 0;
+        loop {
+            let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+                panic!("expected priority");
+            };
+            assert_eq!(d.kind, DecisionKind::Priority, "identical tokens ask nothing");
+            let offer = (0..d.candidates.len()).find(|&i| {
+                matches!(d.candidates.option(Choice(i as u16)),
+                    Some(Opt::Activate { slot, .. }) if slot == tapper)
+            });
+            let Some(i) = offer else { break };
+            apply(&mut large, &g.t, &mut x, &mut Replay, Choice(i as u16));
+            activated += 1;
+        }
+        assert_eq!(activated, times, "{count} tokens");
+        assert_eq!(
+            large.player(me).mana().amounts()[ManaColor::Colorless.index()],
+            times,
+        );
+    }
 }
