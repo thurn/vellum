@@ -266,7 +266,9 @@ pub(crate) fn relay_urls(network: &Network) -> Result<Vec<RelayUrl>, LinkError> 
     };
     match network {
         Network::Relays => RELAYS.iter().map(|url| parse(url)).collect(),
-        Network::LoopbackRelays(urls) | Network::RelayOnly(urls) => urls.iter().map(|url| parse(url)).collect(),
+        Network::LoopbackRelays(urls) | Network::RelayOnly(urls) => {
+            urls.iter().map(|url| parse(url)).collect()
+        }
         Network::Loopback(_) => Ok(Vec::new()),
     }
 }
@@ -320,13 +322,11 @@ fn local_only(
 /// from which iroh picks a home relay: [`NetReportConfig::minimal`] turns them off, and then
 /// [`Endpoint::online`] never returns.
 fn relay_only(builder: iroh::endpoint::Builder) -> iroh::endpoint::Builder {
+    let mut report = NetReportConfig::minimal();
+    report.https_probes = true;
     builder
         .portmapper_config(PortmapperConfig::Disabled)
-        .net_report_config(
-            NetReportConfig::default()
-                .https_probes(true)
-                .captive_portal_check(false),
-        )
+        .net_report_config(report)
         .clear_ip_transports()
 }
 
