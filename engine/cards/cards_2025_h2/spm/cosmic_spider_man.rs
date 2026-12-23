@@ -6,6 +6,7 @@
 //! At the beginning of combat on your turn, other Spiders you control gain flying, first strike,
 //! trample, lifelink, and haste until end of turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
