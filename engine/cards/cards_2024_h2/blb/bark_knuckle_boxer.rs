@@ -63,5 +63,33 @@ pub mod scenarios {
                     Resolve,
                     ME.has(Zone::Graveyard, BOXER, 1),
                 ]),
+            // Foggy Swamp Hunters' static ability reads a count of what happened this turn,
+            // so counting the mana spent leaves characteristics stale before the expend
+            // triggers are matched.
+            Scenario::new("expend 4 while a static ability counts this turn's events")
+                .interaction(&[Card::FoggySwampHunters])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        BOXER,
+                        Card::FoggySwampHunters,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::GrizzlyBears, Card::GrizzlyBears])
+                .actions(&[
+                    ME.casts(Card::GrizzlyBears),
+                    Resolve,
+                    ME.casts(Card::GrizzlyBears),
+                    stack(2),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Battlefield, Card::GrizzlyBears, 2),
+                    ME.has(Zone::Battlefield, Card::FoggySwampHunters, 1),
+                ]),
         ];
 }

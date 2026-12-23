@@ -21,6 +21,7 @@ use crate::card::{Amount, Behavior, Effect, FaceIx, ManaColor, ManaCost, Rewrite
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{CastKind, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
@@ -138,6 +139,7 @@ pub(crate) fn colors_of<N: Copy + Default + PartialEq>(spent: &[N; 6]) -> u8 {
 pub(super) fn record<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     c: &Casting<L>,
     spent: [L::Mana; 6],
 ) -> Result<(), Full> {
@@ -155,7 +157,7 @@ pub(super) fn record<L: Layout>(
     {
         return Ok(());
     }
-    record_read(s, t, c, spent)
+    record_read(s, t, sink, c, spent)
 }
 
 #[cold]
@@ -163,6 +165,7 @@ pub(super) fn record<L: Layout>(
 fn record_read<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     c: &Casting<L>,
     spent: [L::Mana; 6],
 ) -> Result<(), Full> {
@@ -202,7 +205,7 @@ fn record_read<L: Layout>(
         )
         .is_some()
         {
-            super::expend::record(s, t, c.player, &spent)?;
+            super::expend::record(s, t, sink, c.player, &spent)?;
         }
         return Ok(());
     }
@@ -228,12 +231,13 @@ fn record_read<L: Layout>(
 pub(super) fn record_one<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     c: &Casting<L>,
     color: ManaColor,
 ) -> Result<(), Full> {
     let mut spent = [L::Mana::default(); 6];
     spent[color.index()] = L::Mana::from(1);
-    record(s, t, c, spent)
+    record(s, t, sink, c, spent)
 }
 
 /// Whether `cost`, a card's mana cost, "could be paid by some amount of, or all of" the mana

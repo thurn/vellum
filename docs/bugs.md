@@ -6,6 +6,18 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A random game panicked while its player paid for a spell.** A debug build
+  stopped with "derived read while dirty" when a player cast a spell with an
+  expend card on the battlefield, in a game that also had a card whose static
+  ability reads a count of this turn's events, such as Foggy Swamp Hunters.
+  Counting the mana spent marked the layer results stale, and the expend
+  triggers were matched before anything recomputed them. A release build would
+  have read the old results. Guard: `casting::expend::record` refreshes the
+  layers before it matches, and a scenario in
+  `engine/cards/cards_2024_h2/blb/bark_knuckle_boxer.rs` plays the two cards
+  together. `State::derived`'s debug assertion is what caught it, in a random
+  game of the `oracle-generated` checks.
+
 - **A player leaving a multiplayer game was mishandled in four ways.** Skewer
   the Critics was not offered for its spectacle cost when the opponent who had
   lost life had left. A creature phased out under a departed player never phased
