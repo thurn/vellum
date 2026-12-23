@@ -46,9 +46,16 @@ pub enum Reserve {
     /// One CPU loan to a scheduled audit. The time balance limits its frequency.
     /// A repair may stop it without taking cores from the tip reserve.
     Audit,
+    /// A nightly exploration in a cloud container. The container runs nothing else, so one
+    /// command may hold every core the scheduler shares, past the two thirds it lends others.
+    Container,
 }
 
 impl Reserve {
+    /// The cores to ask for to get as many as the reserve allows: the scheduler grants no more
+    /// than the machine has.
+    pub const EVERY_CORE: u32 = 256;
+
     pub fn is_tip(self) -> bool {
         matches!(self, Self::TipBuild | Self::TipRound)
     }

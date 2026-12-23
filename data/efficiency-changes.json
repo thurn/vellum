@@ -3225,5 +3225,10 @@
     "label": "A cloud session's `ignite land` first builds and runs the release ref's `ignite` when its own is older, as `ignite start` does. Two sessions claimed before landings that lose two passes got a turn on `staging` had lost 8 more passes, 61 minutes, after that change was released. The build takes a container about 6 minutes, only when Ignite's source has changed, and a session's later builds reuse its output.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud container's nightly exploration builds on all four cores instead of one, sizes `oracle-generated` batches by their measured CPU per check, and starts the next `fuzz` checks while a long one runs. On December 22 the two families kept 1.2 and 1.4 of 4 cores busy.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

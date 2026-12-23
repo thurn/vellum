@@ -20,6 +20,9 @@ use crate::server::Context;
 /// The days of spending that decide which family runs next.
 const WINDOW_DAYS: f64 = 30.0;
 
+/// Tells a family's `next` command how many checks the batch wants.
+const WANTED_ENV: &str = "IGNITE_NEXT_CHECKS";
+
 /// The most lines of a run's output a report carries.
 const OUTPUT_LINES: usize = 40;
 
@@ -101,7 +104,7 @@ impl Idle {
         let batch = if let Some(batch) = saved {
             batch
         } else {
-            let batch = self.ask_next(ctx, name, family, tree, path)?;
+            let batch = self.ask_next(ctx, name, family, tree, path, None)?;
             if batch.is_empty() {
                 return Ok(false);
             }
@@ -188,7 +191,9 @@ impl Idle {
         Ok(!family.needs.is_empty())
     }
 
-    /// Asks the family's `next` command for checks, keeping those not played before.
+    /// Asks the family's `next` command for checks, keeping those not played before. `wanted`
+    /// is how many checks a batch of a measured size still needs, which the command finds in
+    /// [`WANTED_ENV`] and may ignore, and the cores it may use to find them.
     pub(super) fn ask_next(
         &self,
         ctx: &Context,
@@ -196,10 +201,15 @@ impl Idle {
         family: &Family,
         tree: &TreeId,
         path: &Path,
+        wanted: Option<(usize, u32)>,
     ) -> Result<Vec<NewCheck>> {
         let next = family.next.as_deref().unwrap_or_default();
-        let mut spec = self.command(adapters::words(next), path, Vec::new(), tree, family);
-        spec.cores = 1;
+        let env = wanted
+            .map(|(checks, _)| (WANTED_ENV.to_owned(), checks.to_string()))
+            .into_iter()
+            .collect();
+        let mut spec = self.command(adapters::words(next), path, env, tree, family);
+        spec.cores = wanted.map_or(1, |(_, cores)| cores.max(1));
         let run = ctx.launcher.run(&spec);
         self.add_spent(name, &run.usage)?;
         if run.exit != Some(0) {

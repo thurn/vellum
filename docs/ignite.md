@@ -1748,7 +1748,10 @@ Rules for cores:
   (`NEXTEST_TEST_THREADS`, `RUST_TEST_THREADS`, `IGNITE_CORES`). Where there is
   no jobserver (on Windows), `CARGO_BUILD_JOBS` is the grant too.
 
-- One command takes at most two thirds of the machine's cores.
+- One command takes at most two thirds of the machine's cores. A nightly
+  exploration in a cloud container is an exception, because the container runs
+  nothing else. Its builds, and a command that plays a whole batch, may take
+  every core (`Reserve::Container`).
 
 - Agent commands for a regression or a master-lag justiciar ticket go ahead of
   other waiting agent commands, even ones that have waited two minutes. Tip
@@ -5758,6 +5761,20 @@ work.
   product is current. When the build manager counted it current and Cargo does
   not, the compile happens there and not inside the checks' commands, each of
   which has only its share of the batch's 1800 CPU seconds.
+- A nightly exploration batch keeps the machine's cores busy until its allowance
+  of CPU seconds is used. Ignite records what a check of each family costs, from
+  the commands that ran.
+  - A family that holds a shared resource runs one command at a time, so its
+    batch is sized to use about 70% of the allowance. `next` finds the number of
+    checks still wanted in `IGNITE_NEXT_CHECKS`. A `next` that ignores it is
+    asked again, up to eight times.
+  - The commands of any other family that does not declare `grows` share a
+    queue. When it is empty, Ignite asks `next` for more checks. A check whose
+    kind is known to take longer than the time left is not started and stays in
+    the saved batch. Two checks are of one kind when their names differ only in
+    numbers.
+  - A command stopped at its time limit keeps the results of the checks it
+    finished. The others stay first in the saved batch.
 - A nightly JSONL family with a finite inventory can also declare
   `native_tier = "scheduled"` and `schedule_hours = 24`. With family shares
   enabled, the first eligible canonical verifier in platform order runs the full
