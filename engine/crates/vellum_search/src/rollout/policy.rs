@@ -363,9 +363,8 @@ impl<L: Layout> Policy<'_, L> {
         let mut evoked = false;
         for option in costs.paid(f) {
             v += match option {
-                // Escape and flashback: a card back from the graveyard, for its cost. Buyback:
-                // the card back in hand. Mutate: a cheaper creature whose mutate ability
-                // triggers, on one already there.
+                // Escape and flashback: a card back from the graveyard, for its cost. Buyback: the
+                // card back in hand. Mutate: a cheaper creature, and its mutate trigger.
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
