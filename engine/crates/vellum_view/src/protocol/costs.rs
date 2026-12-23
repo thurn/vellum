@@ -174,15 +174,16 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
     chain(parts, Msg::prompt_candidate_joined)
 }
 
-/// The casting `option` with its mana, or with its whole cost where a flashback or kicker cost
+/// The casting `option` of `face` with its mana, the gift it promises, or with its whole cost where a flashback or kicker cost
 /// has parts that are not mana.
-pub(super) fn option_cost(option: CastingOption) -> CastingCost {
+pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
     let mana = match option {
         CastingOption::Flashback { cost, parts } | CastingOption::Kicker { cost, parts, .. }
             if !parts.is_empty() =>
         {
             vellum_card::render::render_cost(&Cost::of(cost, parts))
         }
+        CastingOption::Gift => vellum_card::render::render_gift(face).unwrap_or_default(),
         _ if option.cost() == ManaCost::NONE => String::new(),
         _ => mana_text(option.cost()),
     };
