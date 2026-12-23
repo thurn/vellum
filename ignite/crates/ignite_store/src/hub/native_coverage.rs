@@ -543,7 +543,7 @@ fn shared_pin(
 /// Whether the claim moves an interrupted host sweep from its pin to `master`. A pin keeps the
 /// listing and inputs of its commit, and an interruption otherwise keeps the pin until a full
 /// pass, so a change on master that would let the sweep finish could never reach it. The pin
-/// moves, when `master` has moved on, in three cases:
+/// moves, when `master` has moved on, in four cases:
 /// - A build, the listing or a listed suite ended without progress (`stuck`). A tree denial, stop or
 ///   lost lease alone cannot show that the pin is stuck. In December 2026 jarvis retried
 ///   a `client-interface-frame-limits` pin for days after master had cut the check from
@@ -554,6 +554,8 @@ fn shared_pin(
 ///   (`pinned_share`), so master declares the family differently. On cygnus in December 2026 a
 ///   `client-interface-nightly` pin kept its listing of 283,712 checks after master cut the
 ///   listing to a daily slice. A row pinned before the share was recorded counts as changed.
+/// - It is past its repair deadline and its latest attempt used the longest turn a sweep gets
+///   without passing one more check ([`wasted_turn`]).
 /// - It has held the pin for a whole schedule interval, and at least the day after which an
 ///   overdue sweep needs repair. A shorter wait, such as a reserved retry after a landing took
 ///   its tree while the sweep progressed, keeps the pin.
@@ -564,11 +566,32 @@ fn shared_pin(
 fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) -> bool {
     !row.schedule.cloud
         && row.target.as_ref().is_some_and(|pin| pin != master)
-        && ((!row.rotation && (row.stuck || row.pinned_share != row.schedule.cpu_minutes))
+        && ((!row.rotation
+            && (row.stuck
+                || row.pinned_share != row.schedule.cpu_minutes
+                || wasted_turn(row, now)))
             || row.started.is_some_and(|at| {
                 let interval = f64::from(row.schedule.hours) * 3600.;
                 now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
             }))
+}
+
+/// Whether a sweep past its repair deadline reported that its latest attempt made no progress in
+/// a turn of [`STALLED_TURN_S`], the longest there is. Another such turn on the same pin may
+/// end the same way, and the pin keeps out any fix that has reached master since. A shorter
+/// attempt, such as one that found no tree or lost it to a landing, says nothing about the pin.
+/// On cygnus in December 2026 two turns of a `client-windows-test` sweep ran out in the suite
+/// `vellum_client`, on a pin older than the fix for two tests of that suite that master had.
+///
+/// [`STALLED_TURN_S`]: ignite_core::tipround::native::STALLED_TURN_S
+fn wasted_turn(row: &Coverage, now: Timestamp) -> bool {
+    row.repair(now)
+        && row.stalled
+        // An attempt without a report has no turn on record, so the last one is older.
+        && row.attempt == 0
+        && row.turns.last().is_some_and(|turn| {
+            turn.end.seconds_since(turn.start) >= ignite_core::tipround::native::STALLED_TURN_S
+        })
 }
 
 #[cfg(test)]

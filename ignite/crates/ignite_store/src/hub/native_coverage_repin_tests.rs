@@ -1,5 +1,6 @@
 //! An interrupted host sweep moves to the current `master` when its latest attempt made no
-//! progress, when the family's CPU share changed since it was pinned, or once it has held its pin
+//! progress, when the family's CPU share changed since it was pinned, when it is a day overdue and
+//! a whole turn of the longest kind passed nothing new, or once it has held its pin
 //! for a whole schedule interval and at least a day, so a change to the family's listing reaches
 //! it (see `stale_pin`).
 
@@ -196,4 +197,36 @@ fn a_changed_cpu_share_moves_a_progressing_sweep_to_master() {
         .job
         .unwrap();
     assert_eq!(resumed.target.as_ref().unwrap().as_str(), "bbbb");
+}
+
+/// On cygnus in December 2026 a day-overdue `client-windows-test` sweep kept a pin that lacked a
+/// test fix master already had, although its 90-minute turns ran out with nothing new passed.
+#[test]
+fn an_overdue_sweep_that_wasted_its_longest_turn_moves_to_master() {
+    use ignite_core::tipround::native::{REPAIR_AFTER_S, STALLED_TURN_S};
+    let pin_after = |start: f64, length: f64, passed: u32| {
+        let (mut conn, host, _) = setup();
+        let first = apply(&mut conn, &host, &claim("aaaa"), now(start))
+            .unwrap()
+            .job
+            .unwrap();
+        let mut turn_over = interrupt_at(&first, passed);
+        if let Request::Report { stopped, .. } = &mut turn_over {
+            *stopped = true;
+        }
+        let end = start + length;
+        apply(&mut conn, &host, &turn_over, now(end)).unwrap();
+        let next = apply(&mut conn, &host, &claim("bbbb"), now(end + 400.))
+            .unwrap()
+            .job
+            .unwrap();
+        next.target.unwrap().as_str().to_owned()
+    };
+    // The pin is under two hours old in every case, so its age alone never moves it.
+    let late = REPAIR_AFTER_S - 600.;
+    assert_eq!(pin_after(late, STALLED_TURN_S, 0), "bbbb");
+    // The turn passed a check, was cut short, or belongs to a sweep less than a day late.
+    assert_eq!(pin_after(late, STALLED_TURN_S, 1), "aaaa");
+    assert_eq!(pin_after(late, 900., 0), "aaaa");
+    assert_eq!(pin_after(0., STALLED_TURN_S, 0), "aaaa");
 }

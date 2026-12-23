@@ -5848,11 +5848,12 @@ work.
   held for a whole `schedule_hours` interval, and at least a day, while `master`
   moved on, unless the attempt was stuck (a build or its listing failed or hung,
   or its checks were killed as hung or failed before any verdict, and it passed
-  no more checks) or the family's `cpu_minutes` changed since the pin. The next
-  claim then pins the current `master`, so a change to the family's listing
-  reaches a sweep that could not finish, and passes with unchanged inputs are
-  reused from the cache. Only a nonempty inventory with a pass for every check
-  starts the next 24-hour interval.
+  no more checks), the family's `cpu_minutes` changed since the pin, or the
+  sweep is a day overdue and its last attempt used a whole 90-minute turn
+  without passing one more check. The next claim then pins the current `master`,
+  so a change to the family's listing reaches a sweep that could not finish, and
+  passes with unchanged inputs are reused from the cache. Only a nonempty
+  inventory with a pass for every check starts the next 24-hour interval.
 - An attempt that did not finish is retried after five minutes. Each stuck
   attempt after the first in a row doubles that wait, up to four hours, so a
   sweep that cannot finish on `master` costs a few of its hang limits a day
