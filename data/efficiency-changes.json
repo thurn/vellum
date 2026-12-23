@@ -3145,5 +3145,10 @@
     "label": "A cloud check command cut off by a container restart keeps the passes it had already printed, and a check no longer dies with the Stop hook's or another command's ignite process, so repeating it runs only the remaining checks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Hub upkeep reads each verified tip's list of passing checks at most once in a pass when it marks regressions fixed, and not again until the list or the waiting regressions change (`ignite/crates/ignite_hub/src/upkeep/regressions/fixed.rs`). It parsed every list once for each of 144 regressions every minute, which used about 24 core-hours a day on the hub's machine.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

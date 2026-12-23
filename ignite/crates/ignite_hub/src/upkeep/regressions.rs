@@ -52,6 +52,9 @@ use crate::routes::dispatch::set_columns;
 
 mod confirming;
 mod failure_location;
+mod fixed;
+#[cfg(test)]
+mod fixed_tests;
 pub(crate) mod landing;
 mod moving;
 pub(crate) mod native;
@@ -67,6 +70,7 @@ pub(crate) mod searcher;
 mod streaks;
 pub use confirming::{CONFIRMED, Confirmed, confirm_by_tip};
 pub(super) use failure_location::MOVED_FIXES_KEY;
+pub use fixed::{MissedTips, mark_fixed, mark_fixed_since};
 pub use moving::{Moved, move_check};
 pub(super) use resolution::passed_on_newer_landing;
 pub use resolution::{close_refusal, passing, passing_ignoring_off, settle, worker_close_refusal};
@@ -496,47 +500,6 @@ fn attribution(
         unset_meta,
     });
     Ok(ops)
-}
-
-/// Marks fixed each regression whose ticket is closed and whose check has passed since the
-/// ticket closed or at a verified tip after the fix. Returns the checks marked.
-///
-/// A verified tip alone can settle a portable check, including one upkeep switched off
-/// before its fix landed. Otherwise upkeep would see the check as an unowned failure.
-///
-/// A regression filed on one platform counts only passes on that platform. On Dec 14,
-/// `client-startup-counts:startup` failed on Linux only, and a macOS pass after its first
-/// ticket closed marked the Linux regression fixed. Freeze recovery then took the still-failing
-/// Linux check for an unowned failure and refused to wait for the ticket repairing it.
-pub fn mark_fixed(conn: &Connection) -> Result<Vec<String>> {
-    let mut select = conn.prepare(
-        "SELECT r.check_name FROM regressions r
-         JOIN tickets t ON t.id = r.ticket
-         WHERE r.state IN (?1, ?2) AND t.status = 'closed' AND (EXISTS (
-           SELECT 1 FROM results p
-           WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at
-             AND (coalesce(r.platform, t.needs_os) IS NULL
-                  OR p.platform = coalesce(r.platform, t.needs_os)))
-           OR EXISTS (
-           SELECT 1 FROM tips v
-           WHERE v.state = 'verified' AND v.seen > coalesce(t.landed_at, t.closed_at)
-             AND (coalesce(r.platform, t.needs_os, '') = ''
-                  OR (r.platform IS NULL AND v.regression_passes IS NULL)
-                  OR EXISTS (
-                    SELECT 1 FROM json_each(v.regression_passes) p
-                    WHERE json_extract(p.value, '$.check') = r.check_name
-                      AND json_extract(p.value, '$.platform') = coalesce(r.platform, t.needs_os)))))
-         ORDER BY r.check_name",
-    )?;
-    let fixed = select
-        .query_map(params![tips::OPEN, tips::REOPENED], |row| {
-            row.get::<_, String>(0)
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    for check in &fixed {
-        tips::regression_fixed(conn, check)?;
-    }
-    Ok(fixed)
 }
 
 /// The closed ticket of `check`'s regression when that ticket landed after `failed_seen`, the

@@ -241,6 +241,7 @@ pub struct Upkeep {
     rules: Rules,
     master: Option<String>,
     last_snapshot: Option<Timestamp>,
+    missed_tips: regressions::MissedTips,
     last_export_day: Option<String>,
     /// The attachment files to keep within their budget; `None` tidies none.
     attachments: Option<crate::attachments::AttachmentFiles>,
@@ -272,6 +273,7 @@ impl Upkeep {
             rules: Rules::default(),
             master: None,
             last_snapshot,
+            missed_tips: regressions::MissedTips::default(),
             last_export_day,
             attachments: None,
             last_tidy: None,
@@ -416,7 +418,8 @@ impl Upkeep {
             .staging
             .as_ref()
             .map(crate::staging_landings::StagingCheck::new);
-        lapse_and_release(conn, now, staging.as_mut(), &mut steps, &mut report);
+        let missed = &mut self.missed_tips;
+        lapse_and_release(conn, now, staging.as_mut(), missed, &mut steps, &mut report);
         self.check_remedies(conn, now, &mut steps, &mut report);
         steps.keep(
             "silent::machines_silent",
@@ -713,6 +716,7 @@ fn lapse_and_release(
     conn: &mut Connection,
     now: Timestamp,
     mut staging: Option<&mut crate::staging_landings::StagingCheck<'_>>,
+    missed: &mut regressions::MissedTips,
     steps: &mut Steps,
     report: &mut UpkeepReport,
 ) {
@@ -763,7 +767,7 @@ fn lapse_and_release(
     );
     steps.keep(
         "regressions::mark_fixed",
-        regressions::mark_fixed(conn).map(|fixed| report.regressions_fixed = fixed),
+        regressions::mark_fixed_since(conn, missed).map(|fixed| report.regressions_fixed = fixed),
     );
     steps.keep(
         "flaky::recover_imported",
@@ -789,11 +793,5 @@ fn note(report: &mut UpkeepReport, filed: Vec<filing::Filed>) {
     }
 }
 
-/// Parses a time stored in the hub's database.
-fn parse_time(text: &str) -> Result<Timestamp> {
-    Timestamp::parse(text)
-        .map_err(|error| StoreError::Invalid(format!("stored time {text:?}: {error}")))
-}
-
 mod strings;
-use strings::{hex, tail};
+use strings::{hex, parse_time, tail};
