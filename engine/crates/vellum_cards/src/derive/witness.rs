@@ -33,6 +33,7 @@ mod devotion;
 mod effects;
 mod entry;
 mod evidence;
+pub(in crate::derive) mod expiry;
 pub(in crate::derive) mod followed;
 mod keyed;
 pub(in crate::derive) mod keywords;
@@ -41,6 +42,7 @@ pub(in crate::derive) mod modification;
 mod modified;
 mod own;
 mod regeneration;
+pub(in crate::derive) mod standing;
 mod trigger;
 
 pub(in crate::derive) use combat::blocks_only_flying;

@@ -13,12 +13,14 @@ mod combat;
 mod keyed;
 mod library_top;
 mod modifications;
+mod same;
 mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
 use keyed::keyed_cost_neighbours;
 use modifications::modifications_of;
+use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
     activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
     zone_governed,
@@ -105,6 +107,9 @@ fn other_affected(objects: Objects) -> Neighbours<Objects> {
 fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
     let mut out = Vec::new();
     for (name, affected) in affected(layer.affected) {
+        if only_adds_noncreatures(layer.affected, affected, layer.modifications) {
+            continue;
+        }
         out.push((
             "affected",
             Kind::StaticAffected,
@@ -132,15 +137,17 @@ fn layers(layer: &LayerSpec) -> Vec<(&'static str, Kind, String, LayerSpec)> {
         modifications.remove(index);
         let changes = modifications_of(modification);
         noted("Modification", &modification, 1 + changes.len());
-        out.push((
-            "modification",
-            Kind::StaticModification,
-            format!("{index} drop"),
-            LayerSpec {
-                modifications: leak_slice(modifications),
-                ..*layer
-            },
-        ));
+        if !loses_what_it_cant_have(modification, layer.modifications) {
+            out.push((
+                "modification",
+                Kind::StaticModification,
+                format!("{index} drop"),
+                LayerSpec {
+                    modifications: leak_slice(modifications),
+                    ..*layer
+                },
+            ));
+        }
         for (name, changed) in changes {
             let mut modifications = layer.modifications.to_vec();
             modifications[index] = changed;

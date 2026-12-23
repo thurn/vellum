@@ -288,7 +288,12 @@ fn triggered_unblockable(
 }
 
 /// Add basic lands to `player` to pay `copies` casts of `card`.
-fn add_lands_for(out: &mut Opening, player: Seat, card: &'static str, copies: usize) {
+pub(in crate::derive) fn add_lands_for(
+    out: &mut Opening,
+    player: Seat,
+    card: &'static str,
+    copies: usize,
+) {
     let Some(cost) = CARDS.get(card).map(|c| c.front().cost) else {
         return;
     };

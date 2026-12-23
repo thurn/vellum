@@ -119,12 +119,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
         "Bolt Bend",
         "ability 0, rule",
-        "rule players Players::EachPlayer",
-        "the rule applies only while Bolt Bend is on the stack, to the cost of Bolt Bend itself, so the only player whose spells it can change is the one casting Bolt Bend",
-    ),
-    (
-        "Bolt Bend",
-        "ability 0, rule",
         "rule governed 4",
         "Bolt Bend costs {3}{R}, and a cost reduction only removes generic mana, so reducing it by 4 takes off the same {3} as reducing it by 3",
     ),
@@ -256,20 +250,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "miracle's triggered ability offers the cast only for the miracle cost, an alternative cost that replaces the mana cost, and \"without paying its mana cost\" changes only a mana cost that is being paid (`with_options` in `vellum_rules/src/casting/costs.rs`), so the miracle cost is paid either way",
     ),
     (
-        "Thought Monitor",
-        "ability 0, rule",
-        "rule players Players::EachPlayer",
-        "affinity is a rule of the spell itself, read only for the spell on the stack, so it \
-         applies to its own caster's cost whichever players the rule names",
-    ),
-    (
-        "Thought Monitor",
-        "ability 0, rule",
-        "rule governed filter creatures",
-        "affinity is read only for the spell it is printed on, which is a creature spell, so \
-         a filter that accepts creature spells accepts that spell as well",
-    ),
-    (
         "Green Sun's Zenith",
         "ability 0, step 1",
         "Players::ControllerOf",
@@ -390,12 +370,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Players::EachOpponent",
         "only creatures you don't control are exiled, so you control none of them and search \
          for zero cards, and a search for zero cards does nothing",
-    ),
-    (
-        "Archetype of Courage",
-        "ability 1, modification",
-        "0 drop",
-        "\"can't have or gain first strike\" removes first strike after every grant in layer 6, so the \"lose first strike\" beside it removes nothing more",
     ),
 ];
 

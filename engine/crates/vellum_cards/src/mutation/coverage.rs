@@ -13,6 +13,7 @@ use crate::{CARDS, derive, tests::fixtures};
 mod conditions;
 mod costs;
 mod mana;
+mod standing;
 mod targets;
 mod triggers;
 
