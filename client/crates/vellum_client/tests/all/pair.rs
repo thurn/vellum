@@ -26,6 +26,7 @@ use vellum_host::Inbox;
 use vellum_link::{Invite, Link, LinkError, LinkSender, PeerInfo, memory, wire};
 use vellum_link_iroh::{Identity, IrohHost, IrohLink, Network};
 use vellum_net::Limits;
+use vellum_protocol::SessionError;
 use vellum_protocol::ipc::ChooseRequest;
 use vellum_protocol::multiplayer::{Message, RoomView};
 use vellum_protocol::protocol::{
@@ -136,6 +137,9 @@ struct Player {
     concede_after: Option<usize>,
     rng: Rng,
     answered: Option<DecisionId>,
+    /// Whether the test cuts this app's link, so that a choice can meet the cut link. The app is
+    /// asked again once it has its seat back.
+    link_is_cut: bool,
     decisions: usize,
     views: usize,
     /// The face list the seat's client was last given (`Input::Cards`), and the first card a view
@@ -162,6 +166,7 @@ impl Player {
             concede_after: None,
             rng: Rng(mixed ^ skew | 1),
             answered: None,
+            link_is_cut: false,
             decisions: 0,
             views: 0,
             faces: FaceList::default(),
@@ -566,7 +571,10 @@ impl Apps {
                             result: Err(error), ..
                         } = run(SessionCommand::Choose(request))
                         {
-                            return Err(format!("{who:?}'s choice was refused: {error:?}"));
+                            if !(player.link_is_cut && error == SessionError::Disconnected) {
+                                return Err(format!("{who:?}'s choice was refused: {error:?}"));
+                            }
+                            player.answered = None;
                         }
                     }
                     _ => {}
@@ -676,6 +684,7 @@ pub fn play(wire: Wire, mode: Mode, policy: Policy) -> Result<Played, String> {
 pub fn play_with_a_drop(wire: Wire, mode: Mode, policy: Policy) -> Result<Played, String> {
     let data = tempfile::tempdir().map_err(|error| error.to_string())?;
     let (mut apps, cut) = gather(wire, mode, policy, data.path())?;
+    apps.guest_player.link_is_cut = true;
     let mut dropped = false;
     let played = apps.play(|apps| {
         if !dropped && apps.guest_player.decisions >= 3 {
