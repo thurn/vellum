@@ -852,5 +852,12 @@
     "scenario": "generated 1: cast from hand",
     "cr": "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A spell or ability that creates a token sets both its name and its subtype(s). If the spell or ability doesn't specify the name of the token, its name is the same as its subtype(s) plus the word 'Token.' Once a token is on the battlefield, changing its name doesn't change its subtype(s), and vice versa.\"",
     "reason": "XMage names the Human Citizen token \"Human Token\", where a token whose name the effect does not give is named for its subtypes, \"Human Citizen Token\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Daily Bugle Building",
+    "scenario": "generated 59: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "The ability costs {1} and {T}. With one other mana short, XMage counts the land's own mana ability as paying {1}, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
   }
 ]

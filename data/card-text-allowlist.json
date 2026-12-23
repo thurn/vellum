@@ -693,5 +693,12 @@
     "diff": [
       "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
     ]
+  },
+  "Villainous Wrath": {
+    "reason": "wording",
+    "note": "The game has two players, so the creatures your opponents control are the creatures the targeted opponent controls, and \"then\" only marks the order that the sequence already has.",
+    "diff": [
+      "Villainous Wrath: target opponent loses life equal to the number of creatures [-they-] {+your opponents+} control . [-then-] destroy all creatures ."
+    ]
   }
 }

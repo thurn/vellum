@@ -1695,5 +1695,17 @@
     "card": "The Death of Gwen Stacy",
     "scenario": "generated 14: reach chapter 2 on the battlefield",
     "gap": "Forge asks each player to choose between discarding and not as a generic choice before anyone discards, while Vellum asks whether to discard and then which; the harness replays no answer in that shape."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Amazing Acrobatics",
+    "scenario": "generated 40: respond to Leonin Scimitar spell from hand",
+    "gap": "XMage test commands name a target for a spell on the stack, and the exporter writes none for the counter mode of a modal spell, so XMage reports a missing TARGET def."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Web of Life and Destiny",
+    "scenario": "generated 19: to BeginningOfCombat of turn 3 on the battlefield with three creatures among the top six cards",
+    "gap": "XMage reports a missing TARGET def for the beginning-of-combat trigger that looks at the top cards. The exporter writes no answer for that choice."
   }
 ]
