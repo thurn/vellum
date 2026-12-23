@@ -64,6 +64,7 @@ impl Mesh {
                 close: Box::new(move || {
                     close_mesh.hosts.lock().unwrap().remove(&key);
                 }),
+                online: Box::new(|| true),
             })
         }
     }
@@ -107,6 +108,7 @@ impl Mesh {
                     ping: Duration::from_secs(60),
                     hello: WAIT,
                     retry: Duration::from_millis(20),
+                    ..host::Timing::default()
                 },
                 None,
             )

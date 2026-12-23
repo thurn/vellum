@@ -597,6 +597,7 @@ fn connect_in_memory() {
                     },
                     accept: Box::new(accept),
                     close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+                    online: Box::new(|| true),
                 })
             },
             |data| {

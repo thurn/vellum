@@ -234,12 +234,14 @@ fn host_app(data: &Path, net: &Net) -> App {
             invite: INVITE,
             accept: Box::new(accept),
             close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+            online: Box::new(|| true),
         })
     };
     let timing = host::Timing {
         ping: PING,
         hello: WAIT,
         retry: Duration::from_millis(50),
+        ..host::Timing::default()
     };
     App::new(data, 0x5EED_0001, move |live, data| {
         connect(

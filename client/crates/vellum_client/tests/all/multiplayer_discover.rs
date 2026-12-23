@@ -82,6 +82,7 @@ impl Mesh {
                     closed.store(true, Ordering::SeqCst);
                     close_mesh.hosts.lock().unwrap().remove(&key);
                 }),
+                online: Box::new(|| true),
             })
         }
     }
@@ -164,6 +165,7 @@ impl Mesh {
                     ping: PING,
                     hello: WAIT,
                     retry: Duration::from_millis(20),
+                    ..host::Timing::default()
                 },
                 None,
             )

@@ -19,7 +19,9 @@ use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
 pub use attempt::Attempt;
-pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path, probe_iroh};
+pub use connect::{
+    IDENTITY_KEY_FILE, connect, connect_endpoints, connect_iroh, identity_key_path, probe_iroh,
+};
 pub use discover::{Intervals, Probe};
 pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};

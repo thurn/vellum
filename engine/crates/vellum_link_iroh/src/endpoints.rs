@@ -203,6 +203,13 @@ impl Endpoints {
         })
     }
 
+    /// Whether these endpoints reach others through relays. Without them an endpoint is never
+    /// online, and needs no relay to be reached.
+    #[must_use]
+    pub fn uses_relays(&self) -> bool {
+        !matches!(self.network, Network::Loopback(_))
+    }
+
     /// The index in [`RELAYS`](crate::RELAYS) of the relay that the endpoint of `identity` is
     /// connected to. `None` when it is connected to no relay or is not bound.
     #[must_use]
