@@ -49,7 +49,11 @@ REMINDER: re.Pattern[str] = re.compile(r"\([^()]*\)")
 def keywords(source: Path = KEYWORDS_SOURCE) -> dict[str, str]:
     """The engine's keyword abilities, each as Oracle text spells it in lower case, with its
     constant: `FIRST_STRIKE` is "first strike"."""
-    text = source.read_text()
+    return keywords_in(source.read_text())
+
+
+def keywords_in(text: str) -> dict[str, str]:
+    """`keywords` from the source's text, such as an earlier commit's."""
     start = text.index("Keywords(u64) {")
     found: dict[str, str] = {}
     for line in text[start:].splitlines()[1:]:
