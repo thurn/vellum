@@ -17,25 +17,27 @@ if TYPE_CHECKING:
     from .xmage_trace import Position
 
 
-def settled_blight(exporter: Exporter, action: Json, p: Position) -> None:
+def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
     """XMage's `OrCost` asks "Blight N or pay {M}?" wherever a creature can be blighted, and
-    Vellum asks only where both can be paid: where it did not ask, it blighted, so answer yes.
-    Its own answer, where it asked, follows the cast."""
+    "Sacrifice or pay {M}?" wherever one can be sacrificed. Vellum asks only where both can
+    be paid: where it did not ask and took the first, answer yes. Its own answer, where it
+    asked, follows the cast."""
     card, face = cast(str, action["card"]), cast(int, action["face"])
-    if (
-        not exporter.cards.blight_first(card, face)
-        or p.creatures[cast(int, action["player"])] == 0
-    ):
+    first = exporter.cards.first_cost(card, face)
+    blights = first == "PutCounters" and p.creatures[cast(int, action["player"])] > 0
+    if not blights and first != "Sacrifice":
         return
-    who = exporter.player(action["player"])
+    sacrificed = False
     at = exporter.index + 1
     while at < len(exporter.actions) and exporter.actions[at]["action"] == "Answer":
         if exporter.trace[at].kind == "Priority":
             break
         if exporter.trace[at].purpose == "cost-choice":
             return
+        sacrificed = sacrificed or exporter.trace[at].purpose == "sacrifice"
         at += 1
-    exporter.emit(f"setChoice({who}, true);")
+    if blights or sacrificed:
+        exporter.emit(f"setChoice({exporter.player(action['player'])}, true);")
 
 
 def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
@@ -169,6 +171,7 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     can be paid either with one mana of its color or by paying 2 life"): as many as the mana
     paid falls short of the cost. XMage asks of each symbol; the harness answers no."""
     symbols = re.findall(r"\{([^}]*)\}", cost)
+    symbols = [s for s in symbols if s != "T"]  # an activation cost's {T}
     phyrexian = sum(symbol.endswith("/P") for symbol in symbols)
     if not phyrexian:
         return

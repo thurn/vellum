@@ -471,3 +471,29 @@ class MissedPasses:
         self.ongoing.pop(who, None)
         missed = self.over.pop(who, 0)
         return missed if stacked else 0
+
+
+def refuse_unanswered_scry(trace: Sequence[Position]) -> None:
+    """XMage asks every scry, so a script that ends at one Vellum has not had answered runs
+    into a question it has no answer for."""
+    if trace and trace[-1].purpose == "scry":
+        raise Unsupported("an unanswered scry at the end of the scenario")
+
+
+def has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
+    """Whether any card in the scenario has a non-mana trigger that tapping `taps` for mana
+    could set off (e.g. Burning Earth, Manabarbs). A land that triggers only on its own tap,
+    as Forbidden Orchard, matters only when it is one of `taps`. Pre-tapping lands at
+    priority before `castSpell` would resolve those triggers before the spell is cast
+    instead of stacking them above it.
+    """
+    for name in cards.faces:
+        if any(a.get("kind") == "Triggered" for a in cards.abilities(name)) and any(
+            "for mana," in p
+            and "adds " not in p
+            and "add " not in p.lower()
+            and (name in taps or "you tap this land for mana," not in p)
+            for p in cards.paragraphs(name)
+        ):
+            return True
+    return False

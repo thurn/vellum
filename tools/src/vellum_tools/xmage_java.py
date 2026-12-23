@@ -520,6 +520,13 @@ def setup_cards(entry: Json) -> Iterable[str]:
             yield cast(str, permanent["card"])
 
 
+def taps_others(cards: Cards) -> bool:
+    """Whether a card of the scenario makes other permanents enter tapped."""
+    return any(
+        "enter tapped" in p for name in cards.faces for p in cards.paragraphs(name)
+    )
+
+
 def battlefield_card(
     faces: Faces, cards: Cards, who: str, permanent: Json, start: str, index: int
 ) -> list[str]:
@@ -561,10 +568,11 @@ def battlefield_card(
     elif (
         not permanent["tapped"]
         and who != "playerA"
-        and "enters tapped" in cards.oracle.get(name, "")
+        and ("enters tapped" in cards.oracle.get(name, "") or taps_others(cards))
     ):
-        # XMage's setup applies the permanent's replacement effects, as Bojuka Bog's "enters
-        # tapped", and no untap step of player B's comes in turn 1.
+        # XMage's setup applies replacement effects to the permanents it places, as Bojuka
+        # Bog's "enters tapped" and Zhao's "Nonbasic lands enter tapped", and no untap step
+        # of player B's comes in turn 1.
         lines.append(
             f"untapAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )

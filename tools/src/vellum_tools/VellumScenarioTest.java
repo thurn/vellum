@@ -1132,6 +1132,26 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     && hasObjectTargetNameOrAlias(attacker, parts[1]);
         }
 
+        /** Whether the top object of the stack is from a source named `name`. */
+        private boolean topIsFrom(String name, Game game) {
+            StackObject top = game.getStack().getFirstOrNull();
+            if (top == null) {
+                return false;
+            }
+            MageObject source = game.getObject(top.getSourceId());
+            return source == null || source.getName().startsWith(name) || name.startsWith(source.getName());
+        }
+
+        /**
+         * Puts cards on top without asking their order when they share one name, as
+         * Doomsday's five Islands: any order is the same, and Vellum does not ask.
+         */
+        @Override
+        public boolean putCardsOnTopOfLibrary(Cards cards, Game game, Ability source, boolean anyOrder) {
+            boolean differ = cards.getCards(game).stream().map(Card::getName).distinct().count() > 1;
+            return super.putCardsOnTopOfLibrary(cards, game, source, anyOrder && differ);
+        }
+
         @Override
         public boolean priority(Game game) {
             if (game.getTurnStepType() == PhaseStep.DECLARE_ATTACKERS) {
@@ -1158,7 +1178,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     String[] counts = action.getAction().substring(STACK.length()).split("\t");
                     long spells = game.getStack().stream().filter(Spell.class::isInstance).count();
                     if (spells != Integer.parseInt(counts[0])
-                            || game.getStack().size() - spells != Integer.parseInt(counts[1])) {
+                            || game.getStack().size() - spells != Integer.parseInt(counts[1])
+                            || counts.length > 2 && !topIsFrom(counts[2], game)) {
                         pass(game);
                         return false;
                     }
@@ -1336,6 +1357,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected void waitStack(int turn, PhaseStep step, TestPlayer player, int spells, int abilities) {
         player.addAction(new PlayerAction("wait for " + spells + " spells and " + abilities + " abilities on the stack",
                 turn, step, STACK + spells + "\t" + abilities));
+    }
+
+    /** As {@link #waitStack}, and until the top object is from a source named `top`. */
+    protected void waitStackTop(int turn, PhaseStep step, TestPlayer player, int spells, int abilities, String top) {
+        player.addAction(new PlayerAction("wait for " + top + " on top of the stack",
+                turn, step, STACK + spells + "\t" + abilities + "\t" + top));
     }
 
     /** Passes until the named spell is on top, then passes to let it resolve. */

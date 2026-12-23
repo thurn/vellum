@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
@@ -15,18 +14,35 @@ from .card_facts import (
     printed_mode,
 )
 from .trigger_facts import (
-    first_trigger_text,
     is_batched_trigger,
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_commander, xmage_counters, xmage_evidence, xmage_exile, xmage_guards
-from .xmage_retarget import ability_target, retargets, unchanged_targets
+from . import (
+    xmage_classes,
+    xmage_commander,
+    xmage_counters,
+    xmage_evidence,
+    xmage_exile,
+    xmage_guards,
+)
+from .xmage_optional import (
+    forced_to_discard_next,
+    may_discard,
+    optional_answer,
+    optional_pick,
+)
+from .xmage_order import order_by_card
+from .xmage_retarget import (
+    ability_target,
+    retargets,
+    unchanged_targets,
+)
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import (
     puts_hand_card_by_choice,
     puts_hand_card_without_asking,
-    settled_blight as settled_blight,
+    settled_first_cost as settled_first_cost,
     first_repeat,
     unasked_soulshift,
 )
@@ -531,7 +547,7 @@ def queue_answer(
         )
         exporter.emit(f"setChoice({who}, {java_string(text)});")
     elif kind == "TriggerOrder" and card:
-        text = first_trigger_text(exporter.cards, card) or p.object_name(card)
+        text = order_by_card(exporter, card) or p.object_name(card)
         exporter.emit(f"setChoice({who}, {java_string(text)});")
     elif action.get("purpose", p.purpose) == "card-name":
         # XMage asks for a name (`ChooseACardNameEffect`); Vellum numbers the game's names.
@@ -602,13 +618,18 @@ def queue_answer(
         purpose = action.get("purpose", p.purpose)
         text = exporter.faces.oracle.get(resolving, "").lower()
         # XMage's simultaneous discard effect uses TargetDiscard for each player.
-        discard_together = purpose == "discard" and (
-            "each opponent discards" in text or "each player discards" in text
+        discard_together = (
+            purpose == "discard"
+            and ("each opponent discards" in text or "each player discards" in text)
+            and xmage_classes.uses(resolving, "DiscardEachPlayerEffect")
         )
         if discard_together:
             command = "addTarget"
         elif purpose == "discard" and p.discards_hand is not None:
             return  # XMage discards a whole hand without asking.
+        elif purpose == "discard" and forced_to_discard_next(exporter):
+            exporter.emit(optional_answer(exporter, who, p, p.object_name(card)))
+            return
         elif purpose in ("discard", "sacrifice"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"
@@ -637,7 +658,13 @@ def queue_answer(
         if action.get("purpose", p.purpose) == "repeat":
             exporter.lines.extend(first_repeat(exporter, who, resolving))
         if not unasked_soulshift(exporter, resolving, what):
-            exporter.emit(f"setChoice({who}, {'false' if what == 'No' else 'true'});")
+            yes = "false" if what == "No" else "true"
+            declines = what == "No" and may_discard(exporter.cards, resolving)
+            exporter.emit(
+                optional_answer(exporter, who, p, "No")
+                if declines
+                else f"setChoice({who}, {yes});"
+            )
     elif kind == "X" and what == "Number":
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')
     else:
@@ -662,32 +689,6 @@ def cast_card_choice(exporter: Exporter, who: str, p: Position, card: str) -> st
     and the pick of the card is Vellum's answer. With one, XMage asks nothing, so the pick is
     optional."""
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
-
-
-def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
-    """Whether XMage asks a yes or no before picking a card, and which queue it uses."""
-    for ability in exporter.cards.abilities(card):
-        instructions = cast(list[Json], ability.get("instructions", []))
-        previous: Json | None = None
-        for choose, move in pairwise(instructions):
-            before, previous = previous, choose
-            if (
-                choose["kind"] == "Choose"
-                and choose.get("optional")
-                and move["kind"] == "ReturnToHand"
-                and move.get("objects") == "Those"
-            ):
-                if before is not None and before["kind"] == "Mill":
-                    # "Mill three cards. You may put a land card from among them into your
-                    # hand": one optional choice among the milled cards, no yes or no.
-                    return (False, "setChoice")
-                if choose.get("objects") == "InZoneOf Graveyard":
-                    # XMage asks for up to one graveyard card in a single choice.
-                    return (False, "setChoice")
-                # XMage asks whether to return a permanent, then takes it from the
-                # target queue without treating it as a target of the ability.
-                return (True, "addTarget")
-    return exporter.cards.may_choose(card)
 
 
 def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:

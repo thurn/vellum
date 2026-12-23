@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json
+from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_java import STEPS, java_string
+from .xmage_take import conditionally_takes
 from .xmage_trace import (
     FORCED_ASKED,
     FORCED_CHOICES,
@@ -132,3 +134,40 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         step = STEPS[cast(str, answer["step"])]
         card = java_string(cast(str, pick["card"]))
         exporter.emit(f"setOptionalChoice({who}, {turn}, PhaseStep.{step}, {card});")
+
+
+def refuse_forced_hand_pick(exporter: Exporter, p: Position) -> None:
+    """A conditional dig (Flow State's) asks XMage which card goes to hand. When the cards
+    are identical Vellum picks without asking, and its forced answers don't say how many of
+    them went to hand rather than to the bottom."""
+    if not exporter.index or not p.forced:
+        return
+    stack = exporter.trace[exporter.index - 1].stack
+    if not stack or not conditionally_takes(exporter, cast(str, stack[-1]["name"])):
+        return
+    dig = exporter.cards.instruction(cast(str, stack[-1]["name"]), "Dig")
+    arranged = sum(1 for a in p.forced if a.get("purpose") == "arrange")
+    if dig is not None and arranged == dig.get("count"):
+        raise Unsupported("a pick for hand among identical cards Vellum did not ask")
+
+
+def refuse_merged_triggers(p: Position) -> None:
+    """Vellum keeps identical triggers, as two Sagas' first chapters, in one stack entry with
+    a count, where XMage has an object for each, so the two stacks can't be compared. It shows
+    as more trigger-order answers for a source than the stack has entries of it."""
+    if p.kind != "Priority":
+        return
+    ordered = Counter(
+        cast(Json, a["pick"]).get("card")
+        for a in p.forced
+        if a.get("kind") == "TriggerOrder"
+    )
+    rows = Counter(item["name"] for item in p.stack)
+    if any(n > 1 and 0 < rows[card] < n for card, n in ordered.items()):
+        raise Unsupported("identical triggers that Vellum keeps in one stack entry")
+
+
+def refuse_unaskable(exporter: Exporter, p: Position) -> None:
+    """Refuses the positions whose forced answers XMage's questions can't be matched to."""
+    refuse_forced_hand_pick(exporter, p)
+    refuse_merged_triggers(p)

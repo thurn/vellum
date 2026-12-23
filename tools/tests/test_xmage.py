@@ -24,9 +24,13 @@ from vellum_tools import (
     card_facts,
     casting_facts,
     xmage_export,
+    xmage_forced,
     xmage_guards,
     xmage_java,
+    xmage_optional,
+    xmage_order,
     xmage_payment,
+    xmage_stack,
     xmage_trace,
     xmage_trample,
 )
@@ -3808,3 +3812,122 @@ def test_a_cost_of_a_chosen_object_is_named_by_its_first_word() -> None:
         "Exile",
         "Swampcycling {2}",
     ]
+
+
+def position(**fields: object) -> Any:
+    given: dict[str, Any] = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "kind": "Priority",
+        "forced": [],
+    }
+    return SimpleNamespace(**given | fields)
+
+
+def stacked(name: str, spell: bool = False) -> card_facts.Json:
+    return {"name": name, "spell": spell, "controller": 0}
+
+
+@pytest.mark.parametrize(("earlier", "waits"), [("Mire", True), ("Temple", False)])
+def test_a_response_to_an_ability_waits_for_it_to_be_on_top(
+    earlier: str, waits: bool
+) -> None:
+    # The player would otherwise respond over the fetch land's ability, which XMage gives
+    # them priority on first, rather than over the land's trigger that followed it.
+    top = position(stack=[stacked("Temple")])
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        index=1,
+        actions=[{"action": "Resolve"}, {"action": "Activate", "player": 1}],
+        trace=[position(stack=[stacked(earlier)]), top],
+        emit=lines.append,
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    xmage_stack.wait_for_top(cast(Any, exporter), "playerB", top)
+    expected = 'waitStackTop(1, PhaseStep.PRECOMBAT_MAIN, playerB, 0, 1, "Temple");'
+    assert lines == [expected] * waits
+
+
+def test_identical_triggers_in_one_stack_entry_are_unsupported() -> None:
+    order = {"kind": "TriggerOrder", "pick": {"card": "Urza's Saga"}}
+    merged = position(forced=[order, order], stack=[stacked("Urza's Saga")])
+    with pytest.raises(card_facts.Unsupported, match="one stack entry"):
+        xmage_forced.refuse_merged_triggers(merged)
+    apart = position(forced=[order, order], stack=[stacked("Urza's Saga")] * 2)
+    xmage_forced.refuse_merged_triggers(apart)
+
+
+def test_an_unanswered_scry_at_the_end_is_unsupported() -> None:
+    with pytest.raises(card_facts.Unsupported, match="unanswered scry"):
+        xmage_guards.refuse_unanswered_scry([position(purpose="scry")])
+    xmage_guards.refuse_unanswered_scry([position(purpose="priority")])
+
+
+@pytest.mark.parametrize(("forced", "found"), [([], False), (["discard"], True)])
+def test_a_discard_that_may_empty_the_hand_is_answered_optionally(
+    forced: list[str], found: bool
+) -> None:
+    exporter = SimpleNamespace(
+        index=0,
+        trace=[
+            position(purpose="discard"),
+            position(purpose="discard"),
+            position(purpose="priority", forced=[{"purpose": p} for p in forced]),
+        ],
+    )
+    assert xmage_optional.forced_to_discard_next(cast(Any, exporter)) is found
+
+
+@pytest.mark.parametrize(("entered", "text"), [("Ascension", True), ("Mole", False)])
+def test_a_trigger_of_a_permanent_that_did_not_enter_is_named_by_its_source(
+    entered: str, text: bool
+) -> None:
+    abilities = [
+        {"index": f"Own {i}", "kind": "Triggered", "trigger": "Enters"}
+        for i in range(2)
+    ]
+    facts = card_facts.Cards(
+        {"Ascension": {"faces": [{"name": "Ascension", "abilities": abilities}]}},
+        {"Ascension": "When this enchantment enters, airbend."},
+    )
+    exporter = SimpleNamespace(
+        cards=facts,
+        index=1,
+        actions=[{"action": "Resolve"}, {"action": "Answer"}],
+        trace=[position(stack=[stacked(entered, spell=True)]), position(stack=[])],
+    )
+    named = xmage_order.order_by_card(cast(Any, exporter), "Ascension")
+    assert named == ("When {this} enters, airbend." if text else None)
+
+
+@pytest.mark.parametrize(("power", "asked"), [(4, False), (5, True)])
+def test_a_trampler_with_only_lethal_damage_is_not_asked_to_divide_it(
+    power: int, asked: bool
+) -> None:
+    faces = SimpleNamespace(oracle={}, toughness={})
+    combatants: list[card_facts.Json] = [
+        {"card": "Rampager", "trample": True, "power": power, "lethal": 4},
+        {"card": "Mentor", "trample": False, "power": 3, "lethal": 4},
+    ]
+    share = xmage_trample.trample_amount(
+        cast(Any, faces), "Rampager", "Mentor", combatants
+    )
+    assert share == (4 if asked else None)
+
+
+@pytest.mark.parametrize(("purposes", "yes"), [(["sacrifice"], True), ([], False)])
+def test_a_sacrifice_taken_without_asking_as_a_cost_says_yes_to_xmage(
+    purposes: list[str], yes: bool
+) -> None:
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        cards=SimpleNamespace(first_cost=lambda *_: "Sacrifice"),
+        index=0,
+        actions=[{}] + [{"action": "Answer"}] * len(purposes),
+        trace=[None] + [position(kind="ChooseObject", purpose=p) for p in purposes],
+        emit=lines.append,
+        player=lambda _: "playerA",
+    )
+    cast_action: card_facts.Json = {"card": "Bargain", "face": 0, "player": 0}
+    xmage_costs.settled_first_cost(cast(Any, exporter), cast_action, cast(Any, None))
+    assert lines == ["setChoice(playerA, true);"] * yes

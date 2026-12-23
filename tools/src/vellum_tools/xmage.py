@@ -47,6 +47,7 @@ from . import (
     xmage_java,
     xmage_mana_choice,
     xmage_retarget,
+    xmage_stack,
 )
 from .card_facts import (
     Cards,
@@ -269,6 +270,7 @@ class Exporter:
             if p.kind == "Priority":
                 self.payments.resolve_at = None
             self.unasked(p)
+            xmage_forced.refuse_unaskable(self, p)
             xmage_answer.forced_answers(self, p)
             if p.kind != "Mode":
                 self.queue_modes()
@@ -298,6 +300,7 @@ class Exporter:
         if self.surveil is not None:
             raise Unsupported("an unfinished surveil choice")
         refuse_unfinished_take(self, trace)
+        xmage_guards.refuse_unanswered_scry(trace)
         self.stop()
 
     def queue_modes(self, *, skip: bool = False) -> None:
@@ -545,7 +548,6 @@ class Exporter:
             name += " using Plot"
         if xmage_exile.own_ability_cast(self, action, p, face):
             return
-        xmage_answer.settled_blight(self, action, p)
         no_mana = self.cards.forbids_spending_mana(card, face)
         if not no_mana and Position.delves_next(self.trace, self.index):
             payment = self.payment()
@@ -564,6 +566,7 @@ class Exporter:
             return
         self.prepare(who, p, starts=True)
         xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
+        xmage_stack.wait_for_top(self, who, p)
         if objects is None:
             self.pay(who, p, None)
         else:
@@ -577,6 +580,8 @@ class Exporter:
             ):
                 raise Unsupported("convoke or improvise with a nonstandard mana cost")
             self.taken.update(map(id, objects.answers))
+        # After the payment's mana sources, whose colors XMage asks before the cost.
+        xmage_answer.settled_first_cost(self, action, p)
         # XMage's stack clause asks for a spell anywhere on the stack, so a cast in response to
         # an ability above a spell (a storm trigger above its spell) waits for that spell too.
         spell = p.topmost_spell()
@@ -716,10 +721,14 @@ class Exporter:
         taps_itself = xmage_guards.taps_itself(self.cards, written, how, index)
         if taps_itself:
             xmage_guards.refuse_tapped_by_xmage(self, who, card)
-        # Foretell and plot are special actions, which use no stack (CR 116.2).
-        self.prepare(who, p, starts=not text.startswith(("Foretell", "Plot")))
+        # Foretell, plot and suspend are special actions, which use no stack (CR 116.2).
+        self.prepare(
+            who, p, starts=not text.startswith(("Foretell", "Plot", "Suspend"))
+        )
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         self.pay(who, p, card if taps_itself else None)
+        xmage_stack.wait_for_top(self, who, p)
+        xmage_costs.phyrexian_life(self, who, text.partition(":")[0])
         xmage_counters.remove_any_counters(self, who, written, how, index)
         xmage_counters.activated(self, written, how, index)
         activated_take(self, card, how, index)

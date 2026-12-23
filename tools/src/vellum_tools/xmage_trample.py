@@ -45,7 +45,15 @@ def trample_amount(
             f"a trampler blocked by one of several {blocker}s of different toughness"
         )
     if lethal:
-        return max(lethal.pop(), 0)
+        share = max(lethal.pop(), 0)
+        # A trampler whose power is no more than lethal damage has one way to divide it, so
+        # XMage asks nothing.
+        if any(
+            c.get("card") == attacker and cast(int, c.get("power", share + 1)) <= share
+            for c in facts
+        ):
+            return None
+        return share
     toughness = faces.toughness.get(blocker)
     if toughness is None:
         raise Unsupported(f"a trampler blocked by {blocker}, whose toughness varies")

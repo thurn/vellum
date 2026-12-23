@@ -14,6 +14,7 @@ from .card_facts import (
     Unsupported,
     made_by,
 )
+from . import xmage_guards
 from .casting_facts import REPEATED_KEYWORDS
 from .mana_symbols import (
     split_mana_ability,
@@ -126,7 +127,7 @@ class Payments:
             or at is None
             or at[:2] != (asked.turn, asked.step)
             # The trigger would resolve before the ability that asks for this payment.
-            or _has_tapped_for_mana_trigger(self.cards, paid[0].taps)
+            or xmage_guards.has_tapped_for_mana_trigger(self.cards, paid[0].taps)
         ):
             return
         try:
@@ -168,7 +169,11 @@ class Payments:
         restricted = any(map(self.cards.restricted_mana, taps))
         if stack and restricted:
             raise Unsupported("a payment with restricted mana onto a stack")
-        triggers = not restricted and _has_tapped_for_mana_trigger(self.cards, taps)
+        triggers = xmage_guards.has_tapped_for_mana_trigger(self.cards, taps)
+        if restricted and triggers:
+            # Restricted mana is replayed only by tapping before the cast, when the
+            # tap's trigger would resolve ahead of the spell.
+            raise Unsupported("a payment with restricted mana and a tap trigger")
         if stack or triggers:
             if who in self.left_to_xmage and taps:
                 raise Unsupported(
@@ -275,6 +280,13 @@ class Payments:
                         "sources of"
                     )
                 lines.append(self.cards.tap_source(at, who, name, text))
+                if text.endswith("any color"):
+                    # A priced source of any color, as Helionaut's, asks which.
+                    color = next(
+                        (m["color"] for m in mana if m["source"] == name), None
+                    )
+                    if color not in (None, "Colorless"):
+                        lines.append(f"setChoice({who}, {java_string(str(color))});")
                 for choice in extra_type_choices(name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
                 for choice in extra_any_color_choices(self.cards, name, text, mana):
@@ -306,7 +318,17 @@ class Payments:
         """Refuses a payment XMage chooses the sources of when `who` has a source that asks a
         mana type. XMage taps whichever sources it picks, which varies from run to run. If it
         picks that one, the script has no choice to answer the prompt, and the next queued
-        choice answers it instead, failing the scenario on some runs."""
+        choice answers it instead, failing the scenario on some runs. So does a Treasure,
+        which XMage may sacrifice on one run and keep on the next."""
+        if any(
+            name.endswith(" Token")
+            and self.cards.sacrificed_for_mana_of_any_color(name)
+            for name in self.cards.faces
+        ):
+            raise Unsupported(
+                "a payment XMage chooses the sources of, beside a Treasure it could "
+                "sacrifice"
+            )
         if self.asks_mana_type(who):
             raise Unsupported(
                 "a payment XMage chooses the sources of, with a source that asks "
@@ -542,25 +564,6 @@ def _added_basic_land_colors(cards: Cards) -> set[str]:
             for match in _ADDED_BASIC_LAND_TYPE.finditer(paragraph):
                 colors.add(_BASIC_LAND_COLORS[match.group(1).capitalize()])
     return colors
-
-
-def _has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
-    """Whether any card in the scenario has a non-mana trigger that tapping `taps` for mana
-    could set off (e.g. Burning Earth, Manabarbs). A land that triggers only on its own tap,
-    as Forbidden Orchard, matters only when it is one of `taps`. Pre-tapping lands at
-    priority before `castSpell` would resolve those triggers before the spell is cast
-    instead of stacking them above it.
-    """
-    for name in cards.faces:
-        if any(a.get("kind") == "Triggered" for a in cards.abilities(name)) and any(
-            "for mana," in p
-            and "adds " not in p
-            and "add " not in p.lower()
-            and (name in taps or "you tap this land for mana," not in p)
-            for p in cards.paragraphs(name)
-        ):
-            return True
-    return False
 
 
 # Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire

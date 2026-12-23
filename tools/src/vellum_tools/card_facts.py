@@ -423,14 +423,15 @@ class Cards:
         """The chosen face's casting options, in the order of Vellum's `costs` bits."""
         return casting_options(self.faces.get(card, []), face)
 
-    def blight_first(self, card: str, face: int = 0) -> bool:
-        """Whether the face's additional cost is a choice of costs whose first alternative
-        blights ("blight 2 or pay {1}"): Vellum takes it without asking wherever the player
-        controls a creature and can't pay the rest, where XMage's `OrCost` still asks.
+    def first_cost(self, card: str, face: int = 0) -> str | None:
+        """What the first alternative of the face's additional cost does, where that cost is a
+        choice of costs: "PutCounters" blights ("blight 2 or pay {1}") and "Sacrifice"
+        sacrifices ("sacrifice a creature or pay {2}"). Vellum takes it without asking where
+        the other can't be paid, where XMage's `OrCost` still asks.
         """
         faces = self.faces.get(card, [])
         if not 0 <= face < len(faces):
-            return False
+            return None
         for part in cast(list[Json], faces[face].get("additional_cost", [])):
             if part.get("action") != "OneOf":
                 continue
@@ -440,8 +441,8 @@ class Cards:
                 if alternatives
                 else []
             )
-            return bool(first) and first[0].get("action") == "PutCounters"
-        return False
+            return cast("str | None", first[0].get("action")) if first else None
+        return None
 
     def casting_bit(self, card: str, keyword: str, face: int = 0) -> int | None:
         return casting_bit(self.casting(card, face), keyword)
