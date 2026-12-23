@@ -165,4 +165,4 @@ impl Trees {
 
 #[cfg(test)]
 #[path = "seed_repack_tests.rs"]
-mod tests;
+pub(super) mod tests;

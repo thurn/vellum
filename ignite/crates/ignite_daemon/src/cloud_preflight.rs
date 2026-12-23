@@ -1,8 +1,7 @@
 //! Cloud session preflight, run during `ignite start` before any build begins.
 //!
 //! A cloud container can fail to land for environment reasons that would otherwise appear only at
-//! the end of a long run: a missing build pack, a pack whose required target directories do not
-//! fit the free disk, a check family that the container cannot run (either skipped on cloud but
+//! the end of a long run: a disk with no room to build, a check family that the container cannot run (either skipped on cloud but
 //! required by the ticket, or missing a calibration digest after rebasing onto `staging`), or a
 //! measurement runtime that does not match the calibration profile.
 //!
@@ -26,7 +25,11 @@
 //! 3. **Build pack existence and disk fit** against `[hub.mirror]` (`seed_fit::fit`): when the
 //!    fast checks pass, the pack is unpacked in the same pass; when a fast check already failed,
 //!    only the manifest and disk fit are probed so the verdict still reports pack status without
-//!    extracting.
+//!    extracting. A pack only saves building time, so one that is missing, was cut short twice or
+//!    cannot be read leaves the landing to build what is missing. One that does not fit fails
+//!    the check only in a container with no build outputs of its own: there the disk has no room
+//!    for a full build either. `ignite start` runs again in a container that has worked for
+//!    hours, whose outputs fill much of its disk, and that container needs no pack to land.
 //!
 //! When the verdict fails, [`CloudStartVerb`] releases the ticket immediately with the failure
 //! reasons and prints the verdict. A failure of the pack or runtime check is the container's,
@@ -55,7 +58,7 @@ use crate::cloud_preflight_scope::TicketScope;
 use crate::cloud_trees;
 use crate::manifests::{LiveManifest, cloud_tip_config, in_tree};
 use crate::server::{Context, Verb};
-use crate::trees::{PackOutcome, PackProbe, Trees};
+use crate::trees::{PackOutcome, PackProbe, Shortfall, Trees};
 
 /// Hang limit for a single preflight family listing (e.g. probing a calibrated runtime).
 const PROBE_HANG_LIMIT_S: u64 = 300;
@@ -179,6 +182,9 @@ pub trait PackBackend: Send + Sync {
         required: &[String],
         fallback: Option<&Commit>,
     ) -> Result<PackOutcome, String>;
+
+    /// Whether `tree` holds build outputs a landing can go on from without a pack.
+    fn has_outputs(&self, tree: &TreeId, required: &[String]) -> bool;
 }
 
 /// Production [`PackBackend`] backed by [`Trees`].
@@ -206,6 +212,10 @@ impl PackBackend for TreesPackBackend {
         let result = self.0.unpack_cloud_pack(tree, url, required, fallback);
         cloud_trees::report(tree, &result, started, "starts from");
         result
+    }
+
+    fn has_outputs(&self, tree: &TreeId, required: &[String]) -> bool {
+        self.0.has_build_outputs(tree, required)
     }
 }
 
@@ -578,7 +588,9 @@ fn fallback_pack_commit(ctx: &Context) -> Option<Commit> {
         .ok()
 }
 
-/// Checks build pack existence and disk fit (and unpacks when `fast_ok` is true).
+/// Checks build pack existence and disk fit (and unpacks when `fast_ok` is true). A landing
+/// needs no pack, only room to build, so a pack that cannot be used fails the check only when
+/// the disk has no room for it and the checkout has no build outputs of its own to go on from.
 fn check_pack(
     ctx: &Context,
     tree: &TreeId,
@@ -590,6 +602,22 @@ fn check_pack(
         return CheckVerdict::ok("no mirror configured");
     };
     let fallback = fallback_pack_commit(ctx);
+    let fits = |commit: &Commit, behind: usize, shortfall: Option<Shortfall>| {
+        let c = short(commit);
+        CheckVerdict::ok(match shortfall {
+            Some(sf) => format!("{c} fits ({sf})"),
+            None => format!("{c} fits ({behind} behind)"),
+        })
+    };
+    let without = |reason: String, has_room: bool| {
+        if packs.has_outputs(tree, required) {
+            CheckVerdict::ok(format!("keeps the checkout's build outputs: {reason}"))
+        } else if has_room {
+            CheckVerdict::ok(format!("none, so the first build is a full one: {reason}"))
+        } else {
+            CheckVerdict::fail(reason.clone(), vec![reason])
+        }
+    };
     if fast_ok {
         match packs.unpack(tree, &mirror.url, required, fallback.as_ref()) {
             Ok(PackOutcome::Unpacked {
@@ -597,22 +625,12 @@ fn check_pack(
                 behind,
                 shortfall,
                 ..
-            }) => {
-                let c = short(&commit);
-                let summary = match shortfall {
-                    Some(sf) => format!("{c} fits ({sf})"),
-                    None => format!("{c} fits ({behind} behind)"),
-                };
-                CheckVerdict::ok(summary)
+            }) => fits(&commit, behind, shortfall),
+            Ok(PackOutcome::Skipped(reason)) if reason.starts_with("the checkout's build, at ") => {
+                CheckVerdict::ok(reason)
             }
-            Ok(PackOutcome::Skipped(reason)) => {
-                if reason.starts_with("the checkout's build, at ") {
-                    CheckVerdict::ok(reason)
-                } else {
-                    CheckVerdict::fail(reason.clone(), vec![reason])
-                }
-            }
-            Err(error) => CheckVerdict::fail(error.clone(), vec![error]),
+            Ok(PackOutcome::NoRoom(short)) => without(short.reason, false),
+            Ok(PackOutcome::Skipped(reason)) | Err(reason) => without(reason, true),
         }
     } else {
         match packs.probe(tree, &mirror.url, required, fallback.as_ref()) {
@@ -625,16 +643,9 @@ fn check_pack(
                 commit,
                 behind,
                 shortfall,
-            }) => {
-                let c = short(&commit);
-                let summary = match shortfall {
-                    Some(sf) => format!("{c} fits ({sf})"),
-                    None => format!("{c} fits ({behind} behind)"),
-                };
-                CheckVerdict::ok(summary)
-            }
-            Ok(PackProbe::Unusable(reason)) => CheckVerdict::fail(reason.clone(), vec![reason]),
-            Err(error) => CheckVerdict::fail(error.clone(), vec![error]),
+            }) => fits(&commit, behind, shortfall),
+            Ok(PackProbe::NoRoom(short)) => without(short.reason, false),
+            Ok(PackProbe::Unusable(reason)) | Err(reason) => without(reason, true),
         }
     }
 }

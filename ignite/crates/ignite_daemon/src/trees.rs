@@ -77,7 +77,9 @@ pub use seed::{Seeded, Seeding, wait_for_seed_on_disk, wait_until_seeded, wait_u
 pub(crate) use seed_pack::pack_cargo_env;
 #[cfg(test)]
 pub(crate) use seed_pack::record_pack_cargo_home;
-pub use seed_pack::{Outcome as PackOutcome, PackProbe, fetch as fetch_from_mirror};
+pub use seed_pack::{
+    NoRoom, Outcome as PackOutcome, PackProbe, Shortfall, fetch as fetch_from_mirror,
+};
 pub(crate) use seed_pack::{OutsideCleanup, OutsideReclaim};
 pub use setup::Unfinished;
 pub(crate) use slots::{

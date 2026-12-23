@@ -167,6 +167,9 @@ pub(crate) fn report(
         Ok(trees::PackOutcome::Skipped(reason)) => {
             eprintln!("ignite: {tree} did not unpack a cloud build pack: {reason}");
         }
+        Ok(trees::PackOutcome::NoRoom(short)) => {
+            eprintln!("ignite: {tree} did not unpack a cloud build pack: {short}");
+        }
         Err(error) => eprintln!(
             "ignite: {tree} did not unpack a cloud build pack, so it builds from what it holds: \
              {error}"
@@ -254,7 +257,10 @@ impl Repack {
         let result =
             trees.refresh_cloud_pack(tree, &self.url, &self.paths, &trees::fetch_from_mirror);
         // A pack the mirror holds but this tree cannot take says nothing new on every build.
-        if !matches!(result, Ok(trees::PackOutcome::Skipped(_))) {
+        if !matches!(
+            result,
+            Ok(trees::PackOutcome::Skipped(_) | trees::PackOutcome::NoRoom(_))
+        ) {
             report(tree, &result, started, "now builds from");
         }
         if crate::steps::current().is_none_or(|activity| !activity.cancelled()) {
