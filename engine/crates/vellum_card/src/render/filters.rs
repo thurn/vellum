@@ -191,7 +191,8 @@ pub fn render_optional_target_subject(spec: TargetSpec, words: &crate::Words) ->
 
 /// What a divided-damage or variable-target prompt names, as
 /// `"any number of target creatures and/or planeswalkers"` (when `with_target` is true)
-/// or `"any number of creatures and/or planeswalkers"` (when `with_target` is false).
+/// or `"any number of creatures and/or planeswalkers"` (when `with_target` is false). Without
+/// the word "target", a spec with a limit names it: `"up to two creatures"`.
 pub fn render_divided_recipients(
     spec: TargetSpec,
     total: u8,

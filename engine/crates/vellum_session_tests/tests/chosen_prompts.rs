@@ -3,9 +3,10 @@
 use crate::common::{english, views};
 use crate::play::Play;
 use vellum_cards::names::{
-    BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, FERTILE_IMAGINATION, FOREST, GLIMMER_LENS,
-    GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, NYXATHID, ORNITHOPTER,
-    PLAINS, STUFFY_DOLL, SWAMP, WETLAND_SAMBAR,
+    BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, EARTH_KINGDOM_SOLDIER,
+    FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE,
+    ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP,
+    TRINKET_MAGE, WETLAND_SAMBAR,
 };
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
@@ -154,5 +155,53 @@ fn a_resolving_sacrifice_names_what_may_be_chosen() {
         let prompt = &play.decision().prompt;
         assert!(prompt.is(Purpose::Sacrifice), "{:?}", prompt.purpose);
         assert_eq!(english(&prompt.title), title);
+    }
+}
+
+/// Earth Kingdom Soldier's "up to two target creatures you control" has a printed limit, which
+/// its prompt names. Fury divides 4 damage among "any number of" targets, and its prompt says so
+/// although it can take at most four.
+#[test]
+fn a_target_prompt_says_any_number_only_without_a_printed_limit() {
+    const PRINTED: Scenario = Scenario::new("up to two targets")
+        .battlefield(
+            P0,
+            &[
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                TRINKET_MAGE,
+                TRINKET_MAGE,
+            ],
+        )
+        .hand(P0, &[EARTH_KINGDOM_SOLDIER]);
+    const DIVIDED: Scenario = Scenario::new("damage divided among any number")
+        .battlefield(
+            P0,
+            &[
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                TRINKET_MAGE,
+                TRINKET_MAGE,
+            ],
+        )
+        .hand(P0, &[FURY]);
+    for (scenario, title) in [
+        (&PRINTED, "Target up to two creatures you control."),
+        (
+            &DIVIDED,
+            "Target any number of creatures and/or planeswalkers.",
+        ),
+    ] {
+        let mut play = cast(scenario);
+        while !play.decision().prompt.is(Purpose::Target) {
+            play.choose(|c| matches!(c, Candidate::Pass));
+        }
+        assert_eq!(english(&play.decision().prompt.title), title);
     }
 }

@@ -5,7 +5,7 @@ use super::Kind;
 use crate::effect::DividedTotal;
 use crate::filter::Filter;
 use crate::render::Ctx;
-use crate::render::words::list;
+use crate::render::words::{list, number};
 use crate::target::{TargetKind, TargetSpec};
 
 impl Ctx {
@@ -116,14 +116,17 @@ impl Ctx {
         total: u8,
         with_target: bool,
     ) -> String {
+        let limit = target_limit(spec, total, with_target);
         if spec.kind == TargetKind::PermanentOrPlayer {
             return match (spec.required() == 0, total) {
-                (true, 1) => "up to one target",
-                (false, 1) => "one target",
-                (false, 2) => "one or two targets",
-                _ => "any number of targets",
-            }
-            .to_owned();
+                (true, 1) => "up to one target".to_owned(),
+                (false, 1) => "one target".to_owned(),
+                (false, 2) => "one or two targets".to_owned(),
+                _ => match limit {
+                    Some(limit) => format!("up to {limit} targets"),
+                    None => "any number of targets".to_owned(),
+                },
+            };
         }
         let target_word = if with_target { "target " } else { "" };
         let kind = if spec.kind == TargetKind::Player {
@@ -137,11 +140,6 @@ impl Ctx {
         } else {
             ""
         };
-        // A prompt for "up to that many target creatures" names the number its ability
-        // carries in figures: "up to 2 creatures".
-        if spec.up_to_carried && !with_target && total > 1 {
-            return format!("up to {total} {other}{}", noun.plural(kind));
-        }
         if total == 1 {
             let count = if spec.required() == 0 {
                 "up to one"
@@ -150,10 +148,12 @@ impl Ctx {
             };
             return format!("{count} {other}{target_word}{}", noun.singular(kind));
         }
-        let count = if spec.required() == 0 || total > 2 {
-            "any number of"
+        let count = if let Some(limit) = limit {
+            format!("up to {limit}")
+        } else if spec.required() == 0 || total > 2 {
+            "any number of".to_owned()
         } else {
-            "one or two"
+            "one or two".to_owned()
         };
         let names = if let Filter::AnyOf(filters) = spec.filter {
             let alternatives: Vec<_> = filters
@@ -165,5 +165,19 @@ impl Ctx {
             noun.plural(kind)
         };
         format!("{count} {other}{target_word}{names}")
+    }
+}
+
+/// The number a prompt says after "up to" for a pick of at most `total` targets, or `None` for
+/// "any number of" and for a pick that must take a target. A limit printed on the card is in
+/// words ("up to two creatures"); X, or a number the ability carries, is in figures ("up to 2
+/// creatures"). A division (`divided`) says "any number of", because only its total limits it.
+fn target_limit(spec: TargetSpec, total: u8, divided: bool) -> Option<String> {
+    if divided || spec.required() > 0 || spec.count == u8::MAX {
+        None
+    } else if spec.up_to_carried || spec.up_to_x {
+        Some(total.to_string())
+    } else {
+        Some(number(total))
     }
 }

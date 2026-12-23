@@ -71,6 +71,17 @@ fn division<L: Layout>(
     found.get()
 }
 
+/// Whether `entry` divides damage or counters among the targets of `spec`, so that its total is
+/// all that limits their number (see CR 601.2d).
+pub fn divides_among<L: Layout>(
+    state: &State<L>,
+    table: &GameTable,
+    entry: &StackEntry<L>,
+    spec: SpecIx,
+) -> bool {
+    division(state, table, entry, spec).is_some()
+}
+
 /// Whether `spec` divides X among its targets, so at least one target must be chosen whenever
 /// X is positive (see CR 601.2d).
 pub(super) fn target_count_decision<L: Layout>(

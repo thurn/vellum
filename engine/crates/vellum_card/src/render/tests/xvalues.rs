@@ -116,3 +116,27 @@ fn up_to_that_many_targets_render_as_that_many() {
     assert_eq!(prompt(2), "up to 2 creatures");
     assert_eq!(prompt(1), "up to one creature");
 }
+
+/// A target prompt names the limit its spec has, and says "any number of" only for a spec with
+/// none.
+#[test]
+fn a_target_prompt_names_a_fixed_limit() {
+    let prompt = |spec: TargetSpec, most| {
+        crate::render::render_divided_recipients(spec, most, &crate::Words::NONE, false)
+    };
+    let creatures =
+        |count| TargetSpec::up_to(count, TargetKind::Permanent, Filter::Types(Types::CREATURE));
+    assert_eq!(prompt(creatures(2), 2), "up to two creatures");
+    assert_eq!(prompt(creatures(3), 3), "up to three creatures");
+    assert_eq!(
+        prompt(creatures(u8::MAX), u8::MAX),
+        "any number of creatures"
+    );
+    assert_eq!(prompt(creatures(2).range(1, 2), 2), "one or two creatures");
+    assert_eq!(
+        prompt(TargetSpec::any_target().range(0, 2), 2),
+        "up to two targets"
+    );
+    let up_to_x = TargetSpec::up_to_x(TargetKind::Permanent, Filter::Types(Types::CREATURE));
+    assert_eq!(prompt(up_to_x, 3), "up to 3 creatures");
+}

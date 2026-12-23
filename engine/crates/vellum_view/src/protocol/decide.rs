@@ -478,6 +478,25 @@ fn paid_what(
     }
 }
 
+/// What a pick of several targets names, with its limit: "up to two creatures you control".
+fn several_targets_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    let (mut spec, words) = pending_target_spec(t, obs)?;
+    // "Divided as you choose among any number of targets" has its total as the spec's count,
+    // which is no limit the card prints.
+    if let Pending::Casting(casting) = obs.shown().pending()
+        && let Some(entry) = obs.stack().last()
+        && vellum_engine::divides_among(obs.shown(), t, entry, casting.spec)
+    {
+        spec.count = u8::MAX;
+    }
+    let most = u8::try_from(d.prompt.most).unwrap_or(u8::MAX);
+    Some(render_divided_recipients(spec, most, &words, false))
+}
+
 /// What the asker's filter or target spec says a prompt's candidates are, for `{what}`.
 fn decision_what<L: Layout>(
     t: &GameTable,
@@ -526,14 +545,7 @@ fn decision_what<L: Layout>(
         return one_target_what(t, obs, d);
     }
     if d.prompt.purpose == Purpose::Target && d.prompt.most > 1 {
-        return pending_target_spec(t, obs).map(|(spec, words)| {
-            render_divided_recipients(
-                spec,
-                u8::try_from(d.prompt.most).unwrap_or(u8::MAX),
-                &words,
-                false,
-            )
-        });
+        return several_targets_what(t, obs, d);
     }
     // Ward's sacrifice names the permanents its cost does: "Sacrifice two permanents?"
     // (Arena, `kQSea5k5YQs 9:56.0`).
