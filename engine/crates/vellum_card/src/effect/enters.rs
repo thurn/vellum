@@ -210,6 +210,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)

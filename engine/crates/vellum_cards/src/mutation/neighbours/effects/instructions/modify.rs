@@ -1,5 +1,6 @@
 //! Neighbouring values of the instructions that change objects for a duration.
 
+use vellum_card::effect::ByChoice;
 use vellum_card::{Duration, Effect, Players};
 
 use super::super::super::continuous::modify_neighbours;
@@ -46,6 +47,26 @@ pub(super) fn modify(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
             "drop all".to_owned(),
             Effect::NOTHING,
         );
+    }
+}
+
+/// The objects an effect gives the chosen keyword, the keywords it offers and the duration,
+/// each changed in turn.
+pub(super) fn by_choice(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::ModifyByChoice(by) = *effect else {
+        return;
+    };
+    for (name, objects) in objects(by.objects) {
+        let changed = Effect::ModifyByChoice(ByChoice { objects, ..by });
+        add(Kind::EffectObjects, name, changed);
+    }
+    for (kind, name, choices, duration) in modify_neighbours(by.choices, by.duration) {
+        let changed = Effect::ModifyByChoice(ByChoice {
+            choices,
+            duration,
+            ..by
+        });
+        add(kind, name, changed);
     }
 }
 

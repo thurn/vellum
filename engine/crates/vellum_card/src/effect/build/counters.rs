@@ -146,7 +146,11 @@ pub const fn add_mana_of_kind(player: Players, kind: ManaColor, amount: Amount) 
 
 /// [`Effect::AddManaInAnyCombination`]: "[player] adds [amount] mana in any combination of colors".
 pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Effect {
-    Effect::AddManaInAnyCombination { player, amount }
+    Effect::AddManaInAnyCombination {
+        player,
+        amount,
+        colors: crate::Colors(0b1_1111),
+    }
 }
 
 /// [`Effect::AddManaOfOneColor`]: "[player] adds [amount] mana of any one color".

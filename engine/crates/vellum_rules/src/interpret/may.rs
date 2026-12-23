@@ -290,6 +290,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeControl(..)
         | Effect::Attach { .. }

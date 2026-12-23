@@ -39,6 +39,14 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     measure: Measure::Count(1..),
                     ..
                 },
+            )
+            | CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1..),
+                    ..
+                },
             ),
         ] if no_mana => Ok(()),
         _ => Err(Malformed::MayPayCost),

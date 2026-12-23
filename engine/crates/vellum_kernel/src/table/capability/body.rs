@@ -179,6 +179,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | any_mana | until);
         }
         if let Effect::Modify { duration, .. }
+        | Effect::ModifyByChoice(vellum_card::effect::ByChoice { duration, .. })
         | Effect::ChangeText { duration, .. }
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }

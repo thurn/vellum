@@ -18,6 +18,10 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::MarkAbilityUsed
             | Effect::FlipCoin(_)
             | Effect::ExileLinked(_)
+            | Effect::Dig {
+                take: crate::Taken::ExiledOneOfEachType,
+                ..
+            }
             | Effect::ExileUntilThisLeaves(_)
             | Effect::Mutate(_)
             | Effect::PutOntoBattlefield(
@@ -27,6 +31,26 @@ const fn needs_source(effect: &Effect) -> bool {
                 } | crate::PutOnto { linked: true, .. }
             )
     )
+}
+
+/// Whether each of `choices` gives one keyword and there are two or more to choose among
+/// ([`Malformed::KeywordChoice`]).
+const fn one_keyword_each(choices: &[crate::Modification]) -> Result<(), Malformed> {
+    if choices.len() < 2 {
+        return Err(Malformed::KeywordChoice);
+    }
+    let mut i = 0;
+    while i < choices.len() {
+        let one = matches!(
+            choices[i],
+            crate::Modification::AddKeywords(set) if set.0.is_power_of_two()
+        );
+        if !one {
+            return Err(Malformed::KeywordChoice);
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 /// Whether a results table covers each result of a `sides`-sided die once, its rows in
@@ -94,6 +118,9 @@ impl Scope<'_> {
         } else {
             Ok(())
         };
+        if super::movement::misplaced_battlefield_or_hand(effect) {
+            return Err(Malformed::Dig);
+        }
         let entry = match effect {
             Effect::Search {
                 filter,
@@ -143,6 +170,10 @@ impl Scope<'_> {
                 duration: Duration::WhileSource(_),
                 ..
             }
+            | Effect::ModifyByChoice(crate::effect::ByChoice {
+                duration: Duration::WhileSource(_),
+                ..
+            })
             | Effect::ChangeRule {
                 duration: Duration::WhileSource(_),
                 ..
@@ -295,6 +326,8 @@ impl Scope<'_> {
                 modifications,
                 ..
             } => self.resolved_modifications(objects, modifications),
+            // Two or more keywords, one each, for the controller to choose among.
+            Effect::ModifyByChoice(by) => one_keyword_each(by.choices),
             // One object, picked: the one run of picks the interpreter asks. A hidden pick may
             // take up to `most`, one pick at a time.
             Effect::Choose { prompt, hidden, .. }
@@ -462,6 +495,9 @@ impl Scope<'_> {
                 } else {
                     Ok(())
                 }
+            }
+            Effect::AddManaInAnyCombination { colors, .. } if !colors.is_multicolored() => {
+                Err(Malformed::ManaCombination)
             }
             Effect::ExtraTurn(_, Some(ability)) => {
                 let abilities = self.face.abilities;

@@ -66,6 +66,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::PayCounters(kind, count)] => return may_pay_counters(run, player, kind, count),
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
+        [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
+            return may_sacrifice(run, player, chosen);
+        }
         _ => unreachable!("the load check refuses any other optional cost"),
     };
     Ok(Outcome {
@@ -130,6 +133,75 @@ fn may_tap<L: Layout>(
         game.table,
         game.sink,
         CostAction::Tap,
+        chosen,
+        player,
+        picked,
+    )?;
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of(picked, picked.count())?
+    })
+}
+
+/// "You may sacrifice three other nonland permanents" as the effect resolves (see CR 118.12):
+/// the player picks the permanents one at a time, or declines at the first pick, and they are
+/// sacrificed together. A player with too few is not asked ([CR 118.3]): "A player can't pay a
+/// cost without having the necessary resources to pay it fully." With `other`, the ability's
+/// source is not among them while it is still the permanent the ability is from. The outcome
+/// records whether they were sacrificed, for a following "if you do", and what was.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+fn may_sacrifice<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+    chosen: &Chosen,
+) -> Result<Outcome<L>, Stop> {
+    let Measure::Count(n) = chosen.measure else {
+        unreachable!("the load check accepts only a number of permanents");
+    };
+    let source = (run.resolution().entry.object())
+        .filter(|&object| run.state().is_current(object))
+        .map(|object| object.slot);
+    let (game, resolution) = run.resolving();
+    let words = resolution.words(game);
+    let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
+        .filter(|&slot| {
+            let s = &*game.state;
+            s.controller(slot) == player
+                && !(chosen.other && source == Some(slot))
+                && chosen.filter.matches(s, game.table, slot, player, &words)
+        })
+        .collect();
+    if game.state.count_objects(able) < u64::from(n) {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut picked = Bitboard::EMPTY;
+    while picked.count() < u32::from(n) {
+        let left = u32::from(n) - picked.count();
+        let prompt = (Prompt::new(Purpose::MaySacrifice).count(u16::from(n)))
+            .most(u16::try_from(left).unwrap_or(u16::MAX));
+        let mut list = choices::pick_options(game, able & !picked)?;
+        if picked.is_empty() {
+            list.push(Opt::Done)?;
+        }
+        let answer = resolution.described_by(chosen.filter, |resolution| {
+            choices::pick_among(game, resolution, player, list, prompt)
+        })?;
+        let Opt::Object(slot) = answer else {
+            return Ok(Outcome::NOTHING);
+        };
+        // One of a stack of like tokens, which leaves the rest to pick from.
+        picked.insert(crate::zones::tokens::stack::split_one(
+            game.state, game.sink, slot,
+        )?);
+    }
+    crate::casting::parts::pay_with_all(
+        game.state,
+        game.table,
+        game.sink,
+        CostAction::Sacrifice,
         chosen,
         player,
         picked,

@@ -523,6 +523,20 @@ prompt-may =
     .title = { $source }
     .unnamed = Take Action?
 
+# Composed: the recordings show no optional sacrifice of several permanents. `$count` is how many,
+# all of them or none, with Decline.
+prompt-may-sacrifice =
+    .title =
+        { $count ->
+            [one] Sacrifice { $count } permanent?
+           *[other] Sacrifice { $count } permanents?
+        }
+
+# Composed: a card looked at that may go onto the battlefield instead of into the hand, over
+# Decline and Take Action. `$card` is the card.
+prompt-may-put-onto-battlefield =
+    .title = Put { $card } onto the battlefield?
+
 # Arena: I3Te0m1bBFw 17:50.8 ("Create a Treasure token?", over Decline and Take Action).
 prompt-may-create-tokens =
     .title = Create { $what }?

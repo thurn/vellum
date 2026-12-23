@@ -92,6 +92,8 @@ impl ChosenKind {
             | Purpose::TapCost
             | Purpose::TapX
             | Purpose::UnlessDiscardsAtRandom
+            | Purpose::ChooseKeyword
+            | Purpose::MaySacrifice
             | Purpose::Repeat
             | Purpose::Target
             | Purpose::Retarget

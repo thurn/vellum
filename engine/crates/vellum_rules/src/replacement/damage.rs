@@ -603,6 +603,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)

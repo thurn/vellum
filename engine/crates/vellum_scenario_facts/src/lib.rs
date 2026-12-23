@@ -273,6 +273,11 @@ pub struct Instruction {
     /// How a created token arrives: `Tapped`, `TappedAndAttacking` or `WithCounters`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub arrival: Option<String>,
+    /// The colors "mana in any combination of" offers where it is not all five, numbered as
+    /// a color choice numbers them (CR 105.1): an oracle that asks for every amount at once
+    /// asks for these alone.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub colors: Vec<u8>,
 }
 
 /// The facts, with their tokens, of `card` and each card `scenario`'s setup and actions name.
@@ -605,6 +610,17 @@ fn instruction(kind: &str, shape: &Shape) -> Instruction {
     }
 }
 
+/// Where the cards a look leaves go, as the oracles' harnesses name it.
+fn rest_name(rest: vellum_card::LibraryRest) -> String {
+    match rest {
+        vellum_card::LibraryRest::Bottom(order) => variant(&order),
+        vellum_card::LibraryRest::Top => "Top".to_owned(),
+        vellum_card::LibraryRest::Graveyard => "Graveyard".to_owned(),
+        vellum_card::LibraryRest::Exile => "Exile".to_owned(),
+        vellum_card::LibraryRest::Shuffled => "Shuffled".to_owned(),
+    }
+}
+
 /// An instruction with nothing inside it: its operands, and what its kind says besides.
 fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
     let operands = effect.operands();
@@ -675,13 +691,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             out.take = Some(take_fact(take));
             out.top = (top > 0).then_some(top);
             out.optional = top_optional;
-            out.rest = Some(match rest {
-                vellum_card::LibraryRest::Bottom(order) => variant(&order),
-                vellum_card::LibraryRest::Top => "Top".to_owned(),
-                vellum_card::LibraryRest::Graveyard => "Graveyard".to_owned(),
-                vellum_card::LibraryRest::Exile => "Exile".to_owned(),
-                vellum_card::LibraryRest::Shuffled => "Shuffled".to_owned(),
-            });
+            out.rest = Some(rest_name(rest));
         }
         Effect::Search { found, .. } | Effect::SearchZones { found, .. } => {
             out.rest = Some(variant(&found));
@@ -702,6 +712,9 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                     vellum_card::DividedTotal::X => Value::from("X"),
                 });
             }
+        }
+        Effect::AddManaInAnyCombination { colors, .. } if colors.0 != 0b1_1111 => {
+            out.colors = (0..5).filter(|i| colors.0 & (1 << i) != 0).collect();
         }
         Effect::ChangeRule { rule, .. } => {
             out.rule = Some(rule_fact(&rule.what));

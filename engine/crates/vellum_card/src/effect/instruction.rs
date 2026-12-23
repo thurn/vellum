@@ -484,8 +484,6 @@ pub enum Effect {
         kind: Option<CounterKind>,
     },
     /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]).
-    /// Graft (Aquastrand Spider, Cytoplast Manipulator), Nesting Grounds and Daghatar the
-    /// Adamant use it.
     MoveCounter {
         kind: CounterKind,
         from: Objects,
@@ -493,8 +491,7 @@ pub enum Effect {
     },
     /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]): as many counters of
     /// each kind as each object of `from` has, or had as it last existed if it has left the
-    /// battlefield (see CR 608.2h). They are put, not moved: `from` keeps its own. Buzzard-Wasp
-    /// Colony and Hei Bai, Spirit of Balance use it.
+    /// battlefield (see CR 608.2h). They are put, not moved: `from` keeps its own.
     PutCountersOf { from: Objects, to: Objects },
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
@@ -521,6 +518,8 @@ pub enum Effect {
     /// effect is held by reference, and a `const fn` cannot make a reference to an effect that
     /// holds its argument, so the effect names no terms of its own.
     AddProduct { player: Players },
+    /// "[Objects] gain your choice of [keyword] or [keyword] [duration]": [`super::ByChoice`].
+    ModifyByChoice(super::ByChoice),
     /// "[Objects] get, gain or become [modifications] [duration]": a continuous effect.
     /// Its rules and rulings are on the docs of `build::modify`.
     Modify {
@@ -693,8 +692,7 @@ pub enum Effect {
     /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
     /// `Amount::Fixed(u8::MAX)` is "any number of cards".
     DiscardUpTo { player: Players, count: Amount },
-    /// "[Player] gets [count] [kind] counters", including "you get {E}". Venerated Rotpriest
-    /// and Caress of Phyrexia give players poison counters.
+    /// "[Player] gets [count] [kind] counters", including "you get {E}".
     AddPlayerCounters {
         player: Players,
         kind: CounterKind,
@@ -710,14 +708,22 @@ pub enum Effect {
     /// untapped creatures and/or Treasures you control", Rent Is Due). Only a player able to pay
     /// is asked. A payment sets [`Condition::Did`] for a following "if you do" or "when you do".
     /// The player chooses an {X} in the cost as they pay (see CR 107.3f), and the next instruction
-    /// reads it as [`Amount::ThatMany`].
+    /// reads it as [`Amount::ThatMany`]. It may also sacrifice permanents, all of them or none
+    /// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)): "A player can't pay a
+    /// cost without having the necessary resources to pay it fully."
     MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle { player: Players },
-    /// "[Player] adds [amount] mana in any combination of colors", chosen on resolution.
-    AddManaInAnyCombination { player: Players, amount: Amount },
+    /// "[Player] adds [amount] mana in any combination of [colors]", chosen on resolution
+    /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
+    /// these while applying the effect." All five colors is "in any combination of colors".
+    AddManaInAnyCombination {
+        player: Players,
+        amount: Amount,
+        colors: crate::Colors,
+    },
     /// Records this ability's use for the turn if the preceding instruction did anything.
     MarkAbilityUsed,
     /// Adds [amount] mana of one color the player chooses on resolution (CR 608.2d).
@@ -742,15 +748,13 @@ pub enum Effect {
     /// ([`super::KeywordEffect`]). Held by reference so that `Effect` keeps its size.
     Keyword(&'static super::KeywordEffect),
     /// "Proliferate" (see CR 701.34a): each chosen permanent and player gets one more of each
-    /// kind of counter it has. The controller chooses among those with counters. Yawgmoth,
-    /// Thran Physician and Atomize have it.
+    /// kind of counter it has. The controller chooses among those with counters.
     Proliferate,
     /// An instruction about a spell or ability on the stack ([`super::StackEffect`]).
     OnStack(super::StackEffect),
     /// "[First] fights [second]" ([`super::build::fight`]): Prey Upon and Kraul Harpooner.
     Fight(Objects, Objects),
-    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab and Emperor
-    /// of Bones have it.
+    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none.
     Adapt(u8),
     /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the
     /// battlefield (see CR 701.3d), as Lion Sash's reconfigure and Leech Gauntlet say.
@@ -765,16 +769,12 @@ pub enum Effect {
     /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
-    /// Arcane Investigator and Component Pouch have it.
     RollDie(super::Roll),
-    /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]),
-    /// as on Shark Typhoon and Quartzwood Crasher.
+    /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
-    /// Whisperwood Elemental manifests a card and Cryptic Coat cloaks one.
     Manifest(super::face_down::Manifest),
-    /// Firebending's mana, kept until end of combat (see CR 702.189a): Zuko, Exiled Prince
-    /// and Firebending Student.
+    /// Firebending's mana, kept until end of combat (see CR 702.189a).
     AddManaUntilEndOfCombat {
         player: Players,
         color: ManaColor,
@@ -790,7 +790,6 @@ pub enum Effect {
     /// off the battlefield. It replaces such a move whatever causes it, even when the
     /// instruction before it dealt no damage. A permanent that changes zones becomes a new
     /// object without it.
-    /// Lava Coil and Elspeth's Smite say the first, and unearth and Whip of Erebos the second.
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c

@@ -73,7 +73,8 @@ pub enum Malformed {
     Different,
     /// [`crate::TargetSpec::exactly_x`] on anything but a spell's own target.
     ExactlyX,
-    /// [`crate::TargetSpec::if_paid`] on the target of an ability that is not a spell's.
+    /// [`crate::TargetSpec::if_paid`] or [`crate::TargetSpec::unless_paid`] on the target of an
+    /// ability that is not a spell's, or both on one target.
     PaidTarget,
     /// A resolving continuous effect of more parts than [`MODIFY_PARTS`].
     Parts,
@@ -151,6 +152,12 @@ pub enum Malformed {
     /// cards of a hand or library each player has ([`Objects::InZoneOf`]), the one kind of
     /// candidates whose filter determinization deals a hidden pick's card from.
     Chosen,
+    /// [`Effect::ModifyByChoice`](crate::Effect::ModifyByChoice) with fewer than two choices,
+    /// or one that does not give exactly one keyword.
+    KeywordChoice,
+    /// [`Effect::AddManaInAnyCombination`](crate::Effect::AddManaInAnyCombination) of fewer
+    /// than two colors: one color is [`Effect::AddManaOfKind`](crate::Effect::AddManaOfKind).
+    ManaCombination,
     /// [`Objects::InZoneOf`] a zone the players share: each has a library, a hand and a graveyard
     /// of their own, and no other ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
     ZoneOf,
@@ -178,7 +185,9 @@ pub enum Malformed {
     Fateseal,
     /// [`Effect::Dig`] of another player's library that does more than exile cards face down
     /// ([`crate::Taken::FaceDown`]), or one that exiles none of them, or does not put the rest
-    /// on the bottom in a random order.
+    /// on the bottom in a random order. Also one that exiles by card type and puts cards on
+    /// top, one that takes a divided amount, and a [`crate::PutTo::BattlefieldOrHand`] that is
+    /// not the one card of a [`crate::Taken::Choose`].
     Dig,
     /// [`crate::Duration::UntilAnotherExiledWithThis`] on an instruction other than
     /// [`Effect::PermitCast`].
@@ -411,7 +420,7 @@ impl Malformed {
                 "`TargetSpec::exactly_x` belongs on a spell's own target, not on a mode's or on an activated or triggered ability's, whose X nothing limits to the legal targets yet"
             }
             Malformed::PaidTarget => {
-                "`TargetSpec::if_paid` belongs on a spell's own target: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"
+                "`TargetSpec::if_paid` and `unless_paid` belong on a spell's own target, one of them at most: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"
             }
             Malformed::Lost => {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
@@ -453,7 +462,7 @@ impl Malformed {
                 "`Effect::Fateseal` takes only `Amount::Fixed(1)`: escalate any other count in `data/card-escalations.json`"
             }
             Malformed::Dig => {
-                "`Effect::Dig` of a library apart from the looker's works only with `Taken::FaceDown` of one or more cards and `LibraryRest::Bottom(LibraryOrder::Random)`"
+                "`Effect::Dig` of a library apart from the looker's works only with `Taken::FaceDown` of one or more cards and `LibraryRest::Bottom(LibraryOrder::Random)`; `Taken::ExiledOneOfEachType` puts nothing on top, `Taken::IntoHand` takes no divided amount, and `PutTo::BattlefieldOrHand` works only in a `Taken::Choose` with a count of 1"
             }
             Malformed::UntilAnotherExiled => {
                 "`Duration::UntilAnotherExiledWithThis` (\"until you exile another card with this creature\") works only with `Effect::PermitCast`"
@@ -513,6 +522,12 @@ impl Malformed {
             Malformed::Chosen => {
                 "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick, which may take up to `most` cards, must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"
             }
+            Malformed::KeywordChoice => {
+                "`Effect::ModifyByChoice` needs two or more choices, each a `Modification::AddKeywords` of exactly one keyword"
+            }
+            Malformed::ManaCombination => {
+                "`Effect::AddManaInAnyCombination` needs two or more colors: use `Effect::AddManaOfKind` for one"
+            }
             Malformed::ZoneOf => {
                 "`Objects::InZoneOf` takes only `Zone::Battlefield`, `Zone::Library`, `Zone::Hand` or `Zone::Graveyard`: for exile or the stack, use `Objects::All`"
             }
@@ -568,7 +583,7 @@ impl Malformed {
                 "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
-                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, or one `CostPart::collect_evidence(n)` with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
+                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, one `CostPart::collect_evidence(n)` with no mana, or one part that taps, or sacrifices, a number of permanents with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"

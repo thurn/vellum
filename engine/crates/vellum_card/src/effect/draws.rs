@@ -147,6 +147,7 @@ impl Effect {
             | Effect::Mill { .. }
             | Effect::Manifest(_)
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::Mutate(_)
             | Effect::PermitCast { .. }
             | Effect::PhaseOut(_)

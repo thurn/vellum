@@ -739,6 +739,7 @@ fn discards_of<L: Layout>(
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)

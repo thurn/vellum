@@ -2,8 +2,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Effect, Face, ManaColor, ManaRestriction,
-    ManaSet, RuleChange, Term, ZoneSet,
+    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Colors, Effect, Face, ManaColor,
+    ManaRestriction, ManaSet, RuleChange, Term, ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -49,12 +49,31 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             |player, amount| Effect::AddManaOfOneColor { player, amount },
             add,
         ),
-        Effect::AddManaInAnyCombination { player, amount } => player_count(
+        Effect::AddManaInAnyCombination {
             player,
             amount,
-            |player, amount| Effect::AddManaInAnyCombination { player, amount },
-            add,
-        ),
+            colors,
+        } => {
+            player_count(
+                player,
+                amount,
+                |player, amount| Effect::AddManaInAnyCombination {
+                    player,
+                    amount,
+                    colors,
+                },
+                add,
+            );
+            let all = Colors(0b1_1111);
+            if colors != all {
+                let changed = Effect::AddManaInAnyCombination {
+                    player,
+                    amount,
+                    colors: all,
+                };
+                add(Kind::ManaProduct, "of any color".to_owned(), changed);
+            }
+        }
         _ => unreachable!("only instructions that add an amount of mana"),
     }
 }

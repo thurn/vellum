@@ -32,6 +32,7 @@
 mod amount;
 mod asks;
 pub mod build;
+mod by_choice;
 mod condition;
 mod control_span;
 mod departure;
@@ -54,6 +55,7 @@ mod tone;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
+pub use by_choice::ByChoice;
 pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use control_span::ControlSpan;
 pub use departure::Departure;

@@ -245,6 +245,11 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_remove_counter_kind_subtitle(),
                 ..Said::default()
             },
+            // Composed: the keyword an effect gives, chosen as it resolves. The options name it.
+            Purpose::ChooseKeyword => Said {
+                title: Msg::prompt_modes_title(1),
+                ..Said::default()
+            },
             // Choose One over "Select a zone to search." (`TxBsHuzGkzQ` 32:51.5).
             Purpose::SearchZone => Said {
                 title: Msg::prompt_modes_title(1),
@@ -510,6 +515,10 @@ impl Holes<'_> {
             }
             // Conspire's two creatures, which the cost must tap to be paid.
             Purpose::TapCost => Said::picks(Msg::prompt_tap_two_title()),
+            // Composed: the permanents an effect offers to sacrifice, all of them or none.
+            Purpose::MaySacrifice => {
+                Said::picks(Msg::prompt_may_sacrifice_title(i64::from(count))).declining()
+            }
             // An optional sacrifice, asked first (`Part::Whether`) and folded into the pick:
             // "Sacrifice a creature?" over Decline and Submit 0.
             // Emerge's cost names the permanent as a choice, "Select an artifact to sacrifice."

@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 106.3
 
-use vellum_card::{Amount, ChosenKind, Players, Prompt};
+use vellum_card::{Amount, ChosenKind, Colors, Players, Prompt};
 use vellum_kernel::{Number, UnsignedNumber as _, chosen::ChosenValue};
 
 use crate::bitboard::Bitboard;
@@ -179,8 +179,8 @@ pub(crate) fn add_until_end_of_combat_instruction<L: Layout>(
 }
 
 /// [`Effect::AddManaInAnyCombination`](vellum_card::Effect::AddManaInAnyCombination):
-/// the player chooses the color of each mana as the effect is applied (see [CR 608.2d]):
-/// "the player announces these while applying the effect."
+/// the player chooses the color of each mana, among `colors`, as the effect is applied (see
+/// [CR 608.2d]): "the player announces these while applying the effect."
 ///
 /// If several players add mana, they choose in turn order before any of it is added
 /// (see [CR 101.4]): "Then the actions happen simultaneously." The resolution's answer
@@ -194,6 +194,7 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     amount: Amount,
+    colors: Colors,
 ) -> Result<Outcome<L>, Stop> {
     let amount = run
         .scene()
@@ -217,9 +218,11 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
             let prompt = prompt.most(u16::try_from(remaining).unwrap_or_default());
             let (game, resolution) = run.resolving();
             let ChosenValue::Color(color) =
-                choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?
+                choices::catalog_among(game, resolution, player, kind, prompt, about, |i| {
+                    colors.0 & (1 << i) != 0
+                })?
             else {
-                unreachable!("an answer among the five colors");
+                unreachable!("an answer among the colors offered");
             };
             picks.push((player, color.0.trailing_zeros() as usize))?;
         }

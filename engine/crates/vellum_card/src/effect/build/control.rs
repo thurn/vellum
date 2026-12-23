@@ -2,7 +2,7 @@
 //! phased out, attached, prepared or regenerating.
 
 use crate::continuous::{Duration, ManaChange, Modification, RuleChange};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, ByChoice, Effect, Objects, Players};
 
 /// [`Effect::Modify`]: "[objects] get, gain or become [modifications] [duration]", the
 /// parts of one effect that begin together.
@@ -129,4 +129,18 @@ pub const fn untap_up_to(player: Players, count: u8, permanents: Objects) -> Eff
         count: Amount::Fixed(count),
         permanents,
     }
+}
+
+/// [`Effect::ModifyByChoice`]: "[objects] gain your choice of [keyword] or [keyword]
+/// [duration]" ([`ByChoice`]).
+pub const fn modify_by_choice(
+    objects: Objects,
+    choices: &'static [Modification],
+    duration: Duration,
+) -> Effect {
+    Effect::ModifyByChoice(ByChoice {
+        objects,
+        choices,
+        duration,
+    })
 }

@@ -121,6 +121,8 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::None
         | Taken::PutIf { .. }
         | Taken::OneOfEachType
+        | Taken::ExiledOneOfEachType
+        | Taken::IntoHand(_)
         | Taken::Alternate { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
@@ -247,6 +249,7 @@ impl Effect {
             | Effect::Explore(objects)
             | Effect::Mutate(objects)
             | Effect::Modify { objects, .. }
+            | Effect::ModifyByChoice(crate::effect::ByChoice { objects, .. })
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
             | Effect::DistributeCounters { objects, .. }
@@ -337,6 +340,7 @@ impl Effect {
             | Effect::AddManaInAnyCombination {
                 player,
                 amount: count,
+                ..
             } => Operands::of_players(player).amount(count),
             Effect::CreateSizedTokens(sized) => Operands {
                 size: Some(&sized.size),
@@ -427,8 +431,15 @@ impl Effect {
                     | Taken::ChooseThen(..)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
+                    | Taken::ExiledOneOfEachType
+                    | Taken::IntoHand(_)
                     | Taken::Alternate { .. }
                     | Taken::FaceDown(_) => None,
+                },
+                size: if let Taken::IntoHand(amount) = take {
+                    Some(*amount)
+                } else {
+                    None
                 },
                 ..Operands::of_players(player)
                     .amount(look)

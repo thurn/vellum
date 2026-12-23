@@ -47,6 +47,22 @@ DESIGNATIONS = ("Monarch", "Initiative", "CitysBlessing")
 # (neither of which is a target in either engine).
 CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 
+# The keywords an effect offers as a choice, by their bit in Vellum's `Keywords`.
+CHOSEN_KEYWORDS = {
+    0: "First strike",
+    1: "Flash",
+    2: "Haste",
+    6: "Hexproof",
+    8: "Flying",
+    9: "Reach",
+    10: "Vigilance",
+    11: "Trample",
+    12: "Lifelink",
+    13: "Indestructible",
+    15: "Double strike",
+    22: "Menace",
+    23: "Deathtouch",
+}
 # Separate from sacrifice picks: the answer is a permanent that stays on the battlefield.
 KEEP_BY_TYPE = "keep-by-type"
 SEARCH_PURPOSES = ("search", "search-pair", "search-different-names")
@@ -145,6 +161,11 @@ class Cards:
             # A face with keywords alone, as Gurmag Angler's delve, lists no abilities.
             for a in cast(list[Json], f.get("abilities", []))
         ]
+
+    def combination_colors(self, name: str) -> list[int]:
+        """The colors `name`'s "mana in any combination of" offers, where not all five."""
+        found = self.instruction(name, "AddManaInAnyCombination") or {}
+        return cast("list[int]", found.get("colors", []))
 
     def instructions(self, name: str, face: int | None = None) -> list[Json]:
         return [

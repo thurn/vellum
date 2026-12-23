@@ -43,6 +43,7 @@ impl Effect {
                 }
                 // A change of color words alone makes no subtype word read otherwise.
                 Effect::ChangeText { .. }
+                | Effect::ModifyByChoice(_)
                 | Effect::Sequence(_)
                 | Effect::RollDie(crate::Roll { .. })
                 | Effect::If { .. }
@@ -292,6 +293,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)

@@ -45,6 +45,7 @@ from .random_choices import refuse_random_choices
 from .card_facts import (
     as_their_own,
     Cards,
+    CHOSEN_KEYWORDS,
     ESCAPE,
     FACE_DOWN,
     FACE_DOWN_WARD,
@@ -301,6 +302,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             answer_kind = "DivideDamage"
         elif purpose == "distribute-counters":
             answer_kind = "DistributeCounters"
+        elif purpose == "choose-keyword":
+            pick = {"pick": "Named", "name": CHOSEN_KEYWORDS[cast(int, pick["n"])]}
         return {
             "op": "answer",
             "player": action["player"],

@@ -572,6 +572,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddManaInAnyCombination { .. } => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
+        Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
         Effect::ExchangeControl(first, second) => {
             let exchange = |first| Effect::ExchangeControl(first, second);

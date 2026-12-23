@@ -16,6 +16,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
 mod bound;
+mod by_choice;
 pub mod combat_rules;
 mod control;
 mod grants;
@@ -27,6 +28,7 @@ pub(crate) mod spell_cost;
 pub(crate) mod text;
 pub(crate) mod turns;
 
+pub(crate) use by_choice::by_choice_instruction;
 pub(crate) use control::exchange_instruction;
 pub use control::gain_control;
 
