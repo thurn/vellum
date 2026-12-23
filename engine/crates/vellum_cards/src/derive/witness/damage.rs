@@ -362,7 +362,7 @@ pub(super) fn pick_surviving_recipient(
     } else {
         partners::candidate(def, filter, used)?
     };
-    let face = CARDS.get(perm.card).map(|c| c.front());
+    let face = CARDS.get(perm.card).map(vellum_card::CardDef::front);
     // A planeswalker has no toughness, and the counters a setup gives a permanent replace
     // the loyalty it would enter with, so +1/+1 counters would leave it none.
     if face.is_some_and(|f| f.toughness.is_none() && f.loyalty.is_some()) {
