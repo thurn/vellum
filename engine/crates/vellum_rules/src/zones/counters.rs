@@ -495,7 +495,7 @@ pub(crate) fn put_all_of<L: Layout>(
     while let Some(object) = run.state().next_permanent(&mut left) {
         for &(kind, count) in held.iter().flatten() {
             match &mut together {
-                Some(together) => together.add(run.game(), object, kind, count)?,
+                Some(together) => together.add(run.game(), object, kind, count, CounterAction::Plain)?,
                 None => add(run.game(), object, kind, count, by)?,
             }
         }
