@@ -19,6 +19,7 @@ use vellum_protocol::script::{Arrow, OwnStep, OwnTimings, Subject, Verb};
 use crate::prompts;
 
 mod shortcut;
+mod stack_targets;
 pub use shortcut::{Proposing, Responding, ShortcutMessage, UNBOUNDED};
 
 /// The session's current decision input, the replies still expected for it or
@@ -84,6 +85,11 @@ struct Suggesting {
 struct Unheld {
     candidates: usize,
     cancellable: bool,
+    /// The first candidate, if it has a button in the prompt bar.
+    default: Option<CandidateIndex>,
+    /// The spells and abilities on the stack that the player presses to answer, each with its
+    /// candidate, once the table shows them (`Router::mark_stack_targets`).
+    on_stack: Vec<(Subject, CandidateIndex)>,
 }
 
 impl Router {
@@ -113,6 +119,7 @@ impl Router {
             return;
         }
         self.own_due = false;
+        self.mark_stack_targets(show);
         let shown = self.prompt.take();
         let was = self.was.take();
         self.own_beat(
@@ -387,10 +394,11 @@ impl Router {
         })
     }
 
-    /// How many candidates the open decision offers.
+    /// The candidate that the main action key chooses: the first one, unless the player answers
+    /// with it by pressing it on the stack.
     #[must_use]
-    pub fn candidate_count(&self) -> usize {
-        self.unheld.candidates
+    pub fn default_candidate(&self) -> Option<CandidateIndex> {
+        self.unheld.default
     }
 
     /// Claims a `Cancel` when the open decision's cancel button is enabled, or when an unheld
@@ -466,6 +474,8 @@ impl Router {
             self.unheld = Unheld {
                 candidates: decision.candidates.len(),
                 cancellable: decision.cancellable,
+                default: stack_targets::default_candidate(decision, &update.view),
+                on_stack: Vec::new(),
             };
             Some((decision.id, (*decision.prompt).clone()))
         } else {

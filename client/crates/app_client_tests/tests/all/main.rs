@@ -105,6 +105,7 @@ mod shadows;
 mod shortcut;
 mod shortcuts;
 mod stack_aura;
+mod stack_targets;
 mod start_effort;
 mod surveil_safe_area;
 mod table;

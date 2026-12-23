@@ -292,6 +292,16 @@ impl Table {
         }
     }
 
+    /// Whether an object at `place` that is never held in a tray can be pressed now, by the
+    /// rules `pressable` applies to a card.
+    pub(super) fn takes_presses(&self, place: crate::table::Place) -> bool {
+        self.held.is_none()
+            && !self.covered()
+            && !self.hand_away()
+            && !self.prompt_covers
+            && super::takes_pointer(place)
+    }
+
     /// Whether the playing script took this card over from the tray.
     pub(super) fn handed_from_tray(&self, slot: usize) -> bool {
         self.tray.handed.binary_search(&slot).is_ok()

@@ -145,9 +145,9 @@ pub(super) fn scale_short_dock_clear(
     } else {
         0.0
     };
-    // A dock raised that far over the stack's column, which stands at the table's right edge,
-    // covered the spell on the stack, so a payment with several ways to pay left the spell no
-    // area to press. It rises only to stand just below the column. With nothing on the stack
+    // A dock raised that far reaches the stack's column, which stands at the table's right edge.
+    // There it covered the spell or ability the prompt asked about and left it no area to press.
+    // It rises only to stand just below the column. With nothing on the stack
     // the column is empty, and on a 1024x640 window keeping below it left the dock over the
     // back row again, so an empty stack does not hold the dock down.
     let stacked = [input.view, input.played]
@@ -155,7 +155,7 @@ pub(super) fn scale_short_dock_clear(
         .flatten()
         .any(|view| view.stack_with_resolving().next().is_some());
     let lift = match profile.layout().stack_reservation(&camera) {
-        Some((low, high)) if stacked && bounds.right() > low.x && foot - height < high.y => {
+        Some((low, high)) if stacked && bounds.right() > low.x => {
             lift.min((foot - height - (high.y + space::S)).max(0.0))
         }
         _ => lift,

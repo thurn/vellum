@@ -1,0 +1,87 @@
+//! Targets on the stack of a decision the session holds no prompt state for.
+//!
+//! The session names an ability on the stack by its place there, and the table names it by the
+//! number the view's script gave it, which the session does not know. So a choice of targets
+//! that offers an ability arrives as `ShapeBody::Candidates`, with no marks. The table knows
+//! both names, so the marks are added here, and a press on a marked card chooses its candidate.
+
+use game_play::play::Show;
+use vellum_protocol::PlayerView;
+use vellum_protocol::prompt::{Marked, ShapeBody};
+use vellum_protocol::protocol::{Candidate, CandidateIndex, DecisionView, StackItem, Status};
+use vellum_protocol::script::{Mark, Subject};
+
+use super::Router;
+use crate::prompts::candidates::on_stack;
+
+/// The first candidate of `decision`, unless it is pressed on the stack.
+pub(super) fn default_candidate(
+    decision: &DecisionView,
+    view: &PlayerView,
+) -> Option<CandidateIndex> {
+    let first = decision.candidates.first()?;
+    (!on_stack(&decision.prompt, first, view)).then_some(CandidateIndex(0))
+}
+
+/// What the table calls the ability at `place` on the stack of `view`, counted from the bottom,
+/// where `numbers` are those of the stack's abilities, bottom first.
+fn ability_at(view: &PlayerView, place: u16, numbers: &[u32]) -> Option<Subject> {
+    let is_ability = |item: &&StackItem| matches!(item, StackItem::Ability { .. });
+    let place = usize::from(place);
+    view.stack.get(place).filter(is_ability)?;
+    let below = view.stack[..place].iter().filter(is_ability).count();
+    numbers.get(below).map(|&id| Subject::Ability { id })
+}
+
+impl Router {
+    /// Marks each target on the stack that the open decision offers and the session has not
+    /// marked. The show must have settled on the decision's view, because the script that leads
+    /// to that view numbers its abilities.
+    pub(super) fn mark_stack_targets(&mut self, show: &Show) {
+        let Some((id, prompt)) = &mut self.prompt else {
+            return;
+        };
+        if prompt.body != ShapeBody::Candidates {
+            return;
+        }
+        let Some(view) = show.latest().map(|update| &update.view) else {
+            return;
+        };
+        let Status::Deciding { decision } = &view.status else {
+            return;
+        };
+        if decision.id != *id {
+            return;
+        }
+        self.unheld.on_stack.clear();
+        for (index, candidate) in (0..).zip(&decision.candidates) {
+            if !on_stack(prompt, candidate, view) {
+                continue;
+            }
+            let on = match candidate.option {
+                Candidate::Ability { place } => ability_at(view, place, show.table().abilities()),
+                Candidate::Object { slot } => Some(Subject::Object { slot }),
+                _ => None,
+            };
+            let Some(on) = on else {
+                continue;
+            };
+            self.unheld.on_stack.push((on, CandidateIndex(index)));
+            if !prompt.marks.iter().any(|marked| marked.on == on) {
+                prompt.marks.push(Marked {
+                    on,
+                    mark: Mark::Eligible,
+                });
+            }
+        }
+    }
+
+    /// The candidate that a press on `on` chooses, where the session holds no state for the
+    /// open prompt.
+    #[must_use]
+    pub fn stack_target(&self, on: Subject) -> Option<CandidateIndex> {
+        (self.unheld.on_stack.iter())
+            .find(|(target, _)| *target == on)
+            .map(|&(_, index)| index)
+    }
+}

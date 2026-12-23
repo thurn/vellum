@@ -63,6 +63,12 @@ impl Client {
             }
             return;
         }
+        if let Click::On { on } = click
+            && let Some(index) = self.features.prompts.stack_target(on)
+        {
+            self.choose(index);
+            return;
+        }
         if let Some(request) = self.features.prompts.click(click, &mut self.show) {
             self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Click(request));
@@ -253,6 +259,21 @@ impl Client {
             } else {
                 self.card_clicked(slot);
             }
+        }
+    }
+
+    /// A press on an ability on the stack answers the open prompt with it. The table lets an
+    /// ability be pressed only while the prompt marks it.
+    pub(super) fn ability_point(&mut self, point: &ScenePoint) {
+        if point.drag.is_none()
+            && let Some(Target {
+                node: Node::Ability(id),
+                ..
+            }) = point.released_by(|target| target.node)
+        {
+            self.click(Click::On {
+                on: Subject::Ability { id },
+            });
         }
     }
 
