@@ -501,7 +501,10 @@ impl Objects {
         let picked = self.picked.len();
         // Two permanents an effect offers to tap are both tapped or neither: one alone pays
         // nothing.
-        if self.purpose == Purpose::TapCost && picked != usize::from(self.most) {
+        // Nor are some of the X a cost taps.
+        if matches!(self.purpose, Purpose::TapCost | Purpose::TapX)
+            && picked != usize::from(self.most)
+        {
             return false;
         }
         // An optional discard offers both Submit 0 and Decline.

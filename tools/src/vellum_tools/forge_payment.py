@@ -479,10 +479,18 @@ def taps(
             tapped.append(replay)
             continue
         if cards.restricted_mana(name):
+            # Tells apart two restricted abilities of one color, as Steelswarm
+            # Operator's {U} and {U}{U}. Counted before `made_by` takes an entry.
+            units = sum(cast(int, m.get("amount", 1)) for m in produced)
             made = made_by(name, produced)
             color = SYMBOLS[cast(str, made["color"])].strip("{}")
             tapped.append(
-                {"card": name, "color": color, "restricted": made["restricted"]}
+                {
+                    "card": name,
+                    "color": color,
+                    "restricted": made["restricted"],
+                    "units": units,
+                }
             )
         elif (
             ordered

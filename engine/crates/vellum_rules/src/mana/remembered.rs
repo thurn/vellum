@@ -513,13 +513,15 @@ pub(crate) fn chosen_type<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
 }
 
 /// The restricted mana ability of the permanent in `slot`, whose derived characteristics are
-/// `d`, if `player` may tap it for mana now, with its place on the face.
+/// `d`, if `player` may tap it for mana now, with its place on the face: the first of its
+/// abilities `wanted` accepts.
 fn restricted_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
+    wanted: impl Fn(&vellum_card::Ability) -> bool,
 ) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
     if !s.definition(slot).facts(t).has_restricted_mana() || !can_tap(s, player, slot, d) {
         return None;
@@ -531,6 +533,7 @@ fn restricted_ability<L: Layout>(
                 && a.spend().is_some()
                 // A product of several terms is planned in sequence (`super::rich`).
                 && a.produces() != vellum_card::ManaSet::NONE
+                && wanted(a)
                 && allowed(s, t, slot, a, player, || s.words_of(slot)) =>
         {
             Some((index, a))
@@ -540,6 +543,30 @@ fn restricted_ability<L: Layout>(
         | ObjectAbility::Merged(..)
         | ObjectAbility::Lent(..) => None,
     })
+}
+
+/// [`restricted_ability`] for a payment: the one whose mana `paying` accepts, or the first.
+#[inline]
+fn paying_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &Derived<L>,
+    paying: &Paying<L>,
+    wanted: impl Fn(&vellum_card::Ability) -> bool,
+) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
+    if t.can(Capability::SeveralRestrictedAbilities) {
+        let accepted = |a: &vellum_card::Ability| {
+            wanted(a)
+                && (a.spend().and_then(|r| t.restriction_id(r)))
+                    .is_some_and(|id| paying.accepts(t, id, chosen_type(s, slot)))
+        };
+        if let Some(found) = restricted_ability(s, t, player, slot, d, accepted) {
+            return Some(found);
+        }
+    }
+    restricted_ability(s, t, player, slot, d, wanted)
 }
 
 /// The sources of restricted mana a [`Small`] payment considers. One past it is [`Full`].
@@ -554,9 +581,19 @@ pub(super) fn restricted_of_slot<L: Layout>(
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
+    paying: &Paying<L>,
 ) -> Option<Restricted<L>> {
-    let (_, a) = restricted_ability(s, t, player, slot, d)?;
-    Some(Restricted {
+    let (_, a) = paying_ability(s, t, player, slot, d, paying, |_| true)?;
+    Some(restricted_info(s, t, slot, a))
+}
+
+fn restricted_info<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &'static vellum_card::Ability,
+) -> Restricted<L> {
+    Restricted {
         slot,
         kinds: a.produces().colors,
         amount: a.produces().amount,
@@ -564,11 +601,12 @@ pub(super) fn restricted_of_slot<L: Layout>(
             .and_then(|r| t.restriction_id(r))
             .expect("numbered"),
         chosen_type: chosen_type(s, slot),
-    })
+    }
 }
 
 /// The permanents `player` controls with a restricted mana ability they may tap now, whatever
-/// it would pay for: none in a game whose cards make no restricted mana.
+/// it would pay for: one entry for each such ability, none in a game whose cards make no
+/// restricted mana.
 pub(crate) fn restricted_sources<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -583,11 +621,43 @@ pub(crate) fn restricted_sources<L: Layout>(
         if !s.definition(slot).facts(t).has_restricted_mana() || locked.stops(slot, d) {
             continue;
         }
-        if let Some(r) = restricted_of_slot(s, t, player, slot, d) {
-            out.push(r)?;
+        let Some((first, a)) = restricted_ability(s, t, player, slot, d, |_| true) else {
+            continue;
+        };
+        out.push(restricted_info(s, t, slot, a))?;
+        if t.can(Capability::SeveralRestrictedAbilities) {
+            several_more(s, t, player, slot, d, first, &mut out)?;
         }
     }
     Ok(out)
+}
+
+/// The restricted abilities of the permanent in `slot` after the one at `first`.
+#[cold]
+#[inline(never)]
+fn several_more<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &Derived<L>,
+    first: AbilityIx,
+    out: &mut L::Queue<Restricted<L>, RESTRICTED>,
+) -> Result<(), Full> {
+    let mut seen = first;
+    loop {
+        let after = |a: &vellum_card::Ability| {
+            (s.abilities(t, slot))
+                .skip_while(|&(id, _)| id != ObjectAbility::Own(seen))
+                .skip(1)
+                .any(|(_, other)| std::ptr::eq(other, a))
+        };
+        let Some((index, a)) = restricted_ability(s, t, player, slot, d, after) else {
+            return Ok(());
+        };
+        out.push(restricted_info(s, t, slot, a))?;
+        seen = index;
+    }
 }
 
 /// The mana that remembers in `player`'s pool that `paying` accepts: each entry's place in
@@ -624,14 +694,16 @@ pub(super) fn makes<L: Layout>(
     t: &GameTable,
     permanent: Permanent<L>,
     color: ManaColor,
+    paying: &Paying<L>,
 ) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
     if !t.can(Capability::RemembersMana) {
         return None;
     }
     let slot = permanent.slot();
     let player = s.controller(slot);
-    restricted_ability(s, t, player, slot, s.derived(slot))
-        .filter(|(_, a)| a.produces().includes(color))
+    paying_ability(s, t, player, slot, s.derived(slot), paying, |a| {
+        a.produces().includes(color)
+    })
 }
 
 /// Adds mana in the amount left after replacements. Each unit has its own entry in the

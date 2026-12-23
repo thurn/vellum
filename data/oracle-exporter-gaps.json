@@ -2129,5 +2129,11 @@
     "card": "Sazacap's Brew",
     "scenario": "generated 23: cast with options 1 and on to the next upkeep from hand with filter partners",
     "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "generated 3: spend restricted Blue mana on the battlefield",
+    "gap": "The scenario stops with Silver Raven's scry on the stack. XMage resolves it anyway and asks which card to scry, and the exporter has no answer."
   }
 ]

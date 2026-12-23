@@ -17,7 +17,8 @@ pub struct ManaRestriction {
     /// The spells it may be spent to cast, read of each spell's own characteristics. A value
     /// the mana's source chose as it entered ([`Filter::Chosen`]) is remembered with the mana
     /// as it is made, as the source may be gone by the time the mana is spent: Cavern of Souls'
-    /// "creature spell of the chosen type".
+    /// "creature spell of the chosen type". [`Filter::AnyOf`] of nothing accepts no spell:
+    /// Steelswarm Operator's "Spend this mana only to activate abilities of artifact sources."
     pub cast: Filter,
     /// The zones those spells may be cast from ([`ZoneSet::ALL`] where the card names none):
     /// "Spend this mana only to cast spells from exile." A spell is cast from the zone its card

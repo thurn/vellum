@@ -17,6 +17,7 @@ use crate::table::{Capability, GameTable};
 
 mod payable;
 mod shares;
+mod usable;
 
 pub use self::payable::payable;
 pub(crate) use self::payable::{life_symbols, payable_from, payable_without_outlets};
@@ -563,10 +564,7 @@ impl<L: Layout> Funds<L> {
     ) -> Supply<L> {
         let entries = remembered::accepted_entries(s, t, self.player, paying);
         let mut u = self.without_sources(s, t, exclude & self.slots);
-        for r in restricted {
-            if exclude.contains(r.slot) || !paying.accepts(t, r.restriction, r.chosen_type) {
-                continue;
-            }
+        for r in usable::usable(t, restricted, exclude, paying) {
             match self.plain_source_capacity(s, t, r.slot) {
                 // Tapped for either ability, it makes the most the two can say together.
                 Some((kinds, 1)) => {

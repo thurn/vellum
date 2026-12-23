@@ -4,6 +4,7 @@ use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, LayerSpec, Modification, Replaced, Rewrite};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
+use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::trigger::Subject;
 
@@ -260,7 +261,9 @@ impl CostPart {
             | CostPart::Life(_)
             | CostPart::PayCounters(..)
             | CostPart::Mill(_)
-            | CostPart::DiscardHand => {}
+            | CostPart::DiscardHand
+            | CostPart::DiscardAtRandom(_) => {}
+            CostPart::ExileGranter => visit(Node::Objects(&Objects::Granter)),
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) = action {
                     visit(Node::PlacedCounter(*kind));

@@ -70,7 +70,10 @@ def granted_text(cards: Cards, card: str, how: str, ability: Json) -> str | None
     if how != "Granted" or ability.get("kind") != "Activated":
         return None
     cost = cast(Json, ability.get("cost", {}))
-    text = cost_text(ability, cost, cast(list[Json], cost.get("parts", [])))
+    parts = cast(list[Json], cost.get("parts", []))
+    text = cost_text(ability, cost, parts)
+    if text is not None and any(p.get("of") == "Granter" for p in parts):
+        return text
     if text is None or not text.endswith(":"):
         return None
     quoted = [

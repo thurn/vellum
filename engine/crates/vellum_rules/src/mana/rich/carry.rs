@@ -76,7 +76,7 @@ pub(in crate::mana) fn pay<L: Layout>(
                     // cost.
                     hand::activate(s, t, sink, player, slot, color)?;
                 } else if c.is_restricted() {
-                    activate_restricted(s, t, sink, tapped_source(s, slot), color)?;
+                    activate_restricted(s, t, sink, tapped_source(s, slot), color, paying)?;
                     let last = s.player(player).remembered_mana().len() - 1;
                     remembered::spend(s, t, player, last, paying)?;
                     steps.spent[usize::from(color_ix)] = steps.spent[usize::from(color_ix)]

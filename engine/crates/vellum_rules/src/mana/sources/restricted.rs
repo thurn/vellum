@@ -30,7 +30,8 @@ pub(super) fn restricted_classes<L: Layout>(
     let mut found: L::Queue<L::Slot, { remembered::RESTRICTED }> = Default::default();
     for &candidate in restricted_slots {
         let slot = candidate.slot();
-        let Some(r) = remembered::restricted_of_slot(s, t, player, slot, s.derived(slot)) else {
+        let Some(r) = remembered::restricted_of_slot(s, t, player, slot, s.derived(slot), &paying)
+        else {
             continue;
         };
         found.push(slot)?;

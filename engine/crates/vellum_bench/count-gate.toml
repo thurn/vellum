@@ -62,7 +62,9 @@ tolerance_percent = 1.0
 # Raised under reason 5 to 837,466,863 for conditional cast permissions and the other second
 # halves of effects, by 2,944,386 to 840,411,249 for mana abilities that take life or have
 # no limit, and by 52,752 to 840,464,001 for damage dealt to a permanent instead and the terms
-# of a cast offered as an ability resolves, as the commits that raised it say.
+# of a cast offered as an ability resolves, as the commits that raised it say. Costs that tap X or exile the granting permanent,
+# the mana spent read by targets and after a counter, and two restricted mana abilities on one
+# permanent added 1,330,872 (reason 5).
 [profile.m-7502c9a2]
 revision = "d56c029a9d573d93fd4ca591a56b238a0b2a2efe"
 fixture = "lucca-champion-decisions/v1"
@@ -76,7 +78,7 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 840_464_001
+instructions = 841_794_873
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C

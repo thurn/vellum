@@ -18,7 +18,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Funds};
-use crate::replacement::event::{self, Sink};
+use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
     CastKind, CastStep, Casting, CounterKind, PayingObjects, Pending, StackEntry, StackItem, State,
     Zone,
@@ -228,7 +228,8 @@ pub(super) fn substitute(
             | Measure::CardTypes(_)
             | Measure::TotalManaValue(_)
             | Measure::AtLeast(_)
-            | Measure::UpTo(_) => None,
+            | Measure::UpTo(_)
+            | Measure::ExactlyX => None,
         },
         CostPart::This(_)
         | CostPart::Loyalty(_)
@@ -237,7 +238,9 @@ pub(super) fn substitute(
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)
-        | CostPart::Materials(_) => None,
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => None,
     })
 }
 
@@ -298,7 +301,9 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::Loyalty(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => {
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
         };
@@ -372,6 +377,16 @@ pub(super) fn after_free_substitutes<L: Layout>(
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[inline]
 pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    // The permanent an "Exile [the granter]" cost takes may raise what another source makes,
+    // as The Dominion Bracelet's +1/+1 does a creature that taps for its power, so the mana
+    // abilities are activated while it is still there (see CR 601.2g).
+    if t.can(Capability::ReadsGranter)
+        && top(s)
+            .ability_in(t)
+            .is_some_and(|ability| ability.cost().exiles_granter())
+    {
+        return true;
+    }
     activation_payment::needs_planner(t)
         && top(s).ability_in(t).is_some_and(|ability| {
             let cost = ability.cost();
@@ -468,6 +483,15 @@ pub(super) fn pay<L: Layout>(
                 | Measure::ForGenericX
                 | Measure::ForMana
                 | Measure::UpTo(_) => {}
+                // X was announced as the ability was activated; 0 takes nothing.
+                Measure::ExactlyX => {
+                    let n = step_count(top(s).x.to_u64())?;
+                    if n > 0 {
+                        c.step = CastStep::Objects(PayingObjects::start(index, n));
+                        s.ask(Pending::Casting(c));
+                        return Ok(());
+                    }
+                }
                 Measure::Count(n)
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)
@@ -491,6 +515,13 @@ pub(super) fn pay<L: Layout>(
             }
             // Paid after every other part, its mana too ([`mill::pay_last`]).
             CostPart::Mill(_) => {}
+            // "Exile The Dominion Bracelet": the permanent that granted the ability, kept as
+            // it was activated ([`CostPart::ExileGranter`]).
+            CostPart::ExileGranter => pay_with_granter(s, t, sink)?,
+            // Ward's effect pays this one itself.
+            CostPart::DiscardAtRandom(_) => {
+                unreachable!("the card table refuses a random discard as a casting cost")
+            }
             // Only a mana ability activated as an instant discards its controller's hand,
             // and it never goes on the stack (`mana::activate` pays it).
             CostPart::OneOf(_) | CostPart::DiscardHand => {
@@ -615,6 +646,29 @@ fn pay_with_power<L: Layout>(
     Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
 }
 
+/// Exiles the permanent that granted the ability on top of the stack
+/// ([`CostPart::ExileGranter`]), which [`CostPart::ExileGranter`]'s payment keeps out of the
+/// mana payment, so it is still there.
+#[cold]
+#[inline(never)]
+fn pay_with_granter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let StackItem::Activated {
+        paid: Some(granter),
+        ..
+    } = top(s).item
+    else {
+        unreachable!("an ability a permanent grants keeps that permanent");
+    };
+    let player = top(s).controller();
+    let mut game = Game::new(s, t, sink);
+    let exiled = Bitboard::single(granter.slot);
+    crate::zones::move_all_by(&mut game, player, exiled, Zone::Exile, Reason::Exile)
+}
+
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
 fn pay_with_object<L: Layout>(
     s: &mut State<L>,
@@ -701,7 +755,7 @@ fn pay_with_object<L: Layout>(
             let slot = object.expect("an object to pay with");
             paying.left = pay_with_power(s, t, sink, action, slot, paying.left)?;
         }
-        Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => {
+        Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) | Measure::ExactlyX => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are
             // until the last is chosen, then move at once ([`pay_with_all`]).
             let slot = object.expect("an object to pay with");

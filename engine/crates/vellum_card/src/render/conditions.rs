@@ -393,6 +393,21 @@ impl Ctx {
         {
             return "this is the second time this ability has resolved this turn".to_owned();
         }
+        // Unravel's "if the amount of mana spent to cast that spell was less than its mana
+        // value".
+        if let (Amount::ManaSpent(spent), Comparison::LessThan, Amount::ManaValue(value)) =
+            (left, comparison, right)
+            && spent == value
+        {
+            let subject = if let Objects::Target(_) = spent {
+                "that spell".to_owned()
+            } else {
+                self.condition_subject(spent)
+            };
+            return format!(
+                "the amount of mana spent to cast {subject} was less than its mana value"
+            );
+        }
         if let Some(phrase) = self.tally_condition(left, comparison, right) {
             return phrase;
         }

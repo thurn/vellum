@@ -180,7 +180,14 @@ impl Scope<'_> {
             if let Err(malformed) = filter {
                 return Err(malformed);
             }
-            if let Some(amount) = targets[i].filter.reads_amount() {
+            // A target bounded by the mana spent to cast the permanent: "with mana value X or
+            // less ..., where X is the amount of mana spent to cast this creature". The
+            // trigger carries the amount as it is put on the stack, for only an ability that
+            // triggers as its source enters.
+            if let Some(amount) = targets[i].filter.reads_amount()
+                && !(matches!(amount, crate::Amount::ManaSpent(Objects::This))
+                    && self.ability.triggers_as_this_enters())
+            {
                 return Err(Malformed::StatValue(StatValue::Amount(amount)));
             }
             i += 1;

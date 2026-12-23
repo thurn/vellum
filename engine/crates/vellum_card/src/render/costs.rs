@@ -44,7 +44,9 @@ pub(super) fn paid(cost: Cost) -> String {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => {
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => {
                 unreachable!("the load check accepts only mana, life and counters")
             }
         });
@@ -62,6 +64,13 @@ impl Ctx {
             (false, true) => " X can't be 0.",
             (false, false) => "",
         });
+        // "This ability costs {X} less to activate, ... Activate only as a sorcery.": a cost
+        // reduction is said before the timing.
+        let reduced_first =
+            ability.cost_reduction().is_some() && ability.timing() == Timing::Sorcery;
+        if reduced_first {
+            self.reduction_sentence(ability, text);
+        }
         match ability.timing() {
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
             Timing::YourTurn => text.push_str(" Activate only during your turn."),
@@ -97,11 +106,20 @@ impl Ctx {
             (None, Limit::OnceEachTurn) => text.push_str(" Activate only once each turn."),
             (None, _) => {}
         }
+        if !reduced_first {
+            self.reduction_sentence(ability, text);
+        }
+        self.limit_reminder(ability, text);
+    }
+
+    /// "This ability costs {X} less to activate, where ...", of an ability that has a cost
+    /// reduction.
+    fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
+        use std::fmt::Write as _;
         if let Some(amount) = ability.cost_reduction() {
             let reduction = self.less_by(*amount, "activate");
             let _ = write!(text, " This ability costs {reduction}.");
         }
-        self.limit_reminder(ability, text);
     }
 
     /// A change to what other sources' activated abilities cost: "Enchanted artifact's
@@ -350,6 +368,9 @@ impl Ctx {
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
             CostPart::DiscardHand => "discard your hand".to_owned(),
+            CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
+            CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
+            CostPart::ExileGranter => format!("exile {}", self.name),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
@@ -424,7 +445,7 @@ impl Ctx {
         let mut noun = self.noun(chosen.filter, kind);
         // "Tap an untapped Ally you control": a player pays with a permanent they control that
         // can still be tapped (see CR 118.3).
-        if matches!(chosen.measure, Measure::Count(_)) {
+        if matches!(chosen.measure, Measure::Count(_) | Measure::ExactlyX) {
             if action == CostAction::Tap {
                 noun.of_yours("untapped");
             } else if action == CostAction::Untap {
@@ -456,7 +477,8 @@ impl Ctx {
             | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
-            | Measure::UpTo(_) => String::new(),
+            | Measure::UpTo(_)
+            | Measure::ExactlyX => String::new(),
         };
         Some(format!("{verb} {things}{from}{among}"))
     }
@@ -549,6 +571,7 @@ impl Ctx {
             // Harmonize's "up to one untapped creature".
             Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
             Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),
+            Measure::ExactlyX => format!("X {}", noun.plural(kind)),
             Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => return None,
         })
     }
@@ -586,7 +609,9 @@ fn blight_chosen() -> Chosen {
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::Mill(_)
-        | CostPart::Materials(_) => unreachable!("blight chooses a creature"),
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => unreachable!("blight chooses a creature"),
     }
 }
 
@@ -614,7 +639,9 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::Mill(_)
-        | CostPart::Materials(_) => None,
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => None,
     })
 }
 

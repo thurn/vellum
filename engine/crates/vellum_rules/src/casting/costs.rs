@@ -690,6 +690,29 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         .unwrap_or(true)
 }
 
+/// `spent` with the permanent an "Exile [the granter]" cost of `ability` takes, which is kept
+/// from the mana payment ([CR 118.3]): "A player can't pay a cost without having the necessary
+/// resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+fn keep_granter<L: Layout>(
+    entry: &StackEntry<L>,
+    ability: &Ability,
+    mut spent: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    if ability.cost().exiles_granter()
+        && let StackItem::Activated {
+            paid: Some(granter),
+            ..
+        } = entry.item
+    {
+        spent.insert(granter.slot);
+    }
+    spent
+}
+
 /// What may not be spent paying for the entry being cast, before its other costs are paid: a
 /// source that pays with itself, or a permanent chosen for a spell's emerge cost whose mana
 /// abilities would move it, or for its harmonize cost ([`super::reduced::kept`]).
@@ -699,7 +722,15 @@ pub(super) fn spent_by_entry<L: Layout>(
     entry: &StackEntry<L>,
 ) -> Bitboard<L::Slot> {
     match source_of(entry) {
-        Some(source) => spent_by_cost(source, entry.ability_in(t).expect("an ability's entry")),
+        Some(source) => {
+            let ability = entry.ability_in(t).expect("an ability's entry");
+            let spent = spent_by_cost(source, ability);
+            if t.can(Capability::ReadsGranter) {
+                keep_granter(entry, ability, spent)
+            } else {
+                spent
+            }
+        }
         None if t.can(Capability::UsesPermanentToCast) => super::reduced::kept(s, t, entry),
         None => Bitboard::EMPTY,
     }

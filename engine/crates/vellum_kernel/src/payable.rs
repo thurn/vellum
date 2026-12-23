@@ -144,10 +144,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::ForGenericX,
+                measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::ForGenericX
+                    | Measure::ExactlyX,
                 ..
             },
-        ) => context != CostContext::Spell,
+        )
+        // "Exile The Dominion Bracelet", of an ability that permanent grants.
+        | CostPart::ExileGranter => context != CostContext::Spell,
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps.
         CostPart::Chosen(
@@ -179,10 +182,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             true
         }
         CostPart::OneOf(costs) => one_of_supported(costs, context),
+        // Only ward takes a discard at random, which its own effect pays.
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::DiscardHand
-        | CostPart::Materials(_) => false,
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_) => false,
     }
 }
 
@@ -266,11 +271,12 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         matches!(part, CostPart::This(CostAction::Exile))
             && (a.zones() == ZoneSet::GRAVEYARD || a.zones() == ZoneSet::BATTLEFIELD)
     };
-    if let Some(part) = cost
-        .parts()
-        .iter()
-        .find(|part| !supports(part, CostContext::Activation) && !exiles_itself(part))
-    {
+    if let Some(part) = cost.parts().iter().find(|part| {
+        // Ward's effect pays its random discard itself.
+        !(supports(part, CostContext::Activation)
+            || exiles_itself(part)
+            || a.ward_cost().is_some() && matches!(part, CostPart::DiscardAtRandom(_)))
+    }) {
         return Err(Unpayable::Part(*part));
     }
     one_choice(cost.parts())?;
@@ -356,7 +362,9 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
-        | CostPart::DiscardHand => None,
+        | CostPart::DiscardHand
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => None,
     });
     let (Some(Some(action)), None) = (chosen.next(), chosen.next()) else {
         return false;

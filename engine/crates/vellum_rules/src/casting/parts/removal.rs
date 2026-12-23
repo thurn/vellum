@@ -28,7 +28,9 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)
-        | CostPart::Materials(_) => None,
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => None,
     }
 }
 

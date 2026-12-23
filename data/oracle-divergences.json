@@ -1055,5 +1055,19 @@
     "scenario": "generated 9: cast with exactly one matching card in opponent's hand from hand",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
     "reason": "XMage asks for the card with TargetCardInHand, whose possible targets are only the choosing player's own hand, so nothing can be chosen from the opponent's revealed hand and no card is exiled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "Its mana casts no creature spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn't affect the mana's type.\"",
+    "reason": "XMage's playable check counts Steelswarm Operator's mana without its spending restriction, so it offers to cast a spell that mana cannot pay for. Forge and Vellum do not."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "One blue mana casts a one-mana artifact and no other spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn't affect the mana's type.\"",
+    "reason": "XMage's playable check counts Steelswarm Operator's mana without its spending restriction, so it offers to cast a spell that mana cannot pay for. Forge and Vellum do not."
   }
 ]

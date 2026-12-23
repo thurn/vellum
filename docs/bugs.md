@@ -81,6 +81,13 @@ fixed in the same session. Newest first.
   longer does. Guard: the board in `granted_sacrifice.rs`, compared with
   `reference_sequences`.
 
+- **A permanent with two restricted mana abilities only ever paid with the
+  first.** Steelswarm Operator's "{T}: Add {U}{U}. Spend this mana only to
+  activate abilities of artifact sources." could not activate anything, because
+  a payment looked for one restricted ability on each permanent. Payments now
+  take the ability whose restriction accepts them. Guard: Steelswarm Operator's
+  rules-library scenario that activates Courier's Capsule.
+
 - **A daybound creature with no abilities still transformed at night.** Day and
   night read daybound from the printed face, so an effect that removed all
   abilities did not stop it. It now asks the layers once any effect can remove
