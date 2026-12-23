@@ -659,6 +659,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried

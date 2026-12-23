@@ -194,7 +194,12 @@ impl<L: Layout> Store<L> for Memos<L> {
             done = self.unsaddle();
         }
         if self.kinds.0 & (Kinds::CONVOKED | Kinds::DRAWN) != 0 {
-            done = done.and(self.end(|e| !matches!(e.memo, Memo::Convoked(_) | Memo::Drawn)));
+            done = done.and(self.end(|e| {
+                !matches!(
+                    e.memo,
+                    Memo::Convoked(_) | Memo::WasAttachedTo(_) | Memo::Drawn
+                )
+            }));
         }
         done
     }

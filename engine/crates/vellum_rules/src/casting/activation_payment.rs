@@ -50,6 +50,7 @@ pub(super) struct ActivationPayment<L: Layout> {
     removal: Option<(ChosenRemoval, Words)>,
     /// The life the ability's cost still takes once its mana is paid ([`owed`]).
     owes: u16,
+    equip: bool,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -124,6 +125,7 @@ impl<L: Layout> ActivationPayment<L> {
                 || materials.is_some(),
             removal,
             owes: 0,
+            equip: ability.is_equip(),
         }
     }
 
@@ -135,7 +137,7 @@ impl<L: Layout> ActivationPayment<L> {
 
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
         let paying = if self.removal.is_some() {
-            Paying::activating(s, t, self.source.slot)
+            Paying::activating(s, t, self.source.slot, self.equip)
         } else {
             Paying::NOTHING
         };

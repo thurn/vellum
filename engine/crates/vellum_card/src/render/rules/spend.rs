@@ -55,6 +55,11 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
             );
         }
+        if restriction.also == AlsoPays::EquipAbilities {
+            return format!(
+                "Spend this mana only to cast {spell} or activate an equip ability{rider}."
+            );
+        }
         if restriction.from != ZoneSet::ALL {
             // "Spend this mana only to cast spells from exile.": the plural, before the zones.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);

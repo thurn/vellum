@@ -27,6 +27,7 @@ const PUT: Effect = put_onto_battlefield(&PutOnto {
     attacking: None,
     counters: None,
     changed: &[],
+    attacking_if: None,
 });
 
 pub static CARD: CardDef = Printed::ToothAndNail

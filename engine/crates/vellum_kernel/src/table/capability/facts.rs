@@ -224,6 +224,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::Chosen(vellum_card::ChosenKind::CardName),
         ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
+        Node::Objects(Objects::WasAttachedToThis(_)) => Capability::ReadsFormerAttachments.bit(),
         Node::Objects(Objects::RevealedBy(_)) => Capability::ReadsRevealed.bit(),
         Node::Objects(Objects::Paid(_) | Objects::Sacrificed) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell) => Capability::ReadsDestroyed.bit(),

@@ -355,6 +355,10 @@ pub(super) fn finish_announcing<L: Layout>(
     c: Casting<L>,
 ) -> Result<(), Full> {
     if !c.triggered() {
+        let mut c = c;
+        if c.kind == CastKind::Activation && t.can(Capability::AbilityCostReduction) {
+            super::costs::lock_aimed_reduction(s, t, &mut c)?;
+        }
         return begin_payment(s, t, sink, c);
     }
     let event = ability_event(top(s));

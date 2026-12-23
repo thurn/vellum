@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::Flicker
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ]))])
     .card();

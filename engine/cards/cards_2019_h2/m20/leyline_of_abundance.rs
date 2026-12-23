@@ -17,6 +17,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
     attacking: None,
     counters: None,
     changed: &[],
+    attacking_if: None,
 };
 
 static EXTRA_GREEN: ManaChange = ManaChange::Adds {

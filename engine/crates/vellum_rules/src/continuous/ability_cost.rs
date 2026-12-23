@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Finds the cost reductions that an activation's total cost subtracts.
 
-use vellum_card::{AbilitySources, Governed, ManaCost, Zone};
+use vellum_card::{AbilitySources, Governed, ManaCost, Zone, names_maker};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
@@ -30,7 +30,26 @@ pub(crate) fn reductions<L: Layout>(
     if rules.is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability)
+    reductions_in_force(s, t, player, source, ability, None)
+}
+
+/// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
+/// take off activating `ability` of the object in `source` once `target` is chosen for it
+/// (see [CR 601.2f]): 0 for a target no filter accepts. [`reductions`] holds the others.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub(crate) fn aimed_reduction<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+    target: L::Slot,
+) -> u32 {
+    if t.rules_of(RuleKind::AbilityCost).is_empty() || !ability.is_equip() {
+        return 0;
+    }
+    reductions_in_force(s, t, player, source, ability, Some(target)).less
 }
 
 /// What [`reductions`] finds: generic mana off, and the least mana left.
@@ -62,6 +81,7 @@ fn reductions_in_force<L: Layout>(
     player: Seat,
     source: L::Slot,
     ability: &Ability,
+    aimed: Option<L::Slot>,
 ) -> Reductions {
     let rules = t.rules_of(RuleKind::AbilityCost);
     let is_mana = ability.kind() == AbilityKind::Mana;
@@ -74,13 +94,26 @@ fn reductions_in_force<L: Layout>(
             let Governed::AbilityCosts(cost) = rule.what else {
                 unreachable!("a rule change about what an activation costs");
             };
-            if (is_mana && !cost.mana_abilities)
+            if cost.targeting.is_some() != aimed.is_some()
+                || (cost.equip_only && !ability.is_equip())
+                || (is_mana && !cost.mana_abilities)
                 || !filter::is_for(&rule.players, player, d.controller)
             {
                 continue;
             }
+            if let (Some(filter), Some(target)) = (cost.targeting, aimed) {
+                let aimed_at = if names_maker(filter) {
+                    target == maker
+                } else {
+                    filter.matches(s, t, target, d.controller, &s.words_of(maker))
+                };
+                if !aimed_at {
+                    continue;
+                }
+            }
             let reaches = match cost.sources {
                 AbilitySources::AttachedTo => s.object(maker).attached_to() == Some(source),
+                AbilitySources::Matching(sources) if names_maker(&sources) => source == maker,
                 AbilitySources::Matching(sources) => {
                     on_battlefield
                         && sources.matches(s, t, source, d.controller, &s.words_of(maker))
@@ -166,7 +199,7 @@ pub(crate) fn reduced_mana<L: Layout>(
     if mana.generic == 0 || t.rules_of(RuleKind::AbilityCost).is_empty() {
         return mana;
     }
-    let rules = reductions_in_force(s, t, player, source, ability);
+    let rules = reductions_in_force(s, t, player, source, ability, None);
     let less = fixed_reduction(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))
 }

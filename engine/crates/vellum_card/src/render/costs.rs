@@ -107,7 +107,21 @@ impl Ctx {
     pub(super) fn ability_cost_change(&mut self, cost: AbilityCost, who: &str) -> String {
         use std::fmt::Write as _;
         let mut abilities = self.activated_abilities_of(cost.sources, who);
-        if !cost.mana_abilities {
+        if cost.equip_only {
+            abilities = abilities.replace("abilities", "equip abilities");
+            abilities = abilities.replace("activated equip abilities", "equip abilities");
+        }
+        if let Some(filter) = cost.targeting {
+            let target = if crate::continuous::names_maker(filter) {
+                self.objects(Objects::This)
+            } else {
+                self.noun(*filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent)
+            };
+            let _ = write!(abilities, " that target {target}");
+        }
+        // An equip ability is no mana ability, so nothing is said of those.
+        if !cost.mana_abilities && !cost.equip_only {
             abilities.push_str(" that aren't mana abilities");
         }
         let less = mana_text(crate::ManaCost::generic(cost.less));
@@ -129,6 +143,12 @@ impl Ctx {
         match sources {
             AbilitySources::AttachedTo => {
                 let permanent = self.objects(Objects::AttachedTo);
+                format!("{permanent}'s activated abilities")
+            }
+            AbilitySources::Matching(filter)
+                if crate::continuous::names_maker(&filter) =>
+            {
+                let permanent = self.objects(Objects::This);
                 format!("{permanent}'s activated abilities")
             }
             AbilitySources::Matching(filter) => {

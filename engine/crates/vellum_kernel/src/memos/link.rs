@@ -103,6 +103,9 @@ pub enum LinkKind {
     Convoked,
     /// The card in exile last chosen for the source ([`Memo::LastChosenBy`]).
     LastChosen,
+    /// A permanent was attached to the source as it left the battlefield
+    /// ([`Memo::WasAttachedTo`]).
+    WasAttachedTo,
 }
 
 impl LinkKind {
@@ -113,7 +116,7 @@ impl LinkKind {
             LinkKind::ExiledWith | LinkKind::LastChosen => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
-            LinkKind::Convoked => Kinds::CONVOKED,
+            LinkKind::Convoked | LinkKind::WasAttachedTo => Kinds::CONVOKED,
         }
     }
 }
@@ -129,6 +132,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
+            LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
         }
     }
 }
@@ -207,6 +211,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ExiledUntil(link)
             | Memo::ExiledFromPileOf(link)
             | Memo::Convoked(link)
+            | Memo::WasAttachedTo(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {

@@ -388,18 +388,23 @@ impl crate::RuleChange {
                 sources: AbilitySources::Matching(filter),
                 ..
             }
-            | Governed::AbilityCosts(crate::AbilityCost {
-                sources: AbilitySources::Matching(filter),
+            => filter.walk(visit),
+            Governed::AbilityCosts(crate::AbilityCost {
+                sources,
+                targeting,
                 ..
-            }) => filter.walk(visit),
+            }) => {
+                if let AbilitySources::Matching(filter) = sources {
+                    filter.walk(visit);
+                }
+                if let Some(filter) = targeting {
+                    filter.walk(visit);
+                }
+            }
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::Any,
                 ..
             }
-            | Governed::AbilityCosts(crate::AbilityCost {
-                sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::Any,
-                ..
-            })
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)

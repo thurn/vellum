@@ -176,6 +176,15 @@ pub(crate) fn return_instruction<L: Layout>(
     onto_battlefield(run, cards, Entry::default())
 }
 
+/// Whether every object `objects` names passes `filter`.
+#[cold]
+#[inline(never)]
+fn all_pass<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects, filter: &'static vellum_card::Filter) -> bool {
+    let scene = run.scene();
+    let named = scene.objects(objects);
+    scene.passing(named, *filter) == named
+}
+
 /// [`Effect::PutOntoBattlefield`](vellum_card::Effect::PutOntoBattlefield): "Return [objects]
 /// to the battlefield under your control", from whatever zone each is in, all at once and as
 /// new objects (see CR 400.7), under the control of the one player [`PutOnto::under`] names or
@@ -193,6 +202,20 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     onto: &PutOnto,
 ) -> Result<Outcome<L>, Stop> {
+    // "If that card is an enchantment card, it enters tapped and attacking": read of the card
+    // where it is, before it moves.
+    let unattacking;
+    let onto = match onto.attacking_if {
+        Some(filter) if !all_pass(run, onto.objects, filter) => {
+            unattacking = PutOnto {
+                tapped: false,
+                attacking: None,
+                ..*onto
+            };
+            &unattacking
+        }
+        _ => onto,
+    };
     // A permanent has one controller: players that are not one player put nothing there,
     // which the card table refuses to say (`Malformed::Under`).
     let controller = match onto.under {

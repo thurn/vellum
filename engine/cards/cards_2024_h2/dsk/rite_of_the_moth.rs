@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::RiteOfTheMoth
             attacking: None,
             counters: Some((CounterKind::Finality, 1)),
             changed: &[],
+            attacking_if: None,
         }))])
     .casting(&[CastingOption::Flashback {
         cost: mana("{3}{W}{W}{B}"),

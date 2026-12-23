@@ -182,6 +182,7 @@ pub const fn onto_battlefield_under(objects: Objects, player: Players) -> PutOnt
         attacking: None,
         counters: None,
         changed: &[],
+        attacking_if: None,
     }
 }
 

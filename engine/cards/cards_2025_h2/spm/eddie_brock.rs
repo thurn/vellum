@@ -70,6 +70,7 @@ pub static CARD: CardDef = card_with_shape(
                             attacking: None,
                             counters: None,
                             changed: &[],
+                            attacking_if: None,
                         }),
                     ]),
                 ),

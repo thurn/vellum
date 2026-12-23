@@ -629,6 +629,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::Carried

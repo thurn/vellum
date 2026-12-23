@@ -33,6 +33,17 @@ impl Ability {
         Ability::equip_quality(&EQUIP_TARGET, mana)
     }
 
+    /// "Equip—[cost]" where the cost has parts that are not mana, as "Equip—Pay 3 life." does
+    /// ([CR 702.6a]).
+    ///
+    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+    pub const fn equip_for(cost: Cost) -> Ability {
+        Ability::activated(cost)
+            .targeting(&EQUIP_TARGET)
+            .effect(&ATTACH_TO_TARGET)
+            .as_a_sorcery()
+    }
+
     /// "Equip [quality] [cost]" (see CR 702.6c): equip whose target is `target`, the creature
     /// you control of [`creature_you_control`] with one quality added after its two parts in
     /// its [`Filter::All`]: a creature subtype, as Dúnedain Blade's "Equip Human {1}", or a
@@ -81,7 +92,6 @@ impl Ability {
                 to: Objects::Target(_),
             })
         ) && matches!(self.timing, Timing::Sorcery)
-            && self.cost.parts().is_empty()
             && !self.is_reconfigure())
         {
             return None;

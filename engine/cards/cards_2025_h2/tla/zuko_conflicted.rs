@@ -33,6 +33,7 @@ static CONFLICT: Modal = Modal::choose(
                     attacking: None,
                     counters: None,
                     changed: &[],
+                    attacking_if: None,
                 }),
             ]),
             &[],

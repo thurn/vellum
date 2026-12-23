@@ -22,6 +22,7 @@ const RETURNS: Ability =
         attacking: None,
         counters: None,
         changed: &[],
+        attacking_if: None,
     }));
 
 pub static CARD: CardDef = Printed::PerigeeBeckoner

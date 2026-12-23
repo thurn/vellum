@@ -102,6 +102,13 @@ impl Scope<'_> {
         if let Governed::TriggersAgain { sources, .. } = rule.what {
             return self.filter(&sources);
         }
+        // A reduction read from the targets has no floor to leave.
+        if let Governed::AbilityCosts(cost) = rule.what
+            && cost.targeting.is_some()
+            && cost.min_mana > 0
+        {
+            return Err(Malformed::Rules);
+        }
         // Strive's increase is a spell's own: its static ability works only on the stack.
         if let Governed::SpellCosts {
             spells,

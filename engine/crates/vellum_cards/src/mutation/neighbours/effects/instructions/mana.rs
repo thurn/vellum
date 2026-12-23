@@ -178,6 +178,16 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
                 }
             }
         }
+        if restriction.also == AlsoPays::EquipAbilities {
+            let next = ManaRestriction {
+                also: AlsoPays::Nothing,
+                ..*restriction
+            };
+            out.push((
+                "not for equip abilities".to_owned(),
+                ability.spent_only(leak(next)),
+            ));
+        }
         if let Some(filter) = restriction.also.ability_sources() {
             let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
             let also = |f| {

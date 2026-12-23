@@ -133,13 +133,15 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
     // `Paying`), and those that pay for everything but other spells last, so that a payment
     // for no spell asks only the last whether any does.
     list.sort_by_key(|r| match r.also {
-        AlsoPays::AbilitiesOf(_) | AlsoPays::AbilitiesOfSources(_) => 0,
+        AlsoPays::AbilitiesOf(_)
+        | AlsoPays::AbilitiesOfSources(_)
+        | AlsoPays::EquipAbilities => 0,
         AlsoPays::Nothing => 1,
         AlsoPays::Everything => 2,
     });
     assert!(
         list.iter()
-            .filter(|r| r.also.ability_sources().is_some())
+            .filter(|r| r.also.pays_abilities())
             .count()
             <= 32,
         "a game has at most 32 mana restrictions that pay for abilities"

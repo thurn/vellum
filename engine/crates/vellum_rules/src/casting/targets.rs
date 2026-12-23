@@ -488,6 +488,22 @@ pub(super) fn targetable<L: Layout>(
     })
 }
 
+/// The permanents the equip ability `ability` of the object in `slot` may target for `you`.
+pub(super) fn equip_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    you: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+) -> Bitboard<L::Slot> {
+    let [spec] = ability.targets() else {
+        return Bitboard::EMPTY;
+    };
+    let source = Some(s.object_ref(slot));
+    let words = s.words_of(slot);
+    candidates_through(s, t, spec, you, Itself::default(), 0, source, words).objects
+}
+
 /// Checks required targets with the word map of the spell or ability being offered.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn targetable_through<L: Layout>(
@@ -706,7 +722,7 @@ pub(super) fn target_options<L: Layout>(
         };
         restricted::narrow(s, entry, spec, c.spec, None, left, &mut set);
     }
-    if costs::priced(t) {
+    if costs::priced(t) || t.can(Capability::AbilityCostReduction) {
         // A table too small to try a choice offers the targets as they are.
         costs::affordable(s, t, c, entry, &mut set).unwrap_or_default();
     }

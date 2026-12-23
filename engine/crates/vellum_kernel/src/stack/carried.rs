@@ -273,28 +273,37 @@ impl<L: Layout> State<L> {
             },
             turn,
         };
-        let mut slots = objects.iter();
-        if let Some(slot) = slots.next() {
-            if slots.next().is_some() {
-                return self.delay_group(trigger, objects);
-            }
-            trigger.info.object = Some(self.object_ref(slot));
+        trigger.info = self.carry(trigger.info, objects)?;
+        let result = self.delayed.push(trigger);
+        if result.is_err() {
+            self.forget_unnamed_carried_objects();
         }
-        self.delayed.push(trigger)
+        result
     }
 
+    /// `info` naming `objects`, what a delayed or reflexive triggered ability carries: one
+    /// object in the info itself, or several as a group of their own, which lasts while some
+    /// ability names it ([`State::forget_unnamed_carried_objects`]).
     #[cold]
     #[inline(never)]
-    fn delay_group(
+    pub fn carry(
         &mut self,
-        mut trigger: DelayedTrigger<L>,
+        mut info: TriggerInfo<L>,
         objects: Bitboard<L::Slot>,
-    ) -> Result<(), Full> {
+    ) -> Result<TriggerInfo<L>, Full> {
+        let mut slots = objects.iter();
+        let Some(slot) = slots.next() else {
+            return Ok(info);
+        };
+        if slots.next().is_none() {
+            info.object = Some(self.object_ref(slot));
+            return Ok(info);
+        }
         let group = (L::Slot::PLAYERS..stack_ref::<L>())
             .map(index::<L>)
             .find(|&group| !self.carried_objects.iter().any(|row| row.group == group))
             .ok_or(Full::here())?;
-        trigger.info.subject = group;
+        info.subject = group;
         let previous_len = self.carried_objects.len();
         let added = objects.iter().try_for_each(|slot| {
             self.carried_objects.push(CarriedObject {
@@ -302,13 +311,12 @@ impl<L: Layout> State<L> {
                 object: self.object_ref(slot),
             })
         });
-        let result = added.and_then(|()| self.delayed.push(trigger));
-        if result.is_err() {
+        if added.is_err() {
             while self.carried_objects.len() > previous_len {
                 self.carried_objects.pop();
             }
         }
-        result
+        added.map(|()| info)
     }
 
     /// The objects the trigger carries that are still in the same zone and incarnation.

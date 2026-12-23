@@ -188,6 +188,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::InZoneOf { .. }

@@ -704,6 +704,7 @@ fn a_reflexive_trigger_can_carry_a_smaller_target_limit() {
                     condition: Some(Condition::Did),
                     ability,
                     carrying: Some(Amount::Half { of: Amount::ThatMany, round_up: false }),
+                    object: None,
                 }])) if ability.index() == 1)
     }));
     assert!(

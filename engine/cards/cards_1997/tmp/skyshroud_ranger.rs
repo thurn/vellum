@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::SkyshroudRanger
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ]))])
     .card();

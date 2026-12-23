@@ -228,7 +228,9 @@ pub(crate) fn reflexive<L: Layout>(
     condition: Option<Condition>,
     ability: AbilityIx,
     carrying: Option<&'static Amount>,
+    object: Option<&'static Objects>,
 ) -> Result<Outcome<L>, Full> {
+    let carried = object.map_or(Bitboard::EMPTY, |&object| run.scene().objects(object));
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
     if condition.is_some() || trigger::ability(game.table, &of).condition().is_some() {
@@ -267,6 +269,11 @@ pub(crate) fn reflexive<L: Layout>(
         info
     };
     let game = run.game();
+    let info = if occurrences > 0 {
+        game.state.carry(info, carried)?
+    } else {
+        info
+    };
     for _ in 0..occurrences {
         let reflexive = PendingTrigger {
             of,

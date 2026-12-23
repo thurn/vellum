@@ -403,6 +403,64 @@ pub(super) fn locked_activation_reduction<L: Layout>(
     L::Mana::try_from_u64(u64::from(reduction)).ok_or(Full::here())
 }
 
+/// The most that reductions read from the targets
+/// ([`ability_cost::aimed_reduction`]) take off the equip ability `ability` of the object in
+/// `slot`, over the creatures it may target.
+#[cold]
+#[inline(never)]
+fn best_aimed_reduction<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+) -> u32 {
+    let targets = super::targets::equip_targets(s, t, player, slot, ability);
+    targets
+        .sorted(|slot| slot)
+        .into_iter()
+        .map(|target| ability_cost::aimed_reduction(s, t, player, slot, ability, target))
+        .max()
+        .unwrap_or(0)
+}
+
+/// Adds to the reduction `c` keeps through payment what reductions read from the targets take
+/// off the activation on top of the stack, now that its targets are chosen: the total cost
+/// is found after them and then locked in (see [CR 601.2f]).
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+pub(super) fn lock_aimed_reduction<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+) -> Result<(), Full> {
+    let entry = super::steps::top(s);
+    let Some(ability) = entry.ability_in(t) else {
+        return Ok(());
+    };
+    let Some(source) = entry.source().filter(|&o| s.is_current(o)) else {
+        return Ok(());
+    };
+    let mut less = 0u64;
+    for target in entry.targets.iter().filter_map(|x| x.as_object()) {
+        less += u64::from(ability_cost::aimed_reduction(
+            s,
+            t,
+            c.player,
+            source.slot,
+            ability,
+            target.slot,
+        ));
+    }
+    if less > 0 {
+        let total = c.activation_reduction.to_u64().saturating_add(less);
+        c.activation_reduction = L::Mana::try_from_u64(total).ok_or(Full::here())?;
+    }
+    Ok(())
+}
+
 /// The effective mana cost of an activation before a value for X has been chosen.
 #[inline]
 pub fn activation_mana<L: Layout>(
@@ -422,7 +480,11 @@ pub fn activation_mana<L: Layout>(
     let cost = super::power_up::powered_up(s, t, slot, ability, cost);
     let own = activation_reduction(s, t, player, slot, ability)?;
     let rules = ability_cost::reductions(s, t, player, slot, ability);
-    let reduction = ability_cost::fixed_reduction(cost, own, rules);
+    let mut reduction = ability_cost::fixed_reduction(cost, own, rules);
+    // Before a target is chosen, the cost is the least that some legal target leaves.
+    if ability.is_equip() {
+        reduction = reduction.saturating_add(best_aimed_reduction(s, t, player, slot, ability));
+    }
     Ok(cost.map_generic(|n| n.saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX))))
 }
 

@@ -147,13 +147,27 @@ pub(super) fn reflexive(
     condition: Option<Condition>,
     ability: AbilityIx,
     carrying: Option<&'static Amount>,
+    object: Option<&'static Objects>,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
+    if object.is_some() {
+        add(
+            Kind::EffectObjects,
+            "carrying nothing".to_owned(),
+            Effect::Reflexive {
+                condition,
+                ability,
+                carrying,
+                object: None,
+            },
+        );
+    }
     if let Some(condition) = condition {
         let build = |c: Condition| Effect::Reflexive {
             condition: Some(c),
             ability,
             carrying,
+            object,
         };
         for (name, changed) in operands::conditions_matching(condition, &|c| accepted(build(c))) {
             add(Kind::EffectCondition, name, build(changed));
@@ -164,6 +178,7 @@ pub(super) fn reflexive(
         condition,
         ability,
         carrying: Some(leak(n)),
+        object,
     };
     // A larger "up to that many" still permits every original choice of targets.
     // Carry half the count instead, so choosing the original maximum distinguishes it.

@@ -20,6 +20,7 @@ static RAISE: PutOnto = PutOnto {
         Modification::AddSubtypeWord(vellum_card::SubtypeWord::new(Subtype::Skeleton)),
         Modification::LoseAllAbilities,
     ],
+    attacking_if: None,
 };
 
 pub static CARD: CardDef = Printed::XuIfitOsteoharmonist

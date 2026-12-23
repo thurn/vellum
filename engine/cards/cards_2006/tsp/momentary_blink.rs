@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::MomentaryBlink
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ]))])
     .casting(&[CastingOption::Flashback {

@@ -37,7 +37,9 @@ pub(super) fn instruction<L: Layout>(
     // Cards a filter chooses in a zone are named by it ("Put an artifact, creature,
     // enchantment, or land card onto the battlefield?").
     let described = match among {
-        Objects::InZoneOf { filter, .. } | Objects::Matching(_, filter) => filter,
+        Objects::InZoneOf { filter, .. }
+        | Objects::Matching(_, filter)
+        | Objects::WasAttachedToThis(&filter) => filter,
         Objects::This
         | Objects::Target(_)
         | Objects::AttachedTo

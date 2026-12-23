@@ -64,7 +64,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             condition,
             ability,
             carrying,
-        } => flow::reflexive(condition, ability, carrying, &mut add),
+            object,
+        } => flow::reflexive(condition, ability, carrying, object, &mut add),
         Effect::May { player, effect } => flow::may(player, effect, &mut add),
         Effect::Unless { effect, .. } => {
             add(Kind::Unless, "without the unless".to_owned(), *effect);

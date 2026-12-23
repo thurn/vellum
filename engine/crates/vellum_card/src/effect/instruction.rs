@@ -627,6 +627,8 @@ pub enum Effect {
         condition: Option<Condition>,
         ability: AbilityIx,
         carrying: Option<&'static Amount>,
+        /// The objects the ability reads as [`Objects::Carried`].
+        object: Option<&'static Objects>,
     },
     /// "[Player] gets an emblem with [abilities]"
     /// ([CR 114.2](https://yawgatog.com/resources/magic-rules/#R1142)): "This means that

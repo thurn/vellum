@@ -13,7 +13,7 @@ mod mana_change;
 mod player_rules;
 mod rule_change;
 
-pub use ability_cost::AbilityCost;
+pub use ability_cost::{AbilityCost, names_maker};
 pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};

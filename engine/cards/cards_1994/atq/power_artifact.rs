@@ -22,6 +22,8 @@ pub static CARD: CardDef = Printed::PowerArtifact
                 mana_abilities: true,
                 less: 2,
                 min_mana: 1,
+                equip_only: false,
+                targeting: None,
             },
         )),
     ])

@@ -96,11 +96,11 @@ impl<L: Layout> Paying<L> {
     /// which is no permanent, where mana for "an ability of an Ally source" pays for an Ally
     /// card's in any zone.
     #[inline]
-    pub fn activating(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying<L> {
+    pub fn activating(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bool) -> Paying<L> {
         if !t.can(Capability::RemembersMana) {
             return Paying::NOTHING;
         }
-        abilities_of(s, t, slot)
+        abilities_of(s, t, slot, equip)
     }
 
     /// A payment for casting the card in `slot` as its face `face`, not yet on the stack: in a
@@ -225,7 +225,10 @@ impl<L: Layout> Paying<L> {
             }
             StackItem::Activated { of, .. } => (of.source)
                 .filter(|&source| s.is_current(source))
-                .map_or(Paying::NOTHING, |source| abilities_of(s, t, source.slot)),
+                .map_or(Paying::NOTHING, |source| {
+                    let equip = entry.ability_in(t).is_some_and(vellum_card::Ability::is_equip);
+                    abilities_of(s, t, source.slot, equip)
+                }),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
         Paying::colors_of(t, entry, paying)
@@ -450,7 +453,12 @@ fn spell_has_chosen(
 /// make restricted mana comes here.
 #[cold]
 #[inline(never)]
-fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying<L> {
+fn abilities_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    equip: bool,
+) -> Paying<L> {
     let permanent = s.object(slot).on_battlefield();
     let Some(you) = s.controller_or_owner(slot) else {
         return Paying::NOTHING;
@@ -458,8 +466,14 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying
     let mut abilities = 0u32;
     for (i, restriction) in t.restrictions().iter().enumerate() {
         // The game numbers the restrictions that pay for abilities first.
-        let Some(filter) = restriction.also.ability_sources() else {
+        if !restriction.also.pays_abilities() {
             break;
+        }
+        let Some(filter) = restriction.also.ability_sources() else {
+            if equip && permanent {
+                abilities |= 1 << i;
+            }
+            continue;
         };
         let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
         if (permanent || any_zone) && filter.matches(s, t, slot, you, &Words::NONE) {

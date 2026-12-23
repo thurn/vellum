@@ -485,6 +485,7 @@ impl Scope<'_> {
                 condition,
                 ability,
                 carrying,
+                object: _,
             } => {
                 let abilities = self.face.abilities;
                 let reflexive = ability.index() < abilities.len()

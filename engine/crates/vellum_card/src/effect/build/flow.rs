@@ -290,6 +290,25 @@ pub const fn reflexive(condition: Condition, ability: u8) -> Effect {
         condition: Some(condition),
         ability: AbilityIx::new(ability),
         carrying: None,
+        object: None,
+    }
+}
+
+/// [`reflexive`] that carries the objects `object` names as this instruction is reached, which the
+/// reflexive ability reads as [`Objects::Carried`]: Gilgamesh, Master-at-Arms's "When you put
+/// one or more Equipment onto the battlefield this way, you may attach one of them to a Samurai
+/// you control." It triggers once
+/// ([CR 603.12a](https://yawgatog.com/resources/magic-rules/#R60312a)).
+pub const fn reflexive_carrying_objects(
+    condition: Condition,
+    ability: u8,
+    object: &'static Objects,
+) -> Effect {
+    Effect::Reflexive {
+        condition: Some(condition),
+        ability: AbilityIx::new(ability),
+        carrying: None,
+        object: Some(object),
     }
 }
 
@@ -306,6 +325,7 @@ pub const fn reflexive_carrying(
         condition: Some(condition),
         ability: AbilityIx::new(ability),
         carrying: Some(carrying),
+        object: None,
     }
 }
 
@@ -316,5 +336,6 @@ pub const fn reflexive_always(ability: u8) -> Effect {
         condition: None,
         ability: AbilityIx::new(ability),
         carrying: None,
+        object: None,
     }
 }

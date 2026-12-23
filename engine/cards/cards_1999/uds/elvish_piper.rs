@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::ElvishPiper
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ])),
     ])

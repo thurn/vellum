@@ -92,6 +92,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::CardsIn { .. }

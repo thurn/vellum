@@ -645,6 +645,9 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps both for each player as combat damage is dealt
         /// ([`crate::trackers::Count::CombatDamageTaken`]).
         CombatDamageDealt = 160,
+        /// A card reads [`vellum_card::Objects::WasAttachedToThis`], so what is attached to a
+        /// permanent is remembered as it leaves the battlefield.
+        ReadsFormerAttachments = 161,
     }
     numbers below Capabilities::BITS;
 }
