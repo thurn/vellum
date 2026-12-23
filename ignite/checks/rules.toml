@@ -43,7 +43,11 @@ inputs = [
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
 stage = "gate"
-cpu_minutes = 0.25
+# Its landings used a median of 115 billion instructions, about 0.1 CPU-minutes. The gate families'
+# shares must total at most the 12-minute gate budget, so this family and `phase-drafts-borrowed`,
+# whose check it once ran, split 0.25 minutes. A landing that needs either family runs it whatever
+# its share.
+cpu_minutes = 0.1
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 14 s
@@ -71,7 +75,8 @@ inputs = [
 # them, and `phase-drafts-daily` finds a draft that it alters.
 [family.phase-drafts-borrowed]
 stage = "gate"
-cpu_minutes = 0.25
+# The rest of the 0.25 minutes it splits with `source`. A run measured 0.21.
+cpu_minutes = 0.15
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

@@ -4993,23 +4993,25 @@ hub keeps verdicts for unchanged keys and refuses to drop a failed check. CPU
 allowances pace the work and never drop a required result: when a round has
 spent its slice of the allowance, it reports its evidence, which starts its next
 slice, and goes on under the same lease, so a large generation needs no new
-round, listing or full cache lookup for each slice. A round looks up only its
-obligations that have no verdict yet in the generation's evidence, after it has
-selected them, so the checks it defers cost it nothing. Past its deadline, train
-7 listed 339,183 checks on macOS and required 25,317 of them, and its rounds
-looked up all the others before deferring them. Each train round logs its wall
-time by phase (listing, selecting, cache lookups, planning, running, recording
-and posting) beside its figures, in the round's `verb.log`. To choose its
-obligations a round reads each family's check records from the hub, which takes
-minutes for a family of hundreds of thousands of checks. Each round runs in a
-process of its own, so the daemon keeps the records it read in `tip-records/` in
-its home, and the next round within an hour, including the first round after a
-recut on the same head, reads them from there. A failure does not stop
-independent checks. A train promotes only when, for every platform in the
-roster, the listing is complete and every obligation has a passing result for
-its exact name, input and platform under the current policy. The hub reuses only
-matching evidence and never promotes a guessed prefix. Missing results and
-infrastructure failures retry or escalate on the same head.
+round, listing or full cache lookup for each slice. Only the hosts that verify
+the train are charged to it, not one that sweeps `master` or runs helper
+batches. A round looks up only its obligations that have no verdict yet in the
+generation's evidence, after it has selected them, so the checks it defers cost
+it nothing. Past its deadline, train 7 listed 339,183 checks on macOS and
+required 25,317 of them, and its rounds looked up all the others before
+deferring them. Each train round logs its wall time by phase (listing,
+selecting, cache lookups, planning, running, recording and posting) beside its
+figures, in the round's `verb.log`. To choose its obligations a round reads each
+family's check records from the hub, which takes minutes for a family of
+hundreds of thousands of checks. Each round runs in a process of its own, so the
+daemon keeps the records it read in `tip-records/` in its home, and the next
+round within an hour, including the first round after a recut on the same head,
+reads them from there. A failure does not stop independent checks. A train
+promotes only when, for every platform in the roster, the listing is complete
+and every obligation has a passing result for its exact name, input and platform
+under the current policy. The hub reuses only matching evidence and never
+promotes a guessed prefix. Missing results and infrastructure failures retry or
+escalate on the same head.
 
 Portable checks do not have to run on the host that owns them. With
 `[train] helpers` set (`["multivac", "cygnus"]`), the owner of each portable

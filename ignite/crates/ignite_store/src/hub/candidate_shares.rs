@@ -209,6 +209,13 @@ impl State {
     /// Reservations predict the cost of work still in flight. A cold build can
     /// exceed that estimate. Before admitting more work, use actual CPU already
     /// consumed as a lower bound, including probes of other commits in the round.
+    ///
+    /// Under a train, only the hosts that verify it are charged (`Policy::train_verifiers`). The
+    /// other canonical host still runs `tip` work, as a helper or sweeping `master`, but never
+    /// reserves or settles a slice, so a charge to it would stay until the next pin. On December
+    /// 23 cygnus swept for over two hours while only jarvis verified train 31. Its 13,999 CPU
+    /// seconds passed the whole 10,800 second allowance, and the hub refused jarvis the one check
+    /// the train still needed in every round.
     pub(super) fn observe_costs(&mut self, conn: &Connection) -> Result<()> {
         let Some(last) = self.last_record else {
             return Ok(());
@@ -227,6 +234,17 @@ impl State {
                AND r.machine NOT LIKE 'cloud-%'
              GROUP BY r.machine",
         )?;
+        let charged = if self.status.policy.train.is_some() {
+            let verifiers = self.status.policy.train_verifiers();
+            // An earlier version of the hub may have saved a charge to another host.
+            self.reserved_by.retain(|os, _| verifiers.contains_key(os));
+            self.measured_by.retain(|os, _| verifiers.contains_key(os));
+            self.measured_checks_by
+                .retain(|os, _| verifiers.contains_key(os));
+            verifiers
+        } else {
+            self.status.policy.candidate.canonical_hosts.clone()
+        };
         let mut rows = query.query([last, end])?;
         let mut by_host: BTreeMap<Os, (f64, f64)> = BTreeMap::new();
         let mut seconds = 0.0;
@@ -236,11 +254,7 @@ impl State {
             let check_cpu_s: f64 = row.get(3)?;
             seconds += cpu_s;
             if let Some(name) = name
-                && let Some((os, _)) = self
-                    .status
-                    .policy
-                    .candidate
-                    .canonical_hosts
+                && let Some((os, _)) = charged
                     .iter()
                     .find(|(_, host)| host.eq_ignore_ascii_case(&name))
             {
