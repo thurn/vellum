@@ -5033,6 +5033,10 @@ it has proved:
   hub's promotion check counts a deferred witness as accounted for, like one
   switched off for the train, because it runs on `master` after the train
   promotes.
+- A check is required only if the round lists its family. For an edited check,
+  the round lists a family when the newest listing of it that the machine keeps
+  names a check whose own file the train edits, so a check file that no kept
+  listing names yet does not bring its family in.
 - `repair_after_verdicts` no longer applies: the first failure starts the repair
   window.
 - With `switch_off_unattributed`, upkeep settles each failure as soon as the
