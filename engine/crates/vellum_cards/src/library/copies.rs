@@ -347,6 +347,77 @@ pub const COPY_ABILITY: &[Scenario] = &[
         ]),
 ];
 
+const GOGO: &str = names::GOGO_MASTER_OF_MIMICRY;
+
+/// Gogo's "Copy target activated or triggered ability you control X times. You may choose new
+/// targets for the copies. This ability can't be copied and X can't be 0."
+/// ([CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)). Each copy may have a target
+/// of its own. An effect that copies abilities may target Gogo's, and makes no copy of it
+/// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)).
+pub const COPY_ABILITY_TIMES: &[Scenario] = &[
+    Scenario::new("Gogo copies an ability twice, each copy with a target of its own")
+        .interaction(&[names::PRODIGAL_SORCERER])
+        .battlefield(
+            P0,
+            &[
+                GOGO,
+                names::PRODIGAL_SORCERER,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .battlefield(P1, &[props::FLIER.card])
+        .actions(&[
+            ME.activates(names::PRODIGAL_SORCERER, 0),
+            ME.targets_player(THEM),
+            ME.activates(GOGO, 0),
+            // 1 or 2 with four lands: X can't be 0.
+            ME.deciding(DecisionKind::X, 2),
+            ME.x(2),
+            Resolve,
+            ME.targets(props::FLIER.card),
+            ME.targets_player(THEM),
+            stack(3),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+            THEM.life(18),
+        ]),
+    Scenario::new("Peter Parker's Camera targets Gogo's ability and makes no copy of it")
+        .interaction(&[names::PRODIGAL_SORCERER, names::PETER_PARKERS_CAMERA])
+        .battlefield(
+            P0,
+            &[
+                GOGO,
+                names::PRODIGAL_SORCERER,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .permanents(P0, CAMERA)
+        .actions(&[
+            ME.activates(names::PRODIGAL_SORCERER, 0),
+            ME.targets_player(THEM),
+            ME.activates(GOGO, 0),
+            ME.x(1),
+            ME.activates(names::PETER_PARKERS_CAMERA, 1),
+            ME.targets(GOGO),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            Resolve,
+            THEM.life(18),
+        ]),
+];
+
 /// The Camera with the three film counters it enters with.
 const CAMERA: &[Permanent] =
     &[Permanent::new(names::PETER_PARKERS_CAMERA).counters(CounterKind::Film, 3)];
@@ -361,4 +432,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::CHAMELEON_MASTER_OF_DISGUISE, COPY_NAME),
     (names::SUPERIOR_SPIDER_MAN, COPY_FROM_GRAVEYARD),
     (names::PETER_PARKERS_CAMERA, COPY_ABILITY),
+    (GOGO, COPY_ABILITY_TIMES),
 ];

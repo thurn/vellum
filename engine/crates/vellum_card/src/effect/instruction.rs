@@ -588,12 +588,12 @@ pub enum Effect {
         duration: Duration,
         terms: CastTerms,
     },
-    /// "[Player] may cast [card]", optionally without paying its mana cost.
+    /// "[Player] may cast [card]" as this resolves, the spell cast on `terms`.
     /// Its rules and rulings are on the docs of `build::may_cast_free`.
     MayCast {
         player: Players,
         card: Objects,
-        free: bool,
+        terms: &'static CastTerms,
         free_below: Option<Amount>,
         copy: bool,
         face: CastFace,

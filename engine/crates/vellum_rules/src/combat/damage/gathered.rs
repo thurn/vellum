@@ -1,0 +1,149 @@
+//! Damage dealt at one time while a permanent is dealt damage in place of others
+//! ([`vellum_card::Rewrite::DealtTo`]): each source's damage to one permanent is one amount.
+//!
+//! Implements: none. Deals damage as its parent module does.
+//!
+//! "All damage that would be dealt to you and other permanents you control is dealt to this
+//! creature instead" sends what one source deals to several recipients to one creature. It is
+//! dealt at the same time by the same source, so it is one event for that creature: an ability
+//! that triggers on damage triggers once, for all of it, and one shield counter prevents all of
+//! it. So all the damage is replaced first, then what each source deals to each recipient is
+//! added up, then dealt. Only a game in which such a permanent is on the battlefield does this.
+
+use vellum_kernel::Number as _;
+
+use super::{Recipient, apply, replaced_stacked};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::game::life;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::{self, Prevented};
+use crate::state::ObjectRef;
+
+/// What one source deals to one recipient, once replacement and prevention effects applied.
+#[derive(Clone, Copy)]
+pub(crate) struct Row<L: Layout> {
+    pub(crate) source: ObjectRef<L>,
+    pub(crate) to: Recipient<L>,
+    pub(crate) amount: L::Count,
+}
+
+/// The damage of one time, replaced and not yet dealt.
+pub(crate) struct Gathered<L: Layout> {
+    rows: Vec<Row<L>>,
+    prevented: Prevented<L>,
+    combat: bool,
+}
+
+impl<L: Layout> Gathered<L> {
+    /// An empty list where a permanent is now dealt damage in place of others, or none.
+    #[inline]
+    pub(crate) fn while_redirecting(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
+        if !replacement::may_replace_damage(game.state()) {
+            return None;
+        }
+        Self::gathering(game, combat)
+    }
+
+    /// [`Gathered::while_redirecting`] in a game where some permanent now replaces damage. Boxed,
+    /// so that a game without one carries a null pointer and no list.
+    #[cold]
+    #[inline(never)]
+    fn gathering(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
+        replacement::redirects(game.state(), game.table()).then(|| {
+            Box::new(Self {
+                rows: Vec::new(),
+                prevented: Prevented::new(),
+                combat,
+            })
+        })
+    }
+
+    /// Replaces the damage `source` would deal to `to`, `per_token` for each of the `mult`
+    /// tokens of a stack, and keeps what is left of it to deal ([`Gathered::deal`]). Returns
+    /// how much that is, and to what.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn add(
+        &mut self,
+        game: &mut Game<'_, L>,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        per_token: L::Count,
+        mult: u64,
+    ) -> Result<(L::Count, Recipient<L>), Full> {
+        let shielded = self.prevented.shielded(to);
+        let together = Some(&mut self.prevented);
+        let replaced = replaced_stacked(
+            game,
+            source,
+            to,
+            per_token,
+            mult,
+            self.combat,
+            shielded,
+            together,
+        )?;
+        let (to, amount) = (replaced.to, replaced.amount);
+        if amount.is_zero() {
+            return Ok((amount, to));
+        }
+        let mut rows = self.rows.iter_mut();
+        if let Some(row) = rows.find(|row| row.source == source && row.to == to) {
+            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
+        } else {
+            self.rows.push(Row { source, to, amount });
+        }
+        Ok((amount, to))
+    }
+
+    /// Deals the damage kept, calling `before` ahead of each source's damage to each recipient
+    /// and `dealt` with it after, with the player its lifelink gives life to, whom the caller has
+    /// gain it. Then the counters that preventing some of it puts are put.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn deal<T>(
+        &mut self,
+        game: &mut Game<'_, L>,
+        mut before: impl FnMut(&Game<'_, L>, Row<L>) -> T,
+        mut dealt: impl FnMut(&mut Game<'_, L>, Row<L>, Option<Seat>, T) -> Result<(), Full>,
+    ) -> Result<(), Full> {
+        for row in std::mem::take(&mut self.rows) {
+            let noted = before(game, row);
+            let (amount, to, lifelink) =
+                apply::<L, false>(game, row.source, row.to, row.amount, self.combat)?;
+            let row = Row { to, amount, ..row };
+            dealt(game, row, lifelink, noted)?;
+        }
+        std::mem::replace(&mut self.prevented, Prevented::new()).put(game)
+    }
+
+    /// Deals the combat damage `assigned`: each source, its recipient, the damage of one of its
+    /// tokens and how many tokens it stands for. `note` is called with what each source dealt to
+    /// each recipient. Without `keeps_lifelink`, lifelink's life is gained as each is dealt.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn deal_in_combat(
+        &mut self,
+        game: &mut Game<'_, L>,
+        assigned: impl Iterator<Item = (ObjectRef<L>, Recipient<L>, L::Count, u64)>,
+        keeps_lifelink: bool,
+        mut note: impl FnMut(ObjectRef<L>, Recipient<L>, L::Count, Option<Seat>) -> Result<(), Full>,
+    ) -> Result<(), Full> {
+        for (source, to, per_token, mult) in assigned {
+            self.add(game, source, to, per_token, mult)?;
+        }
+        self.deal(
+            game,
+            |_, _| (),
+            |game, row, mut lifelink, ()| {
+                if !keeps_lifelink && let Some(controller) = lifelink.take() {
+                    let life = row.amount.to_layout().ok_or_else(Full::here)?;
+                    life::gain(game, controller, life)?;
+                }
+                note(row.source, row.to, row.amount, lifelink)
+            },
+        )
+    }
+}

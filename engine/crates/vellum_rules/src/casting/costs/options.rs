@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Lists the option sets the costs of its parent module are computed for.
 
-use crate::card::{CastingOption, Castings, Face, OptionKind};
+use crate::card::{CastTerms, CastingOption, Castings, Face, OptionKind};
 use crate::state::Zone;
 
 /// Where a card is cast from, and what that changes.
@@ -16,21 +16,37 @@ pub(in crate::casting) enum From {
     PriorityFree,
     /// During a resolution that offers it (see CR 608.2g), for free or not. With `only`, the
     /// resolution is a triggered ability that offers the cast only for one alternative cost
-    /// of the card, miracle's or madness's ([`only_sets`]).
+    /// of the card, miracle's or madness's ([`only_sets`]). With `any_mana`, mana of any type
+    /// can be spent to cast the spell (see CR 609.4b).
     Resolution {
         free: bool,
+        any_mana: bool,
         only: Option<OptionKind>,
     },
 }
 
 impl From {
+    /// During a resolution that offers the cast on `terms`, or only for the cost `only`.
+    #[inline]
+    pub(in crate::casting) const fn resolution(terms: CastTerms, only: Option<OptionKind>) -> From {
+        From::Resolution {
+            free: terms.free,
+            any_mana: terms.any_mana,
+            only,
+        }
+    }
+
     /// The same place, cast without paying the mana cost: how a cast that takes the free way
     /// a rule change gives ([`Castings::FREE`]) is priced.
     #[inline]
     pub(in crate::casting) fn without_paying(self) -> From {
         match self {
             From::Priority | From::PriorityFree => From::PriorityFree,
-            From::Resolution { only, .. } => From::Resolution { free: true, only },
+            From::Resolution { only, any_mana, .. } => From::Resolution {
+                free: true,
+                any_mana,
+                only,
+            },
         }
     }
 

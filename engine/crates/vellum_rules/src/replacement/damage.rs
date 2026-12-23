@@ -9,7 +9,6 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
-use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Effect, ObjectAbility};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
@@ -30,6 +29,7 @@ use vellum_card::{Filter, Words};
 mod modifiers;
 mod prevented;
 
+pub(crate) use modifiers::redirects;
 pub(crate) use prevented::{Prevented, puts_counters};
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
@@ -108,37 +108,6 @@ pub(crate) fn damage<L: Layout>(
         return Ok(proposal);
     }
     replaced(game, proposal, together)
-}
-
-/// Whether damage that would be dealt to `to` would be dealt to one of `permanents`: to it, or
-/// for a player to the permanent that is dealt it instead (see CR 614.9).
-pub(crate) fn dealt_to_any_of<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    to: Recipient<L>,
-    permanents: Bitboard<L::Slot>,
-) -> bool {
-    match to {
-        Recipient::Permanent(r) => permanents.contains(r.slot),
-        Recipient::Player(player) => {
-            redirects_to(s, t, player).is_some_and(|host| permanents.contains(host))
-        }
-    }
-}
-
-/// The permanent a static ability redirects damage that would be dealt to `player` to, if any:
-/// what the combat damage step asks to know whether that permanent's shield counters already
-/// prevented damage of the step ([`Damage::shielded`]). Out of line: only a game with shield
-/// counters asks.
-#[cold]
-#[inline(never)]
-fn redirects_to<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<L::Slot> {
-    if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Damage)) {
-        return None;
-    }
-    modifiers::redirections(s, t, player)
-        .next()
-        .map(|(_, _, _, host)| host)
 }
 
 /// Whether the shield counters' prevention effect applies to `p` ([CR 122.1c]): its recipient
@@ -224,7 +193,7 @@ enum Change {
     /// Adds N to it: "it deals that much damage plus N instead".
     Plus(u32),
     /// Deals it to the permanent with the ability, or to that permanent's host, instead of to
-    /// the player ([CR 614.9]): "Some effects replace damage dealt to one battle, creature,
+    /// the player or permanent it would be dealt to ([CR 614.9]): "Some effects replace damage dealt to one battle, creature,
     /// planeswalker, or player with the same damage dealt to another battle, creature,
     /// planeswalker, or player; such effects are called redirection effects."
     ///
@@ -323,6 +292,7 @@ fn replaced<L: Layout>(
                     && let Some(host) = modifiers::redirected_to(game.state(), source, to_this)
                 {
                     p.to = Recipient::Permanent(game.state().object_ref(host));
+                    p.shielded = counters.shielded(p.to);
                     if game.table().can(Capability::Morph) {
                         turn_up_before_damage(game, &p)?;
                     }
@@ -336,6 +306,7 @@ fn replaced<L: Layout>(
                     let one = <L::Count as vellum_kernel::Number>::ONE;
                     crate::zones::counters::remove_from_object(game, r, CounterKind::Shield, one)?;
                     p.shielded = true;
+                    counters.shield(r);
                 }
                 if prevents {
                     L::Count::default()
@@ -436,9 +407,7 @@ fn candidates<L: Layout>(
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
         modifiers::changed(s, t, p, &mut add)?;
-        if let Recipient::Player(player) = p.to {
-            modifiers::redirected(s, t, player, &mut add)?;
-        }
+        modifiers::redirected(s, t, p, &mut add)?;
     }
     Ok(found)
 }

@@ -156,7 +156,7 @@ pub(crate) fn deal_from<L: Layout>(
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
         };
-        let (dealt, _, shield) = damage::dealt(
+        let (dealt, to, shield) = damage::dealt(
             run.game(),
             source.into(),
             Recipient::Permanent(target.into()),
@@ -165,7 +165,9 @@ pub(crate) fn deal_from<L: Layout>(
             shielded,
             prevented.as_mut(),
         )?;
-        shielded |= shield;
+        // What shield counters another permanent, dealt the damage instead, has lost is kept
+        // with what was prevented.
+        shielded |= shield && to == Recipient::Permanent(target.into());
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
         damage::dealt_in_all(run.game(), source.into(), dealt)?;
     }
@@ -216,11 +218,12 @@ fn deal_from_to_any<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut to_players = false;
     for &(source, n) in sources.as_slice() {
-        let mut gain = OneGain::new(run.game().table);
+        let mut gain = OneGain::new(run.game());
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
-                let (dealt, _) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
-                to_players |= !dealt.is_zero();
+                let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+                // A permanent may have been dealt it instead (see CR 614.9).
+                to_players |= !dealt.is_zero() && matches!(to, Recipient::Player(_));
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
@@ -233,7 +236,8 @@ fn deal_from_to_any<L: Layout>(
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
-        gain.gain(run.game())?;
+        let mut excess = Excess::new(run.game().table);
+        gain.gain(run.game(), &mut excess)?;
     }
     Ok(Outcome {
         did: to_players,

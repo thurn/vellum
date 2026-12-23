@@ -40,7 +40,7 @@ mod destruction;
 mod finality;
 mod tokens;
 pub(crate) use counters::{Counters, Entering, counters, entering_counters};
-pub(crate) use damage::{Damage, Prevented, damage, dealt_to_any_of, puts_counters};
+pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{Tokens, copies_instead, only_multiplied, tokens};
 
@@ -492,6 +492,13 @@ fn static_destinations<'a, L: Layout>(
 pub(crate) fn exiled_instead<L: Layout>(s: &State<L>, spell: Spell<L>, to: Zone) -> bool {
     s.move_replacements(spell.into())
         .any(|r| effect_destination(r, to).is_some())
+}
+
+/// Whether a permanent now has a static ability that replaces damage.
+#[inline]
+pub(crate) fn may_replace_damage<L: Layout>(s: &State<L>) -> bool {
+    s.replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Damage))
 }
 
 /// Whether a replacement effect's choice can come up ([CR 616.1]): an optional replacement

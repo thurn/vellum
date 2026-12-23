@@ -26,7 +26,7 @@ pub const fn permit_cast(
 
 /// [`Effect::MayCast`] for nothing: "[player] may cast [card] without paying its mana cost".
 ///
-/// "[Player] may cast [card]", and with `free`, "without paying its mana cost"
+/// "[Player] may cast [card]" on `terms`, such as "without paying its mana cost"
 /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "If an effect
 /// specifically instructs or allows a player to cast a spell during resolution, they do
 /// so by following the steps in rules 601.2a-i, except no player receives priority after
@@ -51,7 +51,23 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
-        free: true,
+        terms: &CastTerms::FREE,
+        free_below: None,
+        copy: false,
+        face: CastFace::Up,
+        within_x: false,
+    }
+}
+
+/// [`Effect::MayCast`] on `terms`: "[player] may cast [card]", "and mana of any type can be spent
+/// to cast that spell" ([`CastTerms::any_mana`]), "without paying its mana cost"
+/// ([`CastTerms::free`]), "If that spell would be put into your graveyard, exile it instead"
+/// ([`CastTerms::exiled_instead`]). An offer can say no other term.
+pub const fn may_cast_on(player: Players, card: Objects, terms: &'static CastTerms) -> Effect {
+    Effect::MayCast {
+        player,
+        card,
+        terms,
         free_below: None,
         copy: false,
         face: CastFace::Up,
@@ -65,7 +81,7 @@ pub const fn may_play_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
-        free: true,
+        terms: &CastTerms::FREE,
         free_below: None,
         copy: false,
         face: CastFace::Played,
@@ -79,7 +95,7 @@ pub const fn may_cast_copy_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
-        free: true,
+        terms: &CastTerms::FREE,
         free_below: None,
         copy: true,
         face: CastFace::Up,
@@ -96,7 +112,7 @@ pub const fn may_cast_face_down_within_x(player: Players, card: Objects) -> Effe
     Effect::MayCast {
         player,
         card,
-        free: true,
+        terms: &CastTerms::FREE,
         free_below: None,
         copy: false,
         face: CastFace::DownTurnedUpWhenUsed,

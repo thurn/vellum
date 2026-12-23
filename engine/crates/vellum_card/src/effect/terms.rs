@@ -238,6 +238,9 @@ impl CastTerms {
         only_if: None,
     };
 
+    /// "Without paying its mana cost", and nothing more.
+    pub const FREE: CastTerms = CastTerms::PLAIN.free();
+
     /// A plotted card's permission: on a later turn, without paying its mana cost (see
     /// CR 702.170d).
     pub const PLOTTED: CastTerms = CastTerms {

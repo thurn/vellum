@@ -292,7 +292,7 @@ impl Effects {
             }
             Effect::MayCast {
                 player: Players::You,
-                free: true,
+                terms: vellum_engine::card::CastTerms { free: true, .. },
                 ..
             } => e.free_casts = 1,
             _ => {}

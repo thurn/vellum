@@ -472,14 +472,14 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MayCast {
                 player,
                 card,
-                free,
+                terms,
                 free_below,
                 copy,
                 face,
                 within_x,
             } => {
                 let outcome = start::may_cast_instruction(
-                    self, player, card, free, free_below, copy, face, within_x,
+                    self, player, card, *terms, free_below, copy, face, within_x,
                 )?;
                 self.optional_taken(outcome)?
             }

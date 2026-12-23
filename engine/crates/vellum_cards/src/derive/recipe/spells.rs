@@ -469,7 +469,7 @@ fn exact_cascade_opening(def: &'static CardDef, spell: Option<&Ability>) -> Opti
         a.trigger()
             .is_some_and(|t| t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This))
             && matches!(a.body(), Behavior::Data(effect) if effect.any(&|e| {
-                matches!(e, Effect::MayCast { free: true, .. })
+                matches!(e, Effect::MayCast { terms, .. } if terms.free)
             }))
     });
     if !has_cascade

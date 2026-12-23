@@ -57,12 +57,16 @@ pub fn offer<L: Layout>(
     player: Seat,
     free: bool,
 ) -> Result<Option<L::Slot>, Stop> {
+    let terms = CastTerms {
+        free,
+        ..CastTerms::PLAIN
+    };
     offer_spell(
         game,
         resolution,
         cards,
         player,
-        free,
+        terms,
         None,
         false,
         CastFace::Up,
@@ -79,7 +83,7 @@ fn offer_spell<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     cards: Bitboard<L::Slot>,
     player: Seat,
-    free: bool,
+    terms: CastTerms,
     below: Option<i64>,
     copy: bool,
     face: CastFace,
@@ -95,15 +99,15 @@ fn offer_spell<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     let only = only_cost(game.table, resolution.ability);
     let mut options = match face {
-        CastFace::Up => offer_options(game.state, game.table, cards, player, free, only)?,
+        CastFace::Up => offer_options(game.state, game.table, cards, player, terms, only)?,
         CastFace::DownTurnedUpWhenUsed => {
-            face_down_offer_options(game.state, game.table, cards, player, free)?
+            face_down_offer_options(game.state, game.table, cards, player, terms)?
         }
         CastFace::Transformed => {
-            transformed_offer_options(game.state, game.table, cards, player, free)?
+            transformed_offer_options(game.state, game.table, cards, player, terms)?
         }
         CastFace::Played => {
-            let mut options = offer_options(game.state, game.table, cards, player, free, only)?;
+            let mut options = offer_options(game.state, game.table, cards, player, terms, only)?;
             let lands =
                 super::land::playable_during_resolution(game.state, game.table, cards, player);
             for &slot in game.state.in_game_order(game.table, lands)?.iter() {
@@ -166,7 +170,7 @@ fn offer_spell<L: Layout>(
         face: cast_face,
         costs,
     };
-    cast_during_resolution(game, resolution, player, option, free)?;
+    cast_during_resolution(game, resolution, player, option, terms)?;
     if face == CastFace::DownTurnedUpWhenUsed {
         // The permanent the spell becomes is turned face up as it is used, after what cast it
         // has gone: the spell remembers it, and passes it on as it resolves.
@@ -199,7 +203,7 @@ fn offer_options<L: Layout>(
     t: &GameTable,
     cards: Bitboard<L::Slot>,
     player: Seat,
-    free: bool,
+    terms: CastTerms,
     only: Option<OptionKind>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
@@ -209,7 +213,7 @@ fn offer_options<L: Layout>(
         return Ok(out);
     }
     let now = Situation::of(player);
-    let from = From::Resolution { free, only };
+    let from = From::resolution(terms, only);
     cast_options::<L, true, false>(s, t, &now, cards, from, &mut out)?;
     now.complete()?;
     Ok(out)
@@ -223,7 +227,7 @@ fn face_down_offer_options<L: Layout>(
     t: &GameTable,
     cards: Bitboard<L::Slot>,
     player: Seat,
-    free: bool,
+    terms: CastTerms,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     out.push(Opt::Pass)?;
@@ -232,7 +236,7 @@ fn face_down_offer_options<L: Layout>(
         return Ok(out);
     }
     let now = Situation::of(player);
-    let from = From::Resolution { free, only: None };
+    let from = From::resolution(terms, None);
     face_down_casts::<L, true>(s, t, &now, cards, from, &mut out)?;
     now.complete()?;
     Ok(out)
@@ -248,7 +252,7 @@ fn transformed_offer_options<L: Layout>(
     t: &GameTable,
     cards: Bitboard<L::Slot>,
     player: Seat,
-    free: bool,
+    terms: CastTerms,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     out.push(Opt::Pass)?;
@@ -257,7 +261,7 @@ fn transformed_offer_options<L: Layout>(
         return Ok(out);
     }
     let now = Situation::of(player);
-    let from = From::Resolution { free, only: None };
+    let from = From::resolution(terms, None);
     transformed_casts::<L, true>(s, t, &now, cards, from, &mut out)?;
     now.complete()?;
     Ok(out)
@@ -277,10 +281,7 @@ pub(crate) fn search_cast_options<L: Layout>(
         return Ok(());
     }
     let now = Situation::of(player);
-    let from = From::Resolution {
-        free: false,
-        only: None,
-    };
+    let from = From::resolution(CastTerms::PLAIN, None);
     cast_options::<L, true, true>(s, t, &now, library, from, out)?;
     now.complete()
 }
@@ -303,7 +304,7 @@ pub fn cast_during_resolution<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     option: Opt<L>,
-    free: bool,
+    terms: CastTerms,
 ) -> Result<(), Stop> {
     // The resolving entry still occupies its original place in the event stream. The
     // spell goes above it; all of its casting steps belong to that new entry.
@@ -313,7 +314,7 @@ pub fn cast_during_resolution<L: Layout>(
             game.state.stack().len() + usize::from(entry.is_some()),
         )),
     });
-    let cast = answer_steps(game, resolution, player, option, free);
+    let cast = answer_steps(game, resolution, player, option, terms);
     game.sink.leave();
     cast
 }
@@ -323,15 +324,19 @@ fn answer_steps<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     option: Opt<L>,
-    free: bool,
+    terms: CastTerms,
 ) -> Result<(), Stop> {
+    let offered = Offered {
+        terms,
+        source: resolution.entry.card(),
+    };
     steps::begin_cast(
         game.state,
         game.table,
         game.sink,
         player,
         option,
-        Some(free),
+        Some(&offered),
     )?;
     while let Pending::Casting(casting) = *game.state.pending() {
         let question = steps::decision(game.state, game.table, game.sink, &casting)?;
@@ -563,15 +568,47 @@ pub(crate) fn begin_on_spell<L: Layout>(
         let cost = Continuous::Cost(spell, CostChange::Waterbend(bends));
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
-    if terms.any_mana {
+    begin_stated(s, spell, source, terms.any_mana, terms.replacement)
+}
+
+/// Starts, on `spell`, that mana of any type can be spent to cast it, where `any_mana` says so,
+/// and the replacement of where it goes as it leaves the stack.
+fn begin_stated<L: Layout>(
+    s: &mut State<L>,
+    spell: Spell<L>,
+    source: L::Card,
+    any_mana: bool,
+    replacement: Option<MoveReplacement>,
+) -> Result<(), Full> {
+    if any_mana {
         let cost = Continuous::Cost(spell, CostChange::AnyType);
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
-    if let Some(replacement) = terms.replacement {
+    if let Some(replacement) = replacement {
         let goes = Continuous::Move(spell.into(), replacement);
         s.start_effect(source, goes, Duration::Indefinite)?;
     }
     Ok(())
+}
+
+/// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
+/// The definition check holds them to those an offer can say: without paying the mana cost,
+/// mana of any type, and exile instead of a graveyard.
+#[derive(Clone, Copy)]
+pub(crate) struct Offered<L: Layout> {
+    pub(super) terms: CastTerms,
+    source: L::Card,
+}
+
+impl<L: Layout> Offered<L> {
+    /// Starts the terms on `spell`, just put on the stack. "If that spell would be put into your
+    /// graveyard, exile it instead" is about the spell wherever it leaves the stack from, so it
+    /// covers one that is countered too (see CR 614.1a).
+    pub(super) fn begin_on_spell(&self, s: &mut State<L>, spell: Spell<L>) -> Result<(), Full> {
+        let replacement =
+            (self.terms.exiled_instead).then_some(MoveReplacement::ExileInsteadOfGraveyard);
+        begin_stated(s, spell, self.source, self.terms.any_mana, replacement)
+    }
 }
 
 /// [`Effect::MayCast`](vellum_card::Effect::MayCast) offers one cast. Its outcome is the
@@ -581,7 +618,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
     card: Objects,
-    free: bool,
+    terms: CastTerms,
     free_below: Option<Amount>,
     copy: bool,
     face: CastFace,
@@ -599,7 +636,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         cards = within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
     }
     Ok(
-        offer_spell(game, resolution, cards, player, free, below, copy, face)?
+        offer_spell(game, resolution, cards, player, terms, below, copy, face)?
             .map_or(Outcome::NOTHING, |slot| {
                 Outcome::acted_on(run.state(), Bitboard::single(slot))
             }),

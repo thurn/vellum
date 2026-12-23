@@ -74,7 +74,7 @@ const DREDGE_DECK: &Decklist = &[
 const CAST_A_SORCERY: Effect = Effect::MayCast {
     player: you(),
     card: cards_in(Zone::Hand, &you(), Filter::Types(Types::SORCERY)),
-    free: false,
+    terms: &vellum_card::CastTerms::PLAIN,
     free_below: None,
     copy: false,
     face: CastFace::Up,

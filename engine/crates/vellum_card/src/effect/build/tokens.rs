@@ -182,6 +182,18 @@ pub const fn copy_spell(spells: Objects) -> Effect {
     copy_spell_for(Players::You, spells)
 }
 
+/// [`Effect::CopySpell`] of `count` copies, for each of which its controller may choose new
+/// targets: "Copy [spell or ability] X times. You may choose new targets for the copies."
+pub const fn copy_spell_times(spells: Objects, count: Amount) -> Effect {
+    Effect::CopySpell {
+        spells,
+        count,
+        except: None,
+        new_targets: true,
+        controller: Players::You,
+    }
+}
+
 /// [`Effect::CopySpell`] of one copy that `controller` puts on the stack and controls, and for
 /// which they may choose new targets: demonstrate's "That player copies the spell and may
 /// choose new targets for that copy" ([CR 702.144a]), where `controller` is the opponent

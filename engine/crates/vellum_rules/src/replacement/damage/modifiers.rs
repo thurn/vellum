@@ -92,7 +92,10 @@ fn accepts<L: Layout>(
         return true;
     };
     let permanents = |objects: Objects, r: L::Slot| {
-        if let Objects::All { filter, .. } = objects {
+        // "Other permanents you control": all but the permanent with the ability.
+        if let Objects::Other(&Objects::All { filter, .. }) = objects {
+            r != slot && filter.matches(s, t, r, you, &words)
+        } else if let Objects::All { filter, .. } = objects {
             filter.matches(s, t, r, you, &words)
         } else {
             false
@@ -146,39 +149,78 @@ pub(super) fn prevented_to_player<L: Layout>(
     Ok(())
 }
 
-/// The static abilities that deal damage to a permanent instead of to `player`
-/// ([`Rewrite::DealtTo`]): "All damage that would be dealt to you is dealt to enchanted creature
-/// instead", each with the permanent it names. One that names no permanent on the battlefield
-/// does not apply (see CR 614.9).
-pub(super) fn redirections<'a, L: Layout>(
-    s: &'a State<L>,
-    t: &'a GameTable,
-    player: Seat,
-) -> impl Iterator<Item = (Candidate<L::Slot>, &'static Ability, Seat, L::Slot)> + 'a {
-    let redirects = |_, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::DamageTo(players),
-            rewrite: Rewrite::DealtTo(to),
-        } if a.kind() == AbilityKind::Replacement => Some((players, to)),
-        _ => None,
+/// Whether a permanent now has a static ability that deals damage to a permanent instead
+/// ([`Rewrite::DealtTo`]), whoever the damage would be dealt to: the damage of one time is then
+/// replaced before any of it is dealt, so that one source's damage to one permanent is one
+/// amount. Out of line: only a game with a permanent that replaces damage asks.
+#[cold]
+#[inline(never)]
+pub(crate) fn redirects<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Damage)) {
+        return false;
+    }
+    let redirects = |_, a: &Ability, r: &Replacement| {
+        (a.kind() == AbilityKind::Replacement && matches!(r.rewrite, Rewrite::DealtTo(_)))
+            .then_some(())
     };
-    super::super::replacements(s, t, ReplacementKind::Damage, redirects).filter_map(
-        move |(slot, ability, a, (players, to))| {
-            let you = s.controller(slot);
-            if !crate::filter::is_for(&players, player, you) {
-                return None;
+    super::super::replacements(s, t, ReplacementKind::Damage, redirects)
+        .next()
+        .is_some()
+}
+
+/// Adds the static abilities that deal the damage `p` to a permanent instead
+/// ([`Rewrite::DealtTo`]): "All damage that would be dealt to you is dealt to enchanted creature
+/// instead", "All damage that would be dealt to you and other permanents you control is dealt to
+/// this creature instead". One that names no permanent on the battlefield does not apply (see
+/// CR 614.9), nor one that names the permanent the damage would be dealt to already. They are no
+/// prevention effects, so they apply to damage that can't be prevented too. Out of line: only a
+/// game with such a card or another damage replacement comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn redirected<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let redirects = |_, a: &Ability, r: &Replacement| {
+        if let Rewrite::DealtTo(to) = r.rewrite
+            && a.kind() == AbilityKind::Replacement
+        {
+            Some((r.replaces, to))
+        } else {
+            None
+        }
+    };
+    for (slot, ability, a, (replaces, to)) in
+        super::super::replacements(s, t, ReplacementKind::Damage, redirects)
+    {
+        let applies = match (replaces, p.to) {
+            (Replaced::DamageTo(players), Recipient::Player(player)) => {
+                crate::filter::is_for(&players, player, s.controller(slot))
             }
-            let to_this = matches!(to, Objects::This);
-            let host = redirected_to(s, slot, to_this)?;
-            let candidate = Candidate {
-                key: Key::Ability(slot, ability),
-                change: Change::RedirectTo { to_this },
-                at: 0,
-                shown: Some(slot),
-            };
-            Some((candidate, a, you, host))
-        },
-    )
+            (Replaced::Damage(matching), _) => accepts(s, t, matching, slot, p),
+            _ => false,
+        };
+        if !applies {
+            continue;
+        }
+        let to_this = matches!(to, Objects::This);
+        let Some(host) = redirected_to(s, slot, to_this) else {
+            continue;
+        };
+        if matches!(p.to, Recipient::Permanent(r) if r.slot == host) {
+            continue;
+        }
+        crate::coverage::hit(a);
+        add(Candidate {
+            key: Key::Ability(slot, ability),
+            change: Change::RedirectTo { to_this },
+            at: 0,
+            shown: Some(slot),
+        })?;
+    }
+    Ok(())
 }
 
 /// The permanent the redirection of the permanent in `slot` names: that permanent, or the one
@@ -208,24 +250,6 @@ pub(super) fn redirected_to<L: Layout>(
     })
 }
 
-/// Adds the [`redirections`] of damage to `player`. They are no prevention effects, so they
-/// apply to damage that can't be prevented too. Out of line: only a game with such a card or
-/// another damage replacement comes here.
-#[cold]
-#[inline(never)]
-pub(super) fn redirected<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
-) -> Result<(), Full> {
-    for (candidate, ability, ..) in redirections(s, t, player) {
-        crate::coverage::hit(ability);
-        add(candidate)?;
-    }
-    Ok(())
-}
-
 /// The effect of `found` to apply next, or none when none applies.
 ///
 /// One that prevents all the damage is applied first, favoring effects that persist,
@@ -253,8 +277,11 @@ pub(super) fn redirected<L: Layout>(
 /// An ability of the permanent that prevents the damage and puts that many counters on it
 /// ([`Change::PreventForCounters`]) is chosen over every effect that only prevents, which would
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
-/// many counters it puts, so the player chooses, offered the ability last. It never meets a
-/// redirection, which is of damage to a player.
+/// many counters it puts, so the player chooses, offered the ability last.
+///
+/// Two redirections send the damage to different permanents, and the one applied last decides
+/// which is dealt it, so the first two are both offered. A third is offered next with whichever
+/// of them was not chosen.
 pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -263,7 +290,8 @@ pub(super) fn choose<L: Layout>(
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
     let for_counters = found().find(|c| matches!(c.change, Change::PreventForCounters { .. }));
-    let redirect = found().find(|c| matches!(c.change, Change::RedirectTo { .. }));
+    let mut redirects = found().filter(|c| matches!(c.change, Change::RedirectTo { .. }));
+    let (redirect, other_redirect) = (redirects.next(), redirects.next());
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
@@ -277,7 +305,15 @@ pub(super) fn choose<L: Layout>(
         .filter(|_| for_counters.is_none());
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
-    let kinds = [prevention, shield, multiplier, plus, for_counters, redirect];
+    let kinds = [
+        prevention,
+        shield,
+        multiplier,
+        plus,
+        for_counters,
+        redirect,
+        other_redirect,
+    ];
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
         return Ok(for_counters.or_else(|| found().next()));

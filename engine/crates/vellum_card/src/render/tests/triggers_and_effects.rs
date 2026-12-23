@@ -23,7 +23,7 @@ const fn may_cast(card: Objects, free_below: Option<Amount>) -> Effect {
     Effect::MayCast {
         player: Players::You,
         card,
-        free: true,
+        terms: &crate::CastTerms::FREE,
         free_below,
         copy: false,
         face: CastFace::Up,

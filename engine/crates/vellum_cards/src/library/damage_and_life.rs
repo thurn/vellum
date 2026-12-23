@@ -12,6 +12,10 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
+const ADAMANTOISE: &str = names::ANCIENT_ADAMANTOISE;
+const TREASURE: &str = "Treasure Token";
+/// A 6/4 creature with no abilities.
+const WURM: &str = names::CRAW_WURM;
 const GREAT_POWER: &str = names::WITH_GREAT_POWER;
 const SPINNERET: &str = names::SPINNERET_AND_SPIDERLING;
 const KRAVEN: &str = names::KRAVEN_THE_HUNTER;
@@ -77,6 +81,77 @@ const REDIRECTED: &[Scenario] = &[
             advance_to(2, TurnStep::PostcombatMain),
             ME.life(20),
             ME.controls(GIANT, 1),
+        ]),
+];
+
+/// "Damage isn't removed from this creature during cleanup steps" ([CR 514.2]): "all damage
+/// marked on permanents (including phased-out permanents) is removed". 18 damage in one turn and
+/// 3 in the next are lethal to a creature of toughness 20.
+///
+/// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+const DAMAGE_STAYS: &[Scenario] =
+    &[
+        Scenario::new("Ancient Adamantoise keeps its damage into the next turn and dies of more")
+            .interaction(&[BOLT, WURM])
+            .battlefield(P0, &[ADAMANTOISE])
+            // Tapped, so that the Bolt waits for the next turn.
+            .permanents(P0, &[Permanent::new(MOUNTAIN).tapped()])
+            .hand(P0, &[BOLT])
+            .battlefield(P1, &[WURM, WURM, WURM])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .actions(&[
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(WURM),
+                THEM.attacks_with(WURM),
+                THEM.attacks_with(WURM),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(20),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.controls(ADAMANTOISE, 1),
+                ME.casts(BOLT),
+                ME.targets(ADAMANTOISE),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Exile, ADAMANTOISE, 1),
+                ME.controls(TREASURE, 10),
+                ME.tapped(TREASURE, 10),
+            ]),
+    ];
+
+/// "All damage that would be dealt to you and other permanents you control is dealt to this
+/// creature instead" ([CR 614.9]): your creatures survive what would destroy them, and an
+/// opponent's do not.
+///
+/// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+const REDIRECTED_FROM_PERMANENTS: &[Scenario] = &[
+    Scenario::new("Ancient Adamantoise is dealt the damage of your other creatures")
+        .interaction(&[names::PYROCLASM, BEARS])
+        .battlefield(P0, &[ADAMANTOISE, BEARS, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[names::PYROCLASM])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(names::PYROCLASM),
+            Resolve,
+            ME.controls(BEARS, 1),
+            THEM.controls(BEARS, 0),
+            ME.controls(ADAMANTOISE, 1),
+        ]),
+    Scenario::new("A creature that blocks beside Ancient Adamantoise is dealt no damage")
+        .interaction(&[WURM, BEARS])
+        .battlefield(P0, &[ADAMANTOISE, BEARS])
+        .battlefield(P1, &[WURM])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(WURM),
+            ME.chooses(DecisionKind::Blocker, BEARS),
+            ME.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.controls(BEARS, 1),
+            ME.life(20),
         ]),
 ];
 
@@ -344,6 +419,8 @@ const REVEALED: &[Scenario] = &[
 ];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ADAMANTOISE, DAMAGE_STAYS),
+    (ADAMANTOISE, REDIRECTED_FROM_PERMANENTS),
     (GREAT_POWER, REDIRECTED),
     (GREAT_POWER, ATTACHED),
     (SPINNERET, DEALS_AT_LEAST),

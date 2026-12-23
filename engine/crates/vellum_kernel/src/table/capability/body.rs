@@ -160,6 +160,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
         }
+        if let Effect::MayCast { terms, .. } = instruction {
+            walked.set(walked.get() | Capabilities::when(terms.any_mana, Capability::AnyTypeMana));
+        }
         if let Effect::PermitCast {
             duration, terms, ..
         } = instruction

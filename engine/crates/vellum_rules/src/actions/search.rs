@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.23
 
-use vellum_card::{Act, Amount, Found, Objects, Players, PutTo, prompt};
+use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -167,7 +167,7 @@ fn search_one_at_a_time<L: Layout>(
                     }
                 }
             }
-            cast_during_resolution(game, resolution, player, pick, false)?;
+            cast_during_resolution(game, resolution, player, pick, CastTerms::PLAIN)?;
             continue;
         }
         let Opt::Object(slot) = pick else {

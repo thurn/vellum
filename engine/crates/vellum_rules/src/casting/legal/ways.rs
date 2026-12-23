@@ -82,7 +82,7 @@ impl Ways {
     /// when priority has no permission or extra way to cast from a graveyard.
     pub(super) fn shared<L: Layout>(s: &State<L>, t: &GameTable, from: From) -> Option<Self> {
         match from {
-            From::Resolution { free, only } => Some(Self::plain(free, only)),
+            From::Resolution { free, only, .. } => Some(Self::plain(free, only)),
             From::Priority | From::PriorityFree => (!s.reaches_elsewhere()
                 && !t.can_any(ELSEWHERE)
                 && !s.has_command_zone_cards()
@@ -115,7 +115,7 @@ impl Ways {
         from: From,
     ) -> Ways {
         match from {
-            From::Resolution { free, only } => Self::plain(free, only),
+            From::Resolution { free, only, .. } => Self::plain(free, only),
             From::Priority | From::PriorityFree => {
                 let permission = start::permission(s, t, player, slot, FaceIx::FRONT);
                 // CR 702.138a: escape "functions while the card with escape is in a player's

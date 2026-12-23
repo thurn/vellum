@@ -203,6 +203,33 @@ impl Ctx {
         format!("if {source} would deal {damage} to {to}, it deals {dealt}{that} instead")
     }
 
+    /// "All damage that would be dealt to you and other permanents you control is dealt to this
+    /// creature instead" ([`crate::Rewrite::DealtTo`]).
+    pub(super) fn redirected_damage(&mut self, matching: DamageMatch, instead: Objects) -> String {
+        let whom = match matching.to {
+            None => "players and permanents".to_owned(),
+            Some(Recipients::Players(players)) => self.player(players),
+            Some(Recipients::Permanents(objects)) => self.counted_objects(objects),
+            Some(Recipients::Both(players, objects)) => {
+                let permanents = self.counted_objects(objects);
+                format!("{} and {permanents}", self.player(players))
+            }
+        };
+        let source = if matching.source == Filter::Any {
+            String::new()
+        } else {
+            let source = self.noun(matching.source, Kind::Source);
+            format!(" by {}", source.plural(Kind::Source))
+        };
+        let damage = match matching.combat {
+            None => "damage",
+            Some(true) => "combat damage",
+            Some(false) => "noncombat damage",
+        };
+        let instead = self.objects(instead);
+        format!("all {damage} that would be dealt to {whom}{source} is dealt to {instead} instead")
+    }
+
     /// One player or permanent of `to`, as a replacement of damage names who would be dealt
     /// it: "an opponent", "a creature you control", "an opponent or a permanent an opponent
     /// controls".

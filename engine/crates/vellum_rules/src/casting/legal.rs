@@ -680,10 +680,8 @@ pub fn miracle_payable<L: Layout>(
 ) -> bool {
     let now = Situation::<L, false>::of(player);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let from = From::Resolution {
-        free: false,
-        only: Some(crate::card::OptionKind::Miracle),
-    };
+    let only = Some(crate::card::OptionKind::Miracle);
+    let from = From::resolution(crate::card::CastTerms::PLAIN, only);
     let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
     found.is_err() || now.complete().is_err() || !out.is_empty()
 }

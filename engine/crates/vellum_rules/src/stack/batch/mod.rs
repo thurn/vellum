@@ -434,7 +434,7 @@ fn resolve_linear<L: Layout>(
                 let mut game = Game::new(s, t, sink);
                 // One source's damage to every recipient is one life gain event for its
                 // lifelink (see CR 702.15e).
-                let mut gain = damage::OneGain::new(t);
+                let mut gain = damage::OneGain::new(&game);
                 if let Some(ap) = affected_players {
                     for p in game.state.players_in_turn_order(ap) {
                         gain.deal(&mut game, source, Recipient::Player(p), total_count)?;
@@ -446,7 +446,7 @@ fn resolve_linear<L: Layout>(
                         gain.deal(&mut game, source, to, total_count)?;
                     }
                 }
-                gain.gain(&mut game)?;
+                gain.gain(&mut game, &mut damage::excess::Excess::new(t))?;
             }
             finish_batch(s, t, sink, entry, popped)?;
             Ok(BatchOutcome::Resolved)

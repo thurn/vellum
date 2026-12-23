@@ -1145,5 +1145,23 @@
     "diff": [
       "Gilgamesh, Master-at-Arms: whenever ~ enters or attacks , look at the top six cards of your library . [-you may-] put any number of Equipment cards from among them onto the battlefield . put the rest on the bottom of your library in a random order . when you put one or more Equipment onto the battlefield this way , you may attach one of them to a Samurai you control ."
     ]
+  },
+  "Quistis Trepe": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "blue",
+      "magic"
+    ],
+    "extra": []
+  },
+  "Seifer Almasy": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "cross",
+      "fire"
+    ],
+    "extra": []
   }
 }

@@ -72,14 +72,14 @@ impl Ctx {
         })
     }
 
-    /// How many copies: "", " twice", " 3 times" or " for each of [amount]".
+    /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
     fn copy_times(&mut self, count: Amount) -> String {
         match count {
             Amount::Fixed(1) => String::new(),
             Amount::Fixed(2) => " twice".to_owned(),
             Amount::Fixed(n) => format!(" {n} times"),
-            other @ (Amount::X
-            | Amount::ThatMany
+            Amount::X => " X times".to_owned(),
+            other @ (Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

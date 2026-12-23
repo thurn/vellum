@@ -4,7 +4,8 @@
 
 use vellum_kernel::Number as _;
 
-use super::{Recipient, dealt, dealt_gaining};
+use super::excess::{Excess, Lethal};
+use super::{Gathered, Recipient, dealt, dealt_gaining};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
@@ -26,11 +27,15 @@ pub(crate) struct OneGain<L: Layout> {
     /// damage" (see CR 510.2).
     total: Option<(Option<ObjectRef<L>>, L::Count)>,
     gain: Option<(Seat, L::Count)>,
+    /// The damage, replaced but not yet dealt, while a permanent is dealt damage in place of
+    /// others.
+    gathered: Option<Box<Gathered<L>>>,
 }
 
 impl<L: Layout> OneGain<L> {
     #[inline]
-    pub(crate) fn new(t: &crate::table::GameTable) -> Self {
+    pub(crate) fn new(game: &Game<'_, L>) -> Self {
+        let t = game.table();
         Self {
             keeps: t
                 .listens_anywhere()
@@ -40,7 +45,24 @@ impl<L: Layout> OneGain<L> {
                 .hears(crate::replacement::event::EventKind::DealtTotal)
                 .then_some((None, L::Count::ZERO)),
             gain: None,
+            gathered: Gathered::while_redirecting(game, false),
         }
+    }
+
+    /// What is lethal to `to` before the damage of [`OneGain::deal`], for [`Excess::note`]. While
+    /// damage is gathered it is found as it is dealt instead ([`OneGain::gain`]).
+    #[inline]
+    pub(crate) fn lethal(
+        &self,
+        excess: &Excess<L>,
+        game: &Game<'_, L>,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+    ) -> Option<Lethal<L>> {
+        if self.gathered.is_some() {
+            return None;
+        }
+        excess.lethal(game.state(), game.table(), source, to)
     }
 
     /// [`deal`](super::deal)s noncombat damage, keeping its lifelink for [`OneGain::gain`] in a game that
@@ -54,7 +76,9 @@ impl<L: Layout> OneGain<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
-        let (dealt, to) = if self.keeps {
+        let (dealt, to) = if let Some(gathered) = &mut self.gathered {
+            gathered.add(game, source, to, amount, 1)?
+        } else if self.keeps {
             self.deal_keeping(game, source, to, amount)?
         } else {
             let (dealt, to, _) = dealt(game, source, to, amount, false, false, None)?;
@@ -85,10 +109,45 @@ impl<L: Layout> OneGain<L> {
         Ok((dealt, to))
     }
 
+    /// Deals the damage that was gathered, noting its `excess`, and keeps its lifelink.
+    #[cold]
+    #[inline(never)]
+    fn deal_gathered(
+        &mut self,
+        game: &mut Game<'_, L>,
+        gathered: &mut Gathered<L>,
+        excess: &mut Excess<L>,
+    ) -> Result<(), Full> {
+        let gain = &mut self.gain;
+        let noted = std::cell::RefCell::new(excess);
+        gathered.deal(
+            game,
+            |game, row| {
+                let excess = noted.borrow();
+                excess.lethal(game.state(), game.table(), row.source, row.to)
+            },
+            |_, row, lifelink, lethal| {
+                noted.borrow_mut().note(lethal, row.amount, row.to)?;
+                if let Some(controller) = lifelink {
+                    let (_, total) = gain.get_or_insert((controller, L::Count::ZERO));
+                    *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                }
+                Ok(())
+            },
+        )
+    }
+
     /// Gains the kept lifelink, once, after all the damage is dealt, and offers what the source
     /// dealt in all to the triggers that count it.
     #[inline]
-    pub(crate) fn gain(self, game: &mut Game<'_, L>) -> Result<(), Full> {
+    pub(crate) fn gain(
+        mut self,
+        game: &mut Game<'_, L>,
+        excess: &mut Excess<L>,
+    ) -> Result<(), Full> {
+        if let Some(mut gathered) = self.gathered.take() {
+            self.deal_gathered(game, &mut gathered, excess)?;
+        }
         if let Some((controller, amount)) = self.gain {
             life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
         }

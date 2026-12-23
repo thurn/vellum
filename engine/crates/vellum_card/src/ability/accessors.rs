@@ -2,8 +2,9 @@
 //! targets, cost and body.
 
 use super::{
-    Ability, AbilityKind, Behavior, CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface,
-    ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing, X_NOT_ZERO,
+    Ability, AbilityKind, Behavior, CANT_BE_COPIED, CONDITION_AT_TRIGGER_ONLY, Condition, Cost,
+    Effect, Interface, ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term,
+    Timing, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -151,6 +152,12 @@ impl Ability {
     #[inline]
     pub const fn least_x(&self) -> u8 {
         (self.flags & X_NOT_ZERO != 0) as u8
+    }
+
+    /// Whether it says that it can't be copied ([`Ability::cant_be_copied`]).
+    #[inline]
+    pub const fn refuses_copies(&self) -> bool {
+        self.flags & CANT_BE_COPIED != 0
     }
 
     /// Whether its card's rules text says it in the paragraph of the ability before it

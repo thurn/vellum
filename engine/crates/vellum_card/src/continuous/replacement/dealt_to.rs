@@ -1,7 +1,7 @@
 //! Replacements of the damage that would be dealt to a player or to the permanent with the
 //! ability.
 
-use super::{Replaced, Replacement, Rewrite};
+use super::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
 
@@ -30,6 +30,21 @@ impl Replacement {
     pub const fn redirects_damage(players: Players, to: Objects) -> Replacement {
         Replacement {
             replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::DealtTo(to),
+        }
+    }
+
+    /// "All damage that would be dealt to [the recipients `matching` accepts] is dealt to
+    /// [objects] instead" ([`Rewrite::DealtTo`]), of permanents as well as of players: Ancient
+    /// Adamantoise's "All damage that would be dealt to you and other permanents you control is
+    /// dealt to this creature instead." One source's damage to several of them is dealt as one
+    /// amount.
+    pub const fn redirects_damage_matching(
+        matching: &'static DamageMatch,
+        to: Objects,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
             rewrite: Rewrite::DealtTo(to),
         }
     }

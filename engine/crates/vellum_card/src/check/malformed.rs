@@ -159,6 +159,9 @@ pub enum Malformed {
     CastPlayer,
     /// A mana-value limit requires a cast without paying its mana cost.
     CastLimit,
+    /// The terms of an [`Effect::MayCast`] say something only a lasting permission can
+    /// ([`Effect::PermitCast`]), such as "on a later turn".
+    OfferTerms,
     /// Exiling or revealing from the top until a match only reads one library.
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take
@@ -508,7 +511,10 @@ impl Malformed {
                 "`Effect::MayCast` names one player: wrap it in `for_each_player(...)` with `Players::ThatPlayer` to give each player an offer in turn order"
             }
             Malformed::CastLimit => {
-                "an `Effect::MayCast` with `free_below` must also set `free: true`"
+                "an `Effect::MayCast` with `free_below` must also be `CastTerms::free`"
+            }
+            Malformed::OfferTerms => {
+                "the `terms` of an `Effect::MayCast` may set only `free`, `any_mana` and `exiled_instead`: use `Effect::PermitCast` for the rest"
             }
             Malformed::ExilePlayer => {
                 "`Effect::ExileUntil` and `Effect::RevealUntil` read one library: name one player, or wrap it in `for_each_player(...)` with `Players::ThatPlayer`"

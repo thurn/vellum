@@ -11,6 +11,7 @@
 use vellum_kernel::Number as _;
 
 use super::{Candidate, Change, Key};
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -38,12 +39,16 @@ pub(crate) struct Row<L: Layout> {
 /// prevented ([`Prevented::put`]), and a replacement of counters applies to that total once.
 pub(crate) struct Prevented<L: Layout> {
     rows: L::Queue<Option<Row<L>>, MOST>,
+    /// The permanents whose shield counters' prevention effect removed a counter for this damage
+    /// ([`super::Damage::shielded`]), which a redirection may send more of it to.
+    shielded: Bitboard<L::Slot>,
 }
 
 impl<L: Layout> Prevented<L> {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             rows: Default::default(),
+            shielded: Bitboard::EMPTY,
         }
     }
 
@@ -54,6 +59,16 @@ impl<L: Layout> Prevented<L> {
         s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
             .then(Self::new)
+    }
+
+    /// Notes that the shield counters of `on` prevented some of the damage.
+    pub(super) fn shield(&mut self, on: ObjectRef<L>) {
+        self.shielded.insert(on.slot);
+    }
+
+    /// Whether the shield counters of `to` already prevented some of the damage.
+    pub(crate) fn shielded(&self, to: Recipient<L>) -> bool {
+        matches!(to, Recipient::Permanent(r) if self.shielded.contains(r.slot))
     }
 
     /// Adds `amount` damage that `ability` of the permanent `on` applied to. Damage that can't

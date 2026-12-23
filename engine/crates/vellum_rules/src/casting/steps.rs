@@ -25,7 +25,7 @@ use super::parts;
 use super::phyrexian;
 use super::replicate;
 use super::spent;
-use super::start;
+use super::start::{self, Offered};
 use super::targets::{Itself, paid};
 
 mod activate;
@@ -90,7 +90,7 @@ pub(crate) fn begin_cast<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
     option: Opt<L>,
-    resolving: Option<bool>,
+    resolving: Option<&Offered<L>>,
 ) -> Result<(), Full> {
     let Opt::Cast { slot, face, costs } = option else {
         unreachable!("a cast option");
@@ -171,6 +171,9 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
     }
+    if let Some(offered) = resolving {
+        offered.begin_on_spell(s, spell)?;
+    }
     super::exiled::begin_on_spell(s, spell, card, any_type)?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;
@@ -182,7 +185,7 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     // A permission's "without paying its mana cost" is an alternative cost (see CR 118.9), and
     // so is the one a rule change gives ([`Castings::FREE`]).
-    let free = resolving.unwrap_or(false)
+    let free = resolving.is_some_and(|offered| offered.terms.free)
         || permission.is_some_and(|p| p.terms.waives_mana_cost())
         || costs.is_free();
     let kind = CastKind::Spell {

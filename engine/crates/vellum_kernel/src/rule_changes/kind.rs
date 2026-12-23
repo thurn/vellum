@@ -270,6 +270,9 @@ pub enum RuleKind {
     ///
     /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
     NoLegendRule,
+    /// The damage marked on the permanent with the ability stays in cleanup steps (see
+    /// CR 514.2).
+    KeepsDamage,
     /// The permanents this is about untap during some other players' untap steps too (see
     /// CR 502.3). Asked of the permanents that say it as each untap step begins.
     UntapsInOthersStep,
@@ -392,6 +395,11 @@ impl RuleKind {
             // asked of the permanent itself, and is for "you" or for nobody.
             (Governed::UntapInUntapStep(Objects::This), When::Optionally) => {
                 for_controller(RuleKind::MayStayTapped)
+            }
+            // "Damage isn't removed from this creature during cleanup steps": asked of the
+            // permanent itself, whoever's turn it is.
+            (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
+                for_controller(RuleKind::KeepsDamage)
             }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
@@ -618,6 +626,7 @@ impl RuleKind {
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_)
+                | Governed::RemoveDamageInCleanup(_)
                 | Governed::StationsWith { .. },
                 _,
             ) => Err(Unchecked::Rule),

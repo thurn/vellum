@@ -103,6 +103,12 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            Governed::RemoveDamageInCleanup(objects) => {
+                return format!(
+                    "damage isn't removed from {} during cleanup steps",
+                    self.objects(objects)
+                );
+            }
             Governed::LegendRule(objects) => {
                 let objects = self.objects(objects);
                 let objects = objects.strip_prefix("all ").unwrap_or(&objects);
@@ -445,6 +451,7 @@ impl Ctx {
             | Governed::CastFromLibraryTop { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::LegendRule(_)
+            | Governed::RemoveDamageInCleanup(_)
             | Governed::StationsWith { .. } => unreachable!("a combat rule"),
         }
     }

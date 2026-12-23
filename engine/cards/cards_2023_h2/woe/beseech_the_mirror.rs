@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::BeseechTheMirror
                     &Effect::MayCast {
                         player: you(),
                         card: Objects::Each,
-                        free: true,
+                        terms: &CastTerms::FREE,
                         free_below: Some(Amount::Fixed(5)),
                         copy: false,
                         face: CastFace::Up,

@@ -30,6 +30,7 @@ use crate::table::{Capability, GameTable};
 use crate::zones::drawing;
 use untap::untap;
 use vellum_card::{RuleChange, TurnPhase};
+use vellum_kernel::rule_changes::RuleKind;
 use vellum_kernel::{Placement, TurnChange};
 
 /// Whether any creature is attacking.
@@ -570,6 +571,27 @@ pub(crate) fn finish_discards<L: Layout>(
     finish_cleanup(s, t, sink)
 }
 
+/// Removes the damage marked on permanents, but for those whose own ability says that damage
+/// isn't removed from them during cleanup steps. The abilities are read before the effects that
+/// last until end of turn end, since both happen at once (see [CR 514.2]): "the following actions happen
+/// simultaneously". Out of line: only a game with such a card comes here.
+///
+/// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+#[cold]
+#[inline(never)]
+fn clear_damage_not_kept<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    layers::refresh(s, t, sink)?;
+    let kept = (s.battlefield().iter().copied())
+        .filter(|&slot| rule_change::own_rule_holds(s, t, slot, RuleKind::KeepsDamage))
+        .collect();
+    s.clear_damage_except(kept);
+    Ok(())
+}
+
 /// The rest of the cleanup step.
 ///
 /// [CR 514.2](https://yawgatog.com/resources/magic-rules/#R5142): "all damage marked on
@@ -586,7 +608,11 @@ fn finish_cleanup<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    s.clear_damage();
+    if t.rules_of(RuleKind::KeepsDamage).is_empty() {
+        s.clear_damage();
+    } else {
+        clear_damage_not_kept(s, t, sink)?;
+    }
     s.expire(Duration::EndOfTurn);
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::EndOfTurn);
