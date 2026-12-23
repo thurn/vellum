@@ -1427,11 +1427,11 @@ Rules for trees:
   landing tree, at least two and at most half of the slots. With two to five
   slots, one is reserved. Ticket trees and idle work can occupy the rest. Tip
   verification, foreground landing gates and scheduled native sweeps use the
-  reserved slots, so leases held between
-  commands by ordinary tickets cannot consume the whole budget. A landing gate
-  can need a second tree while its ticket tree still holds its outputs. On a
-  one-slot machine all work shares the slot. If it holds a leased tree's
-  outputs, a cold tree waits for the lease to end.
+  reserved slots, so leases held between commands by ordinary tickets cannot
+  consume the whole budget. A landing gate can need a second tree while its
+  ticket tree still holds its outputs. On a one-slot machine all work shares the
+  slot. If it holds a leased tree's outputs, a cold tree waits for the lease to
+  end.
 - During an emergency, a build in the tree of a ticket the emergency lets land
   (its own ticket and those `ignite emergency allow` names) may take any slot,
   including the last one. When none is free and no free tree can be cleared, it

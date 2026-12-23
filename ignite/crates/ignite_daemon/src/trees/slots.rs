@@ -318,7 +318,10 @@ impl Trees {
             let free = total.saturating_sub(unavailable);
             (
                 free,
-                free.min(ordinary_limit(total, self.landing_count()).saturating_sub(ordinary_unavailable)),
+                free.min(
+                    ordinary_limit(total, self.landing_count())
+                        .saturating_sub(ordinary_unavailable),
+                ),
             )
         });
         (BuildSlots { total, free }, ordinary_free, holders)
