@@ -6,6 +6,17 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A player leaving a multiplayer game was mishandled in four ways.** Skewer the
+  Critics was not offered for its spectacle cost when the opponent who had lost
+  life had left. A creature phased out under a departed player never phased
+  back in, and that player's own phased-out permanents did not leave with them. A
+  creature attacking a battle was removed from combat when the battle's
+  protector left, and the protector changed at once. Separately, Commander deck
+  validation refused Grist, the Hunger Tide, which is a creature card while it
+  is in a deck. The rulings for these cards had been marked untestable as if
+  games had two players. Guard: the `rulings` check refuses that reason, and
+  `engine/crates/vellum_cards/src/library/multiplayer/` plays the rulings with
+  three seats.
 - **Two cards misplayed with more than one opponent.** In a Commander game,
   Villainous Wrath made the targeted opponent lose life for the creatures of
   every opponent, and Bloodghast had haste only while the life totals of all
