@@ -69,6 +69,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
             | Pending::KeepTapped { .. }
+            | Pending::ChooseProtector { .. }
             | Pending::ManaType(_)
             | Pending::EnterPaying { .. }
             | Pending::ManaAction(_) => return None,

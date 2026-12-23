@@ -142,7 +142,8 @@ fn resolve_top<L: Layout>(
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. } => (Default::default(), 0),
+        | Pending::KeepTapped { .. }
+        | Pending::ChooseProtector { .. } => (Default::default(), 0),
     };
     let may_ask = replacement::resolution_may_ask(s, t, entry, ability);
     // The source is asked first: whether an ability written as data asks is read from its

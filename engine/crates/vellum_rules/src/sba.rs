@@ -57,9 +57,11 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
         Extra::default()
     };
     // A battle at 0 defense or with no one who can protect it (see CR 704.5v to 704.5y).
-    if t.can(Capability::Battles) {
-        crate::combat::battles::state_actions(s, t, &mut graveyard)?;
-    }
+    let unprotected = if t.can(Capability::Battles) {
+        crate::combat::battles::state_actions(s, t, &mut graveyard)?
+    } else {
+        None
+    };
     // When other actions remove objects, the next check reads the new battlefield
     // before asking which legendary permanent to keep (see CR 704.3 and 704.5j).
     let moves = !(graveyard | tokens | extra.sacrifices).is_empty();
@@ -70,6 +72,12 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
     let annihilated =
         !moves && t.can(Capability::CounterAnnihilation) && annihilate_counters(s, t, sink)?;
     if !moves && extra.loose.is_empty() && !legends {
+        // See CR 704.5x and 704.5y: a battle's controller is asked for its new protector after
+        // the other actions, as the legend rule asks. The next check finds the next battle.
+        if let Some(battle) = unprotected {
+            s.ask(Pending::ChooseProtector { battle });
+            return Ok(true);
+        }
         // See CR 903.9a: a commander put into a graveyard or exile asks its owner, after the
         // other actions, as the legend rule does.
         if s.has_commanders_returning() && crate::zones::command::ask(s) {

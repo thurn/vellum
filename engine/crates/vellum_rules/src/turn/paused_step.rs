@@ -89,7 +89,8 @@ pub(crate) fn step_actions<L: Layout>(
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. } => Default::default(),
+        | Pending::KeepTapped { .. }
+        | Pending::ChooseProtector { .. } => Default::default(),
     };
     let inline = a.inline();
     loop {

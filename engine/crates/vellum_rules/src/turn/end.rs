@@ -146,6 +146,11 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
             }
             sba::apply_legend_rule(game.state, game.table, game.sink, kept)?;
         }
+        if let Pending::ChooseProtector { battle } = *game.state.pending() {
+            let decision = combat::battles::decision(game.state, game.table, battle)?;
+            let chosen = resolution.answer(game, &decision)?;
+            combat::battles::answer(game.state, battle, decision.candidates.option(chosen))?;
+        }
         while let Pending::CommandZone { chosen } = *game.state.pending() {
             let decision = crate::zones::command::decision(game.state)?;
             let yes = decision

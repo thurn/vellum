@@ -86,6 +86,7 @@ impl<L: Layout> Before<L> {
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
             | Pending::KeepTapped { .. }
+            | Pending::ChooseProtector { .. }
             | Pending::Enlist { .. } => None,
         };
         let casting = if let Pending::Casting(c) = *s.pending()
@@ -147,6 +148,13 @@ pub(super) fn settle<L: Layout>(
         | Pending::Mulligans
         | Pending::Companion { .. }
         | Pending::KeepTapped { .. } => Ok(()),
+        // The state-based action that asked runs again before any player gets priority. It gives
+        // the battle the only opponent left, asks again about several, or finds that the battle
+        // left too (see CR 704.5x).
+        Pending::ChooseProtector { .. } => {
+            s.settle_question();
+            Ok(())
+        }
         Pending::Discard(count) => {
             if turn::cleanup_discards(s, t) == 0 {
                 return turn::finish_discards(s, t, sink, active, count);

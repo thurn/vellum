@@ -5,13 +5,14 @@
 
 use crate::LAND;
 use crate::facade::card::{
-    Ability, CardDef, Cost, CostPart, Face, Keywords, ManaCost, ManaSet, Supertypes, TargetSpec,
-    Types,
+    Ability, CardDef, Cost, CostPart, Face, Keywords, ManaCost, ManaSet, Subtype, Subtypes,
+    Supertypes, TargetSpec, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Seat;
+use crate::facade::layout::Layout;
 use crate::facade::replacement::event::Event;
-use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::state::{CounterKind, TurnStep, Zone, ZoneKey};
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
@@ -132,10 +133,19 @@ static COMMANDER: CardDef = card(
     }],
 );
 
+static SIEGE: CardDef = card(
+    "Test Siege",
+    &[Face::EMPTY
+        .types(Types::BATTLE)
+        .subtypes(Subtypes::of(&[Subtype::Siege]))
+        .defense(3)],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &LEGEND, &BEAR, &WOLF, &OWL, &EXERTER, &KILL, &EDICT, &PETAL, &ALTAR, &COMMANDER,
 ]);
 static BAND_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WOLF, &BANDER]);
+static SIEGE_CARDS: CardTable = CardTable::new(&[&LAND, &SIEGE]);
 
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -157,6 +167,8 @@ const BAND_DECK: &Decklist = &[
     (10, "Test Wolf"),
     (10, "Test Bander"),
 ];
+
+const SIEGE_DECK: &Decklist = &[(50, "Test Land"), (10, "Test Siege")];
 
 struct Table {
     t: GameTable,
@@ -643,4 +655,39 @@ fn a_player_leaves_while_asked_about_their_commander() {
         assert_ne!(d.player, Seat::P0);
         g.plays_on_without(Seat::P0);
     }
+}
+
+/// A table where P0 is asked which opponent protects their Siege, which has no protector, and
+/// the Siege.
+fn unprotected_siege() -> (Table, <Large as Layout>::Slot) {
+    let mut g = Table::with(&SIEGE_CARDS, SIEGE_DECK, TurnStep::PostcombatMain);
+    g.put(Seat::P0, "Test Siege", 1, Zone::Battlefield);
+    let siege = *g.s.battlefield().last().unwrap();
+    g.s.board()
+        .set_counters(siege, CounterKind::Defense, 3u8.into())
+        .unwrap();
+    let d = g.until(Purpose::ChoosePlayer);
+    assert_eq!((d.player, d.len()), (Seat::P0, 3));
+    (g, siege)
+}
+
+/// CR 704.5x: opponents leave as a Siege's controller is asked which of them protects it. The
+/// controller is asked again among those left, and the last one left protects it unasked.
+#[test]
+fn an_opponent_leaves_while_a_protector_is_chosen() {
+    let (mut g, siege) = unprotected_siege();
+    g.concede(Seat::P1);
+    let d = g.until(Purpose::ChoosePlayer);
+    assert_eq!((d.player, d.len()), (Seat::P0, 2));
+    g.concede(Seat::P2);
+    assert_ne!(g.decide().prompt.purpose, Purpose::ChoosePlayer);
+    assert_eq!(g.s.protector(siege), Some(Seat::P3));
+}
+
+/// CR 800.4a: a Siege leaves with its controller, who was being asked who protects it.
+#[test]
+fn a_player_leaves_while_choosing_a_protector() {
+    let (mut g, _) = unprotected_siege();
+    g.concede(Seat::P0);
+    g.plays_on_without(Seat::P0);
 }

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Layout optimization for identical battlefield tokens in `State<Large>`.
 
-use vellum_card::{AbilityKind, Effect, Objects, Subtype, Supertypes};
+use vellum_card::{AbilityKind, Effect, Objects, Subtype, Supertypes, Types};
 use vellum_kernel::event::Sink;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
@@ -38,6 +38,10 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     }
     // Auras set `Capability::ChoosesAsEnters` because each entering Aura chooses a host.
     if t.subtypes().has(Subtype::Aura).of(what.subtypes(t)) {
+        return false;
+    }
+    // Each battle has a protector of its own, chosen as it enters (see CR 310.9a).
+    if what.face(t).types.contains(Types::BATTLE) {
         return false;
     }
     let blocks_stack = |a: &vellum_card::Ability| {

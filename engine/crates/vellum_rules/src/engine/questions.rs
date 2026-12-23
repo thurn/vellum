@@ -136,6 +136,7 @@ fn decision_of<L: Layout>(
         Pending::OrderEntered { group } => Ok(arrival_timestamps::decision(s, group)),
         Pending::ArrangePiles { group } => Ok(piles::decision(s, group)),
         Pending::CommandZone { .. } => crate::zones::command::decision(s),
+        Pending::ChooseProtector { battle } => combat::battles::decision(s, t, battle),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
         Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
@@ -546,6 +547,12 @@ pub(super) fn perform_machine<L: Layout>(
             let yes = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
             let done = crate::zones::command::answer(s, t, &mut x.events, chosen, slot, yes);
+            x.events.leave();
+            done
+        }
+        Pending::ChooseProtector { battle } => {
+            act(s, &mut x.events, d.player, None);
+            let done = combat::battles::answer(s, battle, d.candidates.option(c));
             x.events.leave();
             done
         }

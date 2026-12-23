@@ -348,6 +348,9 @@ pub enum Pending<L: Layout = Small> {
     ///
     /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
     Enlist { attacker: L::Slot, seen: u8 },
+    /// The controller of `battle`, which has no player who can protect it designated, chooses
+    /// its new protector among several (see CR 704.5x and 704.5y).
+    ChooseProtector { battle: L::Slot },
 }
 
 impl Copy for Pending<Small> {}
@@ -385,7 +388,8 @@ impl<L: Layout> Pending<L> {
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
-            | Pending::KeepTapped { .. } => None,
+            | Pending::KeepTapped { .. }
+            | Pending::ChooseProtector { .. } => None,
         }
     }
 }

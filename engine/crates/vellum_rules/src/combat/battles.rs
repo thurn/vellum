@@ -4,15 +4,19 @@
 //!
 //! Implements: CR 310.4b, CR 310.6, CR 310.7, CR 310.8, CR 310.9a, CR 310.9b, CR 310.11, CR 310.12a, CR 704.5v, CR 704.5w, CR 704.5x, CR 704.5y
 
+use vellum_card::ChosenKind;
+
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Subtype, Types};
-use crate::decision::{OPTIONS, Opt};
+use crate::card::{Ability, Subtype, Types};
+use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
+use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::Recipient;
-use crate::state::{AttackTarget, CounterKind, ObjectRef, State};
+use crate::replacement;
+use crate::replacement::event::{Recipient, Sink};
+use crate::state::{AttackTarget, CounterKind, ObjectRef, StackEntry, State};
 use crate::table::GameTable;
 use vellum_kernel::Number as _;
 
@@ -24,48 +28,92 @@ fn is_siege<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
         .of(s.derived(slot).subtypes)
 }
 
-/// The player who may protect the battle in `slot`, controlled by `controller`, if one can:
-/// an opponent of a Siege's controller, and its controller for any other battle, as
-/// [CR 310.9a] says: "As a battle enters the battlefield, its controller chooses a player to be its
-/// protector. Which players may be chosen as its protector are determined by its battle type
-/// (see rule 310.12). If it has no battle types, only its controller can be its protector."
-/// And [CR 310.12a]: "As a Siege enters the battlefield, its controller must choose its
-/// protector from among their opponents. Only an opponent of a Siege's controller can be its
-/// protector." The only battle type is Siege. A game of two has one opponent, so the choice
-/// never has two candidates; with more, the first opponent in turn order is chosen.
+/// The players who may protect the battle in `slot`: the opponents of a Siege's controller,
+/// and only its controller for any other battle, as [CR 310.9a] says: "As a battle enters the
+/// battlefield, its controller chooses a player to be its protector. Which players may be
+/// chosen as its protector are determined by its battle type (see rule 310.12). If it has no
+/// battle types, only its controller can be its protector." And [CR 310.12a]: "As a Siege
+/// enters the battlefield, its controller must choose its protector from among their opponents.
+/// Only an opponent of a Siege's controller can be its protector." The only battle type is
+/// Siege.
 ///
 /// [CR 310.9a]: https://yawgatog.com/resources/magic-rules/#R3109a
 /// [CR 310.12a]: https://yawgatog.com/resources/magic-rules/#R31012a
-fn choose_protector<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    controller: Seat,
-) -> Option<Seat> {
+fn protectors<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> PlayerSet {
+    let controller = s.controller(slot);
     if is_siege(s, t, slot) {
-        s.players_in_turn_order_from(controller, s.opponents_of(controller))
-            .next()
+        s.opponents_of(controller)
     } else {
-        Some(controller)
+        PlayerSet::only(controller)
     }
 }
 
-/// Whether `player` may be the protector of the battle in `slot` (see CR 310.9a and
-/// CR 310.12a).
-fn may_protect<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, player: Seat) -> bool {
-    let controller = s.controller(slot);
-    s.players().contains(player)
-        && if is_siege(s, t, slot) {
-            player != controller
-        } else {
-            player == controller
+/// The question that asks the controller of the battle in `slot` which of several players
+/// protects it (see CR 310.9a and CR 310.12a). Only a Siege has several, the opponents of its
+/// controller.
+pub(crate) fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Decision<L>, Full> {
+    debug_assert!(is_siege(s, t, slot), "only a Siege has several protectors");
+    let about = Bitboard::single(slot);
+    let decision = catalog::player_decision(s, s.controller(slot), ChosenKind::Opponent, about)?;
+    Ok(decision.expect("several opponents to choose among"))
+}
+
+/// Answers [`Pending::ChooseProtector`]: the player `opt` names protects the battle in `slot`.
+///
+/// [`Pending::ChooseProtector`]: crate::state::Pending::ChooseProtector
+pub(crate) fn answer<L: Layout>(
+    s: &mut State<L>,
+    slot: L::Slot,
+    opt: Option<Opt<L>>,
+) -> Result<(), Full> {
+    s.settle_question();
+    protect(s, slot, opt)
+}
+
+/// Makes the player `opt` names the protector of the battle in `slot`.
+fn protect<L: Layout>(s: &mut State<L>, slot: L::Slot, opt: Option<Opt<L>>) -> Result<(), Full> {
+    let Some(Opt::Player(player)) = opt else {
+        unreachable!("an answer among the players offered")
+    };
+    s.set_protector(slot, player)
+}
+
+/// Whether a battle may enter during the resolution of `entry` whose controller has several
+/// players to choose its protector from, so that the resolution runs where it can pause
+/// ([`crate::replacement::resolution_may_ask`]): the resolving permanent spell is a battle, or
+/// the body, `ability`, may put a permanent onto the battlefield. In a game of two there is
+/// never a choice.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a permanent spell has one printed face on the stack, the face it enters with"
+)]
+pub(crate) fn protector_may_ask<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ability: Option<&Ability>,
+) -> bool {
+    s.players().count() > 2
+        && match ability {
+            Some(ability) => ability.may_enter_permanent(),
+            None => entry
+                .spell()
+                .is_none_or(|spell| s.copiable(spell.slot).face(t).types.contains(Types::BATTLE)),
         }
 }
 
 /// Gives each battle of `arrived`, just put onto the battlefield, its protector, before any
-/// trigger or other rule reads it (see CR 310.9a and CR 310.12a). One with no player who can
-/// protect it is left with none, and the state-based action of [CR 704.5x] puts it into its
-/// owner's graveyard.
+/// trigger or other rule reads it (see CR 310.9a and CR 310.12a). Its controller chooses
+/// among several through `sink`'s record of answers. Where the run cannot stop for the
+/// question, as when a state-based action returns the battle, it is left with no protector
+/// and the state-based action of [CR 704.5x] asks before any player gets priority. One with no
+/// player who can protect it is put into its owner's graveyard by the same action.
 ///
 /// [CR 704.5x]: https://yawgatog.com/resources/magic-rules/#R7045x
 #[cold]
@@ -73,14 +121,20 @@ fn may_protect<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, player: Se
 pub(crate) fn protect_arrivals<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     arrived: &[L::Slot],
 ) -> Result<(), Full> {
     for &slot in arrived {
         if s.permanent_at(slot).is_none() || !s.derived(slot).types.contains(Types::BATTLE) {
             continue;
         }
-        if let Some(player) = choose_protector(s, t, slot, s.controller(slot)) {
+        let players = protectors(s, t, slot);
+        if let Some(player) = players.sole() {
             s.set_protector(slot, player)?;
+        } else if !players.is_empty() && sink.asking.is_open() {
+            let question = decision(s, t, slot)?;
+            let choice = replacement::answer(s, sink, &question)?;
+            protect(s, slot, question.candidates.option(choice))?;
         }
     }
     Ok(())
@@ -207,7 +261,9 @@ fn source_of_trigger<L: Layout>(s: &State<L>, battle: ObjectRef<L>) -> bool {
 }
 
 /// The battles the state-based actions put into their owners' graveyards, added to
-/// `graveyard`, with each protector the actions choose given at once.
+/// `graveyard`. A battle that needs a protector and has one candidate gets them at once. The
+/// first other one, in turn order of the battles' controllers (see CR 101.4), is returned for
+/// its controller to be asked ([`decision`]).
 ///
 /// [CR 310.7] says: "If a Siege battle's defense is 0 and it isn't the source of an ability
 /// which has triggered but not yet left the stack, it's put into its owner's graveyard. (This is
@@ -249,7 +305,8 @@ pub(crate) fn state_actions<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     graveyard: &mut Bitboard<L::Slot>,
-) -> Result<(), Full> {
+) -> Result<Option<L::Slot>, Full> {
+    let mut asking: Bitboard<L::Slot> = Bitboard::EMPTY;
     let mut i = 0;
     while let Some(&slot) = s.battlefield().get(i) {
         i += 1;
@@ -268,19 +325,29 @@ pub(crate) fn state_actions<L: Layout>(
         });
         // A protector who left the game is no "player in the game designated as its
         // protector", so an attacked battle keeps them until the attack is over (CR 704.5x).
+        let players = protectors(s, t, slot);
         let needs = match protector.filter(|&player| s.players().contains(player)) {
             None => !attacked,
-            Some(player) => !may_protect(s, t, slot, player),
+            Some(player) => !players.contains(player),
         };
         if !needs {
             continue;
         }
-        match choose_protector(s, t, slot, s.controller(slot))
-            .filter(|&player| may_protect(s, t, slot, player))
-        {
-            Some(player) => s.set_protector(slot, player)?,
-            None => graveyard.insert(slot),
+        if let Some(player) = players.sole() {
+            s.set_protector(slot, player)?;
+        } else if players.is_empty() {
+            graveyard.insert(slot);
+        } else {
+            asking.insert(slot);
         }
     }
-    Ok(())
+    if asking.is_empty() {
+        return Ok(None);
+    }
+    Ok(s.players_in_turn_order(s.players()).find_map(|player| {
+        s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| asking.contains(slot) && s.controller(slot) == player)
+    }))
 }

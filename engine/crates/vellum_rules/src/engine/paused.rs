@@ -70,7 +70,8 @@ fn replay_paused<'a, L: Layout>(
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. } => None,
+        | Pending::KeepTapped { .. }
+        | Pending::ChooseProtector { .. } => None,
     }
 }
 

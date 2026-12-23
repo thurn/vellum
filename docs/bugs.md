@@ -99,6 +99,13 @@ fixed in the same session. Newest first.
   found it, and no type can stop the class, because the payability check and the
   list of options are computed separately.
 
+- **A Siege's protector was picked for its controller.** With several opponents,
+  the first one in turn order became a Siege's protector, both as the Siege
+  entered and when its protector had left the game, and its controller was never
+  asked. The engine now asks in both places. Guard: the `PROTECTOR_CHOSEN`
+  scenarios in `vellum_cards/src/library/multiplayer/leaving.rs` choose an
+  opponent who is not first in turn order, with three and four seats.
+
 - **A player leaving a multiplayer game was mishandled in four ways.** Skewer
   the Critics was not offered for its spectacle cost when the opponent who had
   lost life had left. A creature phased out under a departed player never phased

@@ -650,7 +650,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     // A battle's protector is chosen as it enters (see CR 310.9a).
     if t.can(Capability::Battles) && !arrived.is_empty() {
-        crate::combat::battles::protect_arrivals(s, t, arrived.as_slice())?;
+        crate::combat::battles::protect_arrivals(s, t, sink, arrived.as_slice())?;
     }
     match &putters {
         None => {

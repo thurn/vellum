@@ -6,10 +6,10 @@
 
 use vellum_card::{Castings, CounterKind, FaceIx, PlayerDesignation};
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to, stack};
 
-use super::{ADELINE, BOLT, POD, REKI, URZA, attacks};
+use super::{ADELINE, BOLT, GRISELBRAND, POD, REKI, URZA, attacks};
 use crate::names;
 
 /// [`POD`] with cards to draw, so that no player loses by drawing from an empty library.
@@ -352,6 +352,73 @@ pub const PROTECTOR_LEAVES: &[Scenario] = &[STOCKED
         advance_to(3, TurnStep::PostcombatMain),
         Player(P0).counters(SIEGE, CounterKind::Defense, 1),
     ])];
+
+/// Attacks the Siege with P0's Grizzly Bears on P0's first turn, up to the block.
+const ATTACK_SIEGE: [Action; 4] = [
+    advance_to(1, TurnStep::BeginningOfCombat),
+    Player(P0).passes(),
+    Player(P0).attacks_with(names::GRIZZLY_BEARS),
+    Player(P0).chooses(DecisionKind::AttackTarget, SIEGE),
+];
+
+/// The Siege's controller chooses which opponent protects it: as it enters, and again when its
+/// protector has left the game. Only the protector may block for it, so the block shows who
+/// was chosen.
+pub const PROTECTOR_CHOSEN: &[Scenario] = &[
+    STOCKED
+        .titled("a Siege's controller chooses the second opponent to protect it as it enters")
+        .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+        .hand(P0, &[SIEGE])
+        .battlefield(
+            P0,
+            &[
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::GRIZZLY_BEARS,
+            ],
+        )
+        .battlefield(P2, &[names::WHITE_KNIGHT])
+        .actions(&[
+            Player(P0).casts(SIEGE),
+            Resolve,
+            Player(P0).chooses_player(Player(P2)),
+            Resolve,
+            Player(P0).picks_up_to(names::PLAINS),
+            Player(P0).picks_up_to(names::PLAINS),
+            ATTACK_SIEGE[0],
+            ATTACK_SIEGE[1],
+            ATTACK_SIEGE[2],
+            ATTACK_SIEGE[3],
+            Player(P2).chooses(DecisionKind::Blocker, names::WHITE_KNIGHT),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P0).counters(SIEGE, CounterKind::Defense, 3),
+        ]),
+    STOCKED
+        .titled("a Siege's controller chooses its new protector when the old one leaves")
+        .seats(4)
+        .interaction(&[ADELINE, URZA, REKI, GRISELBRAND, names::GRIZZLY_BEARS])
+        .command_zone(P3, &[GRISELBRAND])
+        .library(P3, &[names::SWAMP; 8])
+        .permanents(
+            P0,
+            &[Permanent::new(SIEGE).counters(CounterKind::Defense, 3)],
+        )
+        .battlefield(P0, &[names::GRIZZLY_BEARS])
+        .battlefield(P3, &[names::WHITE_KNIGHT])
+        .actions(&[
+            concedes(P1),
+            Player(P0).chooses_player(Player(P3)),
+            ATTACK_SIEGE[0],
+            ATTACK_SIEGE[1],
+            ATTACK_SIEGE[2],
+            ATTACK_SIEGE[3],
+            Player(P3).chooses(DecisionKind::Blocker, names::WHITE_KNIGHT),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P0).counters(SIEGE, CounterKind::Defense, 3),
+        ]),
+];
 
 /// A player who leaves with the initiative passes it to the active player, who ventures.
 pub const INITIATIVE_HOLDER_LEAVES: &[Scenario] = &[STOCKED

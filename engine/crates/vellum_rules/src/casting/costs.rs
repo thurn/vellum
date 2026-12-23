@@ -595,7 +595,8 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. } => None,
+        | Pending::KeepTapped { .. }
+        | Pending::ChooseProtector { .. } => None,
     }
 }
 
