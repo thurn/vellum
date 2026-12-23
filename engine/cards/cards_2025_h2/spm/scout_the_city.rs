@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::ScoutTheCity
         choose: ModeCount::ONE,
         repeat: false,
         extra: None,
+        shared: None,
         spree: false,
         modes: &[
             Mode::new(

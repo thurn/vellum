@@ -25,6 +25,9 @@ impl Scope<'_> {
     /// Filters for rules that read a spell on the stack or as a player proposes casting it.
     pub(super) const fn rule_filter(self) -> Checked {
         if let Some(change) = self.ability.changes_mana() {
+            if !change.adds_what_it_asks() {
+                return Err(Malformed::ManaChange);
+            }
             return match change {
                 ManaChange::ReplaceIfAtLeast { tapped, .. } => self.filter(tapped),
                 ManaChange::Adds {
@@ -222,6 +225,7 @@ impl Scope<'_> {
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseLandTypes
                 | Modification::LoseKeywords(_)
                 | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
@@ -304,6 +308,7 @@ impl Scope<'_> {
             | Modification::Grant(_)
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
+            | Modification::LoseLandTypes
             | Modification::LoseKeywords(_)
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)

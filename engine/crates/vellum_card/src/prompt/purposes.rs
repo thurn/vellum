@@ -513,4 +513,8 @@ purposes! {
     /// [`Place::Bottom`](super::Place::Bottom), put by your opponent on the bottom of your
     /// library.
     DigAlternate = "dig-alternate" => Pick,
+    /// What to attach the resolving ability's own permanent to, chosen as it resolves and not
+    /// targeted: "transform this enchantment, then attach it to a creature you control"
+    /// (Sidequest: Play Blitzball).
+    Attach = "attach" => Pick,
 }

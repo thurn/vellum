@@ -199,6 +199,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::CastSpellThisTurn(..)) => Capability::TracksSpellCasts.bit(),
+        Node::Condition(Condition::DealtCombatDamageBy { .. }) => {
+            Capability::CombatDamageDealt.bit()
+        }
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
         Node::Condition(Condition::YouDiscarded(_)) => Capability::Mayhem.bit(),
@@ -263,6 +266,9 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if span == Span::ThisGame {
         return Capability::SpellsCastThisGame.bit();
     }
+    if tally == Tally::CombatDamageTaken {
+        return Capability::CombatDamageDealt.bit();
+    }
     Count::of_tally(tally)
         .and_then(Count::capability)
         .map_or(Capabilities::NONE, Capability::bit)
@@ -322,15 +328,17 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 }
 
 /// The filters of the spells the cards of `defs` ask whether a player cast this turn
-/// ([`Condition::CastSpellThisTurn`]) and those of the attackers they ask whether a player
-/// declared ([`Condition::AttackedWith`]), each once, in the order the cards name them.
-pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filter>; 2] {
-    let mut filters = [Vec::new(), Vec::new()];
+/// ([`Condition::CastSpellThisTurn`]), those of the attackers they ask whether a player
+/// declared ([`Condition::AttackedWith`]) and those of the sources they ask whether one dealt a
+/// player combat damage ([`Condition::DealtCombatDamageBy`]), each once, in the order the cards name them.
+pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filter>; 3] {
+    let mut filters = [Vec::new(), Vec::new(), Vec::new()];
     for def in defs {
         def.walk(&mut |node| {
             let (of, filter) = match node {
                 Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => (0, filter),
                 Node::Condition(&Condition::AttackedWith(_, filter)) => (1, filter),
+                Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => (2, sources),
                 Node::Filter(_)
                 | Node::Amount(_)
                 | Node::Condition(_)
@@ -347,7 +355,8 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filt
 }
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
-/// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]), skipping the tally of a comparison read
+/// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
+/// damage ([`Count::CombatDamagerKinds`]), skipping the tally of a comparison read
 /// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
 fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
@@ -371,6 +380,11 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::AttackedWith(..)) = node {
             let read = (Count::AttackerKinds, Span::ThisTurn);
+            if !reads.contains(&read) {
+                reads.push(read);
+            }
+        } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
+            let read = (Count::CombatDamagerKinds, Span::ThisTurn);
             if !reads.contains(&read) {
                 reads.push(read);
             }

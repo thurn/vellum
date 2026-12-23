@@ -26,7 +26,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
 use crate::state::{
-    ChosenSource, Continuous, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
+    ChosenSource, Continuous, Count, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
     ShieldLimit, ShieldScope, StackEntry, State, Subject, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
@@ -145,12 +145,29 @@ pub(crate) type Gained<L> = (<L as Layout>::Count, Recipient<L>, bool, Option<Se
 /// dealt to the planeswalker, not its controller. The caller asks the table first, so a game
 /// with no card that reads the flag pays one test.
 ///
+/// Combat damage is noted too, for a card that asks how much the player was dealt or by what
+/// kind of creature. What the source is counts as it deals the damage, so its kinds are read
+/// first, while the layer results are still fresh.
+///
 /// [CR 702.54a]: https://yawgatog.com/resources/magic-rules/#R70254a
 #[cold]
 #[inline(never)]
-fn note_dealt_damage<L: Layout>(game: &mut Game<'_, L>, player: Seat) {
-    game.state
-        .flag_turn(game.table, crate::state::TurnFlag::DealtDamage, player);
+fn note_dealt_damage<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    amount: L::Count,
+    combat: bool,
+) -> Result<(), Full> {
+    let (s, t) = (&mut *game.state, game.table);
+    if combat && t.can(Capability::CombatDamageDealt) {
+        if s.is_current(source) && s.object(source.slot).on_battlefield() {
+            s.note_damager_kinds(t, player, source.slot)?;
+        }
+        s.count_by(t, Count::CombatDamageTaken, player, amount)?;
+    }
+    s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
+    Ok(())
 }
 
 /// Deals combat damage from a stacked token source (`mult > 1`) in `Large`, scaling per-token
@@ -257,8 +274,11 @@ fn apply<L: Layout, const GAIN: bool>(
             // damage is noted, which may make the layer results stale.
             let loses_life = !keywords.contains(Keywords::INFECT)
                 && rule_change::life_can_change(game.state, game.table, p);
-            if game.table.can(Capability::DealtDamageThisTurn) {
-                note_dealt_damage(game, p);
+            if game.table.can_either(
+                Capability::DealtDamageThisTurn,
+                Capability::CombatDamageDealt,
+            ) {
+                note_dealt_damage(game, source, p, amount, combat)?;
             }
             if loses_life
                 && game

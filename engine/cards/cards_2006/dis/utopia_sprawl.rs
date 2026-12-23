@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::UtopiaSprawl
         Ability::mana_change(&ManaChange::Adds {
             tapped: Tapped::AttachedTo,
             added: Added::ChosenColor,
+            produced: None,
         }),
     ])
     .card();

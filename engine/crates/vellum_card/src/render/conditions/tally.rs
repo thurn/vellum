@@ -186,6 +186,10 @@ impl Ctx {
             Tally::AttackersDeclared => format!("{who} attacked with {many} creatures {when}"),
             Tally::LifeLost => format!("{who} lost {life} life {when}"),
             Tally::LifeGained => format!("{who} gained {life} life {when}"),
+            Tally::CombatDamageTaken => format!(
+                "{who} {} dealt {life} combat damage {when}",
+                if you { "were" } else { "was" }
+            ),
             Tally::CreaturesDied if who == "a player" => format!("{many} creatures died {when}"),
             Tally::CreaturesDied => format!("{many} creatures {who} controlled died {when}"),
             Tally::Descended => format!("{who} descended {many} times {when}"),
@@ -296,6 +300,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             format!("{article} {what} entered the battlefield under {whose} control {when}")
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::CombatDamageTaken => format!(
+            "{who} {} dealt combat damage {when}",
+            if you { "were" } else { "was" }
+        ),
         Tally::PlayedFromElsewhere => format!(
             "{who} played a land or cast a spell {when} from anywhere other than {} hand",
             if you { "your" } else { "their" }
@@ -324,6 +332,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::PermanentsLeft
         | Tally::NonlandsLeft
         | Tally::DealtDamage
+        | Tally::CombatDamageTaken
         | Tally::LandsEntered
         | Tally::ArtifactsEntered
         | Tally::CreaturesEntered => return None,

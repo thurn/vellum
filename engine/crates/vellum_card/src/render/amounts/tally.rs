@@ -32,6 +32,9 @@ impl Ctx {
             }
             Tally::LifeLost => format!("the amount of life {who} lost {when}"),
             Tally::LifeGained => format!("the amount of life {who} gained {when}"),
+            Tally::CombatDamageTaken => {
+                format!("the amount of combat damage {who} was dealt {when}")
+            }
             Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
             Tally::CreaturesDied => {
                 format!("the number of creatures {who} controlled that died {when}")

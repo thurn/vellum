@@ -11,6 +11,7 @@ use crate::prelude::*;
 static EXTRA_MANA: ManaChange = ManaChange::Adds {
     tapped: Tapped::A(Filter::Types(Types::LAND)),
     added: Added::TypeProduced,
+    produced: None,
 };
 
 pub static CARD: CardDef = Printed::ManaFlare

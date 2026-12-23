@@ -11,6 +11,7 @@ use crate::prelude::*;
 static EXTRA_BLUE: ManaChange = ManaChange::Adds {
     tapped: Tapped::A(Filter::Subtype(Subtype::Island)),
     added: Added::Of(ManaSet::one(ManaColor::Blue)),
+    produced: None,
 };
 
 static EFFECT: Effect = change_mana(&EXTRA_BLUE, Duration::EndOfTurn);

@@ -276,6 +276,9 @@ pub enum Malformed {
     /// instruction that affects no object whose controller or attachment it could follow: only
     /// [`Effect::Modify`] and [`Effect::ChangeText`] take them.
     WhileControlled,
+    /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`],
+    /// which affects no permanent whose counters it could follow.
+    WhileAffectedHas,
     /// [`crate::Duration::WhileSource`] on a spell's or a static ability's instruction, which
     /// has no permanent as its source to follow, or on an instruction other than
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
@@ -327,7 +330,8 @@ pub enum Malformed {
     /// A [`crate::SpellCost::LessMana`] with an {X}, hybrid or Phyrexian symbol, whose choice
     /// as the reduction applies (see CR 118.7e) no player is asked.
     ReductionSymbols,
-    /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana.
+    /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana, or one that
+    /// asks for a type of mana produced and adds any other.
     ManaChange,
     /// More than one of [`crate::CastTerms::instead`], [`crate::CastTerms::free`] and
     /// [`crate::CastTerms::waterbends_mana_value`], or an `instead` of a cost that is not
@@ -554,6 +558,9 @@ impl Malformed {
             Malformed::WhileControlled => {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"
             }
+            Malformed::WhileAffectedHas => {
+                "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`"
+            }
             Malformed::WhileSource => {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
             }
@@ -606,7 +613,7 @@ impl Malformed {
                 "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"
             }
             Malformed::ManaChange => {
-                "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`"
+                "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`; and a `ManaChange::Adds` that asks for a type of mana produced adds `Added::Of` that type"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

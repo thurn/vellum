@@ -64,6 +64,10 @@ pub(super) fn resolve<'a, L: Layout>(
                     .push_bounded(target.with_spec(local));
             }
         }
+        // What the modes share comes first, with this mode's targets.
+        if let Some(shared) = modal.shared {
+            super::data(game, resolution, shared)?;
+        }
         super::data(game, resolution, mode.effect)?;
         from = to;
     }

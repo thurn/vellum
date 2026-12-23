@@ -1516,6 +1516,7 @@ fn counted_mana_ability_reads_the_board() {
 static TEST_HIGH_TIDE_CHANGE: vellum_card::ManaChange = vellum_card::ManaChange::Adds {
     tapped: vellum_card::Tapped::A(vellum_card::Filter::Subtype(vellum_card::Subtype::Island)),
     added: vellum_card::Added::Of(vellum_card::ManaSet::one(ManaColor::Blue)),
+    produced: None,
 };
 
 static TEST_HIGH_TIDE_EFFECT: vellum_card::Effect = vellum_card::effect::build::change_mana(
@@ -1765,6 +1766,7 @@ fn table_refuses_unimplemented_mana_changes() {
     static ATTACHED: vellum_card::ManaChange = vellum_card::ManaChange::Adds {
         tapped: vellum_card::Tapped::AttachedTo,
         added: vellum_card::Added::Of(vellum_card::ManaSet::one(ManaColor::Green)),
+        produced: None,
     };
     static BAD_MULTIPLIER: vellum_card::ManaChange = vellum_card::ManaChange::Multiplies {
         tapped: vellum_card::Filter::Types(Types::LAND),
@@ -2036,11 +2038,13 @@ fn spend_as_any_color_covers_matching_activations_only() {
 static TEST_FLARE_CHANGE: vellum_card::ManaChange = vellum_card::ManaChange::Adds {
     tapped: vellum_card::Tapped::A(vellum_card::Filter::Types(Types::LAND)),
     added: vellum_card::Added::TypeProduced,
+    produced: None,
 };
 
 static TEST_WILD_GROWTH_CHANGE: vellum_card::ManaChange = vellum_card::ManaChange::Adds {
     tapped: vellum_card::Tapped::AttachedTo,
     added: vellum_card::Added::Of(vellum_card::ManaSet::one(ManaColor::Green)),
+    produced: None,
 };
 
 static TEST_FLARE_CREATURE: CardDef = CardDef {
@@ -2065,6 +2069,7 @@ static TEST_ARTIFACT_FLARE: CardDef = vellum_card::definition::card(
         abilities: &[Ability::mana_change(&vellum_card::ManaChange::Adds {
             tapped: vellum_card::Tapped::A(vellum_card::Filter::Types(Types::ARTIFACT)),
             added: vellum_card::Added::TypeProduced,
+            produced: None,
         })],
         has_mana_cost: true,
         ..Face::EMPTY

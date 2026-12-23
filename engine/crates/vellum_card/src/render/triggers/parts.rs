@@ -2,11 +2,11 @@
 //! and blocked-by, graveyard triggers, batched subjects and whose step.
 
 use super::super::filters::{Kind, zone_name};
-use super::super::words::ordinal;
+use super::super::words::{ordinal, step_name};
 use super::Ctx;
 use crate::continuous::Draws;
 use crate::effect::Players;
-use crate::ids::Zone;
+use crate::ids::{TurnStep, Zone};
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -127,6 +127,32 @@ impl Ctx {
                 format!("{verb} by {creature}")
             }
         }
+    }
+
+    /// "At the beginning of your upkeep", "at the beginning of combat on your turn", "at the end
+    /// of combat on your turn": a trigger on a step.
+    pub(super) fn step_text(&mut self, trigger: &Trigger, step: TurnStep) -> String {
+        let yours = trigger.whose == Players::You
+            && !trigger.delayed
+            && !trigger.next_turn
+            && !trigger.exact_turn;
+        if yours && step == TurnStep::BeginningOfCombat {
+            return "at the beginning of combat on your turn".to_owned();
+        }
+        if step == TurnStep::EndOfCombat {
+            if yours {
+                return "at the end of combat on your turn".to_owned();
+            }
+            // "Destroy that creature at end of combat": the next end of combat step, which Oracle
+            // text words without "the beginning of" or "step".
+            if trigger.delayed && trigger.whose == Players::EachPlayer {
+                return "at end of combat".to_owned();
+            }
+        }
+        format!(
+            "at the beginning of {}",
+            self.whose_step(trigger, step_name(step))
+        )
     }
 
     /// "blocks a creature with flying": the filter an attacker it blocks must pass.

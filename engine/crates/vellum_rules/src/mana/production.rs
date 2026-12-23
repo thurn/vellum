@@ -94,6 +94,10 @@ pub(super) fn activate_product<L: Layout>(
     for (dst, &n) in fixed.iter_mut().zip(&changes.fixed) {
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
     }
+    let mut if_produced = [L::Mana::ZERO; 6];
+    for (dst, &n) in if_produced.iter_mut().zip(&changes.if_produced) {
+        *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
+    }
     let product = if changes.can_replace() {
         let total = product_amount(s, t, source, player, terms, words, linked_colors)?;
         changes.choose(s, sink, player, total)?
@@ -152,6 +156,7 @@ pub(super) fn activate_product<L: Layout>(
             multiplier: L::Mana::try_from_u64(product.multiplier).ok_or(Full::here())?,
             fixed,
             type_produced: L::Mana::try_from_u64(changes.type_produced).ok_or(Full::here())?,
+            if_produced,
             any_color: L::Mana::try_from_u64(changes.any_color).ok_or(Full::here())?,
             produced,
             tapped,
@@ -332,14 +337,16 @@ fn finish_product<L: Layout>(
             crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
         }
     }
-    changes::add_extra(
-        s,
-        sink,
-        source,
-        player,
-        production.fixed.map(vellum_kernel::UnsignedNumber::to_u64),
-    )?;
+    let mut extra = production.fixed.map(vellum_kernel::UnsignedNumber::to_u64);
+    // "Whenever you tap a land for {C}": once, if the ability made any of that type.
+    for (k, n) in production.if_produced.into_iter().enumerate() {
+        if kinds & (1 << k) != 0 {
+            extra[k] = extra[k].checked_add(n.to_u64()).ok_or(Full::here())?;
+        }
+    }
+    changes::add_extra(s, sink, source, player, extra)?;
     production.fixed = [L::Mana::ZERO; 6];
+    production.if_produced = [L::Mana::ZERO; 6];
     // What is left is mana other effects add.
     production.restricted = None;
     let remaining = production.type_produced;

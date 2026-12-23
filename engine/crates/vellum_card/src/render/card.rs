@@ -6,7 +6,7 @@ use casting::casting_line;
 pub(super) use casting::dashed_cost;
 
 use super::Ctx;
-use super::abilities::{part_of_keyword, permissions_using, sentences};
+use super::abilities::{mode_of_shared, part_of_keyword, permissions_using, sentences};
 use super::effects::says_nothing;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
@@ -403,17 +403,17 @@ pub fn render_activation_of(
 pub fn render_mode(
     def: &CardDef,
     face: FaceIx,
+    modal: &crate::Modal,
     mode: &crate::Mode,
-    tiered: bool,
     words: &Words,
 ) -> String {
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
     ctx.meld = def.shape.meld_pair();
-    let text = ctx
-        .mode_draw_and_lose_life(mode)
+    let text = mode_of_shared(mode, modal.shared.is_some())
+        .or_else(|| ctx.mode_draw_and_lose_life(mode))
         .unwrap_or_else(|| ctx.paragraph(&mode.ability()));
-    mode_line(mode, tiered, text)
+    mode_line(mode, modal.tiered, text)
 }
 
 /// A mode's name, its cost and its instructions. The named Tiered format includes the cost
@@ -454,9 +454,15 @@ pub fn render_chosen_modes(
         ctx.meld = def.shape.meld_pair();
         return ctx.modal(modal, modal.chosen(picks));
     }
-    modal
-        .chosen(picks)
-        .map(|mode| render_mode(def, face, mode, modal.tiered, words))
+    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+    ctx.words = *words;
+    let shared = ctx.shared_paragraph(modal);
+    (shared.into_iter())
+        .chain(
+            modal
+                .chosen(picks)
+                .map(|mode| render_mode(def, face, modal, mode, words)),
+        )
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -529,12 +535,16 @@ impl Ctx {
         } else {
             format!("Choose {count} —")
         };
+        if let Some(shared) = self.shared_paragraph(modal) {
+            text.push('\n');
+            text.push_str(&shared);
+        }
         // Spree's modes are printed with a plus sign before each cost instead of a bullet.
         let bullet = if modal.spree { "\n" } else { "\n• " };
         for mode in modes {
             text.push_str(bullet);
-            let paragraph = self
-                .mode_draw_and_lose_life(mode)
+            let paragraph = mode_of_shared(mode, modal.shared.is_some())
+                .or_else(|| self.mode_draw_and_lose_life(mode))
                 .unwrap_or_else(|| self.paragraph_here(&mode.ability()));
             text.push_str(&mode_line(mode, modal.tiered, paragraph));
         }

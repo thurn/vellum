@@ -266,6 +266,7 @@ fn a_game_with_a_bound_duration_has_the_capability() {
                 change: &vellum_card::ManaChange::Adds {
                     tapped: vellum_card::Tapped::A(Filter::Types(Types::LAND)),
                     added: vellum_card::Added::AnyColor(1),
+                    produced: None,
                 },
                 duration: Duration::EndOfCombat,
             })],

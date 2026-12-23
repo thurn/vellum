@@ -1,0 +1,54 @@
+//! An ability another object has, as an effect that grants it writes it: a keyword, or the
+//! ability's paragraph in quotation marks.
+
+use super::{Ability, Ctx, GrantIx, Subject, TriggerEvent};
+
+impl Ctx {
+    /// An ability a continuous effect grants: a keyword as its keyword ("crew 5"), any
+    /// other in quotation marks.
+    pub(in crate::render) fn granted(&mut self, ix: GrantIx) -> String {
+        let Some(ability) = self.face.and_then(|face| face.grants.get(ix.index())) else {
+            return "[granted ability]".to_owned();
+        };
+        // "When this creature dies", granted by an instant or sorcery, is about the creature
+        // that has the ability and not about the spell.
+        let dies = |trigger: &crate::Trigger| {
+            trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
+        };
+        if ability.trigger().is_some_and(dies)
+            && self.face.is_some_and(crate::Face::is_instant_or_sorcery)
+        {
+            let this = std::mem::replace(&mut self.this, crate::render::THIS_CREATURE.to_owned());
+            let text = self.quoted(ability);
+            self.this = this;
+            // "Return it": the trigger just named the creature whose card this is.
+            return text.replacen("return this card", "return it", 1);
+        }
+        self.quoted(ability)
+    }
+
+    /// An ability another object has, as a granted ability or a token's ability is written: a
+    /// keyword as it is, anything else in quotation marks.
+    pub(in crate::render) fn quoted(&mut self, ability: &Ability) -> String {
+        if let Some(text) = self.designation_paragraph(ability) {
+            return text;
+        }
+        if let Some(keyword) = self.keyword_line(ability, false) {
+            // A keyword whose cost follows a dash is a sentence of its own, quoted as
+            // written: have "Ward—Pay 2 life."
+            if keyword.ends_with('.') && keyword.contains('\u{2014}') {
+                return format!("\"{keyword}\"");
+            }
+            return crate::render::words::uncapitalized(&keyword);
+        }
+        let saved = (
+            self.targets,
+            std::mem::take(&mut self.mentioned),
+            self.trigger,
+            self.ability,
+        );
+        let text = self.paragraph(ability);
+        (self.targets, self.mentioned, self.trigger, self.ability) = saved;
+        format!("\"{text}\"")
+    }
+}

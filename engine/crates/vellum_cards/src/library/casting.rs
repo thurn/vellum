@@ -14,6 +14,7 @@ mod cast_limit;
 mod harmonize;
 mod next_turn;
 mod permissions;
+mod shared_modes;
 mod sneak;
 mod storm;
 
@@ -757,6 +758,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::TENDRILS_OF_AGONY, STORM),
     (names::SOUL_TRANSFER, CONDITIONAL_MODES),
     (names::THUNDER_MAGIC, TIERED),
+    (names::VINCENTS_LIMIT_BREAK, shared_modes::SHARED),
     (names::MOCKINGBIRD, MANA_SPENT),
     (names::LAVINIA_AZORIUS_RENEGADE, CAST_MANA_VALUE_LIMIT),
     (names::ONCE_UPON_A_TIME, FIRST_SPELL),

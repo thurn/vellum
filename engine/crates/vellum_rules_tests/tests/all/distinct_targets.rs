@@ -81,6 +81,7 @@ static MODAL: CardDef = card(
             ),
         ],
         extra: None,
+        shared: None,
         spree: false,
     })]),
 );

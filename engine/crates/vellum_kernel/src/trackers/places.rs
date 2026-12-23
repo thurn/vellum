@@ -70,6 +70,9 @@ pub struct Tallies {
     /// The filters of the attackers the cards of the game ask whether a player declared this
     /// turn ([`Tallies::attack_filters`]).
     attack_filters: Vec<&'static Filter>,
+    /// The filters of the sources the cards of the game ask whether one dealt a player combat
+    /// damage this turn ([`Tallies::damager_filters`]).
+    damager_filters: Vec<&'static Filter>,
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
@@ -93,25 +96,28 @@ impl Tallies {
         entered: false,
         cast_filters: Vec::new(),
         attack_filters: Vec::new(),
+        damager_filters: Vec::new(),
     };
 
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
     /// `reads`. Reading a count of last turn reads it of this turn too, since last turn's is
     /// this turn's as the turn ended. `layers` says whether a static ability reads a tally as
-    /// its layer applies, `cast_filters` and `attack_filters` are the kinds of spell cast
-    /// and of attacker declared that a card asks about, and `matching`
+    /// its layer applies, `cast_filters`, `attack_filters` and `damager_filters` are the
+    /// kinds of spell cast, of attacker declared and of source of combat damage that a card asks
+    /// about, and `matching`
     /// are the rule changes that count the spells their filters accept.
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
         layers: bool,
-        [cast_filters, attack_filters]: [Vec<&'static Filter>; 2],
+        [cast_filters, attack_filters, damager_filters]: [Vec<&'static Filter>; 3],
         matching: Rules,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
         tallies.cast_filters = cast_filters;
         tallies.attack_filters = attack_filters;
+        tallies.damager_filters = damager_filters;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -245,6 +251,14 @@ impl Tallies {
     #[inline]
     pub fn attack_filters(&self) -> &[&'static Filter] {
         &self.attack_filters
+    }
+
+    /// The filters of the sources the cards of the game ask whether one dealt a player combat
+    /// damage this turn (`vellum_card`'s `Condition::DealtCombatDamageBy`), each once. A
+    /// filter's position is its bit in [`Count::CombatDamagerKinds`].
+    #[inline]
+    pub fn damager_filters(&self) -> &[&'static Filter] {
+        &self.damager_filters
     }
 }
 

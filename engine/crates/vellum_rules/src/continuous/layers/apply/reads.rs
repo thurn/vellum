@@ -157,6 +157,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::ForbidKeywords(_)

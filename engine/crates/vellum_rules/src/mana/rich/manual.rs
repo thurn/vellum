@@ -193,17 +193,35 @@ pub(in crate::mana) fn manual_pay_extra<
             if payable {
                 allowed.push(product);
             }
-            choices.push((act, product, plan));
+            choices.push((act, product, payable, plan));
         }
         let changes = super::super::changes::matching(s, t, slot)?;
         let product = changes.choose_from(s, sink, player, base, &allowed)?;
-        let (act, _, plan) = choices
-            .into_iter()
-            .find(|&(_, result, _)| result == product)
+        // One product may be planned in several ways, by what the player's kinds of mana add.
+        let planned = |only_payable: bool| {
+            (choices.iter())
+                .find(|&&(_, result, payable, _)| result == product && (payable || !only_payable))
+        };
+        let &(act, _, _, plan) = planned(true)
+            .or_else(|| planned(false))
             .expect("every legal replacement outcome is planned");
         (act, plan)
     } else {
-        (first, payment(first)?.1)
+        // The ways to make kinds of mana that a triggered mana ability adds to
+        // ([`super::additions`]): the first that leaves the rest payable.
+        let (mut payable, plan) = payment(first)?;
+        let mut chosen = (first, plan);
+        for act in activations {
+            if payable {
+                break;
+            }
+            let (pays, plan) = payment(act)?;
+            if pays {
+                payable = true;
+                chosen = (act, plan);
+            }
+        }
+        chosen
     };
     sink.together();
     let activated = activate_extra_step(

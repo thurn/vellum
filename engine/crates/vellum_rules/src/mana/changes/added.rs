@@ -23,12 +23,23 @@ pub(in crate::mana) const ANY_COLOR_KINDS: u8 = (1 << ManaColor::White.index())
     | (1 << ManaColor::Green.index());
 
 /// Records one resolved [`Added`] contribution onto `out`. [`Added::ChosenColor`] must already
-/// have been resolved to [`Added::Of`] (or skipped when no color was chosen) by the caller.
-pub(super) fn record_added<S>(out: &mut MatchingChanges<S>, added: Added) -> Result<(), Full> {
+/// have been resolved to [`Added::Of`] (or skipped when no color was chosen) by the caller. A
+/// contribution that asks for a kind of mana `produced` is of that same kind, which the card
+/// table checks ([`vellum_card::ManaChange::adds_what_it_asks`]).
+pub(super) fn record_added<S>(
+    out: &mut MatchingChanges<S>,
+    added: Added,
+    produced: Option<ManaColor>,
+) -> Result<(), Full> {
     match added {
         Added::Of(mana) => {
             let k = mana.colors.trailing_zeros() as usize;
-            out.fixed[k] = out.fixed[k]
+            let kinds = if produced.is_some() {
+                &mut out.if_produced
+            } else {
+                &mut out.fixed
+            };
+            kinds[k] = kinds[k]
                 .checked_add(u64::from(mana.amount))
                 .filter(|&n| n <= MAX_CHANGE_AMOUNT)
                 .ok_or(Full::here())?;

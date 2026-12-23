@@ -24,6 +24,7 @@ use super::super::changes::{self, MatchingChanges, Product};
 use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap};
 use super::super::{KINDS, max_extras};
+use super::additions::record_additions;
 use super::{Extra, RichSupply};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
@@ -81,7 +82,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
         &self.terms[..usize::from(self.term_count)]
     }
 
-    fn own_terms(&self) -> &[EvaluatedTerm<M>] {
+    pub(super) fn own_terms(&self) -> &[EvaluatedTerm<M>] {
         &self.terms[..usize::from(self.own_term_count)]
     }
 
@@ -666,18 +667,9 @@ fn record_activation<M: UnsignedNumber, S>(
         }
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
-    changes::append_extra_mana(
-        &mut act.terms,
-        count,
-        &mut count,
-        changes.fixed,
-        changes.any_color,
-    )?;
-    act.term_count = u8::try_from(count).expect("fits u8");
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.replacement = base.map(|base| (base, product));
-    activations.push(act);
-    Ok(())
+    record_additions(act, changes, 0, changes.fixed, activations)
 }
 
 fn assign_terms<M: UnsignedNumber>(

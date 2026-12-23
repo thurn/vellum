@@ -79,6 +79,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     multiplier: number(p.multiplier),
                     fixed: p.fixed.map(number),
                     type_produced: number(p.type_produced),
+                    if_produced: p.if_produced.map(number),
                     any_color: number(p.any_color),
                     produced: p.produced,
                     tapped: p.tapped,

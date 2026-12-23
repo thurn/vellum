@@ -2,6 +2,7 @@
 
 use super::Ctx;
 use super::clauses::subject_of;
+use super::filters::Kind;
 use super::words::list;
 use crate::effect::{Amount, Arrival, Effect, KeywordEffect, Objects, Players, Tally};
 use crate::{Duration, Governed, RuleChange, When};
@@ -122,6 +123,34 @@ impl Ctx {
         let gain = self.effect(gain).join(" ");
         let grant = self.effect(grant).join(" ");
         Some(format!("{gain}, untap that creature, and {grant}"))
+    }
+}
+
+impl Ctx {
+    /// "Transform this enchantment, then attach it to a creature you control", whose host is
+    /// chosen as the ability resolves.
+    pub(super) fn transform_and_attach(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            transform @ Effect::Transform(Objects::This),
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::All { filter, .. },
+                optional: false,
+                ..
+            },
+            Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Those,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let transform = self.effect(transform).join(" ");
+        let host = self
+            .noun(*filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        Some(format!("{transform}, then attach it to {host}"))
     }
 }
 

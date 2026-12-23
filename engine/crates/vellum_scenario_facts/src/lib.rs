@@ -400,6 +400,9 @@ fn ability_instructions(ability: &Ability) -> (Vec<Instruction>, bool) {
     // A modal spell's instructions are those of its modes, in printed order, so that code
     // that asks what a card does finds the instructions of every mode.
     if let Some(modal) = ability.modes() {
+        if let Some(shared) = modal.shared {
+            walk(shared, &Shape::default(), &mut instructions);
+        }
         for (index, mode) in modal.modes.iter().enumerate() {
             let first = instructions.len();
             walk(mode.effect, &Shape::default(), &mut instructions);
@@ -456,10 +459,15 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         changes_land_types: matches!(ability.body(), Behavior::Data(effect)
         if effect.any(&|instruction| {
             matches!(instruction, Effect::Modify { modifications, .. }
-                if modifications.contains(&Modification::AddEveryBasicLandType))
+                if modifications.iter().any(|m| matches!(
+                    m,
+                    Modification::AddEveryBasicLandType | Modification::LoseLandTypes
+                )))
         })) || ability.layer().is_some_and(|spec| {
             spec.modifications.iter().any(|m| match *m {
-                Modification::SetLandTypeWords(_) | Modification::AddEveryBasicLandType => true,
+                Modification::SetLandTypeWords(_)
+                | Modification::AddEveryBasicLandType
+                | Modification::LoseLandTypes => true,
                 // The card's text as printed: what scenarios are made from.
                 Modification::AddSubtypeWord(word) => {
                     BasicLandTypes::of_subtype(word.read(&Words::NONE)).is_some()

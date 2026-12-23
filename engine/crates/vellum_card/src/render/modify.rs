@@ -367,6 +367,7 @@ impl Ctx {
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
                 | Modification::CantHaveKeywords(_)
@@ -443,6 +444,7 @@ impl Ctx {
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
                 | Modification::CantHaveKeywords(_)
@@ -588,6 +590,7 @@ impl Ctx {
                 )
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
+            Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))
             }

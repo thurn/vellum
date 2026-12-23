@@ -640,6 +640,11 @@ vellum_card::bit_kinds! {
         /// activated any number of times ([`crate::table::is_unlimited`]), so the mana solver
         /// counts the life its sources take and how often a payment has a use for one.
         LifeOrUnlimitedMana = 159,
+        /// A card asks how much combat damage a player was dealt this turn, or by what
+        /// (`vellum_card`'s `Tally::CombatDamageTaken` and `Condition::DealtCombatDamageBy`), so
+        /// the Trackers store keeps both for each player as combat damage is dealt
+        /// ([`crate::trackers::Count::CombatDamageTaken`]).
+        CombatDamageDealt = 160,
     }
     numbers below Capabilities::BITS;
 }

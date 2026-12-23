@@ -123,6 +123,9 @@ pub struct ManaProduction<L: Layout = Small> {
     pub multiplier: L::Mana,
     pub fixed: [L::Mana; 6],
     pub type_produced: L::Mana,
+    /// What the triggered mana abilities that ask for a type of mana add of that type, once the
+    /// ability has made some of it ([`vellum_card::ManaChange::Adds`]'s `produced`).
+    pub if_produced: [L::Mana; 6],
     pub any_color: L::Mana,
     pub produced: u8,
     pub tapped: bool,

@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::BadgermoleCub
         Ability::mana_change(&ManaChange::Adds {
             tapped: Tapped::Your(creature()),
             added: Added::Of(ManaSet::one(ManaColor::Green)),
+            produced: None,
         }),
     ])
     .card();
@@ -42,6 +43,19 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
+        // "Whenever you tap": the opponent's creature makes the one {G} it says.
+        Scenario::new("An opponent's creature tapped for mana adds nothing beside Badgermole Cub")
+            .interaction(&[Card::LlanowarElves])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[CUB])
+            .battlefield(P1, &[Card::LlanowarElves])
+            .hand(P1, &[Prop::Equipment])
+            .actions(&[
+                THEM.casts(Prop::Equipment),
+                Resolve,
+                THEM.tapped(Card::LlanowarElves, 1),
+                THEM.mana(ManaColor::Green, 0),
+            ]),
         Scenario::new(
             "Badgermole Cub makes an earthbent Forest tap for two green mana immediately",
         )

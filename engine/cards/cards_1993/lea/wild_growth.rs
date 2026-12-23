@@ -11,6 +11,7 @@ use crate::prelude::*;
 static EXTRA_GREEN: ManaChange = ManaChange::Adds {
     tapped: Tapped::AttachedTo,
     added: Added::Of(ManaSet::one(ManaColor::Green)),
+    produced: None,
 };
 
 pub static CARD: CardDef = Printed::WildGrowth

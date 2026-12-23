@@ -182,6 +182,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                 repeat: true,
                 modes: MODES,
                 extra: None,
+                shared: None,
                 spree: false,
             })],
             has_mana_cost: true,
@@ -362,6 +363,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                 choose: vellum_card::ModeCount::ONE,
                 repeat: false,
                 modes: MODES,
+                shared: None,
                 extra: Some(&ExtraModes {
                     condition: ALWAYS,
                     max: 2,

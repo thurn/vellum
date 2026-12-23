@@ -564,6 +564,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::AddEveryBasicLandType
         | LayerChange::Grant(..)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::ForbidKeywords(_)

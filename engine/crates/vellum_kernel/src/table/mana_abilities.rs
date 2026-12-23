@@ -313,7 +313,8 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                     ManaChange::Adds {
                         tapped: Tapped::A(_) | Tapped::Your(_) | Tapped::AttachedTo,
                         added,
-                    } if supported_added(added)
+                        ..
+                    } if supported_added(added) && change.adds_what_it_asks()
                 ) || matches!(*change, ManaChange::Multiplies { by, .. } if by >= 2)
                     || supported_replacement(*change);
                 if !ok {
@@ -330,7 +331,8 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                                 ManaChange::Adds {
                                     tapped: Tapped::A(_) | Tapped::Your(_),
                                     added,
-                                } if supported_added(added)
+                                    ..
+                                } if supported_added(added) && change.adds_what_it_asks()
                             ) || matches!(**change, ManaChange::Multiplies { by, .. } if by >= 2)
                                 || supported_replacement(**change))
                     )

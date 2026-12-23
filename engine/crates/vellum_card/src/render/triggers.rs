@@ -13,7 +13,7 @@ use super::filters::{Kind, names_noncreatures};
 use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
-use crate::ids::{TurnStep, Zone};
+use crate::ids::Zone;
 use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
 /// Whether `ability` triggers at a step of each player's turn and its effect refers to the
@@ -292,25 +292,7 @@ impl Ctx {
                 let step = self.whose_step(trigger, &format!("first {}", step_name(step)));
                 format!("at the beginning of {step} each turn")
             }
-            TriggerEvent::Step(TurnStep::BeginningOfCombat)
-                if trigger.whose == Players::You
-                    && !trigger.delayed
-                    && !trigger.next_turn
-                    && !trigger.exact_turn =>
-            {
-                "at the beginning of combat on your turn".to_owned()
-            }
-            // "Destroy that creature at end of combat": the next end of combat step, which Oracle
-            // text words without "the beginning of" or "step".
-            TriggerEvent::Step(TurnStep::EndOfCombat)
-                if trigger.delayed && trigger.whose == Players::EachPlayer =>
-            {
-                "at end of combat".to_owned()
-            }
-            TriggerEvent::Step(step) => format!(
-                "at the beginning of {}",
-                self.whose_step(trigger, step_name(step))
-            ),
+            TriggerEvent::Step(step) => self.step_text(trigger, step),
             TriggerEvent::MainPhase
                 if trigger.whose == Players::You
                     && !trigger.delayed
@@ -692,7 +674,8 @@ impl Ctx {
                 if matches!(trigger.subject, Subject::This)
                     && self
                         .face
-                        .is_some_and(|face| !face.types.contains(crate::Types::CREATURE)) =>
+                        .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
+                    && self.this != super::THIS_CREATURE =>
             {
                 "is put into a graveyard from the battlefield".to_owned()
             }

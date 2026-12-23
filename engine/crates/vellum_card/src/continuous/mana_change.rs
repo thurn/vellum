@@ -7,7 +7,7 @@
 //! [CR 605.4a](https://yawgatog.com/resources/magic-rules/#R6054a)).
 
 use crate::filter::Filter;
-use crate::mana::ManaSet;
+use crate::mana::{ManaColor, ManaSet};
 
 /// A change to the mana produced when a permanent is tapped for mana
 /// ([CR 106.12](https://yawgatog.com/resources/magic-rules/#R10612)): either a triggered mana
@@ -18,7 +18,19 @@ use crate::mana::ManaSet;
 #[derive(Clone, Copy, Debug)]
 pub enum ManaChange {
     /// "Whenever a player taps [tapped] for mana, that player adds an additional [added]."
-    Adds { tapped: Tapped, added: Added },
+    ///
+    /// `produced` is the type of mana the tap must have made, as Ultima, Origin of Oblivion's
+    /// "Whenever you tap a land for {C}, add an additional {C}" asks ([CR 106.12a]): such an
+    /// ability "triggers whenever such a mana ability resolves and produces mana or the
+    /// specified type of mana." It triggers once for the tap, however much of that type the tap
+    /// made and whatever else it made. The mana it adds is of that same type.
+    ///
+    /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+    Adds {
+        tapped: Tapped,
+        added: Added,
+        produced: Option<ManaColor>,
+    },
     /// "If you tap [tapped] for mana, it produces [by] times as much of that mana instead."
     /// Replaces the tapped ability's own product; does not multiply mana an [`Adds`](Self::Adds)
     /// change contributes.
@@ -45,6 +57,23 @@ pub enum Tapped {
     /// permanent, only its controller tapping it for mana counts, and it is that player who
     /// adds the mana.
     Your(Filter),
+}
+
+impl ManaChange {
+    /// Whether an addition that asks for a type of mana produced adds mana of that type alone,
+    /// the only kind the mana solver reads.
+    pub const fn adds_what_it_asks(&self) -> bool {
+        match self {
+            ManaChange::Adds {
+                added,
+                produced: Some(color),
+                ..
+            } => matches!(added, Added::Of(mana) if mana.colors == 1 << color.index()),
+            ManaChange::Adds { produced: None, .. }
+            | ManaChange::Multiplies { .. }
+            | ManaChange::ReplaceIfAtLeast { .. } => true,
+        }
+    }
 }
 
 /// The additional mana a [`ManaChange::Adds`] produces.

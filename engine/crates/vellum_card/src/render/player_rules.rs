@@ -208,6 +208,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::UntilAnotherExiledWithThis) => {
             format!("until you exile another card with this permanent, {clause}")
         }
+        Some(Duration::WhileAffectedHas(kind)) => {
+            format!("{}, {clause}", super::words::while_it_has(kind, "it"))
+        }
         Some(Duration::WhileSource(bound)) => {
             format!(
                 "{}, {clause}",

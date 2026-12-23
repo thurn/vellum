@@ -12,6 +12,7 @@ use crate::prelude::*;
 static EXTRA_ANY_COLOR: ManaChange = ManaChange::Adds {
     tapped: Tapped::AttachedTo,
     added: Added::AnyColor(1),
+    produced: None,
 };
 
 pub static CARD: CardDef = Printed::FertileGround

@@ -281,6 +281,25 @@ fn mode_neighbours(
             ));
         }
     }
+    if let Some(shared) = modal.shared {
+        let base = *ability;
+        let with_shared = move |shared: &'static Effect| {
+            base.with_modes(leak(Modal {
+                shared: Some(shared),
+                ..*modal
+            }))
+        };
+        let targets = modal.modes.first().map_or(&[][..], |mode| mode.targets);
+        let mut effects = Vec::new();
+        super::targets::targeting(targets, || {
+            effects::checking(Some(instruction_check(valid, with_shared)), || {
+                effects::effect_neighbours(shared, &format!("{at}, shared"), &mut effects);
+            });
+        });
+        for (node, kind, name, changed) in effects {
+            out.push((node, kind, name, with_shared(leak(changed))));
+        }
+    }
     for (m, mode) in modal.modes.iter().enumerate() {
         let base = *ability;
         let with_mode = move |changed: Mode| {
@@ -569,6 +588,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileAttached
         | Duration::EndOfCombat
         | Duration::UntilAnotherExiledWithThis
+        | Duration::WhileAffectedHas(_)
         | Duration::WhileSource(_) => return None,
     };
     Some((

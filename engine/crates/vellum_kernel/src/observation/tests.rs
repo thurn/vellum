@@ -238,6 +238,7 @@ fn modal_hidden_pick_finds_mode_filter() {
         choose: ModeCount::ONE,
         repeat: false,
         extra: None,
+        shared: None,
         modes: &[
             Mode::new(&vellum_card::Effect::Sequence(&[]), &[]),
             Mode::new(&HIDDEN_PICK, &[]),

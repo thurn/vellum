@@ -86,8 +86,8 @@ pub fn mode_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, index: u8) 
     Some(render_mode(
         t.def(entry.card()),
         entry.face(),
+        modal,
         mode,
-        modal.tiered,
         &obs.shown().entry_words(entry),
     ))
 }

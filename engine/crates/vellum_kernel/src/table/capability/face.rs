@@ -315,6 +315,9 @@ impl Capability {
                 if modal.has_mode_costs() {
                     found |= Capability::CostedModes.bit();
                 }
+                if let Some(shared) = modal.shared {
+                    found |= body_capabilities(Behavior::Data(shared));
+                }
                 for mode in modal.modes {
                     found |= body_capabilities(Behavior::Data(mode.effect));
                 }

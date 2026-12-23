@@ -48,6 +48,7 @@ static ELF: CardDef = vellum_card::definition::card(
 static CHOSEN_AURA_CHANGE: ManaChange = ManaChange::Adds {
     tapped: Tapped::AttachedTo,
     added: Added::ChosenColor,
+    produced: None,
 };
 
 static UTOPIA_AURA: CardDef = vellum_card::definition::card(
@@ -66,6 +67,7 @@ static UTOPIA_AURA: CardDef = vellum_card::definition::card(
 static FERTILE_CHANGE: ManaChange = ManaChange::Adds {
     tapped: Tapped::AttachedTo,
     added: Added::AnyColor(1),
+    produced: None,
 };
 
 static FERTILE_AURA: CardDef = vellum_card::definition::card(
@@ -83,6 +85,7 @@ static FERTILE_AURA: CardDef = vellum_card::definition::card(
 static MARKET_CHANGE: ManaChange = ManaChange::Adds {
     tapped: Tapped::AttachedTo,
     added: Added::AnyColor(2),
+    produced: None,
 };
 
 static MARKET_AURA: CardDef = vellum_card::definition::card(
@@ -480,6 +483,7 @@ fn any_color_zero_is_malformed() {
     static BAD_CHANGE: ManaChange = ManaChange::Adds {
         tapped: Tapped::AttachedTo,
         added: Added::AnyColor(0),
+        produced: None,
     };
     static BAD_CARD: CardDef = CardDef {
         name: "Bad AnyColor Zero",

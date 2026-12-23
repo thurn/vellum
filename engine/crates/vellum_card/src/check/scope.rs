@@ -27,6 +27,17 @@ impl Scope<'_> {
         };
         let mut i = 0;
         while i < modal.modes.len() {
+            // The shared instruction is read with the mode's own targets.
+            if let Some(shared) = modal.shared {
+                checked = both(
+                    checked,
+                    Scope {
+                        ability: &modal.modes[i].sharing(shared),
+                        ..self
+                    }
+                    .ability(),
+                );
+            }
             checked = both(
                 checked,
                 Scope {
@@ -570,7 +581,8 @@ impl Scope<'_> {
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
-            | Condition::AttackedWith(players, _) => self.players(players),
+            | Condition::AttackedWith(players, _)
+            | Condition::DealtCombatDamageBy { players, .. } => self.players(players),
             Condition::Paid(kind) => {
                 let casting = self.face.casting;
                 let mut i = 0;

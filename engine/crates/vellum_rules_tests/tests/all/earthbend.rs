@@ -88,6 +88,7 @@ static DIG_UP: CardDef = card(
 static EXTRA_GREEN: ManaChange = ManaChange::Adds {
     tapped: Tapped::Your(Filter::Types(Types::CREATURE)),
     added: Added::Of(ManaSet::one(ManaColor::Green)),
+    produced: None,
 };
 static BONUS: CardDef = card(
     "Test Creature Bonus",

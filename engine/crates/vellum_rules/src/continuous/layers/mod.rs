@@ -409,7 +409,9 @@ fn apply_layers<L: Layout>(
                 applied.printed_mana_changed |= removes_abilities
                     || matches!(
                         a.change,
-                        LayerChange::AddSubtype(_) | LayerChange::AddEveryBasicLandType
+                        LayerChange::AddSubtype(_)
+                            | LayerChange::AddEveryBasicLandType
+                            | LayerChange::LoseLandTypes
                     );
                 applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
             }

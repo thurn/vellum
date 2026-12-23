@@ -238,6 +238,9 @@ impl Ability {
             if let Some(amount) = modal.choose.up_to {
                 amount.walk(visit);
             }
+            if let Some(shared) = modal.shared {
+                shared.walk(visit);
+            }
             for mode in modal.modes {
                 for spec in mode.targets {
                     spec.filter.walk(visit);

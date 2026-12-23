@@ -80,51 +80,47 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
         ));
     };
     match *change {
-        ManaChange::Adds { tapped, added } => {
+        ManaChange::Adds {
+            tapped,
+            added,
+            produced,
+        } => {
+            let adds = |tapped| ManaChange::Adds {
+                tapped,
+                added,
+                produced,
+            };
+            // "For {C}" as "for mana": a tap for another type adds the mana too.
+            if produced.is_some() {
+                push(
+                    "any mana produced".to_owned(),
+                    ManaChange::Adds {
+                        tapped,
+                        added,
+                        produced: None,
+                    },
+                );
+            }
             match tapped {
                 Tapped::A(filter) => {
-                    push(
-                        "your permanents".to_owned(),
-                        ManaChange::Adds {
-                            tapped: Tapped::Your(filter),
-                            added,
-                        },
-                    );
+                    push("your permanents".to_owned(), adds(Tapped::Your(filter)));
                     for (name, f) in super::filters(filter) {
-                        push(
-                            name,
-                            ManaChange::Adds {
-                                tapped: Tapped::A(f),
-                                added,
-                            },
-                        );
+                        push(name, adds(Tapped::A(f)));
                     }
                 }
                 Tapped::Your(filter) => {
                     push(
                         "any player's permanents".to_owned(),
-                        ManaChange::Adds {
-                            tapped: Tapped::A(filter),
-                            added,
-                        },
+                        adds(Tapped::A(filter)),
                     );
                     for (name, f) in super::filters(filter) {
-                        push(
-                            name,
-                            ManaChange::Adds {
-                                tapped: Tapped::Your(f),
-                                added,
-                            },
-                        );
+                        push(name, adds(Tapped::Your(f)));
                     }
                 }
                 Tapped::AttachedTo => {
                     push(
                         "your lands".to_owned(),
-                        ManaChange::Adds {
-                            tapped: Tapped::Your(Filter::Types(Types::LAND)),
-                            added,
-                        },
+                        adds(Tapped::Your(Filter::Types(Types::LAND))),
                     );
                 }
             }
@@ -135,6 +131,7 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
                         ManaChange::Adds {
                             tapped,
                             added: Added::AnyColor(v),
+                            produced,
                         },
                     );
                 }

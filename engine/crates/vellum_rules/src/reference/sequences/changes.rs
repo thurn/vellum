@@ -7,7 +7,7 @@ use crate::filter::Evaluate;
 use crate::layout::Layout;
 use crate::state::{Payload, State};
 use crate::table::GameTable;
-use vellum_card::{Added, Behavior, ManaChange, ManaSet, Tapped, Words};
+use vellum_card::{Added, Behavior, ManaChange, ManaColor, ManaSet, Tapped, Words};
 
 use super::Activation;
 use super::production::{reference_could_produce, reference_exiled_colors};
@@ -16,6 +16,8 @@ use super::production::{reference_could_produce, reference_exiled_colors};
 pub(in crate::reference) struct ReferenceChanges {
     terms: Vec<(u8, u8, bool)>,
     type_produced: u8,
+    /// By kind, what is added once if the tap made some of it.
+    if_produced: [u8; 6],
     replacements: Vec<ReferenceReplacement>,
 }
 
@@ -39,11 +41,16 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
 ) -> Option<ReferenceChanges> {
     let mut terms = Vec::new();
     let mut type_produced = 0u8;
+    let mut if_produced = [0u8; 6];
     let mut replacements = Vec::new();
     let is_land = s.derived(slot).types.intersects(Types::LAND);
     let tapped_controller = s.controller(slot);
-    let mut record = |added: Added, source_slot: Option<L::Slot>| {
+    let mut record = |added: Added, produced: Option<ManaColor>, source_slot: Option<L::Slot>| {
         match added {
+            Added::Of(mana) if let Some(color) = produced => {
+                let n = &mut if_produced[color.index()];
+                *n = n.checked_add(mana.amount)?;
+            }
             Added::Of(mana) => terms.push((mana.colors, mana.amount, false)),
             Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
             Added::ChosenColor => {
@@ -74,14 +81,18 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             ManaChange::Adds {
                 tapped: Tapped::A(filter),
                 added,
-            } if filter.matches(s, t, slot, effect.controller, &words) => record(added, None)?,
+                produced,
+            } if filter.matches(s, t, slot, effect.controller, &words) => {
+                record(added, produced, None)?;
+            }
             ManaChange::Adds {
                 tapped: Tapped::Your(filter),
                 added,
+                produced,
             } if tapped_controller == effect.controller
                 && filter.matches(s, t, slot, effect.controller, &words) =>
             {
-                record(added, None)?;
+                record(added, produced, None)?;
             }
             ManaChange::Multiplies { tapped, by }
                 if tapped_controller == effect.controller
@@ -108,7 +119,11 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                 continue;
             };
             match *change {
-                ManaChange::Adds { tapped, added } => {
+                ManaChange::Adds {
+                    tapped,
+                    added,
+                    produced,
+                } => {
                     let matches = match tapped {
                         Tapped::A(filter) => {
                             let words = s.words_of(source_slot);
@@ -123,7 +138,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         Tapped::AttachedTo => s.object(source_slot).attached_to() == Some(slot),
                     };
                     if matches {
-                        record(added, Some(source_slot))?;
+                        record(added, produced, Some(source_slot))?;
                     }
                 }
                 ManaChange::ReplaceIfAtLeast {
@@ -150,6 +165,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     Some(ReferenceChanges {
         terms,
         type_produced,
+        if_produced,
         replacements,
     })
 }
@@ -311,7 +327,7 @@ fn with_additions(
 ) -> Activation {
     let extra_terms = changes.terms.as_slice();
     let type_produced = changes.type_produced;
-    if type_produced == 0 {
+    if type_produced == 0 && changes.if_produced == [0; 6] {
         return Activation::of_split(price, own_terms, extra_terms, restricted);
     }
     // Expand the product to concrete colors before adding triggered mana.
@@ -362,6 +378,11 @@ fn with_additions(
             produced_mask,
             usize::from(type_produced),
         ));
+        for (k, &n) in changes.if_produced.iter().enumerate() {
+            if produced_mask & (1 << k) != 0 {
+                unres.extend(std::iter::repeat_n(1u8 << k, usize::from(n)));
+            }
+        }
         let pair = (unres, res);
         if !result_makes.contains(&pair) {
             result_makes.push(pair);

@@ -5,9 +5,7 @@
 //!
 //! Implements: none. Indexes facts from the card vocabulary for the AI's win prover.
 
-use vellum_card::{
-    AbilityKind, Behavior, CardDef, Effect, Finish, Quantities, ShortcutOutcome, Types,
-};
+use vellum_card::{AbilityKind, CardDef, Effect, Finish, Quantities, ShortcutOutcome, Types};
 
 use super::GameTable;
 use crate::ids::{CardId, Seat};
@@ -71,16 +69,10 @@ impl Goals {
 
 /// Every effect of `def`'s faces that its data says: each ability's body and each mode's.
 fn effects(def: &CardDef) -> impl Iterator<Item = (AbilityKind, &'static Effect)> + '_ {
-    def.faces.iter().flat_map(|f| f.abilities).flat_map(|a| {
-        let body = match a.body() {
-            Behavior::Data(effect) => Some(effect),
-            Behavior::Custom(_) => None,
-        };
-        let modes = a.modes().map_or(&[][..], |modal| modal.modes);
-        (body.into_iter())
-            .chain(modes.iter().map(|mode| mode.effect))
-            .map(move |effect| (a.kind(), effect))
-    })
+    def.faces
+        .iter()
+        .flat_map(|f| f.abilities)
+        .flat_map(|a| a.data_effects().map(move |effect| (a.kind(), effect)))
 }
 
 /// What the wins of `def`'s faces read, or `None` if none of them wins the game.

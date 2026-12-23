@@ -22,6 +22,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
 static EXTRA_GREEN: ManaChange = ManaChange::Adds {
     tapped: Tapped::Your(Filter::Types(Types::CREATURE)),
     added: Added::Of(ManaSet::one(ManaColor::Green)),
+    produced: None,
 };
 
 pub static CARD: CardDef = Printed::LeylineOfAbundance
@@ -48,6 +49,21 @@ pub mod scenarios {
     const MYR: &str = Card::GoldMyr;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // "Whenever you tap": the opponent's creature makes the one {G} it says.
+        Scenario::new(
+            "an opponent's creature tapped for mana adds nothing beside Leyline of Abundance",
+        )
+        .interaction(&[Card::LlanowarElves])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[LEYLINE])
+        .battlefield(P1, &[Card::LlanowarElves])
+        .hand(P1, &[Prop::Equipment])
+        .actions(&[
+            THEM.casts(Prop::Equipment),
+            Resolve,
+            THEM.tapped(Card::LlanowarElves, 1),
+            THEM.mana(ManaColor::Green, 0),
+        ]),
         // On the draw, the Leyline has to enter untapped to be untapped on the first turn.
         Scenario::new(
             "a Leyline of Abundance in the opening hand begins on the battlefield untapped",

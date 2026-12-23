@@ -184,6 +184,28 @@ impl Scope<'_> {
                 duration: Duration::WhileControlled | Duration::WhileAttached,
                 ..
             } => Err(Malformed::WhileControlled),
+            // "For as long as [it] has a [kind] counter on it" follows the counters of the
+            // permanent a layer change affects.
+            Effect::ChangeRule {
+                duration: Duration::WhileAffectedHas(_),
+                ..
+            }
+            | Effect::ChangeMana {
+                duration: Duration::WhileAffectedHas(_),
+                ..
+            }
+            | Effect::ChangeText {
+                duration: Duration::WhileAffectedHas(_),
+                ..
+            }
+            | Effect::BecomeCopy {
+                duration: Duration::WhileAffectedHas(_),
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::WhileAffectedHas(_),
+                ..
+            } => Err(Malformed::WhileAffectedHas),
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {
@@ -448,6 +470,7 @@ impl Scope<'_> {
                                         | Duration::EndOfCombat
                                         | Duration::EndOfYourNextTurn
                                         | Duration::UntilAnotherExiledWithThis
+                                        | Duration::WhileAffectedHas(_)
                                 )
                             )
                     );
@@ -502,6 +525,9 @@ impl Scope<'_> {
                     },
                 ..
             } => Err(Malformed::ManaChange),
+            Effect::ChangeMana { change, .. } if !change.adds_what_it_asks() => {
+                Err(Malformed::ManaChange)
+            }
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::May { .. }

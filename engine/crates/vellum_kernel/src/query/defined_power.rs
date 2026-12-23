@@ -109,6 +109,7 @@ impl<L: Layout> State<L> {
                     | Modification::ModifyPt(..)
                     | Modification::ModifyPtBy { .. }
                     | Modification::LoseAllAbilities
+                    | Modification::LoseLandTypes
                     | Modification::LoseAbility(_)
                     | Modification::LoseKeywords(_)
                     | Modification::CantHaveKeywords(_)

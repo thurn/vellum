@@ -98,6 +98,7 @@ impl ChosenKind {
             | Purpose::Choose
             | Purpose::EnterAsCopy
             | Purpose::Enchant
+            | Purpose::Attach
             | Purpose::Discard
             | Purpose::Cleanup
             | Purpose::PutOnBottom

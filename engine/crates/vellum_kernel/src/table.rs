@@ -25,6 +25,7 @@ use lists::{Lists, gather_extra, gather_lists};
 
 mod capability;
 mod cards;
+mod counter_durations;
 mod dungeons;
 mod face_facts;
 mod goals;
@@ -240,6 +241,9 @@ pub struct GameTable {
     speed: Option<(CardIx, LargeCardIx)>,
     /// [`GameTable::batches`].
     batches: bool,
+    /// Per game index of a card with an effect that lasts while what it affects has a counter,
+    /// the kind of counter ([`GameTable::kept_by_counter`]).
+    kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -491,6 +495,7 @@ impl GameTable {
                     .collect()
             })
             .collect();
+        let kept_by_counter = counter_durations::of(&defs);
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
         let history_filters = capability::history_filters(&defs);
         // The five first counts keep their own places through their capabilities; each other
@@ -552,6 +557,7 @@ impl GameTable {
             names,
             additional_face_names,
             batches: true,
+            kept_by_counter,
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

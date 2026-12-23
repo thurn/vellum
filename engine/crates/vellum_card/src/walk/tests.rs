@@ -108,6 +108,7 @@ fn what_a_card_creates_includes_what_its_modes_create() {
             repeat: false,
             modes: &[Mode::new(&MAKE, &[])],
             extra: None,
+            shared: None,
             spree: false,
         })])],
     );
