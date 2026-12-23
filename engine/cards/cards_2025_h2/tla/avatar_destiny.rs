@@ -8,7 +8,6 @@
 //! When enchanted creature dies, mill cards equal to its power. Return this card to its owner's
 //! hand and up to one creature card milled this way to the battlefield under your control.
 // End of the generated card header.
-// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
