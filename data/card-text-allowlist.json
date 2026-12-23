@@ -702,5 +702,13 @@
     "diff": [
       "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
     ]
+  },
+  "Aunt May": {
+    "reason": "wording",
+    "note": "\"It's a Spider\" asks whether the creature that entered is a Spider; the renderer says \"that creature is a Spider card\" of the same subtype test on the same creature.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }
