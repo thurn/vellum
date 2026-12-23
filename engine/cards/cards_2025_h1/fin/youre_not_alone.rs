@@ -5,6 +5,7 @@
 //! Target creature gets +2/+2 until end of turn. If you control three or more creatures, it gets
 //! +4/+4 until end of turn instead.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

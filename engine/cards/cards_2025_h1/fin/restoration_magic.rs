@@ -9,6 +9,7 @@
 //! • Curaga — {3}{W} — Permanents you control gain hexproof and indestructible until end of turn.
 //! You gain 6 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

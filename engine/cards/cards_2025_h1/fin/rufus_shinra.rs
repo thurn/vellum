@@ -5,6 +5,7 @@
 //! Whenever Rufus Shinra attacks, if you don't control a creature named Darkstar, create Darkstar,
 //! a legendary 2/2 white and black Dog creature token.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

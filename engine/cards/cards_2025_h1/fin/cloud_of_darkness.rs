@@ -6,6 +6,7 @@
 //! Particle Beam — When Cloud of Darkness enters, target creature an opponent controls gets -X/-X
 //! until end of turn, where X is the number of permanent cards in your graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

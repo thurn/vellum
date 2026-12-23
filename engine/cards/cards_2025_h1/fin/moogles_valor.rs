@@ -5,6 +5,7 @@
 //! For each creature you control, create a 1/2 white Moogle creature token with lifelink. Then
 //! creatures you control gain indestructible until end of turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

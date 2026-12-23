@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, you may pay 1 life. If you do, draw a card and put a +1/+1
 //! counter on Seymour Flux.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
