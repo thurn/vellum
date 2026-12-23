@@ -13,7 +13,15 @@ from .build import Ability, Build
 from .costs import cost, restrictions
 from .effects import effect
 from .node import COLORS, Json, Node, Unsupported, fixed, items, node_kind, tag
-from .registry import EFFECTS, FOLDS, GATES, PRODUCED, REPLACEMENTS, Fold
+from .registry import (
+    EFFECTS,
+    FOLDS,
+    GATES,
+    PRODUCED,
+    REPLACEMENTS,
+    TARGET_HEADS,
+    Fold,
+)
 from .rider import drops_rider
 from .heads import read_head
 from .hoist import hoisted_trigger
@@ -387,7 +395,12 @@ def target_head(
     test: str,
 ) -> Ability:
     """A `TargetOnly` head and the chain after it: the head adds the ability's target (see
-    `heads.read_head`) and has no effect, and the links after it act on that target."""
+    `heads.read_head`) and has no effect, and the links after it act on that target. A
+    `TARGET_HEADS` reader may take the head and its chain first."""
+    for head in TARGET_HEADS:
+        effects = head(body, build, child, duration, up_to, optional, test)
+        if effects is not None:
+            return Ability("", effects, tuple(build.targets))
     read_head(body, build, child, duration, up_to, optional, test)
     following = ability(child, build, parent=True)
     return Ability("", following.effects, tuple(build.targets))

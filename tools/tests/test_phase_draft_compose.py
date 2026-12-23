@@ -9,8 +9,15 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import draft, phase_draft
-from vellum_tools.phase_draft import Ability, Build, Unsupported, delayed, triggers
+from vellum_tools import draft, phase_draft, render_diff
+from vellum_tools.phase_draft import (
+    Ability,
+    Build,
+    Unsupported,
+    delayed,
+    shapes,
+    triggers,
+)
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-compose.json"
 CARDS: dict[str, dict[str, Any]] = json.loads(FIXTURE.read_text())
@@ -227,3 +234,67 @@ def test_an_ability_index_past_the_face_is_rejected() -> None:
             assert error.node_kind == "ability:index"
         else:
             raise AssertionError(own)
+
+
+def normalized(card: str, field: str = "abilities") -> dict[str, Any]:
+    """The card's one node of `field` as drafting reads it, after `shapes`."""
+    entry = CARDS[card]
+    lines = str(entry["oracle_text"]).splitlines()
+    context = render_diff.Context((str(entry["name"]),))
+    shaped = shapes.card(copy.deepcopy(entry), lines, context)
+    return cast(list[dict[str, Any]], shaped[field])[0]
+
+
+def drafted(value: dict[str, Any], field: str = "abilities") -> str:
+    build = Build()
+    if field == "abilities":
+        return phase_draft.ability(value, build).expression()
+    return triggers.triggered(value, build).expression()
+
+
+def refused(value: dict[str, Any], field: str = "abilities") -> str:
+    with pytest.raises(Unsupported) as raised:
+        drafted(value, field)
+    return raised.value.node_kind
+
+
+def test_a_target_creature_deals_damage_equal_to_its_power() -> None:
+    expression = drafted(normalized("wing_puncture"))
+    assert expression == (
+        "Ability::spell().targeting(&["
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
+        "Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])), "
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
+        "Filter::Types(Types::CREATURE), Filter::Keywords(Keywords::FLYING)]))])"
+        ".effect(&Effect::DealDamageFrom { from: target(), to: nth_target(1), "
+        "amount: Amount::Power(target()) })"
+    )
+
+
+def test_a_creature_that_damages_a_player_is_rejected() -> None:
+    assert (
+        refused(normalized("soul's_fire")) == "effect:DealDamage.damage_source@player"
+    )
+
+
+def test_you_may_tap_or_untap_the_target() -> None:
+    expression = drafted(normalized("teller_of_tales", "triggers"), "triggers")
+    assert expression == (
+        "Ability::triggered(&Trigger::casts(Players::You, Filter::AnyOf(&["
+        "Filter::Subtype(Subtype::Spirit), Filter::Subtype(Subtype::Arcane)])))"
+        ".target(&TargetSpec::creature())"
+        ".effect(&may(you(), &if_else(Condition::Is(target(), Filter::Tapped), "
+        "&Effect::Untap(target()), &Effect::Tap(target()))))"
+    )
+
+
+def test_a_mandatory_tap_or_untap_is_rejected() -> None:
+    value = normalized("teller_of_tales", "triggers")
+    value["execute"]["optional"] = value["optional"] = False
+    value["description"] = value["description"].replace("you may tap", "tap")
+    assert refused(value, "triggers") == "effect:ChooseOneOf.SetTapState@mandatory"
+
+
+def test_a_target_head_before_a_die_roll_is_rejected() -> None:
+    value = normalized("aberrant_mind_sorcerer", "triggers")
+    assert refused(value, "triggers") == "effect:TargetOnly"
