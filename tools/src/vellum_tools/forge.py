@@ -23,10 +23,9 @@ from .forge_payment import (
     record_payment_pick,
     refuse_unexported_pick,
     replays_plan,
-    resolve_after_activation,
-    resolve_after_cast,
     resolve_after_choice,
     resolved_in_cast,
+    resolved_silently,
     sick_setup,
     starts_payment,
     taps,
@@ -529,14 +528,10 @@ def export(
                         # The last mode can leave forced targets for this cast.
                         at = len(steps) if previous == "Mode" else forced_start
                         steps.insert(at, replay)
-                if 0 < i < len(trace) and actions[i - 1]["action"] == "Cast":
-                    replay = resolve_after_cast(trace[i - 1], position)
-                    if replay is not None:
-                        steps.append(replay)
-                if 0 < i < len(trace) and actions[i - 1]["action"] == "Activate":
-                    replay = resolve_after_activation(steps, trace[i - 1], position)
-                    if replay is not None:
-                        steps.append(replay)
+                if 0 < i < len(trace):
+                    steps += resolved_silently(
+                        steps, actions[i - 1], trace[i - 1], position
+                    )
                 if position.get("kind") == "Priority":
                     paying = None
                 flashback = cast(list[str], position.get("flashback", []))
