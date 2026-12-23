@@ -350,7 +350,7 @@ fn show_choices<L: Layout>(
                 Msg::prompt_remove_counter_kind_option(kind.name())
             } else if d.prompt.purpose == Purpose::ChooseKeyword {
                 let keyword = vellum_card::Keywords(1 << number);
-                Msg::literal(vellum_card::render::render_keyword(keyword))
+                Msg::prompt_choose_keyword_option(vellum_card::render::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {
