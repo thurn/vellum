@@ -32,8 +32,9 @@ pub(super) fn passes<L: Layout>(
         Filter::SubtypeWord(word) => d.subtypes.contains(t.subtypes(), word.read(&by.words)),
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
-        // Only a spell's cost reads it, never a layer.
-        Filter::SharesColorWithThis => false,
+        // Only a spell's cost reads the colors, never a layer, and a permanent is no card
+        // in a graveyard or exile that could flash back.
+        Filter::SharesColorWithThis | Filter::HasFlashback => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::Whose(vellum_card::Players::Chosen) => {
@@ -66,8 +67,6 @@ pub(super) fn passes<L: Layout>(
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
-        // A permanent is no card in a graveyard or exile that could flash back.
-        Filter::HasFlashback => false,
         // The designation is the memo's player's while they control it (see CR 701.54e),
         // the controller layer 2 settled.
         Filter::RingBearer(players) => {

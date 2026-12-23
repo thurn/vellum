@@ -93,11 +93,10 @@ impl Ctx {
         };
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
-        let named = match spec.kind {
-            TargetKind::GraveyardCard if spec.same_owner => {
-                format!("{named} from a single graveyard")
-            }
-            _ => named,
+        let named = if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
+            format!("{named} from a single graveyard")
+        } else {
+            named
         };
         if spec.per_opponent {
             return format!("up to one target {named} that opponent controls");
