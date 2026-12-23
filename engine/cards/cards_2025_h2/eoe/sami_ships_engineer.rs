@@ -5,7 +5,7 @@
 //! At the beginning of your end step, if you control two or more tapped creatures, create a tapped
 //! 2/2 colorless Robot artifact creature token.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

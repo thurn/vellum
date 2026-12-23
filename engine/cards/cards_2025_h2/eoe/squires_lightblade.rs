@@ -8,7 +8,7 @@
 //! Equipped creature gets +1/+0.
 //! Equip {3}
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

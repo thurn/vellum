@@ -6,7 +6,7 @@
 //! Whenever this creature becomes tapped, you may sacrifice another creature or artifact. If you
 //! do, draw a card.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

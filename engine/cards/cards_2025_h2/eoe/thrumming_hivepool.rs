@@ -6,7 +6,7 @@
 //! Slivers you control have double strike and haste.
 //! At the beginning of your upkeep, create two 1/1 colorless Sliver creature tokens.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Thrumming Hivepool

@@ -4,7 +4,7 @@
 //!
 //! {T}, Tap an untapped permanent you control: Add one mana of any color.
 // End of the generated card header.
-// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (no-oracle, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};

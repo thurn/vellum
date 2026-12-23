@@ -5,7 +5,7 @@
 //! Whenever you cast your second spell each turn, create a 1/1 colorless Drone artifact creature
 //! token with flying and "This token can block only creatures with flying."
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

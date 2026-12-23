@@ -5,7 +5,7 @@
 //! At the beginning of your end step, if you control two or more tapped creatures, put a +1/+1
 //! counter on this creature.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

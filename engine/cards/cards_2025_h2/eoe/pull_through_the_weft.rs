@@ -5,7 +5,7 @@
 //! Return up to two target nonland permanent cards from your graveyard to your hand, then return up
 //! to two target land cards from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

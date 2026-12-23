@@ -5,7 +5,7 @@
 //! Focus Fire deals X damage to target attacking or blocking creature, where X is 2 plus the number
 //! of creatures and/or Spacecraft you control.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! • Search your library for an artifact card, reveal it, put it into your hand, then shuffle.
 //! • Return target artifact card from your graveyard to your hand.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

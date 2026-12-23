@@ -6,7 +6,7 @@
 //! • Create two 1/1 white Human Soldier creature tokens.
 //! • Put a +1/+1 counter on each creature you control.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

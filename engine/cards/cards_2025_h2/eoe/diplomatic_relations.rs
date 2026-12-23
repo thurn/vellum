@@ -5,7 +5,7 @@
 //! Target creature you control gets +1/+0 and gains vigilance until end of turn. It deals damage
 //! equal to its power to target creature an opponent controls.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

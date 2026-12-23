@@ -7,7 +7,7 @@
 //! those cards into your hand. If this spell was kicked, put two of those cards into your hand
 //! instead. Put the rest on the bottom of your library in a random order.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
