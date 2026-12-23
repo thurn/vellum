@@ -300,7 +300,7 @@ const GREATEST_OTHER: &[Scenario] = &[
         .battlefield(P0, &[ESCORT, THOPTER, names::JUGGERNAUT])
         .actions(&[ME.pt(ESCORT, 4, 4)]),
     Scenario::new("Emissary Escort counts neither itself nor an opponent's artifact")
-        .interaction(&[names::JUGGERNAUT])
+        .interaction(&[KRAVEN, names::JUGGERNAUT])
         .battlefield(P0, &[ESCORT, KRAVEN])
         .battlefield(P1, &[names::JUGGERNAUT])
         .actions(&[ME.pt(ESCORT, 0, 4)]),

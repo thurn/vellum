@@ -260,9 +260,7 @@
       "shows": "text \"(Disruptor Flute) Choose a card name.\""
     },
     "Void": {
-      "recording": "hylderblade/a-void-trigger-waits-on-the-stack-after-a-creature-dies",
-      "at": "end",
-      "shows": "card \"Hylderblade\" stack"
+      "open": "The pack leaves out cards whose interface nobody has reviewed yet, and so far that is every card with void. The Hylderblade scenario \"a void trigger waits on the stack after a creature dies\" shows it."
     },
     "Revolt": {
       "recording": "revolt-fatal-push",
@@ -697,9 +695,9 @@
       "shows": "text \"Tap a creature to add charge counters equal to its power.\""
     },
     "Abilities gained and lost": {
-      "recording": "spectacular-spider-man/ability-0",
-      "at": "end",
-      "shows": "card \"Spectacular Spider-Man\" battlefield.yours.creatures"
+      "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
+      "at": "step:9.3.0",
+      "shows": "card \"Bark-Knuckle Boxer\" battlefield.yours.creatures"
     }
   }
 }

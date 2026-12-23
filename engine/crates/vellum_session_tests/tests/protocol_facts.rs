@@ -397,21 +397,38 @@ fn a_battlefield_count_counts_the_permanents_that_match() {
     }
 }
 
-/// Crypt Feaster's threshold, "seven or more cards in your graveyard", counts only its
-/// controller's graveyard, and both seats read 5 of 7, each naming the graveyard as theirs or the opponent's.
+/// Doc Ock's "eight or more cards in your graveyard" counts only its controller's graveyard, and
+/// both seats read 5 of 8, each naming the graveyard as theirs or the opponent's.
 #[test]
 fn a_zone_count_counts_the_cards_in_the_controllers_zone() {
-    const SCENARIO: Scenario = Scenario::new("a Feaster over five cards")
-        .battlefield(P0, &[names::CRYPT_FEASTER])
+    const SCENARIO: Scenario = Scenario::new("a Doc Ock over five cards")
+        .battlefield(P0, &[names::DOC_OCK_SINISTER_SCIENTIST])
         .graveyard(P0, &[names::ISLAND; 5])
         .graveyard(P1, &[names::ISLAND; 4]);
+    for viewer in [Seat::P0, Seat::P1] {
+        let facts = progress(&SCENARIO, names::DOC_OCK_SINISTER_SCIENTIST, viewer);
+        let fact = (facts.iter())
+            .find(|fact| fact.of == 8)
+            .expect("the graveyard's progress entry");
+        let place = if viewer == Seat::P0 { "your" } else { "their" };
+        assert_eq!(english(&fact.label), format!("Cards in {place} graveyard"));
+        assert_eq!(fact.count, 5);
+    }
+}
+
+/// Crypt Feaster prints "Threshold" before its attack trigger, so its count is named by that
+/// ability word, as a static ability's is, and both seats read 5 of 7.
+#[test]
+fn a_count_of_a_trigger_after_an_ability_word_is_named_by_the_word() {
+    const SCENARIO: Scenario = Scenario::new("a Feaster over five cards")
+        .battlefield(P0, &[names::CRYPT_FEASTER])
+        .graveyard(P0, &[names::ISLAND; 5]);
     for viewer in [Seat::P0, Seat::P1] {
         let facts = progress(&SCENARIO, names::CRYPT_FEASTER, viewer);
         let [fact] = facts.as_slice() else {
             panic!("one progress entry");
         };
-        let place = if viewer == Seat::P0 { "your" } else { "their" };
-        assert_eq!(english(&fact.label), format!("Cards in {place} graveyard"));
+        assert_eq!(english(&fact.label), "Threshold");
         assert_eq!((fact.count, fact.of), (5, 7));
     }
 }
