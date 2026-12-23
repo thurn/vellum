@@ -4,6 +4,7 @@
 //!
 //! Tap two untapped creatures you control: Add one mana of any color.
 // End of the generated card header.
+// Provisional (no-oracle, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
