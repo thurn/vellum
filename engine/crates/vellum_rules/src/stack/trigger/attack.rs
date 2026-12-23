@@ -46,7 +46,7 @@ pub(super) fn attack_trigger<L: Layout>(
                 Subject::A(_) | Subject::Another(_) => {
                     let words = words();
                     attackers
-                        .filter(|slot| subject.matches(s.object_ref(slot), || words))
+                        .filter(|slot| subject.matches_attacker(s.object_ref(slot), words))
                         .sole()
                 }
                 Subject::This

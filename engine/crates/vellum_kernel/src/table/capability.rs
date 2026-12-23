@@ -654,6 +654,10 @@ vellum_card::bit_kinds! {
         /// An ability's target is bounded by the mana spent to cast its source, as Astelli
         /// Reclaimer's, so the trigger carries that amount and its targets are compared with it.
         ManaSpentTargets = 163,
+        /// An ability triggers on a Vehicle its source crewed this turn
+        /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), so paying a crew cost leaves a memo
+        /// on the Vehicle for each creature tapped ([`crate::Memo::CrewedBy`]).
+        ReadsCrewedBy = 164,
     }
     numbers below Capabilities::BITS;
 }

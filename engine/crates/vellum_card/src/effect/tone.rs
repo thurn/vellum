@@ -118,6 +118,16 @@ impl Effect {
                     ToneAcc::None
                 }
             }
+            Effect::DealDamageSplit { parts, .. } => {
+                let mut i = 0;
+                while i < parts.len() {
+                    if is_target_recipient(parts[i].0, target) {
+                        return ToneAcc::One(TargetTone::Harmful);
+                    }
+                    i += 1;
+                }
+                ToneAcc::None
+            }
             Effect::PreventDamage { to, .. } => {
                 if is_target_recipient(to, target) {
                     ToneAcc::One(TargetTone::Beneficial)
@@ -345,6 +355,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

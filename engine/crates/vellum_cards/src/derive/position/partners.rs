@@ -493,6 +493,7 @@ pub(in crate::derive) fn printed(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

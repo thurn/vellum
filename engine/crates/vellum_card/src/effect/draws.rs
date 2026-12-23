@@ -82,6 +82,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Attach { .. }
             | Effect::BecomeCopy { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::ChangeRule { .. }
             | Effect::ChangeText { .. }
@@ -115,6 +116,7 @@ impl Effect {
             | Effect::EndTurn
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Exile(_)
             | Effect::Airbend(_)

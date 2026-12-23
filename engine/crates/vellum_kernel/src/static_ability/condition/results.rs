@@ -1,0 +1,94 @@
+//! Which conditions read what the layers themselves settle.
+//!
+//! Implements: none. Reads static ability conditions.
+
+use vellum_card::{Amount, Condition, Players};
+
+use super::{Counted, counted};
+
+/// Whether `condition` reads the layers' own results: whether the permanent with the ability
+/// passes a filter, how many permanents do, what its controller has in hand or in their
+/// graveyard, or who its controller is ("during your turn", "your life total"). Such a
+/// condition is read as its effect's layer applies, after the preceding layers have settled
+/// the characteristics it needs. "You" is the permanent's controller after layer 2
+/// applies, so a permanent another player gained control of reads its new controller's
+/// turn and life.
+pub fn reads_results(condition: &Condition) -> bool {
+    match condition {
+        // A pair holds while both are creatures one player controls (see CR 702.95e), which
+        // layers 2 and 4 settle.
+        Condition::Is(..)
+        | Condition::TurnOf(_)
+        | Condition::Paired(_)
+        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
+        // A tally is read of the controller after layer 2, as a life total is.
+        Condition::Compare(left, _, right)
+            if matches!(left, Amount::Tally(..)) || matches!(right, Amount::Tally(..)) =>
+        {
+            true
+        }
+        Condition::Compare(left, _, right) => [left, right].into_iter().any(|amount| {
+            matches!(
+                amount,
+                Amount::Count(_)
+                    | Amount::Distinct(vellum_card::Quality::CardType, _)
+                    | Amount::Life(_)
+                    | Amount::Fewest(..)
+                    | Amount::UnspentMana(_)
+                    | Amount::Devotion { .. }
+            ) && matches!(
+                counted(amount),
+                Some(
+                    Counted::Permanents(_)
+                        | Counted::Others(_)
+                        | Counted::Hand
+                        | Counted::GraveyardCards(_)
+                        | Counted::GraveyardTypes(_)
+                        | Counted::Life
+                        | Counted::LowestOpposingLife
+                        | Counted::UnspentMana(_)
+                        | Counted::Devotion(_)
+                )
+            )
+        }),
+        Condition::Not(condition) => reads_results(condition),
+        Condition::All(conditions) | Condition::Any(conditions) => {
+            conditions.iter().any(reads_results)
+        }
+        Condition::Paid(_)
+        | Condition::SpentMana(_)
+        | Condition::AbilityNotUsedThisTurn
+        | Condition::EchoDue
+        | Condition::TributeNotPaid
+        | Condition::ItIs(_)
+        | Condition::Did
+        | Condition::WonFlip
+        | Condition::WonClash
+        | Condition::EnteredThisTurn(_)
+        | Condition::OnBattlefield(_)
+        | Condition::Cast(_)
+        | Condition::CastFrom(..)
+        | Condition::YouDiscarded(_)
+        | Condition::Monstrous(_)
+        | Condition::Renowned(_)
+        | Condition::WasControlledBy(..)
+        | Condition::HasChosenName(_)
+        | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
+        | Condition::FirstOfTurn(_)
+        | Condition::StartingPlayer(_)
+        | Condition::Holds(..)
+        | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
+        | Condition::CompletedDungeon(_)
+        | Condition::CompletedDungeonNamed(..)
+        | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
+        | Condition::BeenAttackedThisStep(_)
+        | Condition::During { .. }
+        | Condition::MeldPair(_)
+        | Condition::Token(_) => false,
+    }
+}

@@ -542,7 +542,11 @@ impl Scope<'_> {
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
             | Condition::TributeNotPaid
+            | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),
+            Condition::FirstOfTurn(_) => Err(Malformed::NotYet(
+                "the first of a turn's steps other than a combat phase or an end step",
+            )),
             Condition::During {
                 turn: Some(players),
                 ..
@@ -658,6 +662,10 @@ impl Scope<'_> {
             // Only amplify's entering choice passes the source it compares with.
             Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
                 "a creature type shared with this outside amplify",
+            )),
+            // Only a trigger's matcher passes the source that crewed.
+            Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
+                "a Vehicle crewed by this outside a trigger's subject",
             )),
             Filter::Any
             | Filter::Types(_)

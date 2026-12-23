@@ -237,6 +237,7 @@ impl Evaluate for Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -334,6 +335,13 @@ fn matches_printed(
             .total(u64::from(x_paid))
             .saturating_add(back.map_or(0, |f| f.cost.total(0)))
     };
+    let printed_colors = || {
+        let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
+        let keywords = front
+            .keywords
+            .union(back.map_or(Keywords::NONE, |f| f.keywords));
+        keywords.define_colors(combined)
+    };
     let passes =
         |subfilter: &Filter| matches_printed(subfilter, front, back, owner, words, x, x_paid);
     match *filter {
@@ -356,33 +364,17 @@ fn matches_printed(
             .matches(keywords),
         Filter::ColorWords(colors) => {
             let colors = colors.read(words);
-            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
-            let keywords = front
-                .keywords
-                .union(back.map_or(Keywords::NONE, |f| f.keywords));
-            keywords.define_colors(combined).intersects(colors)
+            printed_colors().intersects(colors)
         }
         Filter::Colorless | Filter::Colored => {
-            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
-            let keywords = front
-                .keywords
-                .union(back.map_or(Keywords::NONE, |f| f.keywords));
-            keywords.define_colors(combined).is_empty() == matches!(filter, Filter::Colorless)
+            printed_colors().is_empty() == matches!(filter, Filter::Colorless)
         }
         Filter::Multicolored => {
-            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
-            let keywords = front
-                .keywords
-                .union(back.map_or(Keywords::NONE, |f| f.keywords));
-            keywords.define_colors(combined).is_multicolored()
+            printed_colors().is_multicolored()
         }
         // X is the colors of the spell the filter is part of (see CR 702.78a).
         Filter::SharesColorWithThis => {
-            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
-            let keywords = front
-                .keywords
-                .union(back.map_or(Keywords::NONE, |f| f.keywords));
-            u32::from(keywords.define_colors(combined).0) & x != 0
+            u32::from(printed_colors().0) & x != 0
         }
         Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
         Filter::Stat { stat, cmp, value } => {
@@ -424,6 +416,7 @@ fn matches_printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -596,6 +589,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

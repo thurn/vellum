@@ -145,6 +145,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

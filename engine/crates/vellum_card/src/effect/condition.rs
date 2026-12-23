@@ -89,6 +89,14 @@ pub enum Condition {
         turn: Option<Players>,
         point: TurnPoint,
     },
+    /// "If it's the first combat phase of the turn" ([`TurnStep::BeginningOfCombat`]) or "if
+    /// it's the first end step of the turn" ([`TurnStep::End`]): the current phase or step is
+    /// of that kind, and none came before it this turn. An effect can add either ([CR 500.8],
+    /// [CR 500.9]). No other step is accepted. Genji Glove and Y'shtola Rhul.
+    ///
+    /// [CR 500.8]: https://yawgatog.com/resources/magic-rules/#R5008
+    /// [CR 500.9]: https://yawgatog.com/resources/magic-rules/#R5009
+    FirstOfTurn(crate::TurnStep),
     /// "If you're the starting player", and with [`Condition::Not`], "if you're not the
     /// starting player": the player who took or takes the game's first turn is one of
     /// `players` ([CR 103.1]): "The player chosen to take the first turn is the starting
@@ -297,6 +305,7 @@ impl Condition {
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
             | Condition::TributeNotPaid
+            | Condition::FirstOfTurn(_)
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.needs_a_resolution(),
@@ -361,6 +370,7 @@ impl Condition {
             | Condition::EchoDue
             | Condition::TributeNotPaid
             | Condition::ItIs(_)
+            | Condition::FirstOfTurn(_)
             | Condition::MeldPair(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.names_paid(),
@@ -445,6 +455,7 @@ impl Condition {
                 | Condition::TurnOf(_)
                 | Condition::BeenAttackedThisStep(_)
                 | Condition::During { .. }
+                | Condition::FirstOfTurn(_)
                 | Condition::StartingPlayer(_)
                 | Condition::Holds(..)
                 | Condition::RingTempted { .. }

@@ -137,6 +137,7 @@ impl<L: Layout> Relayout for Payload<L> {
             ),
             Payload::ExtraTurn(trigger) => Payload::ExtraTurn(trigger.map(|of| of.relayout())),
             Payload::Mana(effect) => Payload::Mana(effect),
+            Payload::Damage(effect) => Payload::Damage(effect),
             Payload::Prevent(Shield { limit, scope, from }) => Payload::Prevent(Shield {
                 limit,
                 scope,
@@ -256,6 +257,7 @@ impl<L: Layout> State<L> {
                 | Payload::Control(..)
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
+                | Payload::Damage(_)
                 | Payload::Mana(_) => None,
             })
     }

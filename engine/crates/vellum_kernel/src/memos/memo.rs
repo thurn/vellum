@@ -320,6 +320,13 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasAttachedTo(Link<L>),
+    /// The creature the link names was tapped this turn to pay the cost of this Vehicle's crew
+    /// ability (see [CR 702.122b]). Written only in a game with a card that reads
+    /// [`vellum_card::Filter::CrewedByThisThisTurn`] ([`crate::Capability::ReadsCrewedBy`]),
+    /// and removed at cleanup or when the Vehicle leaves the battlefield.
+    ///
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    CrewedBy(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -354,7 +361,10 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedOnce(_)
             | Memo::DiscardedOn { .. } => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
-            Memo::Convoked(_) | Memo::WasAttachedTo(_) | Memo::ReducedWith(_) => Kinds::CONVOKED,
+            Memo::Convoked(_)
+            | Memo::CrewedBy(_)
+            | Memo::WasAttachedTo(_)
+            | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) => Kinds::MODES,
             Memo::ColorsSpent(_) | Memo::ManaSpent(_) | Memo::ColorSpent(_, _) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
@@ -390,6 +400,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Prepared(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::PairedWith(_)
@@ -474,6 +485,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ControlledBy(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -553,6 +565,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(link)
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
+            | Memo::CrewedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),
@@ -586,6 +599,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
@@ -663,6 +677,7 @@ impl<L: Layout> Memo<L> {
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
+            Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
@@ -695,6 +710,7 @@ impl<L: Layout> Memo<L> {
     pub(super) fn same_variant(self, other: Memo<L>) -> bool {
         match (self, other) {
             (Memo::Convoked(a), Memo::Convoked(b))
+            | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,

@@ -41,8 +41,10 @@ impl Trigger {
         }
     }
 
-    /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each
-    /// controller of such creatures.
+    /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each player
+    /// dealt damage and each controller of such creatures. "That player"
+    /// ([`Players::ThatPlayer`]) is the player dealt damage, except that with
+    /// [`Players::You`], where that is you, it is the creatures' controller.
     pub const fn combat_damage_batch(creatures: Filter, whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::CombatDamageBatch, Subject::A(creatures)).whose(whose)
     }

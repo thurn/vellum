@@ -241,7 +241,10 @@ pub(super) fn fires<L: Layout>(
                     .ok()
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
-                Some(info(None, controller, count))
+                // "That player": the one dealt damage, or for "to you", who dealt it.
+                let dealt_to_you = trigger.whose == vellum_card::Players::You;
+                let about = if dealt_to_you { controller } else { player };
+                Some(info(None, about, count))
             } else {
                 None
             }

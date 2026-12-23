@@ -672,6 +672,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::TurnOf(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
+        | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }

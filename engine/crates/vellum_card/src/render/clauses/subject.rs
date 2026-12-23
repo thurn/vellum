@@ -132,11 +132,13 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ExchangeLife { .. }
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)
+        | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::BecomeCopy { .. }
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
+        | Effect::ReplaceDamage { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainFlashback(_)
         | Effect::ControlPlayer(..)

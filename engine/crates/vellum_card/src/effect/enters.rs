@@ -46,6 +46,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -213,9 +214,11 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }

@@ -139,6 +139,9 @@ impl<L: Layout> TurnPlan<L> {
     // step just taken was already played this turn.
     const REPEATED: u16 = 1 << 15;
 
+    // Records that a second combat phase has begun this turn.
+    const LATER_COMBAT: u16 = 1 << 14;
+
     /// Whether the step numbered `id` still lies ahead.
     pub(crate) fn schedules(&self, id: u32) -> bool {
         self.remaining.iter().any(|entry| entry.id() == id)
@@ -193,6 +196,18 @@ impl<L: Layout> State<L> {
             self.turn_plan.played & TurnPlan::<L>::REPEATED == 0
         } else {
             self.turn.step != TurnStep::Cleanup || self.turn_plan.ordinal == 0
+        }
+    }
+
+    /// Whether the current phase or step is the first of its kind this turn: a combat phase for
+    /// [`TurnStep::BeginningOfCombat`], in any of its steps, and otherwise the step itself. An
+    /// ordinary turn has one of each, and an effect that adds one plans the turn.
+    pub fn is_first_of_turn(&self, kind: TurnStep) -> bool {
+        if kind == TurnStep::BeginningOfCombat {
+            TurnPhase::of(self.turn.step) == TurnPhase::Combat
+                && self.turn_plan.played & TurnPlan::<L>::LATER_COMBAT == 0
+        } else {
+            self.turn.step == kind && self.current_step_is_first()
         }
     }
 
@@ -345,6 +360,9 @@ impl<L: Layout> State<L> {
         plan.played |= 1 << step.index();
         if repeated {
             plan.played |= TurnPlan::<L>::REPEATED;
+            if step == TurnStep::BeginningOfCombat {
+                plan.played |= TurnPlan::<L>::LATER_COMBAT;
+            }
         }
         if step == TurnStep::Draw {
             use crate::layout::Number as _;

@@ -510,6 +510,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis

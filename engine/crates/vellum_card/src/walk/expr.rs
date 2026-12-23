@@ -39,6 +39,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -232,6 +233,7 @@ impl Condition {
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)
+            | Condition::FirstOfTurn(_)
             | Condition::During { turn: None, .. } => {}
             Condition::During {
                 turn: Some(players),

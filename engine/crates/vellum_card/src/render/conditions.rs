@@ -102,6 +102,7 @@ impl Ctx {
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
             Condition::During { turn, point } => format!("it's {}", self.during(turn, point)),
+            Condition::FirstOfTurn(step) => format!("it's {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {
                 format!(
                     "{} the starting player",
@@ -332,6 +333,7 @@ impl Ctx {
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::During { turn, point } => format!("it isn't {}", self.during(turn, point)),
+            Condition::FirstOfTurn(step) => format!("it isn't {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {
                 format!(
                     "{} the starting player",
@@ -771,4 +773,14 @@ const fn invert_comparison(comparison: Comparison) -> Option<Comparison> {
         Comparison::LessThan => Comparison::AtLeast,
         Comparison::Equal => return None,
     })
+}
+
+/// "The first combat phase of the turn", "the first end step of the turn".
+fn first_of_turn(step: crate::TurnStep) -> String {
+    let what = if step == crate::TurnStep::BeginningOfCombat {
+        "combat phase"
+    } else {
+        super::words::step_noun(step)
+    };
+    format!("the first {what} of the turn")
 }

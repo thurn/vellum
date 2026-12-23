@@ -233,6 +233,7 @@ impl<L: Layout> Scene<'_, L> {
                         }
                     }
             }
+            Condition::FirstOfTurn(step) => self.s.is_first_of_turn(step),
             // See CR 103.1: "The player chosen to take the first turn is the starting player."
             Condition::StartingPlayer(players) => self
                 .players(players)

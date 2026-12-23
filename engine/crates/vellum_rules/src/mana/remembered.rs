@@ -14,7 +14,7 @@
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
 use vellum_card::{
-    AbilityIx, AlsoPays, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players, ZoneSet,
+    AbilityIx, AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Players, ZoneSet,
 };
 
 use crate::bitboard::Bitboard;
@@ -35,6 +35,10 @@ use crate::state::{
 use crate::table::{Capability, GameTable, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
+
+mod spells;
+pub(crate) use spells::may_pay_for;
+use spells::spell_has_chosen;
 
 /// What a payment is for, as mana whose restriction reads it sees it: the spell it casts, if
 /// it casts one, or the permanent whose activated ability it activates.
@@ -317,138 +321,6 @@ fn pays_everything(t: &GameTable) -> bool {
     t.restrictions()
         .last()
         .is_some_and(|r| r.also == AlsoPays::Everything)
-}
-
-/// Whether mana under a restriction to the spells `filter` accepts may pay for a spell cast as
-/// `spell`, before the mana is known: a part that reads the value the mana's source chose
-/// ([`Filter::Chosen`]) may pass, as each source of such mana chose its own. The payment
-/// reads that value of each mana it spends ([`Paying::accepts`]).
-pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
-    if !filter.reads_chosen() {
-        return rule_change::accepts(filter, spell, 0);
-    }
-    match filter {
-        Filter::Chosen(_) | Filter::Not(_) => true,
-        Filter::All(fs) => fs.iter().all(|&f| may_pay_for(f, spell)),
-        Filter::AnyOf(fs) => fs.iter().any(|&f| may_pay_for(f, spell)),
-        other @ (Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::Tapped
-        | Filter::Attacking
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::AttachedTo(_)
-        | Filter::OneOf(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::Keywords(_)
-        | Filter::Renowned
-        | Filter::GreatestOfController(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::Multicolored
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::Targets { .. }
-        | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
-    }
-}
-
-/// Whether the spell of `card` cast as `face` passes `filter`, which reads the value numbered
-/// `chosen` ([`ChosenValue::number`]) that the mana's source had chosen as it made the mana:
-/// Cavern of Souls' "creature spell of the chosen type" (see [CR 106.6]): "Some spells or
-/// abilities that produce mana restrict how that mana can be spent". A changeling is every
-/// creature type. The spell's own characteristics are read, as any restriction reads them.
-///
-/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
-#[cold]
-#[inline(never)]
-fn spell_has_chosen(
-    t: &GameTable,
-    filter: Filter,
-    card: impl crate::ids::CardId,
-    face: FaceIx,
-    spell: &Face,
-    chosen: u8,
-) -> bool {
-    let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, chosen);
-    match filter {
-        Filter::Chosen(kind) => ChosenValue::<Small>::of_number(kind, chosen).is_some_and(|v| {
-            v.is_of(
-                t,
-                spell.types,
-                spell.defined_colors(),
-                t.face_subtypes(card, face),
-            )
-        }),
-        Filter::Not(f) => !passes(*f),
-        Filter::All(fs) => fs.iter().all(|&f| passes(f)),
-        Filter::AnyOf(fs) => fs.iter().any(|&f| passes(f)),
-        other @ (Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::Tapped
-        | Filter::Attacking
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::AttachedTo(_)
-        | Filter::OneOf(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::Keywords(_)
-        | Filter::Renowned
-        | Filter::GreatestOfController(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::Multicolored
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::Targets { .. }
-        | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
-    }
 }
 
 /// [`Paying::activating`] for the object in `slot`: out of line, as only a game whose cards

@@ -221,6 +221,16 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
             Recipients::Players(_) => {}
         }
     }
+    // "Combat damage" read as any damage, and as noncombat damage.
+    if let Some(combat) = matching.combat {
+        for (name, combat) in [("any damage", None), ("the other damage", Some(!combat))] {
+            let changed = DamageMatch {
+                combat,
+                ..*matching
+            };
+            out.push((name.to_owned(), Replaced::Damage(leak(changed))));
+        }
+    }
     out
 }
 

@@ -100,6 +100,16 @@ fn player_condition_parts(
         Condition::DrewInDrawStep(who) => {
             player_condition(who, Condition::DrewInDrawStep, rebuild, valid)
         }
+        // "If it's the first combat phase of the turn" read as every one.
+        Condition::FirstOfTurn(step) => {
+            let point = if step == vellum_card::TurnStep::BeginningOfCombat {
+                vellum_card::TurnPoint::Phase(vellum_card::TurnPhase::Combat)
+            } else {
+                vellum_card::TurnPoint::Step(step)
+            };
+            let every = Condition::During { turn: None, point };
+            vec![("not only the first".to_owned(), every)]
+        }
         Condition::BentAll(who) => player_condition(who, Condition::BentAll, rebuild, valid),
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)

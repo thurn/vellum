@@ -15,6 +15,10 @@ const fn needs_source(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::DealDamage { .. }
+            | Effect::DealDamageSplit {
+                from: Objects::This,
+                ..
+            }
             | Effect::MarkAbilityUsed
             | Effect::FlipCoin(_)
             | Effect::ExileLinked(_)
@@ -26,6 +30,24 @@ const fn needs_source(effect: &Effect) -> bool {
                     ..
                 } | crate::PutOnto { linked: true, .. }
             )
+    )
+}
+
+/// Whether `matching` is of damage to "that player", or to them "or a permanent that player
+/// controls", which is all the engine keeps of an [`Effect::ReplaceDamage`].
+const fn about_that_player(matching: &crate::DamageMatch) -> bool {
+    matches!(
+        matching.to,
+        Some(
+            Recipients::Players(Players::ThatPlayer)
+                | Recipients::Both(
+                    Players::ThatPlayer,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: crate::Filter::Whose(&Players::ThatPlayer),
+                    }
+                )
+        )
     )
 }
 
@@ -173,6 +195,33 @@ impl Scope<'_> {
                 duration: Duration::EndOfCombat,
                 ..
             } => Err(Malformed::WhileSource),
+            Effect::ReplaceDamage {
+                matching,
+                rewrite,
+                duration,
+            } => {
+                if !matches!(
+                    duration,
+                    Duration::EndOfTurn
+                        | Duration::UntilYourNextTurn
+                        | Duration::UntilYourNextEndStep
+                        | Duration::EndOfYourNextTurn
+                        | Duration::Indefinite
+                ) {
+                    Err(Malformed::WhileSource)
+                } else if about_that_player(matching)
+                    && matches!(
+                        rewrite,
+                        crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..)
+                    )
+                {
+                    Ok(())
+                } else {
+                    Err(Malformed::NotYet(
+                        "a lasting change of damage other than more damage to that player",
+                    ))
+                }
+            }
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of
             // the game or a mana change has no object whose controller or attachment it follows.
             Effect::ChangeRule {
@@ -587,6 +636,7 @@ impl Scope<'_> {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
@@ -704,8 +754,18 @@ impl Scope<'_> {
             Some(condition) => self.condition(condition),
             None => Ok(()),
         };
+        let mut parts = Ok(());
+        let mut i = 0;
+        while i < operands.parts.len() {
+            let (to, amount) = &operands.parts[i];
+            parts = both(
+                parts,
+                both(self.operands(to.operands()), self.amount(amount)),
+            );
+            i += 1;
+        }
         both(
-            both(players, others),
+            both(both(players, others), parts),
             both(
                 both(objects, to),
                 both(both(both(amount, size), filter), condition),

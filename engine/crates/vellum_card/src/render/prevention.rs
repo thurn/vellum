@@ -4,8 +4,8 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::number;
-use crate::continuous::DamageMatch;
+use super::words::{list, number};
+use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 
@@ -68,6 +68,52 @@ impl Ctx {
             self.recipients(to)
         };
         vec![format!("{} deals {damage} to {to}", self.this_word())]
+    }
+
+    /// The clause of an [`crate::Effect::DealDamageSplit`]: "This deals 5 damage to target
+    /// creature and X damage to that creature's controller, where X is the number of Equipment
+    /// you control", "target creature you control deals X damage to any other target and X
+    /// damage to itself, where X is its power".
+    pub(super) fn split_damage(
+        &mut self,
+        from: Objects,
+        parts: &[(Recipients, Amount)],
+    ) -> Vec<String> {
+        let source = if from == Objects::This {
+            self.this_word()
+        } else {
+            self.objects(from)
+        };
+        let mut x = None;
+        let mut dealt = Vec::new();
+        for &(to, amount) in parts {
+            let to = match to {
+                Recipients::Permanents(objects) if objects == from => "itself".to_owned(),
+                Recipients::Players(Players::ControllerOf(Objects::Target(n)))
+                    if let Some(spec) =
+                        self.targets.get(n.index()).filter(|spec| !spec.several()) =>
+                {
+                    let noun = self.noun(super::conditions::kind_of(spec.filter), Kind::Permanent);
+                    format!("that {}'s controller", noun.singular(Kind::Permanent))
+                }
+                Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
+                    self.recipients(to)
+                }
+            };
+            let damage = if let Amount::Fixed(_) | Amount::X = amount {
+                self.quantity(amount, "damage")
+            } else {
+                x = Some(if amount == Amount::Power(from) {
+                    "its power".to_owned()
+                } else {
+                    self.amount(amount)
+                });
+                "X damage".to_owned()
+            };
+            dealt.push(format!("{damage} to {to}"));
+        }
+        let x = x.map_or_else(String::new, |x| format!(", where X is {x}"));
+        vec![format!("{source} deals {}{x}", list(&dealt, "and"))]
     }
 
     /// Who is dealt damage: "you", "target creature", "any target".
@@ -151,6 +197,57 @@ impl Ctx {
             self.player(players)
         )
     }
+
+    /// The clause of a static prevention of the damage that `matching` matches
+    /// ([`crate::Replaced::Damage`]): "prevent all combat damage that would be dealt to this
+    /// creature".
+    pub(super) fn prevented(&mut self, matching: DamageMatch) -> String {
+        let damage = damage_kind(matching.combat);
+        let to = match matching.to {
+            None => "a permanent or player".to_owned(),
+            Some(to) => self.one_recipient(to),
+        };
+        let by = if matching.source == Filter::Any {
+            String::new()
+        } else {
+            let source = self
+                .noun(matching.source, Kind::Source)
+                .plural(Kind::Source);
+            format!(" by {source}")
+        };
+        format!("prevent all {damage} that would be dealt to {to}{by}")
+    }
+
+    /// The clause of an [`crate::Effect::ReplaceDamage`]: "until your next turn, if a source
+    /// would deal damage to that player or a permanent that player controls, it deals double
+    /// that damage instead".
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "the definition check refuses every other change of damage"
+    )]
+    pub(super) fn lasting_damage(
+        &mut self,
+        matching: &DamageMatch,
+        rewrite: Rewrite,
+        duration: Duration,
+    ) -> String {
+        let prefix = self.duration_prefix(duration);
+        let clause = match rewrite {
+            Rewrite::Multiply(n) => self.replaced_damage(*matching, Dealt::Times(n)),
+            Rewrite::Plus(n) => self.replaced_damage(*matching, Dealt::Plus(n)),
+            _ => String::new(),
+        };
+        format!("{prefix}{clause}")
+    }
+}
+
+/// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
+fn damage_kind(combat: Option<bool>) -> &'static str {
+    match combat {
+        None => "damage",
+        Some(true) => "combat damage",
+        Some(false) => "noncombat damage",
+    }
 }
 
 /// What a replacement of damage has a source deal instead.
@@ -176,11 +273,7 @@ impl Ctx {
             self.noun(matching.source, Kind::Source)
                 .indefinite(Kind::Source)
         };
-        let damage = match matching.combat {
-            None => "damage",
-            Some(true) => "combat damage",
-            Some(false) => "noncombat damage",
-        };
+        let damage = damage_kind(matching.combat);
         let to = matching.to.map_or_else(
             || "a permanent or player".to_owned(),
             |to| self.one_recipient(to),
@@ -239,6 +332,8 @@ impl Ctx {
                 "you"
             } else if players == Players::EachOpponent {
                 "an opponent"
+            } else if players == Players::ThatPlayer {
+                "that player"
             } else {
                 "a player"
             }
@@ -246,8 +341,13 @@ impl Ctx {
         };
         let mut permanent = |objects: Objects| {
             if let Objects::All { filter, .. } = objects {
+                if filter == Filter::Whose(&Players::ThatPlayer) {
+                    return "a permanent that player controls".to_owned();
+                }
                 self.noun(filter, Kind::Permanent)
                     .indefinite(Kind::Permanent)
+            } else if objects == Objects::This {
+                self.this_word()
             } else {
                 "a permanent".to_owned()
             }

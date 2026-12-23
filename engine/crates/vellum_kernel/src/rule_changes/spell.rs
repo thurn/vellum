@@ -148,6 +148,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -201,6 +202,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

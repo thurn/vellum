@@ -9,10 +9,10 @@ pub use crate::counters::{
     COUNTERS, CounterRows, CounterTable, Counters, CountersHeld, CountersOf,
 };
 pub use crate::effects::{
-    Affects, Characteristics, ChosenSource, Continuous, ContinuousEffect, CostChange, EFFECTS,
-    Effects, EffectsOn, Instead, LayerChange, LockedIn, ManaEffect, MoveReplacement, Payload,
-    Permanents, Permission, Permitted, SETS, Shield, ShieldAt, ShieldLimit, ShieldScope, Subject,
-    read_layer,
+    Affects, Characteristics, ChosenSource, Continuous, ContinuousEffect, CostChange, DamageEffect,
+    DamageEffectAt, EFFECTS, Effects, EffectsOn, Instead, LayerChange, LockedIn, ManaEffect,
+    MoveReplacement, Payload, Permanents, Permission, Permitted, SETS, Shield, ShieldAt,
+    ShieldLimit, ShieldScope, Subject, read_layer,
 };
 pub use crate::last_known::{DEPARTED_SPELLS, DepartedSpell, KnownFlags, LAST_KNOWN, LastKnown};
 pub use crate::memos::{Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};

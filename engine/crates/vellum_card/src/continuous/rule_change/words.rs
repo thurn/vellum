@@ -217,6 +217,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Renowned
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

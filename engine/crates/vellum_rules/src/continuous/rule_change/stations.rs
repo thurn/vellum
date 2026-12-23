@@ -120,6 +120,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)

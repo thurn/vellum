@@ -241,10 +241,12 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }

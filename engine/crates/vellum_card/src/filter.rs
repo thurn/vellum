@@ -205,6 +205,15 @@ pub enum Filter {
     ///
     /// [CR 702.171b]: https://yawgatog.com/resources/magic-rules/#R702171b
     Saddled,
+    /// "Crewed by [this] this turn": a Vehicle for whose crew cost the ability's own source was
+    /// tapped this turn ([CR 702.122b]): "A creature 'crews a Vehicle' when it's tapped to pay
+    /// the cost to activate a Vehicle's crew ability." Whether the crew ability resolved, or
+    /// something else made the Vehicle a creature, doesn't matter. It is read only as the
+    /// subject of a trigger, whose matcher passes the slot of the source plus one as X.
+    /// Balthier and Fran.
+    ///
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    CrewedByThisThisTurn,
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."
@@ -331,6 +340,7 @@ pub enum Filter {
 }
 
 mod colors;
+mod crewed;
 mod last_known;
 mod queries;
 pub mod stat;

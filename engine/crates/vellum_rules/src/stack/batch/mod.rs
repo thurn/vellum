@@ -348,7 +348,7 @@ fn resolve_linear<L: Layout>(
 
         Effect::DealDamage { to, amount } => {
             if !amount_is_invariant(&amount)
-                || s.has_prevention_shields()
+                || s.has_damage_effects()
                 || replaces.replaces(ReplacementKind::Damage)
                 || replaces.protects()
                 || t.listens_anywhere().hears(EventKind::Damage)

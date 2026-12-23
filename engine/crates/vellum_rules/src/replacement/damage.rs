@@ -26,6 +26,7 @@ use crate::table::{Capability, GameTable};
 
 use vellum_card::{Filter, Words};
 
+pub(crate) mod lasting;
 mod modifiers;
 mod prevented;
 
@@ -102,7 +103,7 @@ pub(crate) fn damage<L: Layout>(
         game.table().can(Capability::CounterReplacements) && shield_counters(s, &proposal);
     if !live
         && !counters
-        && !s.has_prevention_shields()
+        && !s.has_damage_effects()
         && !player_protected(s, game.table(), &proposal)
     {
         return Ok(proposal);
@@ -404,7 +405,7 @@ fn candidates<L: Layout>(
                         change,
                         at: shield.at,
                         shown: if change == Change::PreventSome {
-                            shown(s, t, shield)?
+                            shown(s, t, shield.source)?
                         } else {
                             None
                         },
@@ -416,8 +417,11 @@ fn candidates<L: Layout>(
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
-        modifiers::changed(s, t, p, &mut add)?;
+        modifiers::changed(s, t, p, preventable, &mut add)?;
         modifiers::redirected(s, t, p, &mut add)?;
+    }
+    if s.has_damage_effects() {
+        lasting::candidates(s, t, p, &mut add)?;
     }
     Ok(found)
 }
@@ -458,17 +462,28 @@ fn applies<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>, shield: Shield
 
 /// The filter a source was chosen with for a shield of the card `card`: the `from` of the
 /// prevention instruction in the ability that made it.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads an ability by the face and place a chosen source recorded"
-)]
 fn chosen_with<L: Layout>(
     t: &GameTable,
     card: L::Card,
     chosen: ChosenSource<L>,
 ) -> Option<&'static Filter> {
-    let face = t.def(card).face(chosen.face);
-    let ability = match chosen.ability {
+    prevention_filter(body_of(t, card, chosen.face, chosen.ability)?)
+}
+
+/// The instructions of the ability `ability` of a card's face, or of the face's spell with none:
+/// where an effect in the Effects store came from.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads an ability by the face and place a stored effect recorded"
+)]
+fn body_of<C: vellum_kernel::CardId>(
+    t: &GameTable,
+    card: C,
+    face: vellum_card::FaceIx,
+    ability: Option<vellum_card::FaceAbility>,
+) -> Option<&'static Effect> {
+    let face = t.def(card).face(face);
+    let ability = match ability {
         Some(ability) => face.ability(ability),
         None => face
             .abilities
@@ -478,7 +493,7 @@ fn chosen_with<L: Layout>(
     let crate::card::Behavior::Data(effect) = ability.body() else {
         return None;
     };
-    prevention_filter(effect)
+    Some(effect)
 }
 
 /// The filter of the first prevention instruction in `effect` that names one.
@@ -606,10 +621,12 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::ChangeText { .. }
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
+        | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
+        | Effect::ReplaceDamage { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainFlashback(_)
         | Effect::PermitCast { .. }
@@ -636,20 +653,16 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
     }
 }
 
-/// The object a player choosing an order is shown for a shield: its card, while that card is
-/// in a public zone.
-fn shown<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    shield: ShieldAt<L>,
-) -> Result<Option<L::Slot>, Full> {
+/// The object a player choosing an order is shown for an effect that `card` made: that card,
+/// while it is in a public zone.
+fn shown<L: Layout>(s: &State<L>, t: &GameTable, card: L::Card) -> Result<Option<L::Slot>, Full> {
     let mut public = s.zone(ZoneKey::Stack);
     for player in s.players().in_seat_order() {
         for zone in [Zone::Battlefield, Zone::Graveyard, Zone::Exile] {
             public |= s.zone(ZoneKey::Of(player, zone));
         }
     }
-    let copies = public.filter(|slot| s.card_behind(slot) == Some(shield.source));
+    let copies = public.filter(|slot| s.card_behind(slot) == Some(card));
     Ok(s.in_game_order(t, copies)?.as_slice().first().copied())
 }
 

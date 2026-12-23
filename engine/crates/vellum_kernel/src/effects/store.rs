@@ -107,6 +107,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Control(..)
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
+                | Payload::Damage(_)
                 | Payload::Mana(_) => {}
             }
         }
@@ -141,8 +142,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::Control(..)
                                 | Payload::ExtraTurn(_)
                                 | Payload::InPhase(..)
+                                | Payload::Damage(_)
                         ),
-                        "an effect on a player that is no rule change, shield, control or extra turn",
+                        "an effect on a player that is no rule change, shield, damage change, control \
+                         or extra turn",
                         Some(At::Player(player)),
                     )?;
                     None
@@ -207,9 +210,10 @@ impl<L: Layout> Store<L> for Effects<L> {
     }
 
     /// The first of: an effect on an object or a set that is no permission to cast, then
-    /// a permission, then a rule change on a player. That order and these words are what
-    /// saves hold for them: a permission is said by its player and card, not by what
-    /// granted it, and a rule change by its player, not by the card it came from.
+    /// a permission, then a rule change on a player, an extra turn and a damage change. That
+    /// order and these words are what saves hold for them: a permission is said by its player
+    /// and card, not by what granted it, and a rule change by its player, not by the card it
+    /// came from.
     fn lingering(&self, s: &State<L>, t: &GameTable) -> Option<String> {
         let name = |slot: L::Slot| t.def(s.card(slot)).name;
         let on_objects = self.entries.iter().find_map(|e| {
@@ -266,10 +270,23 @@ impl<L: Layout> Store<L> for Effects<L> {
             let (_, player, _) = self.next_extra_turn()?;
             Some(format!("a pending extra turn for player {}", player.get()))
         };
+        let damage = || {
+            let e = (self.entries.iter()).find(|e| matches!(e.payload, Payload::Damage(_)))?;
+            let Affects::Player(player) = e.affected else {
+                return None;
+            };
+            Some(format!(
+                "a change by {} of the damage player {} is dealt {}",
+                t.def(e.source).name,
+                player.get(),
+                e.duration.words()
+            ))
+        };
         on_objects
             .or_else(permission)
             .or_else(rule_change)
             .or_else(extra_turn)
+            .or_else(damage)
     }
 }
 

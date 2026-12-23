@@ -1285,5 +1285,13 @@
       "may",
       "you"
     ]
+  },
+  "Vaan, Street Thief": {
+    "reason": "wording",
+    "note": "The renderer says \"or\" for \"and/or\" and for the \"and\" of \"each Scout, Pirate, and Rogue\". Each names a creature of any of the three types, once.",
+    "missing": [
+      "and/or"
+    ],
+    "extra": []
   }
 }

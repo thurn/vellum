@@ -35,7 +35,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::reference::Spell;
 
 mod counters;
-mod damage;
+pub(crate) mod damage;
 mod destruction;
 mod finality;
 mod tokens;

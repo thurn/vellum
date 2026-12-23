@@ -45,6 +45,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

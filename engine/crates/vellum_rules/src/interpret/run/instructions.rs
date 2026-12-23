@@ -436,6 +436,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 continuous::exchange_instruction(self, first, second)?
             }
             Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
+            Effect::DealDamageSplit { from, parts } => {
+                damage::split::instruction(self, from, parts)?
+            }
             Effect::DealDamageFrom { from, to, amount } => {
                 fight::deal_from(self, from, to, amount)?
             }
@@ -446,6 +449,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
+            Effect::ReplaceDamage {
+                matching, duration, ..
+            } => crate::replacement::damage::lasting::instruction(self, matching, duration)?,
             Effect::ControlPlayer(players, span) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }
@@ -590,6 +596,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::GainLife { .. }

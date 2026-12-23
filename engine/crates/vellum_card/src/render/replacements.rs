@@ -161,6 +161,7 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PlusAmount(amount)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::PlusAmount(*amount))]
             }
+            (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }

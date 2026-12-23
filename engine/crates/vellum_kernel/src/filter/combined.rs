@@ -119,6 +119,15 @@ pub(super) fn combined<L: Layout>(
         // CR 702.78a). A colorless spell passes 0, which shares a color with nothing.
         Filter::SharesColorWithThis => u32::from(s.colors(t, slot).0) & x != 0,
         Filter::SharesCreatureTypeWithThis => shares_creature_type(s, t, slot, x),
+        // X is the slot of the ability's source plus one, which a trigger's matcher passes.
+        Filter::CrewedByThisThisTurn => x
+            .checked_sub(1)
+            .and_then(|index| usize::try_from(index).ok())
+            .is_some_and(|index| {
+                let source = s.object_ref(L::Slot::from_index(index));
+                s.linked(crate::memos::LinkKind::Crewed, source)
+                    .contains(slot)
+            }),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -389,6 +398,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

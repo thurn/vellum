@@ -30,6 +30,8 @@ pub struct Operands<'a> {
     pub size: Option<&'a Amount>,
     pub filter: Option<&'a Filter>,
     pub condition: Option<&'a Condition>,
+    /// The recipients and amounts of an [`Effect::DealDamageSplit`]; empty for any other.
+    pub parts: &'a [(Recipients, Amount)],
 }
 
 impl<'a> Operands<'a> {
@@ -42,6 +44,7 @@ impl<'a> Operands<'a> {
         size: None,
         filter: None,
         condition: None,
+        parts: &[],
     };
 
     const fn of_players(players: &'a Players) -> Self {
@@ -101,7 +104,26 @@ impl<'a> Operands<'a> {
             Some(condition) => condition.names_paid(),
             None => false,
         };
-        players || others || objects || amount || condition
+        let mut parts = false;
+        let mut i = 0;
+        while i < self.parts.len() {
+            let (to, amount) = &self.parts[i];
+            let recipients = to.operands();
+            parts = parts || amount.names_paid() || recipients.names_paid();
+            i += 1;
+        }
+        players || others || objects || amount || condition || parts
+    }
+}
+
+impl Recipients {
+    /// The players and the permanents it names.
+    pub const fn operands(&self) -> Operands<'_> {
+        match self {
+            Recipients::Players(players) => Operands::of_players(players),
+            Recipients::Permanents(objects) => Operands::of_objects(objects),
+            Recipients::Both(players, objects) => Operands::of_players(players).objects(objects),
+        }
     }
 }
 
@@ -265,6 +287,20 @@ impl Effect {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects)
             },
+            Effect::DealDamageSplit { from, parts } => Operands {
+                parts,
+                ..Operands::of_objects(from)
+            },
+            // The permanents are those the same player controls, which the definition check
+            // requires and the damage rules read, so no filter of theirs is listed.
+            Effect::ReplaceDamage { matching, .. } => match &matching.to {
+                Some(Recipients::Players(players) | Recipients::Both(players, _)) => Operands {
+                    players: Some(players),
+                    ..Operands::NONE
+                },
+                Some(Recipients::Permanents(_)) | None => Operands::NONE,
+            }
+            .filter(Some(&matching.source)),
             Effect::DealDamageFrom { from, to, amount } => Operands {
                 to: match *to {
                     Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
@@ -463,21 +499,8 @@ impl Effect {
                     .amount(count)
                     .filter(Some(filter))
             },
-            Effect::DealDamage { to, amount } => match to {
-                Recipients::Players(players) => Operands::of_players(players).amount(amount),
-                Recipients::Permanents(objects) => Operands::of_objects(objects).amount(amount),
-                Recipients::Both(players, objects) => Operands::of_players(players)
-                    .objects(objects)
-                    .amount(amount),
-            },
-            Effect::PreventDamage { to, from, .. } => match to {
-                Recipients::Players(players) => Operands::of_players(players),
-                Recipients::Permanents(objects) => Operands::of_objects(objects),
-                Recipients::Both(players, objects) => {
-                    Operands::of_players(players).objects(objects)
-                }
-            }
-            .filter(*from),
+            Effect::DealDamage { to, amount } => to.operands().amount(amount),
+            Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
             Effect::CreateCopies {
                 player,
                 of: objects,

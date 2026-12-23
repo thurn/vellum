@@ -73,6 +73,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Regenerate(_)
@@ -163,6 +164,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

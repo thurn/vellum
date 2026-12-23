@@ -11,6 +11,7 @@ use crate::{names, props};
 
 mod excess;
 pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
+mod split;
 
 /// A creature with negative power assigns no combat damage. Later bonuses still add to
 /// the negative value (see CR 107.1b and CR 510.1a).
@@ -730,6 +731,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ALLIES, TWO_SOURCES),
     (TUTORS, LESSON),
     (ZHAO, NONBASIC),
+    (split::BOLT, split::CREATURE_AND_CONTROLLER),
+    (split::SELF_DESTRUCT, split::TARGET_AND_ITSELF),
+    (split::LIGHTNING, split::UNTIL_YOUR_NEXT_TURN),
+    (split::WEAPON, split::NO_COMBAT_DAMAGE),
     (names::CONSTRICTING_TENDRILS, NEGATIVE_POWER),
     (names::MANA_CRYPT, SCENARIOS),
     (names::LIGHTNING_BOLT, ANY_TARGET),

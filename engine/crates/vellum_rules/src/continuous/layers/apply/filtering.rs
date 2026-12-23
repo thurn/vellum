@@ -116,6 +116,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
@@ -199,6 +200,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)

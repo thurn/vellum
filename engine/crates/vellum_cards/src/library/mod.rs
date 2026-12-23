@@ -44,6 +44,7 @@ pub mod emblems;
 pub mod entering_ways;
 pub mod equip_costs;
 pub mod expend;
+pub mod first_of_turn;
 pub mod first_time;
 pub mod given_rules;
 pub(crate) mod interactions;
@@ -150,6 +151,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     equip_costs::BY_CARD,
     emblems::BY_CARD,
     expend::BY_CARD,
+    first_of_turn::BY_CARD,
     first_time::BY_CARD,
     given_rules::BY_CARD,
     entering_ways::BY_CARD,

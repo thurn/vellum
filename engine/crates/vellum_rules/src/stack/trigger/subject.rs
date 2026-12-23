@@ -128,6 +128,25 @@ impl<L: Layout> MatchSubject<'_, L> {
         ))
     }
 
+    /// [`MatchSubject::matches`] for a declared attacker, which a filter may ask to be a Vehicle
+    /// the source crewed this turn ([`Filter::CrewedByThisThisTurn`]). The source's slot is the
+    /// filter's X. One AND in a game with no such card.
+    #[inline]
+    pub(super) fn matches_attacker(&self, attacker: ObjectRef<L>, words: Words) -> bool {
+        if self.table.can(Capability::ReadsCrewedBy)
+            && let (Subject::A(filter) | Subject::Another(filter), Some(source)) =
+                (self.subject, self.source)
+            && filter.reads_crewed_by()
+        {
+            let x = crate::filter::source_as_x(source);
+            let (s, t, you) = (self.state, self.table, self.controller);
+            return s.is_current(attacker)
+                && (source != attacker.slot || matches!(self.subject, Subject::A(_)))
+                && filter.matches_x(s, t, attacker.slot, you, &words, x);
+        }
+        self.matches(attacker, || words)
+    }
+
     /// The permanent the source is attached to at the instant the trigger is checked
     /// (see [CR 701.3a]): attaching means to "put it onto that object or player".
     /// Leaves-the-battlefield triggers read this before the move, while the attachment

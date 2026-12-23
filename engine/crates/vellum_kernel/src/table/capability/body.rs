@@ -182,6 +182,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::ChangeText { duration, .. }
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }
+        | Effect::ReplaceDamage { duration, .. }
         | Effect::BecomeCopy { duration, .. }
         | Effect::PermitCast { duration, .. } = instruction
             && matches!(

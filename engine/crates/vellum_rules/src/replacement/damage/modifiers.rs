@@ -20,22 +20,32 @@ use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types};
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
-/// ([`Rewrite::Plus`]), each where its [`DamageMatch`] accepts the source, the recipient and
-/// whether it is combat damage (see CR 614.1a). Out of line: only a game with such a card or
-/// one that prevents damage to players comes here.
+/// ([`Rewrite::Plus`]), or prevent it ("prevent all combat damage that would be dealt to this",
+/// [`Rewrite::PreventAll`]) if it is `preventable`, each where its [`DamageMatch`] accepts the
+/// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
+/// game with such a card or one that prevents damage to players comes here.
 #[cold]
 #[inline(never)]
 pub(super) fn changed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
+    preventable: bool,
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     let changes = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::Damage(matching),
-            rewrite: change @ (Rewrite::Multiply(_) | Rewrite::Plus(_) | Rewrite::PlusAmount(_)),
-        } if a.kind() == AbilityKind::Replacement => Some((matching, change)),
+            rewrite:
+                change @ (Rewrite::Multiply(_)
+                | Rewrite::Plus(_)
+                | Rewrite::PlusAmount(_)
+                | Rewrite::PreventAll),
+        } if a.kind() == AbilityKind::Replacement
+            && (preventable || change != Rewrite::PreventAll) =>
+        {
+            Some((matching, change))
+        }
         _ => None,
     };
     for (slot, ability, a, (matching, rewrite)) in
@@ -53,6 +63,8 @@ pub(super) fn changed<L: Layout>(
                     continue;
                 }
                 Change::Plus(n)
+            } else if rewrite == Rewrite::PreventAll {
+                Change::PreventAll
             } else {
                 unreachable!("only damage modifiers were selected")
             };
@@ -98,7 +110,7 @@ fn accepts<L: Layout>(
         } else if let Objects::All { filter, .. } = objects {
             filter.matches(s, t, r, you, &words)
         } else {
-            false
+            objects == Objects::This && r == slot
         }
     };
     match (to, p.to) {

@@ -395,6 +395,13 @@ pub enum Effect {
         to: &'static Recipients,
         amount: Amount,
     },
+    /// "[From] deals [amount] damage to [recipients] and [amount] damage to [recipients]": one
+    /// source deals different amounts at the same time (see CR 120.2b and CR 608.2h). `from` is
+    /// [`Objects::This`] or one permanent. Judgment Bolt and Self-Destruct.
+    DealDamageSplit {
+        from: Objects,
+        parts: &'static [(Recipients, Amount)],
+    },
     /// Prevents matching damage this turn ([CR 615.1a](https://yawgatog.com/resources/magic-rules/#R6151a)):
     /// "Prevention effects use 'prevent' to indicate what damage will not be dealt."
     /// `side` and `combat_only` select the damage that counts toward `prevention`. With `from`,
@@ -566,6 +573,16 @@ pub enum Effect {
         change: &'static crate::ManaChange,
         duration: Duration,
     },
+    /// "[Duration], if a source would deal damage to that player or a permanent that player
+    /// controls, it deals double that damage instead": a replacement effect (see CR 614.1a)
+    /// about one player, fixed as the instruction resolves. [`crate::DamageMatch::to`] is
+    /// [`Players::ThatPlayer`], with or without the permanents that player controls when damage
+    /// would be dealt. Lightning, Army of One.
+    ReplaceDamage {
+        matching: &'static crate::DamageMatch,
+        rewrite: crate::Rewrite,
+        duration: Duration,
+    },
     /// "[Cards] gain flashback until end of turn. The flashback cost is equal to its mana
     /// cost": a keyword ability granted to a card that is no permanent
     /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
@@ -734,16 +751,14 @@ pub enum Effect {
         among: Filter,
         types: &'static [Types],
     },
-    /// "[Permanents] don't untap during their controller's next untap step" (see CR 502.3), as
-    /// Frost Breath, Fogwalker, Sleep and exert (Glorybringer) say: a mark on each permanent,
-    /// read and cleared in the untap step of whoever controls it then.
+    /// "[Permanents] don't untap during their controller's next untap step" (see CR 502.3): a
+    /// mark on each, read and cleared in the untap step of whoever controls it then. Sleep.
     SkipNextUntap(Objects),
     /// An instruction that a keyword or a predefined token type defines, such as bolster
     /// ([`super::KeywordEffect`]). Held by reference so that `Effect` keeps its size.
     Keyword(&'static super::KeywordEffect),
-    /// "Proliferate" (see CR 701.34a): each chosen permanent and player gets one more of each
-    /// kind of counter it has. The controller chooses among those with counters. Yawgmoth,
-    /// Thran Physician and Atomize have it.
+    /// "Proliferate" (see CR 701.34a): each chosen permanent and player with counters gets one
+    /// more of each kind it has. Atomize has it.
     Proliferate,
     /// An instruction about a spell or ability on the stack ([`super::StackEffect`]).
     OnStack(super::StackEffect),
@@ -752,11 +767,9 @@ pub enum Effect {
     /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab and Emperor
     /// of Bones have it.
     Adapt(u8),
-    /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the
-    /// battlefield (see CR 701.3d), as Lion Sash's reconfigure and Leech Gauntlet say.
+    /// "Unattach [objects]" (see CR 701.3d): each becomes attached to nothing. Lion Sash.
     Unattach(Objects),
-    /// "It becomes night", "it becomes day" (see CR 732.2): the game gets that designation.
-    /// The Celestus and Brimstone Vandal.
+    /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]" or, with a negative `by`, "reduce [player's] speed
     /// by [n]" (see CR 702.179): the inherent ability of speed (Walking Sarcophagus) and
@@ -781,20 +794,7 @@ pub enum Effect {
         amount: Amount,
     },
     /// "If [objects] would die this turn, exile [them] instead" or "If [objects] would leave the
-    /// battlefield, exile [them] instead of putting [them] anywhere else": a replacement effect
-    /// ([CR 614.1a]: "Effects that use the word 'instead' are replacement effects.") that the
-    /// instruction starts as it resolves, on each permanent it names then ([CR 611.2c]). Each
-    /// later move of that permanent applies it ([CR 614.6]). [`Departure::Dying`] replaces only
-    /// a move to the graveyard ([CR 700.4]: "The term dies means 'is put into a graveyard from
-    /// the battlefield.'") and ends with the turn. [`Departure::Leaving`] replaces every move
-    /// off the battlefield. It replaces such a move whatever causes it, even when the
-    /// instruction before it dealt no damage. A permanent that changes zones becomes a new
-    /// object without it.
-    /// Lava Coil and Elspeth's Smite say the first, and unearth and Whip of Erebos the second.
-    ///
-    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
-    /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
-    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
-    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    /// battlefield, exile [them] instead of putting [them] anywhere else": its rules are on the
+    /// docs of [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
 }

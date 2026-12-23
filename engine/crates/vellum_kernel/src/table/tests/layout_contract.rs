@@ -229,6 +229,8 @@ fn numbers() {
             48,
         ),
         (Memo::LastChosenBy(link), 49),
+        (Memo::WasAttachedTo(link), 50),
+        (Memo::CrewedBy(link), 51),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

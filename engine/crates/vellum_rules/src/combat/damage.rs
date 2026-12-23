@@ -37,6 +37,7 @@ pub(crate) mod excess;
 mod gathered;
 mod in_combat;
 mod one_gain;
+pub(crate) mod split;
 
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;

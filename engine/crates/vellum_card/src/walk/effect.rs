@@ -147,10 +147,12 @@ impl Effect {
                 | Effect::AddProduct { .. }
                 | Effect::ExchangeLife { .. }
                 | Effect::ExchangeControl(..)
+                | Effect::DealDamageSplit { .. }
                 | Effect::DealDamageFrom { .. }
                 | Effect::Fight(..)
                 | Effect::Attach { .. }
                 | Effect::ChangeRule { .. }
+                | Effect::ReplaceDamage { .. }
                 | Effect::ChangeMana { .. }
                 | Effect::GainFlashback(_)
                 | Effect::PermitCast { .. }
@@ -295,10 +297,12 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }
@@ -341,6 +345,16 @@ impl Effect {
         }
         if let Some(filter) = operands.filter {
             filter.walk(visit);
+        }
+        for (to, amount) in operands.parts {
+            let to = to.operands();
+            if let Some(players) = to.players {
+                players.walk(visit);
+            }
+            if let Some(objects) = to.objects {
+                objects.walk(visit);
+            }
+            amount.walk(visit);
         }
         if let Some(condition) = operands.condition {
             condition.walk(visit);

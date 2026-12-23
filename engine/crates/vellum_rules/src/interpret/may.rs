@@ -255,6 +255,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Amass { .. }
         | Effect::Subgame
         | Effect::FlipCoin(_)
+        | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamage { .. }
         | Effect::PreventDamage { .. }
@@ -294,6 +295,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ExchangeControl(..)
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
+        | Effect::ReplaceDamage { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainFlashback(_)
         | Effect::PermitCast { .. }

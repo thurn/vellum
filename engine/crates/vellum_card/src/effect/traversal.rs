@@ -158,10 +158,12 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }
@@ -348,10 +350,12 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }
@@ -637,9 +641,11 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }
@@ -684,6 +690,44 @@ impl Effect {
             seen = seen.saturating_add(1);
             core::ptr::eq(change, target).then_some(index)
         })
+    }
+
+    /// The place of the [`Effect::ReplaceDamage`] of `target` (by pointer identity) among those
+    /// inside this effect, in pre-order.
+    pub fn damage_change_part(&self, target: &'static crate::DamageMatch) -> Option<u8> {
+        let seen = std::cell::Cell::new(0u8);
+        self.any(&|instruction| {
+            let Effect::ReplaceDamage { matching, .. } = *instruction else {
+                return false;
+            };
+            let found = core::ptr::eq(matching, target);
+            seen.set(seen.get().saturating_add(u8::from(!found)));
+            found
+        })
+        .then(|| seen.get())
+    }
+
+    /// What the [`Effect::ReplaceDamage`] at `part` ([`Effect::damage_change_part`]) matches, and
+    /// what happens instead.
+    pub fn damage_change_at(
+        &self,
+        part: u8,
+    ) -> Option<(&'static crate::DamageMatch, crate::Rewrite)> {
+        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
+        self.any(&|instruction| {
+            if let Effect::ReplaceDamage {
+                matching, rewrite, ..
+            } = *instruction
+            {
+                if seen.get() == part {
+                    found.set(Some((matching, rewrite)));
+                    return true;
+                }
+                seen.set(seen.get().saturating_add(1));
+            }
+            false
+        });
+        found.get()
     }
 
     fn find_mana_change<T>(

@@ -34,12 +34,13 @@ pub enum Unreplaced {
 
 /// Whether the rules can read who a damage replacement's damage would be dealt to
 /// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
-/// permanents on the battlefield a filter accepts. A division is made by a spell as it is
-/// cast, which a static ability never is.
+/// permanents on the battlefield a filter accepts, or the permanent with the ability. A division
+/// is made by a spell as it is cast, which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
         // "Other permanents you control" leaves out the permanent with the ability.
-        if let Objects::All {
+        if let Objects::This
+        | Objects::All {
             zone: Zone::Battlefield,
             ..
         }
@@ -259,7 +260,9 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             }
             (
                 Replaced::Damage(matching),
-                Rewrite::PlusAmount(_) | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
+                Rewrite::PlusAmount(_)
+                | Rewrite::PreventAll
+                | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;

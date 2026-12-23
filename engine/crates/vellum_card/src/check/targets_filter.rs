@@ -71,6 +71,7 @@ impl Scope<'_> {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -95,6 +96,21 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         | Subject::AttackingYouOrYourPlaneswalkers
         | Subject::Carried(_) => return Ok(()),
     };
+    // Only the matcher of declared attackers passes the source that crewed.
+    if filter.reads_crewed_by()
+        && !matches!(
+            (trigger.event, trigger.subject, trigger.delayed),
+            (
+                TriggerEvent::Attacks,
+                Subject::A(_) | Subject::Another(_),
+                false
+            )
+        )
+    {
+        return Err(Malformed::NotYet(
+            "a Vehicle crewed by this in a trigger other than \"attacks\"",
+        ));
+    }
     if !filter.reads_spell_targets() {
         return Ok(());
     }
@@ -167,6 +183,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

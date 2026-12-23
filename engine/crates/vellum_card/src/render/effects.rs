@@ -129,6 +129,7 @@ impl Ctx {
                 vec![format!("exchange control of {first} and {second}")]
             }
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
+            Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
                 // "Whenever enchanted creature is dealt damage, it deals that much damage":
@@ -695,6 +696,11 @@ impl Ctx {
             )],
             Effect::ChangeRule { rule, duration } => self.change_rule(rule, duration),
             Effect::ChangeMana { change, duration } => self.change_mana(change, duration),
+            Effect::ReplaceDamage {
+                matching,
+                rewrite,
+                duration,
+            } => vec![self.lasting_damage(matching, rewrite, duration)],
             Effect::GainFlashback(cards) => self.gain_flashback(cards),
             Effect::PermitCast {
                 player,

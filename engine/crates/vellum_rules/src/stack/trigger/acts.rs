@@ -12,8 +12,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{Count, StackEntry, State};
-use crate::table::GameTable;
+use crate::state::{Count, LinkKind, Memo, StackEntry, State};
+use crate::table::{Capability, GameTable};
 use vellum_card::Span;
 use vellum_kernel::Number as _;
 
@@ -104,11 +104,34 @@ pub(crate) fn tapped_for_mount<L: Layout>(
     t: &GameTable,
     by: L::Slot,
 ) -> Result<(), Full> {
+    if t.can(Capability::ReadsCrewedBy) {
+        remember_crewed(s, t, by)?;
+    }
     if t.listens_anywhere().hears(EventKind::Acted) {
         creature_tapped(s, t, by)
     } else {
         Ok(())
     }
+}
+
+/// Notes on the Vehicle whose crew ability is the top of the stack that the creature in `by`
+/// crewed it this turn ([`Memo::CrewedBy`]), once however often it does.
+#[cold]
+#[inline(never)]
+fn remember_crewed<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Result<(), Full> {
+    let Some(entry) = s.stack().last() else {
+        return Ok(());
+    };
+    let crews = entry.ability_in(t).is_some_and(Ability::is_crew);
+    let Some(vehicle) = entry.object().filter(|_| crews) else {
+        return Ok(());
+    };
+    let creature = s.object_ref(by);
+    // The Vehicle may be gone by the time a cost is paid; a new object in its slot is not it.
+    if !s.is_current(vehicle) || s.linked(LinkKind::Crewed, creature).contains(vehicle.slot) {
+        return Ok(());
+    }
+    s.remember(vehicle.slot, Memo::linked(LinkKind::Crewed, creature))
 }
 
 /// [`tapped_for_mount`] in a game where a card listens for acts.

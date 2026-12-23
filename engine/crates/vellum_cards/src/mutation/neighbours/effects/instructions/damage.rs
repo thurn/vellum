@@ -1,10 +1,13 @@
 //! Neighbouring values of damage and prevention instructions.
 
-use vellum_card::{Amount, Effect, Filter, Players, PreventSide, Prevention, Recipients};
+use vellum_card::{
+    Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide, Prevention,
+    Recipients, Rewrite,
+};
 
-use super::super::super::leak;
 use super::super::super::operands::{self, objects_in, recipient_players};
 use super::super::super::targets::{Scope, filters_matching};
+use super::super::super::{leak, leak_slice};
 use super::super::accepted;
 use super::{Kind, Neighbours, amounts, objects_of, players};
 
@@ -217,5 +220,115 @@ pub(super) fn from_objects(
             name,
             Effect::DealDamageFrom { from, to, amount },
         );
+    }
+}
+
+/// The neighbours of an [`Effect::DealDamageSplit`]: another source, and each part dealt to
+/// other recipients, in another amount or not at all.
+pub(super) fn split(
+    from: Objects,
+    parts: &'static [(Recipients, Amount)],
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    objects_of(from, |from| Effect::DealDamageSplit { from, parts }, add);
+    for (i, &(to, amount)) in parts.iter().enumerate() {
+        let with = |part: Option<(Recipients, Amount)>| {
+            let mut changed = parts.to_vec();
+            match part {
+                Some(part) => changed[i] = part,
+                None => drop(changed.remove(i)),
+            }
+            Effect::DealDamageSplit {
+                from,
+                parts: leak_slice(changed),
+            }
+        };
+        add(
+            Kind::DamageRecipients,
+            format!("part {i}: dropped"),
+            with(None),
+        );
+        let others = recipients(to, operands::recipients, |to| with(Some((to, amount))));
+        for (name, to) in others {
+            let changed = with(Some((to, amount)));
+            add(Kind::DamageRecipients, format!("part {i}: {name}"), changed);
+        }
+        for (name, amount) in amounts(amount) {
+            let changed = with(Some((to, amount)));
+            add(Kind::Amount, format!("part {i}: {name}"), changed);
+        }
+    }
+}
+
+/// The neighbours of an [`Effect::ReplaceDamage`]: about other damage, by another amount or for
+/// another time.
+pub(super) fn lasting(
+    matching: &'static DamageMatch,
+    rewrite: Rewrite,
+    duration: Duration,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let of = |matching: DamageMatch| Effect::ReplaceDamage {
+        matching: leak(matching),
+        rewrite,
+        duration,
+    };
+    let from = |source| {
+        of(DamageMatch {
+            source,
+            ..*matching
+        })
+    };
+    let to = |to| {
+        of(DamageMatch {
+            to: Some(to),
+            ..*matching
+        })
+    };
+    for (name, source) in
+        filters_matching(matching.source, Scope::Battlefield, &|f| accepted(from(f)))
+    {
+        add(
+            Kind::DamageRecipients,
+            format!("source {name}"),
+            from(source),
+        );
+    }
+    if let Some(now) = matching.to {
+        for (name, changed) in recipients(now, operands::recipients, to) {
+            add(Kind::DamageRecipients, name, to(changed));
+        }
+    }
+    let combat = DamageMatch {
+        combat: Some(true),
+        ..*matching
+    };
+    add(Kind::DamageRecipients, "combat only".to_owned(), of(combat));
+    let more = match rewrite {
+        Rewrite::Multiply(n) => Rewrite::Multiply(n + 1),
+        Rewrite::Plus(n) => Rewrite::Plus(n + 1),
+        other => other,
+    };
+    add(
+        Kind::Amount,
+        format!("{more:?}"),
+        Effect::ReplaceDamage {
+            matching,
+            rewrite: more,
+            duration,
+        },
+    );
+    for other in [Duration::EndOfTurn, Duration::Indefinite] {
+        if other != duration {
+            add(
+                Kind::ModifyDuration,
+                format!("lasting {other:?}"),
+                Effect::ReplaceDamage {
+                    matching,
+                    rewrite,
+                    duration: other,
+                },
+            );
+        }
     }
 }

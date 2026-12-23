@@ -54,6 +54,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::CrewedByThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback
             | Filter::Modified

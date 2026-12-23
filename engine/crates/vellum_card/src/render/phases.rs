@@ -354,8 +354,12 @@ impl Ctx {
     }
 }
 
-/// "That player gets an additional combat step after this step".
+/// "That player gets an additional combat step after this step", or for an end step, "there is
+/// an additional end step after this step".
 pub(super) fn additional_step(step: crate::TurnStep) -> Vec<String> {
+    if step == crate::TurnStep::End {
+        return vec!["there is an additional end step after this step".to_owned()];
+    }
     vec![format!(
         "that player gets an additional {} after this step",
         super::words::step_noun(step),
