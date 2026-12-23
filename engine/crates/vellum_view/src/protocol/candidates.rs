@@ -1,8 +1,8 @@
 //! Building each candidate answer of a decision, with its label.
 
 use vellum_engine::card::{
-    AbilityKind, CastingIx, CastingOption, Castings, ChosenKind, CostAction, FaceAbility, FaceIx,
-    ManaColor, ManaCost, ObjectAbility, Types,
+    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
+    ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::layout::Queue;
@@ -669,11 +669,7 @@ fn cast_candidate<L: Layout>(
         }
         let flashback = flashback.is_some();
         let options = options.inspect(|&option| {
-            let mut cost = option_cost(option);
-            if option == CastingOption::Gift {
-                cost.mana = vellum_card::render::render_gift(face).unwrap_or_default();
-            }
-            casting_costs.push(cost);
+            casting_costs.push(option_cost(option, face));
         });
         if flashback {
             options.for_each(drop);
