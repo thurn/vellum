@@ -337,7 +337,9 @@ public final class VellumForgeHarness {
         private static final Set<String> UNASKED_PURPOSES = Set.of(
                 "attack", "block", "replace", "look", "unless-pays", "may-pay", "color", "choose", "trigger-order",
                 "arrange", "may", "may-search", "fight", "sacrifice", "surveil", "retarget", "change-target", "target", "scry", "fateseal",
-                "learn", "search", "miracle", "pile-order", "explore", "resolving-mana-color", "combat-damage");
+                "learn", "search", "miracle", "pile-order", "explore", "resolving-mana-color", "combat-damage",
+                // Forge searches every zone of a "library and/or graveyard" search at once.
+                "search-zone");
 
         // A scenario that has not finished after this many steps of Forge's game loop is stuck.
         private static final int MAX_LOOP_STEPS = 20000;

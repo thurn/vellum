@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, sacrifice a legendary creature or pay {2}.
 //! Counter target activated ability, triggered ability, or noncreature spell.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
