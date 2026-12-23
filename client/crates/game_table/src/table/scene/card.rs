@@ -183,8 +183,9 @@ impl Table {
         builder.clear_owner();
     }
 
-    /// Writes what stands round the card in `slot` while the stack waits: the water of a spell
-    /// that waterbends or whose gift was promised, or the `field` of a permanent whose station ability is there.
+    /// Writes what stands round the card in `slot` while the stack waits: the light of a `spell`
+    /// whose gift was promised, the water of one that waterbends, or the `field` of a permanent
+    /// whose station ability is there.
     fn write_rings(
         &self,
         (slot, (spell, field)): (usize, (OnStack, Option<station::Field>)),
