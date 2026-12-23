@@ -3440,5 +3440,10 @@
     "label": "A machine that helps a release train searches for the culprits of its failures while the train still verifies, and the canonical host's search reuses its listings and results. The search used to wait for the whole round: train 31's first check failed 1 hour and 57 minutes before its search could start, and train 32's 54 minutes before.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`vellum_cli` compiles at opt-level 0 in the test profile. A build of the engine programs after an engine edit uses about 60 of its 1,007 CPU-seconds less, and a sample of `vellum_cli specs-check` took 142 CPU-seconds against 136 on December 23.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

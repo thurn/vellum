@@ -93,6 +93,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     for name in (
         "vellum_bench",
         "vellum_exhaust",
+        "vellum_cli",
         "vellum_cli_main",
         "vellum_rules_tests",
         "vellum_scenario",

@@ -340,13 +340,12 @@ codegen-units = 1
 # tests took about 437 test-seconds, 27 s on the clock at load 40 on 18 cores, and the tests step
 # took 44 s after a kernel change; at opt-level 1 they took 2.6 s and the step 17 s, with no
 # slower build. The client's interface tests need the upper-layer crates (`vellum_engine`,
-# `vellum_cli`, `vellum_session`) at opt-level 1 as
-# well, since an interface test builds and plays a whole game. At opt-level 0 a full
-# `vellum_cli specs-check` took 318 CPU seconds, against 225 at opt-level 1 (28.9 s wall against
-# 52 s, same machine), and `vellum_session` costs about 43 CPU seconds more to recompile (95
-# against 52, non-incremental), only when it or a crate below it changes. `vellum_bench`,
-# `vellum_exhaust`, `vellum_cli_main` and the engine's hack crate are the engine's own and stay
-# at opt-level 0, where nothing in the client links them.
+# `vellum_session`) at opt-level 1 as well, since an interface test builds and plays a whole game.
+# At opt-level 0 a full `vellum_cli specs-check` took 318 CPU seconds, against 225 at opt-level 1
+# (28.9 s wall against 52 s, same machine), and `vellum_session` costs about 43 CPU seconds more to
+# recompile (95 against 52, non-incremental), only when it or a crate below it changes.
+# `vellum_bench`, `vellum_exhaust`, `vellum_cli_main` and the engine's hack crate are the engine's
+# own and stay at opt-level 0, where nothing in the client links them.
 #
 # `vellum_search_frozen` needs opt-level 1 because it monomorphizes the same generic
 # `vellum_rules::<Small>` symbols as `vellum_search`: compiling it at opt-level 0 lets the
@@ -448,7 +447,12 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_cards]
 debug = "line-tables-only"
+# `vellum_cli` is the only one of them at opt-level 0. Every edit to an engine crate compiles it
+# again, and at opt-level 1 it was about 60 of the 1,007 CPU-seconds of such a build of
+# `vellum_cli` and `vellum_scenario`. Its own code mostly calls the crates below it, which stay
+# optimized: a sample of `vellum_cli specs-check` took 142 CPU-seconds against 136 (2026-12-23).
 [profile.test.package.vellum_cli]
+opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = "line-tables-only"
