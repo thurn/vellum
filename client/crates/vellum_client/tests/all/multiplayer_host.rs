@@ -78,6 +78,7 @@ pub(super) fn host(data: &Path, version: Option<&str>) -> Host {
             invite: INVITE,
             accept: Box::new(accept),
             close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+            online: Box::new(|| true),
         })
     };
     let dirs = Dirs::new(data, data.join("logs"), &Profile::default());

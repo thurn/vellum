@@ -79,6 +79,7 @@ fn host(data: &Path) -> Host {
                 closed.store(true, Ordering::SeqCst);
                 shut.store(true, Ordering::SeqCst);
             }),
+            online: Box::new(|| true),
         })
     };
     let dirs = Dirs::new(data, data.join("logs"), &Profile::default());

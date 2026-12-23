@@ -26,6 +26,7 @@ mod game_stopped;
 mod host_opening;
 mod host_parity;
 mod host_recover;
+mod host_relay;
 mod journal;
 mod key_parity;
 mod lifecycle_game;

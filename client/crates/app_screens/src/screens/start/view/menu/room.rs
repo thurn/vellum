@@ -121,7 +121,8 @@ fn disabled(mut element: Element) -> Element {
 
 fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
     let words = input.words;
-    // The invite is empty until the host's endpoint has opened, which waits for a relay.
+    // The invite is empty until the host's endpoint has opened, which waits for a relay, and again
+    // for the host while that endpoint has lost its relay.
     let invite = match (input.column.is_some(), state.multiplayer.copied) {
         _ if room.invite.is_empty() => Msg::screen_connecting(),
         (true, _) => Msg::screen_share(),

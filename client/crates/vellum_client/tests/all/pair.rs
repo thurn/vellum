@@ -288,6 +288,7 @@ fn memory_network(guest_key: u8, setup: &Setup) -> Transport {
             },
             accept: Box::new(accept),
             close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+            online: Box::new(|| true),
         })
     };
     let (priming, cut) = (setup.priming.clone(), setup.cut.clone());
@@ -321,6 +322,7 @@ fn iroh_network(data: &Path, setup: &Setup) -> Transport {
             close: Box::new(move || {
                 let _ = closing.close();
             }),
+            online: Box::new(|| true),
         })
     };
     let key = data.join("guest.key");

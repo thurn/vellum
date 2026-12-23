@@ -32,19 +32,24 @@ pub fn connect(
         .probing_with(probe)
 }
 
-/// `live`, connected to multiplayer over iroh, the network an installed app uses. Hosting, joining
-/// and searching for open games share one endpoint, because a relay delivers a key's traffic only
-/// to the endpoint that registered with it last.
+/// `live`, connected to multiplayer over iroh, the network an installed app uses.
 #[must_use]
 pub fn connect_iroh(live: Live, data: Option<PathBuf>) -> Live {
-    let hosting = Arc::new(Endpoints::new(Network::Relays));
-    let joining = Arc::clone(&hosting);
-    let probe = probe_iroh(Arc::clone(&hosting), data.clone());
+    connect_endpoints(live, data, Arc::new(Endpoints::new(Network::Relays)))
+}
+
+/// `live`, connected to multiplayer over `endpoints`. Hosting, joining and searching for open
+/// games share one endpoint, because a relay delivers a key's traffic only to the endpoint that
+/// registered with it last.
+#[must_use]
+pub fn connect_endpoints(live: Live, data: Option<PathBuf>, endpoints: Arc<Endpoints>) -> Live {
+    let hosting = Arc::clone(&endpoints);
+    let probe = probe_iroh(Arc::clone(&endpoints), data.clone());
     connect(
         live,
         data,
         move |key| open_endpoint(&hosting, key),
-        move |data| guest(Arc::clone(&joining), data),
+        move |data| guest(Arc::clone(&endpoints), data),
         probe,
     )
 }
@@ -86,9 +91,10 @@ pub(crate) fn installed_connector() -> impl Fn(Live, Option<PathBuf>) -> Live + 
 /// Opens a room on the one of `endpoints` whose key is kept in the file at `key`
 /// (`Identity::open` makes the key if the file is new). Closing the room leaves that endpoint
 /// open for joins and searches.
-pub fn open_endpoint(endpoints: &Endpoints, key: &Path) -> Result<Endpoint, LinkError> {
+pub fn open_endpoint(endpoints: &Arc<Endpoints>, key: &Path) -> Result<Endpoint, LinkError> {
     let identity = Identity::open(key)?;
-    let (host, invite) = endpoints.host(identity, Limits::MULTIPLAYER)?;
+    let (host, invite) = endpoints.host(identity.clone(), Limits::MULTIPLAYER)?;
+    let watched = Arc::clone(endpoints);
     let accepting = host.clone();
     Ok(Endpoint {
         invite,
@@ -100,6 +106,7 @@ pub fn open_endpoint(endpoints: &Endpoints, key: &Path) -> Result<Endpoint, Link
         close: Box::new(move || {
             let _ = host.close();
         }),
+        online: Box::new(move || !watched.uses_relays() || watched.is_online(&identity)),
     })
 }
 

@@ -59,6 +59,7 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
             },
             accept: Box::new(accept),
             close: Box::new(move || closed.store(true, Ordering::SeqCst)),
+            online: Box::new(|| true),
         })
     };
     let (host_sender, host_inputs) = channel();

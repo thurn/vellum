@@ -2748,24 +2748,26 @@ recordings do not show them.
   remove, which removes the seat, or empties it when the room is at its fewest
   seats. The first open seat shows Copy invite link (Share on a phone, whose
   label says Copied until the next press in the room, disabled and reading
-  Connecting… until the room's connection has opened) and Add AI, which has the
-  AI play that open seat. Once every seat is filled by a guest or an AI, neither
-  Copy invite link nor Add AI is shown for the host; removing a guest or AI
-  reopens the seat and restores both. Formats that can grow (outside Dandân's
-  two fixed seats) show Add seat under the seats, enabled while the room has
-  fewer than its most seats; adding a seat opens a new vacant seat. A guest has
-  a Ready toggle in its own row and an invite button under the seats. For the
-  host, Start stays in the card footer and is enabled once every guest is
-  connected and ready; Play again appears after the game. The card's close
-  button leaves the room for a guest. A join the host refuses for another
-  version offers Update in its notice while a newer version is downloaded. While
-  a join is in progress, the pressed Join game, Rejoin or open game's Join reads
-  Connecting… with a Cancel button under it, the page's other join and host
-  buttons are disabled, and leaving the page cancels it. The main menu's
-  Continue to a joined game opens the Multiplayer page in this state. A join
-  that never reaches a host leaves the invite in its field and says in the
-  failure notice that the invite isn't valid, that the player is offline, or
-  that the host isn't answering.
+  Connecting… until the room's connection has opened, and again while the room
+  has been without its relay for five seconds, when the failure notice says once
+  that other players can't reach the room yet) and Add AI, which has the AI play
+  that open seat. Once every seat is filled by a guest or an AI, neither Copy
+  invite link nor Add AI is shown for the host; removing a guest or AI reopens
+  the seat and restores both. Formats that can grow (outside Dandân's two fixed
+  seats) show Add seat under the seats, enabled while the room has fewer than
+  its most seats; adding a seat opens a new vacant seat. A guest has a Ready
+  toggle in its own row and an invite button under the seats. For the host,
+  Start stays in the card footer and is enabled once every guest is connected
+  and ready; Play again appears after the game. The card's close button leaves
+  the room for a guest. A join the host refuses for another version offers
+  Update in its notice while a newer version is downloaded. While a join is in
+  progress, the pressed Join game, Rejoin or open game's Join reads Connecting…
+  with a Cancel button under it, the page's other join and host buttons are
+  disabled, and leaving the page cancels it. The main menu's Continue to a
+  joined game opens the Multiplayer page in this state. A join that never
+  reaches a host leaves the invite in its field and says in the failure notice
+  that the invite isn't valid, that the player is offline, or that the host
+  isn't answering.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns
