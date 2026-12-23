@@ -256,6 +256,7 @@
     }
   },
   "slots": {
+    "chapter.scroll": { "region": "play_area", "inset": [4, 0, 4, 4], "align_y": "end" },
     "companion.opponent": { "inset": [2, 0, 0, 145], "max_width": 94, "max_height": 40 },
     "companion.you": { "region": "your_strip", "inset": [0, 0, 0, 145], "max_width": 106, "max_height": 40, "align_y": "center" },
     "designation.opponent": { "region": "player_opponent", "inset": [0, 67, 0, 0], "max_width": 56, "max_height": 40, "align_x": "end", "align_y": "center" },

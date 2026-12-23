@@ -2,9 +2,12 @@
 //! than as elements of the tree, so the generic overlap check cannot see them. These tests hold
 //! what that check would: no disc overlaps another, the plaque or the pile's count.
 
+use game_art::badges::counters;
 use game_table::table::badges::discs::Column;
 use glam::Vec2;
 use kit_base::data::BadgeTuning;
+use vellum_protocol::protocol::{Counter, CounterView, Side, ZoneName};
+use vellum_protocol::testing::ViewBuilder;
 
 fn sizes() -> (BadgeTuning, f32, Vec2) {
     let data = crate::test_data::data();
@@ -71,4 +74,23 @@ fn on_a_pile_the_discs_start_below_its_count() {
         top < count_bottom,
         "the first disc overlaps the pile's count"
     );
+}
+
+/// A Saga that is a creature has the plaque below its column, so its lore count is the first disc,
+/// whatever other counters it was given before.
+#[test]
+fn a_creature_sagas_lore_count_comes_first() {
+    let mut saga = ViewBuilder::new()
+        .card(ZoneName::Battlefield, Side::OPPONENT, "Summon: Shiva")
+        .clone();
+    saga.saga_chapters = Some(3);
+    saga.counters = [
+        (Counter::PlusOne, 4),
+        (Counter::Stun, 1),
+        (Counter::Lore, 2),
+    ]
+    .map(|(kind, count)| CounterView { kind, count })
+    .to_vec();
+    let counts: Vec<_> = counters(&saga).map(|disc| disc.count).collect();
+    assert_eq!(counts, [2, 4, 1]);
 }

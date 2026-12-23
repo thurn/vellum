@@ -49,6 +49,7 @@ fn ability(source: Option<ObjectId>, triggered: bool) -> StackItem {
         triggered,
         taps_to_pay: None,
         chapter: None,
+        chapters: None,
         crew: None,
         station: false,
         related_object: None,

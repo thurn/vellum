@@ -625,6 +625,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         triggered: true,
         taps_to_pay: None,
         chapter: None,
+        chapters: None,
         crew: None,
         station: false,
         related_object: None,

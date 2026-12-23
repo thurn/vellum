@@ -10,6 +10,7 @@ use vellum_protocol::script::{Act, Subject};
 use super::{Motion, Place, SceneObject, Table, ability_track};
 use crate::faces::Faces;
 use crate::table::look::{Dress, Look};
+use crate::table::scroll::Saga;
 use crate::table::{station, water};
 use kit_frame::frame::{FrameBuilder, StateBits, ability_element};
 use kit_fx::effects;
@@ -73,6 +74,66 @@ impl Table {
                 })
             });
         self.fields.at(slot, lit, now)
+    }
+
+    /// The Saga whose chapter ability is topmost of those the stack shows, with every chapter of
+    /// it that waits there. Another spell or ability may lie above it.
+    pub(super) fn chapter_on_stack(
+        &self,
+        view: &PlayerView,
+        motion: Option<Motion<'_>>,
+        faces: &Faces,
+        builder: &mut FrameBuilder,
+    ) -> Option<Saga> {
+        let mut found: Option<(u32, Saga)> = None;
+        // Abilities are numbered as they go on the stack, so the highest number is on top. The
+        // second pass adds that Saga's other chapters.
+        for _ in 0..2 {
+            for id in self.shown_abilities(motion) {
+                let Some((object, (held, item), _)) = self.ability_at(id, view, motion, builder)
+                else {
+                    continue;
+                };
+                let StackItem::Ability {
+                    source,
+                    name,
+                    chapter: Some(chapter),
+                    chapters: Some(chapters),
+                    ..
+                } = item
+                else {
+                    continue;
+                };
+                if !object.visible {
+                    continue;
+                }
+                let bit = 1_u32.checked_shl(u32::from(*chapter)).unwrap_or(0);
+                match &mut found {
+                    Some((_, saga)) if saga.source == *source => saga.waiting |= bit,
+                    Some((top, _)) if *top >= id => {}
+                    _ => {
+                        let printing = held.ability_printing(item);
+                        let list = faces.list();
+                        let (Some(face), Some(scroll)) = (
+                            list.ability_source(name, printing),
+                            list.scroll(name, printing),
+                        ) else {
+                            continue;
+                        };
+                        let saga = Saga {
+                            source: *source,
+                            face,
+                            scroll,
+                            chapters: *chapters,
+                            waiting: bit,
+                        };
+                        found = Some((id, saga));
+                    }
+                }
+            }
+            found?;
+        }
+        found.map(|(_, saga)| saga)
     }
 
     /// The numbers of the abilities this frame may draw, each once: those shown, then those

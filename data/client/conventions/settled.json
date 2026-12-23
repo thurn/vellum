@@ -300,6 +300,11 @@
       "at": "end",
       "shows": "ability \"Fable of the Mirror-Breaker\""
     },
+    "A Saga's scroll": {
+      "recording": "saga-creature-two-chapters",
+      "at": "end",
+      "shows": "icon \"Summon: Shiva\""
+    },
     "Button order": {
       "recording": "stack-trigger",
       "at": "prompt:1",

@@ -1244,10 +1244,14 @@
     {
       "kind": "settled",
       "name": "A Saga's chapters",
-      "rule": "A Saga shows its chapters down the left edge and its lore count on the right. The current chapter stands out. Each chapter ability shows its numeral at the foot of its stack card.",
+      "rule": "A Saga shows its chapters down the left edge and its lore count on the right. The current chapter stands out. Each chapter ability shows its numeral at the foot of its stack card. A Saga that is a creature stands in the creature row with its power and toughness box at the lower right, its lore count first among the counters at the right edge above that box, and its chapters at the left edge, and it attacks and taps as any creature does.",
       "arena": {
-        "does": "The battlefield card emphasizes the rules text for its current chapter. The stack ability shows a Roman numeral centered at its foot. Fable's chapter II asks \"Discard up to two cards?\" with \"Decline\" and \"Submit 0\". Urza's Saga stands among its controller's lands and taps like one; hovering it shows the card with \"2 Lore Counters\" beside it. When an opponent's chapter III triggers, the watching player sees its stack card with the numeral III at its foot and then the card it found arrive.",
+        "does": "The battlefield card emphasizes the rules text for its current chapter. The stack ability shows a Roman numeral centered at its foot. Fable's chapter II asks \"Discard up to two cards?\" with \"Decline\" and \"Submit 0\". Urza's Saga stands among its controller's lands and taps like one; hovering it shows the card with \"2 Lore Counters\" beside it. When an opponent's chapter III triggers, the watching player sees its stack card with the numeral III at its foot and then the card it found arrive. Summon: Knights of Round stands in the creature row with its power and toughness box at the lower right and its lore count on a disc at the right edge, just below its name. It shows no chapters on the permanent.",
         "evidence": [
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "35:05.0"
+          },
           {
             "recording": "GMOLhMTuijg",
             "time": "6:15.0"
@@ -1279,6 +1283,28 @@
           {
             "recording": "mO8wiR8IHXU",
             "time": "38:48.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "A Saga's scroll",
+      "rule": "As a Saga's chapter ability goes on the stack, a closed parchment scroll flares up at the left of the table in the Saga's color and unrolls from its middle, in about 0.7 s, with the Saga's art and its chapters' numerals, after the lore count and the current chapter have changed on the card. The numeral of the chapter on the stack is gold and the others are dark; Arena prints them alike. The scroll stays until the ability leaves the stack, and then burns away from its edges under tendrils of the Saga's color, which leave long streaks, in about 0.8 s. Both players see it. A Saga that has left the battlefield keeps its scroll. Two abilities of one Saga share one scroll with both numerals bright. With several Sagas the scroll is the topmost chapter ability's, also under another spell, and the next one unrolls when the first has burnt. On a phone too it stands at the left edge, in the free place nearest the hand. It covers no card, prompt, text or button, is drawn smaller where there is little room, and is left out where there is none. Baseline and reduced motion fade it in and out.",
+      "arena": {
+        "does": "When chapter I of Summon: Knights of Round triggers, the permanent flashes, and two closed rolls of parchment appear at the left of the table under tendrils of green fire. They part from the middle and show columns of writing with the numerals I, II and III in one dark ink, and then the art burns into the empty panel beside them, about 0.8 s after the first fire. The scroll is as tall as the table and covers the lands there. It stays while the ability is on the stack. Then the tendrils return, holes open in the parchment, the last scraps go within 0.4 s, and long level streaks fade in about 0.4 s more. Summon: Esper Maduin's does the same. The fire is the same pale green for these two and for Ifrit, Warden of Inferno, a red Saga.",
+        "evidence": [
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "26:35.7"
+          },
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "35:02.4"
+          },
+          {
+            "recording": "lWgUE2pJg7o",
+            "time": "26:49.0"
           }
         ]
       }
@@ -2519,8 +2545,12 @@
       "name": "Exiled and returned transformed",
       "rule": "A permanent that exiles itself and returns transformed vanishes from the battlefield when exiled (0.42 s on your turn, 0.21 s on the opponent's) and returns to its new battlefield row from exile (0.8 s on your turn, 0.4 s on the opponent's). Inspecting a transformed permanent on the battlefield shows its front face beside it under \"Transformed From\".",
       "arena": {
-        "does": "Tamiyo, Inquisitive Student (the opponent's) is swallowed by a dark vortex on the battlefield, a wisp flies to exile, and about 2.6 s later Tamiyo, Seasoned Scholar appears in the planeswalker row with a transform flare. Fable of the Mirror-Breaker dissolves in golden pixels and Reflection of Kiki-Jiki appears in the creature row about 0.4 s later. Hovering Reflection of Kiki-Jiki shows a second panel headed \"Transformed From\" with the Saga.",
+        "does": "Tamiyo, Inquisitive Student (the opponent's) is swallowed by a dark vortex on the battlefield, a wisp flies to exile, and about 2.6 s later Tamiyo, Seasoned Scholar appears in the planeswalker row with a transform flare. Fable of the Mirror-Breaker dissolves in golden pixels and Reflection of Kiki-Jiki appears in the creature row about 0.4 s later. Hovering Reflection of Kiki-Jiki shows a second panel headed \"Transformed From\" with the Saga. Clive exiles himself with his own ability: it stands on the stack, mana streaks to it, a dark swirl closes over the card for about 0.5 s and a light flies to the exile pile. About 2 s later Ifrit, Warden of Inferno, a Saga, enters the creature row with his first lore counter, and his chapter I goes on the stack at once with its scroll, before its target is chosen.",
         "evidence": [
+          {
+            "recording": "lWgUE2pJg7o",
+            "time": "26:44.5"
+          },
           {
             "recording": "FGsR_FGChOU",
             "time": "33:52.2"

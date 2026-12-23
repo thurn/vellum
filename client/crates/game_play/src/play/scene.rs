@@ -110,6 +110,18 @@ impl Show {
     }
 }
 
+impl Show {
+    /// Writes the scroll of the Saga whose chapter ability is on the stack, once every other
+    /// element of the frame is written (`Table::write_chapter_scroll`), while the table's
+    /// furniture is `visible`.
+    pub fn write_scroll(&self, (now, visible): (u64, bool), builder: &mut FrameBuilder<'_>) {
+        if visible {
+            self.table
+                .write_chapter_scroll(now, (&self.faces, &self.badges), builder);
+        }
+    }
+}
+
 /// The show as a frame draws it, for the writers of light and effects to ask where things are.
 #[derive(Clone, Copy)]
 pub struct Scene<'a> {

@@ -705,6 +705,10 @@ pub enum StackItem {
         /// chapters share one paragraph.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         chapter: Option<u8>,
+        /// The final chapter number of the Saga whose chapter this ability is, read from the
+        /// definition that triggered, so a Saga that has left the battlefield still says it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chapters: Option<u8>,
         /// The power required by a crew ability, including abilities a permanent gained.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crew: Option<u8>,

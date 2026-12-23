@@ -47,7 +47,7 @@ use vellum_threads::{Handle, spawn_named};
 
 use crate::cache::{self, CacheKey};
 use crate::encode::{ENCODER_VERSION, Format, Layer, decode, encode, encode_cutout};
-use crate::faces::{MatchFace, MatchFaces};
+use crate::faces::{MatchFace, MatchFaces, Plate};
 use crate::frame::{
     card_back, cost_over, frame, mode_over, plate_over, stats_over, title_over, type_line_over,
 };
@@ -692,7 +692,7 @@ fn from_scan(bytes: &[u8], face: &MatchFace, size: FaceSize) -> Option<Vec<u8>> 
 /// The face's pixels compressed with their mipmaps and, when `file` is given, written to the
 /// compressed cache. `None`, with a log line, when the encoder fails.
 fn compress(pixels: &[u8], job: &Job, face: &MatchFace, file: Option<&Path>) -> Option<Layer> {
-    let encode_face = if face.plate.as_ref().is_some_and(|plate| plate.choice) {
+    let encode_face = if face.plate.as_ref().is_some_and(Plate::cut_out) {
         encode_cutout
     } else {
         encode

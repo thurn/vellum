@@ -42,6 +42,7 @@ impl FaceList {
                         source,
                         triggered,
                         choice: false,
+                        scroll: false,
                         rules: paragraph.to_owned(),
                         title: None,
                     };
@@ -118,6 +119,7 @@ impl FaceList {
                     source,
                     triggered: false,
                     choice: false,
+                    scroll: false,
                     rules,
                     title: None,
                 };
@@ -252,5 +254,44 @@ impl FaceList {
     ) -> Option<FaceId> {
         let source = self.ability_source(name, printing)?;
         self.choice_plates.get(&(source, nth)).copied()
+    }
+
+    /// The scroll of the Saga named `name`, over the picture of `printing` when its permanent
+    /// shows one (`Plate::scroll`). `None` until [`Self::sync_view`] has seen one of its chapter
+    /// abilities on the stack. Allocates nothing.
+    #[must_use]
+    pub fn scroll(&self, name: &str, printing: Option<PrintingIx>) -> Option<FaceId> {
+        let source = self.ability_source(name, printing)?;
+        (self.scrolls.iter())
+            .find(|(saga, _)| *saga == source)
+            .map(|(_, scroll)| *scroll)
+    }
+
+    /// Lists the scroll of the Saga whose picture is `source`. Returns whether it was new.
+    pub(super) fn add_scroll(&mut self, source: FaceId) -> bool {
+        if self.scrolls.iter().any(|(saga, _)| *saga == source) {
+            return false;
+        }
+        let (Ok(id), Some(face)) = (
+            u16::try_from(self.faces.len()),
+            self.faces.get(usize::from(source.0)).cloned(),
+        ) else {
+            return false;
+        };
+        self.faces.push(ListedFace {
+            names: Vec::new(),
+            printed: None,
+            plate: Some(Plate {
+                source,
+                triggered: true,
+                choice: false,
+                scroll: true,
+                rules: String::new(),
+                title: None,
+            }),
+            ..face
+        });
+        self.scrolls.push((source, FaceId(id)));
+        true
     }
 }

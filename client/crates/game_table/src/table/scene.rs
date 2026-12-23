@@ -14,6 +14,7 @@ use super::look::Dress;
 use super::own::Fights;
 use super::pile::{PILE_SLOTS, PileShown, PilesNow, uncovered};
 use super::place::{Placement, Rest, RowFits, Rows, Scroll, Zooms};
+use super::scroll::Scrolls;
 use super::shadows::Floors;
 use super::shown::Shown;
 use super::station::Fields;
@@ -146,6 +147,8 @@ pub struct Table {
     loads: Loads,
     /// When the field round each stationed permanent came or went, by slot.
     fields: Fields,
+    /// The scroll of the Saga whose chapter ability is on the stack.
+    pub(super) scrolls: Scrolls,
     /// The cards a prompt holds up in its tray, and how they lie and move (`table::tray`).
     pub(super) held: Option<Held>,
     /// The glow over each library while its owner scries (`table::scry_glow`).
@@ -492,6 +495,10 @@ impl Table {
         );
         self.write_tray_library(back, builder);
         self.write_abilities(view, motion, faces, (back, dress), builder);
+        let times = self.scroll_times(builder);
+        let saga = self.chapter_on_stack(view, motion, faces, builder);
+        self.scrolls
+            .follow(saga, dress.now, times, motion.is_some());
         self.write_revealed(faces, (back, dress.now), revealed, builder);
         self.write_empty_table(dress.now, view.shared.is_some(), builder);
         self.write_tray_grids(builder);

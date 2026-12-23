@@ -179,6 +179,9 @@ vfx_kinds! {
     StationUnfold = 67,
     /// A cyan flash over a card and its field, with streaks falling into its corner.
     StationFill = 68,
+    /// Tendrils of fire over a card-shaped picture. Style 0 eats it from its edges and leaves long
+    /// streaks, and style 1 plays over a closed scroll.
+    ScrollBurn = 69,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

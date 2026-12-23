@@ -643,7 +643,9 @@ and shared solver. These are the visible conventions the arrangement serves.
   left. A phased-out permanent stays in place and is faded.
 - An Equipment or Aura sits beside its host as the engine's attachment says, and
   moves with it. A Saga shows its chapters down the card's left edge with the
-  current one highlighted, and a Class shows a disc for each level, bright once
+  current one highlighted, and while a chapter ability of it is on the stack, a
+  scroll with its art and its chapters stands where the table is free
+  (`table/scroll.rs`), and a Class shows a disc for each level, bright once
   reached. A Vehicle shows its crew requirement, and a condition such as
   "Delirium" shows its progress as a count ("2/4"). Counters show their names,
   and a card with a keyword counter shows that counter.

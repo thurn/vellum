@@ -99,6 +99,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 source: plate.source,
                 triggered: plate.triggered,
                 choice: plate.choice,
+                scroll: plate.scroll,
                 rules: plate.rules.clone(),
                 title: plate.title.clone(),
             });

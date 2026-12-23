@@ -186,10 +186,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         let ability = of.ability.of_face(face);
         (of.ability.number(), false, (true, 0), ability)
     };
-    let chapter = ability.chapter_numbers().and_then(|(first, last)| {
-        let number = u8::try_from(e.info()?.amount.to_u64()).ok()?;
-        (first..=last).contains(&number).then_some(number)
-    });
+    let (chapter, chapters) = chapter_numbers(e, face, ability).unzip();
     // Both Mobilize triggers use the keyword and count
     // (G-0349Izc0U 3:24.0 and 3:32.5).
     let text = if let Some(FaceAbility::Own(index)) = id
@@ -253,6 +250,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         )
         .then_some(true),
         chapter,
+        chapters,
         crew,
         related_object: related_trigger_object(obs, e, ability),
         cycling: ability.is_cycling(),
@@ -266,6 +264,31 @@ pub(super) fn stack_item_cast<L: Layout>(
         x: e.x.to_u64(),
         count: e.batch.count(),
     }
+}
+
+/// The number of the chapter that `ability` of `face` triggered for, and the final chapter number
+/// of its Saga. `None` when it is no chapter ability.
+///
+/// ([CR 715.2d]): “A Saga’s final chapter number is the greatest value among chapter abilities it
+/// has. If a Saga somehow has no chapter abilities, its final chapter number is 0.” `face` is the
+/// Saga as it triggered, wherever it is now.
+///
+/// [CR 715.2d]: https://yawgatog.com/resources/magic-rules/#R7152d
+fn chapter_numbers<L: Layout>(
+    e: &StackEntry<L>,
+    face: &vellum_engine::card::Face,
+    ability: &vellum_engine::card::Ability,
+) -> Option<(u8, u8)> {
+    let (first, last) = ability.chapter_numbers()?;
+    let number = u8::try_from(e.info()?.amount.to_u64()).ok()?;
+    if !(first..=last).contains(&number) {
+        return None;
+    }
+    let all = face
+        .abilities
+        .iter()
+        .filter_map(vellum_engine::card::Ability::chapter_numbers);
+    Some((number, all.map(|(_, last)| last).fold(last, u8::max)))
 }
 
 /// The Vehicle or Mount that the triggering creature helped crew or saddle.

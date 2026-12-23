@@ -211,15 +211,64 @@ fn a_saga_says_its_chapters_and_its_chapter_on_the_stack() {
         assert_eq!(fable.saga_chapters, Some(3));
         let lore: Vec<_> = fable.counters.iter().map(|c| (c.kind, c.count)).collect();
         assert_eq!(lore, [(CounterKind::Lore.into(), 2)]);
-        let [StackItem::Ability { chapter, text, .. }] = view.stack.as_slice() else {
+        let [
+            StackItem::Ability {
+                chapter,
+                chapters,
+                text,
+                ..
+            },
+        ] = view.stack.as_slice()
+        else {
             panic!("the chapter's ability alone: {:?}", view.stack);
         };
-        assert_eq!(*chapter, Some(2));
+        assert_eq!((*chapter, *chapters), (Some(2), Some(3)));
         assert_eq!(
             text.as_deref(),
             Some("You may discard up to two cards. If you do, draw that many cards.")
         );
     }
+}
+
+/// A Saga destroyed in response to its chapter still says how many chapters it has on the stack,
+/// so that its scroll keeps all its numerals.
+#[test]
+fn a_destroyed_sagas_chapter_still_says_how_many_it_has() {
+    const SCENARIO: Scenario = Scenario::new("Summon: Shiva dies with her chapter on the stack")
+        .permanents(
+            P0,
+            &[Permanent::new(names::SUMMON_SHIVA).counters(CounterKind::Lore, 2)],
+        )
+        .library(P0, &[names::ISLAND; 4])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[Prop::Removal])
+        .at(3, P0, TurnStep::Draw)
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.passes(),
+            THEM.casts(Prop::Removal),
+            Resolve,
+        ]);
+    let views = common::views(&SCENARIO, |_, _, _| {});
+    let gone = |view: &PlayerView| {
+        !view.objects.iter().any(|object| {
+            object.zone == ZoneName::Battlefield
+                && object.name.as_deref() == Some(names::SUMMON_SHIVA)
+        })
+    };
+    let waiting: Vec<_> = (views.iter().flatten())
+        .filter(|view| gone(view))
+        .filter_map(|view| match view.stack.as_slice() {
+            [
+                StackItem::Ability {
+                    chapter, chapters, ..
+                },
+            ] => Some((*chapter, *chapters)),
+            _ => None,
+        })
+        .collect();
+    assert!(!waiting.is_empty(), "her chapter outlives her on the stack");
+    assert!(waiting.iter().all(|says| *says == (Some(3), Some(3))));
 }
 
 /// The attack and end-step triggers both show the Mobilize keyword and its printed count.

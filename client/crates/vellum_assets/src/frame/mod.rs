@@ -34,6 +34,7 @@ mod look;
 mod mode;
 mod paint;
 mod plate;
+mod scroll;
 mod stats;
 mod type_line;
 
@@ -46,6 +47,7 @@ use tiny_skia::{Pixmap, Point, Shader};
 pub use back::card_back;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
+pub use plate::plate_over;
 pub use stats::stats_over;
 pub use type_line::{title_over, type_line_over};
 
@@ -55,6 +57,7 @@ use adventure::draw_adventure_rules;
 use layout::{Box2, Geometry, LOYALTY_SHIELD, TextStyle, Typesetter, Variant};
 use paint::{Canvas, Rgb, color, hsl, linear, mix, radial, stops, vertical};
 use plate::draw_plate;
+use scroll::draw_scroll;
 
 pub(crate) use look::family;
 
@@ -215,32 +218,11 @@ pub fn frame(face: &MatchFace, size: FaceSize) -> Vec<u8> {
         draw_frame(&mut canvas, text, face, size, face.plate.is_none());
         if let Some(plate) = &face.plate {
             let look = look::look(family(&face.colors, &face.text));
+            if plate.scroll {
+                return draw_scroll(&canvas.pixmap, &face.text, &look, (size, false)).take();
+            }
             draw_plate(&mut canvas, text, plate, &look, size, false);
         }
-        canvas.pixmap.take()
-    })
-}
-
-/// `pixels`, a decoded scan of `face` at `size`, with its plate drawn over its lower half, in
-/// the look of the face's frame family. `pixels` unchanged when the face has no plate.
-#[must_use]
-pub fn plate_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
-    let Some(plate) = &face.plate else {
-        return pixels;
-    };
-    FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
-    let (width, height) = dimensions(size);
-    let Some(size_of) = tiny_skia::IntSize::from_wh(width, height) else {
-        return pixels;
-    };
-    // A decoded scan is opaque, so its pixels are already premultiplied.
-    let Some(pixmap) = Pixmap::from_vec(pixels, size_of) else {
-        return Vec::new();
-    };
-    with_typesetter(|text| {
-        let mut canvas = Canvas::new(pixmap);
-        let look = look::look(family(&face.colors, &face.text));
-        draw_plate(&mut canvas, text, plate, &look, size, true);
         canvas.pixmap.take()
     })
 }

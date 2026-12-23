@@ -1,5 +1,6 @@
 //! Integration tests for driver input, toolkit stories and the scene tree.
 
+mod covers;
 mod driver;
 mod navigable;
 mod stories;

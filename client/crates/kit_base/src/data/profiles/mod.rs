@@ -624,7 +624,8 @@ impl ProfileData {
             | SlotName::BugTools
             | SlotName::ScreenColumn
             | SlotName::ScreenDock => compact,
-            SlotName::DivideEdge
+            SlotName::ChapterScroll
+            | SlotName::DivideEdge
             | SlotName::DivideSide
             | SlotName::PromptCatalog
             // `PhaseIcon`: where the phase icon stands as a button of its own, outside the

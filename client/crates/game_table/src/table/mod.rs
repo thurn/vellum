@@ -32,6 +32,7 @@ mod region_fit;
 mod revealed;
 mod rows;
 mod scene;
+mod scroll;
 mod scry_glow;
 mod shadows;
 mod shown;

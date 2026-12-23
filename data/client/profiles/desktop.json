@@ -327,6 +327,11 @@
       "align_x": "end",
       "align_y": "end"
     },
+    "chapter.scroll": {
+      "region": "above_your_piles",
+      "inset": [64, 0, 12, 18],
+      "max_width": 420
+    },
     "log": {
       "region": "safe_area",
       "inset": [262, 0, 0, 18],

@@ -250,6 +250,15 @@ impl FaceList {
             }
         }
         for item in stack_items(view) {
+            if let StackItem::Ability {
+                name,
+                chapters: Some(_),
+                ..
+            } = item
+                && let Some(source) = self.ability_source(name, view.ability_printing(item))
+            {
+                added |= self.add_scroll(source);
+            }
             let StackItem::Ability {
                 name,
                 triggered,
@@ -629,6 +638,7 @@ impl FaceList {
                 source,
                 triggered,
                 choice,
+                scroll: false,
                 rules: rules.to_owned(),
                 title: title.map(str::to_owned),
             }),

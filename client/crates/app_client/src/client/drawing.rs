@@ -149,6 +149,7 @@ impl Client {
                     );
                 }
             });
+        self.show.write_scroll((table_now, visible), &mut builder);
         let lit = (menu_open, focus, pointer);
         (self.features).draw_menu(lit, now, reporting, &plane, &mut builder);
         builder.finish();

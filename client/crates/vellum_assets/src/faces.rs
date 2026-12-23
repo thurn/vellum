@@ -268,10 +268,20 @@ pub struct Plate {
     pub triggered: bool,
     /// Whether the choice button's centered layout is used.
     pub choice: bool,
+    /// Whether the picture is the scroll of a Saga with the source's art, which says no ability.
+    pub scroll: bool,
     /// The paragraph of rules text that says the ability.
     pub rules: String,
     /// The title drawn over the scan's printed name, where the ability has one of its own.
     pub title: Option<String>,
+}
+
+impl Plate {
+    /// Whether the picture is clear round its edge, where the table shows through.
+    #[must_use]
+    pub fn cut_out(&self) -> bool {
+        self.choice || self.scroll
+    }
 }
 
 /// Every face of a match, in [`FaceId`] order.
@@ -318,7 +328,12 @@ fn key_suffix(
         let cost = text.mana_cost.as_deref().unwrap_or("");
         let _ = write!(suffix, "-cost-{:08x}", fnv(cost));
     }
-    if let Some(plate) = plate {
+    if let Some(plate) = plate.filter(|plate| plate.scroll) {
+        // The number goes up when the scroll is drawn differently.
+        let family = crate::frame::family(colors, text);
+        let _ = write!(suffix, "-scroll{family}-2");
+        debug_assert!(!plate.choice, "a scroll is no choice");
+    } else if let Some(plate) = plate {
         // A plate face shares its source's scan but is a picture of its own, in the look of
         // its source's frame family. A plate (an ability's English text drawn over a scan) stays
         // English over a localized scan.

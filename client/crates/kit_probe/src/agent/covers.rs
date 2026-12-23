@@ -51,7 +51,8 @@ enum Kind {
     Line,
     /// An icon drawn on a panel of its own, such as a disc, that stands alone, not inside an
     /// interactive element. A bare glyph lets most of what lies under it show between its
-    /// strokes, so it is left out.
+    /// strokes, so it is left out. An icon the table draws over itself, such as a Saga's scroll,
+    /// counts too once it is at rest.
     Icon,
 }
 
@@ -199,7 +200,9 @@ fn flat(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Kind)> {
     let mut over = Vec::new();
     for (index, element) in frame.resolved.iter().enumerate() {
         let index = index as u32;
-        if element.place != Place::Layer || !seen(index) {
+        let on_table = element.place != Place::Layer
+            && (element.role != Role::Icon || element.state.has(StateBits::MOVING));
+        if on_table || !seen(index) {
             continue;
         }
         let kind = if is_flat_control(element) {
