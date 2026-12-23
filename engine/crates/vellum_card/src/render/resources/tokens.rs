@@ -145,15 +145,10 @@ impl Ctx {
                 && supertypes.is_empty()
                 && colors == "white, blue, black, red, and green"
             {
-                let has = if keywords.is_empty() {
-                    String::new()
-                } else {
-                    format!(". It has {}", words::list(&keywords, "and"))
-                };
-                return format!(
-                    "{} named {} that's all colors{has}",
-                    with_article(&format!("{adjectives}{size} {subtypes} {types} token")),
-                    token.name
+                return all_colors_named(
+                    &format!("{adjectives}{size} {subtypes} {types} token"),
+                    token.name,
+                    &keywords,
                 );
             }
             // A token the effect names, as "create Marit Lage, a legendary 20/20 black Avatar
@@ -279,4 +274,17 @@ impl Ctx {
         }
         said
     }
+}
+
+/// "A 4/4 Dragon creature token named Reliquary Dragon that's all colors. It has flying, ...".
+fn all_colors_named(token: &str, name: &str, keywords: &[String]) -> String {
+    let has = if keywords.is_empty() {
+        String::new()
+    } else {
+        format!(". It has {}", words::list(keywords, "and"))
+    };
+    format!(
+        "{} named {name} that's all colors{has}",
+        with_article(token)
+    )
 }
