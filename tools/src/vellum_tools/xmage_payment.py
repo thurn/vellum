@@ -129,7 +129,12 @@ class Payments:
             )
         except Unsupported:
             return
-        exporter.lines[at[2] : at[2]] = commands
+        index = at[2]
+        # When the other player's pass comes first, XMage resolves the object at that
+        # command, so the mana goes before it.
+        if index and exporter.lines[index - 1].startswith("resolveTop("):
+            index -= 1
+        exporter.lines[index:index] = commands
         self.resolve_at = (*at[:2], at[2] + len(commands))
 
     def pay(
