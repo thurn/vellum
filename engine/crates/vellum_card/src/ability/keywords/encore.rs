@@ -93,6 +93,7 @@ impl Ability {
         }
         let Behavior::Data(Effect::ForEachPlayer {
             players: Players::EachOpponent,
+            starting_with_you: false,
             effect: Effect::Sequence([create, haste, rule, delay]),
         }) = self.body()
         else {

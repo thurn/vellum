@@ -106,6 +106,7 @@ import mage.player.ai.PossibleTargetsSelector;
 import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
+import mage.target.common.TargetSpellOrPermanent;
 import mage.util.CardUtil;
 import mage.util.MultiAmountMessage;
 import org.junit.Assert;
@@ -435,6 +436,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     target.addTarget(selected, source, game);
                 }
                 return true;
+            }
+            if (target.getOriginalTarget() instanceof TargetSpellOrPermanent && !getTargets().isEmpty()) {
+                // XMage's test player looks for such a target on the stack only. A spell of that
+                // name is still its to find; otherwise the name is a permanent's.
+                String name = getTargets().get(0);
+                Set<UUID> possible = target.possibleTargets(getId(), source, game);
+                boolean spell = game.getStack().stream()
+                        .anyMatch(o -> possible.contains(o.getId()) && hasObjectTargetNameOrAlias(o, name));
+                Permanent permanent = spell ? null : possible.stream()
+                        .map(game::getPermanent)
+                        .filter(p -> p != null && !target.contains(p.getId()) && hasObjectTargetNameOrAlias(p, name))
+                        .findFirst().orElse(null);
+                if (permanent != null) {
+                    target.addTarget(permanent.getId(), source, game);
+                    getTargets().remove(0);
+                    return true;
+                }
             }
             return super.chooseTarget(outcome, target, source, game);
         }

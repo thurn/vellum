@@ -600,7 +600,12 @@ impl Ctx {
     /// player's pick, not inside [`Effect::ForEachPlayer`], says "that opponent may put ...".
     /// `None` for any other pair.
     pub(super) fn hidden_put(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
-        let (players, choose) = if let Effect::ForEachPlayer { players, effect } = *effect {
+        let (players, choose) = if let Effect::ForEachPlayer {
+            players,
+            starting_with_you: false,
+            effect,
+        } = *effect
+        {
             (Some(players), effect)
         } else {
             (None, effect)

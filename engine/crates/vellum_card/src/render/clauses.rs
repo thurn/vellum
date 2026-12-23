@@ -313,7 +313,12 @@ impl Ctx {
                     format!("whenever the {} spell of a turn is cast", ordinal(n))
                 }
                 CastNumber::ByCaster(n) => {
-                    format!("whenever {cast} their {} spell each turn", ordinal(n))
+                    let whose = if trigger.whose == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    format!("whenever {cast} {whose} {} spell each turn", ordinal(n))
                 }
             };
         }
@@ -381,10 +386,11 @@ impl Ctx {
         if let Some(clauses) = self.revealed_then(effects) {
             return clauses;
         }
-        if let Some(clauses) = self.each_player_steps(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self.tap_others_and_lock_untap(effects) {
+        if let Some(clauses) = self
+            .each_player_steps(effects)
+            .or_else(|| self.chosen_then_exiled(effects))
+            .or_else(|| self.tap_others_and_lock_untap(effects))
+        {
             return clauses;
         }
         if let Some(clause) = self

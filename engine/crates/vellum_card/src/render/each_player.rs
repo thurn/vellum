@@ -8,6 +8,23 @@ use crate::effect::{Effect, Objects, Players, PutOnto};
 use crate::ids::Zone;
 
 impl Ctx {
+    /// An [`Effect::ForEachPlayer`], after "starting with you" where the card gives that order.
+    pub(super) fn each_player(&mut self, effect: &Effect) -> Vec<String> {
+        let Effect::ForEachPlayer {
+            players,
+            starting_with_you,
+            effect,
+        } = *effect
+        else {
+            unreachable!("only an instruction for each player is written here")
+        };
+        let mut clauses = self.for_each_player(players, effect);
+        if starting_with_you {
+            super::clauses::prefix(&mut clauses, "starting with you, ");
+        }
+        clauses
+    }
+
     /// Three steps that each finish for every player before the next starts
     /// ([`Effect::ForEachPlayer`] of an exile, then of a sacrifice, and a put of what was
     /// exiled), written as one sentence with the players as its subject.
@@ -15,6 +32,7 @@ impl Ctx {
         let [
             Effect::ForEachPlayer {
                 players,
+                starting_with_you: false,
                 effect:
                     Effect::ExileLinked(Objects::InZoneOf {
                         zone: Zone::Graveyard,
@@ -24,6 +42,7 @@ impl Ctx {
             },
             Effect::ForEachPlayer {
                 players: same,
+                starting_with_you: false,
                 effect:
                     Effect::Sacrifice(Objects::InZoneOf {
                         zone: Zone::Battlefield,

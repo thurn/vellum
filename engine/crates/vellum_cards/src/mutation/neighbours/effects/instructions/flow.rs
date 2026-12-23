@@ -91,17 +91,37 @@ pub(super) fn repeat(
     }
 }
 
-/// An [`Effect::ForEachPlayer`]'s neighbours: the effect done for other players.
-pub(super) fn for_each_player(
-    who: Players,
-    effect: &'static Effect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+/// An [`Effect::ForEachPlayer`]'s neighbours: the effect done for other players, and "starting
+/// with you" left out.
+pub(super) fn for_each_player(each: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::ForEachPlayer {
+        players: who,
+        starting_with_you,
+        effect,
+    } = each
+    else {
+        return;
+    };
     for (name, players) in players(who) {
         add(
             Kind::EffectPlayers,
             name,
-            Effect::ForEachPlayer { players, effect },
+            Effect::ForEachPlayer {
+                players,
+                starting_with_you,
+                effect,
+            },
+        );
+    }
+    if starting_with_you {
+        add(
+            Kind::EffectPlayers,
+            "starting with the active player".to_owned(),
+            Effect::ForEachPlayer {
+                players: who,
+                starting_with_you: false,
+                effect,
+            },
         );
     }
 }

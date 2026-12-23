@@ -491,9 +491,15 @@ fn rewrite(
             player,
             cost,
         }),
-        Effect::ForEachPlayer { players, effect } => {
-            inner(effect).map(|effect| Effect::ForEachPlayer { players, effect })
-        }
+        Effect::ForEachPlayer {
+            players,
+            starting_with_you,
+            effect,
+        } => inner(effect).map(|effect| Effect::ForEachPlayer {
+            players,
+            starting_with_you,
+            effect,
+        }),
         Effect::ForEachObject { objects, effect } => {
             inner(effect).map(|effect| Effect::ForEachObject { objects, effect })
         }

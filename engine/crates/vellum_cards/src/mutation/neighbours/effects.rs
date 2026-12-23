@@ -63,6 +63,7 @@ pub(super) use instructions::mana_products;
 
 /// Each neighbour of each node of `effect`, at `at`: the node, the neighbour and the whole
 /// effect with that node replaced.
+#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per effect that holds others.
 pub(super) fn effect_neighbours(
     effect: &'static Effect,
     at: &str,
@@ -116,11 +117,19 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
-        Effect::ForEachPlayer { players, effect } => {
+        Effect::ForEachPlayer {
+            players,
+            starting_with_you,
+            effect,
+        } => {
             child(
                 effect,
                 format!("{at}, inside"),
-                Rc::new(move |effect| Effect::ForEachPlayer { players, effect }),
+                Rc::new(move |effect| Effect::ForEachPlayer {
+                    players,
+                    starting_with_you,
+                    effect,
+                }),
             );
         }
         Effect::ForEachObject { objects, effect } => {

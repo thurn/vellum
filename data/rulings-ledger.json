@@ -114,6 +114,67 @@
       ]
     }
   ],
+  "Aang, Swift Savior // Aang and La, Ocean's Fury": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "d53a5274b718",
+      "scenario": [
+        "A creature spell that can't be countered is airbent and cast again for two mana"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "3fdab59e5bb4",
+      "scenario": [
+        "A creature spell that can't be countered is airbent and cast again for two mana"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "9a870cce59bd",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5b43b74d4d75",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "e63ee3f841ba",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2a7215bde5cb",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "544f7599f405",
+      "covered": "CostPart::waterbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "d0a6c70d9904",
+      "covered": "CostPart::waterbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "bb029ff2f801",
+      "covered": "CostPart::waterbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "50a8012ecdb5",
+      "covered": "CostPart::waterbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5e706e4c73b5",
+      "covered": "CostPart::waterbend"
+    }
+  ],
   "Abandon Reason": [
     {
       "published_at": "2016-07-13",
@@ -1472,6 +1533,35 @@
       "scenario": [
         "Animate Dead returns and enchants Citanul Centaurs despite shroud"
       ]
+    }
+  ],
+  "Appa, Steadfast Guardian": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "3fdab59e5bb4",
+      "scenario": [
+        "Two creatures airbent together are each cast from exile for two mana"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "9a870cce59bd",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5b43b74d4d75",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "e63ee3f841ba",
+      "covered": "Effect::Airbend"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2a7215bde5cb",
+      "covered": "Effect::Airbend"
     }
   ],
   "Arbor Colossus": [

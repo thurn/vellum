@@ -51,7 +51,7 @@ impl Ctx {
                 player,
                 cost,
             } => self.unless_clauses(effect, player, cost),
-            Effect::ForEachPlayer { players, effect } => self.for_each_player(players, effect),
+            Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
             Effect::Repeat { player, body, stop } => self.repeat(player, body, stop),
             Effect::Choose {

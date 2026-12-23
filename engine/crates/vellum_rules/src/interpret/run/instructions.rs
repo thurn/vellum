@@ -125,8 +125,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::stack::retarget::instruction(self, of, how)?;
                 self.registers.outcome
             }
-            Effect::ForEachPlayer { players, effect } => {
-                self.for_each_player(players, effect)?;
+            Effect::ForEachPlayer {
+                players,
+                starting_with_you,
+                effect,
+            } => {
+                self.for_each_player(players, starting_with_you, effect)?;
                 self.registers.outcome
             }
             Effect::ForEachObject { objects, effect } => {

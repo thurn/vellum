@@ -429,6 +429,7 @@ fn encore_attacks_player_if_able_mutates_those() {
     let encore_seq = vellum_card::Effect::Sequence(Box::leak(Box::new(encore_steps)));
     let encore_body = Box::leak(Box::new(vellum_card::Effect::ForEachPlayer {
         players: Players::EachOpponent,
+        starting_with_you: false,
         effect: Box::leak(Box::new(encore_seq)),
     }));
     let encore_abilities: &'static [Ability] = Box::leak(Box::new([

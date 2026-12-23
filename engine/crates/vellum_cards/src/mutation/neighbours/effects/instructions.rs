@@ -74,7 +74,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             sides,
             results,
         }) => flow::roll_die(player, sides, results, &mut add),
-        Effect::ForEachPlayer { players, effect } => flow::for_each_player(players, effect, &mut add),
+        each @ Effect::ForEachPlayer { .. } => flow::for_each_player(each, &mut add),
         Effect::ForEachObject { objects, effect } => flow::for_each_object(objects, effect, &mut add),
         Effect::Choose {
             player,

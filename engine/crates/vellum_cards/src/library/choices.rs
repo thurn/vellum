@@ -2,7 +2,7 @@
 //! ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)).
 
 use vellum_engine::state::CounterKind;
-use vellum_engine::{DecisionKind, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM};
 
@@ -133,6 +133,87 @@ pub const DISTINCT_TARGETS: &[Scenario] =
             ]),
     ];
 
+/// The Legend of Yangchen resolves its first chapter against an opponent with two permanents to
+/// choose from and a creature whose mana value is too low.
+const fn yangchen(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .interaction(&[
+            names::SERRA_ANGEL,
+            names::AIR_ELEMENTAL,
+            names::GRIZZLY_BEARS,
+        ])
+        .battlefield(P0, &[names::PLAINS; 5])
+        .hand(P0, &[names::THE_LEGEND_OF_YANGCHEN])
+        .battlefield(
+            P1,
+            &[
+                names::SERRA_ANGEL,
+                names::AIR_ELEMENTAL,
+                names::GRIZZLY_BEARS,
+            ],
+        )
+}
+
+/// "Starting with you, each player chooses up to one permanent ... Exile those permanents": the
+/// controller chooses first even on another player's turn, a choice the card puts in place of
+/// the usual order ([CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active
+/// player (the player whose turn it is) makes any choices required, then the next player in turn
+/// order". "Then the actions happen simultaneously." Two players may choose the same permanent.
+pub const STARTING_WITH_YOU: &[Scenario] = &[
+    yangchen("Each player's chosen permanent is exiled").actions(&[
+        ME.casts(names::THE_LEGEND_OF_YANGCHEN),
+        Resolve,
+        Resolve,
+        ME.yes(),
+        ME.picks(names::SERRA_ANGEL),
+        THEM.yes(),
+        THEM.picks(names::AIR_ELEMENTAL),
+        THEM.has(Zone::Exile, names::SERRA_ANGEL, 1),
+        THEM.has(Zone::Exile, names::AIR_ELEMENTAL, 1),
+        THEM.controls(names::GRIZZLY_BEARS, 1),
+    ]),
+    yangchen("Both players choose the same permanent").actions(&[
+        ME.casts(names::THE_LEGEND_OF_YANGCHEN),
+        Resolve,
+        Resolve,
+        ME.yes(),
+        ME.picks(names::SERRA_ANGEL),
+        THEM.yes(),
+        THEM.picks(names::SERRA_ANGEL),
+        THEM.has(Zone::Exile, names::SERRA_ANGEL, 1),
+        THEM.controls(names::AIR_ELEMENTAL, 1),
+    ]),
+    yangchen("The Saga's controller chooses first on the opponent's turn")
+        .interaction(&[
+            names::SERRA_ANGEL,
+            names::AIR_ELEMENTAL,
+            names::GRIZZLY_BEARS,
+            names::VEDALKEN_ORRERY,
+        ])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::VEDALKEN_ORRERY,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.casts(names::THE_LEGEND_OF_YANGCHEN),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.picks(names::SERRA_ANGEL),
+            THEM.no(),
+            THEM.has(Zone::Exile, names::SERRA_ANGEL, 1),
+            THEM.controls(names::AIR_ELEMENTAL, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -140,4 +221,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::WRATH_OF_THE_SKIES, PAY_ANY_COUNTERS),
     (names::OVERWHELMING_SURGE, MODE_RANGE),
     (names::BOND_OF_PASSION, DISTINCT_TARGETS),
+    (names::THE_LEGEND_OF_YANGCHEN, STARTING_WITH_YOU),
 ];

@@ -873,5 +873,12 @@
     "scenario": "generated 59: one mana short for ability 2 on the battlefield",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "The ability costs {1} and {T}. With one other mana short, XMage counts the land's own mana ability as paying {1}, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Swift Savior",
+    "scenario": "A creature spell that can't be countered is airbent and cast again for two mana",
+    "cr": "CR 701.65a (https://yawgatog.com/resources/magic-rules/#R70165a): \"Certain spells and abilities instruct a player to airbend one or more permanents and/or spells. To do so, that player exiles those objects. For each card exiled this way, for as long as it remains exiled, its owner may cast it by paying {2} rather than paying its mana cost.\"",
+    "reason": "XMage's AirbendTargetEffect exiles the spell but looks for the spell object's id in exile instead of the card's. It finds no card there, so the owner can never cast it for {2}. Forge and Vellum let the owner cast it."
   }
 ]

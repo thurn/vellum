@@ -600,7 +600,9 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             };
             walk(effect, &inner, out);
         }
-        Effect::ForEachPlayer { players, effect } => {
+        Effect::ForEachPlayer {
+            players, effect, ..
+        } => {
             let inner = Shape {
                 that_player: Some(players_name(&players, shape)),
                 ..shape.clone()

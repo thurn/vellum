@@ -272,7 +272,14 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// actions happen simultaneously." Its events are kept as one group, though the engine
     /// has each player act in turn. An effect of several steps is carried out whole for each
     /// player, so its events are grouped a step and a player at a time.
-    pub(super) fn for_each_player(&mut self, players: Players, effect: &'static Effect) -> Flow {
+    ///
+    /// `starting_with_you` is the card's own order, which goes before the rule's (see CR 101.1).
+    pub(super) fn for_each_player(
+        &mut self,
+        players: Players,
+        starting_with_you: bool,
+        effect: &'static Effect,
+    ) -> Flow {
         if let Effect::Unless {
             effect: consequence,
             player: payer,
@@ -286,7 +293,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         if together {
             self.game.sink.together();
         }
-        let done = self.each_player_in_turn(players, effect);
+        let done = self.each_player_in_turn(players, starting_with_you, effect);
         if together {
             self.game.sink.apart();
         }
@@ -367,11 +374,22 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         Ok(())
     }
 
-    fn each_player_in_turn(&mut self, players: Players, effect: &'static Effect) -> Flow {
+    fn each_player_in_turn(
+        &mut self,
+        players: Players,
+        starting_with_you: bool,
+        effect: &'static Effect,
+    ) -> Flow {
         let (before, outer) = (self.registers.outcome, self.registers.that_player);
         let mut together = Outcome::NOTHING;
         let mut controlled = self.registers.controlled.clone();
-        for player in self.in_turn_order(players) {
+        let first = if starting_with_you {
+            self.you()
+        } else {
+            self.state().turn().active()
+        };
+        let who = self.scene().players(players);
+        for player in self.state().players_in_turn_order_from(first, who) {
             self.registers.that_player = Some(player);
             self.registers.outcome = before;
             self.carry_out(effect)?;

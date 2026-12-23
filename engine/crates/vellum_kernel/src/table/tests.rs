@@ -197,6 +197,7 @@ static TOLL: CardDef = CardDef {
         abilities: &[
             Ability::triggered(&Trigger::ENTERS).effect(&Effect::ForEachPlayer {
                 players: Players::EachPlayer,
+                starting_with_you: false,
                 effect: &Effect::Sacrifice(Objects::All {
                     zone: Zone::Battlefield,
                     filter: Filter::All(&[

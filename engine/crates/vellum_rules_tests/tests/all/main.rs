@@ -109,6 +109,7 @@ mod do_once_triggers;
 mod draw_limit;
 mod drawn;
 mod dungeons;
+mod each_player_order;
 mod earthbend;
 mod echo;
 mod edicts;
