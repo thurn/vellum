@@ -5649,12 +5649,12 @@ then waits for the `staging` lease ahead of every queued landing, and if the tip
 moved it gates again while it holds the lease, for at most 15 minutes, so no
 landing can move the tip a second time. Before this, landings moved `staging`
 during each gate of train 32's join on December 23, 2026. A conflict gets a P0
-owner and does not undo the shipment. No published branch is
-rewritten. A pending adaptation must resolve, or its work stay excluded, before
-that work ships again. The ledger credits delivery from the exclusions recorded
-with the observed promotion. A deferred change keeps its original receipt and
-earns credit once, when its verified replacement reaches `master`. A
-reconciliation merge is never counted as product work.
+owner and does not undo the shipment. No published branch is rewritten. A
+pending adaptation must resolve, or its work stay excluded, before that work
+ships again. The ledger credits delivery from the exclusions recorded with the
+observed promotion. A deferred change keeps its original receipt and earns
+credit once, when its verified replacement reaches `master`. A reconciliation
+merge is never counted as product work.
 
 ### The freeze
 
