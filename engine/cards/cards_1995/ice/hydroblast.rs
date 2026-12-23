@@ -10,29 +10,22 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Hydroblast
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &if_then(
-                    Condition::Is(target(), Filter::Colors(Colors::RED)),
-                    &counter(target()),
-                ),
-                &[TargetSpec::spell()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &if_then(
+                Condition::Is(target(), Filter::Colors(Colors::RED)),
+                &counter(target()),
             ),
-            Mode::new(
-                &if_then(
-                    Condition::Is(target(), Filter::Colors(Colors::RED)),
-                    &destroy(target()),
-                ),
-                &[TargetSpec::permanent(Filter::Any)],
+            &[TargetSpec::spell()],
+        ),
+        Mode::new(
+            &if_then(
+                Condition::Is(target(), Filter::Colors(Colors::RED)),
+                &destroy(target()),
             ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::permanent(Filter::Any)],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -11,36 +11,29 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SpectacularTactics
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &sequence(&[
-                    add_counters(target(), CounterKind::PlusOne, 1),
-                    modify(
-                        target(),
-                        &[Modification::AddKeywords(Keywords::HEXPROOF)],
-                        Duration::EndOfTurn,
-                    ),
-                ]),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-                )],
-            ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[Filter::Types(Types::CREATURE), power_at_least(4)]),
-                )],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &sequence(&[
+                add_counters(target(), CounterKind::PlusOne, 1),
+                modify(
+                    target(),
+                    &[Modification::AddKeywords(Keywords::HEXPROOF)],
+                    Duration::EndOfTurn,
+                ),
+            ]),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            )],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), power_at_least(4)]),
+            )],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

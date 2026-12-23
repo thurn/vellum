@@ -8,17 +8,14 @@
 //! • Target creature gets -3/-3 until end of turn.
 //! • Destroy target planeswalker.
 // End of the generated card header.
-// Phase draft 453643dadb8c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 85844114fd46: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SilumgarsCommand
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::exactly(2),
+        &[
             Mode::new(
                 &counter(target()),
                 &[TargetSpec::one(
@@ -46,6 +43,5 @@ pub static CARD: CardDef = Printed::SilumgarsCommand
                 )],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

@@ -47,12 +47,10 @@ def test_choose_one_drafts_a_modal_spell_of_one_mode() -> None:
         "• Destroy target artifact."
     )
     assert ability.expression() == (
-        "Ability::modal(&Modal { tiered: false, choose: ModeCount::ONE, repeat: false, "
-        "extra: None, modes: &[Mode::new(&Effect::DealDamage { to: "
+        "Ability::modal(&Modal::choose_one(&[Mode::new(&Effect::DealDamage { to: "
         "Recipients::Permanents(target()), amount: Amount::Fixed(3) }, "
         "&[TargetSpec::creature()]), Mode::new(&destroy(target()), "
-        "&[TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::ARTIFACT))])], "
-        "spree: false })"
+        "&[TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::ARTIFACT))])]))"
     )
 
 

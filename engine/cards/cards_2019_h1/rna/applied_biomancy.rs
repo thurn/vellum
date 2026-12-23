@@ -6,17 +6,14 @@
 //! • Target creature gets +1/+1 until end of turn.
 //! • Return target creature to its owner's hand.
 // End of the generated card header.
-// Phase draft 5546a911780c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 21385cea944a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AppliedBiomancy
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &modify(
                     target(),
@@ -27,6 +24,5 @@ pub static CARD: CardDef = Printed::AppliedBiomancy
             ),
             Mode::new(&return_to_hand(target()), &[TargetSpec::creature()]),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

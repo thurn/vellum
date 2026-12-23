@@ -10,12 +10,9 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::OverwhelmingSurge
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &Effect::DealDamage {
                     to: Recipients::Permanents(target()),
@@ -31,8 +28,7 @@ pub static CARD: CardDef = Printed::OverwhelmingSurge
                 ]))],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

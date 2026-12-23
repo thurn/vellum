@@ -13,30 +13,23 @@ use crate::prelude::*;
 use crate::tokens::ELDRAZI_SCION;
 
 pub static CARD: CardDef = Printed::WarpingWail
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &exile(target()),
-                &[TargetSpec::permanent(Filter::All(&[
-                    creature(),
-                    Filter::AnyOf(&[power_at_most(1), toughness_at_most(1)]),
-                ]))],
-            ),
-            Mode::new(
-                &counter(target()),
-                &[TargetSpec::one(
-                    TargetKind::Spell,
-                    Filter::Types(Types::SORCERY),
-                )],
-            ),
-            Mode::new(&create_tokens(you(), &ELDRAZI_SCION, 1), &[]),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &exile(target()),
+            &[TargetSpec::permanent(Filter::All(&[
+                creature(),
+                Filter::AnyOf(&[power_at_most(1), toughness_at_most(1)]),
+            ]))],
+        ),
+        Mode::new(
+            &counter(target()),
+            &[TargetSpec::one(
+                TargetKind::Spell,
+                Filter::Types(Types::SORCERY),
+            )],
+        ),
+        Mode::new(&create_tokens(you(), &ELDRAZI_SCION, 1), &[]),
+    ]))])
     .card()
     .creating(&[&ELDRAZI_SCION]);
 

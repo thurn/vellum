@@ -6,36 +6,29 @@
 //! • Target creature gets +3/+3 until end of turn.
 //! • Destroy target creature with flying.
 // End of the generated card header.
-// Phase draft 6a97f79eefd6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 14da4dfec6c4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SarkhansResolve
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(3, 3)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(3, 3)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Keywords(Keywords::FLYING),
-                    ]),
-                )],
-            ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Keywords(Keywords::FLYING),
+                ]),
+            )],
+        ),
+    ]))])
     .card();

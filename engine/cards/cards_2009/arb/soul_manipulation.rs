@@ -6,17 +6,14 @@
 //! • Counter target creature spell.
 //! • Return target creature card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 15dfd4eac2e9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 3c7e67a51863: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SoulManipulation
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &counter(target()),
                 &[TargetSpec::one(
@@ -32,6 +29,5 @@ pub static CARD: CardDef = Printed::SoulManipulation
                 )],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

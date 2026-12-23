@@ -20,12 +20,9 @@ const fn exile_all(types: Types) -> Effect {
 }
 
 pub static CARD: CardDef = Printed::Farewell
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 4),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 4),
+        &[
             Mode::new(&exile_all(Types::ARTIFACT), &[]),
             Mode::new(&exile_all(Types::CREATURE), &[]),
             Mode::new(&exile_all(Types::ENCHANTMENT), &[]),
@@ -37,8 +34,7 @@ pub static CARD: CardDef = Printed::Farewell
                 &[],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -10,26 +10,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HeartlessAct
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Not(&with_any_counter()),
-                ]))],
-            ),
-            Mode::new(
-                &remove_up_to_counters(target(), None, 3),
-                &[TargetSpec::creature()],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Not(&with_any_counter()),
+            ]))],
+        ),
+        Mode::new(
+            &remove_up_to_counters(target(), None, 3),
+            &[TargetSpec::creature()],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -8,35 +8,28 @@
 //! • Target creature gets +2/-1 until end of turn.
 //! • Target player discards a card.
 // End of the generated card header.
-// Phase draft 9ba08ac9518d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft d898857b6f70: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PiracyCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::AddKeywords(Keywords::ISLANDWALK)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::ISLANDWALK)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(2, -1)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(2, -1)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(&discard(target_player(), 1), &[TargetSpec::player()]),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(&discard(target_player(), 1), &[TargetSpec::player()]),
+    ]))])
     .card();

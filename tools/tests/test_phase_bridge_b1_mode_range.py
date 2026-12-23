@@ -42,9 +42,8 @@ def test_one_or_both_drafts_a_range_of_one_to_two() -> None:
         "Choose one or both —\n• Destroy target artifact.\n• Destroy target land."
     )
     assert ability.expression() == (
-        "Ability::modal(&Modal { tiered: false, choose: ModeCount::range(1, 2), "
-        "repeat: false, extra: None, "
-        f"modes: &[{destroy('ARTIFACT')}, {destroy('LAND')}], spree: false }})"
+        "Ability::modal(&Modal::choose(ModeCount::range(1, 2), "
+        f"&[{destroy('ARTIFACT')}, {destroy('LAND')}]))"
     )
 
 
@@ -52,10 +51,8 @@ def test_one_or_more_drafts_a_range_of_one_to_every_mode() -> None:
     [(text, ability)] = read("Rain of Thorns")
     assert text.startswith("Choose one or more —\n• Destroy target artifact.\n")
     assert ability.expression() == (
-        "Ability::modal(&Modal { tiered: false, choose: ModeCount::range(1, 3), "
-        "repeat: false, extra: None, modes: "
-        f"&[{destroy('ARTIFACT')}, {destroy('ENCHANTMENT')}, {destroy('LAND')}], "
-        "spree: false })"
+        "Ability::modal(&Modal::choose(ModeCount::range(1, 3), "
+        f"&[{destroy('ARTIFACT')}, {destroy('ENCHANTMENT')}, {destroy('LAND')}]))"
     )
 
 

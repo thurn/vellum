@@ -285,11 +285,18 @@ impl ModePicks {
 }
 
 impl Modal {
-    /// "Choose [count] —" and `modes`, with no cost for a mode and none chosen twice.
-    pub const fn new(choose: ModeCount, modes: &'static [Mode]) -> Self {
+    /// "Choose one —" and `modes`, with no cost for a mode: Red Elemental Blast.
+    pub const fn choose_one(modes: &'static [Mode]) -> Self {
+        Self::choose(ModeCount::ONE, modes)
+    }
+
+    /// Any other count of modes and `modes`, with no cost for a mode and none chosen twice:
+    /// "Choose one or both —" is [`ModeCount::range`]`(1, 2)`, "Choose two —"
+    /// [`ModeCount::exactly`]`(2)`.
+    pub const fn choose(count: ModeCount, modes: &'static [Mode]) -> Self {
         Self {
             tiered: false,
-            choose,
+            choose: count,
             repeat: false,
             modes,
             extra: None,
@@ -297,7 +304,26 @@ impl Modal {
         }
     }
 
-    /// A spell with Tiered chooses and pays for exactly one mode, even if its cost is {0}.
+    /// "You may choose the same mode more than once.": Mystic Confluence.
+    #[must_use]
+    pub const fn repeating(self) -> Self {
+        Self {
+            repeat: true,
+            ..self
+        }
+    }
+
+    /// "Choose one. If [a condition] as you cast this spell, you may choose both instead.":
+    /// `extra` says the condition, the higher count and whether taking it is optional.
+    #[must_use]
+    pub const fn with_extra(self, extra: &'static ExtraModes) -> Self {
+        Self {
+            extra: Some(extra),
+            ..self
+        }
+    }
+
+    /// "Tiered": a spell with it chooses and pays for exactly one mode, even if its cost is {0}.
     pub const fn tiered(modes: &'static [Mode]) -> Self {
         Self {
             tiered: true,
@@ -309,7 +335,7 @@ impl Modal {
         }
     }
 
-    /// A spell with spree ([CR 702.172a]) chooses one or more of `modes`, each at most once,
+    /// "Spree": a spell with it ([CR 702.172a]) chooses one or more of `modes`, each at most once,
     /// and pays the cost of each mode it chose (each mode is [`Mode::costed`]): Three Steps
     /// Ahead, Return the Favor, Great Train Heist.
     ///

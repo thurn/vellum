@@ -14,12 +14,9 @@ use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;
 
 pub static CARD: CardDef = Printed::KozileksCommand
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::exactly(2),
+        &[
             Mode::new(
                 &Effect::CreateTokens {
                     player: target_player(),
@@ -51,8 +48,7 @@ pub static CARD: CardDef = Printed::KozileksCommand
                 &[TargetSpec::up_to_x(TargetKind::GraveyardCard, Filter::Any)],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card()
     .creating(&[&ELDRAZI_SPAWN]);
 

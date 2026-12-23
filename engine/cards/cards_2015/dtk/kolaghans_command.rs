@@ -8,17 +8,14 @@
 //! • Destroy target artifact.
 //! • Kolaghan's Command deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft 3a34df5bddb1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 8da150e26227: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KolaghansCommand
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::exactly(2),
+        &[
             Mode::new(
                 &return_to_hand(target()),
                 &[TargetSpec::one(
@@ -36,6 +33,5 @@ pub static CARD: CardDef = Printed::KolaghansCommand
             ),
             Mode::new(&deal_damage_to_any_target(2), &[TargetSpec::any_target()]),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

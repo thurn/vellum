@@ -6,17 +6,14 @@
 //! • Tap target creature.
 //! • Target creature gets -2/-4 until end of turn.
 // End of the generated card header.
-// Phase draft 70ad3e152e2d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 914e3b85e8ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ArtfulTakedown
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(&Effect::Tap(target()), &[TargetSpec::creature()]),
             Mode::new(
                 &modify(
@@ -27,6 +24,5 @@ pub static CARD: CardDef = Printed::ArtfulTakedown
                 &[TargetSpec::creature()],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

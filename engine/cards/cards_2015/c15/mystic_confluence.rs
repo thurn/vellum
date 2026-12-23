@@ -11,21 +11,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MysticConfluence
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(3),
-        repeat: true,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &unless_its_controller_pays(&counter(target()), ManaCost::generic(3)),
-                &[TargetSpec::spell()],
-            ),
-            Mode::new(&return_to_hand(target()), &[TargetSpec::creature()]),
-            Mode::new(&draw(you(), 1), &[]),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(
+        &Modal::choose(
+            ModeCount::exactly(3),
+            &[
+                Mode::new(
+                    &unless_its_controller_pays(&counter(target()), ManaCost::generic(3)),
+                    &[TargetSpec::spell()],
+                ),
+                Mode::new(&return_to_hand(target()), &[TargetSpec::creature()]),
+                Mode::new(&draw(you(), 1), &[]),
+            ],
+        )
+        .repeating(),
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]

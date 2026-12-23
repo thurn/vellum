@@ -13,33 +13,26 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DaiLiIndoctrination
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        spree: false,
-        modes: &[
-            Mode::new(
-                &sequence(&[
-                    reveal(hand_of(&target_player())),
-                    choose(
-                        you(),
-                        cards_in(
-                            Zone::Hand,
-                            &target_player(),
-                            Filter::All(&[Filter::Types(Types::PERMANENT), nonland()]),
-                        ),
-                        Prompt::new(Purpose::Choose).most(1),
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &sequence(&[
+                reveal(hand_of(&target_player())),
+                choose(
+                    you(),
+                    cards_in(
+                        Zone::Hand,
+                        &target_player(),
+                        Filter::All(&[Filter::Types(Types::PERMANENT), nonland()]),
                     ),
-                    discard_cards(those()),
-                ]),
-                &[TargetSpec::opponent()],
-            ),
-            Mode::new(
-                &earthbend(target(), Amount::Fixed(2)),
-                &[earthbend_target()],
-            ),
-        ],
-    })])
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                discard_cards(those()),
+            ]),
+            &[TargetSpec::opponent()],
+        ),
+        Mode::new(
+            &earthbend(target(), Amount::Fixed(2)),
+            &[earthbend_target()],
+        ),
+    ]))])
     .card();

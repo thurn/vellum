@@ -7,33 +7,26 @@
 //! don't destroy it.)
 //! • Destroy target creature with toughness 4 or greater.
 // End of the generated card header.
-// Phase draft 36983393bb96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft e01687e88c43: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ValorousStance
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[Filter::Types(Types::CREATURE), toughness_at_least(4)]),
-                )],
-            ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), toughness_at_least(4)]),
+            )],
+        ),
+    ]))])
     .card();

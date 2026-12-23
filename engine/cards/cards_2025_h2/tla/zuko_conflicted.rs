@@ -13,7 +13,7 @@
 
 use crate::prelude::*;
 
-static CONFLICT: Modal = Modal::new(
+static CONFLICT: Modal = Modal::choose(
     ModeCount::ONE_UNCHOSEN,
     &[
         Mode::new(&draw(you(), 1), &[]),

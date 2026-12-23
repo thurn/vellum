@@ -25,30 +25,23 @@ pub static CARD: CardDef = Printed::EmberIslandProduction
             CopyChange::AddSubtype(Subtype::Coward),
         ]),
     ])
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &create_copy_except(you(), target(), ExceptIx::new(0)),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-                )],
-            ),
-            Mode::new(
-                &create_copy_except(you(), target(), ExceptIx::new(1)),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::EachOpponent),
-                    ]),
-                )],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &create_copy_except(you(), target(), ExceptIx::new(0)),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            )],
+        ),
+        Mode::new(
+            &create_copy_except(you(), target(), ExceptIx::new(1)),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::EachOpponent),
+                ]),
+            )],
+        ),
+    ]))])
     .card();

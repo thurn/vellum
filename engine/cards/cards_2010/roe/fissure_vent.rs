@@ -6,17 +6,14 @@
 //! • Destroy target artifact.
 //! • Destroy target nonbasic land.
 // End of the generated card header.
-// Phase draft a66a7d84ae9e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 43b233f04a88: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FissureVent
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &destroy(target()),
                 &[TargetSpec::one(
@@ -35,6 +32,5 @@ pub static CARD: CardDef = Printed::FissureVent
                 )],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

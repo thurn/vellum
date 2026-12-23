@@ -5,7 +5,7 @@ card-level `modal` object: `min_choices`, `max_choices`, `mode_count`, `mode_des
 `allow_repeat_modes`. `draft.phase_candidates` hands this reader the `modal` object with the
 mode abilities added as `modes`, and skips them in the face's own ability list.
 
-This reader drafts the whole spell ability as `Ability::modal(&Modal { .. })` with
+This reader drafts the whole spell ability as `Ability::modal(&Modal::choose(..))` with
 `ModeCount::range(1, n)`, only where the Oracle text says the range in one of the two
 wordings `Malformed::ModeRange` admits:
 
@@ -75,9 +75,8 @@ def mode_range(value: object, build: Build) -> list[tuple[str, Ability]]:
         raise Unsupported("modal: a mode has no description", "modal.modes")
     drafted = mode_expressions(texts, raws, build)
     modal = (
-        "Ability::modal(&Modal { tiered: false, "
-        f"choose: ModeCount::range(1, {count}), repeat: false, extra: None, "
-        f"modes: &[{', '.join(drafted)}], spree: false }})"
+        f"Ability::modal(&Modal::choose(ModeCount::range(1, {count}), "
+        f"&[{', '.join(drafted)}]))"
     )
     text = "\n".join([wording, *(f"• {text}" for text in texts)])
     return [(text, Ability(modal))]

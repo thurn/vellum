@@ -8,35 +8,28 @@
 //! • Target creature gains swampwalk until end of turn. (It can't be blocked as long as defending
 //! player controls a Swamp.)
 // End of the generated card header.
-// Phase draft 774cceb71679: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 256a3ab0f37b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FuneralCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(&discard(target_player(), 1), &[TargetSpec::player()]),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(2, -1)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(&discard(target_player(), 1), &[TargetSpec::player()]),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(2, -1)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::AddKeywords(Keywords::SWAMPWALK)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::SWAMPWALK)],
+                Duration::EndOfTurn,
             ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+    ]))])
     .card();

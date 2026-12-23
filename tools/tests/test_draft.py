@@ -208,10 +208,9 @@ def test_a_modal_spells_heading_and_bullets_are_one_ability() -> None:
     )
     assert proposal.complete
     assert proposal.expression.startswith(
-        "Printed::Abrade.abilities(&[\n    Ability::modal(&Modal { tiered: false, "
-        "choose: ModeCount::ONE,"
+        "Printed::Abrade.abilities(&[\n    Ability::modal(&Modal::choose_one(&["
     )
-    assert proposal.expression.endswith("spree: false }),\n]).card()")
+    assert proposal.expression.endswith("])),\n]).card()")
 
 
 def test_an_additional_cost_line_is_the_faces_additional_cost() -> None:

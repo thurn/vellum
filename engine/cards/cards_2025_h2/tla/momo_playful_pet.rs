@@ -14,7 +14,7 @@
 use crate::prelude::*;
 use crate::tokens::FOOD;
 
-static LAST_GIFT: Modal = Modal::new(
+static LAST_GIFT: Modal = Modal::choose(
     ModeCount::ONE,
     &[
         Mode::new(&create_tokens(you(), &FOOD, 1), &[]),

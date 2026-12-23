@@ -7,41 +7,34 @@
 //! • Permanents you control gain indestructible until end of turn.
 //! • Target creature gains double strike until end of turn.
 // End of the generated card header.
-// Phase draft 185fd3970a00: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 9097f4ecca3f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BorosCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &deal_damage_to_any_target(4),
-                &[TargetSpec::one(
-                    TargetKind::PermanentOrPlayer,
-                    Filter::Types(Types::PLANESWALKER),
-                )],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &deal_damage_to_any_target(4),
+            &[TargetSpec::one(
+                TargetKind::PermanentOrPlayer,
+                Filter::Types(Types::PLANESWALKER),
+            )],
+        ),
+        Mode::new(
+            &modify(
+                permanents(Filter::Whose(&Players::You)),
+                &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    permanents(Filter::Whose(&Players::You)),
-                    &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
-                    Duration::EndOfTurn,
-                ),
-                &[],
+            &[],
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
-            ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+    ]))])
     .card();

@@ -19,7 +19,7 @@ static LESSONS: Amount = Amount::Count(&cards_in(
     Filter::Subtype(Subtype::Lesson),
 ));
 
-static TRIALS: Modal = Modal::new(
+static TRIALS: Modal = Modal::choose(
     ModeCount::up_to(&LESSONS, 3),
     &[
         Mode::new(&add_counters(this(), CounterKind::PlusOne, 3), &[]),

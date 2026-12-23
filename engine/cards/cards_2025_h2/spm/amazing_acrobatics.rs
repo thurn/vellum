@@ -11,20 +11,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AmazingAcrobatics
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(&counter(target()), &[TargetSpec::spell()]),
             Mode::new(
                 &Effect::Tap(target()),
                 &[TargetSpec::creature().range(1, 2)],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

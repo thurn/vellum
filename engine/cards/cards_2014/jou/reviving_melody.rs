@@ -6,17 +6,14 @@
 //! • Return target creature card from your graveyard to your hand.
 //! • Return target enchantment card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft c934da6295d3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 259fb47d51f0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RevivingMelody
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &return_to_hand(target()),
                 &[TargetSpec::one(
@@ -35,6 +32,5 @@ pub static CARD: CardDef = Printed::RevivingMelody
                 )],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

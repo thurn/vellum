@@ -28,16 +28,8 @@ const CONTROLS_ENCHANTMENT: Condition = Condition::Compare(
 );
 
 pub static CARD: CardDef = Printed::SoulTransfer
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: Some(&ExtraModes {
-            condition: Condition::All(&[CONTROLS_ARTIFACT, CONTROLS_ENCHANTMENT]),
-            max: 2,
-            optional: true,
-        }),
-        modes: &[
+    .abilities(&[Ability::modal(
+        &Modal::choose_one(&[
             Mode::new(
                 &exile(target()),
                 &[TargetSpec::permanent(Filter::Types(
@@ -51,7 +43,11 @@ pub static CARD: CardDef = Printed::SoulTransfer
                     yours(),
                 ]))],
             ),
-        ],
-        spree: false,
-    })])
+        ])
+        .with_extra(&ExtraModes {
+            condition: Condition::All(&[CONTROLS_ARTIFACT, CONTROLS_ENCHANTMENT]),
+            max: 2,
+            optional: true,
+        }),
+    )])
     .card();
