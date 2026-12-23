@@ -491,6 +491,34 @@ fn mana_tithe_asks_its_target_to_pay_one() {
     assert_eq!(crate::common::english(&pays.prompt.words.no), "Decline");
 }
 
+/// "Ward—Discard a card." and "counter that spell unless its controller discards a card" may
+/// each be refused.
+#[test]
+fn a_discard_that_saves_a_spell_can_be_declined() {
+    use vellum_cards::props::Prop;
+    use vellum_scenario::prelude::{ME, P0, P1, Resolve};
+
+    const DECLINES: &[vellum_scenario::Action] = &[ME.casts(Prop::Removal), Resolve, ME.no()];
+    const fn facing(creatures: &'static [&'static str]) -> Scenario {
+        Scenario::new("Declining to discard")
+            .battlefield(P0, &[names::ISLAND; 3])
+            .battlefield(P1, creatures)
+            .hand(P0, &[Prop::Removal, names::PLAINS, names::SWAMP])
+            .actions(DECLINES)
+    }
+    for scenario in [
+        facing(&[names::SUNSET_SABOTEUR]),
+        facing(&[names::REALITY_SMASHER]),
+    ] {
+        let decision = decisions(&[scenario])
+            .into_iter()
+            .find(|decision| decision.prompt.is(Purpose::Discard))
+            .expect("the discard is offered");
+        assert_eq!(english(&decision.prompt.title), "Discard a card?");
+        assert_eq!(english(&decision.prompt.words.decline), "Decline");
+    }
+}
+
 #[test]
 fn abhorrent_oculus_asks_for_graveyard_cards_then_a_card_to_manifest() {
     let asked = asks(

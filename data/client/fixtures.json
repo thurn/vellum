@@ -1272,6 +1272,12 @@
       "until": "first target decision for seat 0"
     },
     {
+      "name": "choice-ward-discard",
+      "board": "choice-ward-discard",
+      "until": "first yesNo decision for seat 0",
+      "where": ["resolving Sunset Saboteur", "prompt discard whether"]
+    },
+    {
       "name": "choice-thirst",
       "board": "choice-thirst",
       "until": "first chooseObject decision for seat 0",
