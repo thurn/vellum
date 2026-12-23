@@ -116,7 +116,9 @@ impl Ctx {
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         let named = match spec.kind {
-            TargetKind::GraveyardCard if spec.same_owner => format!("{named} from a single graveyard"),
+            TargetKind::GraveyardCard if spec.same_owner => {
+                format!("{named} from a single graveyard")
+            }
             _ => named,
         };
         if spec.per_opponent {
@@ -186,8 +188,12 @@ impl Ctx {
 /// `Filter::All(&[Filter::Owned(you), Filter::AnyOf(&[graveyard, exiled])])`, where each branch
 /// is `Filter::All(&[Filter::InZone(zone), what])`.
 fn zone_branches(filter: Filter) -> Option<(Filter, Filter)> {
-    let Filter::All([Filter::Owned(crate::effect::Players::You), Filter::AnyOf([graveyard, exiled])]) =
-        filter
+    let Filter::All(
+        [
+            Filter::Owned(crate::effect::Players::You),
+            Filter::AnyOf([graveyard, exiled]),
+        ],
+    ) = filter
     else {
         return None;
     };
