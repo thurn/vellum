@@ -13,8 +13,10 @@ use super::{
 };
 
 mod battle;
+mod designations;
 mod exile;
 
+pub use designations::{DesignationView, LevelBar};
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 
 /// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
@@ -604,70 +606,6 @@ pub struct ObjectView {
     /// Class's level, a solved Case and a prepared creature, in that order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub designations: Vec<DesignationView>,
-}
-
-/// One level bar of a Class ([`ObjectView::class_bars`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LevelBar {
-    /// The level the bar's ability makes the Class, 2 or more.
-    pub level: u8,
-    /// Which paragraph says the bar: it is the `nth` paragraph, counting from zero, of the
-    /// face's rules text that says an activated ability, as `StackItem::Ability` numbers them.
-    pub nth: u8,
-}
-
-impl ObjectView {
-    /// How many levels a Class has: its highest bar's level, or none for an object that shows
-    /// no level bars.
-    #[must_use]
-    pub fn class_level_count(&self) -> Option<u8> {
-        self.class_bars.iter().map(|bar| bar.level).max()
-    }
-
-    /// The visible level of a Class, including level 1.
-    #[must_use]
-    pub fn class_level(&self) -> Option<u8> {
-        self.designations
-            .iter()
-            .find_map(|designation| match designation {
-                DesignationView::Level { level } => Some(*level),
-                _ => None,
-            })
-    }
-}
-
-/// A designation a permanent has. A designation is not a characteristic, a counter or a
-/// status, so nothing else in an [`ObjectView`] shows it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum DesignationView {
-    /// A Class's level. A Class without a level designation is at level 1 ([CR 717.2d]): "it
-    /// is treated as though its level is 1." Shown for every Class, level 1 included.
-    ///
-    /// [CR 717.2d]: https://yawgatog.com/resources/magic-rules/#R7172d
-    Level { level: u8 },
-    /// A Case that is solved ([CR 720.3b](https://yawgatog.com/resources/magic-rules/#R7203b)).
-    Solved,
-    /// A monstrous permanent ([CR 701.37b](https://yawgatog.com/resources/magic-rules/#R70137b)).
-    Monstrous,
-    /// A saddled Mount ([CR 702.171b](https://yawgatog.com/resources/magic-rules/#R702171b)); Arena badges it (`3sEoP_s4DQE` 54:08.0).
-    Saddled,
-    /// A land whose earthbend return waits for it to die or be exiled ([CR 701.66a](https://yawgatog.com/resources/magic-rules/#R70166a)),
-    /// not a rules designation; Arena badges it (`IEXcjBn3BXk` 57:06.0).
-    Earthbent,
-    /// A prepared creature ([CR 723.1](https://yawgatog.com/resources/magic-rules/#R7231)),
-    /// whose controller may cast the copy of its prepare spell in exile.
-    Prepared,
-    /// A suspected permanent ([CR 701.60b](https://yawgatog.com/resources/magic-rules/#R70160b)).
-    Suspected,
-    /// A harnessed permanent ([CR 701.64b](https://yawgatog.com/resources/magic-rules/#R70164b)),
-    /// which has its ∞ abilities.
-    Harnessed,
-    /// The creature is its controller's Ring-bearer ([CR 701.54e](https://yawgatog.com/resources/magic-rules/#R70154e)).
-    RingBearer,
-    /// A battle's protector ([CR 310.9](https://yawgatog.com/resources/magic-rules/#R3109)).
-    Protector { side: Side },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
