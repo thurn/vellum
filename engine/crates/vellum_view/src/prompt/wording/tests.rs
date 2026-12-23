@@ -428,6 +428,29 @@ fn search_question_does_not_name_its_source() {
 
 /// An optional draw says how many cards it draws, with Arena's words for one.
 #[test]
+fn an_optional_damage_question_names_the_source_the_damage_and_the_permanent() {
+    let holes = Holes {
+        count: 1,
+        source: Some("Requiem Monolith"),
+        what: Some("Grizzly Bears"),
+        ..Holes::default()
+    };
+    let may = Prompt::new(Purpose::MayDamage).count(1);
+    assert_eq!(
+        english(&holes.said(&may, None).title),
+        "Have Requiem Monolith deal 1 damage to Grizzly Bears?"
+    );
+    let unseen = Holes {
+        what: None,
+        ..holes
+    };
+    assert_eq!(
+        english(&unseen.said(&may, None).title),
+        "Deal 1 damage to that permanent?"
+    );
+}
+
+#[test]
 fn an_optional_draw_says_how_many_cards() {
     let title = |count| {
         let holes = Holes {

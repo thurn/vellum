@@ -562,6 +562,12 @@ prompt-may-fight =
     .title = Have { $card } fight that creature?
     .unnamed = Have your creature fight that creature?
 
+# Composed: as `prompt-may-fight`. No recording shows an optional damage question. `$source`
+# is the asker, `$card` the permanent it would damage and `$count` how much damage.
+prompt-may-damage =
+    .title = Have { $source } deal { $count } damage to { $card }?
+    .unnamed = Deal { $count } damage to that permanent?
+
 # Arena: MnhyzykajXw 28:13.5, I3Te0m1bBFw 19:13.0 ("Search your library for a basic land
 # card?"). Composed: `.unnamed`.
 # gh2t8ZP9wXM 29:28.5 ("(Boseiju, Who Endures) Search your library for a land card with a

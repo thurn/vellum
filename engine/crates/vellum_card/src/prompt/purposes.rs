@@ -517,4 +517,7 @@ purposes! {
     /// targeted: "transform this enchantment, then attach it to a creature you control"
     /// (Sidequest: Play Blitzball).
     Attach = "attach" => Pick,
+    /// Whether to have the asking card deal damage to a permanent as an optional effect (see
+    /// CR 608.2d). The prompt's count is the damage, and the question is about the permanent.
+    MayDamage = "may-damage" => YesNo,
 }

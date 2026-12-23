@@ -125,6 +125,7 @@ impl ChosenKind {
             | Purpose::MayDraw
             | Purpose::MayShuffle
             | Purpose::MayExchangeLife
+            | Purpose::MayDamage
             | Purpose::Room
             | Purpose::Dungeon
             | Purpose::Move
