@@ -145,7 +145,13 @@ fn a_ward_without_reminder_text_keeps_its_own_plate_beside_another_trigger() {
     let list = FaceList::from_records(&card_records_among([name], TokenMakers::NONE));
     let says = |nth| {
         let plate = list.plate(name, None, true, nth).expect("a trigger plate");
-        list.get(plate).unwrap().plate.as_ref().unwrap().rules.clone()
+        list.get(plate)
+            .unwrap()
+            .plate
+            .as_ref()
+            .unwrap()
+            .rules
+            .clone()
     };
     assert_eq!(says(0), "Ward—Discard a card.");
     assert!(says(1).starts_with("Whenever this creature attacks"));
