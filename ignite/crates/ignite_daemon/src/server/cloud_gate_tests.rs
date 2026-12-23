@@ -235,3 +235,71 @@ fn finish_gate(machine: &Machine, socket: &str, handle: Handle) -> Reply {
     let _ = host.finished(&Finished { handle });
     verdict
 }
+
+/// The `Stop` hook ends its `ignite` command after 50 seconds, so a check that another command
+/// starts meanwhile must not run in the hook's process.
+#[test]
+fn a_command_that_serves_alone_admits_no_other_client() {
+    let machine = Machine::new("alone", false);
+    let server = machine.daemon_over(
+        None,
+        machine.threads.clone(),
+        Some(Arc::new(GateReports::default())),
+    );
+    server.register_late(Box::new(OwnerCommand));
+    let socket = machine.scratch.home.join("d.sock");
+    let socket = socket.to_str().unwrap().to_owned();
+    let listener = ignite_os::Native.listen(&socket).unwrap();
+    // The other client connects before the owner's command has ended, or after.
+    let client =
+        std::thread::spawn(move || exchange_cloud(&socket, &request("land", 10), None).unwrap());
+    let reply = crate::server::serve_alone(&server, listener, &request("owner-command", 10));
+    assert_eq!(reply.text, "owner's verdict");
+    let refused = client.join().unwrap();
+    assert!(crate::server::is_not_admitted(&refused), "{refused:?}");
+    assert_eq!(machine.ran_in_process("land"), 0);
+}
+
+/// A container restart kills the daemon and the processes of its verbs. The next daemon ends
+/// what was running, and the session is told once which commands died. A command that runs no
+/// checks is not named.
+#[test]
+fn a_restarted_container_names_the_check_test_and_land_it_cut_off() {
+    let machine = Machine::new("cut-off", false);
+    let handles = Handles::open(Arc::new(FakeClock::new(T0)), machine.db.clone()).unwrap();
+    let cut = |verb: &str, args: &[&str]| {
+        let request = Request {
+            args: args.iter().map(|arg| (*arg).to_owned()).collect(),
+            ..request(verb, 0)
+        };
+        handles.create_for(verb, None, None, Some(&request))
+    };
+    let check = cut("check", &[]);
+    let test = cut("test", &["unit:*"]);
+    let land = cut("land", &["-m", "Two words."]);
+    cut("run", &["--", "make"]);
+    drop(handles);
+
+    let home = &machine.scratch.home;
+    let server = machine.daemon_over(
+        None,
+        machine.threads.clone(),
+        Some(Arc::new(GateReports::default())),
+    );
+    drop(server);
+    let told = crate::cloud_interrupted::take(home);
+    let named: Vec<&str> = told
+        .iter()
+        .filter_map(|line| line.split(" died").next())
+        .collect();
+    assert_eq!(
+        named,
+        [
+            format!("cut off  `ignite check` ({check})"),
+            format!("cut off  `ignite land -m Two words.` ({land})"),
+            format!("cut off  `ignite test unit:*` ({test})"),
+        ],
+        "{told:?}"
+    );
+    assert!(crate::cloud_interrupted::take(home).is_empty(), "told once");
+}

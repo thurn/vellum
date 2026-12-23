@@ -46,6 +46,7 @@ mod batches;
 mod run_named;
 pub use batches::BatchCallbacks;
 mod code_ids;
+pub(crate) mod cut_off;
 pub(crate) mod deferred;
 mod digest_gate;
 mod execute;
@@ -456,6 +457,8 @@ pub struct Shared {
     /// The family records tip verification read lately (see [`tip_stats`]).
     tip_stats: tip_stats::TipStats,
     next_file: AtomicU64,
+    /// The journals of commands whose results are not stored yet (see [`cut_off`]).
+    journals: Mutex<Vec<cut_off::Journal>>,
     hits: OnceLock<Arc<dyn HitSink>>,
     before_family: OnceLock<BeforeFamily>,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
@@ -499,6 +502,7 @@ impl Checks {
                 foreign_listings: Mutex::new(HashMap::new()),
                 tip_stats: tip_stats::TipStats::default(),
                 next_file: AtomicU64::new(0),
+                journals: Mutex::default(),
                 hits: OnceLock::new(),
                 before_family: OnceLock::new(),
                 cloud_config: OnceLock::new(),

@@ -3140,5 +3140,10 @@
     "label": "A scheduled sweep finishes the build or check command under way when its 30-minute turn ends, for up to 90 minutes in all, instead of discarding its work.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud check command cut off by a container restart keeps the passes it had already printed, and a check no longer dies with the Stop hook's or another command's ignite process, so repeating it runs only the remaining checks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

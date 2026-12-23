@@ -5,7 +5,6 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
 
 use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
@@ -111,6 +110,10 @@ impl Checks {
             run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
             return;
         }
+        let pending = self.recover(ctx, tree, name, family, pending, options, run);
+        if pending.is_empty() {
+            return;
+        }
         let direct = super::products::direct_runner(family, options, &pending);
         let runner = direct.as_ref().unwrap_or(family);
         let packages = packages_for(&pending);
@@ -165,6 +168,7 @@ impl Checks {
         let mut run_batch = |batch| {
             let attempts = self.attempts(ctx, tree, name, runner, batch, options, run, stop);
             self.settle(ctx, tree, family, attempts, options, run);
+            self.close_journals(name, run.skipped == 0);
             run.skipped == 0
         };
         if options.verb == "native" {
@@ -617,19 +621,16 @@ impl Checks {
         options: &RunOptions,
     ) -> (Vec<Reported>, RunResult, Option<RecordId>) {
         let _running = crate::steps::during(format!("running {} checks of {name}", checks.len()));
+        let journal = self.journal(ctx, name, checks);
+        let journal = journal.as_deref();
+        let batch = journal.map(|dir| (super::cut_off::BATCH_ENV.to_owned(), path_text(dir)));
         match family.adapter {
             Adapter::Jsonl => {
-                let file = self.settings.outputs.join(format!(
-                    "results-{}-{}.jsonl",
-                    std::process::id(),
-                    self.next_file.fetch_add(1, Ordering::Relaxed)
-                ));
-                let _ = fs::create_dir_all(&self.settings.outputs);
-                let _ = fs::remove_file(&file);
+                let file = self.results_file(journal);
                 let names: Vec<&CheckName> = checks.iter().map(|k| &k.listed.check).collect();
                 let args = adapters::jsonl_run(family.run.as_deref().unwrap_or_default(), &names);
                 let mut env = vec![(adapters::RESULTS_ENV.to_owned(), path_text(&file))];
-                env.extend(base_env(ctx));
+                env.extend(base_env(ctx).into_iter().chain(batch));
                 // The run reads the same history its listing read. The oracle adapter decides
                 // from it whether an explained unsupported scenario failed before and so is a
                 // harness advisory; without it, every such scenario failed every candidate.
@@ -639,7 +640,9 @@ impl Checks {
                 let (result, record, _, _) = self
                     .launch_recorded(ctx, tree, name, family, RUN, args, &tree.path, env, options);
                 let text = fs::read_to_string(&file).unwrap_or_default();
-                let _ = fs::remove_file(&file);
+                if journal.is_none() {
+                    let _ = fs::remove_file(&file);
+                }
                 let reported = adapters::jsonl_command_results(&text, &result);
                 (reported, result, record)
             }
@@ -660,9 +663,9 @@ impl Checks {
                     adapters::NEXTEST_JSON_ENV.0.to_owned(),
                     adapters::NEXTEST_JSON_ENV.1.to_owned(),
                 )];
-                env.extend(self.unit_recording_env());
+                env.extend(self.unit_recording_env().into_iter().chain(batch));
                 // The tests record the repository files they open (see `run_reads`).
-                let reads = self.reads_dir();
+                let reads = self.reads_dir(journal);
                 if let Some(dir) = &reads {
                     env.push((super::run_reads::READS_ENV.to_owned(), path_text(dir)));
                 }

@@ -6,6 +6,7 @@ use std::io::{self, BufRead as _, BufReader};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
+use ignite_core::ids::Handle;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_os::ipc::{Ipc as _, Listener, Stream};
 
@@ -16,6 +17,33 @@ use crate::handles::lock;
 /// if its connection closes before the listener reads it. Host calls keep their existing wire
 /// format and share the lifetime of their gate's waiting connection.
 pub(super) const ADMISSION: &str = "cloud-admission\n";
+
+/// The field of a refusal's JSON that says no daemon admitted the request.
+const NOT_ADMITTED: &str = "not_admitted";
+
+/// Whether `reply` says that no daemon admitted the request, so nothing was started for it. Its
+/// handle is that of the client's verb when the daemon that served the verb died: the client
+/// was then waiting on the handle again.
+pub fn is_not_admitted(reply: &Reply) -> bool {
+    reply
+        .json
+        .as_ref()
+        .is_some_and(|json| json[NOT_ADMITTED] == true)
+}
+
+/// Answers the owning command's `request` and nobody else's, holding `listener` meanwhile so
+/// that no second daemon starts. A client that connects waits until this process ends, is then
+/// refused, and starts a daemon of its own.
+///
+/// The `Stop` hook's `turn-ended` runs this way, because the hook ends it after 50 seconds. It
+/// used to serve other clients. When a worker started `ignite check` in the background and ended
+/// its turn, the hook's command could open the socket first. The check then ran in the hook's
+/// process and died with it 50 seconds later, as "the cloud daemon did not accept `ignite wait`".
+pub fn serve_alone(server: &Server, listener: Box<dyn Listener>, request: &Request) -> Reply {
+    let reply = server.handle(request);
+    drop(listener);
+    reply
+}
 
 /// Runs the owning command and keeps serving until all admitted connections have replied.
 pub fn serve_cloud(
@@ -49,14 +77,18 @@ pub fn exchange_cloud(
     let stream = match connect_admitted(socket) {
         Ok(stream) => stream,
         Err(error) => {
-            return Ok(Reply::text(
-                Exit::Unreachable,
-                format!(
-                    "refused  the cloud daemon did not accept `ignite {}`: {error}\n\
-                     next     retry the same command",
-                    req.verb
-                ),
-            ));
+            let text = format!(
+                "refused  the cloud daemon did not accept `ignite {}`: {error}\n\
+                 next     retry the same command",
+                req.verb
+            );
+            return Ok(Reply {
+                json: Some(serde_json::json!({ NOT_ADMITTED: true })),
+                handle: (req.verb == "wait")
+                    .then(|| Handle::new(req.args.first()?.as_str()).ok())
+                    .flatten(),
+                ..Reply::text(Exit::Unreachable, text)
+            });
         }
     };
     exchange_on(stream, req, progress)

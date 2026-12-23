@@ -505,8 +505,9 @@ impl Machine {
                 name,
                 ran: ran.clone(),
             });
-            // `run` and `tip-round` are not run again after a restart; `land` and `test` are.
-            if matches!(*name, "run" | "tip-round") {
+            // `run` and `tip-round` are not run again after a restart; `land` and `test` are,
+            // except in a cloud session.
+            if cloud_failures.is_some() || matches!(*name, "run" | "tip-round") {
                 registry.register(verb);
             } else {
                 registry.register_resumable(verb);

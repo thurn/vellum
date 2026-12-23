@@ -18,6 +18,7 @@ pub mod claim;
 pub mod clid;
 pub mod cloud;
 pub mod cloud_hub;
+pub mod cloud_interrupted;
 pub mod cloud_launch;
 pub mod cloud_preflight;
 pub mod cloud_preflight_scope;

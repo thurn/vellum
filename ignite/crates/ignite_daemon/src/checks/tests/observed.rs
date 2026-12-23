@@ -556,7 +556,7 @@ fn another_family_settling_first_keeps_this_familys_read_list() {
         "no list is kept before the first run"
     );
 
-    let dir = view.reads_dir().unwrap();
+    let dir = view.reads_dir(None).unwrap();
     fs::write(dir.join("1-a"), "core\ta\tdata/opened.json\n").unwrap();
     let reported = Reported {
         harness: false,

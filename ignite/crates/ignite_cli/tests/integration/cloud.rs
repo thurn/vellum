@@ -22,6 +22,8 @@ use ignite_hub::server::{HubServer, RunningHub};
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{self, cloud_tokens, tickets};
 
+#[cfg(unix)]
+mod host_dies;
 mod skips;
 
 const SESSION: &str = "cse_0123456789abcdefghijKLMN";

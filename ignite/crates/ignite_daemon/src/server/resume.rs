@@ -16,7 +16,8 @@
 //!   [`crate::adopt`]), so the run finishes as the old daemon's would have: results stored once,
 //!   records sent, trees, cores and resources given back, and the handle's reply set. A client
 //!   that was cut off waits on the handle again and prints that reply.
-//! - otherwise ends the handle `incomplete`, with a reply that says why.
+//! - otherwise ends the handle `incomplete`, with a reply that says why. In a cloud session,
+//!   where no verb is run again, the session is also told (see [`crate::cloud_interrupted`]).
 //!
 //! A verb that runs in a verb process (see `server/process.rs`) is not run again while its
 //! process lives: the new daemon finds `verbs/<handle>/lock` held, lists the verb and watches
@@ -58,6 +59,7 @@ impl Server {
                 eprintln!("ignite: the verb process of `ignite {verb}` ({handle}) is gone");
                 shared.forget_process(&handle);
             }
+            let args = request.as_ref().map_or_else(Vec::new, |r| r.args.clone());
             let resumable = self.registry.resumable(&verb);
             let runs = match (request, resumable) {
                 (Some(request), Some(runs)) => Ok((runs, request)),
@@ -68,6 +70,13 @@ impl Server {
                 (_, None) => Err("it cannot be run again safely"),
                 (None, Some(_)) => Err("the request that started it was not recorded"),
             };
+            if runs.is_err()
+                && shared.cloud_failures.is_some()
+                && let Some(db) = &shared.db
+            {
+                let conn = crate::handles::lock(db);
+                crate::cloud_interrupted::note(&shared.home, &conn, &handle, &verb, &args);
+            }
             run_again(&shared, &handle, &verb, runs, true);
         }
     }

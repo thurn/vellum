@@ -7314,6 +7314,35 @@ engine and count gate builds. Cloud checks that need the client can build it
 locally, and the producer tries the client build again on the next `staging`
 tip.
 
+Claude's cloud restarts a container while commands run in it. The disk survives
+and every process dies. On 2026-12-22 the transcripts of nine sessions told of
+such restarts between 4:41 and 7:09 PM Pacific. The platform's own notice in
+them reads "The container was restarted", and says which background commands
+stopped. Such notices go back to 2026-12-03, during a turn as well as after one,
+and with no restart of the hub beside them. Ignite cannot prevent them, so it
+makes the repeat cheap:
+
+- The next daemon in the container finds the handles of the dead commands. The
+  next `ignite` command prints a `cut off` line for each `check`, `test` or
+  `land` among them, with its arguments and how many checks had passed.
+- A check command stores its results when it ends, so one that died had stored
+  none. In a cloud session the runner therefore writes the input hash of every
+  check of a command to `outputs/batches/` before it starts the command, and
+  deletes the file once the results are stored. When a check is asked for again
+  with the same input hash, the runner reads the dead command's output and
+  stores the passes it finds. A failure is run again.
+
+The daemon of a container lives in the first `ignite` command that needs one,
+and serves the others. Two rules keep that command's death from ending theirs:
+
+- `ignite turn-ended`, which the `Stop` hook ends after 50 seconds, serves no
+  other command. Before this rule, a check started in the background just before
+  a turn ended could run inside the hook's command and die with it, which the
+  worker saw as "the cloud daemon did not accept `ignite wait`".
+- When a serving command is killed, a command it served starts the next daemon
+  itself. It goes on waiting for a `check` or `land`, which has a process of its
+  own, and sends any other verb again.
+
 The lease's pack can fall far behind before the worker's first build, and more
 so after `ignite land` or `ignite sync` rebases the tree onto a tip that has
 moved on: the gate's build then compiles every commit in between. So the lease

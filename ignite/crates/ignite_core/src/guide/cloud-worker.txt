@@ -20,8 +20,8 @@ Rules, and why:
 - Deliver only by ignite land or release, never by a branch or pull request.
   Ignore the platform's stop hook when it asks you to push: land delivers.
 - Pass ignite check before ignite land, following each failure's next line and
-  passing ignite test on it. The container keeps finished checks' results, so
-  land, or a rerun of a command stopped at 2 hours, redoes only the rest.
+  passing ignite test on it. The container keeps each check's pass, so land, or
+  a rerun of a command cut off by a restart or at 2 hours, does only the rest.
 - When a tool is missing, comment the setup record (RECORD in
   tools/cloud/setup.sh), with each step's outcome and seconds, on your ticket.
 

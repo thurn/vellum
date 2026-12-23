@@ -789,8 +789,8 @@ pub fn error_reply(error: &Error) -> Reply {
 }
 
 pub use wire::{
-    Cut, Starting, default_socket, exchange, exchange_cloud, send, send_reading, serve,
-    serve_cloud, serve_listener, serve_starting,
+    Cut, Starting, default_socket, exchange, exchange_cloud, is_not_admitted, send, send_reading,
+    serve, serve_alone, serve_cloud, serve_listener, serve_starting,
 };
 
 #[cfg(test)]

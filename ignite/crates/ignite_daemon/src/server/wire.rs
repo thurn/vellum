@@ -30,7 +30,7 @@ use super::{CallerProbe, Server};
 
 pub(super) mod cloud;
 use cloud::CloudRequests;
-pub use cloud::{exchange_cloud, serve_cloud};
+pub use cloud::{exchange_cloud, is_not_admitted, serve_alone, serve_cloud};
 
 /// The daemon's socket: `daemon.sock` in the machine's Ignite home (`$IGNITE_HOME`, or
 /// `~/.config/ignite`).

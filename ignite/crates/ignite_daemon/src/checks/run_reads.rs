@@ -222,8 +222,8 @@ impl Checks {
 
     /// A new directory for one run's tests to record their reads in, or `None` when it cannot
     /// be made, in which case nothing is recorded and the run's checks keep the hashes they had.
-    pub(crate) fn reads_dir(&self) -> Option<PathBuf> {
-        let dir = self.settings.outputs.join(format!(
+    pub(crate) fn reads_dir(&self, journal: Option<&Path>) -> Option<PathBuf> {
+        let dir = journal.unwrap_or(&self.settings.outputs).join(format!(
             "reads-{}-{}",
             std::process::id(),
             self.next_file.fetch_add(1, Ordering::Relaxed)
@@ -243,7 +243,9 @@ impl Checks {
         reported: &[Reported],
     ) {
         let mut found = collect(dir, name);
-        let _ = fs::remove_dir_all(dir);
+        if !super::cut_off::journaled(dir) {
+            let _ = fs::remove_dir_all(dir);
+        }
         let mut fresh = self
             .fresh_reads
             .lock()

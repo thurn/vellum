@@ -8,9 +8,11 @@
 //! starts inside its own process ([`send`]): the container has no login service and no daemon
 //! of its own. A second command while the first runs sends its verb to the first's daemon.
 //! The owner waits for all admitted requests to reply before it exits, so the compiler wrapper
-//! can still reach the daemon after the owner's own verb ends.
+//! can still reach the daemon after the owner's own verb ends. If the owner is killed first,
+//! one of the commands it served starts the next daemon and goes on ([`until_admitted`]).
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use ignite_core::ids::SessionId;
 use ignite_core::protocol::client::{Exit, Reply, Request};
@@ -161,11 +163,22 @@ fn stdout_is_pipe() -> bool {
     false
 }
 
+/// How long a command keeps asking for a daemon that admits it, counting only its pauses.
+const ADMIT_FOR: Duration = Duration::from_mins(5);
+
+/// The first pause before asking again; it doubles up to [`MAX_PAUSE`].
+const FIRST_PAUSE: Duration = Duration::from_millis(100);
+const MAX_PAUSE: Duration = Duration::from_secs(2);
+
 /// Sends `request` to the session's daemon: the one another command in the container serves,
 /// or else one started in this process that serves any admitted requests before it exits.
 /// The call waits for the verb to end. It uses the saved session ID except for verbs in
 /// [`crate::client::UNRECORDED_VERBS`], which take the ID as an argument so they never replace
-/// the session's running command record.
+/// the session's running command record. Those verbs also serve nobody else
+/// ([`ignite_daemon::server::serve_alone`]).
+///
+/// The command that serves the daemon can die first, as when its shell's time limit ends it.
+/// This one then goes on without it: see [`until_admitted`].
 pub fn send(
     session: &CloudSessionFile,
     mut request: Request,
@@ -176,43 +189,112 @@ pub fn send(
     if let Some(refused) = piped_refusal(&request.verb, stdout_is_pipe(), json, provider) {
         return refused;
     }
-    let socket = ignite_daemon::server::default_socket();
-    let listener = match ignite_os::Native.listen(&socket.to_string_lossy()) {
-        Ok(listener) => Some(listener),
-        // Another command of the session serves the socket.
-        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => None,
-        Err(error) => {
-            return Reply::text(
-                Exit::Usage,
-                format!("failed   cannot serve {}: {error}", socket.display()),
-            );
-        }
-    };
+    let alone = crate::client::UNRECORDED_VERBS.contains(&request.verb.as_str());
     match SessionId::new(session.tokens.session.as_str()) {
-        Ok(_) if crate::client::UNRECORDED_VERBS.contains(&request.verb.as_str()) => {
-            request.session = None;
-        }
+        Ok(_) if alone => request.session = None,
         Ok(id) => request.session = Some(id),
         Err(error) => return Reply::text(Exit::Usage, format!("failed   {error}")),
     }
     request.wait_s = CLOUD_WAIT_S;
-    let command = || {
-        if !json && let Some(notice) = wake_notice(&request.verb, provider) {
-            use std::io::Write as _;
-            let mut out = std::io::stdout().lock();
-            let _ = writeln!(out, "{notice}");
-            let _ = out.flush();
+    let mut notice = wake_notice(&request.verb, provider).filter(|_| !json);
+    let socket = ignite_daemon::server::default_socket();
+    let once = |request: &Request| {
+        let listener = match ignite_os::Native.listen(&socket.to_string_lossy()) {
+            Ok(listener) => Some(listener),
+            // Another command of the session serves the socket.
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => None,
+            Err(error) => {
+                return Reply::text(
+                    Exit::Usage,
+                    format!("failed   cannot serve {}: {error}", socket.display()),
+                );
+            }
+        };
+        let mut command = || {
+            if let Some(notice) = notice.take() {
+                print_now(&notice);
+            }
+            crate::client::send_cloud(request, show_steps)
+        };
+        let Some(listener) = listener else {
+            return command();
+        };
+        let daemon = match start_daemon(session, &request.cwd) {
+            Ok(daemon) => daemon,
+            Err(error) => return failed(&error),
+        };
+        if alone {
+            return ignite_daemon::server::serve_alone(&daemon.server, listener, request);
         }
-        crate::client::send_cloud(&request, show_steps)
+        let home = ignite_daemon::update::Home::from_env().root;
+        for line in ignite_daemon::cloud_interrupted::take(&home) {
+            if json {
+                eprintln!("{line}");
+            } else {
+                print_now(&line);
+            }
+        }
+        let socket = socket.to_string_lossy();
+        ignite_daemon::server::serve_cloud(daemon.server, &socket, listener, command)
     };
-    let Some(listener) = listener else {
-        return command();
-    };
-    let daemon = match start_daemon(session, &request.cwd) {
-        Ok(daemon) => daemon,
-        Err(error) => return failed(&error),
-    };
-    ignite_daemon::server::serve_cloud(daemon.server, &socket.to_string_lossy(), listener, command)
+    until_admitted(&request, once, std::thread::sleep)
+}
+
+/// Prints `line` on standard output at once, for a worker that reads the output of a command
+/// that still runs.
+fn print_now(line: &str) {
+    use std::io::Write as _;
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{line}");
+    let _ = out.flush();
+}
+
+/// Sends `request` with `once`, which starts a daemon when no command serves one, until a
+/// daemon has answered it.
+///
+/// When the command that served the daemon died while this one's verb ran, `once` answers that
+/// nobody admits its wait for the verb's handle. The next `once` then starts a daemon here and
+/// waits on that handle: a `check` or `land` runs in a process of its own and is still going.
+/// Any other verb died with the daemon, which the wait answers as incomplete, and `request` is
+/// sent again. Its checks that had passed come back from the result cache.
+fn until_admitted(
+    request: &Request,
+    mut once: impl FnMut(&Request) -> Reply,
+    mut sleep: impl FnMut(Duration),
+) -> Reply {
+    let mut asked = request.clone();
+    let mut paused = Duration::ZERO;
+    let mut pause = FIRST_PAUSE;
+    loop {
+        let reply = once(&asked);
+        let waited_again = asked.verb == "wait" && request.verb != "wait";
+        if waited_again && is_incomplete(&reply) {
+            asked = request.clone();
+            continue;
+        }
+        if !ignite_daemon::server::is_not_admitted(&reply) || paused >= ADMIT_FOR {
+            return reply;
+        }
+        if let Some(handle) = &reply.handle {
+            asked = Request {
+                verb: "wait".to_owned(),
+                args: vec![handle.to_string()],
+                ..request.clone()
+            };
+        }
+        sleep(pause);
+        paused += pause;
+        pause = (pause * 2).min(MAX_PAUSE);
+    }
+}
+
+/// Whether `reply` is that of a verb that died with its daemon and was not run again
+/// ([`ignite_daemon::handles::incomplete`]).
+fn is_incomplete(reply: &Reply) -> bool {
+    reply
+        .json
+        .as_ref()
+        .is_some_and(|json| json["incomplete"] == true)
 }
 
 /// The session's daemon for the checkout that holds `cwd`.
@@ -318,3 +400,7 @@ fn failed(error: &ignite_core::traits::Error) -> Reply {
 #[cfg(test)]
 #[path = "cloud_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "cloud_admission_tests.rs"]
+mod admission_tests;

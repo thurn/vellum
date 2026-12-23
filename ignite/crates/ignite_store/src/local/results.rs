@@ -45,6 +45,16 @@ pub fn get(
         .optional()?)
 }
 
+/// How many checks passed in the results stored at or after `since`.
+pub fn passed_since(conn: &Connection, since: &str) -> Result<usize> {
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(DISTINCT check_name) FROM results WHERE at >= ?1 AND outcome = 'pass'",
+        [since],
+        |row| row.get(0),
+    )?;
+    Ok(usize::try_from(count).unwrap_or(0))
+}
+
 /// Stores the result, replacing one for the same check, hash and platform. That is how a result
 /// gains the hub's record ID once the hub accepts it.
 pub fn put(conn: &Connection, result: &rows::CachedResult) -> Result<()> {
