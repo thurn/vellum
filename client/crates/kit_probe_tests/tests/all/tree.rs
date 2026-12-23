@@ -228,6 +228,11 @@ fn painted_over_and_text_overlap_share_the_covering_panel_rule() {
     assert_eq!(painted_over(&opaque, first, mid), Some(panel));
     assert!(text_overlap(&opaque, &context).is_empty());
 
+    // A box that draws only a rim, such as the one round a pile in a prompt's tray, leaves the
+    // text inside it in view.
+    let (rim, ..) = build(StateBits(StateBits::PAINTED | StateBits::RIM_ONLY), 1.0);
+    assert_eq!(text_overlap(&rim, &context).len(), 1);
+
     // A departing panel, a pass-through dimming tint, or a transparent panel does not cover
     // what lies under it in either painted_over or text_overlap.
     for (state, opacity) in [

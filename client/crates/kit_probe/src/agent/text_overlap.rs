@@ -88,9 +88,11 @@ fn draws_nothing(frame: &Frame, index: u32) -> bool {
 /// banner's words cuts them in two. A control is drawn over what lies under it on purpose, as a
 /// prompt's button stands over a fading notice, a dropdown's list (`Role::List`) hides what
 /// lies under any part of it, since it opens over the headings and fields beside its field and
-/// cuts a wider heading at its edge on purpose, and a control under a panel is hidden by a
+/// cuts a wider heading at its edge on purpose, a window that holds controls, such as the Report
+/// bug window, hides what the player moves it over, and a control under a panel is hidden by a
 /// panel over the middle of the shared part, as a tooltip over the edge of the toggle beside
-/// the one it names covers that edge.
+/// the one it names covers that edge. A box that draws only a rim (`StateBits::RIM_ONLY`) hides
+/// nothing, so a prompt's title under a pile's label still overlaps it.
 fn hidden(
     frame: &Frame,
     first: (u32, Rect, bool),
@@ -111,14 +113,27 @@ fn hidden(
     ];
     panels_over(frame, behind).any(|other| {
         let element = &frame.resolved[other as usize];
+        if element.state.has(StateBits::RIM_ONLY) {
+            return false;
+        }
         if line
             && !frame.resolved[front as usize].interactive
             && element.role != Role::List
             && is_within(frame, front, other)
+            && !holds_control(frame, other)
         {
             corners.iter().all(|&corner| within(element, corner))
         } else {
             within(element, middle)
         }
+    })
+}
+
+/// Whether the panel `index` holds something to press, as a window does and a label does not.
+fn holds_control(frame: &Frame, index: u32) -> bool {
+    (0..frame.resolved.len() as u32).any(|other| {
+        other != index
+            && frame.resolved[other as usize].interactive
+            && is_within(frame, other, index)
     })
 }

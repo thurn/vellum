@@ -18,6 +18,7 @@ use kit_ui::widgets::{self, icon_button, icons};
 mod beside;
 mod modes;
 mod narrow;
+mod piles;
 mod pill;
 mod sizes;
 mod slots;
@@ -268,7 +269,8 @@ fn floating_bar(
         .flatten()
         .filter(|b| !b.primary);
     let (gap, height) = (slots.metrics.gap, slots.dock.height);
-    let (mut beside_right, mut beside_left, mut dock_bottom) = (0.0, 0.0, slots.dock_bottom());
+    let (mut beside_right, mut beside_left) = (0.0, 0.0);
+    let (mut dock_left, mut dock_bottom) = (slots.dock.right(), slots.dock_bottom());
     let (stepper_box, cancel) = inline
         .and(forward)
         .zip(controls.as_ref())
@@ -283,7 +285,7 @@ fn floating_bar(
             docked_cancel,
             slots,
             &mut beside_right,
-            &mut dock_bottom,
+            (&mut dock_left, &mut dock_bottom),
         )
     });
     let controls_size = controls.as_ref().map(|controls| controls.size);
@@ -330,7 +332,8 @@ fn floating_bar(
             &mut beside_right,
         )
     });
-    let pill = pill::in_bar(asks, prompt, slots, strip_over, (beside_left, beside_right));
+    let (edges, beside) = ((strip_over, dock_left), (beside_left, beside_right));
+    let pill = pill::in_bar(asks, prompt, slots, edges, beside);
     let phase = slots.phase_icon(pill.as_ref().map(|(_, bounds)| *bounds));
     // The pill comes first, so that the buttons are drawn over it where they meet.
     holder()
@@ -435,7 +438,7 @@ fn place_floating_dock(
     cancel: Option<(Element, f32)>,
     slots: &PromptSlots,
     beside_right: &mut f32,
-    dock_bottom: &mut f32,
+    (dock_left, dock_bottom): (&mut f32, &mut f32),
 ) -> Option<Element> {
     if forward.is_none() && forward_candidate.is_none() && pass_on.is_none() {
         return None;
@@ -461,6 +464,7 @@ fn place_floating_dock(
     }
     let (placed, slot) = slots.dock("dock", width, None, None);
     let placed = narrow::fit_dock(slots, slot, placed, &mut dock, pass_on_width);
+    *dock_left = placed.x;
     if slot != 0 {
         *beside_right = right - placed.x;
     } else {
