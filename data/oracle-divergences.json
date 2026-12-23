@@ -880,5 +880,12 @@
     "scenario": "A creature spell that can't be countered is airbent and cast again for two mana",
     "cr": "CR 701.65a (https://yawgatog.com/resources/magic-rules/#R70165a): \"Certain spells and abilities instruct a player to airbend one or more permanents and/or spells. To do so, that player exiles those objects. For each card exiled this way, for as long as it remains exiled, its owner may cast it by paying {2} rather than paying its mana cost.\"",
     "reason": "XMage's AirbendTargetEffect exiles the spell but looks for the spell object's id in exile instead of the card's. It finds no card there, so the owner can never cast it for {2}. Forge and Vellum let the owner cast it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barter in Blood",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To sacrifice a permanent, its controller moves it from the battlefield directly to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or something that's a permanent they don't control. Sacrificing a permanent doesn't destroy it, so regeneration or other effects that replace destruction can't affect this action.\"",
+    "reason": "XMage's SacrificeAllEffect asks the opponent to choose two creatures when they control exactly two, and its test player fails on a question with no scripted answer. Both creatures must be sacrificed, so there is no choice to make: Vellum asks nothing and sacrifices both, as Forge does."
   }
 ]
