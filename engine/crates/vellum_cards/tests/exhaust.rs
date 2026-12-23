@@ -21,7 +21,7 @@ use vellum_engine::{
     Seat, StallReason, State, Step, Stops, TurnStep, apply, next,
 };
 use vellum_exhaust::{Bounds, exhaust, exhaust_position, invariants};
-use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Scenario, outcome_with};
+use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Permanent, Scenario, outcome_with};
 
 mod every_scenario;
 mod payment;
@@ -322,6 +322,41 @@ fn a_broken_invariant_is_found_and_replays() {
         found.scenario.as_ref().expect("a scriptable sequence")
     ));
     println!("{found}");
+}
+
+#[test]
+fn a_sequence_that_outgrows_small_is_searched_in_large() {
+    const CAST: Action = Action::cast(P0, "Lantern Kami");
+    // Each Spirit spell's trigger locks in the other creatures once for +1/+1 and once for
+    // trample, so the third cast, which the search reaches, needs more sets than `Small` holds.
+    const SCENARIO: Scenario = Scenario::new("a third Spirit trigger in one turn")
+        .permanents(
+            P0,
+            &[
+                Permanent::new("Kodama of the South Tree"),
+                Permanent::new("Grizzly Bears"),
+                Permanent::new("Grizzly Bears"),
+                Permanent::new("Plains"),
+                Permanent::new("Plains"),
+                Permanent::new("Plains"),
+            ],
+        )
+        .hand(P0, &["Lantern Kami", "Lantern Kami", "Lantern Kami"])
+        .actions(&[
+            CAST,
+            Action::Resolve,
+            Action::Resolve,
+            CAST,
+            Action::Resolve,
+            Action::Resolve,
+        ]);
+    let bounds = Bounds {
+        depth: 4,
+        nodes: 400,
+    };
+    if let Err(found) = exhaust(&CARDS, &SCENARIO, bounds, invariants, invariants) {
+        panic!("{found}");
+    }
 }
 
 #[test]

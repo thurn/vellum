@@ -2453,13 +2453,15 @@ Rules code and vocabulary entries keep their citations.
   the invariants and references at every position and no panic allowed
   (`vellum_exhaust`, `vellum_cards/tests/exhaust.rs`). Chance is not enumerated,
   positions seen with as much depth left are skipped by state hash, and a cap on
-  decisions per scenario names the scenarios it cuts short. The fast check
-  searches to depth 3; `just exhaust [card] --depth N` goes deeper. A failure
-  prints as the scenario with the failing sequence after its actions.
-  `just exhaust --pool` (Ignite's `exhaust:pool/<first seed>+<games>`) plays
-  keystone-pool games in `Small` to a quiet priority of turns three to eight and
-  searches from there in `Large`; a failure prints the seed and every choice,
-  and `VELLUM_POOL_GAME=<seed>:<choices>` prints that game as a scenario.
+  decisions per scenario names the scenarios it cuts short. A scenario whose
+  search fills a store of `Small` is searched again in `Large`, where a game
+  would go on (§4.1). The fast check searches to depth 3;
+  `just exhaust [card] --depth N` goes deeper. A failure prints as the scenario
+  with the failing sequence after its actions. `just exhaust --pool` (Ignite's
+  `exhaust:pool/<first seed>+<games>`) plays keystone-pool games in `Small` to a
+  quiet priority of turns three to eight and searches from there in `Large`; a
+  failure prints the seed and every choice, and
+  `VELLUM_POOL_GAME=<seed>:<choices>` prints that game as a scenario.
 - **References:** slow reference implementations of the fast paths, checked at
   every fuzz decision and scenario position, and at every 32nd checked step of
   any debug game: the layer results, listeners and knowledge against a recompute

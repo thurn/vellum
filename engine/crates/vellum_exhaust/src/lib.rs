@@ -82,10 +82,14 @@ impl Found {
     }
 }
 
+/// Why a search that filled a fixed-size store of a layout failed.
+const OUT_OF_ROOM: &str = "a capacity ran out";
+
 /// Searches every sequence of decisions within `bounds` from the end of `scenario`, its
-/// assertions aside, using the same layout selection as [`crate::run`]. The check for that
-/// layout must pass at every position. A scenario that fails to play to its end is a failure
-/// with no sequence.
+/// assertions aside, using the same layout selection as [`vellum_scenario::run`]. The check for
+/// that layout must pass at every position. A sequence that outgrows `Small` is no failure: a
+/// game goes on in `Large` there, so the whole search from the scenario runs again in `Large`.
+/// A scenario that fails to play to its end is a failure with no sequence.
 pub fn exhaust(
     cards: &'static CardTable,
     scenario: &Scenario,
@@ -99,12 +103,14 @@ pub fn exhaust(
         Slots::Dealt,
         (),
         |t, s, ()| {
-            Ok(exhaust_from(
-                Live::from_position(t, s),
-                scenario,
-                bounds,
-                small,
-            ))
+            let (table, wide) = (t.clone(), s.widen());
+            let searched = exhaust_from(Live::from_position(t, s), scenario, bounds, small);
+            Ok(match searched {
+                Err(found) if found.why == OUT_OF_ROOM => {
+                    exhaust_from(Live::from_position(table, wide), scenario, bounds, large)
+                }
+                searched => searched,
+            })
         },
         |t, s, ()| {
             Ok(exhaust_from(
@@ -306,7 +312,7 @@ fn settle<L: Layout>(
             }
             Step::Decide(d) => return Ok(Some(d)),
             Step::Over(Outcome::Stalled(StallReason::Capacity)) => {
-                return Err("a capacity ran out".to_owned());
+                return Err(OUT_OF_ROOM.to_owned());
             }
             Step::Over(_) => return Ok(None),
         }
