@@ -22,7 +22,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::{Value, json};
 
 use super::filing::{self, Author, Change, Filed, UPKEEP};
-use super::offline;
+use super::{offline, train_provisional};
 use crate::routes::dispatch::set_columns;
 
 pub(super) fn file(
@@ -83,7 +83,9 @@ pub(super) fn file(
         TrainFailure::Infrastructure { detail } => sighting.infrastructure = Some(detail.clone()),
     }
     let mut owners = repairs::owners(&tx, train.pin.train)?;
+    let before = owners.clone();
     let filed = assign(&mut tx, &train, &mut owners, sighting, group.as_ref(), now)?;
+    train_provisional::tell_joined(&mut tx, &train, &before, &owners, now)?;
     tx.commit()?;
     Ok(filed)
 }
@@ -99,6 +101,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         return Ok(Vec::new());
     };
     let mut owners = repairs::owners(&tx, train.pin.train)?;
+    let before = owners.clone();
     let evidence = train::evidence(&tx, &train.pin)?;
     let switched_off: BTreeSet<CheckName> = train::switch_offs::checks(&tx, train.pin.train)?
         .into_iter()
@@ -136,6 +139,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             }
         }
     }
+    train_provisional::tell_joined(&mut tx, &train, &before, &owners, now)?;
 
     let machines = fleet::machines(&tx)?;
     let settings = fleet_settings::settings(&tx)?;
@@ -319,71 +323,9 @@ pub(super) fn clearance(
     }
 }
 
-/// Maximum number of open provisional (`Cause::Unattributed`) repair tickets a train can hold
-/// at once, so independent failing check families can be worked concurrently without flooding
-/// the queue.
-const MAX_PROVISIONAL_OWNERS: usize = 2;
-
-fn provisional_owner_index(
-    tx: &Transaction<'_>,
-    owners: &[(TicketId, Repair)],
-    sighting: &Sighting,
-    matches_check: impl Fn(&Sighting) -> bool + Copy,
-) -> Result<Option<usize>> {
-    // Keep one owner per failure through repairs, recuts and closure.
-    if let Some(i) = owners.iter().position(|(_, repair)| {
-        repair.cause == Cause::Unattributed && repair.evidence.iter().any(matches_check)
-    }) {
-        return Ok(Some(i));
-    }
-    let mut active = Vec::new();
-    for (i, (id, repair)) in owners.iter().enumerate() {
-        if repair.cause != Cause::Unattributed {
-            continue;
-        }
-        let Some(ticket) = tickets::load(tx, id.as_str())? else {
-            continue;
-        };
-        if ticket.status != Status::Closed {
-            active.push((
-                ticket.created_at,
-                ticket.id,
-                i,
-                ticket.status == Status::InProgress,
-            ));
-        }
-    }
-    active.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-
-    // Reuse an active provisional owner that already owns this check's family.
-    let family = sighting.result.as_ref().map(|r| r.check.family());
-    if let Some((_, _, i, _)) = active.iter().find(|(_, _, i, _)| {
-        family.is_some_and(|fam| {
-            owners[*i].1.evidence.iter().any(|seen| {
-                seen.result
-                    .as_ref()
-                    .is_some_and(|r| r.check.family() == fam)
-            })
-        })
-    }) {
-        return Ok(Some(*i));
-    }
-    // Prefer an unclaimed provisional owner so an unclaimed ticket absorbs new families before
-    // splitting, and overflow prefers an unclaimed owner over a claimed one.
-    if let Some((_, _, i, _)) = active.iter().find(|(_, _, _, claimed)| !claimed) {
-        return Ok(Some(*i));
-    }
-    // Every active provisional owner is already claimed: split if under the cap, otherwise
-    // overflow onto the earliest active provisional owner.
-    if active.len() < MAX_PROVISIONAL_OWNERS {
-        Ok(None)
-    } else {
-        Ok(active.first().map(|(_, _, i, _)| *i))
-    }
-}
-
 fn owner_index(
     tx: &Transaction<'_>,
+    train: &Record,
     owners: &[(TicketId, Repair)],
     cause: &Cause,
     sighting: &Sighting,
@@ -414,7 +356,7 @@ fn owner_index(
             }) {
                 return Ok(Some(i));
             }
-            provisional_owner_index(tx, owners, sighting, matches_check)
+            train_provisional::owner_index(tx, train, owners, sighting, matches_check)
         }
         (Cause::Landing(_), None) => Ok(owners.iter().position(|(_, repair)| {
             repair.cause == Cause::Unattributed
@@ -444,7 +386,7 @@ fn assign(
             .zip(sighting.result.as_ref())
             .is_some_and(|(old, incoming)| same_check(old, incoming))
     };
-    let index = owner_index(tx, owners, &cause, &sighting, matches_check)?;
+    let index = owner_index(tx, train, owners, &cause, &sighting, matches_check)?;
     let mut repair = index.map_or_else(
         || Repair {
             cause,
@@ -703,9 +645,9 @@ fn held_note(hold: settled::Hold) -> String {
     });
     format!(
         "\n\nThis ticket is filed at the generation's first failure, while the rest of its checks \
-         may still be running: each further failure is added here as it is reported. The hub \
-         accepts the repair only once every check has a verdict{until}, so that one repair fixes \
-         every failure. If `ignite land` refuses because the generation is still verifying, run \
+         may still be running: each further failure is added here as it is reported, and a \
+         worker who holds the ticket gets a message. The hub accepts the repair only once every \
+         check has a verdict{until}, so that one repair fixes every failure. If `ignite land` refuses because the generation is still verifying, run \
          `ignite train show` to see how far verification has come. If it has more than a few \
          minutes left, run `ignite release --hold-until train -m \"<what the fix does>\"`: it \
          saves the work and offers the ticket again as soon as the generation accepts the \

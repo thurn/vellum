@@ -27,6 +27,9 @@ use crate::upkeep::Upkeep;
 use crate::upkeep::freeze_holds::{self, HOLD_TRAIN};
 use crate::upkeep::tests::start;
 
+#[path = "train_provisional_tests.rs"]
+mod provisional_tests;
+
 /// A hub whose policy holds repairs for verdicts when `wait` is set, with a train verified by the
 /// Linux host `m-1`.
 fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::TicketId) {
@@ -693,7 +696,7 @@ fn open_two_claimed_provisionals(
 #[test]
 fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_and_recut() {
     let clock = start();
-    let (mut conn, record, original) = hub(&clock, true);
+    let (mut conn, record, original) = hub(&clock, false);
     register(&conn, "m-2", clock.now());
     let pin = record.pin.clone();
     let required = ["rust:a", "rust:b", "pytest:x", "pytest:y", "docs:z"];
