@@ -303,6 +303,7 @@ fn reads_member(amount: &Amount) -> bool {
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
 /// characteristics and controller as the layers before left them, and the card types of the
 /// cards in graveyards, which no layer changes.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
     match *amount {
         Amount::Times(_, amount)
