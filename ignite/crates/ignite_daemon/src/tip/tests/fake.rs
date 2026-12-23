@@ -578,6 +578,12 @@ impl TipWork for FakeWork {
     }
 }
 
+/// The family of `checks` when they share one. A culprit probe names its checks, not a family.
+fn only_family(checks: &[CheckName]) -> Option<&str> {
+    let first = checks.first()?.family();
+    checks.iter().all(|c| c.family() == first).then_some(first)
+}
+
 impl FakeWork {
     fn all_listed(&self, at: &Commit) -> Vec<TipCheck> {
         let mut listed = self.listed(at);
@@ -623,7 +629,7 @@ impl FakeWork {
                 .unwrap();
             active.0 -= 1;
         }
-        let hook = family.and_then(|family| {
+        let hook = family.or_else(|| only_family(checks)).and_then(|family| {
             self.on_family_run
                 .lock()
                 .unwrap()

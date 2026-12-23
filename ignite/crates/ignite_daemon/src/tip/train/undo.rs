@@ -4,10 +4,9 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
-use ignite_core::ids::{Commit, TicketId};
+use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::{RegressionReport, ResultKey, TrainFailure, TrainRegression};
-use ignite_core::tipround::CulpritSearch;
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{
     Action, BranchDisposition, Effect, Mutation, Operation, Record, Response,
 };
@@ -21,11 +20,10 @@ use crate::tip::{
     ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, candidate, revert, work,
 };
 
-/// A train can bisect every failing check across a full six-hour cut.
-const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
-
 /// Bound speculative combinations. Exhaustion leaves the P0 repair in place.
 const MAX_TRIALS: usize = 32;
+
+mod attribute;
 
 struct Undo {
     target: Commit,
@@ -261,107 +259,6 @@ impl TipVerifier {
         Ok(out)
     }
 
-    fn attribute(
-        &mut self,
-        ctx: &Context,
-        lease: &Claim,
-        response: &Response,
-        record: &Record,
-        groups: &[TipLanding],
-        failures: &[ResultKey],
-    ) -> Result<TipOutcome> {
-        let pin = &record.pin;
-        let listing = self.candidate_checks(ctx, &pin.head, ListingPhase::All)?;
-        self.record_preflight(ctx, &listing);
-        let mut checks: Vec<_> = listing
-            .checks
-            .iter()
-            .filter(|c| c.runnable && failures.contains(&c.key))
-            .collect();
-        checks.sort_by_key(|c| !c.is_build());
-        let cut = groups
-            .last()
-            .and_then(TipLanding::last)
-            .expect("checked cut");
-        let deadline = ctx.clock.now().plus_seconds(TRAIN_SEARCH_SECONDS);
-        let found = self.during_search(ctx, &pin.head, failures.to_vec(), deadline, |v| {
-            v.bisect_landings(ctx, &record.expected_master, cut, &checks, groups)
-        })?;
-        for check in checks {
-            let Some(culprit) = found.get(&check.check) else {
-                continue;
-            };
-            let [landing] = culprit.suspects.as_slice() else {
-                continue;
-            };
-            if !matches!(culprit.search, CulpritSearch::Bisected { .. })
-                || landing.ticket.is_none()
-                || response
-                    .dispositions
-                    .iter()
-                    .any(|d| d.source == culprit.first_bad)
-            {
-                continue;
-            }
-            let Some(run) = self
-                .try_probe(ctx, &pin.head, std::slice::from_ref(&check.check), true)?
-                .into_iter()
-                .find(|r| {
-                    r.check == check.check
-                        && r.outcome == Outcome::Fail
-                        && r.input_hash.as_ref() == Some(&check.key.hash)
-                        && r.failure_key.as_ref().is_none_or(|k| k == &check.key)
-                })
-            else {
-                continue;
-            };
-            let report = RegressionReport {
-                check: check.check.clone(),
-                first_bad: culprit.first_bad.clone(),
-                last_good: culprit.last_good.clone(),
-                caused_by: landing.ticket.clone(),
-                suspects: vec![],
-                output: crate::tip::tail(
-                    run.output.as_deref().unwrap_or_default(),
-                    &self.own_outputs,
-                ),
-                search: Some(culprit.search.clone()),
-                found_by: ignite_core::protocol::hub::FoundBy::TipVerification,
-                detected_at: Some(pin.head.clone()),
-                platform: check.key.platform,
-            };
-            let owner = lease
-                .with_lease(ctx, |lease| {
-                    ctx.hub.train_regression(&TrainRegression {
-                        lease,
-                        failure: TrainFailure::Check {
-                            result: check.key.clone(),
-                            report: Box::new(report),
-                        },
-                    })
-                })?
-                .ticket;
-            if record.broken_build.as_ref() != Some(&check.key)
-                && record
-                    .defer_at
-                    .is_none_or(|deadline| ctx.clock.now() < deadline)
-            {
-                continue;
-            }
-            self.confirm_boundary(ctx, &pin.head, culprit, &culprit.suspects)
-                .map_err(Error::Conflict)?;
-            if let Some(undo) =
-                self.smallest_undo(ctx, record, response, groups, check, &culprit.first_bad)?
-            {
-                return self.publish_undo(ctx, record, undo, &check.key, owner);
-            }
-        }
-        Ok(TipOutcome::Failed {
-            checks: failures.iter().map(|k| k.check.clone()).collect(),
-            promoted: None,
-        })
-    }
-
     /// Try the culprit alone first. Only a conflict or a substantive failure
     /// justifies adding a dependent. Search by count so an incidental word
     /// match never costs another landing when a smaller undo already passes.
@@ -393,7 +290,7 @@ impl TipVerifier {
             if Self::safe_history(ctx, &undone).is_err() {
                 continue;
             }
-            if let Some(target) = self.test_undo(ctx, &record.pin.head, check, &undone)? {
+            if let Some(target) = self.test_undo(ctx, &record.pin.head, &[check], &undone)? {
                 return Ok(Some(Undo {
                     target,
                     sources: indices
@@ -436,15 +333,30 @@ impl TipVerifier {
         Ok(None)
     }
 
+    /// The commit that undoes `undone` on `base`, when every check of `checks` passes there.
+    /// The commit message names the first one.
     fn test_undo(
         &self,
         ctx: &Context,
         base: &Commit,
-        check: &TipCheck,
+        checks: &[&TipCheck],
         undone: &[TipLanding],
     ) -> Result<Option<Commit>> {
         let commits: Vec<_> = undone.iter().flat_map(|l| l.commits.clone()).collect();
-        let message = revert::message(ctx, base, check, undone, 1).map_err(Error::Conflict)?;
+        let [check, others @ ..] = checks else {
+            return Ok(None);
+        };
+        // The message calls the landings after the first `count` dependents of the culprits.
+        let count = if others.is_empty() { 1 } else { undone.len() };
+        let mut message =
+            revert::message(ctx, base, check, undone, count).map_err(Error::Conflict)?;
+        if !others.is_empty() {
+            message.push_str("\nThese checks also failed there and pass with them undone:\n");
+            for other in others {
+                message.push_str(other.check.as_str());
+                message.push('\n');
+            }
+        }
         // Git takes integration order and applies the inverse patches newest first.
         let RevertOutcome::Clean { commit } =
             ctx.git.revert(&ctx.repo, base, &commits, &message)?
@@ -454,15 +366,20 @@ impl TipVerifier {
         if commit == *base {
             return Ok(None);
         }
-        let runs = self.try_probe(ctx, &commit, std::slice::from_ref(&check.check), true)?;
-        match runs
+        let names: Vec<_> = checks.iter().map(|c| c.check.clone()).collect();
+        let runs = self.try_probe(ctx, &commit, &names, true)?;
+        let outcome = |name: &CheckName| runs.iter().find(|r| r.check == *name).map(|r| r.outcome);
+        if names
             .iter()
-            .find(|run| run.check == check.check)
-            .map(|r| r.outcome)
+            .any(|name| outcome(name) == Some(Outcome::Fail))
         {
-            Some(Outcome::Pass) => {}
-            Some(Outcome::Fail) => return Ok(None),
-            _ => return Err(Error::Conflict("the revert probe has no verdict".into())),
+            return Ok(None);
+        }
+        if names
+            .iter()
+            .any(|name| outcome(name) != Some(Outcome::Pass))
+        {
+            return Err(Error::Conflict("the revert probe has no verdict".into()));
         }
         let paths: Vec<_> = undone.iter().flat_map(|l| l.paths.clone()).collect();
         match self.revert_preflight(ctx, &commit, &paths, &check.check) {
@@ -570,7 +487,7 @@ impl TipVerifier {
         }) {
             return retain();
         }
-        let Ok(Some(target)) = self.test_undo(ctx, &base, check, &undone) else {
+        let Ok(Some(target)) = self.test_undo(ctx, &base, &[check], &undone) else {
             return retain();
         };
         if !matches!(self.work.staging_gate(ctx, &target), Ok(Some(_))) {

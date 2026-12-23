@@ -5603,8 +5603,26 @@ an input. The next train verifies the rest. An adaptation filed because
 replay failed its gate passes the ordinary gate, since the fault can be in any
 check.
 
-The verifier gives each train three hours per culprit search and reports the
-checks it has attributed even if time runs out before it finishes the rest.
+The verifier searches for the culprits one check family at a time: build checks
+first, then the family with the fewest landings that could have broken it. It
+gives the whole search three hours, and reports each culprit to the hub as soon
+as it is confirmed. Within a family it follows the half of the landings with the
+most failures to its culprit before it starts on the other half. When the repair
+window ends, it stops searching and reverts every culprit confirmed so far with
+one commit, even if a repair is in progress, because each new head costs the
+train another verification. If their checks don't all pass with that commit, it
+reverts the first culprit whose own revert passes. If no culprit is confirmed
+yet, it reverts the next one it confirms. A probe that is already running
+finishes first. Each reverted landing stays with the ticket that owns its own
+failure. Until 2026-12-23 one search covered every failure together and reported
+only at its end. A repair ended the searches of trains 27 to 30 and 32 before
+then, so those trains recorded no culprit and reverted nothing, although each
+repair but train 27's took longer than the 30-minute window.
+
+A repair ticket and the `reverted` guide tell the worker what to do when the
+product is right and only a test is wrong: delete the test if it protects
+nothing a player or caller would notice, or redesign it, before considering a
+new expected value.
 
 When the machine that holds a repair stops reporting, the hub releases the
 ticket after `repair_silent_minutes` without a heartbeat, provided that the

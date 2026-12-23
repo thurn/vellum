@@ -3425,5 +3425,10 @@
     "label": "The recursive mana-assignment and target-payability searches in `vellum_rules` take `&mut dyn FnMut` callbacks, so each compiles once per state layout instead of once per caller. A non-incremental compile of `vellum_engine` alone, on a Linux cloud container, went from 176.5 to 170.7 CPU-seconds, and its instantiations from 104,576 to 102,631.",
     "metric": "slow-crate core-hours a week for vellum_engine",
     "expect": "down"
+  },
+  {
+    "label": "A release train searches for the culprits of its failures one check family at a time, records each as soon as it is confirmed, and reverts all those confirmed with one commit when the 30-minute repair window ends, instead of finishing one search over every failure first. Repairs ended the searches of trains 27 to 30 and 32 before they reported anything. Trains 28 to 32 spent 59 to 142 minutes repairing, and train 32 took 6.1 hours.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

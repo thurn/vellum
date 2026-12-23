@@ -7,7 +7,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition::{self, Pending, Removed, Retained},
-    Disposition, Lease, Mutation, Operation, Phase, Record,
+    Disposition, Lease, Mutation, Operation, Phase, Pin, Record,
 };
 use rusqlite::{Connection, Transaction, params};
 
@@ -127,7 +127,8 @@ pub(crate) fn begin(
     if record.broken_build.as_ref() != Some(result) && record.defer_at.is_none_or(|at| now < at) {
         return Err(reject("the train repair window is still open"));
     }
-    let attributed = repairs::owners(tx, pin.train)?.iter().any(|(id, r)| {
+    let owners = repairs::owners(tx, pin.train)?;
+    let attributed = owners.iter().any(|(id, r)| {
         id == owner
             && r.cause == repairs::Cause::Landing(source.clone())
             && r.evidence.iter().any(|s| {
@@ -156,19 +157,52 @@ pub(crate) fn begin(
         return Ok(false);
     }
     for receipt in sources {
+        // One commit can undo several culprits. Each stays with the ticket that owns its own
+        // failure, and returns only once its own checks pass. The rest depend on a culprit.
+        let (owner, evidence) = culprit_of(&owners, pin, os, receipt)
+            .filter(|_| receipt != &source)
+            .unwrap_or_else(|| (owner.clone(), vec![result.clone()]));
         let decision = Disposition {
             pin: pin.clone(),
             source: receipt.clone(),
             train: Pending,
             staging: Pending,
-            owner: owner.clone(),
-            evidence: vec![result.clone()],
+            owner,
+            evidence,
             verified_replacement: None,
         };
         tx.execute("INSERT INTO train_dispositions(train,source,excluded,disposition_json) VALUES (?1,?2,1,?3)",
             params![sql_id(pin.train.0)?, receipt.as_str(), json(&decision)?])?;
     }
     Ok(true)
+}
+
+/// The ticket that owns the failures attributed to the landing `receipt` at `pin`, with the
+/// failing results, or `None` when no failure was.
+fn culprit_of(
+    owners: &[(TicketId, repairs::Repair)],
+    pin: &Pin,
+    os: Os,
+    receipt: &Commit,
+) -> Option<(TicketId, Vec<ResultKey>)> {
+    let (id, repair) = owners
+        .iter()
+        .find(|(_, r)| r.cause == repairs::Cause::Landing(receipt.clone()))?;
+    let mut results = Vec::new();
+    for seen in &repair.evidence {
+        if seen.pin == *pin
+            && seen.platform == os
+            && seen
+                .attribution
+                .as_ref()
+                .is_some_and(|a| a.caused_by.is_some() && a.first_bad == *receipt)
+            && let Some(result) = &seen.result
+            && !results.contains(result)
+        {
+            results.push(result.clone());
+        }
+    }
+    (!results.is_empty()).then(|| (id.clone(), results))
 }
 
 fn update(tx: &Transaction<'_>, d: &Disposition) -> Result<()> {
@@ -257,11 +291,15 @@ pub(super) fn finish(tx: &Transaction<'_>, record: &Record, mutation: &Mutation)
     else {
         return Ok(());
     };
+    let owners = repairs::owners(tx, record.pin.train)?;
     for mut d in decisions.iter().cloned() {
         if d.pin == record.pin
             && d.train == Pending
             && d.staging == Pending
-            && d.owner == primary.owner
+            && (d.owner == primary.owner
+                || owners.iter().any(|(id, r)| {
+                    *id == d.owner && r.cause == repairs::Cause::Landing(d.source.clone())
+                }))
         {
             d.train = removed.clone();
             update(tx, &d)?;

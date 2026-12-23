@@ -638,7 +638,11 @@ const LANDING_NOTE: &str = "\n\nBefore you land, run only the checks that hold t
      `ignite test <names>` with the checks named above, without any that a comment here says are \
      switched off. Once they pass, commit and run `ignite land` at once. Its gate runs the \
      builds, lints and formatting on the repaired commit, so do not run those or any other \
-     family by hand first.";
+     family by hand first.\n\nWhen the product is right and only a test is wrong, first ask \
+     whether the test is worth keeping. Delete it if it protects no behavior a player or caller \
+     would notice, or redesign it so that the next correct change does not break it. Update the \
+     expected value alone only when that value is the behavior the test exists to hold. Say on \
+     this ticket which you did and why.";
 
 /// What a repair's worker does while the generation is still verifying. The ticket is filed at
 /// the first failure, but the hub accepts the repair only once every verdict is in (see

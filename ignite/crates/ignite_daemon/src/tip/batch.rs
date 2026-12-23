@@ -2,7 +2,7 @@
 //! failures from different families. Only checks that diverge at a midpoint need
 //! different subranges. A bad boundary must reproduce without the result cache.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -15,6 +15,14 @@ use crate::server::Context;
 type Outcomes = HashMap<CheckName, Outcome>;
 type Found = HashMap<CheckName, Culprit>;
 
+/// Who follows a search while it runs.
+pub(super) struct Watch<'a> {
+    /// Called with the culprits of a range as soon as it is confirmed.
+    pub found: &'a mut dyn FnMut(Vec<(CheckName, Culprit)>) -> Result<()>,
+    /// Asked before each probe. The search ends once it says so.
+    pub stop: &'a dyn Fn() -> bool,
+}
+
 struct Search<'a> {
     verifier: &'a TipVerifier,
     ctx: &'a Context,
@@ -22,6 +30,7 @@ struct Search<'a> {
     tip: &'a Commit,
     landings: &'a [TipLanding],
     candidates: Vec<usize>,
+    stop: &'a dyn Fn() -> bool,
 }
 
 impl TipVerifier {
@@ -44,8 +53,31 @@ impl TipVerifier {
         checks: &[&TipCheck],
         landings: &[TipLanding],
     ) -> Result<Found> {
+        let mut all = Found::new();
+        let watch = Watch {
+            found: &mut |found| {
+                all.extend(found);
+                Ok(())
+            },
+            stop: &|| false,
+        };
+        self.watch_bisection(ctx, good, tip, checks, landings, watch)?;
+        Ok(all)
+    }
+
+    /// Bisects `checks` together and follows the range with the most failures to its culprit
+    /// before it starts another, so that the first culprit is confirmed as early as it can be.
+    pub(super) fn watch_bisection(
+        &self,
+        ctx: &Context,
+        good: &Commit,
+        tip: &Commit,
+        checks: &[&TipCheck],
+        landings: &[TipLanding],
+        watch: Watch<'_>,
+    ) -> Result<()> {
         if landings.last().and_then(TipLanding::last) != Some(tip) {
-            return Ok(Found::new());
+            return Ok(());
         }
         let mut candidates: Vec<_> = landings
             .iter()
@@ -60,6 +92,7 @@ impl TipVerifier {
         if candidates.is_empty() {
             candidates.extend(0..landings.len());
         }
+        let Watch { found, stop } = watch;
         let search = Search {
             verifier: self,
             ctx,
@@ -67,56 +100,50 @@ impl TipVerifier {
             tip,
             landings,
             candidates,
+            stop,
         };
-        let mut pending = BTreeMap::new();
-        pending.insert(
-            (0, search.candidates.len()),
-            checks
-                .iter()
-                .map(|check| check.check.clone())
-                .collect::<Vec<_>>(),
-        );
-        let mut found = Found::new();
-        for depth in 0..=MAX_RUNS {
-            if pending.is_empty() {
-                break;
+        let names: Vec<_> = checks.iter().map(|check| check.check.clone()).collect();
+        let mut pending = vec![(0, search.candidates.len(), 0, names)];
+        while let Some((low, high, depth, names)) = pending.pop() {
+            if high - low == 1 {
+                search.confirm_range(low, high, depth, None, &names, found)?;
+                continue;
             }
-            let mut next = BTreeMap::<_, Vec<_>>::new();
-            for ((low, high), names) in pending {
-                if high - low == 1 {
-                    search.confirm_range(low, high, depth, None, &names, &mut found)?;
-                    continue;
-                }
-                if depth == MAX_RUNS {
-                    let why = format!("it reached its limit of {MAX_RUNS} runs");
-                    search.confirm_range(low, high, depth, Some(why), &names, &mut found)?;
-                    continue;
-                }
-                let mid = usize::midpoint(low, high);
-                let Some(at) = landings[search.candidates[mid - 1]].last() else {
-                    continue;
-                };
-                let Some(outcomes) = search.probe(at, &names, false)? else {
-                    return Ok(found);
-                };
-                let mut stopped = Vec::new();
-                for name in names {
-                    match outcomes.get(&name) {
-                        Some(Outcome::Fail) => next.entry((low, mid)).or_default().push(name),
-                        Some(Outcome::Pass | Outcome::Flaky) => {
-                            next.entry((mid, high)).or_default().push(name);
-                        }
-                        _ => stopped.push(name),
-                    }
-                }
-                if !stopped.is_empty() {
-                    let why = format!("the run at {at} was incomplete");
-                    search.confirm_range(low, high, depth + 1, Some(why), &stopped, &mut found)?;
+            if depth == MAX_RUNS {
+                let why = format!("it reached its limit of {MAX_RUNS} runs");
+                search.confirm_range(low, high, depth, Some(why), &names, found)?;
+                continue;
+            }
+            let mid = usize::midpoint(low, high);
+            let Some(at) = landings[search.candidates[mid - 1]].last() else {
+                continue;
+            };
+            let Some(outcomes) = search.probe(at, &names, false)? else {
+                return Ok(());
+            };
+            let (mut older, mut newer, mut stopped) = (Vec::new(), Vec::new(), Vec::new());
+            for name in names {
+                match outcomes.get(&name) {
+                    Some(Outcome::Fail) => older.push(name),
+                    Some(Outcome::Pass | Outcome::Flaky) => newer.push(name),
+                    _ => stopped.push(name),
                 }
             }
-            pending = next;
+            if !stopped.is_empty() {
+                let why = format!("the run at {at} was incomplete");
+                search.confirm_range(low, high, depth + 1, Some(why), &stopped, found)?;
+            }
+            // The last one pushed is searched next: the half with the most failures, or the older
+            // half when both have as many.
+            let mut halves = [(mid, high, newer), (low, mid, older)];
+            halves.sort_by_key(|(_, _, names)| names.len());
+            for (low, high, names) in halves {
+                if !names.is_empty() {
+                    pending.push((low, high, depth + 1, names));
+                }
+            }
         }
-        Ok(found)
+        Ok(())
     }
 }
 
@@ -125,7 +152,7 @@ impl Search<'_> {
     /// check still has an outcome and can narrow the range for other checks.
     fn probe(&self, at: &Commit, names: &[CheckName], fresh: bool) -> Result<Option<Outcomes>> {
         self.verifier.require_search(self.ctx)?;
-        if self.verifier.train_search_expired(self.ctx) {
+        if (self.stop)() || self.verifier.train_search_expired(self.ctx) {
             return Ok(None);
         }
         self.verifier.require_machine_on()?;
@@ -148,7 +175,7 @@ impl Search<'_> {
         depth: u32,
         stopped: Option<String>,
         names: &[CheckName],
-        found: &mut Found,
+        report: &mut dyn FnMut(Vec<(CheckName, Culprit)>) -> Result<()>,
     ) -> Result<()> {
         let first = self.candidates[low];
         let last = self.candidates[high - 1];
@@ -187,6 +214,7 @@ impl Search<'_> {
                 why,
             },
         };
+        let mut found = Vec::new();
         for name in names {
             if original
                 .as_ref()
@@ -196,7 +224,7 @@ impl Search<'_> {
             {
                 continue;
             }
-            found.insert(
+            found.push((
                 name.clone(),
                 Culprit {
                     suspects: suspects.clone(),
@@ -206,8 +234,11 @@ impl Search<'_> {
                     search: search.clone(),
                     unconfirmed: None,
                 },
-            );
+            ));
         }
-        Ok(())
+        if found.is_empty() {
+            return Ok(());
+        }
+        report(found)
     }
 }

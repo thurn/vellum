@@ -540,6 +540,8 @@ mod slices;
 
 #[path = "train_relanded.rs"]
 mod relanded;
+#[path = "train_search.rs"]
+mod search;
 #[path = "train_undo.rs"]
 mod undo;
 

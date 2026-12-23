@@ -5,7 +5,7 @@ use super::*;
 use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
 use ignite_core::traits::RevertOutcome;
 
-const UNDO: &str = "eeee004";
+pub(super) const UNDO: &str = "eeee004";
 const STAGED: &str = "ffff005";
 
 impl Fleet {

@@ -17,6 +17,11 @@ Your own ticket came back reverted (its brief has a reverted line):
   Undoing the whole revert would restore the other tickets too.
 - Read the failing check's output on the ticket, fix the failure, commit,
   and run the failing check with ignite test before you land.
+- When your change is right and only the test is wrong, first ask whether
+  the test is worth keeping. Delete it if it protects no behavior a player
+  or caller would notice, or redesign it so that the next correct change
+  does not break it. Do not just update the expected value, unless that
+  value is the behavior the test exists to hold.
 - Land with ignite land. A reverted ticket's landing rebases onto the
   newest commit and checks there, build checks included, so it is slower
   than usual. That is expected.
