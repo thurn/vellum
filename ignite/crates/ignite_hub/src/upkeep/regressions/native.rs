@@ -368,9 +368,20 @@ fn evidence(rows: &[&Repair], routes: &BTreeMap<String, FindingRoute>) -> String
     let platform = first.platform.as_str();
     let target = &first.target;
     let family = first.failure.key.check.family();
-    let (check, outcome) = match rows {
-        [row] => (row.failure.key.check.to_string(), "the check passes"),
-        _ => ("<check>".to_owned(), "every check passes"),
+    // One command starts the family's engines once, however many checks it names, so a ticket
+    // with several checks asks for them together.
+    let (check, outcome, together) = match rows {
+        [row] => (
+            row.failure.key.check.to_string(),
+            "the check passes",
+            "",
+        ),
+        _ => (
+            "<check> <check>...".to_owned(),
+            "every check passes",
+            " Name every failing check in that one command: each command starts the checks' \
+             engines again, so one run per check takes many times as long.",
+        ),
     };
     let rerun = match required_os(routes, rows) {
         Some(os) => format!("Run `ignite test {check} --rerun` on {}.", os.as_str()),
@@ -384,6 +395,7 @@ fn evidence(rows: &[&Repair], routes: &BTreeMap<String, FindingRoute>) -> String
         }
         _ => String::new(),
     };
+    proof.insert_str(0, together);
     proof.push_str(
         " If a fix has already landed but `master` does not contain it yet, do not close this \
          ticket: run `ignite release --hold-until sweep:<commit> -m \"<note>\"` with the fix's \

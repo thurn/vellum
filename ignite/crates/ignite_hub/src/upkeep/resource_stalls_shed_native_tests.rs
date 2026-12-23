@@ -396,6 +396,13 @@ fn one_sweep_of_many_failures_shares_one_owner_and_gate_until_every_check_passes
             repair.body
         );
     }
+    // One run per check would start the engines 37 times.
+    assert!(
+        repair.body.contains("`ignite test <check> <check>... --rerun`")
+            && repair.body.contains("in that one command"),
+        "{}",
+        repair.body
+    );
     // Five distinct outputs: three are quoted, and the body says two are left out.
     assert_eq!(
         repair.body.matches("diverged").count(),

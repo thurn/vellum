@@ -36,6 +36,9 @@ Fixing it:
   the follow-up ticket with `ignite ticket regression move <check>
   <ticket>`. `ignite land` and `ignite close` refuse while this ticket
   holds a check that is switched off, since no gate runs it.
+- To run several checks, name them all in one `ignite test` command. Each
+  command starts the checks' engines again, so one run per check takes many
+  times as long.
 - Run the repaired or replacement check before landing. If you deleted
   the check, verify that its family no longer lists it.
 
