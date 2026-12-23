@@ -4,6 +4,7 @@
 //!
 //! This creature can't attack or block unless you control another creature with power 4 or greater.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
