@@ -6,7 +6,7 @@
 //! {6}, Exile this card from your graveyard: Create two tapped 1/1 colorless Robot artifact
 //! creature tokens with flying.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

@@ -5,7 +5,7 @@
 //! When Tombstone enters, return target Villain card from your graveyard to your hand.
 //! Villain spells you cast cost {1} less to cast.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

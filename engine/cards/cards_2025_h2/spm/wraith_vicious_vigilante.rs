@@ -5,7 +5,7 @@
 //! Double strike
 //! Fear Gas — Wraith can't be blocked.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

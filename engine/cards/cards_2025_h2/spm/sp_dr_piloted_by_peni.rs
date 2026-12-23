@@ -7,7 +7,7 @@
 //! Whenever a modified creature you control deals combat damage to a player, draw a card.
 //! (Equipment, Auras you control, and counters are modifications.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

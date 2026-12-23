@@ -6,7 +6,7 @@
 //! Morlun enters with X +1/+1 counters on him.
 //! When Morlun enters, he deals X damage to target opponent.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

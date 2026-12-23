@@ -6,7 +6,7 @@
 //! control connives. (Draw a card, then discard a card. If you discarded a nonland card, put a
 //! +1/+1 counter on that creature.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

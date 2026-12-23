@@ -7,7 +7,7 @@
 //! Molten Man gets +1/+1 for each Mountain you control.
 //! When Molten Man leaves the battlefield, sacrifice a land.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

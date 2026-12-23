@@ -8,7 +8,7 @@
 //! Whenever a modified creature you control leaves the battlefield, put a +1/+1 counter on this
 //! artifact. (Equipment, Auras you control, and counters are modifications.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

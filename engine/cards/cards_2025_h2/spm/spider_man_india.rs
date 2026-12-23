@@ -7,7 +7,7 @@
 //! Pavitr's Sevā — Whenever you cast a creature spell, put a +1/+1 counter on target creature you
 //! control. It gains flying until end of turn.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

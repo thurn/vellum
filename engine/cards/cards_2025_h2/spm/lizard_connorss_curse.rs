@@ -6,7 +6,7 @@
 //! Lizard Formula — When Lizard, Connors's Curse enters, up to one other target creature loses all
 //! abilities and becomes a green Lizard creature with base power and toughness 4/4.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

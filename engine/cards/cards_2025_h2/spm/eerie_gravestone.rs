@@ -7,7 +7,7 @@
 //! into your hand. (To mill four cards, put the top four cards of your library into your
 //! graveyard.)
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,7 +19,9 @@ pub static CARD: CardDef = Printed::EerieGravestone
             may_choose(
                 you(),
                 Objects::Matching(&those(), Filter::Types(Types::CREATURE)),
-                Prompt::new(Purpose::Choose).most(1),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Hand, Place::None),
             ),
             return_to_hand(those()),
         ])),

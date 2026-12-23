@@ -7,7 +7,7 @@
 //! Whenever you cast a creature spell, create a 1/1 green and white Human Citizen creature token.
 //! {3}{G}{W}: Creatures you control get +2/+2 and gain vigilance until end of turn.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Silk, Web Weaver

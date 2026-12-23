@@ -5,7 +5,7 @@
 //! Discard a card: This creature gets +1/+0 and gains menace until end of turn. Activate only as a
 //! sorcery. (It can't be blocked except by two or more creatures.)
 // End of the generated card header.
-// Provisional (no-oracle, ui): `just set debt` says what is left to settle.
+// Provisional (no-oracle, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

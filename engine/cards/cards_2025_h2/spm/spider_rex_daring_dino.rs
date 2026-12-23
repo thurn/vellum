@@ -6,7 +6,7 @@
 //! Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls,
 //! counter it unless that player pays {2}.)
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

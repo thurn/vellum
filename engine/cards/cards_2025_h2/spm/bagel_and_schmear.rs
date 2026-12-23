@@ -6,7 +6,7 @@
 //! Draw a card. Activate only as a sorcery.
 //! Nosh — {2}, {T}, Sacrifice this artifact: You gain 3 life and draw a card.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

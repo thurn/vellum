@@ -6,7 +6,7 @@
 //! When Sun-Spider enters, search your library for an Aura or Equipment card, reveal it, put it
 //! into your hand, then shuffle.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

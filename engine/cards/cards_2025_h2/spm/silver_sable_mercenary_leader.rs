@@ -6,7 +6,7 @@
 //! Whenever Silver Sable attacks, target modified creature you control gains lifelink until end of
 //! turn. (Equipment, Auras you control, and counters are modifications.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

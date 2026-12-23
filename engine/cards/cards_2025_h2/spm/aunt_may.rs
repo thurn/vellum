@@ -5,7 +5,7 @@
 //! Whenever another creature you control enters, you gain 1 life. If it's a Spider, put a +1/+1
 //! counter on it.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
