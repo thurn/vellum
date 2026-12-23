@@ -50,6 +50,20 @@ fn send_report(hubs: &Hubs, tokens: &Tokens, report: &BaselineFailure) -> Baseli
     serde_json::from_slice(&reply.body).unwrap()
 }
 
+/// Lands an empty commit on `staging` and returns the new tip.
+fn advance_staging(hubs: &Hubs) -> ignite_core::ids::Commit {
+    let checkout = hubs.dir.join("checkout");
+    git(
+        &checkout,
+        &["commit", "--quiet", "--allow-empty", "-m", "advance"],
+    );
+    git(&checkout, &["push", "--quiet", "origin", "HEAD:staging"]);
+    git(&checkout, &["rev-parse", "HEAD"])
+        .trim()
+        .parse()
+        .unwrap()
+}
+
 fn store_result(
     conn: &mut Connection,
     report: &BaselineFailure,
@@ -112,6 +126,10 @@ fn a_cloud_baseline_needs_fleet_evidence_and_reuses_one_verification_and_repair(
     );
     assert_eq!(verification.needs_os, report.key.platform);
     assert_eq!(
+        (verification.priority, verification.allocation),
+        (0, Some(1000))
+    );
+    assert_eq!(
         verification.metadata["baseline_verification"],
         serde_json::json!({
             "baseline": report.baseline,
@@ -123,7 +141,15 @@ fn a_cloud_baseline_needs_fleet_evidence_and_reuses_one_verification_and_repair(
     report.candidate_hash = "c".repeat(64).parse().unwrap();
     assert_eq!(send_report(&hubs, &tokens, &report), requested);
 
-    store_result(&mut conn, &report, ticket.as_str(), "abcd", Outcome::Fail);
+    // A run at a commit that is not on `staging` proves nothing.
+    let elsewhere = "e".repeat(40);
+    store_result(
+        &mut conn,
+        &report,
+        ticket.as_str(),
+        &elsewhere,
+        Outcome::Fail,
+    );
     assert_eq!(send_report(&hubs, &tokens, &report), requested);
     assert!(tips::open_regressions(&conn).unwrap().is_empty());
 
@@ -144,22 +170,7 @@ fn a_cloud_baseline_needs_fleet_evidence_and_reuses_one_verification_and_repair(
         vec![(report.key.check.to_string(), repair.to_string())]
     );
 
-    let checkout = hubs.dir.join("checkout");
-    git(
-        &checkout,
-        &[
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "-m",
-            "advance staging",
-        ],
-    );
-    git(&checkout, &["push", "--quiet", "origin", "HEAD:staging"]);
-    let tip = git(&checkout, &["rev-parse", "HEAD"])
-        .trim()
-        .parse()
-        .unwrap();
+    let tip = advance_staging(&hubs);
     assert_eq!(
         send_report(&hubs, &tokens, &report),
         BaselineResolution::Moved { tip }
@@ -295,4 +306,74 @@ fn a_cloud_landing_files_one_verification_for_every_check_at_one_baseline() {
             BaselineResolution::Passed
         );
     }
+}
+
+/// `staging` moves every few minutes, so the fleet's answer usually arrives for an older tip. It
+/// still answers the landing while the check's input hash is the same, and never after it differs.
+#[test]
+fn a_failure_confirmed_at_an_older_tip_counts_only_while_the_inputs_are_the_same() {
+    let (hubs, tokens, mut report) = setup("baseline-moved-fail");
+    let BaselineResolution::Verification { ticket } = send_report(&hubs, &tokens, &report) else {
+        panic!("expected a verification ticket");
+    };
+    let mut conn = hubs.db();
+    store_result(
+        &mut conn,
+        &report,
+        ticket.as_str(),
+        report.baseline.as_str(),
+        Outcome::Fail,
+    );
+    report.baseline = advance_staging(&hubs);
+
+    let mut changed = report.clone();
+    changed.key.hash = "d".repeat(64).parse().unwrap();
+    // The landing's open request is moved to the new tip; it never has two for one check.
+    assert_eq!(
+        send_report(&hubs, &tokens, &changed),
+        BaselineResolution::Verification {
+            ticket: ticket.clone()
+        }
+    );
+    assert!(tips::open_regressions(&conn).unwrap().is_empty());
+    let request = tickets::load(&conn, ticket.as_str()).unwrap().unwrap();
+    assert_eq!(
+        request.metadata["baseline_verification"],
+        serde_json::json!({
+            "baseline": report.baseline,
+            "landing": tokens.ticket,
+            "platform": report.key.platform,
+            "checks": [{"key": changed.key, "candidate_hash": changed.candidate_hash}],
+        })
+    );
+
+    let answer = send_report(&hubs, &tokens, &report);
+    let BaselineResolution::Repair { ticket: repair } = &answer else {
+        panic!("expected a repair ticket, got {answer:?}");
+    };
+    assert_eq!(
+        tips::open_regressions(&conn).unwrap(),
+        vec![(report.key.check.to_string(), repair.to_string())]
+    );
+}
+
+#[test]
+fn a_pass_at_an_older_tip_with_the_same_inputs_blocks_the_landing() {
+    let (hubs, tokens, mut report) = setup("baseline-moved-pass");
+    let BaselineResolution::Verification { ticket } = send_report(&hubs, &tokens, &report) else {
+        panic!("expected a verification ticket");
+    };
+    let mut conn = hubs.db();
+    store_result(
+        &mut conn,
+        &report,
+        ticket.as_str(),
+        report.baseline.as_str(),
+        Outcome::Pass,
+    );
+    report.baseline = advance_staging(&hubs);
+    assert_eq!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Passed
+    );
 }

@@ -28,6 +28,7 @@ pub struct StagingRepo {
     pub repo: PathBuf,
     pub remote: String,
     pub staging: String,
+    pub master: String,
     pub test_paths: Vec<String>,
     /// The release ref daemons build Ignite from and the check family that must pass before a
     /// landing moves it (`repository.release` and `release_family` in `ignite.toml`), or `None`

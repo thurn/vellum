@@ -75,6 +75,7 @@ impl GitRepos {
             repo: self.hub_checkout.clone(),
             remote: "origin".to_owned(),
             staging: "staging".to_owned(),
+            master: "master".to_owned(),
             test_paths: Vec::new(),
             release: None,
         }

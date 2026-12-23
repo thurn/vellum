@@ -639,6 +639,7 @@ pub fn serve_hub_at(
             repo: repo.to_owned(),
             remote: config.repository.remote.clone(),
             staging: config.repository.staging.clone(),
+            master: config.repository.master.clone(),
             test_paths: config.repository.test_paths.clone(),
             release: ignite_hub::staging_landings::ReleaseRef::of(&config.repository),
         })

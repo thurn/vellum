@@ -1,7 +1,10 @@
-//! A cloud landing's report can request a fleet run. Only a fleet result bound to the exact
-//! staging commit and result key can allow a retry to leave the check out of the gate.
+//! A cloud landing's report can request a fleet run. Only a fleet result for the exact check,
+//! platform and input hash, recorded under such a request at a commit of `staging`, can allow a
+//! retry to leave the check out of the gate. The commit may be older than the tip: `staging`
+//! moves every few minutes, and a result with the same input hash says the same about both.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -12,7 +15,10 @@ use ignite_core::ids::{Commit, InputHash, TicketId};
 use ignite_core::protocol::hub::{
     BaselineFailure, BaselineResolution, FoundBy, LandingRegression, RegressionReport, ResultKey,
 };
-use ignite_core::protocol::tickets::{BatchRequest, Operation, Precondition, Status, TicketFields};
+use ignite_core::protocol::tickets::{
+    BatchRequest, Operation, Precondition, Status, Ticket, TicketFields,
+};
+use ignite_core::shares::URGENT_TICKET_ALLOCATION;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::CulpritSearch;
 use ignite_store::hub::batch::{self, BatchOutcome};
@@ -20,12 +26,41 @@ use ignite_store::hub::{tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use crate::routes::cloud::{BundleTarget, redact_text};
+use crate::staging_landings::StagingRepo;
 use crate::upkeep::filing::{self, Author, Filing, UPKEEP};
 use crate::upkeep::{regressions, signature::Signature};
 
 /// The metadata key of a request for the fleet to verify staging failures. Its value is a
 /// [`Request`].
 pub(crate) const VERIFICATION_KEY: &str = "baseline_verification";
+
+/// The checkout, remote and `master` branch a repair's last good commit is read from.
+#[derive(Clone, Copy)]
+pub(crate) struct Checkout<'a> {
+    repo: &'a Path,
+    remote: &'a str,
+    master: &'a str,
+}
+
+impl<'a> From<&'a BundleTarget> for Checkout<'a> {
+    fn from(target: &'a BundleTarget) -> Self {
+        Self {
+            repo: &target.repo,
+            remote: &target.remote,
+            master: &target.master,
+        }
+    }
+}
+
+impl<'a> From<&'a StagingRepo> for Checkout<'a> {
+    fn from(staging: &'a StagingRepo) -> Self {
+        Self {
+            repo: &staging.repo,
+            remote: &staging.remote,
+            master: &staging.master,
+        }
+    }
+}
 
 pub(in crate::routes) fn resolve(
     conn: &mut Connection,
@@ -46,7 +81,7 @@ pub(in crate::routes) fn resolve(
             "invalid check name for verification".to_owned(),
         ));
     }
-    let cached = cached_evidence(conn, report)?;
+    let cached = cached_evidence(conn, &target.repo, report)?;
     match cached.as_ref() {
         Some(result) if result.verification && result.outcome == "pass" => {
             return Ok(BaselineResolution::Passed);
@@ -61,7 +96,7 @@ pub(in crate::routes) fn resolve(
         _ => {}
     }
     let machine = cached.as_ref().map(|result| result.machine.as_str());
-    if let Some(ticket) = file_repair(conn, target, report, machine, now)? {
+    if let Some(ticket) = file_repair(conn, target.into(), report, machine, now)? {
         return Ok(BaselineResolution::Repair { ticket });
     }
     request_verification(conn, landing, report, now)
@@ -73,17 +108,21 @@ struct CachedEvidence {
     verification: bool,
 }
 
-/// A fleet run recorded under a hub-owned verification request for the baseline binds the input
-/// hash to the commit it tested. The request may list other checks too: the result's own key
-/// must still match the report exactly.
-fn cached_evidence(conn: &Connection, report: &BaselineFailure) -> Result<Option<CachedEvidence>> {
-    Ok(conn
+/// The fleet's result for the report's exact key. It verifies the failure when it was recorded
+/// under a hub-owned verification request, at the reported tip or an earlier commit of
+/// `staging`: the key's input hash already says that the check's inputs are the same at both.
+fn cached_evidence(
+    conn: &Connection,
+    repo: &Path,
+    report: &BaselineFailure,
+) -> Result<Option<CachedEvidence>> {
+    let row = conn
         .query_row(
-            "SELECT r.outcome, r.machine, EXISTS (
-                 SELECT 1 FROM records b JOIN tickets t ON t.id = b.ticket
+            "SELECT r.outcome, r.machine, (
+                 SELECT b.commit_sha FROM records b JOIN tickets t ON t.id = b.ticket
                  WHERE b.id = r.record AND b.machine = r.machine AND b.verb = 'test'
-                   AND b.family = ?4 AND b.commit_sha = ?5 AND t.created_by = ?6
-                   AND json_extract(t.metadata, ?7) = ?5
+                   AND b.family = ?4 AND t.created_by = ?5
+                   AND json_extract(t.metadata, ?6) IS NOT NULL
              ) FROM results r WHERE r.check_name = ?1 AND r.hash = ?2 AND r.platform = ?3
                   AND r.machine NOT GLOB 'cloud-*'",
             params![
@@ -91,19 +130,39 @@ fn cached_evidence(conn: &Connection, report: &BaselineFailure) -> Result<Option
                 report.key.hash.as_str(),
                 report.key.platform.map_or("", Os::as_str),
                 report.key.check.family(),
-                report.baseline.as_str(),
                 UPKEEP.actor,
-                format!("$.{VERIFICATION_KEY}.baseline"),
+                format!("$.{VERIFICATION_KEY}"),
             ],
             |row| {
-                Ok(CachedEvidence {
-                    outcome: row.get(0)?,
-                    machine: row.get(1)?,
-                    verification: row.get(2)?,
-                })
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
             },
         )
-        .optional()?)
+        .optional()?;
+    let Some((outcome, machine, commit)) = row else {
+        return Ok(None);
+    };
+    let verification = match commit.and_then(|commit| commit.parse::<Commit>().ok()) {
+        Some(commit) => on_staging(repo, &commit, &report.baseline)?,
+        None => false,
+    };
+    Ok(Some(CachedEvidence {
+        outcome,
+        machine,
+        verification,
+    }))
+}
+
+/// Whether `commit` is the `staging` commit `tip` or an ancestor of it.
+pub(crate) fn on_staging(repo: &Path, commit: &Commit, tip: &Commit) -> Result<bool> {
+    if commit == tip {
+        return Ok(true);
+    }
+    ignite_git::refs::is_ancestor(repo, commit, tip)
+        .map_err(|error| StoreError::Invalid(error.to_string()))
 }
 
 /// Tip verification also records exact result keys at the commit where the fleet saw them.
@@ -126,20 +185,22 @@ fn observed_failure(conn: &Connection, report: &BaselineFailure) -> Result<bool>
     Ok(false)
 }
 
-fn file_repair(
+/// Files the repair of a failure the fleet confirmed, or returns the open one the check already
+/// has. `None` means the check's repair has closed and this failure does not reopen it.
+pub(crate) fn file_repair(
     conn: &mut Connection,
-    target: &BundleTarget,
+    target: Checkout<'_>,
     failure: &BaselineFailure,
     machine: Option<&str>,
     now: Timestamp,
 ) -> Result<Option<TicketId>> {
     let baseline = &failure.baseline;
     tips::seen(conn, baseline.as_str(), now)?;
-    let good = ignite_git::refs::cached_tip(&target.repo, &target.remote, &target.master)
+    let good = ignite_git::refs::cached_tip(target.repo, target.remote, target.master)
         .ok()
         .filter(|good| {
             good != baseline
-                && ignite_git::refs::is_ancestor(&target.repo, good, baseline).unwrap_or(false)
+                && ignite_git::refs::is_ancestor(target.repo, good, baseline).unwrap_or(false)
         });
     let search = if good.is_some() && machine.is_some() {
         None
@@ -194,9 +255,8 @@ fn file_repair(
 /// How many checks a verification request's body lists. Its metadata keeps every check.
 pub(crate) const LISTED_CHECKS: usize = 50;
 
-/// What a verification request stores under [`VERIFICATION_KEY`]: the landing and the staging
-/// commit it reported, and every check it asked the fleet to run there. Upkeep and the
-/// filing-loop detector read only `baseline`, which tickets filed before the grouping also have.
+/// What a verification request stores under [`VERIFICATION_KEY`]: the landing, the staging tip
+/// the request now names, and every check the landing asked the fleet to run.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Request {
     pub baseline: Commit,
@@ -210,9 +270,68 @@ pub(crate) struct Request {
 pub(crate) struct RequestedCheck {
     pub key: ResultKey,
     pub candidate_hash: InputHash,
+    /// The older staging commit the hashes were computed at, once the request names a newer one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashed_at: Option<Commit>,
+    /// The repair upkeep filed when the fleet confirmed the failure, so it files only one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair: Option<TicketId>,
 }
 
 impl Request {
+    /// Reads the request `ticket` holds. A filing-loop ticket that holds a report back has none.
+    pub(crate) fn of(ticket: &Ticket) -> Option<Self> {
+        serde_json::from_value(ticket.metadata.get(VERIFICATION_KEY)?.clone()).ok()
+    }
+
+    /// Makes the request name the staging commit `tip`, keeping the commit each check's hashes
+    /// were computed at. Returns whether anything changed.
+    pub(crate) fn move_to(&mut self, tip: &Commit) -> bool {
+        if self.baseline == *tip {
+            return false;
+        }
+        for check in &mut self.checks {
+            check.hashed_at.get_or_insert_with(|| self.baseline.clone());
+        }
+        self.baseline = tip.clone();
+        true
+    }
+
+    /// Lists `check`, replacing an entry whose hashes are for other inputs or an older commit.
+    /// Returns whether anything changed.
+    fn list(&mut self, check: &RequestedCheck) -> bool {
+        let same = |listed: &&mut RequestedCheck| {
+            listed.key.check == check.key.check && listed.key.platform == check.key.platform
+        };
+        match self.checks.iter_mut().find(same) {
+            Some(listed) if listed.key == check.key && listed.hashed_at.is_none() => false,
+            Some(listed) => {
+                *listed = check.clone();
+                true
+            }
+            None => {
+                self.checks.push(check.clone());
+                true
+            }
+        }
+    }
+
+    /// Writes this request over the one the ticket `id` holds.
+    pub(crate) fn update(&self, id: &str) -> Operation {
+        Operation::Update {
+            id: id.to_owned(),
+            set: Some(TicketFields {
+                title: Some(self.title()),
+                body: Some(self.body()),
+                ..TicketFields::default()
+            }),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+            set_meta: BTreeMap::from([(VERIFICATION_KEY.to_owned(), json!(self))]),
+            unset_meta: Vec::new(),
+        }
+    }
+
     fn title(&self) -> String {
         match self.checks.as_slice() {
             [one] => format!("Verify staging failure of {}", one.key.check),
@@ -236,8 +355,12 @@ impl Request {
         let mut lines = listed
             .iter()
             .map(|check| {
+                let hashed_at = check
+                    .hashed_at
+                    .as_ref()
+                    .map_or_else(String::new, |commit| format!(" (computed at {commit})"));
                 format!(
-                    "- `{}`: staging input hash {}, candidate input hash {}",
+                    "- `{}`: staging input hash {}, candidate input hash {}{hashed_at}",
                     check.key.check, check.key.hash, check.candidate_hash
                 )
             })
@@ -253,15 +376,23 @@ impl Request {
             .map(|check| check.key.check.as_str())
             .collect::<Vec<_>>()
             .join(" ");
+        let older = if checks.iter().any(|check| check.hashed_at.is_some()) {
+            "Staging has advanced since the landing computed the hashes marked with a commit, so \
+             they may differ now. Your run records the new ones.\n\n"
+        } else {
+            ""
+        };
         format!(
             "The cloud landing of {landing} saw these checks fail at staging as well as on its \
-             candidate. Verify them independently on {} at staging commit {baseline}.\n\n{}\n\n\
-             Fetch staging. If it has advanced, close this request as superseded. Otherwise, check \
-             out the staging commit in this ticket's clean build tree and run every check in one \
-             call, so the hub records each result: `ignite test --rerun {names}`. Restore the \
-             ticket branch. Close the request once every check has a pass or confirmed failure, \
-             and release it with the reason if a run is inconclusive. The original landing reads \
-             each check's fleet result on retry.",
+             candidate, and waits for this request. Verify them independently on {} at staging \
+             commit {baseline}, or a newer one if staging has advanced.\n\n{}\n\n{older}\
+             Fetch staging, check out its newest commit in this ticket's clean build tree and run \
+             every check in one call, so the hub records each result: \
+             `ignite test --rerun {names}`. If staging advances after that, keep the result: it \
+             counts for as long as the check's inputs stay the same. Restore the ticket branch. \
+             Close the request once every check has a pass or confirmed failure, and release it \
+             with the reason if a run is inconclusive. The hub files the repair of a confirmed \
+             failure itself, and the original landing reads each check's fleet result on retry.",
             platform.map_or("any supported platform", Os::as_str),
             lines.join("\n"),
         )
@@ -269,13 +400,17 @@ impl Request {
 }
 
 /// Files a ticket asking the fleet to run the check at the baseline, or adds the check to the
-/// open request the same landing already has for this baseline and platform: one cloud landing
+/// request the same landing already has open for this platform: one cloud landing
 /// whose failures share one cause, such as a test module that fails only in the container, used
 /// to file one ticket per test, and on December 13 eighteen of them took most of an hour's
-/// automatic filing limit and a fleet session each. The ticket's result is the recorded runs,
-/// not a landing, so the filing-loop detector counts a test recorded at the baseline as a
-/// result. Upkeep closes a request nobody has claimed once `staging` moves past its baseline
-/// ([`crate::upkeep::verifications`]), since it can no longer be answered.
+/// automatic filing limit and a fleet session each. An open request filed at an older staging
+/// commit is moved to this one, so a landing never has two open for one check. The ticket's
+/// result is the recorded runs, not a landing, so the filing-loop detector counts a recorded
+/// test as a result. Upkeep keeps an unclaimed request at the `staging` tip and closes it with
+/// its landing ([`crate::upkeep::verifications`]).
+///
+/// A finished landing waits on each request, so it is filed at P0 and at the allocation that
+/// starts a ticket even on a full fleet.
 fn request_verification(
     conn: &mut Connection,
     landing: &str,
@@ -296,8 +431,10 @@ fn request_verification(
     let check = RequestedCheck {
         key: key.clone(),
         candidate_hash: candidate_hash.clone(),
+        hashed_at: None,
+        repair: None,
     };
-    let id = if let Some(open) = filing::open_ticket(conn, &signature)? {
+    let id = if let Some(open) = open_request(conn, landing, key.platform)? {
         open
     } else {
         let request = Request {
@@ -312,11 +449,12 @@ fn request_verification(
                 fields: TicketFields {
                     title: Some(request.title()),
                     body: Some(request.body()),
-                    acceptance: Some("Record each listed check's outcome on the stated baseline or confirm that staging superseded it.".to_owned()),
+                    acceptance: Some("Record each listed check's outcome at the stated staging commit or a newer one.".to_owned()),
                     metadata: Some(BTreeMap::from([(VERIFICATION_KEY.to_owned(), json!(request))])),
                     labels: Some(vec!["needs:fleet".to_owned(), "tier:light".to_owned()]),
                     needs_os: Some(key.platform),
-                    priority: Some(1),
+                    priority: Some(0),
+                    allocation: Some(Some(URGENT_TICKET_ALLOCATION)),
                     estimate_minutes: Some(Some(10)),
                     ..TicketFields::default()
                 },
@@ -327,18 +465,37 @@ fn request_verification(
             }, now)?
             .ticket
     };
-    add_check(conn, &id, &check, now)?;
+    add_check(conn, &id, baseline, &check, now)?;
     let ticket = id
         .parse()
         .map_err(|error: ignite_core::ids::IdError| StoreError::Invalid(error.to_string()))?;
     Ok(BaselineResolution::Verification { ticket })
 }
 
-/// Adds `check` to the request `id` unless it already lists it, and rewrites the title and body
-/// to match. A worker who already claimed the request also gets a comment naming the new check.
+/// The request `landing` has open for `platform`, whatever staging commit it names.
+fn open_request(conn: &Connection, landing: &str, platform: Option<Os>) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            &format!(
+                "SELECT id FROM tickets
+                 WHERE status != 'closed' AND created_by = ?1
+                   AND metadata ->> '$.{VERIFICATION_KEY}.landing' = ?2
+                   AND COALESCE(metadata ->> '$.{VERIFICATION_KEY}.platform', '') = ?3
+                 ORDER BY created_at, id LIMIT 1"
+            ),
+            params![UPKEEP.actor, landing, platform.map_or("", Os::as_str)],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// Makes the request `id` name `baseline` and list `check` as the landing saw it there, and
+/// rewrites the title and body to match. A worker who already claimed the request also gets a
+/// comment naming the check, unless the request already listed it with the same input hash.
 fn add_check(
     conn: &mut Connection,
     id: &str,
+    baseline: &Commit,
     check: &RequestedCheck,
     now: Timestamp,
 ) -> Result<()> {
@@ -347,35 +504,22 @@ fn add_check(
             return Ok(());
         };
         // A report held back by a filing-loop ticket names that ticket, which lists no checks.
-        let Some(Ok(mut request)) = ticket
-            .metadata
-            .get(VERIFICATION_KEY)
-            .map(|value| serde_json::from_value::<Request>(value.clone()))
-        else {
+        let Some(mut request) = Request::of(&ticket) else {
             return Ok(());
         };
-        if request.checks.iter().any(|listed| listed.key == check.key) {
+        let known = request.checks.iter().any(|listed| listed.key == check.key);
+        let moved = request.move_to(baseline);
+        if !request.list(check) && !moved {
             return Ok(());
         }
-        request.checks.push(check.clone());
-        let mut ops = vec![Operation::Update {
-            id: id.to_owned(),
-            set: Some(TicketFields {
-                title: Some(request.title()),
-                body: Some(request.body()),
-                ..TicketFields::default()
-            }),
-            add_labels: Vec::new(),
-            remove_labels: Vec::new(),
-            set_meta: BTreeMap::from([(VERIFICATION_KEY.to_owned(), json!(request))]),
-            unset_meta: Vec::new(),
-        }];
-        if ticket.status == Status::InProgress {
+        let mut ops = vec![request.update(id)];
+        if ticket.status == Status::InProgress && !known {
             ops.push(Operation::Comment {
                 id: id.to_owned(),
                 text: format!(
-                    "The landing also saw `{}` fail at this staging commit (staging input hash \
-                     {}, candidate input hash {}). Run it as well: `ignite test --rerun {}`.",
+                    "The landing saw `{}` fail at staging commit {baseline} (staging input hash \
+                     {}, candidate input hash {}). Run it at that commit or a newer one as well: \
+                     `ignite test --rerun {}`.",
                     check.key.check, check.key.hash, check.candidate_hash, check.key.check
                 ),
             });

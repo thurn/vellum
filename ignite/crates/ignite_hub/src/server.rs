@@ -163,6 +163,7 @@ impl HubServer {
             repo,
             remote: self.config.repository.remote.clone(),
             staging: self.config.repository.staging.clone(),
+            master: self.config.repository.master.clone(),
             test_paths: self.config.repository.test_paths.clone(),
             release: crate::staging_landings::ReleaseRef::of(&self.config.repository),
         };

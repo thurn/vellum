@@ -13,8 +13,8 @@
 //!   closed it changed no other ticket in between (the `history` table's `actor`). A close with
 //!   no claim before it (upkeep saw the fault clear, or a person closed it unclaimed) is not
 //!   counted either way. A landing, or a change to another ticket such as a graph repair, is a
-//!   result. So is a test run recorded under a request to verify a staging failure at the
-//!   commit it names ([`VERIFICATION_KEY`]): that request asks only for a recorded outcome,
+//!   result. So is a test run recorded under a request to verify a staging failure
+//!   ([`VERIFICATION_KEY`]), at whichever commit was the tip when it ran: that request asks only for a recorded outcome,
 //!   which the cloud landing reads when it retries, so closing it with nothing landed is its
 //!   normal end.
 //! - **Trigger.** When the last [`RUN`] counted closes of one kind in [`WINDOW_SECONDS`] all have
@@ -244,7 +244,7 @@ fn counted_closes(conn: &Connection, now: Timestamp) -> Result<BTreeMap<String, 
                                                 AND change ->> '$.landed_at[1]' IS NOT NULL)
              OR EXISTS (SELECT 1 FROM records r JOIN tickets v ON v.id = r.ticket
                         WHERE r.ticket = ?4 AND r.verb = 'test'
-                          AND r.commit_sha = v.metadata ->> '$.{VERIFICATION_KEY}.baseline')"
+                          AND v.metadata ->> '$.{VERIFICATION_KEY}' IS NOT NULL)"
     ))?;
     let mut by_kind: BTreeMap<String, Vec<Close>> = BTreeMap::new();
     for (ticket, title, category, subject, filers, seq, actor, at, reason, claim) in rows {

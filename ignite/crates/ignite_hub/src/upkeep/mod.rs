@@ -208,8 +208,8 @@ pub struct UpkeepReport {
     /// Tickets created or commented on.
     pub tickets_filed: Vec<String>,
     pub regressions_fixed: Vec<String>,
-    /// Tickets closed because the fault they report cleared ([`clearing`]) or `staging` moved
-    /// past the commit they asked to verify ([`verifications`]).
+    /// Tickets closed because the fault they report cleared ([`clearing`]) or the
+    /// landing that waited for them closed ([`verifications`]).
     pub tickets_closed: Vec<String>,
     pub checks_switched_off: Vec<String>,
     /// Checks restored after they were switched off by imported flake verdicts.
@@ -755,9 +755,8 @@ fn lapse_and_release(
         );
     }
     steps.keep(
-        "verifications::close_superseded",
-        verifications::close_superseded(conn, staging, now)
-            .map(|closed| report.tickets_closed.extend(closed)),
+        "verifications::tend",
+        verifications::tend(conn, staging, now, report),
     );
     steps.keep(
         "offline::release_unheld",

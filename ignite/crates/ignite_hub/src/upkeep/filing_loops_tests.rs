@@ -206,8 +206,8 @@ fn a_held_back_p0_report_raises_the_loop_ticket_to_p0_with_a_comment() {
     assert!(text.contains("P0") && text.contains("boot-9"), "{text}");
 }
 
-/// A worker claims a request to verify a staging failure at `baseline`, runs the check there,
-/// which the hub records under the ticket, and closes it.
+/// A worker claims a request to verify a staging failure, runs the check at a newer tip than the
+/// request names, which the hub records under the ticket, and closes it.
 fn verify(conn: &mut Connection, clock: &FakeClock, check: &str, session: &str) {
     let baseline = "a".repeat(40);
     let filing = Filing {
@@ -245,7 +245,7 @@ fn verify(conn: &mut Connection, clock: &FakeClock, check: &str, session: &str) 
         "INSERT INTO records (machine, ticket, verb, class, family, queued_s, wall_s,
                               cpu_s, peak_mb, commit_sha, ignite, at)
          VALUES ('m-1', ?1, 'test', 'agent', 'unit', 0, 0, 0, 0, ?2, 'v', ?3)",
-        rusqlite::params![id, baseline, clock.now().to_string()],
+        rusqlite::params![id, "b".repeat(40), clock.now().to_string()],
     )
     .unwrap();
     let close = Operation::Close {

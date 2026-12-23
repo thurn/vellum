@@ -5895,17 +5895,18 @@ Filing loops. Upkeep also watches for a kind of automatic ticket that keeps
 closing with no result. A kind is a ticket's fault category, plus the first part
 of the subject (up to `:` or `@`) for a justiciar fault. A close has no result
 when a worker claimed the ticket, nothing landed between the claim and the
-close, and the closing session changed no other ticket. A close with no claim
-before it (upkeep saw the fault clear, or a person closed it unclaimed) is not
-counted. When the last three counted closes of one kind in 30 days all had no
-result, upkeep files one P1 ticket of category `filing-loop` about the kind, and
-only closes after the newest such ticket count towards another. While that
-ticket is open, and for 7 days after it closes with nothing landed, a report of
-that kind files no ticket and reopens none. The hub records it on the loop
-ticket's metadata without a comment, and open tickets of the kind still take
-their comments. A held-back report at P0 raises the loop ticket to P0 (reopening
-it if it closed) and adds one comment naming the report, so an emergency is
-never silent.
+close, and the closing session changed no other ticket. A test run recorded
+under a request to verify a staging failure also counts as a result. A close
+with no claim before it (upkeep saw the fault clear, or a person closed it
+unclaimed) is not counted. When the last three counted closes of one kind in 30
+days all had no result, upkeep files one P1 ticket of category `filing-loop`
+about the kind, and only closes after the newest such ticket count towards
+another. While that ticket is open, and for 7 days after it closes with nothing
+landed, a report of that kind files no ticket and reopens none. The hub records
+it on the loop ticket's metadata without a comment, and open tickets of the kind
+still take their comments. A held-back report at P0 raises the loop ticket to P0
+(reopening it if it closed) and adds one comment naming the report, so an
+emergency is never silent.
 
 Replaced machines. When a daemon registers under a hostname that the hub already
 has, with a new machine ID (cygnus after its reinstall on 2026-12-03), the hub
@@ -6728,12 +6729,28 @@ check fails the same way for several of its workers. A checks-only machine works
 one such ticket at a time. It also takes a request to verify a staging failure
 (a ticket whose metadata carries `baseline_verification`), in the same single
 slot. A cloud landing whose gate fails a check that also fails at staging files
-that request and waits for the fleet's result. One landing gets one request per
-staging commit and platform: each further check it reports there is added to the
-open request, whose body lists the first 50 checks with both input hashes and
-the one `ignite test --rerun` call that runs them all. The request needs the
-check's platform, and when every machine of that platform is checks-only,
-nothing else could run it. It is a short check run, the kind of work checks-only
+that request and waits for the fleet's result. One landing has at most one open
+request per platform: each further check it reports is added to that request,
+whose body lists the first 50 checks with both input hashes and the one
+`ignite test --rerun` call that runs them all. The request is filed at P0 with
+an allocation of 1000, because a finished landing waits for it, so it starts
+even on a full fleet.
+
+`staging` often moves before the fleet answers, so an answer follows the check's
+inputs, not the commit. A result recorded under a request at any commit of
+`staging` answers the landing while the check, its platform and its input hash
+at the current tip are the same as in that run. A different input hash is never
+excused by an old result, and a pass sends the failure back to the landing. When
+a run under a request fails a check it lists, upkeep files the repair on its
+next pass, without waiting for the landing to ask again, up to an hour after the
+request closes. When the tip moves, upkeep makes an unclaimed request name the
+new tip while the landing's ticket is open. The request then says that its input
+hashes were computed at the older commit and that the worker's run records the
+new ones. Upkeep closes an unclaimed request when the landing's ticket closes.
+
+A checks-only machine takes these requests because each one needs the check's
+platform, and when every machine of that platform is checks-only, nothing else
+could run it. A request is a short check run, the kind of work checks-only
 exists for. A pause that keeps every machine to tickets that hold `master` back,
 or a daemon that asks only for those, still excludes it.
 
