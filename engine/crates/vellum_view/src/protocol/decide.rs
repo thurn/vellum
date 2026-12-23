@@ -608,13 +608,13 @@ fn entering_copy_what<L: Layout>(
     slot: L::Slot,
 ) -> Option<String> {
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
-    face.abilities
-        .iter()
-        .find_map(|ability| match ability.replacement()?.rewrite {
-            Rewrite::EnterAsCopy { of, .. } => Some(of),
-            _ => None,
-        })
-        .map(|of| render_card_filter(*of, &Words::NONE))
+    face.abilities.iter().find_map(|ability| {
+        if let Rewrite::EnterAsCopy { of, .. } = ability.replacement()?.rewrite {
+            Some(render_card_filter(*of, &Words::NONE))
+        } else {
+            None
+        }
+    })
 }
 
 /// What the filter of the resolving spell or ability that `d` carries says its candidates

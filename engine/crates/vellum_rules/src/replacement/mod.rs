@@ -64,7 +64,7 @@ pub(crate) use entering::{
     chosen_to_enter, controls_at_least, entering_player, entering_values, few_other_lands,
     pay_life_to_enter,
 };
-use entering::{entering, entering_copy, entering_destinations, link_copy, selected_copy};
+use entering::{entering, entering_copy, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{adding_counter, for_each, tribute};
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{
@@ -123,9 +123,8 @@ pub(crate) fn moving<L: Layout>(
         return moving_with_replacements(s, t, sink, proposal, statics);
     }
     if proposal.to == Zone::Battlefield {
-        let (copied, linked) = entering_copy(s, t, sink, &mut proposal)?;
+        let copied = entering_copy(s, t, sink, &mut proposal)?;
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
-        link_copy(sink, proposal.slot, linked);
     }
     Ok(proposal)
 }
@@ -226,7 +225,7 @@ fn moving_with_replacements<L: Layout>(
     let own = own_move::may_replace(s, t, &proposal);
     let mut applied: Fixed<Option<Source<L::Slot>>, MOST> = Fixed::new();
     let mut checked_copy = false;
-    let (mut copied, mut linked) = (None, None);
+    let mut copied = None;
     // The hand or library for which the owner declined to put a commander into the command
     // zone instead (see CR 903.9b), or that a merged commander's cards were parted for, so
     // that it is not offered again for the same destination.
@@ -234,7 +233,7 @@ fn moving_with_replacements<L: Layout>(
     loop {
         let to = proposal.to;
         if to == Zone::Battlefield && !checked_copy {
-            (copied, linked) = entering_copy(s, t, sink, &mut proposal)?;
+            copied = entering_copy(s, t, sink, &mut proposal)?;
             checked_copy = true;
         }
         let mut found: Destinations<L::Slot> = Fixed::new();
@@ -307,7 +306,6 @@ fn moving_with_replacements<L: Layout>(
     }
     if proposal.to == Zone::Battlefield {
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
-        link_copy(sink, proposal.slot, linked);
     }
     Ok(proposal)
 }

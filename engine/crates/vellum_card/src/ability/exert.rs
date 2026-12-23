@@ -43,13 +43,12 @@ impl Ability {
         if let Some(linked) = self.exert_linked() {
             return linked;
         }
-        match self.replacement() {
-            Some(replacement) => match replacement.rewrite {
-                crate::Rewrite::EnterAsCopy { when_you_do, .. } => when_you_do,
-                _ => None,
-            },
-            None => None,
+        if let Some(replacement) = self.replacement()
+            && let crate::Rewrite::EnterAsCopy { when_you_do, .. } = replacement.rewrite
+        {
+            return when_you_do;
         }
+        None
     }
 
     /// Whether this is an exert ability ([`Ability::exert`]).

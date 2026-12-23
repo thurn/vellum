@@ -56,7 +56,7 @@ pub(super) fn passes<L: Layout>(
         // permanent on the battlefield that is a commander."
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // A name is a copiable value, settled before the layers this function serves.
-        Filter::Named(name) => s.copiable(s.battlefield()[i]).name(t) == name,
+        Filter::Named(name) => s.permanent_name(t, s.battlefield()[i]) == name,
         Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,

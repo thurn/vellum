@@ -101,6 +101,19 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// The name among the copiable values of the permanent in `slot` ([`Copiable::name`]): its
+    /// face's, which only a copy effect's exception changes, so an object with no copy effect
+    /// costs one test more than its face.
+    #[inline]
+    pub fn permanent_name(&self, t: &GameTable, slot: L::Slot) -> &'static str {
+        let o = self.object(slot);
+        if o.flags.has(Flag::Copy) {
+            self.copiable(slot).name(t)
+        } else {
+            t.def(o.card).face_name(o.face)
+        }
+    }
+
     /// Whether the object in `slot` has the card name `name` (from its copiable values).
     #[inline]
     pub fn has_name(&self, t: &GameTable, slot: L::Slot, name: &str) -> bool {
