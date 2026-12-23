@@ -1,7 +1,7 @@
 //! Whether a cost has no mana, whether its parts and terms go with its mana, whether an optional
 //! payment or ward can ask for it, and whether a rule change is one a definition may hold.
 
-use super::{Checked, Malformed};
+use super::{Checked, Malformed, Scope};
 use crate::cost::{Chosen, CostAction, CostPart, Measure};
 use crate::effect::PermitStatus;
 use crate::ids::Zone;
@@ -17,6 +17,78 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
         i += 1;
     }
     mana.generic == 0 && mana.x == 0 && symbols == 0 && mana.hybrid.is_empty()
+}
+
+/// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
+/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
+/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
+/// permanents with no mana.
+pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
+    let no_mana = no_mana(cost);
+    match cost.parts() {
+        [] => Ok(()),
+        [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
+        [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
+        [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
+        [
+            CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    other: false,
+                    measure: Measure::Count(1..),
+                    ..
+                },
+            ),
+        ] if no_mana => Ok(()),
+        _ => Err(Malformed::MayPayCost),
+    }
+}
+
+/// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
+pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
+    let is_ward = matches!(
+        ability.trigger(),
+        Some(crate::Trigger {
+            event: crate::TriggerEvent::BecomesTargetOfSpellOrAbility,
+            ..
+        })
+    );
+    let cost = ability.cost();
+    let no_mana = no_mana(cost);
+    is_ward
+        && cost.mana.x == 0
+        && match cost.parts() {
+            [] => !no_mana,
+            [CostPart::Life(n)] => *n > 0,
+            // "Ward—Pay life equal to Raubahn's power", or a discard.
+            [
+                CostPart::LifeFor(_)
+                | CostPart::DiscardAtRandom(1..)
+                | CostPart::Chosen(
+                    CostAction::Discard,
+                    Chosen {
+                        zone: Zone::Hand,
+                        other: false,
+                        measure: Measure::Count(1),
+                        ..
+                    },
+                ),
+            ] => no_mana,
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        other: false,
+                        measure: Measure::Count(n),
+                        ..
+                    },
+                ),
+            ] => no_mana && *n > 0,
+            // "Ward—Waterbend {4}".
+            _ => cost.waterbends().is_some(),
+        }
 }
 
 /// Whether the cost a permission has its caster pay rather than the mana cost is generic mana
@@ -105,6 +177,8 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
             | CostPart::Mill(_)
@@ -157,72 +231,50 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     }
 }
 
-/// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
-/// permanents with no mana.
-pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
-    let no_mana = no_mana(cost);
-    match cost.parts() {
-        [] => Ok(()),
-        [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
-        [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
-        [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
-        [
-            CostPart::Chosen(
-                CostAction::Tap,
-                Chosen {
-                    zone: Zone::Battlefield,
-                    other: false,
-                    measure: Measure::Count(1..),
-                    ..
-                },
-            ),
-        ] if no_mana => Ok(()),
-        _ => Err(Malformed::MayPayCost),
-    }
-}
-
-/// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
-pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
-    let is_ward = matches!(
-        ability.trigger(),
-        Some(crate::Trigger {
-            event: crate::TriggerEvent::BecomesTargetOfSpellOrAbility,
-            ..
-        })
-    );
-    let cost = ability.cost();
-    let no_mana = no_mana(cost);
-    is_ward
-        && cost.mana.x == 0
-        && match cost.parts() {
-            [] => !no_mana,
-            [CostPart::Life(n)] => *n > 0,
+impl Scope<'_> {
+    /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
+    /// alone, generic mana for an amount alone, a discard from hand, a sacrifice from the
+    /// battlefield, or waterbending ([`Cost::waterbends`]). A discard or sacrifice takes one
+    /// item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
+    /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
+    pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
+        match cost.parts() {
+            [] if cost.mana.x > 0 && !self.announces_x() => Err(Malformed::UnlessX),
+            [] => Ok(()),
+            // The amount is read as the instruction's operand is ([`Effect::operands`]).
+            [CostPart::GenericFor(_)] if no_mana(cost) => Ok(()),
+            [CostPart::Life(n)] if *n > 0 && no_mana(cost) => Ok(()),
             [
                 CostPart::Chosen(
-                    CostAction::Discard,
+                    action,
                     Chosen {
-                        zone: Zone::Hand,
+                        zone,
+                        filter,
                         other: false,
                         measure: Measure::Count(1),
-                        ..
-                    },
-                )
-                | CostPart::DiscardAtRandom(1..),
-            ] => no_mana,
-            [
-                CostPart::Chosen(
-                    CostAction::Sacrifice,
-                    Chosen {
-                        zone: Zone::Battlefield,
-                        other: false,
-                        measure: Measure::Count(n),
-                        ..
                     },
                 ),
-            ] => no_mana && *n > 0,
-            // "Ward—Waterbend {4}".
-            _ => cost.waterbends().is_some(),
+            ] if no_mana(cost)
+                && matches!(
+                    (action, zone),
+                    (CostAction::Discard, Zone::Hand) | (CostAction::Sacrifice, Zone::Battlefield)
+                ) =>
+            {
+                self.filter(filter)
+            }
+            // "Unless you waterbend {2}".
+            _ if cost.waterbends().is_some() => Ok(()),
+            _ => Err(Malformed::Cost),
         }
+    }
+
+    /// Whether {X} in a cost the ability asks for has a value: that of the {X} in the card's own
+    /// mana cost or in the ability's activation cost ([CR 107.3a]): "the controller of that spell
+    /// or ability chooses and announces the value of X as part of casting the spell or activating
+    /// the ability."
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    const fn announces_x(self) -> bool {
+        self.face.cost.x > 0 || self.ability.cost().mana.x > 0
+    }
 }

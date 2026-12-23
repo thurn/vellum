@@ -184,7 +184,7 @@ pub enum Effect {
     /// "[Players] sacrifices [count] [permanents] of their choice": each chooses that many they
     /// control that the filter accepts, or all when they control no more, in turn order, and then
     /// all are sacrificed at once (CR 101.4, CR 701.21a). Barter in Blood's "Each player sacrifices
-    /// two creatures of their choice", and annihilator's ([`crate::Ability::annihilator`]).
+    /// two creatures of their choice", and annihilator's. Each player is "that player" in the count.
     SacrificeChosen {
         player: Players,
         filter: Filter,

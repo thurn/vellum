@@ -54,6 +54,23 @@ impl Ability {
         matches!(self.of_kind, OfKind::Craft)
     }
 
+    /// Whether paying this ability's cost exiles the permanent it is on, as "{1}{W}, {T}, Exile
+    /// this artifact" does. An ability that exiles its card from a hand or a graveyard works
+    /// there, and craft's exile goes with its materials.
+    #[inline]
+    pub fn exiles_permanent(&self) -> bool {
+        self.cost().does(crate::cost::CostAction::Exile)
+            && self.zones() == crate::ZoneSet::BATTLEFIELD
+            && !self.is_craft()
+    }
+
+    /// Whether paying this ability's cost takes the permanent it is on off the battlefield:
+    /// sacrificed, or exiled ([`Ability::exiles_permanent`]).
+    #[inline]
+    pub fn consumes_permanent(&self) -> bool {
+        self.cost().does(crate::cost::CostAction::Sacrifice) || self.exiles_permanent()
+    }
+
     /// The materials of a craft ability: the objects its cost exiles besides its own.
     pub const fn craft_materials(&self) -> Option<&'static Chosen> {
         if !self.is_craft() {

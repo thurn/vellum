@@ -85,10 +85,7 @@ impl<L: Layout> Policy<'_, L> {
     pub(super) fn wastes_activate_mana(&self, slot: L::Slot, card: L::Card, i: u8) -> bool {
         let a = &self.t.def(card).front().abilities[usize::from(i)];
         let discards_hand = a.cost().discards_hand();
-        let sacrifices_self = a
-            .cost()
-            .parts()
-            .contains(&vellum_engine::card::CostPart::SACRIFICE);
+        let sacrifices_self = a.consumes_permanent();
         !self.can_spend_temporary_mana(slot, a, discards_hand, sacrifices_self)
     }
 

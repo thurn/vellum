@@ -13,4 +13,15 @@ impl Term {
             uniform: true,
         }
     }
+
+    /// `amount` mana, each of any kind of `kinds` chosen apart, as "Add X mana in any
+    /// combination of {U} and/or {R}, where X is Vivi Ornitier's power." says. [`Term::each_of`]
+    /// is of a fixed number.
+    pub const fn counted_each_of(kinds: u8, amount: Amount) -> Term {
+        Term {
+            kinds: Kinds::Fixed(kinds),
+            amount,
+            uniform: false,
+        }
+    }
 }

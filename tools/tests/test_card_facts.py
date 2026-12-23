@@ -523,6 +523,17 @@ def test_a_mana_ability_that_costs_only_mana_uses_its_cost_and_production() -> N
     )
 
 
+def test_a_free_mana_ability_is_told_by_its_zero_cost() -> None:
+    free = mana(0, amount=0)
+    free["cost"] = {}
+    text = "{0}: Add X mana in any combination of {U} and/or {R}"
+    cards = Cards(
+        {"Gadget": card(free)},
+        {"Gadget": f"{text}, where X is Gadget's power. Activate only once each turn."},
+    )
+    assert cards.priced_activation_text("Gadget", "Own", 0) == text
+
+
 def test_mana_in_any_combination_is_told_from_the_same_sources_plain_mana() -> None:
     both = mana(1, amount=0)
     oracle = (

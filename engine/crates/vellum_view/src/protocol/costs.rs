@@ -244,7 +244,9 @@ fn color_words(colors: Colors) -> Msg {
 /// have a cost and an effect. They are written as '[Cost]: [Effect.] [Activation
 /// instructions (if any).]'"). A loyalty ability's cost is its loyalty symbol
 /// ([CR 606.4](https://yawgatog.com/resources/magic-rules/#R6064)).
-pub(super) fn cost_text(cost: &Cost) -> Msg {
+/// `exiles_permanent` says that its exile is of the permanent the ability is on
+/// ([`vellum_card::Ability::exiles_permanent`]), not of a card in a graveyard.
+pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
     if let Some(loyalty) = cost.loyalty_change() {
         // A minus sign, as printed, rather than a hyphen. A loyalty symbol is passed as text.
         return Msg::literal(match loyalty {
@@ -273,6 +275,7 @@ pub(super) fn cost_text(cost: &Cost) -> Msg {
             CostPart::This(CostAction::Sacrifice) => {
                 parts.push(Msg::prompt_candidate_sacrifice_this());
             }
+            CostPart::EXILE if exiles_permanent => parts.push(Msg::prompt_candidate_exile_this()),
             CostPart::This(CostAction::Discard) => parts.push(Msg::prompt_candidate_discard_this()),
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 parts.push(Msg::prompt_candidate_remove_counter(kind.name()));

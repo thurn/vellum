@@ -355,8 +355,7 @@ static HYBRID_IMPROVISER: CardDef = CardDef {
     }],
     tokens: &[],
 };
-/// "Exile this card from your hand: Add {R}." beside the same cost on the battlefield,
-/// which no code pays.
+/// "Exile this card from your hand: Add {R}."
 static HAND_MANA: CardDef = CardDef {
     name: "Hand Mana",
     shape: vellum_card::definition::Shape::Single,
@@ -366,6 +365,7 @@ static HAND_MANA: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "Exile this artifact: Add {R}.", the same cost on the battlefield.
 static FIELD_EXILER: CardDef = CardDef {
     name: "Field Exiler",
     shape: vellum_card::definition::Shape::Single,
@@ -514,10 +514,8 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
         table("Pair Sacrificer").err(),
         refused("Pair Sacrificer", Unpayable::ManaAbility)
     );
-    assert_eq!(
-        table("Field Exiler").err(),
-        refused("Field Exiler", Unpayable::ManaAbility)
-    );
+    // "Exile this artifact" is paid as the sacrifice of a source is.
+    assert!(table("Field Exiler").is_ok());
     assert_eq!(
         table("Priced Prism").err(),
         refused("Priced Prism", Unpayable::ManaAbility)

@@ -39,6 +39,8 @@ pub(super) fn paid(cost: Cost) -> String {
             CostPart::Life(n) => format!("{n} life"),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
             CostPart::This(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
             | CostPart::OneOf(_)
@@ -55,6 +57,18 @@ pub(super) fn paid(cost: Cost) -> String {
 }
 
 impl Ctx {
+    /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
+    /// where X is its power".
+    fn generic_for(&mut self, amount: Amount) -> String {
+        if let Amount::Count(objects) = amount {
+            format!("{{1}} for each {}", self.one_of_counted(*objects))
+        } else if let Amount::Times(n, Amount::Count(objects)) = amount {
+            format!("{{{n}}} for each {}", self.one_of_counted(**objects))
+        } else {
+            format!("{{X}}, where X is {}", self.amount(amount))
+        }
+    }
+
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
@@ -119,6 +133,45 @@ impl Ctx {
         if let Some(amount) = ability.cost_reduction() {
             let reduction = self.less_by(*amount, "activate");
             let _ = write!(text, " This ability costs {reduction}.");
+        }
+    }
+
+    /// When a mana ability may be activated and what its mana may be spent on, printed after its
+    /// product.
+    pub(super) fn mana_activation_instructions(&mut self, ability: &Ability, text: &mut String) {
+        use std::fmt::Write as _;
+        if let Some(&filter) = ability.only_if_you_control() {
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            let _ = write!(text, " Activate only if you control {noun}.");
+        }
+        let mut once = ability.is_once_each_turn();
+        match ability.condition() {
+            // "Activate only during your turn and only once each turn."
+            Some(Condition::TurnOf(Players::You)) => {
+                let limit = if std::mem::take(&mut once) {
+                    " and only once each turn"
+                } else {
+                    ""
+                };
+                let _ = write!(text, " Activate only during your turn{limit}.");
+            }
+            Some(&condition) => {
+                let condition = self.condition(condition);
+                let _ = write!(text, " Activate only if {condition}.");
+            }
+            None => {}
+        }
+        if let Some(restriction) = ability.spend() {
+            text.push(' ');
+            text.push_str(&self.spend_only(restriction));
+        }
+        if once {
+            text.push_str(" Activate only once each turn.");
+        }
+        if ability.timing() == Timing::AsInstant {
+            text.push_str(" Activate only as an instant.");
         }
     }
 
@@ -366,6 +419,8 @@ impl Ctx {
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Loyalty(_) => return None,
             CostPart::Life(n) => format!("pay {n} life"),
+            CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
+            CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
@@ -605,6 +660,8 @@ fn blight_chosen() -> Chosen {
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
@@ -636,6 +693,8 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::Mill(_)

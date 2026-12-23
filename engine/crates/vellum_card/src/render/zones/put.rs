@@ -10,7 +10,7 @@ use super::super::moves::dig_rest_place;
 use super::super::words::{counted, number, possessive};
 use super::owners;
 use crate::continuous::Modification;
-use crate::effect::{Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
+use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 
@@ -84,6 +84,37 @@ impl Ctx {
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
+    }
+
+    /// "You may put one of them into your hand. Then put any number of land cards from among them
+    /// onto the battlefield tapped and the rest into your graveyard."
+    pub(in crate::render) fn dig_twice(
+        &mut self,
+        player: Players,
+        looks: String,
+        first: Choose,
+        then: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let first = self.dig_choose(player, first);
+        let then = self.dig_choose(player, then);
+        let rest = dig_rest_place(rest, &self.possessive(player));
+        vec![looks, first, format!("then {then} and the rest {rest}")]
+    }
+
+    /// "Look at the top three cards of your library, then put them back in any order."
+    pub(in crate::render) fn look_and_put_back(
+        &mut self,
+        player: Players,
+        look: Amount,
+    ) -> Vec<String> {
+        vec![self.clause(player, ("look", "looks"), |c| {
+            let put = c.verb("put", "puts");
+            format!(
+                "at {}, then {put} them back in any order",
+                c.top_cards(player, look)
+            )
+        })]
     }
 
     /// Where [`PutTo`] puts a card, after the verb "put": "into your hand", "onto the

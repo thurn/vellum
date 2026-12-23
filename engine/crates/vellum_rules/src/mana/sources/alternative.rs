@@ -7,7 +7,7 @@ use crate::card::{AbilityKind, CostAction, ObjectAbility};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, FaceFacts, GameTable, is_sacrificed};
+use crate::table::{Capability, FaceFacts, GameTable, is_consumed};
 use vellum_kernel::abilities::Abilities;
 
 use super::{allowed, can_tap, source};
@@ -25,7 +25,7 @@ pub(in crate::mana) struct SacrificeAlternative {
 
 /// The second way a source `player` controls makes mana, the permanent in `slot`,
 /// which [`source`] found makes mana for {T} alone: its mana ability that sacrifices it
-/// ([`is_sacrificed`]), as "{T}, Sacrifice this land: Add {U}{U}." beside
+/// ([`is_consumed`]), as "{T}, Sacrifice this land: Add {U}{U}." beside
 /// "{T}: Add {U}." or "Sacrifice this creature: Add {C}." beside a granted "{T}: Add one mana
 /// of any color.". Each is a mana ability of its own, and its controller chooses which to
 /// activate (see [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a)): "A player
@@ -81,7 +81,7 @@ fn find_alternative<L: Layout>(
 ) -> Option<(ObjectAbility, crate::card::ManaSet, bool)> {
     may_sacrifice_for_mana(s, t, slot)
         .find(|&(ability, a)| {
-            is_sacrificed(a)
+            is_consumed(a)
                 && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
                 && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
         })
@@ -89,7 +89,7 @@ fn find_alternative<L: Layout>(
 }
 
 /// The abilities of the permanent in `slot` ([`State::abilities`]) that may include a mana
-/// ability that sacrifices it ([`is_sacrificed`]), in their order ([`abilities_if`]).
+/// ability that sacrifices it ([`is_consumed`]), in their order ([`abilities_if`]).
 #[inline]
 pub(super) fn may_sacrifice_for_mana<'s, L: Layout>(
     s: &'s State<L>,
@@ -130,7 +130,7 @@ pub(crate) fn is_alternative<L: Layout>(
 ) -> bool {
     t.can(Capability::SacrificeAlternative)
         && s.abilities(t, slot).any(|(a, printed)| {
-            a == ability && printed.kind() == AbilityKind::Mana && is_sacrificed(printed)
+            a == ability && printed.kind() == AbilityKind::Mana && is_consumed(printed)
         })
         && source(s, t, s.controller(slot), slot, s.derived(slot))
             .is_some_and(|(.., consumed)| !consumed)

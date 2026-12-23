@@ -197,6 +197,7 @@ impl Ctx {
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
+            Taken::ChooseThen(&a, &b) => return self.dig_twice(player, looks, a, b, rest),
         };
         // "Put any number of land cards from among them onto the battlefield tapped, then
         // shuffle."
@@ -222,17 +223,6 @@ impl Ctx {
             })
         };
         vec![looks, takes, rest_clause]
-    }
-
-    /// "Look at the top three cards of your library, then put them back in any order."
-    fn look_and_put_back(&mut self, player: Players, look: Amount) -> Vec<String> {
-        vec![self.clause(player, ("look", "looks"), |c| {
-            let put = c.verb("put", "puts");
-            format!(
-                "at {}, then {put} them back in any order",
-                c.top_cards(player, look)
-            )
-        })]
     }
 
     /// "Reveal the top five cards of your library. Put one of them into your hand. Then choose

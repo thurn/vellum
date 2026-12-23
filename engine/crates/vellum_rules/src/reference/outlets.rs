@@ -461,8 +461,7 @@ fn permanent<L: Layout>(
         if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
             return None;
         }
-        let sacrifices = (a.cost().parts().iter())
-            .any(|part| matches!(part, CostPart::This(CostAction::Sacrifice)));
+        let sacrifices = a.consumes_permanent();
         let activation = activation_on(s, t, slot, a, &changes, words)?;
         own_mana.push(OwnAbility {
             activation,

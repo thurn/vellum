@@ -168,9 +168,12 @@ pub enum Malformed {
     /// Exiling or revealing from the top until a match only reads one library.
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take
-    /// as an effect resolves. It can take mana alone, life alone, the discard of one card
+    /// as an effect resolves. It can take mana alone, life alone, generic mana for an amount, the discard of one card
     /// from a hand, the sacrifice of one permanent, or waterbending ([`crate::Cost::waterbends`]).
     Cost,
+    /// [`Effect::Unless`] of mana with {X} on a spell or ability with no {X} in its own cost,
+    /// so that nobody announces a value for it.
+    UnlessX,
     /// [`Effect::Fateseal`] of a number of cards other than one, which is all the engine fateseals.
     Fateseal,
     /// [`Effect::Dig`] of another player's library that does more than exile cards face down
@@ -441,7 +444,10 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) `CostPart::waterbend(n)` beside n generic mana: escalate any other cost in `data/card-escalations.json`"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)` alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) `CostPart::waterbend(n)` beside n generic mana: escalate any other cost in `data/card-escalations.json`"
+            }
+            Malformed::UnlessX => {
+                "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"
             }
             Malformed::Fateseal => {
                 "`Effect::Fateseal` takes only `Amount::Fixed(1)`: escalate any other count in `data/card-escalations.json`"
@@ -559,7 +565,7 @@ impl Malformed {
                 "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::WardCost => {
-                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
+                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
                 "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, or one `CostPart::collect_evidence(n)` with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"

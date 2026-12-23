@@ -49,7 +49,7 @@ pub(super) fn swapped(
                 Behavior::Data(effect) => match replaced(effect, old, made) {
                     Some(effect) => {
                         changed = true;
-                        ability.effect(leak(effect))
+                        super::abilities::with_effect(&ability, effect)
                     }
                     None => ability,
                 },

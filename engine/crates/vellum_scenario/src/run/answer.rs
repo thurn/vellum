@@ -2,7 +2,7 @@
 
 use vellum_engine::card::{ChosenKind, ManaSet, Prompt, Purpose, Types};
 use vellum_engine::chosen::ChosenValue;
-use vellum_engine::table::{is_sacrificed, is_simple};
+use vellum_engine::table::{is_consumed, is_simple};
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat, State, Zone, view,
 };
@@ -72,7 +72,7 @@ pub(super) fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: 
                     && s.abilities(t, slot).any(|(ix, a)| {
                         ix == ability
                             && a.produces().colors == ManaSet::one(color).colors
-                            && !(is_sacrificed(a)
+                            && !(is_consumed(a)
                                 && s.abilities(t, slot).any(|(_, other)| is_simple(other)))
                     })
             }

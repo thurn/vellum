@@ -67,8 +67,16 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             object,
         } => flow::reflexive(condition, ability, carrying, object, &mut add),
         Effect::May { player, effect } => flow::may(player, effect, &mut add),
-        Effect::Unless { effect, .. } => {
+        Effect::Unless { effect, player, cost } => {
             add(Kind::Unless, "without the unless".to_owned(), *effect);
+            // "Pays {1} for each card in your graveyard": another amount.
+            if let [vellum_card::CostPart::GenericFor(amount)] = cost.parts() {
+                for (name, amount) in super::operands::amounts(**amount) {
+                    let part = vellum_card::CostPart::GenericFor(leak(amount));
+                    let cost = vellum_card::Cost::part(leak(part));
+                    add(Kind::Amount, name, Effect::Unless { effect, player, cost });
+                }
+            }
         }
         Effect::Repeat { player, body, stop } => flow::repeat(player, body, stop, &mut add),
         Effect::RollDie(vellum_card::Roll {

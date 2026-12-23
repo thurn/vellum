@@ -112,10 +112,14 @@ fn reference_units<L: Layout>(
             let payable = a.cost().mana.is_zero()
                 && !parts.is_empty()
                 && (can_tap || !a.cost().does(CostAction::Tap))
+                // A card's exile from a hand is no payment of a permanent.
+                && (!a.cost().does(CostAction::Exile) || a.exiles_permanent())
                 && parts.iter().all(|part| {
                     matches!(
                         part,
-                        CostPart::This(CostAction::Tap | CostAction::Sacrifice)
+                        CostPart::This(
+                            CostAction::Tap | CostAction::Sacrifice | CostAction::Exile
+                        )
                     )
                 });
             // Restricted mana pays only for what its restriction accepts (see CR 106.6).

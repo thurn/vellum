@@ -245,7 +245,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
 /// granted ability with a mana price and then sacrifices it for its own mana, as a creature
 /// with "Sacrifice this creature: Add {C}." could. Such a grant is refused instead.
 fn granted_to_itself(face: &Face, grant: usize) -> bool {
-    !face.abilities.iter().any(super::is_sacrificed)
+    !face.abilities.iter().any(super::is_consumed)
         && face
             .abilities
             .iter()

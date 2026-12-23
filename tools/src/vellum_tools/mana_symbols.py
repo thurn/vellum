@@ -214,6 +214,11 @@ def priced_ability_text(
     # "{T}, Remove a mining counter from this land:" has no mana, but each activation spends a
     # counter, so XMage is told which ability to activate as for a mana price.
     removes = removes_counter(cost)
+    if not payment and not parts and not cost.get("mana"):
+        # "{0}: Add X mana in any combination of {U} and/or {R}, where X is ...": the facts
+        # write a cost of {0} as no mana.
+        free = [p for p in paragraphs if p.startswith("{0}: Add ")]
+        return free[0].split(", where ")[0] if len(free) == 1 else None
     if not cost.get("mana") and not removes:
         # An explicit activation names the ability. A payment trace names only
         # the mana, which the same land may also produce without sacrificing it.

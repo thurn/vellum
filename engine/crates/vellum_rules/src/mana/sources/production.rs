@@ -7,7 +7,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityMask as _, Derived, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, ManaFace, has_other_ability, is_costly, is_sacrificed,
+    Capability, FaceFacts, GameTable, ManaFace, has_other_ability, is_consumed, is_costly,
     is_simple,
 };
 
@@ -299,7 +299,7 @@ pub(in crate::mana) fn sacrifice_without_tap<L: Layout>(
     slot: L::Slot,
 ) -> Option<(ObjectAbility, ManaSet)> {
     let (ability, a) = super::may_sacrifice_for_mana(s, t, slot).find(|&(ability, a)| {
-        is_sacrificed(a)
+        is_consumed(a)
             && a.timing() != Timing::AsInstant
             && !a.cost().does(CostAction::Tap)
             && a.produces().colors != 0
@@ -346,7 +346,7 @@ fn read_source<L: Layout>(
     if kinds == 0 {
         // The source's available mana ability sacrifices it.
         let (_, a) = super::may_sacrifice_for_mana(s, t, slot).find(|&(ability, a)| {
-            is_sacrificed(a)
+            is_consumed(a)
                 && a.timing() != Timing::AsInstant
                 && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
         })?;

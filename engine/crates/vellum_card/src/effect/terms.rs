@@ -487,6 +487,8 @@ pub enum Taken {
     /// filter accepts, of the player's choice, or all of them if there are no more (CR 609.3),
     /// moved together. See [`Choose`].
     Choose(&'static Choose),
+    /// [`Taken::Choose`] of the first, "then" of the second from among the cards left.
+    ChooseThen(&'static Choose, &'static Choose),
     /// Put `base` cards into hand, or `instead` if the condition holds before taking any.
     PutIf {
         base: u8,

@@ -9,7 +9,7 @@ use super::words::{
     a_types, capitalized, colors, keywords, land_types, list, mana_text, other_types, plural_types,
     possessive, protection, pt_change, sentence, supertypes, types, with_article,
 };
-use crate::ability::{Ability, AbilityKind, Behavior, Timing};
+use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
 use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure};
 use crate::effect::{Amount, Condition, Effect, Objects};
@@ -130,29 +130,7 @@ impl Ctx {
                 let cost = self.cost_text(ability.cost());
                 let prefix = limit_keyword(ability.limit());
                 let mut text = format!("{prefix}{cost}: {}", sentences(&self.body(ability.body())));
-                if let Some(&filter) = ability.only_if_you_control() {
-                    let noun = self
-                        .noun(filter, Kind::Permanent)
-                        .indefinite(Kind::Permanent);
-                    text.push_str(" Activate only if you control ");
-                    text.push_str(&noun);
-                    text.push('.');
-                }
-                if let Some(&condition) = ability.condition() {
-                    text.push_str(" Activate only if ");
-                    text.push_str(&self.condition(condition));
-                    text.push('.');
-                }
-                if let Some(restriction) = ability.spend() {
-                    text.push(' ');
-                    text.push_str(&self.spend_only(restriction));
-                }
-                if ability.is_once_each_turn() {
-                    text.push_str(" Activate only once each turn.");
-                }
-                if ability.timing() == Timing::AsInstant {
-                    text.push_str(" Activate only as an instant.");
-                }
+                self.mana_activation_instructions(ability, &mut text);
                 self.limit_reminder(ability, &mut text);
                 return text;
             }

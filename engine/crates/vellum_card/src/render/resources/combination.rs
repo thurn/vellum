@@ -13,14 +13,19 @@ pub(super) fn phrase(amount: u8, kinds: &[ManaColor]) -> Option<String> {
     if amount < 2 || kinds.len() < 2 || (amount == 2 && kinds.len() == 2) {
         return None;
     }
-    let choices = if kinds.len() == 5 && !kinds.contains(&ManaColor::Colorless) {
+    Some(format!(
+        "{} mana in any combination of {}",
+        number(amount),
+        choices(kinds)
+    ))
+}
+
+/// The kinds a combination may have: "{U} and/or {R}", or "colors" for all five.
+pub(super) fn choices(kinds: &[ManaColor]) -> String {
+    if kinds.len() == 5 && !kinds.contains(&ManaColor::Colorless) {
         "colors".to_owned()
     } else {
         let symbols: Vec<_> = kinds.iter().map(|&kind| symbol(kind).to_owned()).collect();
         list(&symbols, "and/or")
-    };
-    Some(format!(
-        "{} mana in any combination of {choices}",
-        number(amount)
-    ))
+    }
 }

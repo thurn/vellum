@@ -389,6 +389,16 @@ impl Holes<'_> {
             }
             // A multi-card look counts the selected cards even when none are selected
             // (nBj2ikeYCtk 0:06.5, 4:02.5 and 20:18.0).
+            // "Any number of" them has no most to say.
+            Purpose::Look
+                if self.optional && to == Place::Battlefield && most == i64::from(u8::MAX) =>
+            {
+                Said::picks(named(
+                    what,
+                    |what| Msg::prompt_look_battlefield_any(what),
+                    Msg::prompt_look_battlefield_any_unnamed(),
+                ))
+            }
             Purpose::Look if self.optional && to == Place::Battlefield && most > 1 => Said {
                 subtitle: named(
                     what,

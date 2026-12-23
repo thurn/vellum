@@ -5,7 +5,7 @@
 
 use vellum_card::{BasicLandTypes, Face, Words};
 
-use super::{has_dynamic_kinds, has_other_ability, is_planned, is_sacrificed, is_simple};
+use super::{has_dynamic_kinds, has_other_ability, is_consumed, is_planned, is_simple};
 
 /// What a face makes as a source, found once per game ([`GameTable::facts`]) for the
 /// many faces the mana solver reads: most implemented permanents are not sources, or sources whose
@@ -52,7 +52,7 @@ impl ManaFace {
             && !face
                 .abilities
                 .iter()
-                .any(|a| is_simple(a) || is_sacrificed(a))
+                .any(|a| is_simple(a) || is_consumed(a))
         {
             return ManaFace::Not;
         }

@@ -411,12 +411,14 @@ fn mana_candidate<L: Layout>(
             .abilities
             .iter()
             .filter(|a| a.kind() == AbilityKind::Mana && a.produces().includes(color))
-            .find(|a| a.cost().does(CostAction::Tap) || a.cost().does(CostAction::Sacrifice))
+            .find(|a| a.cost().does(CostAction::Tap) || a.consumes_permanent())
     });
     let symbol =
         MANA_SYMBOLS[color.index()].repeat(ability.map_or(1, |a| a.produces().amount).into());
     let label = if ability.is_some_and(|a| a.cost().does(CostAction::Sacrifice)) {
         Msg::prompt_candidate_sacrifice_for(name, symbol)
+    } else if ability.is_some_and(vellum_card::Ability::exiles_permanent) {
+        Msg::prompt_candidate_exile_for(name, symbol)
     } else {
         Msg::prompt_candidate_tap_for(name, symbol)
     };
@@ -710,7 +712,7 @@ fn activated_cost<L: Layout>(
     let ability = t.def(card).face(face).ability(ability);
     let mut cost = *ability.cost();
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
-    Some(cost_text(&cost))
+    Some(cost_text(&cost, ability.exiles_permanent()))
 }
 
 fn activation_mana<L: Layout>(

@@ -447,6 +447,10 @@ impl<L: Layout> Policy<'_, L> {
                 && match cost.parts() {
                     [] => true,
                     [CostPart::Life(n)] => life - i64::from(*n) > 5,
+                    // Its own power, the only amount a ward cost is printed with.
+                    [CostPart::LifeFor(_)] => {
+                        life - s.power(self.t, slot).quantity_i64().max(0) > 5
+                    }
                     [CostPart::Chosen(CostAction::Discard, _)] => hand > 0,
                     [
                         CostPart::Chosen(

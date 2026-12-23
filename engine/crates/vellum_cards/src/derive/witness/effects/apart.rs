@@ -160,7 +160,7 @@ fn dig_to_the_last_card(def: &'static CardDef, i: usize, ability: &Ability) -> O
             ..
         } => {
             let filter = match take {
-                Taken::Choose(choose) => choose.filter,
+                Taken::Choose(choose) | Taken::ChooseThen(_, choose) => choose.filter,
                 Taken::MayTakeRevealed(filter) => filter,
                 _ => Filter::Any,
             };

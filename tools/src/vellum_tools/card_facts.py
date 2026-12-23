@@ -565,6 +565,8 @@ class Cards:
             return (True, "setChoice")
         if self.puts_chosen_hand_card_onto_battlefield(card):
             return (True, "setChoice")
+        if self.looks_twice(card):
+            return (False, "setChoice")
         for i in self.instructions(card):
             if i["kind"] == "Choose" and i.get("optional"):
                 return (False, "setChoice")
@@ -574,6 +576,16 @@ class Cards:
             if isinstance(take, dict) and take.get("up_to") and take.get("count") == 1:
                 return (True, "addTarget")
         return None
+
+    def looks_twice(self, card: str) -> bool:
+        """Whether resolving `card` looks at cards and picks among them twice
+        (`Taken::ChooseThen`): one for one place, "then" others for another."""
+        return any(
+            i["kind"] == "Dig"
+            and isinstance(i.get("take"), dict)
+            and "then" in cast(Json, i["take"])
+            for i in self.instructions(card)
+        )
 
     def puts_chosen_hand_card_onto_battlefield(self, card: str) -> bool:
         """Whether a resolving ability gives the player an optional move from hand to play."""

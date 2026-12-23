@@ -2,6 +2,7 @@
 //! may be cast with.
 
 use crate::counter::CounterKind;
+use crate::effect::Amount;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -67,6 +68,22 @@ pub enum CostPart {
     /// "Pay N life" ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "If a
     /// player pays life, the payment is subtracted from their life total".
     Life(u8),
+    /// "Pay life equal to [amount]" ([CR 119.4]), worked out as the cost is asked for: the ward
+    /// of Raubahn, Bull of Ala Mhigo, "Ward—Pay life equal to Raubahn's power." An amount
+    /// below 0 is 0 ([CR 107.1b]): "If a calculation that would determine the result of an
+    /// effect yields a negative number, zero is used instead". It is a cost of ward alone.
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    LifeFor(&'static Amount),
+    /// "Pay {1} for each [counted object]": as much generic mana as the amount says when the
+    /// cost is asked for, as Swallowed by Leviathan's "unless its controller pays {1} for each
+    /// card in your graveyard" counts after its surveil. Only an effect asks for it, as it
+    /// resolves ([CR 118.12]): "The action [do something] is a cost, paid when the spell or
+    /// ability resolves."
+    ///
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    GenericFor(&'static Amount),
     /// One of these costs, as its payer chooses: "reveal an Elemental card from your hand or
     /// pay {3}". Wild Unraveling and Bogslither's Embrace let their caster blight or pay
     /// mana. Forage also uses a choice of costs
@@ -307,6 +324,8 @@ impl Cost {
                 CostPart::Loyalty(_) => kinds::LOYALTY,
                 CostPart::Chosen(..) | CostPart::Materials(_) => kinds::CHOSEN,
                 CostPart::Life(_)
+                | CostPart::LifeFor(_)
+                | CostPart::GenericFor(_)
                 | CostPart::PayCounters(..)
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
@@ -400,6 +419,8 @@ impl Cost {
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
@@ -542,6 +563,8 @@ impl Cost {
             CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
@@ -566,6 +589,8 @@ impl Cost {
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
@@ -588,6 +613,8 @@ impl Cost {
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::Mill(_)

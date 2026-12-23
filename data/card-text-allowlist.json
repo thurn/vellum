@@ -1224,5 +1224,21 @@
       "1",
       "and/or"
     ]
+  },
+  "Choco, Seeker of Paradise": {
+    "reason": "wording",
+    "note": "\"Whenever one or more Birds you control attack\" and \"whenever you attack with one or more Birds\" are the same trigger (CR 508.3d).",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Swallowed by Leviathan": {
+    "reason": "wording",
+    "note": "\"Choose target spell\" only names the target first. The renderer names it where it is countered, after the surveil.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }

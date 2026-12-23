@@ -296,6 +296,26 @@ impl Ctx {
                 };
                 vec![format!("shuffle {card} into its owner's library")]
             }
+            // "Shuffle all nonland cards from your graveyard into your library."
+            Effect::ShuffleInto {
+                player,
+                cards:
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Graveyard,
+                        players,
+                        filter,
+                    },
+            } if filter != Filter::Any && *players == player => {
+                let whose = self.possessive(player);
+                self.shuffled_this_way = Some(format!(
+                    "the number of cards shuffled into {whose} library this way"
+                ));
+                vec![self.clause(player, ("shuffle", "shuffles"), |c| {
+                    let kind = super::filters::Kind::Card(None);
+                    let cards = c.noun(filter, kind).plural(kind);
+                    format!("all {cards} from {whose} graveyard into {whose} library")
+                })]
+            }
             Effect::ShuffleInto { player, cards } => {
                 vec![self.clause(player, ("shuffle", "shuffles"), |c| {
                     let cards = c.objects(cards);
@@ -447,6 +467,14 @@ impl Ctx {
                 vec![self.clause(player, ("flip", "flips"), |_| "a coin".to_owned())]
             }
             Effect::RollDie(roll) => vec![self.roll_die(roll)],
+            Effect::GainLife {
+                player,
+                amount: Amount::ThatMany,
+            } if let Some(cards) = self.shuffled_this_way.take() => {
+                vec![self.stated(player, ("gain", "gains"), |_| {
+                    format!("life equal to {cards}")
+                })]
+            }
             Effect::GainLife { player, amount } => {
                 vec![self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))]
             }

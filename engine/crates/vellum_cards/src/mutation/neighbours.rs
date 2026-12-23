@@ -538,7 +538,7 @@ fn every_time(face: &Face, index: usize, ability: &Ability) -> Option<Face> {
     let changed = preserve(ability, Ability::triggered(leak(standing)));
     let strip = |ability: Ability| match ability.body() {
         Behavior::Data(effect) => rewrite(effect, &|e| uses_schedule(e).then_some(Effect::NOTHING))
-            .map_or(ability, |effect| ability.effect(leak(effect))),
+            .map_or(ability, |effect| abilities::with_effect(&ability, effect)),
         Behavior::Custom(_) => ability,
     };
     let mut abilities = face.abilities.to_vec();

@@ -15,8 +15,8 @@ use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_instant_mana,
-    is_life_price, is_outlet_mana, is_priced, is_sacrificed, is_simple, is_tap_for_mana,
+    Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
+    is_instant_mana, is_life_price, is_outlet_mana, is_priced, is_simple, is_tap_for_mana,
     is_tap_with_mana_price, is_untap_with_mana_price, mana_life, outlet_part, outlet_takes,
     removed_counter,
 };
@@ -365,7 +365,7 @@ pub(crate) fn begin_instant<L: Layout>(
     if is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed);
     }
-    let (kinds, consume) = (printed.produces().colors, is_sacrificed(printed));
+    let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
     if kinds.is_power_of_two() {
         let color = ManaColor::ALL[lowest_kind(kinds)];
         return activate_consuming(s, t, sink, permanent, color, consume);
@@ -390,6 +390,10 @@ fn begin_priced<L: Layout>(
     let slot = permanent.slot();
     let player = s.controller(slot);
     let price = mana_price(s, t, player, slot, printed);
+    // Activating it is the acknowledgment that {0} takes (see CR 118.5).
+    if price.is_zero() {
+        return activate_product(s, t, sink, permanent, ability, printed);
+    }
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let exclude = Bitboard::single(slot);
@@ -518,7 +522,7 @@ pub(crate) fn activate_chosen<L: Layout>(
     let color = ManaColor::ALL[lowest_kind(colors.0)];
     let consume = s
         .abilities(t, permanent.slot())
-        .any(|(id, printed)| id == ability && is_sacrificed(printed));
+        .any(|(id, printed)| id == ability && is_consumed(printed));
     activate_consuming(s, t, sink, permanent, color, consume)
 }
 

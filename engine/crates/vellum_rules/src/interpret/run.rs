@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 400.7j
 
-use vellum_card::{ChosenKind, Effect, Objects, Players};
+use vellum_card::{Amount, ChosenKind, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanents;
 
@@ -77,6 +77,15 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     pub(crate) fn for_player(mut self, player: Seat) -> Self {
         self.registers.that_player = Some(player);
         self
+    }
+
+    /// The count `amount` says for `player`, who is "that player" in it: "each player sacrifices
+    /// half the non-God creatures they control".
+    pub(crate) fn count_for(&mut self, player: Seat, amount: Amount) -> Result<u32, Full> {
+        let outer = self.registers.that_player.replace(player);
+        let count = self.scene().count_amount(amount);
+        self.registers.that_player = outer;
+        count
     }
 
     /// "You": the controller of the spell or ability.
