@@ -25,9 +25,5 @@ pub static CARD: CardDef = Printed::StalwartSuccessor
         },
     )
     .only_if(&Condition::FirstCountersThisTurn(Objects::TriggeredOn))
-    .effect(&add_counters(
-        Objects::TriggeredOn,
-        CounterKind::PlusOne,
-        1,
-    ))])
+    .effect(&add_counters(Objects::TriggeredOn, CounterKind::PlusOne, 1))])
     .card();

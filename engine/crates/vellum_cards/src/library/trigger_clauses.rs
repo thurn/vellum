@@ -95,7 +95,7 @@ const EXILED_AS_A_COST: &[Scenario] =
     ];
 
 /// "Activate ... only if a card left your graveyard this turn": a card that left another
-/// player's graveyard does not count. The artifact is cast in the main phase because XMage would
+/// player's graveyard does not count. The artifact is cast in the main phase because `XMage` would
 /// ask for its surveil at the upkeep before.
 const LEFT_THIS_TURN: &[Scenario] = &[
     Scenario::new("Essence Anchor makes a token once a card has left your graveyard")
