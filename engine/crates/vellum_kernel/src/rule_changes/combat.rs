@@ -141,6 +141,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::KeyedCost { .. }
+        | Governed::GrantPayment { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

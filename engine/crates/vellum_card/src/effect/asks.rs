@@ -170,7 +170,7 @@ impl Effect {
             | Effect::RevealUntil { .. }
             | Effect::ChooseFor(_)
             | Effect::PutIntoLibrary { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
@@ -383,7 +383,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

@@ -504,6 +504,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::TracksSpellCasts,
     );
+    // A rule may give any spell a keyword that pays with objects.
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::GrantPayment { .. }),
+        Capability::PaysWithObjects,
+    );
     if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
         found |= Capability::KeyedCostRule.bit();
         found |= Capabilities::when(

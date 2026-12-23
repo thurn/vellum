@@ -54,6 +54,12 @@ impl ObjectMarks {
     /// [`crate::Capability::FirstCounters`], and cleared as the next turn begins.
     pub const COUNTERS_PUT: ObjectMarks = ObjectMarks::of(1 << 10);
 
+    /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
+    /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
+    /// no other object of this set is a card in exile. Written only in a game with
+    /// [`crate::Capability::GivesSuspend`].
+    pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
+
     /// The statuses the layers read: renowned, saddled and harnessed.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
         .union(ObjectMarks::SADDLED)

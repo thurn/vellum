@@ -334,6 +334,9 @@ impl Ctx {
                 keyword,
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
+            Governed::GrantPayment { spells, keyword } => {
+                return self.granted_payment(spells, &who, keyword);
+            }
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(
@@ -454,6 +457,7 @@ impl Ctx {
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::KeyedCost { .. }
+            | Governed::GrantPayment { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

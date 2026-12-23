@@ -54,6 +54,38 @@ impl Ctx {
         clauses
     }
 
+    /// "You may cast any number of spells with mana value X or less from among them without
+    /// paying their mana costs."
+    pub(super) fn cast_any_number(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+        below: Option<Amount>,
+    ) -> String {
+        self.may = true;
+        self.clause(player, ("cast", "casts"), |c| {
+            let limit = match below {
+                Some(Amount::Plus(1, &most)) => {
+                    let most = match most {
+                        Amount::Fixed(_) => c.amount(most),
+                        _ => "X".to_owned(),
+                    };
+                    format!(" with mana value {most} or less")
+                }
+                Some(below) => format!(" with mana value less than {}", c.amount(below)),
+                None => String::new(),
+            };
+            let cards = c.objects(cards);
+            let free = if terms.free {
+                " without paying their mana costs"
+            } else {
+                ""
+            };
+            format!("any number of spells{limit} from among {cards}{free}")
+        })
+    }
+
     /// Whether `card` is a target in your graveyard, so that the spell it becomes would be put
     /// into yours too, rather than one in any graveyard.
     fn is_in_your_graveyard(&self, card: Objects) -> bool {

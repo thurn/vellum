@@ -40,6 +40,7 @@ use crate::table::GameTable;
 
 use own_amount::own_amount;
 pub use run::Run;
+pub(crate) use keyword::protect_next_spell;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;
 use scene::Registers;

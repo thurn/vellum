@@ -314,7 +314,7 @@ fn after_waterbend<L: Layout>(
     }
     let entry = top(s);
     if let StackItem::Spell { card, face, .. } = entry.item
-        && let Some(part) = convoke::part_of(t.def(card).face(face))
+        && let Some(part) = convoke::part_of(s, t, c.player, t.def(card).face(face))
     {
         let cost = total_cost(s, t, entry, &c)?;
         let left = step_count(convoke::payable_count(part, cost))?;

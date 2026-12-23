@@ -245,6 +245,16 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
             && keyword.alternative()
             && keyword.window().is_none()
             && cost.x == 0
+    } else if let Some(rule) = rule
+        && let crate::Governed::GrantPayment { keyword, .. } = rule.what
+    {
+        use crate::Keywords;
+        // One keyword that pays with objects as a spell is cast.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(
+                keyword,
+                Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
+            )
     } else {
         true
     }

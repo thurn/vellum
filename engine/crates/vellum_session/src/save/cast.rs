@@ -31,6 +31,7 @@ pub(super) fn act<L: Layout>(
             .chain(costs.is_free().then_some(CastingName::WithoutPaying))
             .chain(costs.escapes().then_some(CastingName::Escape))
             .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))
+            .chain((costs.has_granted_harmonize()).then_some(CastingName::Harmonize))
             .chain(given)
             .collect(),
         granted,

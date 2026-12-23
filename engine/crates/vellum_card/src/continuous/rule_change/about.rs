@@ -58,6 +58,7 @@ impl Governed {
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::KeyedCost { .. }
+            | Governed::GrantPayment { .. }
             | Governed::Player(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }

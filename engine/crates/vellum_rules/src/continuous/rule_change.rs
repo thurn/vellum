@@ -183,6 +183,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::KeyedCost { .. }
+        | Governed::GrantPayment { .. }
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)

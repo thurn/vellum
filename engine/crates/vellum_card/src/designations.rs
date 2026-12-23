@@ -97,6 +97,20 @@ pub static SPEED: CardDef = card_with_shape(
             })]),
     ],
 );
+
+/// The two triggered abilities of suspend that work in exile ([CR 702.62a]), which a card there
+/// has once an effect gives it suspend ([`crate::KeywordEffect::GainSuspend`]). The rules match
+/// them for each such card as the abilities of that card (`vellum_rules`' trigger matching), so
+/// "this card" is the exiled card and "you" is its owner. A game's table adds this definition by
+/// itself when one of its cards gives suspend (`vellum_kernel`'s `Capability::GivesSuspend`).
+///
+/// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
+pub static SUSPEND: CardDef = card_with_shape(
+    "Suspend",
+    Shape::Inherent,
+    &[Face::EMPTY.abilities(&[crate::SUSPEND_UPKEEP, crate::SUSPEND_CAST])],
+);
+
 /// The emblem's name (see CR 701.54c).
 pub const RING_NAME: &str = "The Ring";
 

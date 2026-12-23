@@ -143,7 +143,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ChangeMana { .. }
-        | Effect::GainFlashback(_)
+        | Effect::GainGraveyardCast { .. }
         | Effect::ControlPlayer(..)
         | Effect::Wish { .. }
         | Effect::Delay { .. }

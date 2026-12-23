@@ -486,7 +486,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExtraTurn(players, ability) => {
                 continuous::turns::extra_turn_instruction(self, players, ability)?
             }
-            Effect::GainFlashback(cards) => flashback::instruction(self, cards)?,
+            Effect::GainGraveyardCast { objects, keyword } => {
+                flashback::instruction(self, objects, keyword)?
+            }
             Effect::PermitCast {
                 player,
                 cards,
@@ -501,9 +503,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 copy,
                 face,
                 within_x,
+                any_number,
             } => {
                 let outcome = start::may_cast_instruction(
-                    self, player, card, *terms, free_below, copy, face, within_x,
+                    self, player, card, *terms, free_below, copy, face, within_x, any_number,
                 )?;
                 self.optional_taken(outcome)?
             }

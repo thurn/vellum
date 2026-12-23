@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::BoilingRockRioter
             copy: false,
             face: CastFace::Up,
             within_x: false,
+            any_number: false,
         }),
     ])
     .card();

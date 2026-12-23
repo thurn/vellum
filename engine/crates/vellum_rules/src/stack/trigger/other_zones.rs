@@ -17,10 +17,13 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{EventKind, Reason};
-use crate::state::{AbilityMask, AbilityRef, Flag, State, TriggeredAbility, Zone};
+use crate::state::{
+    AbilityController, AbilityMask, AbilityRef, Flag, ObjectRef, State, TriggeredAbility, Zone,
+};
 use crate::table::{Capability, GameTable};
 use vellum_card::PlayerDesignation;
 use vellum_kernel::listener;
+use vellum_kernel::memos::ObjectMarks;
 
 /// Visits the listeners of kind `k` among the triggered abilities that copy exceptions give
 /// the permanents that are copies ([`Copiable::given_abilities`]), in the order of the
@@ -371,7 +374,45 @@ pub(super) fn match_away<L: Layout>(
                     visit(s, l.trigger, of, None)?;
                 }
             }
+            if s.marks(slot).contains(ObjectMarks::SUSPEND) {
+                visit_given_suspend(s, t, k, source, controller, visit)?;
+            }
         }
+    }
+    Ok(())
+}
+
+/// Visits the listeners of kind `k` among suspend's two triggered abilities for `source`, a card
+/// in exile that an effect gave suspend (see [CR 702.62a]): they are the card's, as those it
+/// prints would be, and are kept in the table's definition of them
+/// ([`GameTable::suspend_card`]).
+///
+/// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
+fn visit_given_suspend<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    k: EventKind,
+    source: Option<ObjectRef<L>>,
+    controller: AbilityController<L>,
+    visit: &mut impl FnMut(
+        &mut State<L>,
+        &Trigger,
+        AbilityRef<L, TriggeredAbility>,
+        Option<Words>,
+    ) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let card = t
+        .suspend_card()
+        .expect("a game that gives a card suspend has its abilities");
+    for l in t.away_listeners(card, FaceIx::FRONT, k) {
+        let of = AbilityRef {
+            source,
+            card,
+            face: FaceIx::FRONT,
+            ability: TriggeredAbility::own(l.ability),
+            controller,
+        };
+        visit(s, l.trigger, of, None)?;
     }
     Ok(())
 }

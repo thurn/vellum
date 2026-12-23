@@ -63,12 +63,12 @@ pub(super) type Reduced = (ReducingKeyword, &'static Chosen);
 
 /// The reduced cost among `costs`: its keyword, and the part that sacrifices or taps with one
 /// object its filter accepts, a creature or, for "emerge from [quality]", one of that quality.
-/// None without emerge or harmonize.
-pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
+/// None without emerge or harmonize, which a face prints or an effect gives.
+pub(super) fn reduced(t: &GameTable, face: &Face, costs: Castings) -> Option<Reduced> {
     if costs.is_empty() {
         return None;
     }
-    costs.listed(face).find_map(|option| {
+    costs.paid(face, t.keyed_grants()).find_map(|option| {
         let CastingOption::Reduced { keyword, parts, .. } = option else {
             return None;
         };
@@ -90,7 +90,7 @@ fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<Reduced> 
     match entry.item {
         StackItem::Spell {
             card, face, costs, ..
-        } => reduced(t.def(card).face(face), costs),
+        } => reduced(t, t.def(card).face(face), costs),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
     }
 }

@@ -19,7 +19,7 @@ mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
-use keyed::keyed_cost_neighbours;
+use keyed::{granted_payment_neighbours, keyed_cost_neighbours};
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
@@ -723,6 +723,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             keyword,
             cost,
         } => keyed_cost_neighbours(spells, keyword, cost),
+        G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads.
         G::Goaded => Vec::new(),

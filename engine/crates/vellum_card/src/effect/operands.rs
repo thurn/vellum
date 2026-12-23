@@ -266,7 +266,7 @@ impl Effect {
             | Effect::Transform(objects)
             | Effect::Flip(objects)
             | Effect::Reveal(objects)
-            | Effect::GainFlashback(objects)
+            | Effect::GainGraveyardCast { objects, .. }
             | Effect::PutIntoLibrary { objects, .. }
             | Effect::Explore(objects)
             | Effect::Mutate(objects)

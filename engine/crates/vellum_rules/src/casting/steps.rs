@@ -552,6 +552,11 @@ pub(super) fn finish<L: Layout>(
     {
         s.count_commander_cast(spell.slot);
     }
+    if t.can(Capability::ProtectsNextSpell)
+        && let Some(spell) = top(s).spell().and_then(|spell| s.spell(spell))
+    {
+        crate::interpret::protect_next_spell(s, t, c.player, spell)?;
+    }
     let entry = top(s);
     if let StackItem::Spell {
         object: spell,

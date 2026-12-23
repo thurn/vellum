@@ -45,6 +45,7 @@ static MADNESS_CAST_EFFECT: Effect = sequence(&[
         copy: false,
         face: CastFace::Up,
         within_x: false,
+        any_number: false,
     },
     if_then(
         Condition::Not(&Condition::Did),

@@ -342,7 +342,8 @@ impl crate::RuleChange {
             | Governed::SpellCap { spells: filter, .. }
             | Governed::SpendAsAnyColor(filter)
             | Governed::AlternativeCost { spells: filter, .. }
-            | Governed::KeyedCost { spells: filter, .. } => {
+            | Governed::KeyedCost { spells: filter, .. }
+            | Governed::GrantPayment { spells: filter, .. } => {
                 filter.walk(visit);
             }
             Governed::ActivateLoyaltyAbilities(objects)

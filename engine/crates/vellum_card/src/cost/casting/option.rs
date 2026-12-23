@@ -125,7 +125,7 @@ pub enum CastingOption {
     /// stack.'" The cost is `cost` and `parts`, as Dread Return's "Flashback--Sacrifice three
     /// creatures" or Faithless Looting's "Flashback {2}{R}". Flashback an effect grants
     /// for the card's mana cost is a casting permission instead
-    /// ([`crate::Effect::GainFlashback`]).
+    /// ([`crate::Effect::GainGraveyardCast`]).
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     Flashback {

@@ -223,7 +223,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 702.34a
 
-use vellum_card::{FaceIx, FlashbackCost, Objects};
+use vellum_card::{FaceIx, FlashbackCost, GraveyardKeyword, Objects, PermitStatus};
 use vellum_kernel::reference::{Graveyard, Spell};
 
 use crate::casting::start;
@@ -17,34 +17,32 @@ use crate::state::{
 };
 use crate::table::GameTable;
 
-/// The card in `object`'s slot gains flashback until end of turn, its flashback cost
-/// equal to its mana cost, for `player`
+/// The card in `object`'s slot gains `keyword` until end of turn, its cost equal to the card's
+/// mana cost, for `player`. Flashback
 /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
 /// [cost]' means 'You may cast this card from your graveyard if the resulting spell is an
 /// instant or sorcery spell by paying [cost] rather than paying its mana cost' and 'If the
 /// flashback cost was paid, exile this card instead of putting it anywhere else any time
-/// it would leave the stack.'" Only its owner can cast it from their graveyard, so
-/// `player` is its owner, or for a card in a shared graveyard, which is each player's, the
-/// player the effect is for.
+/// it would leave the stack.'" Harmonize (see CR 702.180a) is offered as the harmonize a face
+/// prints is, with the mana cost for its cost ([`start::harmonized`]). Only its owner can cast
+/// it from their graveyard, so `player` is its owner, or for a card in a shared graveyard,
+/// which is each player's, the player the effect is for.
 pub fn grant<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &Resolution<'_, L>,
     object: ObjectRef<L>,
     player: Seat,
+    keyword: GraveyardKeyword,
 ) -> Result<(), Full> {
-    let terms = Permission {
-        player,
-        increase: 0,
-        on_adventure: false,
-        unavailable_on_turn: None,
-        free: false,
-        instead: None,
-        during_your_turn: false,
-        plays_land: false,
-        lands_tapped: false,
-        any_mana: false,
-        status: vellum_card::PermitStatus::None,
-        replacement: Some(MoveReplacement::Flashback),
+    let terms = match keyword {
+        GraveyardKeyword::Flashback => Permission {
+            replacement: Some(MoveReplacement::Flashback),
+            ..Permission::new(player)
+        },
+        GraveyardKeyword::Harmonize => Permission {
+            status: PermitStatus::Harmonized,
+            ..Permission::new(player)
+        },
     };
     start::permit(game, resolution, object, terms, Duration::EndOfTurn)
 }
@@ -173,15 +171,16 @@ pub fn paid<L: Layout>(s: &State<L>, spell: ObjectRef<L>) -> bool {
         .any(|r| r == MoveReplacement::Flashback)
 }
 
-/// [`Effect::GainFlashback`](vellum_card::Effect::GainFlashback): "[Cards] gain flashback until
-/// end of turn. The flashback cost is equal to its mana cost" (CR 702.34a): [`grant`], each
-/// card for its owner, who alone can cast it from their graveyard. A card in a shared
-/// graveyard has no owner and is in each player's graveyard, so it is granted to the
+/// [`Effect::GainGraveyardCast`](vellum_card::Effect::GainGraveyardCast): "[Cards] gain
+/// [flashback or harmonize] until end of turn. The [keyword] cost is equal to its mana cost":
+/// [`grant`], each card for its owner, who alone can cast it from their graveyard. A card in a
+/// shared graveyard has no owner and is in each player's graveyard, so it is granted to the
 /// effect's controller, who cast the spell or controls the ability that grants it. The
 /// outcome is the cards.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
+    keyword: GraveyardKeyword,
 ) -> Result<Outcome<L>, Full> {
     let cards = run.scene().objects(cards);
     for &slot in run.in_game_order(cards)?.iter() {
@@ -190,7 +189,7 @@ pub(crate) fn instruction<L: Layout>(
         let player = s.object(slot).owner().unwrap_or(taker);
         let card = s.object_ref(slot);
         let (game, resolution) = run.resolving();
-        grant(game, resolution, card, player)?;
+        grant(game, resolution, card, player, keyword)?;
     }
     Ok(Outcome::acted_on(run.state(), cards))
 }

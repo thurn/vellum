@@ -72,6 +72,7 @@ impl Castings {
             !self.is_free()
                 && !self.escapes()
                 && !self.has_granted_mayhem()
+                && !self.has_granted_harmonize()
                 && self.granted_keyed().is_none(),
             "one alternative cost at most"
         );
@@ -120,6 +121,7 @@ mod tests {
             Castings::ESCAPE,
             Castings::GRANTED_RETRACE,
             Castings::GRANTED_MAYHEM,
+            Castings::GRANTED_HARMONIZE,
         ] {
             assert_eq!(costs.granted_keyed(), None);
         }

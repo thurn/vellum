@@ -56,9 +56,9 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         }
     }
     if t.can(Capability::PaysWithObjects)
-        && ((delve::delves(face_ref)
+        && ((delve::delves(s, t, player, face_ref)
             && delve::delve_pays(s, t, funds, player, slot, face, costs, cost))
-            || convoke::part_of(face_ref).is_some_and(|index| {
+            || convoke::part_of(s, t, player, face_ref).is_some_and(|index| {
                 convoke::convoke_pays(s, t, funds, player, slot, face, index, cost)
             })
             || waterbend::card_pays(
@@ -112,7 +112,8 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
         | t.can(Capability::ManaChanges)
         || (t.can(Capability::PaysWithObjects)
             && (increase > 0
-                || face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS)
+                || super::super::payment_keywords::of(s, t, now.player, face)
+                    .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(
             s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x, 0,

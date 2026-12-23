@@ -87,7 +87,8 @@ pub fn reference_pays_with_objects<L: Layout>(
     face: crate::card::FaceIx,
     cost: ManaCost,
 ) -> Option<bool> {
-    let keywords = s.card_def(t, slot)?.face(face).keywords;
+    let face_def = s.card_def(t, slot)?.face(face);
+    let keywords = crate::casting::payment_keywords::of(s, t, player, face_def);
     let (types, convoke) = if keywords.contains(Keywords::CONVOKE) {
         (Types::CREATURE, true)
     } else if keywords.contains(Keywords::IMPROVISE) {

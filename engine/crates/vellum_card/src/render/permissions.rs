@@ -10,7 +10,9 @@ use crate::characteristics::Keywords;
 use crate::continuous::{
     Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, When,
 };
-use crate::effect::{Amount, CastFace, CastTerms, Effect, Objects, Players};
+use crate::effect::{
+    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -412,14 +414,24 @@ impl Ctx {
     }
 
     /// "Target instant card in your graveyard gains flashback until end of turn. The
-    /// flashback cost is equal to its mana cost."
-    pub(super) fn gain_flashback(&mut self, cards: Objects) -> Vec<String> {
+    /// flashback cost is equal to its mana cost." and the same of harmonize: "Its harmonize cost
+    /// is equal to its mana cost."
+    pub(super) fn gain_graveyard_cast(
+        &mut self,
+        cards: Objects,
+        keyword: GraveyardKeyword,
+    ) -> Vec<String> {
         let plural = self.is_plural(cards);
         let what = self.objects(cards);
         let gains = if plural { "gain" } else { "gains" };
+        let name = keyword.name();
+        let whose = match keyword {
+            GraveyardKeyword::Flashback => "the",
+            GraveyardKeyword::Harmonize => "its",
+        };
         vec![
-            format!("{what} {gains} flashback until end of turn"),
-            "the flashback cost is equal to its mana cost".to_owned(),
+            format!("{what} {gains} {name} until end of turn"),
+            format!("{whose} {name} cost is equal to its mana cost"),
         ]
     }
 
@@ -615,7 +627,11 @@ impl Ctx {
         copy: bool,
         face: CastFace,
         within_x: bool,
+        any_number: bool,
     ) -> Vec<String> {
+        if any_number {
+            return vec![self.cast_any_number(player, card, terms, free_below)];
+        }
         if within_x || face != CastFace::Up {
             return self.cast_face_down(player, card, terms.free, face, within_x);
         }

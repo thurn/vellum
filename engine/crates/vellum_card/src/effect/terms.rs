@@ -218,6 +218,10 @@ pub enum PermitStatus {
     /// ([`CastTerms::only_if`]). Only a permission in the game has it: the terms a card
     /// writes leave the status [`PermitStatus::None`].
     Conditional,
+    /// A card in a graveyard that an effect gave harmonize, its cost the card's mana cost
+    /// ([`crate::Effect::GainGraveyardCast`]). The permission lets its player cast the card for
+    /// that cost and in no other way, so nothing else that reads permissions to cast finds it.
+    Harmonized,
 }
 
 impl CastTerms {

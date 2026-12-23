@@ -1,12 +1,32 @@
 //! Builders for instructions that let a player cast a card.
 
 use crate::continuous::Duration;
-use crate::effect::{CastFace, CastTerms, Effect, Objects, Players};
+use crate::effect::{
+    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players,
+};
 
-/// [`Effect::GainFlashback`]: "[cards] gain flashback until end of turn. The flashback cost
-/// is equal to its mana cost."
+/// [`Effect::GainGraveyardCast`] of flashback: "[cards] gain flashback until end of turn. The
+/// flashback cost is equal to its mana cost." A keyword ability granted to a card that is no
+/// permanent ([`GraveyardKeyword::Flashback`]). Each card's owner is the player who may cast it.
 pub const fn gain_flashback(cards: Objects) -> Effect {
-    Effect::GainFlashback(cards)
+    Effect::GainGraveyardCast {
+        objects: cards,
+        keyword: GraveyardKeyword::Flashback,
+    }
+}
+
+/// [`Effect::GainGraveyardCast`] of harmonize: "[cards] gain harmonize until end of turn. Its
+/// harmonize cost is equal to its mana cost" ([CR 702.180a]): "“You may cast this card from your
+/// graveyard by paying [cost] and tapping up to one untapped creature you control rather than
+/// paying this spell’s mana cost,”". Each card's owner is the player who may cast it, and an X
+/// in its mana cost is announced as for any other cast.
+///
+/// [CR 702.180a]: https://yawgatog.com/resources/magic-rules/#R702180a
+pub const fn gain_harmonize(cards: Objects) -> Effect {
+    Effect::GainGraveyardCast {
+        objects: cards,
+        keyword: GraveyardKeyword::Harmonize,
+    }
 }
 
 /// [`Effect::PermitCast`]: "[player] may cast [cards] [duration]", on `terms`.
@@ -56,6 +76,7 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
         copy: false,
         face: CastFace::Up,
         within_x: false,
+        any_number: false,
     }
 }
 
@@ -72,6 +93,7 @@ pub const fn may_cast_on(player: Players, card: Objects, terms: &'static CastTer
         copy: false,
         face: CastFace::Up,
         within_x: false,
+        any_number: false,
     }
 }
 
@@ -86,6 +108,7 @@ pub const fn may_play_free(player: Players, card: Objects) -> Effect {
         copy: false,
         face: CastFace::Played,
         within_x: false,
+        any_number: false,
     }
 }
 
@@ -100,6 +123,7 @@ pub const fn may_cast_copy_free(player: Players, card: Objects) -> Effect {
         copy: true,
         face: CastFace::Up,
         within_x: false,
+        any_number: false,
     }
 }
 
@@ -117,5 +141,27 @@ pub const fn may_cast_face_down_within_x(player: Players, card: Objects) -> Effe
         copy: false,
         face: CastFace::DownTurnedUpWhenUsed,
         within_x: true,
+        any_number: false,
+    }
+}
+
+/// [`Effect::MayCast`] of several cards: "[player] may cast any number of spells with mana value
+/// less than [below] from among [cards] without paying their mana costs". The player casts one
+/// of the cards after another as the ability resolves, each following every step of casting
+/// before the next is offered ([CR 608.2g], quoted on [`may_cast_free`]), until they decline or
+/// no card left can be cast. "Mana value X or less" is `Amount::Plus(1, &X)`. A land can't be
+/// played so, and the cards not cast stay where they are. Kotis, the Fangkeeper.
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+pub const fn may_cast_any_number_free(player: Players, cards: Objects, below: Amount) -> Effect {
+    Effect::MayCast {
+        player,
+        card: cards,
+        terms: &CastTerms::FREE,
+        free_below: Some(below),
+        copy: false,
+        face: CastFace::Up,
+        within_x: false,
+        any_number: true,
     }
 }
