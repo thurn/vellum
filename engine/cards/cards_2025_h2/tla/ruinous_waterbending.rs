@@ -7,7 +7,7 @@
 //! All creatures get -2/-2 until end of turn. If this spell's additional cost was paid, whenever a
 //! creature dies this turn, you gain 1 life.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

@@ -7,7 +7,7 @@
 //! Exile X target creature cards from graveyards. For each creature card exiled this way, create a
 //! token that's a copy of it. At the beginning of your next end step, sacrifice those tokens.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

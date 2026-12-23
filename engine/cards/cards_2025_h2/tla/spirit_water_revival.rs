@@ -8,7 +8,7 @@
 //! your library, draw seven cards, and you have no maximum hand size for the rest of the game.
 //! Exile Spirit Water Revival.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

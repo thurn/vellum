@@ -8,7 +8,7 @@
 //! controls, counter it unless that player pays {2}.)
 //! When this creature enters, scry 2.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

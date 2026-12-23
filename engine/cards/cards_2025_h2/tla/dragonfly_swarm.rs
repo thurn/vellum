@@ -7,7 +7,7 @@
 //! This creature's power is equal to the number of noncreature, nonland cards in your graveyard.
 //! When this creature dies, if there's a Lesson card in your graveyard, draw a card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

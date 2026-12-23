@@ -5,7 +5,7 @@
 //! If a triggered ability of an Ally you control triggers, that ability triggers an additional
 //! time.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

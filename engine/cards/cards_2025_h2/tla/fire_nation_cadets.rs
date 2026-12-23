@@ -6,7 +6,7 @@
 //! this creature attacks, add {R}{R}. This mana lasts until end of combat.)
 //! {2}: This creature gets +1/+0 until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

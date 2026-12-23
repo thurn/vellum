@@ -14,7 +14,7 @@
 //! At the beginning of each upkeep, you may transform Aang, Master of Elements. If you do, you gain
 //! 4 life, draw four cards, put four +1/+1 counters on him, and he deals 4 damage to each opponent.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

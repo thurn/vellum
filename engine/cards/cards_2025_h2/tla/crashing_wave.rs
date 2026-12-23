@@ -8,7 +8,7 @@
 //! creatures your opponents control. (If a permanent with a stun counter would become untapped,
 //! remove one from it instead.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

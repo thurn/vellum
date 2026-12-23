@@ -8,7 +8,7 @@
 //! During your turn, you may cast cards exiled with Azula and you may cast them as though they had
 //! flash. Mana of any type can be spent to cast those spells.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

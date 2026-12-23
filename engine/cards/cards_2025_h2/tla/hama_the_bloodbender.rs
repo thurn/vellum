@@ -8,7 +8,7 @@
 //! value. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each
 //! one pays for {1}.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

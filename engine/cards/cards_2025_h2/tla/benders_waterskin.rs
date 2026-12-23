@@ -5,7 +5,7 @@
 //! Untap this artifact during each other player's untap step.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
