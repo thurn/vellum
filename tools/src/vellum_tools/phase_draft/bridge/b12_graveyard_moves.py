@@ -66,10 +66,7 @@ def graveyard_cards(value: object, build: Build) -> tuple[bool, str]:
     elif tag(value) == "Typed":
         yours, filter_ = typed_cards(value, build)
     else:
-        raise Unsupported(
-            f"effect:ChangeZoneAll.target: unsupported {tag(value)!r}",
-            f"effect:ChangeZoneAll.target@{tag(value)}",
-        )
+        raise reject(f"target@{tag(value)}", "unsupported target")
     if not yours:
         return False, f"Objects::All {{ zone: Zone::Graveyard, filter: {filter_} }}"
     if filter_ == "Filter::Any":
