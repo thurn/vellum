@@ -426,6 +426,23 @@ fn search_question_does_not_name_its_source() {
     );
 }
 
+/// An optional draw says how many cards it draws, with Arena's words for one.
+#[test]
+fn an_optional_draw_says_how_many_cards() {
+    let title = |count| {
+        let holes = Holes {
+            count,
+            source: Some("Starwinder"),
+            ..Holes::default()
+        };
+        let may = Prompt::new(Purpose::MayDraw).count(count);
+        english(&holes.said(&may, None).title)
+    };
+    assert_eq!(title(1), "Draw a card?");
+    assert_eq!(title(2), "Draw 2 cards?");
+    assert_eq!(title(7), "Draw 7 cards?");
+}
+
 /// A search for several cards says how many, and "up to" where it may find fewer.
 #[test]
 fn a_search_for_several_cards_says_how_many() {

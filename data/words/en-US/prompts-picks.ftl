@@ -521,8 +521,14 @@ prompt-may-shuffle =
     .title = Shuffle?
 
 # Arena: UrGalw_f35w 57:17.0, XYkigNjhINU 1:17:11.0 ("Draw a card?").
+# Composed: the title for several cards, as "you may draw that many cards" asks. `$count` is
+# how many.
 prompt-may-draw =
-    .title = Draw a card?
+    .title =
+        { $count ->
+            [1] Draw a card?
+           *[other] Draw { $count } cards?
+        }
 
 # Composed: as `prompt-may-draw`. No recording shows an exchange of life totals. `$yours` and
 # `$theirs` are the two totals before the exchange.

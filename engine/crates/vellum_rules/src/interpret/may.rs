@@ -28,7 +28,8 @@ const MAY_SEARCH: Prompt = Prompt::new(Purpose::MaySearch);
 /// [`Effect::May`] asks the named player whether to apply the effect (see [CR 608.2d]):
 /// "the player announces these while applying the effect." An exile question names the
 /// cards to exile ([`Purpose::Move`]), and a search question names what it may find
-/// ([`Purpose::MaySearch`]). The result is the chosen effect's outcome, or nothing when
+/// ([`Purpose::MaySearch`]). A draw question says how many cards the player would draw
+/// ([`Purpose::MayDraw`]), and is skipped when that is none. The result is the chosen effect's outcome, or nothing when
 /// no player was named, the question was skipped, or the player declined. An optional choice
 /// of a permanent to sacrifice skips its question when no permanent qualifies
 /// (see [CR 608.2d]): "The player can’t choose an option that’s illegal or impossible".
@@ -76,10 +77,24 @@ pub(super) fn instruction<L: Layout>(
             described = filter;
             (MAY_SEARCH, Bitboard::EMPTY)
         }
+        // The question counts the cards of the player it asks. A draw by someone else ("you
+        // may have target opponent draw three cards") keeps the general question, because
+        // "Draw 3 cards?" would read as the asked player's own draw.
         Effect::Draw {
-            count: Amount::Fixed(1),
-            ..
-        } => (Prompt::new(Purpose::MayDraw), Bitboard::EMPTY),
+            player: drawers,
+            count,
+        } => {
+            let cards = run.scene().count_amount(count)?;
+            if cards == 0 {
+                return run.carry_out_or_nothing(None);
+            }
+            if run.one(drawers) == Some(player) {
+                let cards = u16::try_from(cards).unwrap_or(u16::MAX);
+                (Prompt::new(Purpose::MayDraw).count(cards), Bitboard::EMPTY)
+            } else {
+                (MAY, Bitboard::EMPTY)
+            }
+        }
         Effect::Shuffle { .. } => (Prompt::new(Purpose::MayShuffle), Bitboard::EMPTY),
         // No question when the totals can't be exchanged, or are equal.
         Effect::ExchangeLife { with } => {
@@ -186,7 +201,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
         | Effect::Fateseal { .. }
-        | Effect::Draw { .. }
         | Effect::Discard { .. }
         | Effect::DiscardCards(_)
         | Effect::DiscardUpTo { .. }
