@@ -7,6 +7,7 @@
 //! "destroy" don't destroy this creature.)
 //! Equip abilities you activate that target Cloud cost {2} less to activate.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

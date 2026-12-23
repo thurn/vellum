@@ -7,6 +7,7 @@
 //! has "This Equipment's equip abilities cost {2} less to activate." Sacrifice that token at the
 //! beginning of the next upkeep.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

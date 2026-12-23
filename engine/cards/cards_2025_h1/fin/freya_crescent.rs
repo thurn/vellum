@@ -5,6 +5,7 @@
 //! Jump — During your turn, Freya Crescent has flying.
 //! {T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! Put Zack Fair's counters on that creature and attach an Equipment that was attached to Zack Fair
 //! to that creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

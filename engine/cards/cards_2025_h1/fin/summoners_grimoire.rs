@@ -8,6 +8,7 @@
 //! enchantment card, it enters tapped and attacking."
 //! Abraxas — Equip {3}
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{HERO, job_select};
