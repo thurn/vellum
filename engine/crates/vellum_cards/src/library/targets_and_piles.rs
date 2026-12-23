@@ -28,6 +28,7 @@ const BEAR: &str = names::GRIZZLY_BEARS;
 const INSPIRATION: &str = names::AURONS_INSPIRATION;
 const TOME: &str = names::JAYEMDAE_TOME;
 const RING: &str = names::MILLIKIN;
+const MOX: &str = names::MOX_OPAL;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
 
 /// Sorceress's Schemes returns an exiled card with flashback, or an instant in the graveyard,
@@ -134,10 +135,10 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
 /// Delivery Moogle searches the graveyard alone, or both zones at once.
 pub const MOOGLE_SCENARIOS: &[Scenario] = &[
     Scenario::new("Delivery Moogle finds Millikin in the graveyard")
-        .interaction(&[RING])
+        .interaction(&[RING, MOX])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS])
         .hand(P0, &[MOOGLE])
-        .graveyard(P0, &[RING])
+        .graveyard(P0, &[RING, MOX])
         .library(P0, &[ISLAND])
         .actions(&[
             ME.casts(MOOGLE),

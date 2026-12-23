@@ -220,6 +220,12 @@ def queue_answer(
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
             exporter.emit(f"setChoice({who}, false);")
             return
+    if purpose == "dig-alternate" and who == "playerB":
+        # `MemoriesReturningEffect` has its controller choose the opponent, after the first
+        # card is taken. The pick itself goes to the choice queue, as any other card does.
+        if not exporter.pile_opponent_named:
+            exporter.pile_opponent_named = True
+            exporter.emit('setChoice(playerA, "PlayerB");')
     mode = printed_mode(action)
     if mode is not None:
         # XMage numbers only the modes that haven't been chosen, where the ability says so.
@@ -549,14 +555,12 @@ def queue_answer(
             # Vellum answered silently because there is no target. XMage's `canChoose` then
             # says no even for "up to one", so XMage drops the trigger without asking.
             pass
-        elif (
-            n == 0
-            and "purpose" in action
-            and "for each opponent," in exporter.faces.oracle.get(source or "", "").lower()
-        ):
-            # Vellum answered silently because no opponent has a candidate. XMage's
-            # targets, one for each opponent, then ask nothing either.
-            pass
+        elif "for each opponent," in exporter.faces.oracle.get(source or "", "").lower():
+            # XMage's targets, one for each opponent, stop by themselves once each has one,
+            # and ask nothing where no opponent has a candidate. Only a choice of none is
+            # told to it.
+            if n == 0 and "purpose" not in action:
+                exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         # XMage removes the target of "up to X target" when X is 0, so it asks nothing.
         elif n == 0 and (most > 0 or exporter.announced_x != 0):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
