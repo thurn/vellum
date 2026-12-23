@@ -12,7 +12,7 @@ use super::{maker_of, object_rules, own_condition_holds};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, RuleKind, Rules, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Whether `player`'s life total can change: no rule change in force says it can't, as "Until
 /// your next turn, your life total can't change" does (see [CR 119.7], see [CR 119.8]). One AND while
@@ -202,10 +202,14 @@ fn one_draw_left<L: Layout>(
 
 /// What the rule changes in force for `player` do with mana they would lose as a step or phase
 /// ends, together (see [CR 500.5]): "Then any unspent mana left in a player's mana pool
-/// empties." Nothing in a game whose cards make no change to players.
+/// empties." Nothing in a game whose cards never keep or replace that mana, which reads nothing
+/// of the state.
 ///
 /// [CR 500.5]: https://yawgatog.com/resources/magic-rules/#R5005
 pub(crate) fn unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> UnspentMana {
+    if !t.can(Capability::KeepsUnspentMana) {
+        return UnspentMana::default();
+    }
     (s.rules_for(player).common(t.rules_of(RuleKind::Player)))
         .iter()
         .fold(UnspentMana::default(), |all, id| {
