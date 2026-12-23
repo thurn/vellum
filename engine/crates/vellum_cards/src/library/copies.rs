@@ -275,6 +275,8 @@ pub const COPY_FROM_GRAVEYARD: &[Scenario] = &[
             ME.chooses(DecisionKind::TriggerOrder, names::SUPERIOR_SPIDER_MAN),
             Resolve,
             ME.yes(),
+            stack(1),
+            ME.has(Zone::Exile, names::GRAVEDIGGER, 0),
             Resolve,
             ME.has(Zone::Hand, names::GRAVEDIGGER, 1),
             ME.has(Zone::Exile, names::GRAVEDIGGER, 0),
