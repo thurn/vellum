@@ -17,8 +17,8 @@ this plan differs, the shipped defaults are: the gate and candidate budgets, the
 allowance are as written here; the candidate cut does not tune up to 16 landings
 or 120 minutes; `[rules] auto_freeze = true` keeps the automatic landings freeze
 permanently enabled as a backstop alongside candidate incidents and
-revert-first, and `freeze_after_hours = 12` sets when it fires: 12 hours from
-receipt acceptance in train mode, which is the shipped mode, and 12 hours from
+revert-first, and `freeze_after_hours = 24` sets when it fires: 24 hours from
+receipt acceptance in train mode, which is the shipped mode, and 24 hours from
 the oldest landing `master` lacks with trains off (the default is 6); and
 `pool.adaptive_dispatch` is off until every reader supports it.
 
@@ -95,7 +95,7 @@ rounds, and automatic 6-hour landing freezes destabilized delivery:
    back to fix-forward only on conflict or ambiguity. Once candidate rounds and
    revert-first are live, remove timer-driven "master has not moved" babysitting
    tickets; keep the automatic landings freeze (`[rules] auto_freeze = true`,
-   `freeze_after_hours = 12`: 12 hours from receipt acceptance in train mode,
+   `freeze_after_hours = 24`: 24 hours from receipt acceptance in train mode,
    from the oldest landing `master` lacks otherwise) permanently enabled as a
    backstop alongside the manual operator stop and narrow broken-`green` /
    conflicting-input guards.
@@ -438,13 +438,13 @@ saved schedule and eligible receipts across restarts. It leaves recovery to an
 existing repair owner and waits for reconciliation before clearing the train
 alert.
 
-The automatic freeze stays enabled at twelve hours from receipt acceptance in
+The automatic freeze stays enabled at 24 hours from receipt acceptance in
 train mode. It preserves manual stops. See
 [Release train recovery](ignite.md#release-train-recovery). The candidate policy
 below applies with trains off.
 
 1. **Keep the automatic landing freeze permanently enabled as a backstop**
-   (`[rules] auto_freeze = true`, `freeze_after_hours = 12` in the live
+   (`[rules] auto_freeze = true`, `freeze_after_hours = 24` in the live
    configuration, default 6, and its `master-freeze` ticket) alongside candidate
    incidents, revert-first, and the manual operator emergency stop
    (`ignite emergency`). Replace timer-driven `master-lag` and
@@ -799,7 +799,7 @@ verified by explicit metrics before advancing:
      canonical build per OS, batched culprit search, exact prefix soundness)
      beside tip verification for 48 hours; then switch over.
    - Turn on revert-first with strict preflights + unproven check switch-off,
-     while **keeping the automatic landing freeze (12 hours in the live
+     while **keeping the automatic landing freeze (24 hours in the live
      configuration) permanently enabled as a backstop** (alongside manual
      operator stop + broken-`green` / 4h scoped input guards).
    - Advance `refs/ignite/green` directly on push via `recheck_builds = true`.
