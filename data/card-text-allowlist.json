@@ -686,9 +686,9 @@
   },
   "Cheering Crowd": {
     "reason": "wording",
-    "note": "A turn's first main phase is its precombat main phase (CR 505.1a). \"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
+    "note": "\"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
     "diff": [
-      "Cheering Crowd: at the beginning of each player's [-first-] {+precombat+} main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
+      "Cheering Crowd: at the beginning of each player's first main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
     ]
   },
   "Iron Spider, Stark Upgrade": {

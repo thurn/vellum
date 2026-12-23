@@ -4,7 +4,9 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::joins::{joined_by_and, joined_by_then, starts_sentence_with_then};
+use super::joins::{
+    continues_with_then, joined_by_and, joined_by_then, push_joined, starts_sentence_with_then,
+};
 use super::words::{colors, list};
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
@@ -426,7 +428,7 @@ impl Ctx {
                 previous = None;
                 continue;
             }
-            let then = previous.is_some_and(|before| joined_by_then(before, effect));
+            let then = previous.is_some_and(|before| continues_with_then(before, effect));
             let and = previous.is_some_and(|before| joined_by_and(before, effect, rest.first()));
             // "Draw three cards. Then discard two cards unless you discard a basic land
             // card": an instruction Oracle would join with ", then" starts a sentence of its
@@ -444,8 +446,9 @@ impl Ctx {
                     )
             });
             let joined_gain = and && matches!(effect, Effect::AddPlayerCounters { .. });
-            self.continued =
-                (then || joined_gain) && previous.and_then(subject_of) == subject_of(effect);
+            // "Create a token, then you gain 1 life": gaining life names you again.
+            self.continued = ((then && !matches!(effect, Effect::GainLife { .. })) || joined_gain)
+                && previous.and_then(subject_of) == subject_of(effect);
             let mut more = self.sequence_step(previous, effect, clauses.is_empty());
             self.continued = false;
             self.state_you = false;
@@ -603,7 +606,7 @@ impl Ctx {
             {
                 vec!["untap that creature".to_owned()]
             }
-            _ => self.effect(effect),
+            _ => self.effect_after(previous, effect),
         }
     }
 
@@ -733,17 +736,5 @@ pub(super) fn third_person(action: &str) -> String {
     match action.split_once(' ') {
         Some((verb, rest)) => format!("{verb}s {rest}"),
         None => format!("{action}s"),
-    }
-}
-
-/// Adds `clause` to `clauses`, joined to the last with ", then" where `then` says so:
-/// "Choose a card name, then target player mills a card".
-fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
-    match clauses.last_mut() {
-        Some(last) if then => {
-            last.push_str(", then ");
-            last.push_str(&clause);
-        }
-        _ => clauses.push(clause),
     }
 }

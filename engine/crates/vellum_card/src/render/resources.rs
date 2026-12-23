@@ -12,6 +12,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::{ManaColor, Term};
+use crate::trigger::Subject;
 
 impl Ctx {
     /// "Sacrifice two creatures", "each player sacrifices a creature of their choice", and "sacrifice
@@ -147,6 +148,14 @@ impl Ctx {
             && counted_kind == kind
         {
             format!("all {name} counters")
+        } else if on
+            && count == Amount::Counters(Objects::This, kind)
+            && self
+                .trigger
+                .is_some_and(|t| matches!(t.subject, Subject::This))
+        {
+            // "When this creature leaves the battlefield, put its +1/+1 counters on ...".
+            format!("its {name} counters")
         } else {
             self.count_of(
                 count,

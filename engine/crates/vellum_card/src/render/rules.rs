@@ -251,7 +251,7 @@ impl Ctx {
             }
             // "You may cast creature spells from the top of your library."
             Governed::CastFromLibraryTop(filter) => {
-                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+                let spells = self.noun(filter, Kind::Spell).every(Kind::Spell, true);
                 let whose = self.possessive(rule.players);
                 return format!("{who} may cast {spells} from the top of {whose} library");
             }

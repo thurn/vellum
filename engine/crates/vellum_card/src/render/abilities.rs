@@ -165,7 +165,8 @@ impl Ctx {
 
 /// Whether an intervening "if" about this object leaves "it" for the instruction after: "At the
 /// beginning of your draw step, if this artifact is tapped, it deals 1 damage to you", "if Katara
-/// is tapped, put a +1/+1 counter on her."
+/// is tapped, put a +1/+1 counter on her", "if Hydro-Man is a creature, he gets +1/+1 until end
+/// of turn."
 const fn condition_names_this(ability: &Ability) -> bool {
     matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
         && matches!(
@@ -173,6 +174,10 @@ const fn condition_names_this(ability: &Ability) -> bool {
             Behavior::Data(
                 Effect::DealDamage { .. }
                     | Effect::AddCounters {
+                        objects: Objects::This,
+                        ..
+                    }
+                    | Effect::Modify {
                         objects: Objects::This,
                         ..
                     }
@@ -386,7 +391,13 @@ impl Ctx {
         }) = layer.affected
             && super::references::mentions_owner(filter)
         {
-            (self.counted_objects(layer.affected), true)
+            (
+                format!(
+                    "other {}",
+                    self.every_object(Zone::Battlefield, filter, true)
+                ),
+                true,
+            )
         } else if layer.affected == crate::effect::build::permanents(crate::effect::build::land())
             && let [Modification::AddSubtypeWord(word)] = layer.modifications
             && word.read(&self.words).card_type() == crate::Types::LAND
@@ -428,8 +439,15 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
-        for &modification in layer.modifications {
-            if self.said_by_keyword_grant(modification, layer.modifications) {
+        let mut said = 0;
+        for (at, &modification) in layer.modifications.iter().enumerate() {
+            if at < said || self.said_by_keyword_grant(modification, layer.modifications) {
+                continue;
+            }
+            let is = if plural { "are" } else { "is" };
+            if let Some((types, count)) = self.added_types(&layer.modifications[at..], is, plural) {
+                predicates.push(types);
+                (said, after_keywords) = (at + count, false);
                 continue;
             }
             // "has haste and ward {1}": a granted ability directly after the keywords the same

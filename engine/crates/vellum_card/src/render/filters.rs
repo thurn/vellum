@@ -652,7 +652,8 @@ impl Noun {
                 let each: Vec<String> = (self.alternatives.iter())
                     .map(|one| one.phrase(kind, several))
                     .collect();
-                list(&each, "or")
+                // "Spider spells and noncreature spells"; a count's "and/or" joins only types.
+                list(&each, if joiner == "and" { "and" } else { "or" })
             }
             ([], None) => form(&"permanent".to_owned()),
             ([], Some(head)) => form(&head.to_owned()),

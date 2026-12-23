@@ -437,3 +437,15 @@ def test_strip_raid_word_removes_only_the_ability_word() -> None:
     assert render_diff.strip_raid_word(text, PLAIN) == (
         "When ~ enters, draw a card.\nLandfall—Draw a card."
     )
+
+
+def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> None:
+    text = "Return target creature card from your graveyard to the battlefield with {} +1/+1 counter on it."
+    assert render_diff.drop_additional_counter(
+        text.format("an additional"), PLAIN
+    ) == text.format("a")
+    # Each other creature "enters with an additional" counter: the renderer says that itself.
+    enters = (
+        "Each other creature you control enters with an additional +1/+1 counter on it."
+    )
+    assert render_diff.drop_additional_counter(enters, PLAIN) == enters

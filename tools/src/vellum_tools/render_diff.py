@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import cast
 
 from . import card, card_store, paths, workspace
+from .render_counters import drop_additional_counter
 from .render_phrases import (
     count_bonus_as_x,
     join_life_and_tokens,
@@ -513,6 +514,7 @@ NORMALIZATIONS: list[Normalization] = [
     unify_nonlegendary_copy,
     neuter_pronouns,
     drop_implied_control,
+    drop_additional_counter,
     share_spell_noun,
     trail_duration,
     put_count_before_duration,

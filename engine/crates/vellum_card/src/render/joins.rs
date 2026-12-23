@@ -258,6 +258,26 @@ impl Ctx {
     }
 }
 
+/// [`joined_by_then`], or "Create a 2/1 green Spider creature token with reach, then you gain 1
+/// life for each Spider you control", whose count includes the token just created.
+pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
+    let counts_the_token = matches!(
+        (before, after),
+        (
+            Effect::CreateTokens {
+                player: Players::You,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::GainLife {
+                player: Players::You,
+                amount: Amount::Count(_),
+            }
+        )
+    );
+    counts_the_token || joined_by_then(before, after)
+}
+
 /// Whether Oracle text joins two instructions with ", then": "draw a card, then discard a
 /// card", "shuffles ... into their library, then draws seven cards".
 pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
@@ -556,4 +576,16 @@ const fn loses_life_and(before: &Effect, after: &Effect) -> bool {
             }
         )
     )
+}
+
+/// Adds `clause` to `clauses`, joined to the last with ", then" where `then` says so:
+/// "Choose a card name, then target player mills a card".
+pub(super) fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
+    match clauses.last_mut() {
+        Some(last) if then => {
+            last.push_str(", then ");
+            last.push_str(&clause);
+        }
+        _ => clauses.push(clause),
+    }
 }
