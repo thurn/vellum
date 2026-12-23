@@ -1785,5 +1785,11 @@
     "card": "Shadow of the Goblin",
     "scenario": "generated 4: wait for a step twice on the battlefield",
     "gap": "The scenario starts inside the first main phase, after its trigger. XMage plays that step from its beginning, so the ability triggers once more and its discard takes the answer scripted for a later turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Notion Thief",
+    "scenario": "two opponents' Notion Thieves pass a third player's draw along once each",
+    "gap": "The scenario picks a replacement by the name Notion Thief, which both players' permanents have, so XMage's test player may apply the other one first."
   }
 ]
