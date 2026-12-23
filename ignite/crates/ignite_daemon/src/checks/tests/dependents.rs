@@ -7,6 +7,7 @@
 use std::fmt::Write;
 
 use ignite_core::protocol::hub::RunStage;
+use ignite_core::traits::Builds as _;
 
 use super::*;
 
@@ -348,5 +349,64 @@ fn verification_still_runs_the_room_and_replay_with_the_recording_pack() {
             .commands("cargo")
             .iter()
             .any(|args| args[1] == "prepare")
+    );
+}
+
+/// The shape of the engine's layout test: a `gate_inputs_direct_nextest` test in the library
+/// the change edits. The tree has no build of that product at the changed inputs, and the gate
+/// has no CPU minutes at all. It still builds the edited package and runs the test. What it
+/// reports as `deferred products` is for another package's test, which needs a wider build.
+#[test]
+fn a_direct_gate_test_without_a_current_product_is_built_and_run() {
+    const CONTRACT: &str = "rust:menu::layout_contract";
+    let manifest = MANIFEST.replace(
+        r#"needs = ["rust-tests"]"#,
+        r#"needs = ["rust-tests"]
+list_needs = ["rust-tests"]
+gate_inputs_direct_nextest = true
+gate_inputs = { "rust:menu::layout_contract" = ["rust/crates/menu/src/**/*.rs"] }"#,
+    );
+    let mut world = workspace(&manifest, &["rust/crates/menu/src/lib.rs"]);
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.gate.total_cpu_minutes = 0;
+    let suites: serde_json::Map<_, _> = [("menu", "layout_contract"), ("cards_tests", "exile")]
+        .into_iter()
+        .map(|(package, test)| {
+            let cases = serde_json::Map::from_iter([(
+                test.to_owned(),
+                serde_json::json!({"ignored": false, "filter-match": {"status": "matches"}}),
+            )]);
+            let suite = serde_json::json!({
+                "binary-id": package, "binary-name": package, "package-name": package,
+                "testcases": cases
+            });
+            (package.to_owned(), suite)
+        })
+        .collect();
+    *world.launcher.listing.lock().unwrap() =
+        serde_json::json!({ "rust-suites": suites }).to_string();
+    *world.launcher.nextest_run.lock().unwrap() =
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"menu::menu$layout_contract\"}\n".to_owned();
+    let tree = TreeId::new("tree-01").unwrap();
+    let edited = vec!["menu".to_owned()];
+    assert!(!world.builds.current(&tree, "rust-tests", &edited));
+
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(ran(&gated), [CONTRACT], "{gated:?}");
+    let builds = built(&world);
+    assert!(!builds.is_empty(), "{gated:?}");
+    for packages in &builds {
+        assert!(packages.contains(&edited[0]), "{builds:?}");
+        assert!(!packages.contains(&"cards_tests".to_owned()), "{builds:?}");
+    }
+    assert!(
+        gated
+            .price_lines
+            .contains(&("deferred".to_owned(), "products rust-tests".to_owned())),
+        "{:?}",
+        gated.price_lines
     );
 }
