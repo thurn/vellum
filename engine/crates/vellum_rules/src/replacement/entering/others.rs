@@ -4,17 +4,19 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::Amount;
+use vellum_card::{Amount, Objects};
 use vellum_kernel::query::Copiable;
 
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number};
+use crate::interpret::{Outcome, Run};
+use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
-use crate::state::{CounterKind, State};
+use crate::state::{Continuous, CounterKind, Duration, State};
 use crate::table::GameTable;
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
@@ -185,4 +187,35 @@ pub(super) fn counters_entering<L: Layout>(
         entry.additional = Some((kind, n));
     }
     Ok(entry)
+}
+
+/// [`Effect::EntersWithAdditional`](vellum_card::Effect::EntersWithAdditional): "that creature
+/// enters with an additional [kind] counter on it", about a spell still on the stack. The
+/// number is fixed now (see CR 608.2h), and the effect ends as the spell leaves the stack
+/// ([`State::entry_counters`]). A spell that has left the stack, or a number of zero, gives
+/// nothing.
+#[cold]
+#[inline(never)]
+pub(crate) fn enters_with_additional<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spells: Objects,
+    kind: CounterKind,
+    count: Amount,
+) -> Result<Outcome<L>, Full> {
+    let spells = run.scene().objects(spells);
+    let n = run.scene().amount(count)?;
+    if n <= L::Count::ZERO {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut affected = Bitboard::EMPTY;
+    for &slot in run.in_game_order(spells)?.iter() {
+        let Some(spell) = run.state().spell(run.state().object_ref(slot)) else {
+            continue;
+        };
+        let (game, resolution) = run.resolving();
+        let effect = Continuous::EntersWith(spell, kind, n);
+        crate::continuous::start(game, resolution, effect, Duration::Indefinite)?;
+        affected.insert(slot);
+    }
+    Ok(Outcome::acted_on(run.state(), affected))
 }

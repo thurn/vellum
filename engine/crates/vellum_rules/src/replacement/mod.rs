@@ -59,6 +59,7 @@ pub(crate) mod turns;
 pub use draws::dredges;
 pub(crate) use draws::{DrawReplacement, ability_card, draw, draw_count, dredge};
 pub(crate) use enchant::{Enchants, enchants, has_nothing_to_enchant, may_enter_enchanting};
+pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
 pub(crate) use entering::{
     choose_player, chosen_to_enter, controls_at_least, entering_player, entering_values,

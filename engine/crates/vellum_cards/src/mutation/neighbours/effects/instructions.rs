@@ -206,12 +206,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReturnToHand(o) => objects_of(o, Effect::ReturnToHand, &mut add),
         Effect::PutIntoGraveyard(o) => objects_of(o, Effect::PutIntoGraveyard, &mut add),
         Effect::ReturnToBattlefield(o) => objects_of(o, Effect::ReturnToBattlefield, &mut add),
-        Effect::ReturnTransformed { cards, under } => {
-            objects_of(cards, |cards| Effect::ReturnTransformed { cards, under }, &mut add);
-            if let Some(controller) = under {
-                faces::return_under(cards, controller, &mut add);
-            }
-        }
+        Effect::ReturnTransformed { .. } => faces::return_transformed(effect, &mut add),
         Effect::PutOntoBattlefield(onto) => battlefield::put_onto(onto, &mut add),
         Effect::GainFlashback(o) => objects_of(o, Effect::GainFlashback, &mut add),
         Effect::PutIntoLibrary {
@@ -517,6 +512,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::PutCountersOf { from, to } => counters::counters_of(from, to, &mut add),
+        Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
+            counters::up_to_and_entering(*effect, &mut add);
+        }
         // The counter moves the other way, or from or onto other objects.
         Effect::MoveCounter { kind, from, to } => {
             add(

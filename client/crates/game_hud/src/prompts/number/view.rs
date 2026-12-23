@@ -24,6 +24,7 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::PayAnyCounters
+            | Purpose::PutCounters
     ) || !matches!(prompt.body, ShapeBody::Number { .. })
     {
         return None;

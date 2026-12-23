@@ -326,7 +326,7 @@ pub(super) fn fires<L: Layout>(
             } else {
                 subject.matches(spell, words)
             };
-            if matches && cast_number::matches(s, t, controller, trigger.cast_number) {
+            if matches && cast_number::matches(s, t, controller, trigger) {
                 if of.source == Some(spell)
                     && let Some(paid) = paid_kinds(t, of, costs)
                 {

@@ -14,7 +14,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Entry, EventKind, Reason};
-use crate::state::{ObjectRef, State, Zone};
+use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
 use vellum_kernel::reference::Permanent;
@@ -202,7 +202,7 @@ pub fn return_transformed<L: Layout>(
     player: Seat,
     card: ObjectRef<L>,
 ) -> Result<(), Full> {
-    return_with_controller(game, player, card, None)
+    return_with_controller(game, player, card, None, None)
 }
 
 /// Shares the transformed-entry checks between the owner and specified-controller
@@ -220,6 +220,7 @@ fn return_with_controller<L: Layout>(
     player: Seat,
     card: ObjectRef<L>,
     controller: Option<Seat>,
+    counters: Option<(CounterKind, u8)>,
 ) -> Result<(), Full> {
     if !game.state.is_current(card) {
         return Ok(());
@@ -245,6 +246,7 @@ fn return_with_controller<L: Layout>(
     let entry = Entry {
         controller: Some(controller),
         face: FaceIx::BACK,
+        counters: counters.map(|(kind, n)| (kind, L::Count::from(n))),
         ..Entry::default()
     };
     let crafted = game.state.crafted_from(card.slot);
@@ -272,12 +274,15 @@ fn return_with_controller<L: Layout>(
 
 /// Returns each card transformed (CR 712.11a) in the order the game lists them. The outcome
 /// is the permanents that entered. An effect that names a controller must name one player.
+/// Each enters with `counters` on it, among the counters its own text or a rule gives it
+/// (see CR 614.12).
 #[cold]
 #[inline(never)]
 pub(crate) fn return_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
     controller: Option<Players>,
+    counters: Option<(CounterKind, u8)>,
 ) -> Result<Outcome<L>, Full> {
     let controller = match controller {
         Some(players) => match run.scene().players(players).sole() {
@@ -290,7 +295,7 @@ pub(crate) fn return_instruction<L: Layout>(
     let taker = run.taker();
     for &slot in run.in_game_order(cards)?.iter() {
         let card = run.state().object_ref(slot);
-        return_with_controller(run.game(), taker, card, controller)?;
+        return_with_controller(run.game(), taker, card, controller, counters)?;
     }
     Ok(run.now_in(cards, Zone::Battlefield))
 }

@@ -19,12 +19,12 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::state::{
-    ChosenSource, CounterKind, ObjectRef, RuleKind, ShieldAt, ShieldLimit, State, Subject, Zone,
-    ZoneKey,
+    CounterKind, FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldLimit, State,
+    Subject, Zone, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{Filter, Words};
+use vellum_card::{Filter, Objects, Recipients, Words};
 
 pub(crate) mod lasting;
 mod modifiers;
@@ -448,26 +448,66 @@ fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
 ///
 /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
 fn applies<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>, shield: ShieldAt<L>) -> bool {
-    let Some(chosen) = shield.shield.from else {
-        return true;
-    };
     // A shield outlives the object that made it, so its filter is read through the color
     // words it kept.
-    let words = Words::of_color_changes(chosen.colors);
-    chosen.object == p.source
-        && s.is_current(p.source)
-        && chosen_with(t, shield.source, chosen)
-            .is_none_or(|filter| filter.matches(s, t, p.source.slot, affected(s, p.to), &words))
+    match shield.shield.filter {
+        ShieldFilter::Any => true,
+        ShieldFilter::Source(chosen) => {
+            let words = Words::of_color_changes(chosen.chosen_by.colors);
+            chosen.object == p.source
+                && s.is_current(p.source)
+                && filter_at::<L>(t, shield.source, chosen.chosen_by, source_filter).is_none_or(
+                    |filter| filter.matches(s, t, p.source.slot, affected(s, p.to), &words),
+                )
+        }
+        ShieldFilter::Permanents(at) => {
+            let (Some(you), Some(filter)) = (
+                shield.player,
+                filter_at::<L>(t, shield.source, at, permanent_filter),
+            ) else {
+                return false;
+            };
+            let words = Words::of_color_changes(at.colors);
+            let accepts = |r: ObjectRef<L>| {
+                s.permanent(r).is_some() && filter.matches(s, t, r.slot, you, &words)
+            };
+            let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
+            (shield.shield.scope).matches(to, accepts(p.source), p.combat)
+        }
+    }
 }
 
-/// The filter a source was chosen with for a shield of the card `card`: the `from` of the
-/// prevention instruction in the ability that made it.
-fn chosen_with<L: Layout>(
+/// Reads a filter of a prevention instruction from its `to` and `from`.
+type FilterOf = fn(&'static Recipients, Option<&'static Filter>) -> Option<&'static Filter>;
+
+/// The `from` of a prevention instruction, by which the source of its shield is chosen.
+fn source_filter(_: &'static Recipients, from: Option<&'static Filter>) -> Option<&'static Filter> {
+    from
+}
+
+/// The filter of the permanents a prevention instruction covers.
+fn permanent_filter(
+    to: &'static Recipients,
+    _: Option<&'static Filter>,
+) -> Option<&'static Filter> {
+    if let Recipients::Permanents(Objects::All { filter, .. })
+    | Recipients::Both(_, Objects::All { filter, .. }) = to
+    {
+        Some(filter)
+    } else {
+        None
+    }
+}
+
+/// The filter of a shield of the card `card`, which `read` finds in the prevention
+/// instruction of the ability that made it.
+fn filter_at<L: Layout>(
     t: &GameTable,
     card: L::Card,
-    chosen: ChosenSource<L>,
+    at: FilterAt,
+    read: FilterOf,
 ) -> Option<&'static Filter> {
-    prevention_filter(body_of(t, card, chosen.face, chosen.ability)?)
+    prevention_filter(body_of(t, card, at.face, at.ability)?, read)
 }
 
 /// The instructions of the ability `ability` of a card's face, or of the face's spell with none:
@@ -496,31 +536,27 @@ fn body_of<C: vellum_kernel::CardId>(
     Some(effect)
 }
 
-/// The filter of the first prevention instruction in `effect` that names one.
+/// The filter `read` finds in the first prevention instruction of `effect` that has one.
 #[expect(
     clippy::too_many_lines,
     reason = "the exhaustive match classifies each effect instruction"
 )]
-fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
+fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static Filter> {
+    let find = |effect| prevention_filter(effect, read);
     match *effect {
-        Effect::PreventDamage {
-            from: Some(filter), ..
-        } => Some(filter),
-        Effect::Sequence(effects) => effects.iter().find_map(prevention_filter),
-        Effect::RollDie(vellum_card::Roll { results, .. }) => results
-            .iter()
-            .flat_map(|row| row.effect)
-            .find_map(prevention_filter),
+        Effect::PreventDamage { ref to, from, .. } => read(to, from),
+        Effect::Sequence(effects) => effects.iter().find_map(find),
+        Effect::RollDie(vellum_card::Roll { results, .. }) => {
+            results.iter().flat_map(|row| row.effect).find_map(find)
+        }
         Effect::If {
             then, otherwise, ..
-        } => prevention_filter(then).or_else(|| otherwise.and_then(prevention_filter)),
+        } => find(then).or_else(|| otherwise.and_then(find)),
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
         | Effect::ForEachPlayer { effect, .. }
-        | Effect::ForEachObject { effect, .. } => prevention_filter(effect),
-        Effect::Repeat { body, stop, .. } => {
-            prevention_filter(body).or_else(|| stop.action().and_then(prevention_filter))
-        }
+        | Effect::ForEachObject { effect, .. } => find(effect),
+        Effect::Repeat { body, stop, .. } => find(body).or_else(|| stop.action().and_then(find)),
         Effect::Choose { .. }
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }
@@ -586,7 +622,6 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
-        | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::SetLife { .. }
@@ -606,6 +641,8 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersUpTo { .. }
+        | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::MarkAbilityUsed

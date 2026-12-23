@@ -94,6 +94,27 @@ fn rollout_policy_takes_free_mulligan_when_offered_for_a_mulligan_hand() {
     assert_eq!(d.candidates.option(c), Some(Opt::FreeMulligan));
 }
 
+/// The rollout puts every lore counter it may on a Saga copy that lasts one turn.
+#[test]
+fn rollout_puts_the_most_lore_counters_on_its_token() {
+    use vellum_engine::card::Purpose;
+
+    let scenario = vellum_cards::library::summons::LORE[0];
+    let mut live = Live::new(&CARDS, &scenario).unwrap();
+    for action in &scenario.actions[..4] {
+        live.act(*action).unwrap();
+    }
+    let Step::Decide(decision) = live.position(ME.passes()).unwrap() else {
+        panic!("the chapter ended the game before asking for a number");
+    };
+    assert_eq!(decision.prompt.purpose, Purpose::PutCounters);
+    let table = live.table();
+    let mut scratch = Scratch::new();
+    let obs = observe(live.state(), table, &mut scratch, decision.decider);
+    let choice = RolloutPolicy::new(table).choose(table, obs, &decision);
+    assert_eq!(decision.candidates.option(choice), Some(Opt::Number(3)));
+}
+
 /// The rollout spends only the energy that improves its sweep and finishes resolving it.
 #[test]
 fn rollout_pays_for_wrath_of_the_skies_once() {

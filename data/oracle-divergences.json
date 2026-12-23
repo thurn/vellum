@@ -1083,5 +1083,19 @@
     "scenario": "Season of the Burrow exiles one permanent twice for two cards",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "Both picks of \"Exile target nonland permanent. Its controller draws a card.\" name one creature. The second finds it exiled already, and \"its controller\" is then who controlled it as it last was on the battlefield, so that player draws two cards, in Vellum and in XMage. Forge draws them only one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esper Origins",
+    "scenario": "A copy of Esper Origins from a graveyard stays a sorcery",
+    "cr": "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): \"Effects that read “[This permanent] enters with . . . ,” “As [this permanent] enters . . . ,” or “[This permanent] enters as . . . ” are replacement effects.\"",
+    "reason": "XMage keeps the finality counter under the id of the whole card and looks for it under the id of the back face that enters, so Summon: Esper Maduin enters without the counter its Oracle text gives it. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Esper Origins",
+    "scenario": "Esper Origins cast from a graveyard enters as its Saga with both counters",
+    "cr": "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): \"Effects that read “[This permanent] enters with . . . ,” “As [this permanent] enters . . . ,” or “[This permanent] enters as . . . ” are replacement effects.\"",
+    "reason": "XMage keeps the finality counter under the id of the whole card and looks for it under the id of the back face that enters, so Summon: Esper Maduin enters without the counter its Oracle text gives it. Forge agrees with Vellum."
   }
 ]

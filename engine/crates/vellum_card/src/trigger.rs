@@ -88,14 +88,18 @@ pub struct Trigger {
     pub chosen_name: bool,
 }
 
-/// Which cast this turn a trigger listens for. In both cases all spells count, even ones
-/// that don't pass the trigger's filter.
+/// Which cast this turn a trigger listens for. By [`CastNumber::InTurn`] and
+/// [`CastNumber::ByCaster`] all spells count, even ones that don't pass the trigger's filter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CastNumber {
     /// "The fourth spell of a turn": count the casts of every player together.
     InTurn(u8),
     /// "Their first spell each turn": count the event's caster's spells separately.
     ByCaster(u8),
+    /// "Your first Human creature spell each turn": count the event's caster's spells that the
+    /// trigger's own filter accepts, each judged as it became cast. One that was countered
+    /// counts, and so does one cast before the ability's source was on the battlefield.
+    ByCasterMatching(u8),
 }
 
 /// The event of a trigger: one of the kinds of event the engine raises. An entry names what

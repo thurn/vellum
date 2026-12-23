@@ -5,12 +5,49 @@ use crate::effect::{Amount, DividedTotal, Effect, Objects, Players};
 use crate::index::SpecIx;
 use crate::mana::{ManaColor, ManaSet};
 
-/// [`Effect::AddCounters`]: "put [count] [kind] counters on [objects]".
+/// [`Effect::AddCounters`]: "put [count] [kind] counters on [objects]"
+/// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a
+/// marker placed on an object or player that modifies its characteristics and/or
+/// interacts with a rule, ability, or effect."
 pub const fn add_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::AddCounters {
         objects,
         kind,
         count: Amount::Fixed(count),
+    }
+}
+
+/// [`Effect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
+/// names a number from none to `most` for each permanent as the instruction is carried out
+/// ([CR 608.2d]): "If an effect of a spell or ability offers any choices other than choices
+/// already made as part of casting the spell, activating the ability, or otherwise putting the
+/// spell or ability on the stack, the player announces these while applying the effect." That
+/// many are put on it at one time, so several lore counters pass several chapters of a Saga at
+/// once (see CR 715.2b). Esper Terra.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn add_counters_up_to(objects: Objects, kind: CounterKind, most: u8) -> Effect {
+    Effect::AddCountersUpTo {
+        objects,
+        kind,
+        most,
+    }
+}
+
+/// [`Effect::EntersWithAdditional`]: "[spells] enter with [count] additional [kind] counters
+/// on them" ([CR 614.1c]): "Effects that read '[This permanent] enters with . . . ,' 'As
+/// [this permanent] enters . . . ,' or '[This permanent] enters as . . . ' are replacement
+/// effects." The number is fixed as the instruction is carried out. The effect is about that
+/// spell alone and lasts until it leaves the stack: a spell that is countered gives nothing,
+/// and neither does its card if it enters the battlefield some other way later.
+/// Summon: Fenrir, Torgal, A Fine Hound.
+///
+/// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+pub const fn enters_with_additional(spells: Objects, kind: CounterKind, count: Amount) -> Effect {
+    Effect::EntersWithAdditional {
+        spells,
+        kind,
+        count,
     }
 }
 

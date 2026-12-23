@@ -85,6 +85,22 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// The answer to a [`Purpose::PutCounters`] choice: the most counters that do not hurt the
+    /// decider's own permanent, or that hurt an opponent's, and none otherwise. The first option
+    /// would put none, and a Saga copy that lasts one turn would do nothing but its first
+    /// chapter.
+    ///
+    /// [`Purpose::PutCounters`]: vellum_engine::card::Purpose::PutCounters
+    pub(super) fn put_counters(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let mine = (d.about.sole()).is_some_and(|slot| self.obs.controller(slot) == self.me);
+        let hurts = d.prompt.counter_kind().is_some_and(|kind| worth(kind) < 0);
+        let sign = if mine == hurts { -1 } else { 1 };
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(n)) => Some(sign * n.quantity()),
+            _ => None,
+        })
+    }
+
     /// The answer to a [`Purpose::PayAnyCounters`] choice: the least amount with the best
     /// score ([`Policy::counter_payment_score`]).
     ///

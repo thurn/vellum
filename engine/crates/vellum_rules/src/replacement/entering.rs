@@ -19,6 +19,7 @@ mod copying;
 mod others;
 pub(crate) use choose::player as choose_player;
 pub(super) use copying::entering_copy;
+pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
@@ -293,6 +294,12 @@ pub(super) fn entering<L: Layout>(
         && let Some(kind) = crate::casting::counter_entering(s, t, slot)
     {
         others::add(&mut entry, kind, L::Count::from(1))?;
+    }
+    // The counters a resolved effect gave this spell, each a replacement effect (CR 614.1c) that
+    // modifies how the permanent enters. The spell is still in this slot, and an object that
+    // is no spell has none.
+    for (kind, n) in s.entry_counters(s.object_ref(slot)) {
+        others::add(&mut entry, kind, n)?;
     }
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Counters))

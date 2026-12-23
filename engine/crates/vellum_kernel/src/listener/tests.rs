@@ -235,3 +235,16 @@ fn where_an_ability_works_decides_what_is_matched() {
     );
     assert_eq!(listens_to(&draws, ZoneSet::ALL), Err(Unmatched::Zone));
 }
+
+/// "Your first Human creature spell each turn" counts the spells its filter accepts, so it
+/// needs a filter and a number.
+#[test]
+fn a_cast_numbered_by_its_filter_needs_one() {
+    let creature = Filter::Types(Types::CREATURE);
+    let first =
+        |n| Trigger::casts(Players::You, creature).numbered(CastNumber::ByCasterMatching(n));
+    assert_eq!(listens_to(&first(1), B), Ok(Some(EventKind::Cast)));
+    assert_eq!(listens_to(&first(0), B), Err(Unmatched::CastNumber));
+    let enters = Trigger::ENTERS.numbered(CastNumber::ByCasterMatching(1));
+    assert_eq!(listens_to(&enters, B), Err(Unmatched::CastNumber));
+}

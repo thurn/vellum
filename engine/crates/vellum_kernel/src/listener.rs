@@ -16,6 +16,8 @@ use vellum_card::{
     ZoneSet,
 };
 
+use vellum_card::trigger::CastNumber;
+
 use crate::event::{EventKind, Listens};
 use crate::filter::reads;
 use crate::rule_changes::RuleKind;
@@ -61,7 +63,8 @@ pub enum Unmatched {
     /// It is delayed and waits for an event other than the beginning of a step or phase, or
     /// its own source leaving the battlefield.
     Delayed,
-    /// A cast number was set on another kind of event, or is zero.
+    /// A cast number was set on another kind of event, is zero, or counts the spells a filter
+    /// accepts where the trigger has none.
     CastNumber,
     /// It works in a zone the engine matches no ability in ([`AWAY`]): a library or a hand.
     Zone,
@@ -112,11 +115,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     if let Some(number) = trigger.cast_number
         && (!matches!(trigger.event, TriggerEvent::Casts)
-            || matches!(
-                number,
-                vellum_card::trigger::CastNumber::InTurn(0)
-                    | vellum_card::trigger::CastNumber::ByCaster(0)
-            ))
+            || match number {
+                CastNumber::InTurn(n) | CastNumber::ByCaster(n) => n == 0,
+                // The count is of the spells the filter accepts, so there is one.
+                CastNumber::ByCasterMatching(n) => {
+                    n == 0 || !matches!(trigger.subject, Subject::A(_))
+                }
+            })
     {
         return Err(Unmatched::CastNumber);
     }

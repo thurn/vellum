@@ -170,6 +170,15 @@ prompt-pay-any-counters =
     .unnamed = Choose amount to pay.
     .confirm = Pay { $count }
 
+# Composed: the recordings show no choice of how many counters to put, as Esper Terra's "Put up
+# to three lore counters on it" asks. Its words are the card's own, and its button says the
+# number, as Arena's "Submit 0" does (IHPV6yRaFlk 35:30.0). `$counter` is the counter's name
+# ("lore") and `$name` the permanent's. `.unnamed` is for a permanent the view can't name.
+prompt-put-counters =
+    .title = Put { $counter } counters on { $name }.
+    .unnamed = Put { $counter } counters.
+    .confirm = Submit { $count }
+
 # Arena: g_Oit-lEcs4 10:46.0 ("Select Cost", over "Φ represents a cost of 2 life.", with "Done"
 # and "Cancel": Dismember cast).
 prompt-phyrexian-cost =

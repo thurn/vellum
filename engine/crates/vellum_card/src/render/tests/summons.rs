@@ -1,13 +1,16 @@
 //! A Saga that is a creature: its chapters, flavor words and keywords, as the Summons and the
 //! Dominants' back faces print them.
 
-use super::{one_face, render};
+use super::{one_face, render, render_ability};
+use crate::counter::CounterKind;
 use crate::definition::FlavorWord;
 use crate::effect::build::{
-    draw, exile, permanents, return_to_battlefield, sequence, this, those, you,
+    add_counters_up_to, draw, enters_with_additional, exile, permanents, prevent_all_damage,
+    return_to_battlefield, return_transformed_with, sequence, target, this, those, you,
 };
 use crate::prelude::{Ability, CardDef, Face, Types};
-use crate::{Amount, Effect, Filter, Keywords, Objects, Players, Subtype, Subtypes};
+use crate::trigger::{CastNumber, Trigger};
+use crate::{Amount, Effect, Filter, Keywords, Objects, Players, Subtype, Subtypes, TargetSpec};
 
 const SAGA_CREATURE: Face = Face::EMPTY
     .types(Types::ENCHANTMENT.union(Types::CREATURE))
@@ -83,5 +86,81 @@ fn a_chapter_that_returns_its_saga_names_no_controller() {
         render(&CARD),
         "III — Tap all lands your opponents control. Exile this Saga, then return it to the \
          battlefield."
+    );
+}
+
+/// "Put up to three lore counters on it" (Esper Terra).
+#[test]
+fn an_optional_number_of_counters_says_up_to() {
+    static PUT: Effect = add_counters_up_to(target(), CounterKind::Lore, 3);
+    static CHAPTER: Ability = Ability::chapter(1)
+        .target(&TargetSpec::creature())
+        .effect(&PUT);
+    static CARD: CardDef = one_face("Test Summon", &[SAGA_CREATURE.abilities(&[CHAPTER])]);
+    assert_eq!(
+        render(&CARD),
+        "I — Put up to three lore counters on target creature."
+    );
+}
+
+/// "Put it onto the battlefield transformed ... with a finality counter on it" (Esper Origins).
+#[test]
+fn a_card_put_onto_the_battlefield_transformed_names_its_counters() {
+    static BACK: Effect = sequence(&[
+        exile(this()),
+        return_transformed_with(those(), CounterKind::Finality, 1),
+    ]);
+    static CARD: CardDef = one_face(
+        "Test Summon",
+        &[SAGA_CREATURE.abilities(&[Ability::chapter(1).effect(&BACK)])],
+    );
+    let text = render(&CARD);
+    assert!(
+        text.contains(
+            "onto the battlefield transformed under its owner's control with a finality counter \
+             on it"
+        ),
+        "{text}"
+    );
+}
+
+/// Torgal's trigger: "your first Human creature spell each turn", and what it does to the spell.
+#[test]
+fn a_cast_numbered_by_its_filter_names_the_kind_of_spell() {
+    static FIRST: Trigger = Trigger::casts(
+        Players::You,
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Subtype(Subtype::Human),
+        ]),
+    )
+    .numbered(CastNumber::ByCasterMatching(1));
+    static COUNTER: Effect =
+        enters_with_additional(Objects::TriggeredOn, CounterKind::PlusOne, Amount::Fixed(1));
+    let text = render_ability(&Ability::triggered(&FIRST).effect(&COUNTER));
+    assert!(
+        text.starts_with("Whenever you cast your first Human creature spell each turn, "),
+        "{text}"
+    );
+    assert!(
+        text.contains("enters with an additional +1/+1 counter on it"),
+        "{text}"
+    );
+}
+
+/// Summon: Alexander's "prevent all damage that would be dealt to creatures you control".
+#[test]
+fn a_prevention_for_permanents_names_them() {
+    const YOURS: Objects = permanents(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+    ]));
+    static CARD: CardDef = one_face(
+        "Test Summon",
+        &[SAGA_CREATURE.abilities(&[Ability::chapter(1).effect(&prevent_all_damage(YOURS))])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "I — Prevent all damage that would be dealt to all creatures you control this turn."
     );
 }

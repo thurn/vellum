@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::{ControlSpan, TextChange};
+use vellum_card::{ControlSpan, CounterKind, TextChange};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -39,7 +39,9 @@ pub mod control;
 pub mod copy;
 mod cost;
 mod damage;
+mod enters_with;
 pub mod extra_turn;
+mod kinds;
 mod mana;
 mod moves;
 mod on;
@@ -57,11 +59,14 @@ pub use change::{Characteristics, LayerChange, Resolved, read_layer};
 pub use control::Controlling;
 pub use cost::CostChange;
 pub use damage::{DamageEffect, DamageEffectAt};
+use kinds::Kinds;
 pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
 pub use on::EffectsOn;
 pub use permission::{Instead, Permission, Permitted};
-pub use prevention::{ChosenSource, Shield, ShieldAt, ShieldLimit, ShieldScope};
+pub use prevention::{
+    ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldScope,
+};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
 
@@ -138,6 +143,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Replaces damage that would be dealt to the player, or to them and the permanents they
     /// control ([`damage`]).
     Damage(Seat, DamageEffect),
+    /// The permanent the spell becomes enters with this many additional counters
+    /// ([`State::entry_counters`]).
+    EntersWith(Spell<L>, CounterKind, L::Count),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -148,7 +156,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::Layer(permanent, _) | Continuous::Regeneration(permanent) => {
                 Affects::object(permanent.into())
             }
-            Continuous::Cost(spell, _) => Affects::object(spell.into()),
+            Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
+                Affects::object(spell.into())
+            }
             Continuous::Move(object, _)
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
@@ -184,6 +194,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
             Continuous::Damage(_, effect) => Payload::Damage(effect),
+            Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
         }
     }
 }
@@ -313,6 +324,8 @@ pub enum Payload<L: Layout = Small> {
     InPhase(RuleId, u32),
     /// Replaces damage about the affected player ([`Continuous::Damage`]).
     Damage(DamageEffect),
+    /// Gives the permanent the affected spell becomes additional counters.
+    EntersWith(CounterKind, L::Count),
 }
 
 impl<L: Layout> Payload<L> {
@@ -334,30 +347,9 @@ impl<L: Layout> Payload<L> {
             Payload::Mana(_) => Kinds::MANA,
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,
+            Payload::EntersWith(..) => Kinds::ENTERS_WITH,
         }
     }
-}
-
-/// The kinds of payload among a store's entries: its index by kind, so that a reader of a
-/// kind with nothing live stops at one AND.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Kinds(u16);
-
-impl Kinds {
-    const LAYER: u16 = 1 << 0;
-    const MOVE: u16 = 1 << 1;
-    const RULE: u16 = 1 << 2;
-    const CAST: u16 = 1 << 3;
-    const COST: u16 = 1 << 4;
-    const REGENERATION: u16 = 1 << 5;
-    const PREVENTION: u16 = 1 << 6;
-    const COPY: u16 = 1 << 7;
-    const TEXT: u16 = 1 << 8;
-    const CONTROL: u16 = 1 << 9;
-    const EXTRA_TURN: u16 = 1 << 10;
-    const MANA: u16 = 1 << 11;
-    const IN_PHASE: u16 = 1 << 12;
-    const DAMAGE: u16 = 1 << 13;
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -672,6 +664,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Control { .. }
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
+                | Continuous::EntersWith(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }

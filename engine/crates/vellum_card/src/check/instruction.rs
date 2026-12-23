@@ -290,6 +290,22 @@ impl Scope<'_> {
             {
                 Err(Malformed::Target)
             }
+            // The effect outlasts the resolution that has the filter's X or players.
+            Effect::PreventDamage {
+                to:
+                    Recipients::Permanents(Objects::All { filter, .. })
+                    | Recipients::Both(_, Objects::All { filter, .. }),
+                ..
+            } if filter.needs_a_resolution() => Err(Malformed::ShieldFilter),
+            Effect::AddCountersUpTo { most: 0, .. }
+            | Effect::EntersWithAdditional {
+                count: Amount::Fixed(0),
+                ..
+            }
+            | Effect::ReturnTransformed {
+                counters: Some((_, 0)),
+                ..
+            } => Err(Malformed::NoCounters),
             Effect::CounterInto { zone, .. } => match zone {
                 Zone::Exile | Zone::Library => Ok(()),
                 Zone::Hand
@@ -621,6 +637,8 @@ impl Scope<'_> {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersUpTo { .. }
+            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

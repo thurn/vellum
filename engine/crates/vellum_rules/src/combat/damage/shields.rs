@@ -1,0 +1,161 @@
+//! The prevention shields an instruction makes ([CR 615.1]): "Such effects watch for a damage
+//! event that would happen and completely or partially prevent the damage that would be dealt."
+//!
+//! [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+//!
+//! Implements: CR 609.7a, CR 615.3
+
+use vellum_card::prompt::Purpose;
+use vellum_card::{Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone};
+
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::filter::Evaluate;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::interpret::{Outcome, Run};
+use crate::layout::Layout;
+use crate::state::{
+    ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, Shield, ShieldFilter,
+    ShieldLimit, ShieldScope, StackEntry, Subject, ZoneKey,
+};
+use crate::{continuous, interpret::choices};
+
+use super::parts;
+
+/// [`Effect::PreventDamage`](vellum_card::Effect::PreventDamage): a prevention shield on each
+/// named player or permanent until end of turn, players in turn order and then permanents in the
+/// order they entered the battlefield ([CR 615.3]): "Such effects last until they're used up
+/// or their duration has expired." For "a [filter] source of your choice" the controller
+/// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
+/// "The source is chosen when the effect is created." With none to choose, no shield begins.
+/// All damage to the permanents of a filter is prevented by one shield on the controller
+/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. The outcome is the
+/// permanents shielded.
+///
+/// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+pub(crate) fn prevent_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+    prevention: Prevention,
+    from: Option<&'static Filter>,
+    side: PreventSide,
+    combat_only: bool,
+) -> Result<Outcome<L>, Stop> {
+    let chosen = match from {
+        None => None,
+        Some(filter) => {
+            let (game, resolution) = run.resolving();
+            let controller = resolution.controller();
+            let words = resolution.words(game);
+            let candidates = sources(game, &resolution.entry, filter, controller, &words);
+            if candidates.is_empty() {
+                return Ok(Outcome::NOTHING);
+            }
+            let prompt = Prompt::new(Purpose::Choose);
+            let slot = choices::pick(game, resolution, controller, candidates, prompt)?;
+            Some(game.state().object_ref(slot))
+        }
+    };
+    let limit = match prevention {
+        Prevention::All => ShieldLimit::All,
+        Prevention::NextTime => ShieldLimit::NextTime,
+        Prevention::Next(n) => ShieldLimit::Next(n),
+    };
+    let written = {
+        let (game, resolution) = run.resolving();
+        FilterAt {
+            face: resolution.entry.face(),
+            ability: resolution.entry.ability(),
+            colors: resolution.words(game).color_changes(),
+        }
+    };
+    let shield = Shield {
+        limit,
+        scope: ShieldScope::new(side, combat_only),
+        filter: chosen.map_or(ShieldFilter::Any, |object| {
+            ShieldFilter::Source(ChosenSource {
+                object,
+                chosen_by: written,
+            })
+        }),
+    };
+    let (players, permanents) = parts(to);
+    if let Some(players) = players {
+        for player in run.in_turn_order(players) {
+            let (game, resolution) = run.resolving();
+            let effect = Continuous::Prevent(Subject::Player(player), shield);
+            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        }
+    }
+    let Some(objects) = permanents else {
+        return Ok(Outcome::NOTHING);
+    };
+    // "Prevent all damage that would be dealt to creatures you control this turn": one shield,
+    // whose filter is read as damage would be dealt (see CR 611.2c). A shield that is used up,
+    // or that has a source chosen for it, is one for each permanent.
+    if limit == ShieldLimit::All
+        && chosen.is_none()
+        && let Objects::All {
+            zone: Zone::Battlefield,
+            ..
+        } = objects
+    {
+        let shield = Shield {
+            filter: ShieldFilter::Permanents(written),
+            ..shield
+        };
+        let (game, resolution) = run.resolving();
+        let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
+        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        return Ok(Outcome::acted_on(
+            run.state(),
+            run.permanents(objects).slots(),
+        ));
+    }
+    let shielded = run.permanents(objects);
+    let mut left = shielded;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        let (game, resolution) = run.resolving();
+        let effect = Continuous::Prevent(Subject::Object(permanent.into()), shield);
+        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    }
+    Ok(Outcome::acted_on(run.state(), shielded.slots()))
+}
+
+/// The eligible damage sources `filter` accepts, read for `you` through `words`
+/// ([CR 609.7a]): "they may choose a permanent; a spell on the stack (including a permanent
+/// spell); any object referred to by an object on the stack, by a replacement or prevention
+/// effect that's waiting to apply, or by a delayed triggered ability that's waiting to trigger".
+/// Include the resolving entry, which the engine takes off its stack queue to run its body.
+/// A slot-based choice can show only a current object. A stale reference never nominates the
+/// new object in its slot (see CR 400.7).
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+fn sources<L: Layout>(
+    game: &Game<'_, L>,
+    resolving: &StackEntry<L>,
+    filter: &Filter,
+    you: Seat,
+    words: &Words,
+) -> Bitboard<L::Slot> {
+    let s = game.state();
+    let mut candidates: Bitboard<L::Slot> = s.battlefield().iter().copied().collect();
+    candidates |= s.zone(ZoneKey::Stack);
+    let referred = s
+        .stack()
+        .iter()
+        .chain(std::iter::once(resolving))
+        .flat_map(StackEntry::object_references)
+        .chain(
+            s.delayed()
+                .iter()
+                .flat_map(DelayedTrigger::object_references),
+        )
+        .chain(s.replacement_references());
+    for object in referred.filter(|&object| s.is_current(object)) {
+        candidates.insert(object.slot);
+    }
+    filter.select(s, game.table(), candidates, you, words)
+}

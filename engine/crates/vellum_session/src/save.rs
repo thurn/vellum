@@ -640,7 +640,7 @@ impl Act {
     /// chosen value is written as that value.
     fn number<L: Layout>(t: &GameTable, purpose: Purpose, n: L::Count) -> Act {
         let n = n.to_u64();
-        let chosen = (purpose != Purpose::PayAnyCounters)
+        let chosen = (!matches!(purpose, Purpose::PayAnyCounters | Purpose::PutCounters))
             .then(|| ChosenKind::of_purpose(purpose))
             .flatten()
             .zip(u8::try_from(n).ok())

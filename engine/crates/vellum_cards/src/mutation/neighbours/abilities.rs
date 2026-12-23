@@ -636,7 +636,8 @@ fn trigger_neighbours(
     if let Some(number) = trigger.cast_number {
         use vellum_card::CastNumber;
         let other = match number {
-            CastNumber::InTurn(n) => CastNumber::ByCaster(n),
+            // "Your first Human creature spell" reads as "your first spell".
+            CastNumber::InTurn(n) | CastNumber::ByCasterMatching(n) => CastNumber::ByCaster(n),
             CastNumber::ByCaster(n) => CastNumber::InTurn(n),
         };
         out.push((

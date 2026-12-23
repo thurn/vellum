@@ -363,9 +363,20 @@ impl Prompt {
         Self::new(Purpose::RemoveCounterEach).count(kind as u16)
     }
 
-    /// The kind of counter paid, for [`Purpose::PayCounters`] and [`Purpose::PayAnyCounters`].
+    /// A choice of how many counters of `kind` to put on a permanent, from 0 to `most`.
+    pub const fn put_counters(kind: CounterKind, most: u8) -> Prompt {
+        Self::new(Purpose::PutCounters)
+            .count(most as u16)
+            .most(kind as u16)
+    }
+
+    /// The kind of counter paid or put, for [`Purpose::PayCounters`],
+    /// [`Purpose::PayAnyCounters`] and [`Purpose::PutCounters`].
     pub fn counter_kind(self) -> Option<CounterKind> {
-        if matches!(self.purpose, Purpose::PayCounters | Purpose::PayAnyCounters) {
+        if matches!(
+            self.purpose,
+            Purpose::PayCounters | Purpose::PayAnyCounters | Purpose::PutCounters
+        ) {
             CounterKind::ALL.get(usize::from(self.most)).copied()
         } else {
             None

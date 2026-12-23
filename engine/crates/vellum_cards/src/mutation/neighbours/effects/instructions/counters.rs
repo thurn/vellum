@@ -6,7 +6,7 @@ use vellum_card::{Amount, Cost, CounterKind, DividedTotal, Effect, ManaCost, Obj
 use super::super::super::Kind;
 use super::super::super::costs::{parts, unsigned};
 use super::super::super::operands::{
-    chooser, counters as object_counters, objects_in, objects_of, player_count,
+    amounts, chooser, counters as object_counters, objects_in, objects_of, player_count,
     player_counters as counter_kinds,
 };
 
@@ -198,5 +198,68 @@ pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind,
     for (name, to) in objects_in(to, &|to| Effect::PutCountersOf { from, to }) {
         let effect = Effect::PutCountersOf { from, to };
         add(Kind::EffectObjects, format!("counters on {name}"), effect);
+    }
+}
+
+/// "Put up to three lore counters on it" with another limit, and "enters with an additional
+/// +1/+1 counter on it for each Wolf you control" with another number, each on other objects
+/// or of another kind.
+pub(super) fn up_to_and_entering(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match effect {
+        Effect::AddCountersUpTo {
+            objects,
+            kind,
+            most,
+        } => {
+            let build = |objects, kind, most| Effect::AddCountersUpTo {
+                objects,
+                kind,
+                most,
+            };
+            objects_of(objects, |objects| build(objects, kind, most), add);
+            add(
+                Kind::Amount,
+                format!("up to {}", most + 1),
+                build(objects, kind, most + 1),
+            );
+            if most > 1 {
+                add(
+                    Kind::Amount,
+                    format!("up to {}", most - 1),
+                    build(objects, kind, most - 1),
+                );
+            }
+            add(
+                Kind::Amount,
+                format!("exactly {most}"),
+                Effect::AddCounters {
+                    objects,
+                    kind,
+                    count: Amount::Fixed(most),
+                },
+            );
+            for (name, kind) in object_counters(kind) {
+                add(Kind::PlacedCounter, name, build(objects, kind, most));
+            }
+        }
+        Effect::EntersWithAdditional {
+            spells,
+            kind,
+            count,
+        } => {
+            let build = |spells, kind, count| Effect::EntersWithAdditional {
+                spells,
+                kind,
+                count,
+            };
+            objects_of(spells, |spells| build(spells, kind, count), add);
+            for (name, count) in amounts(count) {
+                add(Kind::Amount, name, build(spells, kind, count));
+            }
+            for (name, kind) in object_counters(kind) {
+                add(Kind::PlacedCounter, name, build(spells, kind, count));
+            }
+        }
+        _ => {}
     }
 }

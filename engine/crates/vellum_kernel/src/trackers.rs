@@ -39,7 +39,9 @@ mod places;
 mod tally;
 
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
-pub use places::{LARGE_PLACES, MATCHING_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies};
+pub use places::{
+    CAST_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies,
+};
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for
 /// each player, their counts, their flags of the turn, and the colors of the

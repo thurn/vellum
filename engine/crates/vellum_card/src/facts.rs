@@ -230,6 +230,8 @@ impl Effect {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersUpTo { .. }
+            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

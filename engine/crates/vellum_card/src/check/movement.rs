@@ -115,6 +115,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersUpTo { .. }
+        | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::MarkAbilityUsed

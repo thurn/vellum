@@ -11,23 +11,55 @@
 //!
 //! Implements: CR 400.7c, CR 615.7, CR 615.8
 
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
-use crate::relayout::{Relayout, slot};
+use crate::relayout::{Relayout, number, slot};
 use crate::state::State;
 use vellum_card::{ColorChanges, FaceAbility, FaceIx, PreventSide};
 
-use super::{ContinuousEffect, Kinds, Payload, Subject};
+use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Shield<L: Layout = Small> {
     pub limit: ShieldLimit,
     pub scope: ShieldScope,
-    /// The source it prevents damage from, if it was chosen for one; damage from any source
-    /// otherwise.
-    pub from: Option<ChosenSource<L>>,
+    pub filter: ShieldFilter<L>,
+}
+
+/// What a prevention shield is limited to besides the side of the damage it is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ShieldFilter<L: Layout = Small> {
+    /// Nothing: it is about the player or permanent it is on, and damage from any source.
+    Any,
+    /// Damage from the source a player chose for it.
+    Source(ChosenSource<L>),
+    /// Damage to the permanents a filter accepts as the damage would be dealt, and not the
+    /// player the shield is on, whom the filter reads as "you": "Prevent all damage that would
+    /// be dealt to creatures you control this turn." The effect changes no characteristics, so
+    /// it covers a creature that arrives later (see [CR 611.2c]): "A continuous effect generated
+    /// by the resolution of a spell or ability that doesn't modify the characteristics or change
+    /// the controller of any objects modifies the rules of the game, so it can affect objects
+    /// that weren't affected when that continuous effect began."
+    ///
+    /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+    Permanents(FilterAt),
+}
+
+/// Where the filter of a shield is written, and the words it is read through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct FilterAt {
+    /// The face of the shield's card, and its ability (none for the face's spell), that made
+    /// the shield.
+    pub face: FaceIx,
+    pub ability: Option<FaceAbility>,
+    /// The color words of the text the filter is read through: those of the ability's source
+    /// as the ability went on the stack, which the shield keeps once that object has changed
+    /// or gone ([`vellum_card::Words`]). Its subtype words read as printed: the payload has no
+    /// room for them, and no card's filter for a shield names a subtype.
+    pub colors: ColorChanges,
 }
 
 /// When a prevention shield is used up.
@@ -62,6 +94,7 @@ pub enum ShieldScope {
 }
 
 impl ShieldScope {
+    /// The scope of an instruction about `side` of the damage.
     pub const fn new(side: PreventSide, combat_only: bool) -> Self {
         match (side, combat_only) {
             (PreventSide::To, false) => Self::To,
@@ -73,7 +106,9 @@ impl ShieldScope {
         }
     }
 
-    fn matches(self, to: bool, by: bool, combat: bool) -> bool {
+    /// Whether it matches damage on whose recipient side (`to`) and source side (`by`) the
+    /// shield is.
+    pub fn matches(self, to: bool, by: bool, combat: bool) -> bool {
         match self {
             Self::To => to,
             Self::By => by,
@@ -97,20 +132,13 @@ pub struct ChosenSource<L: Layout = Small> {
     /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
     /// ([`State::carry_spell_shields`]).
     pub object: ObjectRef<L>,
-    /// The face of the shield's card, and its ability (none for the face's spell), that made
-    /// the shield: the filter it holds is what the source must still pass as it would deal
+    /// The filter it was chosen by, which the source must still pass as it would deal
     /// damage (see [CR 615.9]): "When the source would deal damage, the shield rechecks the
     /// source's properties. If the properties no longer match, the damage isn't prevented or
     /// replaced and the shield isn't used up."
     ///
     /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
-    pub face: FaceIx,
-    pub ability: Option<FaceAbility>,
-    /// The color words of the text the filter is read through: those of the ability's source
-    /// as the ability went on the stack, which the shield keeps once that object has changed
-    /// or gone ([`vellum_card::Words`]). Its subtype words read as printed: the payload has no
-    /// room for them, and no card's filter for a chosen source names a subtype.
-    pub colors: ColorChanges,
+    pub chosen_by: FilterAt,
 }
 
 impl<L: Layout> Relayout for Payload<L> {
@@ -138,18 +166,25 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::ExtraTurn(trigger) => Payload::ExtraTurn(trigger.map(|of| of.relayout())),
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Damage(effect) => Payload::Damage(effect),
-            Payload::Prevent(Shield { limit, scope, from }) => Payload::Prevent(Shield {
+            Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
+            Payload::Prevent(Shield {
                 limit,
                 scope,
-                from: from.map(|c| ChosenSource {
-                    object: ObjectRef {
-                        slot: slot(c.object.slot),
-                        incarnation: c.object.incarnation,
-                    },
-                    face: c.face,
-                    ability: c.ability,
-                    colors: c.colors,
-                }),
+                filter,
+            }) => Payload::Prevent(Shield {
+                limit,
+                scope,
+                filter: match filter {
+                    ShieldFilter::Any => ShieldFilter::Any,
+                    ShieldFilter::Source(c) => ShieldFilter::Source(ChosenSource {
+                        object: ObjectRef {
+                            slot: slot(c.object.slot),
+                            incarnation: c.object.incarnation,
+                        },
+                        chosen_by: c.chosen_by,
+                    }),
+                    ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
+                },
             }),
         }
     }
@@ -164,6 +199,8 @@ pub struct ShieldAt<L: Layout = Small> {
     pub source: L::Card,
     /// When it began: what tells it from another shield as entries before it end.
     pub timestamp: u16,
+    /// The player it is on, if it is on one: "you" to a [`ShieldFilter::Permanents`].
+    pub player: Option<Seat>,
     pub shield: Shield<L>,
 }
 
@@ -199,7 +236,8 @@ impl<L: Layout> State<L> {
         }
         for effect in self.effects.entries.as_mut_slice() {
             if let Payload::Prevent(Shield {
-                from: Some(source), ..
+                filter: ShieldFilter::Source(source),
+                ..
             }) = &mut effect.payload
                 && source.object == spell
             {
@@ -216,7 +254,9 @@ impl<L: Layout> State<L> {
     }
 
     /// The shields that match this damage's recipient, source and combat status, in the
-    /// order they began. The rules recheck any chosen source's properties separately.
+    /// order they began. The rules recheck any chosen source's properties separately, and read
+    /// the filter of each [`ShieldFilter::Permanents`], which is among them whatever permanent
+    /// the damage would be dealt to or by.
     pub fn shields_for(
         &self,
         recipient: Subject<L>,
@@ -231,16 +271,24 @@ impl<L: Layout> State<L> {
             .enumerate()
             .filter_map(move |(at, e)| match e.payload {
                 Payload::Prevent(shield)
-                    if shield.scope.matches(
-                        e.affected == recipient,
-                        e.affected == source,
-                        combat,
-                    ) =>
+                    if match shield.filter {
+                        ShieldFilter::Permanents(_) => shield.scope.matches(true, true, combat),
+                        ShieldFilter::Any | ShieldFilter::Source(_) => shield.scope.matches(
+                            e.affected == recipient,
+                            e.affected == source,
+                            combat,
+                        ),
+                    } =>
                 {
                     Some(ShieldAt {
                         at,
                         source: e.source,
                         timestamp: e.timestamp,
+                        player: if let Affects::Player(player) = e.affected {
+                            Some(player)
+                        } else {
+                            None
+                        },
                         shield,
                     })
                 }
@@ -258,6 +306,7 @@ impl<L: Layout> State<L> {
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
+                | Payload::EntersWith(..)
                 | Payload::Mana(_) => None,
             })
     }
@@ -304,8 +353,12 @@ impl<L: Layout> State<L> {
 
 impl<L: Layout> ContinuousEffect<L> {
     pub(super) fn chosen_shield_source(&self) -> Option<ObjectRef<L>> {
-        if let Payload::Prevent(shield) = self.payload {
-            shield.from.map(|chosen| chosen.object)
+        if let Payload::Prevent(Shield {
+            filter: ShieldFilter::Source(chosen),
+            ..
+        }) = self.payload
+        {
+            Some(chosen.object)
         } else {
             None
         }

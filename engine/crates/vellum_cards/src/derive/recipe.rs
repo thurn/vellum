@@ -288,7 +288,11 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) => {
             let count = match event.cast_number {
                 None => 1,
-                Some(CastNumber::InTurn(count) | CastNumber::ByCaster(count)) => count,
+                Some(
+                    CastNumber::InTurn(count)
+                    | CastNumber::ByCaster(count)
+                    | CastNumber::ByCasterMatching(count),
+                ) => count,
             };
             on(event, |player| {
                 Recipe::Cast(player, filter, Zone::Stack, count)

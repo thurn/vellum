@@ -275,6 +275,7 @@ impl Effect {
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
             | Effect::DistributeCounters { objects, .. }
+            | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
             // This object, and the partner it melds with.
             Effect::Meld(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),
@@ -285,7 +286,11 @@ impl Effect {
                 players: Some(player),
                 ..Operands::of_objects(cards)
             },
-            Effect::ReturnTransformed { cards: objects, under }
+            Effect::ReturnTransformed {
+                cards: objects,
+                under,
+                ..
+            }
             | Effect::PutOntoBattlefield(PutOnto { objects, under, .. }) => Operands {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects)
@@ -527,6 +532,11 @@ impl Effect {
                 Operands::of_players(player).amount(count)
             }
             Effect::AddCounters { objects, count, .. }
+            | Effect::EntersWithAdditional {
+                spells: objects,
+                count,
+                ..
+            }
             | Effect::Earthbend {
                 target: objects,
                 count,

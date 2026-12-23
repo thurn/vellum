@@ -5,7 +5,7 @@
 //! Implements: none. Maintains effect indexes and converts the store between layouts.
 
 use crate::bitboard::Bitboard;
-use crate::fit::{Misfit, room};
+use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
 use crate::ids::{CardId, SlotId};
 use crate::invariants::{At, Violation, check};
@@ -96,6 +96,9 @@ impl<L: Layout> Store<L> for Effects<L> {
             match e.payload {
                 Payload::Copy(values) => values.fits::<M>()?,
                 Payload::Layer(change) => change.fits::<M>()?,
+                Payload::EntersWith(_, count) => {
+                    fits_number::<M::Count>("additional counters", count.to_i64())?;
+                }
                 Payload::Move(_)
                 | Payload::Rule(_)
                 | Payload::RuleWith(..)

@@ -1925,7 +1925,12 @@ public final class VellumForgeHarness {
                 }
                 offered.add(sa);
             }
-            List<SpellAbility> matches = offered.stream()
+            // A keyword's selector ("Equip") starts its own ability, where another ability of the
+            // card may say the word: "Exile this Equipment, then return it to the battlefield".
+            List<SpellAbility> starting = offered.stream()
+                    .filter(sa -> sa.toString().startsWith(selector))
+                    .toList();
+            List<SpellAbility> matches = starting.size() == 1 ? starting : offered.stream()
                     .filter(sa -> sa.toString().contains(selector))
                     .toList();
             // Forge builds a description from its own script, whose wording may be older than
@@ -3812,8 +3817,22 @@ public final class VellumForgeHarness {
 
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max, Map<String, Object> params) {
-            return distributes(sa) ? run.shares.remove(0).get("count").getAsInt()
-                    : super.chooseNumber(sa, title, min, max, params);
+            if (distributes(sa)) {
+                return run.shares.remove(0).get("count").getAsInt();
+            }
+            // "Put up to three lore counters on it": Forge asks for each permanent.
+            JsonObject put = run.takeFor(player, "put-counters");
+            return put == null ? super.chooseNumber(sa, title, min, max, params)
+                    : counters(put, min, max);
+        }
+
+        /** The scripted number of counters, which Forge must allow. */
+        private int counters(JsonObject pick, int min, int max) {
+            long amount = pick.get("n").getAsLong();
+            if (amount < min || amount > max) {
+                throw new StepFailed(amount + " counters outside " + min + ".." + max);
+            }
+            return (int) amount;
         }
 
         @Override
@@ -3826,12 +3845,9 @@ public final class VellumForgeHarness {
                 return super.chooseNumber(sa, title, min, max);
             }
             // With nothing to choose between, Vellum asks nothing.
-            long amount = pick == null ? min : pick.get("n").getAsLong();
-            if (amount < min || amount > max) {
-                throw new StepFailed("counter payment " + amount + " outside " + min + ".." + max);
-            }
+            int amount = pick == null ? min : counters(pick, min, max);
             payingChosenEnergy = true;
-            return (int) amount;
+            return amount;
         }
 
         @Override

@@ -4,12 +4,14 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, Draws, Filter,
-    Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, Tally,
-    TriggerEvent, Zone,
+    Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, Subject,
+    Tally, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+use super::super::TableError;
 use super::face::counter_capabilities;
 use super::{Capabilities, Capability};
+use crate::rule_changes::Unchecked;
 use crate::trackers::{Count, TurnFlag};
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
@@ -64,11 +66,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    if ability
-        .trigger()
-        .is_some_and(|trigger| trigger.cast_number.is_some())
-    {
-        found |= Capability::SpellsCast.bit();
+    if let Some(number) = ability.trigger().and_then(|trigger| trigger.cast_number) {
+        found |= match number {
+            CastNumber::InTurn(_) | CastNumber::ByCaster(_) => Capability::SpellsCast,
+            CastNumber::ByCasterMatching(_) => Capability::TracksSpellCasts,
+        }
+        .bit();
     }
     if ability.trigger().is_some_and(|trigger| {
         matches!(
@@ -364,6 +367,32 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filt
         });
     }
     filters
+}
+
+/// The filter of each trigger of the cards of `defs` on the nth spell it accepts that a player
+/// casts each turn ([`CastNumber::ByCasterMatching`]), each once. No game is played with more
+/// than there are places for ([`crate::trackers::CAST_FILTER_PLACES`]).
+pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
+    let mut filters = Vec::new();
+    for def in defs {
+        for face in def.faces {
+            for trigger in (face.abilities.iter().chain(face.grants)).filter_map(Ability::trigger) {
+                if matches!(trigger.cast_number, Some(CastNumber::ByCasterMatching(_)))
+                    && let Subject::A(filter) = trigger.subject
+                    && !filters.contains(&filter)
+                {
+                    if filters.len() == crate::trackers::CAST_FILTER_PLACES {
+                        return Err(TableError::Rule {
+                            card: def.name,
+                            unchecked: Unchecked::Rules,
+                        });
+                    }
+                    filters.push(filter);
+                }
+            }
+        }
+    }
+    Ok(filters)
 }
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell

@@ -19,6 +19,7 @@ use super::{Ability, Behavior, OfKind, Timing};
 const RETURN_THIS_TRANSFORMED: Effect = Effect::ReturnTransformed {
     cards: Objects::This,
     under: None,
+    counters: None,
 };
 
 impl CostPart {
@@ -96,6 +97,7 @@ impl Ability {
                 Behavior::Data(Effect::ReturnTransformed {
                     cards: Objects::This,
                     under: None,
+                    counters: None,
                 })
             )
     }

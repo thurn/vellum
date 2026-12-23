@@ -217,6 +217,7 @@ impl Number {
                     i64::try_from(value.n)
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
                 ),
+                Purpose::PutCounters => Msg::prompt_put_counters_confirm(count),
                 _ => self.confirm.clone(),
             },
             caption: match self.purpose {
@@ -225,7 +226,8 @@ impl Number {
                 | Purpose::Replicate
                 | Purpose::Multikicker
                 | Purpose::Squad
-                | Purpose::PayAnyCounters => Msg::default(),
+                | Purpose::PayAnyCounters
+                | Purpose::PutCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
             },
             enabled: true,

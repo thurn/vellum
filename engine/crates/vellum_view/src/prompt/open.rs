@@ -216,6 +216,13 @@ fn word_selection<L: Layout>(
             let name = |kind| vellum_card::render::render_card_filter(kind, &words);
             view.title = Msg::prompt_search_pair(name(*a), name(*b));
         }
+        // "Put lore counters on {name}.", of the permanent that gets them.
+        Purpose::PutCounters
+            if let Some(kind) = d.prompt.counter_kind()
+                && let Some(permanent) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+        {
+            view.title = Msg::prompt_put_counters_title(kind.name(), permanent.name(t));
+        }
         // "Attach {name} to a Samurai.", of the Equipment the pick before took.
         Purpose::AttachTo
             if let Some(what) = holes.what

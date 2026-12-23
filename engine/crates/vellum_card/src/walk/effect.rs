@@ -135,6 +135,8 @@ impl Effect {
                 | Effect::DoubleCounters { .. }
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
+                | Effect::AddCountersUpTo { .. }
+                | Effect::EntersWithAdditional { .. }
                 | Effect::Monstrosity(_)
                 | Effect::Adapt(_)
                 | Effect::MarkAbilityUsed
@@ -192,11 +194,14 @@ impl Effect {
             Effect::AddCounters { kind, .. }
             | Effect::DistributeCounters { kind, .. }
             | Effect::AddPlayerCounters { kind, .. }
+            | Effect::AddCountersUpTo { kind, .. }
+            | Effect::EntersWithAdditional { kind, .. }
             | Effect::MoveCounter { kind, .. } => Some(*kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
             Effect::PutOntoBattlefield(put) => put.counters.map(|(kind, _)| kind),
+            Effect::ReturnTransformed { counters, .. } => counters.map(|(kind, _)| kind),
             // Doubling counters, and putting as many as another object has, only adds counters
             // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
@@ -243,7 +248,6 @@ impl Effect {
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
-            | Effect::ReturnTransformed { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)

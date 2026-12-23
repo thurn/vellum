@@ -17,6 +17,13 @@ pub enum Malformed {
     SearchRestriction,
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
+    /// An [`Effect::AddCountersUpTo`], [`Effect::EntersWithAdditional`] or
+    /// [`Effect::ReturnTransformed`] that gives no counters.
+    NoCounters,
+    /// An [`Effect::PreventDamage`] to the permanents of a filter that means something only a
+    /// resolving spell or ability has ([`Filter::needs_a_resolution`]): the filter is read
+    /// each time damage would be dealt, after that spell or ability has left the stack.
+    ShieldFilter,
     /// A single-faced card or meld component defines a different number of faces.
     ExpectedOneFace,
     /// A card with an alternate set of printed characteristics lacks exactly two faces.
@@ -382,6 +389,12 @@ impl Malformed {
                 "use a library search for a constrained search, with two alternatives and count two for one of each"
             }
             Malformed::ZeroDivisor => "`Amount::DividedBy` requires a positive divisor in `by`",
+            Malformed::NoCounters => {
+                "the number of counters is one or more: name it, or leave the instruction out"
+            }
+            Malformed::ShieldFilter => {
+                "damage is prevented to whatever the filter accepts later: name the permanents without X, a target or another part of the resolving ability"
+            }
             Malformed::ExpectedOneFace => {
                 "this card's shape takes exactly one `Face`: remove the extra faces from `card(...)`, or pass the card's printed shape to `card_with_shape`"
             }

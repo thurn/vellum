@@ -1209,5 +1209,38 @@
     "extra": [
       "battlefield"
     ]
+  },
+  "Esper Origins // Summon: Esper Maduin": {
+    "reason": "wording",
+    "note": "Oracle says \"if this spell was cast from a graveyard\"; the renderer says \"if you cast it from your graveyard\". The condition reads only the zone the spell was cast from.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Summon: Fenrir": {
+    "reason": "wording",
+    "note": "Oracle says \"if you control the creature with the greatest power or tied for the greatest power\"; the definition compares the greatest power among your creatures with the greatest among all creatures, and asks that you control one.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "among",
+      "least"
+    ]
+  },
+  "Terra, Magical Adept // Esper Terra": {
+    "reason": "wording",
+    "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". Oracle adds the ten mana in one sentence and the definition in five instructions, with nothing able to happen between them. The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails.",
+    "missing": [
+      "1",
+      "milled"
+    ],
+    "extra": [
+      "among",
+      "may",
+      "otherwise"
+    ],
+    "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, add, add, add, add, exile"
   }
 }

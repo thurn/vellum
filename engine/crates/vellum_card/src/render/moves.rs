@@ -4,8 +4,9 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{list, with_article};
+use super::words::{counted, list, with_article};
 use super::zones::owners;
+use crate::counter::CounterKind;
 use crate::effect::{
     Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, Regeneration,
 };
@@ -322,6 +323,30 @@ impl Ctx {
             None => owners(plural, "control"),
         };
         vec![format!("{clause} to the battlefield{how} under {control}")]
+    }
+
+    /// "Return it to the battlefield transformed under its owner's control". With counters,
+    /// Oracle text says "put": "put it onto the battlefield transformed under its owner's
+    /// control with a finality counter on it".
+    pub(super) fn return_transformed(
+        &mut self,
+        cards: Objects,
+        under: Option<Players>,
+        counters: Option<(CounterKind, u8)>,
+    ) -> Vec<String> {
+        let Some((kind, n)) = counters else {
+            return self.return_to_battlefield(cards, true, under);
+        };
+        let name = kind.name();
+        let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
+        let plural = self.is_plural(cards);
+        let control = under.map_or_else(
+            || owners(plural, "control"),
+            |player| format!("{} control", self.possessive(player)),
+        );
+        let on = if plural { "each of them" } else { "it" };
+        let rest = format!(" onto the battlefield transformed under {control} with {what} on {on}");
+        vec![self.acts(("put", "puts"), cards, &rest)]
     }
 
     /// "Exile Shiva, then return it to the battlefield", the last chapter of a Saga that

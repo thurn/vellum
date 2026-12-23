@@ -181,6 +181,8 @@
 //! | a rule change for one phase an effect added ("Only land creatures can attack during that combat phase.") | Effects: an entry on the player whose spell or ability added the phase, payload [`effects::Payload::InPhase`] of the rule's number and the number of the phase's first step in the turn's plan. In force once that step has been taken ([`State::phase_rules`]) and ended with the phase ([`State::end_phase_rules`]) |
 //! | mana of any type may be spent to cast a spell | Effects: an [`effects::Payload::Cost`] of [`effects::CostChange::AnyType`] on the spell, started as it is cast ([`State::paid_with_any_type`]) |
 //! | how many spells that a rule change's filter accepts each player cast this turn ("the first creature spell with flying you cast during each of your turns") | Trackers: a count at a place the table gives the rule change ([`trackers::Tallies::matching`]), noted with [`State::count_matching`] and read with [`State::matching_cast`] |
+//! | how many spells that a trigger's filter accepts each player cast this turn ("your first Human creature spell each turn") | Trackers: a count at a place the table gives the filter, noted with [`State::count_cast_filters`] and read with [`State::casts_matching`] |
+//! | additional counters a spell's permanent enters with ("that creature enters with an additional +1/+1 counter on it") | Effects: an entry on the spell, payload [`effects::Payload::EntersWith`], read as it enters with [`State::entry_counters`]. It ends with the spell |
 //! | a permission to cast a card, for a turn or for as long as it stays in its zone | Effects: an entry on the card, payload [`effects::Payload::Cast`] of an [`effects::Permission`] naming the player and the terms the spell is cast on; "this turn" is [`store::Duration::EndOfTurn`], and either way it ends with the card's object. [`State::cast_permissions`] reads them |
 //! | an extra cost a permission's terms add | Effects: an [`effects::Payload::Cost`] on the spell, started as it is cast from the permission's terms. Before the cast the cost is read of the permission; from then on of the cost changes on the spell ([`State::cost_increase`]) |
 //! | a spell exiled as it leaves the stack because of how it was cast, or cast with flashback | the permission's terms carry it to the cast, which starts an [`effects::Payload::Move`] on the spell: exile instead of a graveyard, or [`effects::MoveReplacement::Flashback`], exile instead of anywhere else (see CR 702.34a). Every move of the spell applies it where it applies any replacement (the rules' `replacement::moving`), and "was a flashback cost paid" is whether that replacement is on the spell |
@@ -291,7 +293,8 @@
 //! shield, a player-controlling effect ([`effects::control`]) or an extra turn
 //! ([`effects::extra_turn`]). A prevention shield is a payload on a player besides a rule
 //! change, control and an extra turn, and names the source of damage chosen for it, if any, by an [`object::ObjectRef`] that stops
-//! matching once that source changes zones. A payload is a
+//! matching once that source changes zones. One that covers permanents
+//! names a filter instead, which is asked of each permanent as damage would be dealt to it. A payload is a
 //! resolved kernel type: every word of the card that needed the resolving ability to
 //! settle it is settled, as [`store::Duration`] names the player "your next turn" means. A
 //! rule change is one the game numbered ([`rule_changes::RuleId`], a byte), which names no

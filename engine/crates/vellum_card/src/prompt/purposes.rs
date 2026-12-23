@@ -553,4 +553,9 @@ purposes! {
     /// from each of any number of Sagas you control". The prompt's count is the kind of counter's
     /// place in [`crate::CounterKind::ALL`] ([`super::Prompt::remove_counter_each`]).
     RemoveCounterEach = "remove-counter-each" => Pick,
+    /// How many counters of one kind, from none to a stated number, to put on a permanent, as
+    /// "put up to three lore counters on it" (see CR 608.2d). The prompt's count is the most
+    /// and its kind of counter is [`Prompt::counter_kind`](super::Prompt::counter_kind); the
+    /// question is about the permanent.
+    PutCounters = "put-counters" => Number,
 }

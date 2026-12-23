@@ -214,16 +214,13 @@ pub enum Effect {
     /// is ([CR 400.4a](https://yawgatog.com/resources/magic-rules/#R4004a)): "If an instant
     /// or sorcery card would enter the battlefield, it remains in its previous zone."
     PutOntoBattlefield(&'static PutOnto),
-    /// "Return [cards] to the battlefield transformed". They return under their owners'
-    /// control unless `under` names a player (see CR 110.2a).
-    /// ([CR 712.11a](https://yawgatog.com/resources/magic-rules/#R71211a)): "If a spell or
-    /// ability puts a double-faced card onto the battlefield 'transformed' or 'converted,' it
-    /// enters the battlefield with its back face up. If a player is instructed to put a card
-    /// that isn't a double-faced card onto the battlefield transformed or converted, that
-    /// card stays in its current zone."
+    /// "Return [cards] to the battlefield transformed" ([`super::build::return_transformed`]),
+    /// under their owners' control unless `under` names a player (see CR 110.2a), each with
+    /// `counters` on it as it enters ([`super::build::return_transformed_with`]).
     ReturnTransformed {
         cards: Objects,
         under: Option<Players>,
+        counters: Option<(CounterKind, u8)>,
     },
     /// Turns a transforming permanent to its other face in place (CR 701.27a).
     Transform(Objects),
@@ -454,12 +451,22 @@ pub enum Effect {
     ///
     /// [CR 702.140c]: https://yawgatog.com/resources/magic-rules/#R702140c
     Mutate(Objects),
-    /// "Put [count] [kind] counters on [objects]"
-    /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a
-    /// marker placed on an object or player that modifies its characteristics and/or
-    /// interacts with a rule, ability, or effect."
+    /// "Put [count] [kind] counters on [objects]" ([`super::build::add_counters`]).
     AddCounters {
         objects: Objects,
+        kind: CounterKind,
+        count: Amount,
+    },
+    /// "Put up to [most] [kind] counters on [objects]" ([`super::build::add_counters_up_to`]).
+    AddCountersUpTo {
+        objects: Objects,
+        kind: CounterKind,
+        most: u8,
+    },
+    /// "[Spells] enter with [count] additional [kind] counters"
+    /// ([`super::build::enters_with_additional`]).
+    EntersWithAdditional {
+        spells: Objects,
         kind: CounterKind,
         count: Amount,
     },
@@ -496,9 +503,7 @@ pub enum Effect {
         from: Objects,
         to: Objects,
     },
-    /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]): as many counters of
-    /// each kind as each object of `from` has, or had as it last existed if it has left the
-    /// battlefield (see CR 608.2h). They are put, not moved: `from` keeps its own.
+    /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
     PutCountersOf { from: Objects, to: Objects },
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
@@ -776,8 +781,7 @@ pub enum Effect {
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]" or, with a negative `by`, "reduce [player's] speed
-    /// by [n]" (see CR 702.179): the inherent ability of speed (Walking Sarcophagus) and
-    /// Spikeshell Harrier.
+    /// by [n]" (see CR 702.179). Walking Sarcophagus and Spikeshell Harrier.
     ChangeSpeed { player: Players, by: i8 },
     /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),

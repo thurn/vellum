@@ -137,6 +137,12 @@ impl Effect {
             }
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }
+            | Effect::AddCountersUpTo { objects, kind, .. }
+            | Effect::EntersWithAdditional {
+                spells: objects,
+                kind,
+                ..
+            }
             | Effect::DoubleCounters {
                 objects,
                 kind: Some(kind),

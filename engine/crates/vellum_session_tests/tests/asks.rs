@@ -579,6 +579,32 @@ fn energy_payments_offer_each_small_amount_or_the_endpoints_and_the_full_range()
     );
 }
 
+/// Esper Terra's "put up to three lore counters on it" offers none to three and names the token.
+/// The copy of an enchantment that is no Saga is asked about in no scenario.
+#[test]
+fn a_number_of_counters_to_put_names_the_kind_and_the_permanent() {
+    use vellum_session::protocol::Candidate;
+
+    let offers: Vec<_> = decisions(library::summons::LORE)
+        .into_iter()
+        .filter(|d| d.prompt.is(Purpose::PutCounters))
+        .map(|d| {
+            let numbers: Vec<_> = (d.candidates.iter())
+                .map(|c| match c.option {
+                    Candidate::Number { n } => n,
+                    _ => panic!("expected a number of counters"),
+                })
+                .collect();
+            (english(&d.prompt.title), numbers)
+        })
+        .collect();
+    let asked = (
+        "Put lore counters on Leaves from the Vine.".to_owned(),
+        vec![0, 1, 2, 3],
+    );
+    assert_eq!(offers, [asked.clone(), asked]);
+}
+
 #[test]
 fn a_subgame_mulligan_prompt_counts_the_subgame_hand() {
     use vellum_engine::DecisionKind;

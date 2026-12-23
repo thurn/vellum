@@ -34,7 +34,12 @@ pub const fn counter_to_top_of_library(spells: Objects) -> Effect {
 }
 
 /// [`Effect::ExiledInstead`] with [`Departure::Dying`]: "If [objects] would die this turn, exile
-/// [them] instead", as Lava Coil and Scorching Dragonfire say of the creature they damaged.
+/// [them] instead", as Lava Coil and Scorching Dragonfire say of the creature they damaged. It
+/// replaces only a move to the graveyard and ends with the turn ([CR 700.4]): "The term dies
+/// means 'is put into a graveyard from the battlefield.'" It does so even when the instruction
+/// before it dealt no damage.
+///
+/// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
 pub const fn exile_instead_if_dies_this_turn(objects: Objects) -> Effect {
     Effect::ExiledInstead {
         objects,
@@ -44,7 +49,8 @@ pub const fn exile_instead_if_dies_this_turn(objects: Objects) -> Effect {
 
 /// [`Effect::ExiledInstead`] with [`Departure::Leaving`]: "If [objects] would leave the
 /// battlefield, exile [them] instead of putting [them] anywhere else", as unearth and Whip of
-/// Erebos say of the permanent they return.
+/// Erebos say of the permanent they return. It replaces every move off the battlefield. A
+/// permanent that changes zones becomes a new object without it.
 pub const fn exile_instead_if_it_leaves(objects: Objects) -> Effect {
     Effect::ExiledInstead {
         objects,

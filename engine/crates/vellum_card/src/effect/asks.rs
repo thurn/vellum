@@ -17,6 +17,7 @@ impl Effect {
             // Counters of any kind, or "up to" a number, ask which kind of each.
             Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }
+            | Effect::AddCountersUpTo { .. }
             // Which defender each permanent arriving attacking attacks (see CR 508.4).
             | Effect::CreateTokens {
                 arrival: super::Arrival {
@@ -192,6 +193,7 @@ impl Effect {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -356,6 +358,8 @@ impl Effect {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersUpTo { .. }
+            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

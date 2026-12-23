@@ -1,5 +1,6 @@
 //! Builders for effects that turn or reveal cards.
 
+use crate::counter::CounterKind;
 use crate::effect::{Condition, Effect, Objects, Players, Revealed};
 use crate::filter::Filter;
 
@@ -46,8 +47,29 @@ pub const fn reveal_until_then(player: Players, filter: Filter, then: &'static R
 
 /// [`Effect::ReturnTransformed`]: "return [cards] to the battlefield transformed under their
 /// owners' control".
+/// ([CR 712.11a](https://yawgatog.com/resources/magic-rules/#R71211a)): "If a spell or
+/// ability puts a double-faced card onto the battlefield 'transformed' or 'converted,' it
+/// enters the battlefield with its back face up. If a player is instructed to put a card
+/// that isn't a double-faced card onto the battlefield transformed or converted, that
+/// card stays in its current zone."
 pub const fn return_transformed(cards: Objects) -> Effect {
-    Effect::ReturnTransformed { cards, under: None }
+    Effect::ReturnTransformed {
+        cards,
+        under: None,
+        counters: None,
+    }
+}
+
+/// [`Effect::ReturnTransformed`]: "put [cards] onto the battlefield transformed under their
+/// owners' control with [count] [kind] counters on them". The counters are on each permanent
+/// as it enters, with any its own text or a rule gives it, such as a Saga's lore counter
+/// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)). Esper Origins.
+pub const fn return_transformed_with(cards: Objects, kind: CounterKind, count: u8) -> Effect {
+    Effect::ReturnTransformed {
+        cards,
+        under: None,
+        counters: Some((kind, count)),
+    }
 }
 
 /// [`Effect::ReturnTransformed`]: "return [cards] to the battlefield transformed
@@ -56,6 +78,7 @@ pub const fn return_transformed_under(cards: Objects, controller: Players) -> Ef
     Effect::ReturnTransformed {
         cards,
         under: Some(controller),
+        counters: None,
     }
 }
 

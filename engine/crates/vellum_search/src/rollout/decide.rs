@@ -311,6 +311,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyCounters => {
                 p.pay_any_counters(d, obs.resolving_ability(t), pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::PutCounters => {
+                p.put_counters(d, pick)
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::RemoveCounterKind => {
                 p.remove_counter_kind(d, pick)
             }

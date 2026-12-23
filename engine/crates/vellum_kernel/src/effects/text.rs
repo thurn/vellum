@@ -131,6 +131,7 @@ impl<L: Layout> State<L> {
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
+                | Payload::EntersWith(..)
                 | Payload::Mana(_) => continue,
             };
             self.push_effect(e.source, effect, e.duration, e.timestamp)?;

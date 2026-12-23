@@ -270,6 +270,8 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddCounters { .. }
         | Effect::Airbend(_)
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersUpTo { .. }
+        | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }

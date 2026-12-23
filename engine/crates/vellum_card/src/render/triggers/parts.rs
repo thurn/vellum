@@ -54,6 +54,19 @@ impl Ctx {
                     };
                     format!("whenever {cast} {whose} {} spell each turn", ordinal(n))
                 }
+                CastNumber::ByCasterMatching(n) => {
+                    let whose = if trigger.whose == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    let spell = if let Subject::A(filter) = trigger.subject {
+                        self.noun(filter, Kind::Spell).singular(Kind::Spell)
+                    } else {
+                        "spell".to_owned()
+                    };
+                    format!("whenever {cast} {whose} {} {spell} each turn", ordinal(n))
+                }
             };
         }
 

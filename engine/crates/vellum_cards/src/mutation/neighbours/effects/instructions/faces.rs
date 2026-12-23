@@ -1,8 +1,8 @@
 //! Neighbouring values of instructions that turn a card or permanent to another face.
 
-use vellum_card::{Effect, Objects, Players};
+use vellum_card::{Effect, Objects};
 
-use super::super::super::operands::single_in;
+use super::super::super::operands::{counters, objects_of, single_in};
 use super::Kind;
 
 /// A transform becomes a flip and a flip a transform; a meld exiles its source alone, which
@@ -18,21 +18,45 @@ pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
     }
 }
 
-/// Returns the same cards under their owners' control or the control of another player.
-pub(super) fn return_under(
-    cards: Objects,
-    controller: Players,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    add(
-        Kind::PutController,
-        "under owners".to_owned(),
-        Effect::ReturnTransformed { cards, under: None },
-    );
-    for (name, changed) in single_in(controller, |p| Effect::ReturnTransformed {
+/// Returns other cards, or the same ones under their owners' control or the control of another
+/// player, or with other counters or none.
+pub(super) fn return_transformed(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::ReturnTransformed {
         cards,
-        under: Some(p),
-    }) {
-        add(Kind::PutController, name, changed);
+        under,
+        counters: placed,
+    } = *effect
+    else {
+        return;
+    };
+    let build = |cards, under, counters| Effect::ReturnTransformed {
+        cards,
+        under,
+        counters,
+    };
+    objects_of(cards, |cards| build(cards, under, placed), add);
+    if let Some(controller) = under {
+        add(
+            Kind::PutController,
+            "under owners".to_owned(),
+            build(cards, None, placed),
+        );
+        for (name, changed) in single_in(controller, |p| build(cards, Some(p), placed)) {
+            add(Kind::PutController, name, changed);
+        }
+    }
+    if let Some((kind, n)) = placed {
+        add(
+            Kind::PlacedCounter,
+            "no counter".to_owned(),
+            build(cards, under, None),
+        );
+        for (name, kind) in counters(kind) {
+            add(
+                Kind::PlacedCounter,
+                name,
+                build(cards, under, Some((kind, n))),
+            );
+        }
     }
 }

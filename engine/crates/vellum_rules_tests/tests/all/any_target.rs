@@ -12,7 +12,9 @@ use super::LAND;
 use super::cast::{BEAR, Game, cast};
 use crate::facade::card::{Ability, CardDef, Face, Types};
 use crate::facade::ids::Slot;
-use crate::facade::state::{Continuous, Duration, Shield, ShieldLimit, ShieldScope, Subject, Zone};
+use crate::facade::state::{
+    Continuous, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject, Zone,
+};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// "Test Bolt deals 3 damage to any target", for no mana.
@@ -108,7 +110,7 @@ fn damage_dealt_this_way_counts_none_that_was_prevented() {
     let shield = Shield {
         limit: ShieldLimit::Next(2),
         scope: ShieldScope::To,
-        from: None,
+        filter: ShieldFilter::Any,
     };
     let prevent = Continuous::Prevent(Subject::Player(them), shield);
     g.s.start_effect(card, prevent, Duration::EndOfTurn)

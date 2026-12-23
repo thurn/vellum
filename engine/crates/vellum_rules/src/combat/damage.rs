@@ -1,12 +1,8 @@
 //! Damage ([CR 120](https://yawgatog.com/resources/magic-rules/#R120)).
 //!
-//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 609.7a, CR 615.3, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
+//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
 
-use vellum_card::prompt::Purpose;
-use vellum_card::{
-    Amount, Filter, Keywords, Objects, Players, PreventSide, Prevention, Prompt, Recipients, Types,
-    Words,
-};
+use vellum_card::{Amount, Keywords, Objects, Players, Recipients, Types};
 
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -15,8 +11,6 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::stacks;
 
 use crate::bitboard::Bitboard;
-use crate::card::Stop;
-use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
@@ -25,18 +19,16 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
-use crate::state::{
-    ChosenSource, Continuous, Count, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
-    ShieldLimit, ShieldScope, StackEntry, State, Subject, ZoneKey,
-};
+use crate::state::{Count, CounterKind, ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use crate::{continuous, continuous::rule_change, interpret::choices, replacement};
+use crate::{continuous::rule_change, replacement};
 
 mod as_counters;
 pub(crate) mod excess;
 mod gathered;
 mod in_combat;
 mod one_gain;
+pub(crate) mod shields;
 pub(crate) mod split;
 
 pub(crate) use gathered::Gathered;
@@ -669,109 +661,4 @@ fn divided<L: Layout>(
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     Outcome::of(damaged, dealt)
-}
-
-/// [`Effect::PreventDamage`](vellum_card::Effect::PreventDamage): a prevention shield on each
-/// named player or permanent until end of turn, players in turn order and then permanents in the
-/// order they entered the battlefield ([CR 615.3]): "Such effects last until they're used up
-/// or their duration has expired." For "a [filter] source of your choice" the controller
-/// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
-/// "The source is chosen when the effect is created." With none to choose, no shield begins.
-/// The outcome is the permanents shielded.
-///
-/// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
-/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
-pub(crate) fn prevent_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    to: Recipients,
-    prevention: Prevention,
-    from: Option<&'static Filter>,
-    side: PreventSide,
-    combat_only: bool,
-) -> Result<Outcome<L>, Stop> {
-    let chosen = match from {
-        None => None,
-        Some(filter) => {
-            let (game, resolution) = run.resolving();
-            let controller = resolution.controller();
-            let words = resolution.words(game);
-            let candidates = sources(game, &resolution.entry, filter, controller, &words);
-            if candidates.is_empty() {
-                return Ok(Outcome::NOTHING);
-            }
-            let prompt = Prompt::new(Purpose::Choose);
-            let slot = choices::pick(game, resolution, controller, candidates, prompt)?;
-            Some(ChosenSource {
-                object: game.state().object_ref(slot),
-                face: resolution.entry.face(),
-                ability: resolution.entry.ability(),
-                colors: words.color_changes(),
-            })
-        }
-    };
-    let limit = match prevention {
-        Prevention::All => ShieldLimit::All,
-        Prevention::NextTime => ShieldLimit::NextTime,
-        Prevention::Next(n) => ShieldLimit::Next(n),
-    };
-    let shield = Shield {
-        limit,
-        scope: ShieldScope::new(side, combat_only),
-        from: chosen,
-    };
-    let (players, permanents) = parts(to);
-    if let Some(players) = players {
-        for player in run.in_turn_order(players) {
-            let (game, resolution) = run.resolving();
-            let effect = Continuous::Prevent(Subject::Player(player), shield);
-            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-        }
-    }
-    let Some(objects) = permanents else {
-        return Ok(Outcome::NOTHING);
-    };
-    let shielded = run.permanents(objects);
-    let mut left = shielded;
-    while let Some(permanent) = run.state().next_permanent(&mut left) {
-        let (game, resolution) = run.resolving();
-        let effect = Continuous::Prevent(Subject::Object(permanent.into()), shield);
-        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-    }
-    Ok(Outcome::acted_on(run.state(), shielded.slots()))
-}
-
-/// The eligible damage sources `filter` accepts, read for `you` through `words`
-/// ([CR 609.7a]): "they may choose a permanent; a spell on the stack (including a permanent
-/// spell); any object referred to by an object on the stack, by a replacement or prevention
-/// effect that's waiting to apply, or by a delayed triggered ability that's waiting to trigger".
-/// Include the resolving entry, which the engine takes off its stack queue to run its body.
-/// A slot-based choice can show only a current object. A stale reference never nominates the
-/// new object in its slot (see CR 400.7).
-///
-/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
-fn sources<L: Layout>(
-    game: &Game<'_, L>,
-    resolving: &StackEntry<L>,
-    filter: &Filter,
-    you: Seat,
-    words: &Words,
-) -> Bitboard<L::Slot> {
-    let s = game.state();
-    let mut candidates: Bitboard<L::Slot> = s.battlefield().iter().copied().collect();
-    candidates |= s.zone(ZoneKey::Stack);
-    let referred = s
-        .stack()
-        .iter()
-        .chain(std::iter::once(resolving))
-        .flat_map(StackEntry::object_references)
-        .chain(
-            s.delayed()
-                .iter()
-                .flat_map(DelayedTrigger::object_references),
-        )
-        .chain(s.replacement_references());
-    for object in referred.filter(|&object| s.is_current(object)) {
-        candidates.insert(object.slot);
-    }
-    filter.select(s, game.table(), candidates, you, words)
 }

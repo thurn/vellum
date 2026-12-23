@@ -14,11 +14,18 @@
 //!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
-use vellum_card::{Filter, Span};
+use vellum_card::{Filter, Span, Words};
 
 use super::Count;
+use crate::filter::Evaluate as _;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Number as _};
 use crate::rule_changes::{RuleId, Rules};
+use crate::state::State;
 use crate::table::{Capability, GameTable};
+#[cfg(doc)]
+use vellum_card::trigger::CastNumber;
 
 /// How many counts a game may read: one of each kind of this turn and one of it of last turn.
 pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
@@ -27,9 +34,13 @@ pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
 /// ([`vellum_card::Governed::SpellCosts`], [`vellum_card::Governed::AlternativeCost`]) a game may have, each with a place for its count.
 pub const MATCHING_PLACES: usize = 8;
 
+/// How many different filters the triggers of a game may count matching spells by
+/// ([`CastNumber::ByCasterMatching`]), each with a place for its count.
+pub const CAST_FILTER_PLACES: usize = 8;
+
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
-/// matching spells of each rule change that counts them.
-pub const LARGE_PLACES: usize = TALLY_PLACES + MATCHING_PLACES;
+/// matching spells of each rule change and of each trigger's filter that counts them.
+pub const LARGE_PLACES: usize = TALLY_PLACES + MATCHING_PLACES + CAST_FILTER_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -58,6 +69,9 @@ pub struct Tallies {
     /// Each rule change about the nth spell its filter accepts that a player casts each turn,
     /// with the place of the count of those spells.
     matching: Vec<(RuleId, u8)>,
+    /// Each filter of a trigger on the nth spell it accepts that a player casts each turn
+    /// ([`CastNumber::ByCasterMatching`]), with the place of the count of those spells.
+    counted_casts: Vec<(Filter, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -92,6 +106,7 @@ impl Tallies {
         places: [None; TALLY_PLACES],
         last_turn: Vec::new(),
         matching: Vec::new(),
+        counted_casts: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -105,13 +120,15 @@ impl Tallies {
     /// its layer applies, `cast_filters`, `attack_filters` and `damager_filters` are the
     /// kinds of spell cast, of attacker declared and of source of combat damage that a card asks
     /// about, and `matching`
-    /// are the rule changes that count the spells their filters accept.
+    /// are the rule changes that count the spells their filters accept. `counted_casts` are the
+    /// filters of the triggers that do, at most [`CAST_FILTER_PLACES`].
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
         layers: bool,
         [cast_filters, attack_filters, damager_filters]: [Vec<&'static Filter>; 3],
         matching: Rules,
+        counted_casts: Vec<Filter>,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
@@ -133,14 +150,19 @@ impl Tallies {
                 .expect("a place for each rule that counts spells");
             tallies.matching.push((rule, free));
         }
+        for filter in counted_casts {
+            let free = tallies
+                .free()
+                .expect("a place for each filter that counts spells");
+            tallies.counted_casts.push((filter, free));
+        }
         tallies
     }
 
     /// The lowest place no count has.
     fn free(&self) -> Option<u8> {
-        (0..place(LARGE_PLACES)).find(|p| {
-            !self.places.contains(&Some(*p)) && !self.matching.iter().any(|(_, taken)| taken == p)
-        })
+        (0..place(LARGE_PLACES))
+            .find(|p| !self.places.contains(&Some(*p)) && !self.counts_matching(usize::from(*p)))
     }
 
     /// The place of the count of the spells `rule`'s filter accepts, if the game keeps it.
@@ -151,11 +173,11 @@ impl Tallies {
             .find_map(|&(counted, place)| (counted == rule).then_some(place))
     }
 
-    /// Whether `place` counts the spells some rule change's filter accepts.
+    /// Whether `place` counts the spells some rule change's or trigger's filter accepts.
     pub fn counts_matching(&self, place: usize) -> bool {
-        self.matching
-            .iter()
-            .any(|&(_, at)| usize::from(at) == place)
+        (self.matching.iter().map(|&(_, at)| at))
+            .chain(self.counted_casts.iter().map(|&(_, at)| at))
+            .any(|at| usize::from(at) == place)
     }
 
     /// Keeps the counts of `reads` too, each at the lowest place left.
@@ -288,5 +310,54 @@ impl GameTable {
     /// the rules that write a count before any card reads it. Call it before the game begins.
     pub fn read_tallies(&mut self, reads: &[(Count, Span)]) {
         self.tallies.read(reads);
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Counts the spell in `slot`, which `player` just cast, for each trigger's filter that
+    /// accepts it ([`CastNumber::ByCasterMatching`]), read for `player`. In a game whose cards
+    /// have none it writes nothing, at the cost of one load of the table. [`Full`] as
+    /// [`State::count_by`] is.
+    #[inline]
+    pub fn count_cast_filters(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        if t.tallies().counted_casts.is_empty() {
+            return Ok(());
+        }
+        self.count_counted_casts(t, player, slot)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn count_counted_casts(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        for &(filter, place) in &t.tallies().counted_casts {
+            if filter.matches(self, t, slot, player, &Words::NONE) {
+                let row = self.trackers.counts[player.index()].as_mut();
+                let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
+                *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// How many spells `filter` accepts `player` cast this turn, each judged as it became
+    /// cast, for the filter of a trigger that counts them ([`State::count_cast_filters`]).
+    pub fn casts_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
+        (t.tallies().counted_casts.iter())
+            .find(|(counted, _)| counted == filter)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
     }
 }

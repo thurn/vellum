@@ -15,7 +15,7 @@ use crate::facade::replacement::event::{self, Event, Reason, Recipient};
 use crate::facade::resolution::Resolution;
 use crate::facade::state::{
     AbilityRef, Continuous, CounterKind, Duration, LayerChange, PendingTrigger, Shield,
-    ShieldLimit, ShieldScope, Subject, TurnStep, Zone,
+    ShieldFilter, ShieldLimit, ShieldScope, Subject, TurnStep, Zone,
 };
 use crate::facade::{
     GameTable, Large, Layout, Outcome, Replay, Scratch, StallReason, State, Step,
@@ -72,7 +72,7 @@ fn damage_uses_more_than_sixteen_shields_in_large() {
     let shield = Shield {
         limit: ShieldLimit::Next(1),
         scope: ShieldScope::To,
-        from: None,
+        filter: ShieldFilter::Any,
     };
     for _ in 0..17 {
         small
@@ -123,7 +123,7 @@ fn a_shield_after_256_other_effects_still_prevents_damage() {
     let shield = Shield {
         limit: ShieldLimit::NextTime,
         scope: ShieldScope::To,
-        from: None,
+        filter: ShieldFilter::Any,
     };
     for _ in 0..256 {
         large

@@ -246,9 +246,11 @@ impl Ctx {
             Effect::ReturnToBattlefield(objects) => {
                 self.return_to_battlefield(objects, false, None)
             }
-            Effect::ReturnTransformed { cards, under } => {
-                self.return_to_battlefield(cards, true, under)
-            }
+            Effect::ReturnTransformed {
+                cards,
+                under,
+                counters,
+            } => self.return_transformed(cards, under, counters),
             Effect::Search {
                 player,
                 filter,
@@ -572,6 +574,16 @@ impl Ctx {
             Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
             Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),
             Effect::PutCountersOf { from, to } => self.put_counters_of(from, to),
+            Effect::AddCountersUpTo {
+                objects,
+                kind,
+                most,
+            } => self.counters_up_to(objects, kind, most),
+            Effect::EntersWithAdditional {
+                spells,
+                kind,
+                count,
+            } => self.enters_with_additional(spells, kind, count),
             Effect::Monstrosity(count) => vec![format!("monstrosity {}", self.amount(count))],
             Effect::Adapt(n) => vec![format!("adapt {n}")],
             Effect::AddMana { player, mana } => self.add_mana(player, mana),

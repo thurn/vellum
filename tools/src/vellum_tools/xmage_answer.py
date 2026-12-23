@@ -147,12 +147,12 @@ def queue_answer(
         # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter
         # once, with how many of it, where Vellum asks a kind for each counter.
         raise Unsupported("a choice of the kind of counter to remove")
-    if action.get("purpose", p.purpose) == "pay-any-counters":
-        # XMage asks how many counters to pay with `getAmount`, which its test player answers
+    if action.get("purpose", p.purpose) in ("pay-any-counters", "put-counters"):
+        # XMage asks how many counters to pay or put with `getAmount`, which its test player answers
         # from an "X=" choice, and asks nothing when the player has none.
         n = cast(int, pick["n"])
         if not 0 <= n <= 2**31 - 1:
-            raise Unsupported(f"counter payment {n} outside XMage's integer range")
+            raise Unsupported(f"{n} counters: outside XMage's integer range")
         exporter.emit(f'setChoice({who}, "X={n}");')
         return
     if action.get("purpose", p.purpose) == "choose-keyword":
