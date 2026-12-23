@@ -489,4 +489,11 @@ purposes! {
     SearchPair = "search-pair" => Pick,
     /// Find cards that do not share a name with any previous pick.
     SearchDifferentNames = "search-different-names" => Pick,
+    /// What an Aura enchants as it enters the battlefield other than by resolving as an Aura
+    /// spell ([CR 303.4f]): "that player chooses what it will enchant as the Aura enters the
+    /// battlefield." The question is about the Aura, and the candidates are the objects and
+    /// players it may enchant.
+    ///
+    /// [CR 303.4f]: https://yawgatog.com/resources/magic-rules/#R3034f
+    Enchant = "enchant" => Pick,
 }

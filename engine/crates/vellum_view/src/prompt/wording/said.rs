@@ -284,6 +284,11 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_choose_title(one))
             },
             Purpose::EnterAsCopy => Said::picks(Msg::prompt_enter_as_copy_title()).declining(),
+            // The stack shows only the ability that returns the Aura, so the title names it.
+            Purpose::Enchant => Said::picks(
+                self.source
+                    .map_or_else(Msg::prompt_enchant_unnamed, Msg::prompt_enchant_title),
+            ),
             Purpose::Discard if count != 0 => {
                 Said::picks(Msg::prompt_discard_up_to_title(most)).declining()
             }
