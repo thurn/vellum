@@ -6,6 +6,7 @@
 //! {T}: Put a +1/+1 counter on each artifact creature and/or Vehicle you control.
 //! {2}, Remove two +1/+1 counters from among artifacts you control: Draw a card.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
