@@ -1967,5 +1967,53 @@
     "card": "Summon: Bahamut",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "XMage pays the spell with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ragnarok, Divine Deliverance",
+    "scenario": "generated 2: target the source with removal on the battlefield",
+    "gap": "The scenario places Ragnarok, the back face of a meld pair, as a card of its own. XMage puts no such card onto the battlefield, so the card counts differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ragnarok, Divine Deliverance",
+    "scenario": "generated 6: return the source to hand on the battlefield",
+    "gap": "The scenario places Ragnarok, the back face of a meld pair, as a card of its own. XMage puts no such card onto the battlefield, so the card counts differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ragnarok, Divine Deliverance",
+    "scenario": "generated 7: destroy the source with targets available on the battlefield",
+    "gap": "The scenario places Ragnarok, the back face of a meld pair, as a card of its own. XMage puts no such card onto the battlefield, so the card counts differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aerith Rescue Mission",
+    "scenario": "generated 12: cast from hand with a tapped creature",
+    "gap": "XMage asks for the targets of the second mode, and the exporter gives it none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Buster Sword",
+    "scenario": "generated 10: equip a creature and attack on the battlefield",
+    "gap": "Declining the free cast when several cards in hand could be cast: the exporter answers with a pass where the oracle wants one of the cards."
+  },
+  {
+    "oracle": "forge",
+    "card": "Buster Sword",
+    "scenario": "generated 10: equip a creature and attack on the battlefield",
+    "gap": "Declining the free cast when several cards in hand could be cast: the exporter answers with a pass where the oracle wants one of the cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sidequest: Catch a Fish",
+    "scenario": "generated 29: wait for a step twice on the battlefield",
+    "gap": "Portable Hole, a filter partner, asks for a target that the exporter answers in the wrong dialog."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ragnarok, Divine Deliverance",
+    "scenario": "Ragnarok melds, dies, destroys and returns",
+    "gap": "XMage does not meld Vanille and Fang under the exporter's commands: the optional payment at the first main phase goes unanswered, so no Ragnarok appears."
   }
 ]

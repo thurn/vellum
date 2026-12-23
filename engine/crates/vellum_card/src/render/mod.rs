@@ -168,6 +168,16 @@ struct Ctx {
     /// Whether the instruction that set "those" discarded them, and whether that was several
     /// cards.
     discarded: Option<bool>,
+    /// Whether the last instruction put a card picked from among others into a hand, so that a
+    /// condition about "those" asks what was put there "this way".
+    taken_this_way: bool,
+    /// Whether the text just said that cards were milled, joined with the shuffle before it.
+    milled_this_way: bool,
+    /// Whether the cards put onto the battlefield from a mill are what a delayed ability carries:
+    /// "those creatures".
+    carried_milled: bool,
+    /// Whether the last card exiled was chosen at random: "the exiled card".
+    exiled_at_random: bool,
     /// Set from `discarded` once the text names this object after the discard, so "it" would
     /// mean this object: "those" is then "the discarded card".
     those_named: Option<bool>,
@@ -345,6 +355,10 @@ impl Ctx {
             each: None,
             this_is_it: false,
             discarded: None,
+            taken_this_way: false,
+            milled_this_way: false,
+            carried_milled: false,
+            exiled_at_random: false,
             those_named: None,
             revealed_card: false,
             exiled_one: false,

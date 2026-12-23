@@ -993,5 +993,29 @@
     "extra": [
       "amount"
     ]
+  },
+  "Fang, Fearless l'Cie": {
+    "reason": "wording",
+    "note": "\"Whenever one or more cards leave\" and \"whenever a card leaves\" differ only in how often they trigger, and this ability triggers only once each turn.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Triple Triad": {
+    "reason": "wording",
+    "note": "The rendered permission names the card you own exiled this way and each other card with mana value less than that of the card you own, which is the Oracle text's set.",
+    "missing": [
+      "end",
+      "exiled",
+      "lesser",
+      "other",
+      "until"
+    ],
+    "extra": [
+      "among",
+      "less"
+    ]
   }
 }

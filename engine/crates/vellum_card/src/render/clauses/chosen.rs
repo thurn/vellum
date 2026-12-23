@@ -3,10 +3,86 @@
 //! player chooses and sacrifices.
 
 use super::super::Ctx;
-use crate::effect::{Effect, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Shuffle your library, then mill four cards": a shuffle of your own library names it
+    /// when a mill of that library follows.
+    pub(super) fn shuffle_then_mill(&mut self, shuffle: &Effect, mill: &Effect) -> Option<String> {
+        let (
+            Effect::Shuffle {
+                player: Players::You,
+            },
+            Effect::Mill {
+                player: Players::You,
+                ..
+            },
+        ) = (shuffle, mill)
+        else {
+            return None;
+        };
+        let milled = self.effect(mill).join(", then ");
+        self.milled_this_way = true;
+        Some(format!("shuffle your library, then {milled}"))
+    }
+
+    /// "Put each creature card milled this way onto the battlefield", after a mill.
+    pub(super) fn put_each_milled(&mut self, effect: &Effect) -> Option<String> {
+        let Effect::PutOntoBattlefield(onto) = effect else {
+            return None;
+        };
+        let Objects::Matching(&Objects::Those, filter) = onto.objects else {
+            return None;
+        };
+        if onto.tapped
+            || onto.attacking.is_some()
+            || onto.counters.is_some()
+            || !onto.changed.is_empty()
+            || !matches!(onto.under, None | Some(Players::You))
+        {
+            return None;
+        }
+        self.milled_this_way = false;
+        self.carried_milled = true;
+        self.plural = true;
+        let kind = super::super::filters::Kind::Card(None);
+        let card = self.noun(filter, kind).singular(kind);
+        Some(format!(
+            "put each {card} milled this way onto the battlefield"
+        ))
+    }
+
+    /// "Put a stun counter on one of them", of a choice among the targets and the counter put
+    /// on the one chosen.
+    pub(super) fn counter_on_one_of_targets(
+        &mut self,
+        choose: &Effect,
+        add: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among: Objects::Target(spec),
+                optional: false,
+                ..
+            },
+            &Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(1),
+            },
+        ) = (choose, add)
+        else {
+            return None;
+        };
+        if !self.target_is_plural(spec) {
+            return None;
+        }
+        let counter = super::super::words::with_article(&format!("{} counter", kind.name()));
+        Some(format!("put {counter} on one of them"))
+    }
+
     /// A card chosen at random from a zone and returned to its owner's hand.
     pub(super) fn chosen_at_random(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
         let &Effect::ChooseAtRandom(Objects::InZoneOf {
@@ -17,6 +93,21 @@ impl Ctx {
         else {
             return None;
         };
+        if matches!(next, Effect::Exile(Objects::Those)) {
+            self.exiled_at_random = true;
+            self.discarded = None;
+            self.those_named = None;
+            self.plural = false;
+            return Some(self.clause(Players::You, ("exile", "exiles"), |c| {
+                let kind = super::super::filters::Kind::Card(None);
+                let card = c.noun(filter, kind).indefinite(kind);
+                let from = c.possessive(*players);
+                format!(
+                    "{card} from {from} {} at random",
+                    super::super::filters::zone_name(zone)
+                )
+            }));
+        }
         let &Effect::ReturnToHand(Objects::Those) = next else {
             return None;
         };

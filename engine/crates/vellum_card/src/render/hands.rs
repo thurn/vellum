@@ -132,6 +132,7 @@ impl Ctx {
         self.discarded = None;
         self.those_named = None;
         self.plural = false;
+        self.taken_this_way = true;
         Some(clause)
     }
 }

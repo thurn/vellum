@@ -2,10 +2,50 @@
 //! the library as X.
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::number;
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Condition, Effect, Players, Taken};
 
 impl Ctx {
+    /// "Look at the top card of your library. If it's an artifact or creature card, you may
+    /// reveal it and put it into your hand. If you put a card into your hand this way, ..."
+    pub(super) fn look_and_take(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Dig {
+                player: Players::You,
+                library: None,
+                look: Amount::Fixed(1),
+                take: Taken::Choose(choose),
+                top: 1,
+                top_optional: false,
+                ..
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if !choose.is_may_reveal_into_hand() {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let card = self.noun(choose.filter, kind).indefinite(kind);
+        let mut clauses = vec![
+            "look at the top card of your library".to_owned(),
+            format!("if it's {card}, you may reveal it and put it into your hand"),
+        ];
+        let mut after = self.effect(then);
+        if let Some(first) = after.first_mut() {
+            first.insert_str(0, "if you put a card into your hand this way, ");
+        }
+        clauses.extend(after);
+        Some(clauses)
+    }
+
     /// "The top card of your library", "the top four cards of target player's library", "the
     /// top X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact".
