@@ -66,6 +66,11 @@ pub enum Tally {
     /// whether or not they are still there or still artifacts: Mechan Shieldmate's "as long as
     /// an artifact entered the battlefield under your control this turn", which counts itself.
     ArtifactsEntered,
+    /// The combat damage the player was dealt, whatever it did to them: damage from a source
+    /// with infect counts too, as damage to a planeswalker or battle does not. "If a player was
+    /// dealt 6 or more combat damage this turn" (Sidequest: Play Blitzball) compares the most any
+    /// player was dealt ([`crate::Amount::Most`]).
+    CombatDamageTaken,
     /// Whether the player played a land or cast a spell from anywhere other than their hand:
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".

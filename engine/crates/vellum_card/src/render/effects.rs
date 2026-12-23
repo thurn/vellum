@@ -633,6 +633,9 @@ impl Ctx {
                 {
                     return vec![text];
                 }
+                if let Duration::WhileAffectedHas(kind) = duration {
+                    return vec![self.modify_while_it_has(objects, modifications, kind)];
+                }
                 let text = self.modify(objects, modifications);
                 if let Some(text) = super::combined::leading_duration(&text, duration) {
                     return vec![text];

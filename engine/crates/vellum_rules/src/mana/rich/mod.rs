@@ -16,6 +16,7 @@
 //!
 //! [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 
+mod additions;
 mod carry;
 mod extra;
 mod manual;

@@ -10,12 +10,14 @@ pub mod aggregates;
 pub mod attached_bans;
 pub mod attackers_count;
 pub mod bending;
+pub mod blighted_lands;
 pub mod block_triggers;
 pub mod casting;
 pub mod choices;
 pub mod chosen;
 pub mod coins;
 pub mod combat;
+pub mod combat_damage_dealt;
 pub mod combat_roles;
 mod constrained_choices;
 pub mod continuous;
@@ -108,6 +110,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attached_bans::BY_CARD,
     attackers_count::BY_CARD,
     bending::BY_CARD,
+    blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
     casting::BY_CARD,
     casting::PERMISSIONS,
@@ -116,6 +119,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     chosen::BY_CARD,
     coins::BY_CARD,
     combat::BY_CARD,
+    combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,
     copies::BY_CARD,

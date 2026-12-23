@@ -61,6 +61,27 @@ impl Ctx {
         format!("{who} {verb} with {creature} this turn")
     }
 
+    /// "[An opponent|No opponent] was dealt combat damage by a [filter] this turn"
+    /// ([`crate::Condition::DealtCombatDamageBy`]).
+    pub(super) fn dealt_combat_damage_by(
+        &mut self,
+        players: Players,
+        sources: Filter,
+        positive: bool,
+    ) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        let verb = match (players == Players::You, positive || who.starts_with("no ")) {
+            (true, true) => "were",
+            (true, false) => "weren't",
+            (false, true) => "was",
+            (false, false) => "wasn't",
+        };
+        let source = self
+            .noun(sources, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("{who} {verb} dealt combat damage by {source} this turn")
+    }
+
     /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and
     /// "haven't".
     fn has_cast(&mut self, players: Players, positive: bool) -> (String, &'static str) {

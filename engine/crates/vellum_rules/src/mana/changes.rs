@@ -43,6 +43,10 @@ pub(super) struct MatchingChanges<S> {
     pub(super) type_produced: u64,
     /// Total additional mana of any color ([`Added::AnyColor`]).
     pub(super) any_color: u64,
+    /// By kind, the additional mana of that kind added once if the tap produced some of it
+    /// ([`ManaChange::Adds`]'s `produced`): "Whenever you tap a land for {C}, add an additional
+    /// {C}."
+    pub(super) if_produced: [u64; KINDS],
     /// Product of all matching [`ManaChange::Multiplies`] replacement effects (1 when none).
     pub(super) multiplier: u64,
     replacements: Vec<(Option<S>, Replacement)>,
@@ -54,6 +58,7 @@ impl<S> Default for MatchingChanges<S> {
             fixed: [0; KINDS],
             type_produced: 0,
             any_color: 0,
+            if_produced: [0; KINDS],
             multiplier: 1,
             replacements: Vec::new(),
         }
@@ -222,10 +227,11 @@ impl<S: SlotId> MatchingChanges<S> {
     /// Total extra mana when the tapped ability produced only `color`.
     pub(super) fn add_for_single_color(&self, color: ManaColor) -> Result<[u64; KINDS], Full> {
         let mut fixed = self.fixed;
-        if self.type_produced > 0 {
-            let k = color.index();
+        let k = color.index();
+        let same = (self.type_produced.checked_add(self.if_produced[k])).ok_or(Full::here())?;
+        if same > 0 {
             fixed[k] = fixed[k]
-                .checked_add(self.type_produced)
+                .checked_add(same)
                 .filter(|&n| n <= MAX_CHANGE_AMOUNT)
                 .ok_or(Full::here())?;
         }
@@ -507,7 +513,9 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             crate::coverage::hit(a);
         }
         match *change.change {
-            ManaChange::Adds { added, .. } => {
+            ManaChange::Adds {
+                added, produced, ..
+            } => {
                 let added = match added {
                     Added::ChosenColor => {
                         let Some(color) = change.source.and_then(|src| super::chosen_color(s, src))
@@ -518,7 +526,7 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                     }
                     other @ (Added::Of(_) | Added::TypeProduced | Added::AnyColor(_)) => other,
                 };
-                added::record_added(&mut out, added)?;
+                added::record_added(&mut out, added, produced)?;
             }
             ManaChange::ReplaceIfAtLeast {
                 min_amount,

@@ -93,6 +93,12 @@ pub struct Modal {
     pub repeat: bool,
     pub modes: &'static [Mode],
     pub extra: Option<&'static ExtraModes>,
+    /// The instruction the modes share, said once before the bulleted list, which each chosen
+    /// mode carries out with its own targets and before its own instructions: Vincent's Limit
+    /// Break's "Until end of turn, target creature you control gains [an ability] and has the
+    /// chosen base power and toughness", whose modes each set a base power and toughness. Every
+    /// mode declares the same targets ([`Modal::sharing`]).
+    pub shared: Option<&'static Effect>,
     /// Spree ([CR 702.172a](https://yawgatog.com/resources/magic-rules/#R702172a)): "Spree
     /// means 'Choose one or more modes. As an additional cost to cast this spell, pay the costs
     /// associated with those modes.'"
@@ -131,7 +137,13 @@ impl Mode {
 
     /// The same effect and targets in the form used to inspect a spell ability.
     pub const fn ability(&self) -> Ability {
-        Ability::spell().targeting(self.targets).effect(self.effect)
+        self.sharing(self.effect)
+    }
+
+    /// The effect `shared` with this mode's targets, for the instruction every mode carries
+    /// out ([`Modal::shared`]).
+    pub const fn sharing(&self, shared: &'static Effect) -> Ability {
+        Ability::spell().targeting(self.targets).effect(shared)
     }
 }
 
@@ -216,15 +228,18 @@ impl Ability {
         }
     }
 
-    /// The effect data it resolves with: its effect, or each of its modes' effects for a
-    /// modal spell. None for a Rust body, which nothing can read.
+    /// The effect data it resolves with: its effect, or the one its modes share and each of
+    /// theirs for a modal spell. None for a Rust body, which nothing can read.
     pub fn data_effects(&self) -> impl Iterator<Item = &'static Effect> + use<> {
         let body = match self.body() {
             super::Behavior::Data(effect) => Some(effect),
             super::Behavior::Custom(_) => None,
         };
+        let shared = self.modes().and_then(|modal| modal.shared);
         let modes = self.modes().map_or(&[][..], |modal| modal.modes);
-        body.into_iter().chain(modes.iter().map(|mode| mode.effect))
+        (body.into_iter())
+            .chain(shared)
+            .chain(modes.iter().map(|mode| mode.effect))
     }
 
     /// The instructions and choices of a modal spell, if this is its spell ability.
@@ -300,6 +315,7 @@ impl Modal {
             repeat: false,
             modes,
             extra: None,
+            shared: None,
             spree: false,
         }
     }
@@ -331,6 +347,7 @@ impl Modal {
             repeat: false,
             modes,
             extra: None,
+            shared: None,
             spree: false,
         }
     }
@@ -353,7 +370,18 @@ impl Modal {
             repeat: false,
             modes,
             extra: None,
+            shared: None,
             spree: true,
+        }
+    }
+
+    /// These modes with the instruction `shared`, which each of them carries out first
+    /// ([`Modal::shared`]).
+    #[must_use]
+    pub const fn sharing(self, shared: &'static Effect) -> Self {
+        Self {
+            shared: Some(shared),
+            ..self
         }
     }
 

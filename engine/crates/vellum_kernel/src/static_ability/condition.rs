@@ -66,6 +66,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -117,6 +118,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -169,7 +171,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
-        | Condition::AttackedWith(..) => false,
+        | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. } => false,
     }
 }
 
@@ -344,6 +347,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -429,6 +433,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -749,6 +754,7 @@ pub fn holds<L: Layout>(
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)

@@ -143,6 +143,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 7b: "has base power [power]" ([`Modification::SetBasePower`]), the number settled:
     /// the base toughness stays.
     SetBasePower(L::Pt),
+    /// Layer 4: "loses all land types" ([`Modification::LoseLandTypes`]): the land types alone
+    /// and the mana abilities that basic ones give, with the abilities of the rules text kept.
+    /// Last, for the same reason as [`LayerChange::SetSubtype`].
+    LoseLandTypes,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -196,6 +200,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::SetColorWords(colors) => LayerChange::SetColors(colors.read(words)),
             Modification::AddColorWords(colors) => LayerChange::AddColors(colors.read(words)),
             Modification::LoseAllAbilities => LayerChange::LoseAllAbilities,
+            Modification::LoseLandTypes => LayerChange::LoseLandTypes,
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
             Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
             Modification::CantHaveKeywords(keywords) => LayerChange::ForbidKeywords(keywords),
@@ -296,6 +301,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
             | LayerChange::SetLandTypes(_)
+            | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
             | LayerChange::AddEveryCreatureType => Layer::Type,
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Layer::Color,
@@ -351,6 +357,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetColors(_)
             | LayerChange::AddColors(_)
             | LayerChange::LoseAllAbilities
+            | LayerChange::LoseLandTypes
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
             | LayerChange::ForbidKeywords(_)
@@ -383,6 +390,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetColors(c) => LayerChange::SetColors(c),
             LayerChange::AddColors(c) => LayerChange::AddColors(c),
             LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
+            LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
             LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
             LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
@@ -487,7 +495,11 @@ impl<L: Layout> LayerChange<L> {
             }
             LayerChange::AddSupertypes(_) => Characteristics::SUPERTYPES,
             // A land that becomes a basic land type gains its mana ability (see CR 305.6).
-            LayerChange::AddSubtype(_) | LayerChange::AddEveryBasicLandType => {
+            // One that loses its land types loses their mana abilities, which change no static
+            // ability, as `LoseKeywords` below.
+            LayerChange::AddSubtype(_)
+            | LayerChange::AddEveryBasicLandType
+            | LayerChange::LoseLandTypes => {
                 Characteristics::SUBTYPES.union(Characteristics::ADDS_ABILITIES)
             }
             LayerChange::SetSubtype(_) | LayerChange::AddEveryCreatureType => {
@@ -546,6 +558,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::Grant(_)
         | Modification::ModifyPt(..)
         | Modification::LoseAllAbilities
+        | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
         | Modification::CantHaveKeywords(_)

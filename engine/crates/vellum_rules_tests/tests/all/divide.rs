@@ -39,6 +39,7 @@ const ABZAN_CHARM_FACE: Face = Face {
         choose: ModeCount::exactly(1),
         repeat: false,
         extra: None,
+        shared: None,
         modes: &[
             Mode::new(
                 &exile(target()),

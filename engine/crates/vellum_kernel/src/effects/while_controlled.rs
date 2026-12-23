@@ -23,6 +23,10 @@
 //! state-based check once the source untaps or its controller changes, as the duration asks
 //! ([`State::end_unbound`]).
 //!
+//! "For as long as that land has a blight counter on it" binds an effect to the counters of what
+//! it affects (see CR 611.2b): an effect of [`Duration::WhileCounter`] ends at a state-based
+//! check once that permanent has none ([`State::end_without_counters`]).
+//!
 //! [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 //! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
@@ -31,11 +35,12 @@
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue};
 use crate::object::ObjectRef;
 use crate::reference::{Permanent, Permanents, Spell};
 use crate::state::State;
 use crate::store::{Duration, SeatBoundKind};
+use crate::table::GameTable;
 
 use super::{Affects, Continuous, ContinuousEffect, LayerChange, Payload};
 
@@ -143,6 +148,31 @@ impl<L: Layout> State<L> {
         self.settle_ended(done);
     }
 
+    /// Ends each effect of [`Duration::WhileCounter`] on a permanent that no longer has a counter
+    /// of the kind the effect's source card names (see CR 611.2b in the module's comment). One
+    /// that ended never starts again, even if the permanent gets such a counter back. Says
+    /// whether any ended. The rules call it as they call [`State::end_unbound`].
+    pub fn end_without_counters(&mut self, t: &GameTable) -> bool {
+        let mut ended: Vec<u16> = Vec::new();
+        for e in self.effects.entries.iter() {
+            if e.duration == Duration::WhileCounter
+                && let Some(object) = e.affected.as_object()
+                && t.kept_by_counter(e.source)
+                    .is_none_or(|kind| self.counters_of(object.slot, kind).is_zero())
+            {
+                ended.push(e.timestamp);
+            }
+        }
+        if ended.is_empty() {
+            return false;
+        }
+        // Each permanent's effect has a timestamp of its own (`vellum_rules`' `start_on_set`).
+        let done = (self.effects)
+            .end(|e| !(e.duration == Duration::WhileCounter && ended.contains(&e.timestamp)));
+        self.settle_ended(done);
+        done.any
+    }
+
     /// Starts `effect` of the card `card`, with a duration bound to `source` (see CR 611.2b
     /// in the module's comment), with the next timestamp: never merged into another entry,
     /// since each source holds its own. `source` holds it from here. The rules have checked
@@ -216,7 +246,8 @@ impl<L: Layout> State<L> {
                             | Duration::WhileAttached
                             | Duration::EndOfCombat
                             | Duration::WhileSourceHere
-                            | Duration::UntilAnotherExiled => false,
+                            | Duration::UntilAnotherExiled
+                            | Duration::WhileCounter => false,
                         }
                 })
             })

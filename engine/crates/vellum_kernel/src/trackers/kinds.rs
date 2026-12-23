@@ -208,6 +208,18 @@ kinds! {
         /// each filter, by the number the game's table gives it
         /// ([`crate::trackers::Tallies::attack_filters`]).
         AttackerKinds = "kinds of attacker declared this turn, one bit each" => None,
+        /// The combat damage the player was dealt this turn, after replacement and prevention
+        /// effects (see [CR 510.2]): "Second, all combat damage that's been assigned is dealt
+        /// simultaneously." Sidequest: Play Blitzball's "if a player was dealt 6 or more combat
+        /// damage this turn" reads it.
+        ///
+        /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+        CombatDamageTaken = "combat damage dealt to them this turn" => None,
+        /// Which kinds of source dealt the player combat damage this turn, of those the cards of
+        /// the game ask about (`vellum_card`'s `Condition::DealtCombatDamageBy`): one bit for
+        /// each filter, by the number the game's table gives it
+        /// ([`crate::trackers::Tallies::damager_filters`]).
+        CombatDamagerKinds = "kinds of source that dealt them combat damage this turn, one bit each" => None,
     }
 }
 

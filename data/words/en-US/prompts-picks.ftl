@@ -200,6 +200,12 @@ prompt-enchant =
     .title = Choose what { $source } enchants.
     .unnamed = Choose what to enchant.
 
+# Composed: the recordings show the attachment and no words for its question. `$source` is the
+# Equipment, whose text says "attach it to a creature you control".
+prompt-attach =
+    .title = Attach { $source } to a creature you control.
+    .unnamed = Attach it to a creature you control.
+
 # Arena: GMOLhMTuijg 6:26.0 ("Discard up to one card?", with "Decline").
 prompt-discard-up-to =
     .title =

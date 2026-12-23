@@ -271,6 +271,13 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AttackedWith(players, filter) => self
                 .players(players)
                 .any(|p| self.s.attacked_with_kind(self.t, filter, p)),
+            // Noted as the damage was dealt (`State::note_damager_kinds`), so a player who has
+            // left the game since still counts (see CR 800.4i).
+            Condition::DealtCombatDamageBy { players, sources } => {
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order())
+                    .any(|p| self.s.dealt_combat_damage_by_kind(self.t, sources, p))
+            }
             // See CR 701.42a (`actions::meld`).
             Condition::MeldPair(partner) => self.meld_pair(partner).is_some(),
             Condition::HasChosenName(names) => self.has_chosen_name(names),

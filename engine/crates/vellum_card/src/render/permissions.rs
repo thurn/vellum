@@ -8,7 +8,7 @@ use super::words::mana_text;
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
-    Added, Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, Tapped, When,
+    Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, When,
 };
 use crate::effect::{Amount, CastFace, CastTerms, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -123,6 +123,9 @@ impl Ctx {
             Duration::EndOfCombat => "until end of combat, ".to_owned(),
             Duration::UntilAnotherExiledWithThis => {
                 format!("until you exile another card with {}, ", self.this)
+            }
+            Duration::WhileAffectedHas(kind) => {
+                format!("{}, ", super::words::while_it_has(kind, "it"))
             }
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
@@ -400,84 +403,6 @@ impl Ctx {
         None
     }
 
-    /// A mana change clause, used by both [`Effect::ChangeMana`] and [`AbilityKind::ManaChange`].
-    pub(super) fn mana_change_clause(&mut self, change: &ManaChange) -> String {
-        match *change {
-            ManaChange::Adds { tapped, added } => match tapped {
-                Tapped::AttachedTo => {
-                    let what = self.attached_to();
-                    let mana = match added {
-                        Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
-                        Added::TypeProduced => {
-                            let noun = what.strip_prefix("enchanted ").unwrap_or("permanent");
-                            format!("one mana of any type that {noun} produced")
-                        }
-                        Added::ChosenColor => {
-                            "an additional one mana of the chosen color".to_owned()
-                        }
-                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
-                        Added::AnyColor(n) => format!(
-                            "an additional {} mana in any combination of colors",
-                            super::words::number(n)
-                        ),
-                    };
-                    format!("whenever {what} is tapped for mana, its controller adds {mana}")
-                }
-                Tapped::A(filter) | Tapped::Your(filter) => {
-                    let noun = self.noun(filter, Kind::Permanent);
-                    let what = noun.indefinite(Kind::Permanent);
-                    let mana = match added {
-                        Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
-                        Added::TypeProduced => format!(
-                            "one mana of any type that {} produced",
-                            noun.singular(Kind::Permanent)
-                        ),
-                        Added::ChosenColor => {
-                            "an additional one mana of the chosen color".to_owned()
-                        }
-                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
-                        Added::AnyColor(n) => format!(
-                            "an additional {} mana in any combination of colors",
-                            super::words::number(n)
-                        ),
-                    };
-                    if matches!(tapped, Tapped::Your(_)) {
-                        format!("whenever you tap {what} for mana, add {mana}")
-                    } else {
-                        format!("whenever a player taps {what} for mana, that player adds {mana}")
-                    }
-                }
-            },
-            ManaChange::ReplaceIfAtLeast {
-                tapped,
-                min_amount,
-                replacement,
-            } => {
-                let what = self
-                    .noun(tapped, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                let quantity = super::words::number(min_amount);
-                let mana = super::words::mana_set(replacement);
-                format!(
-                    "if {what} is tapped for {quantity} or more mana, it produces {mana} instead of any other type and amount"
-                )
-            }
-            ManaChange::Multiplies { tapped, by } => {
-                let what = self
-                    .noun(tapped, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                let times = match by {
-                    2 => "twice".to_owned(),
-                    3 => "three times".to_owned(),
-                    n => format!("{n} times"),
-                };
-                format!(
-                    "if you tap {what} for mana, it produces {times} as much of that mana instead"
-                )
-            }
-        }
-    }
-
     /// A mana change from a resolving spell or ability, with how long it lasts:
     /// "until end of turn, whenever a player taps an Island for mana, that player adds an
     /// additional {U}".
@@ -601,7 +526,7 @@ impl Ctx {
                 "the exiled card".to_owned(),
                 String::new(),
             ),
-            Duration::EndOfCombat | Duration::WhileSource(_) => {
+            Duration::EndOfCombat | Duration::WhileSource(_) | Duration::WhileAffectedHas(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }
         }

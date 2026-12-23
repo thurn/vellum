@@ -260,6 +260,7 @@ fn outlet_product<L: Layout>(
             i64::try_from(changes.any_color).map_err(|_| Full::here())?,
         );
     }
+    let mut fixed = changes.fixed;
     let mut most_kinds = 0;
     let mut most_amount = 0u64;
     let mut outcomes = Vec::new();
@@ -287,7 +288,15 @@ fn outlet_product<L: Layout>(
         let total_i64 = i64::try_from(total).map_err(|_| Full::here())?;
         most_kinds |= colors;
         most_amount = most_amount.max(total);
-        if colors.is_power_of_two() || total == 1 {
+        // The kinds this product may make that a change adds one more of.
+        let mut asked = false;
+        for (k, &n) in changes.if_produced.iter().enumerate() {
+            if n > 0 && colors & (1 << k) != 0 {
+                asked = true;
+                fixed[k] = fixed[k].max(changes.fixed[k].saturating_add(n));
+            }
+        }
+        if !asked && (colors.is_power_of_two() || total == 1) {
             let mut d = base_delta;
             d.add(colors, total_i64);
             if !outcomes.contains(&d) {
@@ -298,7 +307,8 @@ fn outlet_product<L: Layout>(
                 let bit = 1u8 << k;
                 if colors & bit != 0 {
                     let mut d = base_delta;
-                    d.add(bit, total_i64);
+                    let more = i64::try_from(changes.if_produced[k]).map_err(|_| Full::here())?;
+                    d.add(bit, total_i64.checked_add(more).ok_or(Full::here())?);
                     if !outcomes.contains(&d) {
                         outcomes.push(d);
                     }
@@ -309,7 +319,7 @@ fn outlet_product<L: Layout>(
     Ok(OutletProduct {
         most_kinds,
         most_amount,
-        fixed: changes.fixed,
+        fixed,
         any_color: changes.any_color,
         outcomes,
     })

@@ -94,7 +94,12 @@ impl<L: Layout> Scene<'_, L> {
         amount: Amount,
         pick: fn(i64, i64) -> i64,
     ) -> Result<i64, Full> {
-        let mut each = self.players(players).in_seat_order();
+        let mut named = self.players(players);
+        // What happened to those who have left still counts (see CR 800.4i).
+        if let Amount::Tally(..) = amount {
+            named = self.s.with_departed_actors(players, named);
+        }
+        let mut each = named.in_seat_order();
         let Some(first) = each.next() else {
             return Ok(0);
         };

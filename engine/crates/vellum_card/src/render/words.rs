@@ -539,8 +539,20 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::WhileSource(bound) => {
             format!(" {}", source_bound(bound, this))
         }
+        crate::continuous::Duration::WhileAffectedHas(kind) => {
+            format!(" {}", while_it_has(kind, "it"))
+        }
         crate::continuous::Duration::Indefinite => String::new(),
     }
+}
+
+/// How long an effect lasts that the counters of what it affects, `who`, keep going: "for as
+/// long as that land has a blight counter on it".
+pub(super) fn while_it_has(kind: crate::CounterKind, who: &str) -> String {
+    format!(
+        "for as long as {who} has {} counter on it",
+        with_article(kind.name())
+    )
 }
 
 /// How long a duration bound to its source lasts, with `this` as the source's name for

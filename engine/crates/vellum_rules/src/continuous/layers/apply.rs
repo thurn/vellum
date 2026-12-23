@@ -210,6 +210,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::ForbidKeywords(_)
@@ -320,6 +321,7 @@ fn read<L: Layout>(
         | Modification::Grant(_)
         | Modification::ModifyPt(..)
         | Modification::LoseAllAbilities
+        | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
         | Modification::CantHaveKeywords(_)
@@ -379,6 +381,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseLandTypes
         | LayerChange::LoseKeywords(_)
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
@@ -477,6 +480,13 @@ fn modify<L: Layout>(
             d.subtypes = subtypes;
             d.lost = L::AbilityMask::ALL;
             d.keywords = types.mana();
+        }
+        // CR 613.1d: "Layer 4: Type-changing effects are applied." The land types go, and with a
+        // basic one the mana ability it gave (see CR 305.6). The abilities of the rules text
+        // stay until layer 6, so what they do in this layer still applies.
+        LayerChange::LoseLandTypes => {
+            d.subtypes = d.subtypes.without_types(t.subtypes(), Types::LAND);
+            d.keywords = d.keywords.minus(Keywords::INTRINSIC_MANA);
         }
         // CR 613.1f: "Layer 6: Ability-adding effects, keyword counters, ability-removing
         // effects, and effects that say an object can't have an ability are applied."

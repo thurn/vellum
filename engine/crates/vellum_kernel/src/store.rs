@@ -76,6 +76,11 @@ pub enum Duration {
     /// with it: it ends as the same object exiles its next card
     /// ([`State::end_until_another_exiled`]), and not as the source leaves the battlefield.
     UntilAnotherExiled,
+    /// "For as long as [it] has a [kind] counter on it" (see CR 611.2b), of a layer change on
+    /// one permanent: it ends once that permanent has no such counter
+    /// ([`State::end_without_counters`]). The kind is the one the effect's source card names
+    /// ([`GameTable::kept_by_counter`]), which has no room in this byte.
+    WhileCounter,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -130,8 +135,18 @@ impl Duration {
             | Duration::WhileControlled
             | Duration::WhileAttached
             | Duration::EndOfCombat
-            | Duration::UntilAnotherExiled => false,
+            | Duration::UntilAnotherExiled
+            | Duration::WhileCounter => false,
         }
+    }
+
+    /// Whether an effect of this duration may do nothing because the duration never starts
+    /// (see CR 611.2b): "If the 'for as long as' duration never starts, the effect does
+    /// nothing."
+    #[inline]
+    #[must_use]
+    pub const fn may_not_begin(self) -> bool {
+        self.bound_to_source() || matches!(self, Duration::WhileCounter)
     }
 
     /// The variant's number, which the hash writes first, as the derived hash did.
@@ -146,6 +161,7 @@ impl Duration {
             Duration::WhileSourceHere => 6,
             Duration::WhileSourceTapped => 7,
             Duration::UntilAnotherExiled => 8,
+            Duration::WhileCounter => 9,
         }
     }
 
@@ -176,6 +192,7 @@ impl Duration {
             Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
+            Duration::WhileCounter => "while it has a counter of the source's kind".to_owned(),
         }
     }
 }

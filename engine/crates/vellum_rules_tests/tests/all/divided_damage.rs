@@ -69,6 +69,7 @@ static SPELL: CardDef = card(
             choose: ModeCount::exactly(2),
             repeat: false,
             extra: None,
+            shared: None,
             modes: &[
                 Mode::new(
                     &Effect::GainLife {

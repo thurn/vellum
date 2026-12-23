@@ -77,6 +77,7 @@ static COMMAND: CardDef = CardDef {
             repeat: false,
             modes: MODES,
             extra: None,
+            shared: None,
             spree: false,
         })],
         ..Face::EMPTY

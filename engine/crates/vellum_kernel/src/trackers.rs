@@ -615,7 +615,7 @@ impl<L: Layout> State<L> {
         if filters.is_empty() {
             return Ok(());
         }
-        self.note_kinds_of(t, Count::SpellKindsCast, filters, player, slot)
+        self.note_kinds_of(t, Count::SpellKindsCast, filters, player, (slot, player))
     }
 
     /// Notes which of the kinds of attacker a card of the game asks about
@@ -633,11 +633,29 @@ impl<L: Layout> State<L> {
         if filters.is_empty() {
             return Ok(());
         }
-        self.note_kinds_of(t, Count::AttackerKinds, filters, player, slot)
+        self.note_kinds_of(t, Count::AttackerKinds, filters, player, (slot, player))
+    }
+
+    /// Notes which of the kinds of source a card of the game asks about
+    /// ([`Tallies::damager_filters`]) the permanent in `slot` is, as it deals `player` combat
+    /// damage. The filters are read for the permanent's controller. [`Full`] as
+    /// [`State::note_attacker_kinds`] is.
+    pub fn note_damager_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let filters = t.tallies().damager_filters();
+        if filters.is_empty() {
+            return Ok(());
+        }
+        let of = (slot, self.controller(slot));
+        self.note_kinds_of(t, Count::CombatDamagerKinds, filters, player, of)
     }
 
     /// Adds to `player`'s `count`, a set of one bit for each of `filters`, the bits of those
-    /// that accept the object in `slot`.
+    /// that accept the object in `slot`, read for `you`.
     #[cold]
     #[inline(never)]
     fn note_kinds_of(
@@ -646,12 +664,12 @@ impl<L: Layout> State<L> {
         count: Count,
         filters: &[&Filter],
         player: Seat,
-        slot: L::Slot,
+        (slot, you): (L::Slot, Seat),
     ) -> Result<(), Full> {
         let before = (self.counted(t, count, Span::ThisTurn, player)).to_i64();
         let mut noted = before;
         for (number, filter) in filters.iter().enumerate() {
-            if filter.matches(self, t, slot, player, &Words::NONE) {
+            if filter.matches(self, t, slot, you, &Words::NONE) {
                 noted |= kind_bit(number).ok_or(Full::here())?;
             }
         }
@@ -682,6 +700,24 @@ impl<L: Layout> State<L> {
             t,
             Count::AttackerKinds,
             t.tallies().attack_filters(),
+            filter,
+            player,
+        )
+    }
+
+    /// Whether a source that `filter` accepted as it dealt the damage dealt `player` combat
+    /// damage this turn, for a filter some card of the game asks about
+    /// ([`Tallies::damager_filters`]).
+    pub fn dealt_combat_damage_by_kind(
+        &self,
+        t: &GameTable,
+        filter: &Filter,
+        player: Seat,
+    ) -> bool {
+        self.noted_kind(
+            t,
+            Count::CombatDamagerKinds,
+            t.tallies().damager_filters(),
             filter,
             player,
         )

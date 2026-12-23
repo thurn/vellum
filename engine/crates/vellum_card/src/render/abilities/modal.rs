@@ -1,6 +1,7 @@
 //! The paragraph of a modal ability, activated or triggered (CR 700.2).
 
 use super::{Ability, AbilityKind, Ctx};
+use crate::effect::{Amount, Effect};
 use crate::render::words::{capitalized, uncapitalized};
 
 impl Ctx {
@@ -20,6 +21,29 @@ impl Ctx {
         }
     }
 
+    /// The instruction the modes of `modal` share ([`crate::Modal::shared`]), said before them:
+    /// "Until end of turn, target creature you control gains [an ability] and has the chosen
+    /// base power and toughness."
+    pub(in crate::render) fn shared_paragraph(&mut self, modal: &crate::Modal) -> Option<String> {
+        let shared = modal.shared?;
+        let targets = modal.modes.first().map_or(&[][..], |mode| mode.targets);
+        self.begin(targets, None);
+        if let Effect::Modify {
+            objects,
+            modifications,
+            duration,
+        } = *shared
+            && modal.modes.iter().all(|mode| base_pt_of(mode).is_some())
+        {
+            let prefix = self.duration_prefix(duration);
+            let said = self.modify(objects, modifications);
+            let said = format!("{prefix}{said} and has the chosen base power and toughness.");
+            return Some(capitalized(&said));
+        }
+        let clauses = self.body(crate::Behavior::Data(shared));
+        Some(super::sentences(&clauses))
+    }
+
     /// A modal triggered ability's paragraph after its trigger condition, `lead`.
     pub(in crate::render) fn modal_after(
         &mut self,
@@ -37,6 +61,26 @@ impl Ctx {
         };
         format!("{}, {}", capitalized(lead), uncapitalized(&modes))
     }
+}
+
+/// The base power and toughness that is all a mode sets, beside an instruction its modes share.
+fn base_pt_of(mode: &crate::Mode) -> Option<(u8, u8)> {
+    let Effect::Modify {
+        modifications:
+            [crate::Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness))],
+        ..
+    } = mode.effect
+    else {
+        return None;
+    };
+    Some((*power, *toughness))
+}
+
+/// What a mode says after its cost where its modes share an instruction: "3/2." for the base
+/// power and toughness it chooses, or its own instructions, which `None` leaves to them.
+pub(in crate::render) fn mode_of_shared(mode: &crate::Mode, shared: bool) -> Option<String> {
+    let (power, toughness) = shared.then(|| base_pt_of(mode)).flatten()?;
+    Some(format!("{power}/{toughness}."))
 }
 
 /// Instructions to you as clauses with their subject, as they follow another instruction:

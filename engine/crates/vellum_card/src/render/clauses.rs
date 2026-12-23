@@ -344,6 +344,7 @@ impl Ctx {
             .control_and_haste(effects)
             .or_else(|| self.token_hastes_and_attacks(effects))
             .or_else(|| self.tap_and_counters(effects))
+            .or_else(|| self.transform_and_attach(effects))
             .or_else(|| self.tap_and_freeze(effects))
             .or_else(|| self.chosen_sacrifice(effects))
             .or_else(|| self.self_counter_and_draw(effects))

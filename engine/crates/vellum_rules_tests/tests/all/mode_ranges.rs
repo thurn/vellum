@@ -52,6 +52,7 @@ const fn range(modes: &'static [Mode]) -> Modal {
         repeat: false,
         modes,
         extra: None,
+        shared: None,
         spree: false,
     }
 }

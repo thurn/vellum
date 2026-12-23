@@ -77,6 +77,7 @@ static ONE: CardDef = instant(
             repeat: false,
             modes: MODES,
             extra: None,
+            shared: None,
             spree: false,
         })],
         ..INSTANT
@@ -91,6 +92,7 @@ static THREE: CardDef = instant(
             repeat: true,
             modes: REPEATED_MODES,
             extra: None,
+            shared: None,
             spree: false,
         })],
         ..INSTANT
@@ -123,6 +125,7 @@ static COSTED_PAIR: CardDef = instant(
             repeat: false,
             modes: PAIR_MODES,
             extra: None,
+            shared: None,
             spree: false,
         })],
         ..INSTANT
@@ -203,6 +206,7 @@ static OPTIONAL_EXTRA: CardDef = instant(
             choose: ModeCount::ONE,
             repeat: false,
             modes: MODES,
+            shared: None,
             extra: Some(&ExtraModes {
                 condition: CONTROLS_WIZARD,
                 max: 2,
@@ -221,6 +225,7 @@ static MANDATORY_EXTRA: CardDef = instant(
             choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
+            shared: None,
             extra: Some(&ExtraModes {
                 condition: CONTROLS_WIZARD,
                 max: 2,
@@ -239,6 +244,7 @@ static OPTIONAL_LAND_EXTRA: CardDef = instant(
             choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
+            shared: None,
             extra: Some(&ExtraModes {
                 condition: CONTROLS_LAND,
                 max: 2,
@@ -257,6 +263,7 @@ static MANDATORY_LAND_EXTRA: CardDef = instant(
             choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
+            shared: None,
             extra: Some(&ExtraModes {
                 condition: CONTROLS_LAND,
                 max: 2,

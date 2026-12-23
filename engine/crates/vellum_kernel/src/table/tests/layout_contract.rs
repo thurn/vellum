@@ -126,6 +126,7 @@ fn numbers() {
         (Capability::SpellsWarped, 154),
         (Capability::SetsNames, 157),
         (Capability::LendsTriggers, 158),
+        (Capability::CombatDamageDealt, 160),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -407,6 +408,8 @@ fn turn_trackers() {
         Count::Bends,
         Count::TokensCreated,
         Count::AttackerKinds,
+        Count::CombatDamageTaken,
+        Count::CombatDamagerKinds,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");
@@ -437,6 +440,7 @@ fn durations() {
         (Duration::WhileSourceHere, 6),
         (Duration::WhileSourceTapped, 7),
         (Duration::UntilAnotherExiled, 8),
+        (Duration::WhileCounter, 9),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

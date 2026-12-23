@@ -1121,5 +1121,22 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Blitzball": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "gooooaaaalll"
+    ],
+    "extra": []
+  },
+  "Sidequest: Play Blitzball // World Champion, Celestial Weapon": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "overdrive"
+    ],
+    "extra": [],
+    "order": "double, double -> double"
   }
 }

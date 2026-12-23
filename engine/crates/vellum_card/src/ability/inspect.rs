@@ -34,6 +34,11 @@ impl Ability {
     /// says ([`super::Says::asks`]).
     pub const fn asks(&self) -> bool {
         if let Some(modal) = self.modes() {
+            if let Some(shared) = modal.shared
+                && shared.asks()
+            {
+                return true;
+            }
             let mut i = 0;
             while i < modal.modes.len() {
                 if modal.modes[i].effect.asks() {
@@ -53,10 +58,11 @@ impl Ability {
     /// ([`Effect::drawers`]), and any player for a Rust body, which nothing can read.
     pub fn drawers(&self) -> Drawers {
         if let Some(modal) = self.modes() {
+            let shared = modal.shared.map_or(Drawers::Nobody, Effect::drawers);
             return modal
                 .modes
                 .iter()
-                .fold(Drawers::Nobody, |all, mode| all.or(mode.effect.drawers()));
+                .fold(shared, |all, mode| all.or(mode.effect.drawers()));
         }
         match self.body {
             Behavior::Data(effect) => effect.drawers(),
@@ -69,10 +75,11 @@ impl Ability {
     /// and always for a Rust body, which nothing can read.
     pub fn may_enter_permanent(&self) -> bool {
         if let Some(modal) = self.modes() {
-            return modal
-                .modes
-                .iter()
-                .any(|mode| mode.effect.may_enter_permanent());
+            return modal.shared.is_some_and(Effect::may_enter_permanent)
+                || modal
+                    .modes
+                    .iter()
+                    .any(|mode| mode.effect.may_enter_permanent());
         }
         match self.body {
             Behavior::Data(effect) => effect.may_enter_permanent(),
@@ -90,6 +97,11 @@ impl Ability {
     /// Whether this body can suspend resolution to play a new game.
     pub const fn starts_subgame(&self) -> bool {
         if let Some(modal) = self.modes() {
+            if let Some(shared) = modal.shared
+                && shared.starts_subgame()
+            {
+                return true;
+            }
             let mut i = 0;
             while i < modal.modes.len() {
                 if modal.modes[i].effect.starts_subgame() {
@@ -220,6 +232,11 @@ impl Ability {
     /// ([`Objects::Paid`]). A Rust body names nothing of the vocabulary.
     pub const fn names_paid(&self) -> bool {
         if let Some(modal) = self.modes() {
+            if let Some(shared) = modal.shared
+                && shared.names_paid()
+            {
+                return true;
+            }
             let mut i = 0;
             while i < modal.modes.len() {
                 if modal.modes[i].effect.names_paid() {

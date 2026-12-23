@@ -172,6 +172,18 @@ pub enum Modification {
     ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     LoseAllAbilities,
+    /// Layer 4: "loses all land types", as Ultima, Origin of Oblivion says ([CR 613.1d]):
+    /// "Layer 4: Type-changing effects are applied. These include effects that change an
+    /// object's card type, subtype, and/or supertype." The land stays a land and keeps its
+    /// name, its supertypes, its other card types and their subtypes, and the abilities of its
+    /// rules text, which only [`Modification::LoseAllAbilities`] removes, later, in layer 6. A
+    /// basic land type takes its mana ability with it ([CR 305.6]): "An object with the land
+    /// card type and a basic land type has the intrinsic ability '{T}: Add [mana symbol],'
+    /// even if the text box doesn't actually contain that text".
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
+    LoseLandTypes,
     /// Layer 6: "loses [ability]", the ability at this index of the affected permanent's
     /// own face, as a static ability of that permanent says it of itself.
     LoseAbility(AbilityIx),
@@ -446,6 +458,7 @@ impl Modification {
             | Modification::ModifyPt(..)
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
+            | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
             | Modification::CantHaveKeywords(_)
@@ -489,6 +502,7 @@ impl Modification {
             | Modification::Grant(_)
             | Modification::DefinePt { .. }
             | Modification::LoseAllAbilities
+            | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
             | Modification::CantHaveKeywords(_)
@@ -534,6 +548,7 @@ impl Modification {
             | Modification::Grant(_)
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
+            | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
             | Modification::CantHaveKeywords(_)

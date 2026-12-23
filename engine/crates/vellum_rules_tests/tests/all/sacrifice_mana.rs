@@ -60,6 +60,7 @@ static MANA_BONUS: CardDef = vellum_card::definition::card(
         abilities: &[Ability::mana_change(&vellum_card::ManaChange::Adds {
             tapped: vellum_card::Tapped::A(vellum_card::Filter::Types(Types::CREATURE)),
             added: vellum_card::Added::TypeProduced,
+            produced: None,
         })],
         has_mana_cost: true,
         ..Face::EMPTY

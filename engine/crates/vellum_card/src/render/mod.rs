@@ -62,6 +62,7 @@ mod instead;
 mod joins;
 mod keyword_effects;
 mod lent;
+mod mana_changes;
 mod mobilize;
 mod modify;
 mod moves;
@@ -82,6 +83,7 @@ mod statics;
 mod top_cards;
 mod triggers;
 mod turn_points;
+mod while_it_has;
 pub(crate) mod words;
 mod zones;
 
@@ -413,6 +415,9 @@ impl Ctx {
         self.state_you = false;
     }
 }
+
+/// How an ability that a spell grants to a creature calls the creature that has it.
+const THIS_CREATURE: &str = "this creature";
 
 /// How an object refers to itself (CR 201.5): an instant or sorcery and a legendary object
 /// by name, the latter by the part before its comma ("Adeline") or a planeswalker's

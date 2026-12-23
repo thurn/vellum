@@ -160,6 +160,14 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::DealtCombatDamageBy { players, sources } => history_parts(
+            players,
+            sources,
+            |players, sources| Condition::DealtCombatDamageBy { players, sources },
+            Scope::Battlefield,
+            rebuild,
+            valid,
+        ),
         _ => Vec::new(),
     }
 }

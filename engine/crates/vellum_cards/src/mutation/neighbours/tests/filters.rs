@@ -267,6 +267,7 @@ fn mana_change_tapped_filter_is_mutated() {
     const CHANGE: ManaChange = ManaChange::Adds {
         tapped: Tapped::Your(Filter::Types(Types::LAND)),
         added: Added::TypeProduced,
+        produced: None,
     };
     const ABILITIES: &[Ability] = &[Ability::mana_change(&CHANGE)];
 

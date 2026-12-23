@@ -92,6 +92,13 @@ pub fn start_on_set<L: Layout>(
             return Ok(());
         };
         (game.state).start_bound_on_set(source, card, permanents, changes, duration)?;
+    } else if duration == Duration::WhileCounter {
+        // Each permanent's own counters keep the effect on it going, so each has an effect of
+        // its own that ends by itself.
+        for slot in permanents.slots().sorted(|slot| slot) {
+            let one = permanents.filter(|s| s == slot);
+            (game.state).start_effect_on_set(card, one, changes, duration)?;
+        }
     } else {
         (game.state).start_effect_on_set(card, permanents, changes, duration)?;
     }
@@ -179,12 +186,15 @@ pub(crate) fn instruction<L: Layout>(
     if matches!(duration, Duration::WhileControlled | Duration::Indefinite) {
         on_spells(run, objects, modifications, duration)?;
     }
-    // A duration bound to the source that never begins: the effect does nothing (see
-    // CR 611.2b at `bound_source`), so no control changes and nothing is acted on.
-    if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
-        return Ok(Outcome::NOTHING);
+    let mut permanents = run.permanents(objects);
+    // A duration that never begins: the effect does nothing (see CR 611.2b at
+    // `bound_source`), so no control changes and nothing is acted on.
+    if duration.may_not_begin() {
+        permanents = bound::beginning_for(run, duration, permanents);
+        if permanents.is_empty() {
+            return Ok(Outcome::NOTHING);
+        }
     }
-    let permanents = run.permanents(objects);
     // "Gain control of": each permanent's own effect, which says it has a new controller
     // (see CR 302.6).
     if !control::change_control(run, permanents, modifications, duration)? {
@@ -244,6 +254,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
+            | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
             | Modification::CantHaveKeywords(_)
@@ -419,6 +430,9 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // the object or attach it to something else.
         vellum_card::Duration::WhileAttached => Duration::WhileAttached,
         vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
+        // "For as long as [it] has a [kind] counter on it" (see CR 611.2b): the state-based
+        // checks end it once the permanent has none.
+        vellum_card::Duration::WhileAffectedHas(_) => Duration::WhileCounter,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
         // duration that asks for control names the player who controls the ability now.

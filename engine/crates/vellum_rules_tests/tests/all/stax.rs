@@ -93,6 +93,7 @@ static EXTRA_MANA: CardDef = card(
         .abilities(&[Ability::mana_change(&ManaChange::Adds {
             tapped: vellum_card::Tapped::AttachedTo,
             added: vellum_card::Added::Of(ManaSet::one(ManaColor::Green)),
+            produced: None,
         })])],
 );
 

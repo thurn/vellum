@@ -92,7 +92,20 @@ impl<R: Copy> Current<R> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Permanents<L: Layout = Small>(Bitboard<L::Slot>);
 
+impl<L: Layout> Default for Permanents<L> {
+    /// No permanent.
+    fn default() -> Self {
+        Self(Bitboard::EMPTY)
+    }
+}
+
 impl<L: Layout> Permanents<L> {
+    /// Selects only the permanents in slots `keep` accepts.
+    #[must_use]
+    pub fn filter(self, keep: impl Fn(L::Slot) -> bool) -> Self {
+        Self(self.0.iter().filter(|&slot| keep(slot)).collect())
+    }
+
     /// The selected slots, for an event batch or an unconverted caller.
     #[inline]
     pub fn slots(self) -> Bitboard<L::Slot> {

@@ -71,6 +71,14 @@ pub(super) fn check_modes(
     {
         return Err(Unpayable::Modes);
     }
+    // The instruction the modes share is carried out with each mode's own targets, so every
+    // mode has as many, and it starts no rule change, which only a mode may.
+    if modal.shared.is_some_and(|shared| {
+        let targets = modal.modes[0].targets.len();
+        shared.starts().is_some() || modal.modes.iter().any(|mode| mode.targets.len() != targets)
+    }) {
+        return Err(Unpayable::Modes);
+    }
     let mut counts = [0; ModePicks::MAX_MODES];
     for (mode, count) in modal.modes.iter().zip(&mut counts) {
         // A target spec must have room for its choices. Forbidding empty specs also

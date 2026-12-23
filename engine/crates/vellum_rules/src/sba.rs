@@ -110,14 +110,15 @@ fn before_state_actions<L: Layout>(
     // An effect "until you lose control of the spell or the permanent it becomes" (see
     // CR 702.62a) ends here, before any player gets priority, once the object's controller has
     // changed, and so does a Ring-bearer's designation (see CR 701.54a). Then an effect "for as
-    // long as" its source stays tapped or under one player's control ends once it no longer
-    // does (see CR 611.2b), read of the controllers those endings left. The layers read again
+    // long as" its source stays tapped or under one player's control, or what it affects has a
+    // counter, ends once it no longer does (see CR 611.2b), read of the controllers those
+    // endings left. The layers read again
     // without them.
     if t.can(Capability::BoundDurations) {
         if s.end_lost_control() | s.end_lost_ring_bearers() {
             layers::refresh(s, t, sink)?;
         }
-        if s.end_unbound() {
+        if s.end_unbound() | s.end_without_counters(t) {
             layers::refresh(s, t, sink)?;
         }
     }

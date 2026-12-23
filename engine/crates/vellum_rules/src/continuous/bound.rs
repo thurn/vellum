@@ -4,7 +4,8 @@
 //!
 //! Implements: CR 611.2b
 
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::Number as _;
+use vellum_kernel::reference::{Permanent, Permanents};
 use vellum_kernel::store::SeatBoundKind;
 
 use crate::fixed::Full;
@@ -56,7 +57,8 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::WhileControlled
         | Duration::WhileAttached
         | Duration::EndOfCombat
-        | Duration::UntilAnotherExiled => false,
+        | Duration::UntilAnotherExiled
+        | Duration::WhileCounter => false,
     };
     holds.then_some(permanent)
 }
@@ -78,6 +80,30 @@ pub(super) fn start_bound<L: Layout>(
     (game.state).start_bound(source, resolution.entry.card(), effect, duration)?;
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
+}
+
+/// Those of `permanents` for which `duration` begins now (see CR 611.2b at [`bound_source`]),
+/// asked before the instruction does anything, out of line: all or none for a duration bound to
+/// the source, and for one that a counter keeps going ([`Duration::WhileCounter`]) each that
+/// has such a counter.
+#[cold]
+#[inline(never)]
+pub(super) fn beginning_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    duration: Duration,
+    permanents: Permanents<L>,
+) -> Permanents<L> {
+    if duration != Duration::WhileCounter {
+        return if bound_source_begins(run, duration) {
+            permanents
+        } else {
+            Permanents::default()
+        };
+    }
+    let (game, resolution) = run.resolving();
+    let kind = game.table.kept_by_counter(resolution.entry.card());
+    let state = &*game.state;
+    permanents.filter(|slot| kind.is_some_and(|kind| !state.counters_of(slot, kind).is_zero()))
 }
 
 /// Whether a duration bound to the source of what `run` resolves begins now

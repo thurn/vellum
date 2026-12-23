@@ -88,6 +88,7 @@ impl Ctx {
             (Some(Duration::UntilAnotherExiledWithThis), _) => {
                 format!("until you exile another card with {}", self.this)
             }
+            (Some(Duration::WhileAffectedHas(kind)), _) => super::words::while_it_has(kind, "it"),
             (Some(Duration::WhileSource(bound)), _) => {
                 super::words::source_bound(bound, &self.this)
             }

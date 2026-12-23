@@ -1,0 +1,69 @@
+//! The mana that triggered mana abilities add to one activation of a rich source.
+//!
+//! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
+
+use vellum_kernel::UnsignedNumber;
+
+use super::super::KINDS;
+use super::super::changes::{self, MatchingChanges};
+use super::terms::{EvaluatedTerm, RichActivation};
+use crate::fixed::Full;
+
+/// Records `act`, whose own terms are settled, with the mana that triggered mana abilities add:
+/// `fixed`, and from kind `from` on what is added once if the tap makes some of a kind
+/// ([`MatchingChanges::if_produced`]). Where the player's choice of kinds decides whether it
+/// does, as a land that taps for one mana of any type leaves open, each way to make some and the
+/// way to make none is an activation of its own, so that each says exactly what it makes.
+pub(super) fn record_additions<M: UnsignedNumber, S>(
+    act: RichActivation<M>,
+    changes: &MatchingChanges<S>,
+    from: usize,
+    fixed: [u64; KINDS],
+    activations: &mut Vec<RichActivation<M>>,
+) -> Result<(), Full> {
+    let own = usize::from(act.own_term_count);
+    let asked = (from..KINDS).find(|&k| {
+        changes.if_produced[k] > 0 && act.own_terms().iter().any(|t| t.kinds & (1 << k) != 0)
+    });
+    let Some(k) = asked else {
+        let mut act = act;
+        let mut count = own;
+        changes::append_extra_mana(&mut act.terms, own, &mut count, fixed, changes.any_color)?;
+        act.term_count = u8::try_from(count).expect("fits u8");
+        activations.push(act);
+        return Ok(());
+    };
+    let bit = 1u8 << k;
+    let mut more = fixed;
+    more[k] = more[k]
+        .checked_add(changes.if_produced[k])
+        .ok_or(Full::here())?;
+    if act.own_terms().iter().any(|t| t.kinds == bit) {
+        return record_additions(act, changes, k + 1, more, activations);
+    }
+    for i in 0..own {
+        let term = act.terms[i];
+        if term.kinds & bit == 0 || act.terms[..i].contains(&term) {
+            continue;
+        }
+        let mut making = act;
+        if term.uniform || term.amount == M::ONE {
+            making.terms[i].kinds = bit;
+        } else {
+            // One of the term's mana is of the kind, and the rest is still the player's choice.
+            making.terms[i].amount = term.amount - M::ONE;
+            *making.terms.get_mut(own).ok_or(Full::here())? = EvaluatedTerm {
+                kinds: bit,
+                amount: M::ONE,
+                uniform: false,
+            };
+            making.own_term_count += 1;
+        }
+        record_additions(making, changes, k + 1, more, activations)?;
+    }
+    let mut without = act;
+    for term in &mut without.terms[..own] {
+        term.kinds &= !bit;
+    }
+    record_additions(without, changes, k + 1, fixed, activations)
+}

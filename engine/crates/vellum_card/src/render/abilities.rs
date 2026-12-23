@@ -28,11 +28,13 @@ mod entry;
 mod exert;
 mod firebending;
 mod gift;
+mod granted;
 mod graveyard_returns;
 mod growth;
 mod hideaway;
 pub(super) mod keywords;
 mod modal;
+pub(super) use modal::mode_of_shared;
 mod permanent_costs;
 mod soulbond;
 pub(super) use commander::says_the_next;
@@ -552,7 +554,12 @@ impl Ctx {
 
     /// One part of a static ability's continuous effect, said of `who`.
     #[allow(clippy::too_many_lines, reason = "one arm per modification")]
-    fn layered_part(&mut self, modification: Modification, who: &str, plural: bool) -> Part {
+    pub(super) fn layered_part(
+        &mut self,
+        modification: Modification,
+        who: &str,
+        plural: bool,
+    ) -> Part {
         let verb =
             |single: &'static str, several: &'static str| if plural { several } else { single };
         let (has, is) = (verb("has", "have"), verb("is", "are"));
@@ -641,6 +648,7 @@ impl Ctx {
                 )
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
+            Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))
             }
@@ -685,40 +693,6 @@ impl Ctx {
             None => "[an ability]".to_owned(),
         }
     }
-
-    /// An ability a continuous effect grants: a keyword as its keyword ("crew 5"), any
-    /// other in quotation marks.
-    pub(super) fn granted(&mut self, ix: GrantIx) -> String {
-        let Some(ability) = self.face.and_then(|face| face.grants.get(ix.index())) else {
-            return "[granted ability]".to_owned();
-        };
-        self.quoted(ability)
-    }
-
-    /// An ability another object has, as a granted ability or a token's ability is written: a
-    /// keyword as it is, anything else in quotation marks.
-    pub(super) fn quoted(&mut self, ability: &Ability) -> String {
-        if let Some(text) = self.designation_paragraph(ability) {
-            return text;
-        }
-        if let Some(keyword) = self.keyword_line(ability, false) {
-            // A keyword whose cost follows a dash is a sentence of its own, quoted as
-            // written: have "Ward—Pay 2 life."
-            if keyword.ends_with('.') && keyword.contains('\u{2014}') {
-                return format!("\"{keyword}\"");
-            }
-            return super::words::uncapitalized(&keyword);
-        }
-        let saved = (
-            self.targets,
-            std::mem::take(&mut self.mentioned),
-            self.trigger,
-            self.ability,
-        );
-        let text = self.paragraph(ability);
-        (self.targets, self.mentioned, self.trigger, self.ability) = saved;
-        format!("\"{text}\"")
-    }
 }
 
 /// Clauses as sentences: each capitalized and closed, joined by spaces.
@@ -747,7 +721,7 @@ pub(super) fn sentences(clauses: &[String]) -> String {
 /// Card types with their article: "an artifact creature".
 /// One part of a static ability's continuous effect as words: a whole clause, or what is
 /// said of the permanents it affects, which several parts share one subject for.
-enum Part {
+pub(super) enum Part {
     Clause(String),
     Predicate(String),
 }

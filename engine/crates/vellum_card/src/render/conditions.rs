@@ -129,6 +129,9 @@ impl Ctx {
                 self.cast_spell_this_turn(players, *filter, true)
             }
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, true),
+            Condition::DealtCombatDamageBy { players, sources } => {
+                self.dealt_combat_damage_by(players, *sources, true)
+            }
             Condition::MeldPair(partner) => {
                 let noun = self.noun(partner, Kind::Permanent);
                 format!(
@@ -352,6 +355,9 @@ impl Ctx {
                 self.cast_spell_this_turn(players, *filter, false)
             }
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
+            Condition::DealtCombatDamageBy { players, sources } => {
+                self.dealt_combat_damage_by(players, *sources, false)
+            }
             Condition::Not(inner) => self.condition(*inner),
             Condition::Compare(left, comparison, right)
                 if let Some(inverted) = invert_comparison(comparison)
