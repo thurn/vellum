@@ -128,6 +128,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLife { .. }
         | Effect::SetLife { .. }

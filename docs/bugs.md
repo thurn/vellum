@@ -25,6 +25,14 @@ fixed in the same session. Newest first.
   included. Guard: it matches every `CostAction` by name, so a new action must
   say whether it moves a permanent, and "The Soul Stone is harnessed by exiling
   the creature that paid for it" in `vellum_cards/src/library/designations.rs`.
+- **A trigger for gaining or losing life could stop a game.** A trigger written
+  with the gain of life first and the loss second stopped the game with "a life
+  loss trigger counts life lost" once combat damage was dealt. The engine tracks
+  life lost only for a game that reads it, and `facts_read_by` in
+  `vellum_kernel/src/table/capability/facts.rs` looked only at the first of a
+  trigger's events. It now looks at all of them. No guard yet makes a fact about
+  a trigger read every event: the Bat triggers of Moonstone Harbinger write the
+  loss first.
 
 - **The mana spent on a countered spell read as 0.** A cast trigger that asks
   how much mana was spent on the spell, resolving after that spell was

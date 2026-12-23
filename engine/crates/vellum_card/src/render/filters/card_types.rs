@@ -66,6 +66,25 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
     }
 }
 
+/// Whether a permanent that `filter` accepts may be no creature, by the card types it names
+/// or the subtype it asks for, such as Food. Only a creature or planeswalker "dies"
+/// ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004): "The term dies means 'is put
+/// into a graveyard from the battlefield.'").
+pub(in crate::render) fn need_not_be_creature(filter: &Filter) -> bool {
+    let subtype_of_noncreature = |filter: &Filter| {
+        matches!(filter, Filter::SubtypeWord(word) if !word
+            .read(&crate::Words::NONE)
+            .card_type()
+            .contains(Types::CREATURE))
+    };
+    names_noncreatures(filter) == Some(true)
+        || if let Filter::All(parts) = filter {
+            names_noncreatures(filter).is_none() && parts.iter().any(subtype_of_noncreature)
+        } else {
+            subtype_of_noncreature(filter)
+        }
+}
+
 /// Whether a battlefield filter in a continuous or temporary modification takes a bare plural
 /// subject ("attacking creatures", "black creatures", "nonblack creatures", "creatures you
 /// control") rather than `"all ..."` ("all creatures", "all Sliver creatures", "all

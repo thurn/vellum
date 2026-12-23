@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::words::{mana_text, mana_text_in_pair_order};
 use crate::CounterKind;
+use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingOption, CostAction};
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
@@ -164,7 +165,13 @@ impl super::Ctx {
             (ability.cost().parts().iter().find_map(taken))
                 .or_else(|| keyed.filter_map(taken).find_map(card_type))
         });
+        // A creature type sacrificed as a cost was "the sacrificed creature".
+        let creature_type = matches!(filter, Some(Filter::SubtypeWord(word))
+            if word.read(&self.words).card_type().contains(Types::CREATURE));
         match (base.strip_suffix(" permanent"), filter) {
+            (Some(verb), _) if action == CostAction::Sacrifice && creature_type => {
+                format!("{verb} creature")
+            }
             (Some(verb), Some(filter))
                 if filter != crate::filter::Filter::Any
                     && !matches!(filter, crate::filter::Filter::AnyOf(_)) =>
@@ -207,7 +214,24 @@ impl Ctx {
     /// "The sacrificed creature": what an earlier instruction sacrificed
     /// ([`Objects::Sacrificed`]).
     pub(super) fn sacrificed_noun(&self) -> String {
-        let what = self.sacrificed.as_deref().unwrap_or("permanent");
+        // A cost that names a creature or a creature type sacrificed "the sacrificed
+        // creature".
+        let creature = |filter: Filter| {
+            matches!(filter, Filter::Types(Types::CREATURE))
+                || matches!(filter, Filter::SubtypeWord(word)
+                    if word.read(&self.words).card_type().contains(Types::CREATURE))
+        };
+        let paid_creature = self.ability.is_some_and(|ability| {
+            ability.cost().parts().iter().any(|part| {
+                matches!(part, crate::cost::CostPart::Chosen(CostAction::Sacrifice, chosen)
+                    if creature(chosen.filter))
+            })
+        });
+        let what = self.sacrificed.as_deref().unwrap_or(if paid_creature {
+            "creature"
+        } else {
+            "permanent"
+        });
         format!("the sacrificed {what}")
     }
 

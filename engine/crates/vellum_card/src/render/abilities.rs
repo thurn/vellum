@@ -182,6 +182,8 @@ impl Ctx {
         let mut lead = self.trigger_text(trigger);
         if entry::enters_or_attacks(trigger) {
             lead = format!("whenever {} enters or attacks", self.this);
+        } else if let Some(both) = self.gains_or_loses_life(trigger) {
+            lead = both;
         } else {
             for other in trigger.events().skip(1) {
                 lead.push_str(" and ");

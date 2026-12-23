@@ -87,6 +87,13 @@ impl Ctx {
                 return format!("{what} entered under {whose} control");
             }
         }
+        if let Some(clause) = self
+            .had_stat(condition, previous)
+            .or_else(|| self.returned_is(condition, previous))
+            .or_else(|| self.controls_or_returned(condition))
+        {
+            return clause;
+        }
         // The instruction before moved it out of combat: "If it was attacking".
         if let Condition::Is(objects, Filter::Attacking) = condition
             && let Some(

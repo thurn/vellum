@@ -21,8 +21,8 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
-/// permanents with no mana.
+/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping or
+/// sacrificing N permanents with no mana.
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     let no_mana = no_mana(cost);
     match cost.parts() {

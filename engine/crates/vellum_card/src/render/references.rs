@@ -467,6 +467,7 @@ impl Ctx {
             Amount::PlayersAttacked => {
                 "the number of opponents you attacked with a creature this combat".to_owned()
             }
+            Amount::Times(2, amount) => format!("twice {}", self.amount(*amount)),
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // What a cost took is a long phrase, so Oracle text leads with the number: "2 plus the
             // sacrificed permanent's mana value".

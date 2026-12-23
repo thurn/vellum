@@ -231,6 +231,29 @@ impl Ctx {
         clauses
     }
 
+    /// Whether this delayed ability carries cards that the ability which made it exiled from
+    /// the top of a library.
+    pub(super) fn carries_exiled(&self) -> bool {
+        let (Some(face), Some(trigger)) = (self.face, self.trigger) else {
+            return false;
+        };
+        face.abilities.iter().any(|ability| {
+            let Behavior::Data(effect) = ability.body() else {
+                return false;
+            };
+            effect.any(&|instruction| {
+                matches!(*instruction, Effect::Delay { ability, object: Some(_), .. }
+                    if face.abilities.get(ability.index()).and_then(crate::Ability::trigger)
+                        .is_some_and(|delayed| std::ptr::eq(delayed, trigger)))
+            }) && effect.any(&|instruction| {
+                matches!(
+                    *instruction,
+                    Effect::Exile(crate::Objects::LibraryTop { .. })
+                )
+            })
+        })
+    }
+
     /// What the delayed ability being written carries, as a noun: "creature" for the
     /// creature an Aura put onto the battlefield ("that creature's controller sacrifices
     /// it"), and "permanent" when no instruction of the face says what it carries.

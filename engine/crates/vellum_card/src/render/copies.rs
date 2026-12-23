@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::other_types;
 use super::words::with_article;
+use crate::cost::CastingOption;
 use crate::effect::{Amount, Arrival, CopyChange, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -55,6 +56,12 @@ impl Ctx {
                 _ => None,
             };
             let pt = if whole.is_some() { None } else { pt };
+            // Offspring makes "a 1/1 token copy" (CR 702.175a); another card's same copy is
+            // "a token that's a copy of that creature, except it's 1/1".
+            let offspring = c.face.is_some_and(|face| {
+                (face.casting.iter()).any(|option| matches!(option, CastingOption::Offspring(_)))
+            });
+            let pt = pt.filter(|&pt| pt != (1, 1) || count != Amount::Fixed(1) || offspring);
             let mut text = match (pt, count) {
                 (Some((p, t)), _) => {
                     format!("{} token copy of {of}", with_article(&format!("{p}/{t}")))
@@ -67,7 +74,7 @@ impl Ctx {
             };
             let mut exceptions = changes
                 .iter()
-                .filter(|change| !matches!(change, CopyChange::PowerToughness(..)))
+                .filter(|change| pt.is_none() || !matches!(change, CopyChange::PowerToughness(..)))
                 .map(|&change| c.copy_change(change, count != Amount::Fixed(1)))
                 .peekable();
             if let Some(whole) = whole {

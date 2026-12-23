@@ -207,10 +207,7 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
-        if otherwise.is_none()
-            && let Some(clauses) = (self.done_unless(condition, then))
-                .or_else(|| self.each_player_who(condition, then, previous))
-        {
+        if let Some(clauses) = self.unless_forms(condition, then, otherwise, previous) {
             return clauses;
         }
         // When the effect acts on the same target it checks, introduce the target first:
@@ -269,7 +266,12 @@ impl Ctx {
         // with "Then", because that instruction can be what gives the blessing.
         let total = Self::counter_total_after(condition, previous);
         let blessing = matches!(condition, Condition::Holds(_, CitysBlessing));
-        let say_then = total.is_some() || previous.is_some() && blessing;
+        // The same for the total power of creatures the instruction before may have raised.
+        let power = matches!(
+            condition,
+            Condition::Compare(crate::Amount::Power(Objects::All { .. }), ..)
+        );
+        let say_then = total.is_some() || previous.is_some() && (blessing || power);
         // A condition about the object's own counters names it, so the instruction after says
         // "it": "If there are no mining counters on this land, sacrifice it."
         let names_this = matches!(
@@ -334,11 +336,13 @@ impl Ctx {
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.look_and_take(effects))
+            .or_else(|| self.cast_exiled_then_hand(effects))
             .or_else(|| self.repeat_on_exiled(effects))
             .or_else(|| self.each_player_steps(effects))
             .or_else(|| self.chosen_then_exiled(effects))
             .or_else(|| self.each_chooses_and_exiles(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
+            .or_else(|| self.fight_named_before(effects))
         {
             return clauses;
         }

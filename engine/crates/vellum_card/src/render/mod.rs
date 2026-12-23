@@ -57,8 +57,10 @@ mod dice;
 mod each_player;
 mod effects;
 mod equip_choice;
+mod fights;
 mod filters;
 mod hands;
+mod identity;
 mod instead;
 mod joins;
 mod keyword_effects;
@@ -106,7 +108,7 @@ pub use filters::{
 };
 pub use mobilize::mobilize_trigger_label;
 pub use turn_points::{render_cast_condition, render_flash_permission};
-pub use words::{mana_text, mana_text_in_pair_order};
+pub use words::{mana_text, mana_text_in_pair_order, render_keyword};
 
 use crate::ability::AbilityKind;
 use crate::characteristics::{Subtype, Supertypes, Types};
@@ -455,6 +457,7 @@ fn self_reference(face: &Face, name: &str) -> String {
         (Subtype::Vehicle, "Vehicle"),
         (Subtype::Spacecraft, "Spacecraft"),
         (Subtype::Case, "Case"),
+        (Subtype::Class, "Class"),
         (Subtype::Saga, "Saga"),
         (Subtype::Siege, "Siege"),
     ] {

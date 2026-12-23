@@ -20,12 +20,17 @@ mod counters;
 mod designations;
 mod fewest;
 mod is;
+mod moved;
 mod players_who;
 mod tally;
 mod turn_history;
 mod without_you;
 
 impl Ctx {
+    fn is_a_spell(&self) -> bool {
+        self.face.is_some_and(crate::Face::is_instant_or_sorcery)
+    }
+
     /// A condition, as it follows "if" or "as long as": "you do", "it was kicked", "an
     /// opponent controls more lands than you", "there are five or more cards in your
     /// graveyard".
@@ -65,9 +70,21 @@ impl Ctx {
             Condition::Cast(objects) => {
                 format!("you cast {}", self.condition_subject(objects))
             }
+            // An instant or sorcery asks of itself in the passive voice.
+            Condition::CastFrom(Objects::This, Zone::Graveyard) if self.is_a_spell() => {
+                "this spell was cast from a graveyard".to_owned()
+            }
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);
                 format!("you cast {what} from {}", cast_zone(zone))
+            }
+            Condition::Any(parts) if cast_from_outside_the_hand(parts) => {
+                if self.is_a_spell() {
+                    "this spell was cast from anywhere other than your hand".to_owned()
+                } else {
+                    let what = self.condition_subject(Objects::This);
+                    format!("you cast {what} from anywhere other than your hand")
+                }
             }
             Condition::YouDiscarded(objects) => {
                 format!(
@@ -481,6 +498,11 @@ impl Ctx {
             }
             // "If X is 6 or more", "while its power is 4 or greater".
             Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
+            // "If creatures you control have total power 10 or greater".
+            Amount::Power(Objects::All { filter, .. }) if comparison == Comparison::AtLeast => {
+                let creatures = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                Some(format!("{creatures} have total power {n} or greater"))
+            }
             Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::AtLeast => {
                 Some(format!("{} is {n} or greater", self.amount(left)))
             }
@@ -783,4 +805,14 @@ fn first_of_turn(step: crate::TurnStep) -> String {
         super::words::step_noun(step)
     };
     format!("the first {what} of the turn")
+}
+
+/// Whether `parts` are the object being cast from each zone a card can be cast from other than
+/// a hand, which Oracle text says as "from anywhere other than your hand".
+fn cast_from_outside_the_hand(parts: &[Condition]) -> bool {
+    let zones = [Zone::Graveyard, Zone::Exile, Zone::Library, Zone::Command];
+    parts.len() == zones.len()
+        && zones
+            .iter()
+            .all(|&zone| parts.contains(&Condition::CastFrom(Objects::This, zone)))
 }

@@ -10,6 +10,27 @@ use crate::ids::{TurnStep, Zone};
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "Whenever you gain or lose life": the two life events of one player, in either order.
+    pub(in crate::render) fn gains_or_loses_life(&mut self, trigger: &Trigger) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        let both = matches!(
+            (first.event, second.event),
+            (TriggerEvent::GainsLife, TriggerEvent::LosesLife)
+                | (TriggerEvent::LosesLife, TriggerEvent::GainsLife)
+        );
+        if !both || first.whose != second.whose || events.next().is_some() {
+            return None;
+        }
+        let (who, third) = self.trigger_player(first.whose);
+        let verbs = if third {
+            "gains or loses"
+        } else {
+            "gain or lose"
+        };
+        Some(format!("whenever {who} {verbs} life"))
+    }
+
     /// A player casts a spell, optionally specifying its previous zone.
     pub(in crate::render) fn cast_trigger_text(
         &mut self,

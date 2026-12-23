@@ -6,7 +6,7 @@ use super::{Ctx, Kind, Noun};
 use crate::BasicLandTypes;
 use crate::effect::{Comparison, Objects};
 use crate::filter::{Filter, Stat};
-use crate::render::words::{colors, list};
+use crate::render::words::{colors, list, plural, with_article};
 
 /// "Other": every object but this one.
 const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
@@ -58,6 +58,15 @@ impl Ctx {
             && !self.words.changes_subtypes()
         {
             noun.suffix("with a basic land type".to_owned());
+            return true;
+        }
+        // "Each other creature you control that's a token or a Rabbit".
+        if let [Filter::Token, Filter::SubtypeWord(word)] = filters {
+            let subtype = word.read(&self.words).name();
+            noun.numbered_suffix(
+                format!("that's a token or {}", with_article(subtype)),
+                format!("that are tokens or {}", plural(subtype)),
+            );
             return true;
         }
         if let Some(roles) = super::combat::alternatives(filters) {

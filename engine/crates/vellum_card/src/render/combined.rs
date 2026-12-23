@@ -8,6 +8,7 @@ use crate::ability::Ability;
 use crate::characteristics::{Subtype, Types};
 use crate::continuous::{Duration, LayerSpec, Modification};
 use crate::effect::{Amount, Effect, Objects};
+use crate::filter::Filter;
 
 impl Ctx {
     /// The creature types that `modifications` starts by adding, after a supertype if it adds
@@ -58,6 +59,31 @@ impl Ctx {
         ))
     }
 
+    /// [`Ctx::added_types`] of a resolving effect on `objects`. A Vehicle or another
+    /// noncreature artifact that gains the creature type "becomes an artifact creature", with
+    /// no "in addition to its other types", which those words already say
+    /// ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b)): "these effects also
+    /// allow the object to retain all of its prior card types and subtypes."
+    pub(super) fn becomes_types(
+        &self,
+        objects: Objects,
+        modifications: &[Modification],
+        several: bool,
+    ) -> Option<(String, usize)> {
+        let vehicle = self.face.is_some_and(|face| {
+            face.types.contains(Types::ARTIFACT) && !face.types.contains(Types::CREATURE)
+        });
+        if vehicle
+            && objects == Objects::This
+            && matches!(modifications, [Modification::AddTypes(set)]
+                if *set == Types::ARTIFACT.union(Types::CREATURE))
+        {
+            return Some(("becomes an artifact creature".to_owned(), 1));
+        }
+        let verb = if several { "become" } else { "becomes" };
+        self.added_types(modifications, verb, several)
+    }
+
     /// "Becomes an artifact creature with base power and toughness 3/3". Oracle text leaves out
     /// "in addition to its other types" here, because the words "artifact creature" already keep
     /// them ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b)): "Some effects
@@ -80,6 +106,7 @@ impl Ctx {
     pub(super) fn whole_layer(&mut self, layer: &LayerSpec) -> Option<String> {
         self.below_devotion(layer)
             .or_else(|| self.typed_with_base_pt(layer))
+            .or_else(|| self.types_and_ability(layer))
     }
 
     /// A static ability that sets a creature type and the base power and toughness of one
@@ -148,6 +175,13 @@ impl Ctx {
         {
             return vec!["it's still a land".to_owned()];
         }
+        // "Birds and Frogs you control get +1/+1 until end of turn. Untap them."
+        if let (Some(Effect::Modify { objects, .. }), Effect::Untap(untapped)) = (previous, effect)
+            && objects == untapped
+            && names_creature_types(*untapped)
+        {
+            return vec!["untap them".to_owned()];
+        }
         if let (
             Some(Effect::Untap(Objects::This)),
             Effect::Modify {
@@ -187,6 +221,26 @@ impl Ctx {
             .filter(|rest| rest.starts_with(' '))?;
         Some(format!("{} and{rest}", first.strip_suffix('.')?))
     }
+}
+
+/// Whether `objects` are those of any of a list of creature types.
+fn names_creature_types(objects: Objects) -> bool {
+    let Objects::All {
+        filter: Filter::All(parts),
+        ..
+    } = objects
+    else {
+        return false;
+    };
+    parts.iter().any(|part| {
+        matches!(part, Filter::AnyOf(kinds) if kinds.iter().all(|kind| matches!(
+            kind,
+            Filter::SubtypeWord(word) if crate::characteristics::Subtype::ALL.iter().any(|&subtype| {
+                *word == crate::words::SubtypeWord::new(subtype)
+                    && subtype.card_type().contains(Types::CREATURE)
+            })
+        )))
+    })
 }
 
 /// The base power and toughness that `modifications` give an object as they make it an artifact

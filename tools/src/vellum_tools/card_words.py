@@ -88,6 +88,14 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bpermanent that's one or more colors\b", "colored permanent"),
     # The turn cannot change while a spell is being cast or a trigger of that turn resolves.
     (r"\bif it(?:'s| is) your turn\b", "during your turn"),
+    # A counted amount of one chosen color is said either way.
+    (
+        r"\bchoose a color\. add an amount of mana of that color equal to\b",
+        # No x here: `spoken` has already dropped it from the side that says "where x is".
+        "add mana of any one color, where",
+    ),
+    # "Them" after a mill is the cards milled this way.
+    (r"\bfrom among the cards milled this way\b", "from among them"),
     # A card in your graveyard is yours, so its owner's control is your control.
     (
         r"(\byour graveyard to the battlefield(?: tapped)?) under (?:its|their) "

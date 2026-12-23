@@ -597,6 +597,13 @@ impl Ctx {
         format!("{many} untapped {joined} you control")
     }
 
+    /// "three other nonland permanents": what an effect offers to have sacrificed, named as a
+    /// sacrifice cost names it.
+    pub(super) fn sacrificed_things(&mut self, chosen: Chosen) -> String {
+        self.chosen_things(chosen, Kind::Permanent)
+            .unwrap_or_default()
+    }
+
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
         let noun = self.noun(chosen.filter, kind);
         Self::chosen_nouns(chosen, &noun, kind)
