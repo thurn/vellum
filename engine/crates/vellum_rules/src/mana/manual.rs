@@ -15,8 +15,9 @@ use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{Capability, GameTable, is_priced};
 
+use super::outlet::floats_first;
 use super::pay::{activate, activate_consuming, tapped_source};
-use super::pool::{helps, pay_unit};
+use super::pool::{helps, pay_unit, payable};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{Class, Sources, alternative_ability};
@@ -133,7 +134,7 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
-    list(
+    let options = list(
         s,
         t,
         player,
@@ -142,7 +143,11 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
         paying,
         true,
         Bitboard::EMPTY,
-    )
+    )?;
+    if counts_a_source(s, t, &Sources::of(s, t, player, exclude, paying)?) {
+        return keeps_payable(s, t, player, remaining, exclude, paying, &options);
+    }
+    Ok(options)
 }
 
 /// [`manual_options`] without the test that the rest stays payable: each floating mana of a
@@ -276,6 +281,141 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
         super::rich::manual_extra_options(remaining, pool, &sources, filtered, &mut out)?;
     }
     Ok(out)
+}
+
+/// Whether the amount some source makes is counted from the game, as "Add {G} for each creature
+/// you control." is.
+fn counts_a_source<L: Layout>(s: &State<L>, t: &GameTable, sources: &Sources<L>) -> bool {
+    let classes = sources.classes().iter().map(|c| c.members);
+    let extras = sources.extras.iter().map(|e| e.members);
+    classes
+        .chain(extras)
+        .any(|members| members.any(|slot| floats_first(s, t, slot, Bitboard::EMPTY)))
+}
+
+/// Those of `options` after which the rest of `remaining` can be paid, each tried on a copy
+/// of the state ([`completes`]). The test each list makes counts every source's amount as it
+/// is before the option is taken, but an option can lower one: a creature sacrificed for mana
+/// no longer counts toward "Add {G} for each creature you control.", so the counted source has
+/// to make its mana first (see [CR 605.3a]: "A player may activate an activated mana ability
+/// whenever they have priority, whenever they are casting a spell or activating an ability
+/// that requires a mana payment, or whenever a rule or effect asks for a mana payment").
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+#[cold]
+#[inline(never)]
+fn keeps_payable<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    remaining: ManaCost<N, S>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    options: &L::Queue<ManualOption<L>, OPTIONS>,
+) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
+    let mut out: L::Queue<ManualOption<L>, OPTIONS> = Default::default();
+    for &option in options.as_slice() {
+        let keeps = crate::coverage::without_recording(|| {
+            let mut after = s.clone();
+            let (rest, _) = manual_step::<L, N, S, true>(
+                &mut after,
+                t,
+                &mut Sink::off(),
+                player,
+                remaining,
+                option,
+                exclude,
+                paying,
+            )?;
+            completes(&after, t, player, rest, exclude, paying)
+        })?;
+        if keeps {
+            out.push(option)?;
+        }
+    }
+    Ok(out)
+}
+
+/// Whether some sequence of manual payment steps pays all of `remaining`, floating mana and
+/// spending it as separate steps. [`payable`] rules out most dead ends at once, but it counts
+/// a counted source beside a sacrifice that pays that source's price, so the steps are tried.
+/// A step names one member of each class of sources, which keeps the search narrow.
+fn completes<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    remaining: ManaCost<N, S>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<bool, Full> {
+    if remaining.is_zero() {
+        return Ok(true);
+    }
+    if !payable(s, t, player, remaining, exclude, paying)? {
+        return Ok(false);
+    }
+    let steps = list(
+        s,
+        t,
+        player,
+        remaining,
+        exclude,
+        paying,
+        false,
+        Bitboard::EMPTY,
+    )?;
+    for &listed in steps.as_slice() {
+        for option in each_kind(s, t, listed)? {
+            let mut after = s.clone();
+            let sink = &mut Sink::off();
+            let rest = if option.slot().is_none() {
+                manual_step::<L, N, S, true>(
+                    &mut after, t, sink, player, remaining, option, exclude, paying,
+                )?
+                .0
+            } else {
+                manual_step::<L, N, S, false>(
+                    &mut after, t, sink, player, remaining, option, exclude, paying,
+                )?;
+                remaining
+            };
+            if completes(&after, t, player, rest, exclude, paying)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Whether the mana of `color` that a source just made stays in the pool: spending it toward
+/// `remaining` now would leave the rest unpayable, or, where some amount was `counted`, leave
+/// no sequence of steps that pays it, as when the mana has to pay a counted source's price.
+#[allow(clippy::too_many_arguments)]
+fn floats<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    remaining: ManaCost<N, S>,
+    color: ManaColor,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    counted: bool,
+) -> Result<bool, Full> {
+    if !super::rich::manual_can_spend_after(s, t, player, remaining, color, exclude, paying)? {
+        return Ok(true);
+    }
+    if !counted || vellum_kernel::Number::is_zero(s.player(player).mana()[color]) {
+        return Ok(false);
+    }
+    crate::coverage::without_recording(|| {
+        let mut after = s.clone();
+        let spend = ManualOption::Pool(color);
+        let sink = &mut Sink::off();
+        let (rest, _) = manual_step::<L, N, S, true>(
+            &mut after, t, sink, player, remaining, spend, exclude, paying,
+        )?;
+        Ok(!completes(&after, t, player, rest, exclude, paying)?)
+    })
 }
 
 /// Pushes each [`ManualOption::Pool`] option that pays toward `remaining` and (when `filtered`)
@@ -485,6 +625,11 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
     let made = s.player(player).remembered_mana().len();
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
+    // Asked before the source is used, which may be the one whose amount is counted.
+    let counted = SPEND
+        && rich
+        && option.slot().is_some()
+        && counts_a_source(s, t, &Sources::of(s, t, player, exclude, paying)?);
     let color = match option {
         ManualOption::Pool(color) => color,
         ManualOption::Mana { slot, color } => {
@@ -498,10 +643,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             sink.apart();
             activated?;
             if !SPEND
-                || rich
-                    && !super::rich::manual_can_spend_after(
-                        s, t, player, remaining, color, exclude, paying,
-                    )?
+                || rich && floats(s, t, player, remaining, color, exclude, paying, counted)?
             {
                 return Ok((remaining, None));
             }
@@ -528,10 +670,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             sink.apart();
             activated?;
             if !SPEND
-                || rich
-                    && !super::rich::manual_can_spend_after(
-                        s, t, player, remaining, color, exclude, paying,
-                    )?
+                || rich && floats(s, t, player, remaining, color, exclude, paying, counted)?
             {
                 return Ok((remaining, None));
             }

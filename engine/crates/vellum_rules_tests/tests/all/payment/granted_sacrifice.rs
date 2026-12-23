@@ -176,6 +176,25 @@ static PRICED_SIGNET: CardDef = CardDef {
     tokens: &[],
 };
 
+/// Land with "{1}, {T}: Add {G} for each creature you control.", whose mana a sacrificed
+/// creature no longer counts toward.
+static PRICED_CRADLE: CardDef = CardDef {
+    name: "Test Granted Cradle",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::mana_of(
+            Cost::of(ManaCost::generic(1), &[CostPart::TAP]),
+            &[vellum_card::Term::counted(
+                ManaColor::Green,
+                vellum_card::Amount::Count(&permanents(creature_you_control())),
+            )],
+        )],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 const CREATURES: [&str; 6] = [
     FREE_SAC_COLORLESS.name,
     FREE_SAC_RED.name,
@@ -303,10 +322,12 @@ fn run_generated_boards(with_priced_source: bool, seed: u64) {
         &OWN_TAP_AND_FREE_SAC,
         &OWN_TAP_AND_TAP_SAC,
         &PRICED_SIGNET,
+        &PRICED_CRADLE,
     ]);
     let mut deck = vec![
         (6, LAND.name),
         (6, ISLAND.name),
+        (4, PRICED_CRADLE.name),
         (2, GRANT_RITE.name),
         (6, FREE_SAC_COLORLESS.name),
         (6, FREE_SAC_RED.name),
@@ -409,11 +430,7 @@ fn run_generated_boards(with_priced_source: bool, seed: u64) {
         }
         let n_lands = rng.below(3) as usize;
         for _ in 0..n_lands {
-            let name = if rng.below(2) == 0 {
-                LAND.name
-            } else {
-                ISLAND.name
-            };
+            let name = [LAND.name, ISLAND.name, PRICED_CRADLE.name][rng.below(3) as usize];
             if let Some(&slot) = s
                 .library(p)
                 .iter()
