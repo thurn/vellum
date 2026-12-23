@@ -349,7 +349,7 @@ class Payments:
                 if not fixed_one_mana and text != self.cards.mana_text(name):
                     text = text if (text or "").endswith("any color") else None
             elif text is None:
-                text = self.cards.replaced_mana_source_text(name)
+                text = self.cards.other_mana_text(name, made)
                 if text is None and len(produced) == 1:
                     text = _counted_mana_text(self.cards, name, made)
                 if text is None and _any_type_mana(self.cards, name):

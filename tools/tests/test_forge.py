@@ -8,6 +8,7 @@ import pytest
 from vellum_tools import card_store, forge, oracle_summary, paths
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
 from vellum_tools.casting_facts import KEYED
+from vellum_tools.payment_trace import payment_position
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
@@ -2014,3 +2015,23 @@ def test_a_three_color_lands_tap_names_the_color_vellum_made() -> None:
     assert taps(action, [action], trace, 0, cards, {monastery}) == [
         {"card": monastery, "color": "R", "restricted": False}
     ]
+
+
+def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
+    # The trace's taps list the creature that crewed, and Dawnhart Rejuvenator has a mana
+    # ability, so the harness would tap it for mana and have nothing left to crew with.
+    pick = {"pick": "Card", "card": "Dawnhart Rejuvenator"}
+    paying = {"op": "activate", "player": 0, "taps": ["Dawnhart Rejuvenator"]}
+    answer = {"action": "Answer", "player": 0, "pick": pick}
+    assert record_payment_pick(paying, answer, "crew")
+    assert paying["crew"] == [pick]
+    assert paying["taps"] == []
+
+
+def test_a_waterbend_cost_left_to_mana_is_paid_after_the_answer() -> None:
+    actions = [
+        {"action": "Activate"},
+        {"action": "Answer", "kind": "ManaPayment", "pick": {"pick": "Done"}},
+        {"action": "Resolve"},
+    ]
+    assert payment_position(actions, [[], [], ["Great Furnace"]], 0) == 2

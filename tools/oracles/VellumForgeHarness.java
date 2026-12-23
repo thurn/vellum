@@ -1547,9 +1547,10 @@ public final class VellumForgeHarness {
             boolean hasReturn = step.has("return-to-hand-cost");
             boolean hasSacrifice = step.has("sacrifice-cost");
             boolean hasStation = step.has("station");
+            String crew = step.has("crew") ? "crew" : step.has("saddle") ? "saddle" : null;
             boolean hasCounters = step.has("remove-counters-among");
             boolean hasExile = step.has("exile-cost");
-            if (!hasReturn && !hasSacrifice && !hasStation && !hasCounters && !hasExile) {
+            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1575,6 +1576,13 @@ public final class VellumForgeHarness {
                 // CR 702.184a: station's cost is "Tap another untapped creature you control". The
                 // AI would choose the creature, so replay the one Vellum's player chose.
                 ArrayDeque<JsonObject> picks = costPicks(step, "station");
+                payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
+                        ? new ScriptedTapType(tap, picks) : part);
+            }
+            if (crew != null) {
+                // CR 702.122a, CR 702.171a: "Tap any number of other untapped creatures you
+                // control with total power N or greater". The AI would choose them.
+                ArrayDeque<JsonObject> picks = costPicks(step, crew);
                 payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
                         ? new ScriptedTapType(tap, picks) : part);
             }
@@ -1703,10 +1711,23 @@ public final class VellumForgeHarness {
 
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                // Crew's and saddle's type ends in "+withTotalPowerGE2", which is no card filter.
+                String[] type = getType().split("\\+withTotalPowerGE");
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
-                        getType().split(";"), payer, ability.getHostCard(), ability);
+                        type[0].split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.UNTAPPED);
-                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+                if (type.length == 1) {
+                    return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+                }
+                // As many creatures as Vellum's player tapped.
+                CardCollection chosen = new CardCollection();
+                for (JsonObject pick : picks) {
+                    Card card = (Card) resolvePick(pick, List.copyOf(candidates));
+                    candidates.remove(card);
+                    chosen.add(card);
+                }
+                picks.clear();
+                return super.payAsDecided(payer, PaymentDecision.card(chosen), ability, effect);
             }
         }
 
@@ -4679,7 +4700,8 @@ public final class VellumForgeHarness {
             // Vellum taps one more while mana could not pay the rest without it: it offers the
             // only way left without asking. A source gives the most that one of its mana abilities
             // makes, as City of Traitors gives two.
-            int mana = 0;
+            // The scripted taps have already put their mana in the pool.
+            int mana = player.getManaPool().totalMana();
             for (Card card : player.getCardsIn(ZoneType.Battlefield)) {
                 if (card.isUntapped() && !tapped.containsKey(card)) {
                     int most = 0;

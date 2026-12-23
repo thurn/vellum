@@ -430,7 +430,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         private static boolean crewed(Target target, Game game) {
-            if (!target.getClass().getName().startsWith("mage.abilities.keyword.CrewCost")) {
+            String cost = target.getClass().getName();
+            if (!cost.startsWith("mage.abilities.keyword.CrewCost")
+                    && !cost.startsWith("mage.abilities.keyword.SaddleCost")) {
                 return false;
             }
             Matcher power = CREW_POWER.matcher(target.getMessage(game));

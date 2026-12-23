@@ -1744,6 +1744,25 @@ def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
     ]
 
 
+def test_a_land_sacrificed_for_mana_is_tapped_by_that_ability() -> None:
+    # XMage's own payment never sacrifices a land, so it cannot pay with the Temple's two blue.
+    name = "Svyelunite Temple"
+    tap: card_facts.Json = {"action": "Tap", "of": "This"}
+    abilities = [
+        {
+            "kind": "Mana",
+            "cost": {"parts": parts},
+            "produces": {"colors": ["Blue"], "amount": amount},
+        }
+        for amount, parts in ((1, [tap]), (2, [tap, tap | {"action": "Sacrifice"}]))
+    ]
+    cards = card_facts.Cards(
+        {name: {"faces": [{"name": name, "abilities": abilities}]}}
+    )
+    made: card_facts.Json = {"color": "Blue", "restricted": False, "amount": 2}
+    assert cards.other_mana_text(name, made) == "{T}, Sacrifice {this}: Add {U}{U}"
+
+
 @pytest.mark.parametrize(
     ("spell", "purpose", "color"),
     [

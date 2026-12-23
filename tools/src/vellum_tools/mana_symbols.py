@@ -247,6 +247,28 @@ def priced_ability_text(
     return matches[0].split(".")[0]
 
 
+def sacrifice_tap_text(abilities: list[Json], made: Json) -> str | None:
+    """Svyelunite Temple's "{T}, Sacrifice this land: Add {U}{U}", which XMage's own payment
+    never activates, as XMage words it, where it made `made`."""
+    cost = {
+        "parts": [
+            {"action": "Tap", "of": "This"},
+            {"action": "Sacrifice", "of": "This"},
+        ]
+    }
+    color, amount = cast(str, made["color"]), cast(int, made.get("amount", 1))
+    for ability in abilities:
+        produces = cast(Json, ability.get("produces", {}))
+        if (
+            ability["kind"] == "Mana"
+            and ability.get("cost") == cost
+            and produces["colors"] == [color]
+            and produces["amount"] == amount
+        ):
+            return "{T}, Sacrifice {this}: Add " + SYMBOLS[color] * amount
+    return None
+
+
 def priced_made_text(
     abilities: list[Json], paragraphs: list[str], made: list[Json]
 ) -> str | None:

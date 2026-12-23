@@ -191,6 +191,8 @@ def record_payment_pick(
         "cost-choice",
         "tap-cost",
         "station",
+        "crew",
+        "saddle",
     ):
         return False
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
@@ -237,6 +239,12 @@ def record_payment_pick(
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))
+    if purpose in ("crew", "saddle"):
+        # The trace's taps include the creatures that crewed or saddled, and one with a mana
+        # ability is not to be tapped for mana first.
+        tapped = cast(list[object], paying.get("taps", []))
+        if pick.get("card") in tapped:
+            tapped.remove(pick.get("card"))
     if pick["pick"] == "Card":
         picks.append(pick)
     elif purpose != "delve" or pick["pick"] != "Done":

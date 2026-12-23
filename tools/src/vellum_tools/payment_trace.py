@@ -34,7 +34,12 @@ def payment_position(
             )
             or (
                 actions[after]["action"] == "Answer"
-                and actions[after]["kind"] in (*CAST_CHOICES, "PaymentPlan")
+                and (
+                    actions[after]["kind"] in (*CAST_CHOICES, "PaymentPlan")
+                    # A waterbend cost left to mana (CR 701.67a): no permanent is tapped.
+                    or actions[after]["kind"] == "ManaPayment"
+                    and cast(Json, actions[after]["pick"])["pick"] == "Done"
+                )
             )
         )
         and not taps[after]

@@ -732,7 +732,7 @@ class Exporter:
         self.emit(
             activate_on_stack(self.at(p), who, f"{card}\t{text}", p.spell_on_top())
         )
-        if text.startswith("Crew"):
+        if text.startswith(("Crew", "Saddle")):
             xmage_costs.crew_picks(self, who, p)
 
     def answer(
