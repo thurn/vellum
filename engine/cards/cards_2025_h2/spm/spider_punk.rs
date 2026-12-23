@@ -21,7 +21,7 @@ static NOTHING_IS_COUNTERED: RuleChange = RuleChange {
 /// "Damage can't be prevented."
 static DAMAGE_CANT_BE_PREVENTED: RuleChange = RuleChange {
     players: Players::EachPlayer,
-    what: Governed::PreventDamage,
+    what: Governed::PreventDamage { combat_only: false },
     when: When::Never,
 };
 

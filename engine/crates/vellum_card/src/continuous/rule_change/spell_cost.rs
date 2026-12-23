@@ -62,6 +62,20 @@ pub enum SpellCost {
 }
 
 impl RuleChange {
+    /// "[Spells] [players] cast cost ...": a change to what casting the spells `spells`
+    /// accepts costs `players` ([`Governed::SpellCosts`]).
+    pub const fn spell_costs(players: Players, spells: Filter, change: SpellCost) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::SpellCosts {
+                spells,
+                change,
+                nth: None,
+            },
+            when: When::AsUsual,
+        }
+    }
+
     /// "The first [spell] [players] cast each turn costs ...", or the nth: a change to what
     /// casting only the `nth` spell that `spells` accepts costs ([`Governed::SpellCosts`]).
     pub const fn nth_spell_costs(

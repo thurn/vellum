@@ -576,20 +576,6 @@ impl RuleChange {
             && matches!(self.what, Governed::CastSpells(filter) if filter.has_cast_mana_value_limit())
     }
 
-    /// "[Spells] [players] cast cost ...": a change to what casting the spells `spells`
-    /// accepts costs `players` ([`Governed::SpellCosts`]).
-    pub const fn spell_costs(players: Players, spells: Filter, change: SpellCost) -> RuleChange {
-        RuleChange {
-            players,
-            what: Governed::SpellCosts {
-                spells,
-                change,
-                nth: None,
-            },
-            when: When::AsUsual,
-        }
-    }
-
     /// The change in words, said of who it applies to, as in "player 1 casting sorceries
     /// as though they had flash": how a description of a game names it, as a save's record
     /// of what a checkpoint would lose does.
