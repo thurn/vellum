@@ -660,7 +660,6 @@ pub fn step_shown(
     }
 }
 
-/// What most often kept the samples in `path` from being seen.
 /// Whether [`step_shown`] is certain to pass a step whose `samples` hold every frame so far and
 /// will hold the last of the `ticks` frames due from `from` to `to`, whatever the frames between
 /// show. A replay stops sampling the step then.
@@ -700,6 +699,7 @@ pub fn settled(
         || latest.t - still.map_or(from, |sample| sample.t) + FRAME >= least
 }
 
+/// What most often kept the samples in `path` from being seen.
 fn most_hidden(path: &[&Sample]) -> &'static str {
     let reasons: Vec<&'static str> = path.iter().filter_map(|sample| sample.hidden).collect();
     reasons
