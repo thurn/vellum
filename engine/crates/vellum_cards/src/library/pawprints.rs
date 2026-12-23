@@ -1,5 +1,4 @@
-//! Modes chosen within a budget of pawprints ([CR 700.2i]): "Some modal spells may instruct a
-//! player to choose modes up to a specified number of pawprint symbols. While casting such a
+//! Modes chosen within a budget of pawprints ([CR 700.2i]): "While casting such a
 //! spell, its controller can choose any number of modes such that the total number of pawprint
 //! symbols listed for the chosen modes is not greater than the specified number."
 //!
