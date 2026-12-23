@@ -993,5 +993,13 @@
     "extra": [
       "amount"
     ]
+  },
+  "Omega, Heartless Evolution": {
+    "reason": "wording",
+    "note": "\"Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control\" is said as \"a stun counter for each nonbasic land you control\" on them and \"1 life for each\" such land: the same count, read by both instructions.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }

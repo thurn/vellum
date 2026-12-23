@@ -27,7 +27,7 @@ const BOLT: &str = names::LIGHTNING_BOLT;
 const BEAR: &str = names::GRIZZLY_BEARS;
 const INSPIRATION: &str = names::AURONS_INSPIRATION;
 const TOME: &str = names::JAYEMDAE_TOME;
-const RING: &str = names::SOL_RING;
+const RING: &str = names::MILLIKIN;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
 
 /// Sorceress's Schemes returns an exiled card with flashback, or an instant in the graveyard,
@@ -118,7 +118,7 @@ pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
 pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Omega puts stun counters on a tapped creature and gains life for nonbasic lands",
 )
-.interaction(&[BEAR, MAZE])
+.interaction(&[MAZE])
 .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
 .hand(P0, &[OMEGA])
 .permanents(P1, &[Permanent::new(BEAR).tapped()])
@@ -133,7 +133,7 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
 
 /// Delivery Moogle searches the graveyard alone, or both zones at once.
 pub const MOOGLE_SCENARIOS: &[Scenario] = &[
-    Scenario::new("Delivery Moogle finds Sol Ring in the graveyard")
+    Scenario::new("Delivery Moogle finds Millikin in the graveyard")
         .interaction(&[RING])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS])
         .hand(P0, &[MOOGLE])
@@ -162,7 +162,7 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-/// Memories Returning: you take Sol Ring, the opponent bottoms Lightning Bolt, you take
+/// Memories Returning: you take Millikin, the opponent bottoms Lightning Bolt, you take
 /// Counterspell, the opponent bottoms Jayemdae Tome, and the last card comes to you.
 pub const MEMORIES_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Memories Returning takes turns with the opponent over five cards",
