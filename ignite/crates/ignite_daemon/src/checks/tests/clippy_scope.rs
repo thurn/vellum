@@ -155,7 +155,8 @@ fn editing_a_leaf_package_scopes_clippy_builds_and_replay_rechecks() {
     let tree = TreeId::new("tree-01").unwrap();
 
     // Prime the verdict cache on the base commit.
-    let base = daemon(&world, memory(), trees(&world, &[]));
+    // Every package reads the workspace manifest, so all three checks run.
+    let base = daemon(&world, memory(), trees(&world, &["rust/Cargo.toml"]));
     let primed = base.gate(&world.ctx, &tree, &gate_options("land"));
     assert!(primed.run.passed(), "{primed:?}");
     assert_eq!(primed.run.outcomes.len(), 3);
@@ -168,8 +169,12 @@ fn editing_a_leaf_package_scopes_clippy_builds_and_replay_rechecks() {
 
     let gated = edited.gate(&world.ctx, &tree, &gate_options("land"));
     assert!(gated.run.passed(), "{gated:?}");
-    assert_eq!(gated.run.outcomes.len(), 3);
-    assert_eq!(gated.run.from_cache, 1, "clippy:other stays cached");
+    assert_eq!(gated.run.outcomes.len(), 2);
+    assert_eq!(
+        gated.run.unaffected,
+        [name("clippy:other")].into(),
+        "the change touches nothing it reads"
+    );
     assert_eq!(
         clippy_builds(&world.builds.requests()[builds_before..]),
         vec![vec!["dep".to_owned(), "leaf".to_owned()]]
@@ -213,12 +218,45 @@ fn editing_a_leaf_package_scopes_clippy_builds_and_replay_rechecks() {
     );
 }
 
+/// A change to a file no package reads, on a tree with no kept listing and no cached results,
+/// built `clippy` for the whole workspace, because the family is in the always set.
+#[test]
+fn an_always_set_build_family_builds_only_what_the_change_affects() {
+    let gate_of = |changed: &str| {
+        let world = clippy_world();
+        let gated = daemon(&world, memory(), trees(&world, &[changed])).gate(
+            &world.ctx,
+            &TreeId::new("tree-01").unwrap(),
+            &gate_options("land"),
+        );
+        assert!(gated.run.passed(), "{gated:?}");
+        let builds = clippy_builds(&world.builds.requests());
+        (
+            gated,
+            builds,
+            ran_checks(&world.launcher.commands("runner")),
+        )
+    };
+
+    let (gated, builds, ran) = gate_of("data/runtime.txt");
+    assert!(builds.is_empty(), "{builds:?}");
+    assert!(ran.is_empty(), "{ran:?}");
+    assert_eq!(gated.run.unaffected.len(), 3);
+    assert!(gated.scoped.is_empty(), "a replay rechecks no clippy");
+
+    let (gated, builds, ran) = gate_of("rust/other/src/lib.rs");
+    assert_eq!(builds, [vec!["other".to_owned()]]);
+    assert_eq!(ran, ["clippy:other"]);
+    assert_eq!(gated.scoped, ["clippy"]);
+}
+
 #[test]
 fn a_warning_in_the_edited_leaf_package_fails_the_scoped_gate() {
     let world = clippy_world();
     let tree = TreeId::new("tree-01").unwrap();
 
-    let base = daemon(&world, memory(), trees(&world, &[]));
+    // Every package reads the workspace manifest, so all three checks run.
+    let base = daemon(&world, memory(), trees(&world, &["rust/Cargo.toml"]));
     let primed = base.gate(&world.ctx, &tree, &gate_options("land"));
     assert!(primed.run.passed(), "{primed:?}");
 
@@ -232,8 +270,7 @@ fn a_warning_in_the_edited_leaf_package_fails_the_scoped_gate() {
     assert!(!gated.run.passed(), "{gated:?}");
     assert_eq!(outcome(&gated.run, "clippy:leaf"), Outcome::Fail);
     assert_eq!(outcome(&gated.run, "clippy:dep"), Outcome::Pass);
-    assert_eq!(outcome(&gated.run, "clippy:other"), Outcome::Pass);
-    assert_eq!(gated.run.from_cache, 1, "clippy:other stays cached");
+    assert_eq!(gated.run.unaffected, [name("clippy:other")].into());
 }
 
 #[test]

@@ -1,0 +1,83 @@
+//! Whether a set of edited paths touches what a check reads, judged by the paths its result key
+//! hashes. A replay asks it of both sides (see [`crate::land::both_sides`]), and the landing
+//! gate of the change (see `unaffected.rs`).
+//!
+//! A deleted path is not among any input of the tree without it, though a check may have read
+//! it before. It counts as touching every check that reads anything in the nearest directory
+//! above it that the tree still holds: the directory where the deleted file sat beside the
+//! files that used it.
+
+use std::collections::HashSet;
+
+use super::Keyed;
+use super::run_reads::RunReads;
+
+/// The paths `keyed`'s result key hashes, with the files its kept read list adds. A check whose
+/// run-time reads are unknown reads the root, so every path touches it.
+pub(crate) fn keyed_inputs(keyed: &Keyed) -> impl Iterator<Item = &str> + Clone {
+    let reads: &[String] = match &keyed.reads {
+        RunReads::Known { added, .. } => added,
+        _ => &[],
+    };
+    let unknown = matches!(keyed.reads, RunReads::Unknown { .. });
+    keyed
+        .inputs
+        .iter()
+        .map(|(path, _)| path.as_str())
+        .chain(reads.iter().map(String::as_str))
+        .chain(unknown.then_some(""))
+}
+
+/// Edited paths, indexed for testing a check's inputs.
+pub(crate) struct Side {
+    /// Each path the side edits, with every directory above it ("" for the root): an input that
+    /// is one of these is that file, or a directory holding it.
+    reach: HashSet<String>,
+    /// For each path the side deletes, the nearest directory above it that still holds a
+    /// tracked file ("" for the root).
+    near: HashSet<String>,
+}
+
+impl Side {
+    /// The edited `paths`, measured against a tree whose tracked files are `tracked`.
+    pub(crate) fn new(paths: &[String], tracked: &HashSet<&str>) -> Self {
+        // The directories that hold a tracked file, which only a deletion needs.
+        let dirs: HashSet<&str> = if paths.iter().any(|p| !tracked.contains(p.as_str())) {
+            tracked.iter().flat_map(|path| above(path)).collect()
+        } else {
+            HashSet::new()
+        };
+        let mut reach = HashSet::new();
+        let mut near = HashSet::new();
+        for path in paths {
+            reach.insert(path.clone());
+            reach.extend(above(path).map(str::to_owned));
+            if !tracked.contains(path.as_str()) {
+                let dir = above(path).find(|dir| dirs.contains(dir)).unwrap_or("");
+                near.insert(dir.to_owned());
+            }
+        }
+        Self { reach, near }
+    }
+
+    /// Whether the side touches any of `inputs`, the files and directories a result key hashes.
+    pub(crate) fn touches<'a>(&self, mut inputs: impl Iterator<Item = &'a str>) -> bool {
+        inputs.any(|input| {
+            let input = input.trim_end_matches('/');
+            self.reach.contains(input)
+                || (!self.near.is_empty()
+                    && (self.near.contains(input) || above(input).any(|d| self.near.contains(d))))
+        })
+    }
+}
+
+/// The directories above `path`, nearest first, ending with "" for the root.
+fn above(path: &str) -> impl Iterator<Item = &str> {
+    let mut rest = Some(path);
+    std::iter::from_fn(move || {
+        let current = rest?;
+        let dir = current.rfind('/').map_or("", |at| &current[..at]);
+        rest = (!dir.is_empty()).then_some(dir);
+        Some(dir)
+    })
+}

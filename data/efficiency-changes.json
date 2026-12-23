@@ -3255,5 +3255,10 @@
     "label": "A release train whose repair waits for every verdict gets one repair ticket for all its failures without a confirmed landing, and the ticket's worker gets a message when more join. On train 31 two workers repaired the same train, and the second one's repair was refused after 2 hours, 96 minutes of Ignite commands and 1.3 CPU-hours.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate leaves out each check of a newly listed family that the change cannot affect. A landing that changed two documentation files on a fresh tip built `clippy` for 213 seconds and ran 1,692 checks, none of which read either file, in 13.3 minutes.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

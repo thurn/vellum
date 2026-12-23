@@ -12,16 +12,14 @@
 //! 2:00 AM Pacific that cost about 42 core-hours a week on the fleet, most of it building and
 //! linting packages that only one side touched.
 //!
-//! A path one side deletes is not among any input at R, though a check may have read it at G or
-//! T. It counts as touching every check that reads anything in the nearest directory above it
-//! that R still holds: the directory where the deleted file sat beside the files that used it.
+//! `checks/reach.rs` decides what a side touches, a path it deletes included.
 
 use std::collections::HashSet;
 
 use ignite_core::ids::CheckName;
 
-use crate::checks::run_reads::RunReads;
-use crate::checks::{Keyed, OpenTree, Prepared};
+use crate::checks::reach::{Side, keyed_inputs};
+use crate::checks::{OpenTree, Prepared};
 use crate::server::Context;
 
 /// The paths each side of a replay edits, by verdict: the change's own on the replayed commit,
@@ -36,16 +34,9 @@ impl Sides {
     /// The sides measured against a replayed tree whose tracked files are `tracked`.
     pub fn at<'a>(&self, tracked: impl IntoIterator<Item = &'a str>) -> Touching {
         let tracked: HashSet<&str> = tracked.into_iter().collect();
-        let deletes = |paths: &[String]| paths.iter().any(|p| !tracked.contains(p.as_str()));
-        // The directories that hold a tracked file, which only a deletion needs.
-        let dirs: HashSet<&str> = if deletes(&self.change) || deletes(&self.landed) {
-            tracked.iter().flat_map(|path| above(path)).collect()
-        } else {
-            HashSet::new()
-        };
         Touching {
-            change: Side::new(&self.change, &tracked, &dirs),
-            landed: Side::new(&self.landed, &tracked, &dirs),
+            change: Side::new(&self.change, &tracked),
+            landed: Side::new(&self.landed, &tracked),
         }
     }
 
@@ -74,22 +65,6 @@ impl Sides {
     }
 }
 
-/// The paths `keyed`'s result key hashes, with the files its kept read list adds. A check whose
-/// run-time reads are unknown reads the root, so every path touches it.
-fn keyed_inputs(keyed: &Keyed) -> impl Iterator<Item = &str> + Clone {
-    let reads: &[String] = match &keyed.reads {
-        RunReads::Known { added, .. } => added,
-        _ => &[],
-    };
-    let unknown = matches!(keyed.reads, RunReads::Unknown { .. });
-    keyed
-        .inputs
-        .iter()
-        .map(|(path, _)| path.as_str())
-        .chain(reads.iter().map(String::as_str))
-        .chain(unknown.then_some(""))
-}
-
 /// [`Sides`] indexed for testing a check's inputs.
 pub struct Touching {
     change: Side,
@@ -102,51 +77,6 @@ impl Touching {
     pub fn both<'a>(&self, inputs: impl Iterator<Item = &'a str> + Clone) -> bool {
         self.change.touches(inputs.clone()) && self.landed.touches(inputs)
     }
-}
-
-struct Side {
-    /// Each path the side edits, with every directory above it ("" for the root): an input that
-    /// is one of these is that file, or a directory holding it.
-    reach: HashSet<String>,
-    /// For each path the side deletes, the nearest directory above it that still holds a
-    /// tracked file ("" for the root).
-    near: HashSet<String>,
-}
-
-impl Side {
-    fn new(paths: &[String], tracked: &HashSet<&str>, dirs: &HashSet<&str>) -> Self {
-        let mut reach = HashSet::new();
-        let mut near = HashSet::new();
-        for path in paths {
-            reach.insert(path.clone());
-            reach.extend(above(path).map(str::to_owned));
-            if !tracked.contains(path.as_str()) {
-                let dir = above(path).find(|dir| dirs.contains(dir)).unwrap_or("");
-                near.insert(dir.to_owned());
-            }
-        }
-        Self { reach, near }
-    }
-
-    fn touches<'a>(&self, mut inputs: impl Iterator<Item = &'a str>) -> bool {
-        inputs.any(|input| {
-            let input = input.trim_end_matches('/');
-            self.reach.contains(input)
-                || (!self.near.is_empty()
-                    && (self.near.contains(input) || above(input).any(|d| self.near.contains(d))))
-        })
-    }
-}
-
-/// The directories above `path`, nearest first, ending with "" for the root.
-fn above(path: &str) -> impl Iterator<Item = &str> {
-    let mut rest = Some(path);
-    std::iter::from_fn(move || {
-        let current = rest?;
-        let dir = current.rfind('/').map_or("", |at| &current[..at]);
-        rest = (!dir.is_empty()).then_some(dir);
-        Some(dir)
-    })
 }
 
 #[cfg(test)]

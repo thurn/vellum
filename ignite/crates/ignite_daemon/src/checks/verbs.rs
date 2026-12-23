@@ -18,7 +18,7 @@ use ignite_git::changed::WorktreeChanges;
 
 use super::express::{Asked, express_reply};
 pub(crate) use super::gate::gate_lines;
-use super::gate::scope_line;
+use super::gate::notes::scope_lines;
 use super::plan::{self, GateView};
 use super::scope::GateChanges;
 use super::time_lines::Stopwatch;
@@ -179,6 +179,9 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     for family in &mut prepared {
         family.keep(|_| true, &mut run);
     }
+    if read.is_ok() {
+        checks.leave_unaffected(ctx, tree, &mut prepared, &changes, &mut run);
+    }
     let forced = baselines.forced(checks, &prepared, options.ticket.as_ref(), changes.paths);
     changes.digest_changed_checks = forced.into_keys().collect();
     let hits = checks.lookup(&prepared, options);
@@ -195,7 +198,7 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let mut lines = plan::plan_lines(&view, &gate_plan, &ctx.config.gate);
     lines.extend(super::gate::pricing::lines(&gate_plan));
     lines.extend(failure_lines(&run));
-    lines.extend(scope_line(&run));
+    lines.extend(scope_lines(&run));
     Reply {
         exit: Exit::Success,
         text: render(&lines),

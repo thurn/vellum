@@ -2832,8 +2832,10 @@ change touches their inputs:
   targets (`client-phone-clippy`), since code behind a phone-only `cfg` never
   compiles on the landing machine's own target.
 
-These are ordinary checks with inputs, so they are cached like any other: a
-change to documentation does not rerun clippy. They differ from other checks in
+These are ordinary checks with inputs, so they are cached like any other. A
+change to documentation does not run clippy, even on a tip whose results are not
+cached yet, and a change to one crate runs it only for that crate and the crates
+that depend on it (see [The gate](#the-gate)). They differ from other checks in
 two ways:
 
 - They are outside the threshold and both budgets. Nothing leaves one out, and a
@@ -3332,9 +3334,26 @@ listing for the tree's inputs is judged by its declared inputs, with
 `crate-closure` standing for the packages of its own workspaces, since its
 checks print no inputs of their own. Any other family with no kept listing is
 listed. The always set follows the same rule. Then it computes input hashes,
-looks up the result cache, builds what the remaining checks need, and runs the
-always set and the gate. The output's `scope` line says how many families were
-left out.
+leaves out the listed checks the change cannot affect, looks up the result
+cache, builds what the remaining checks need, and runs the always set and the
+gate. The output's `scope` lines say how many families were left out, and how
+many checks were left out after listing.
+
+A family that had to be listed is judged again once its checks are known, one
+check at a time and by the change's own paths alone. A check stays when the
+change touches a path its result key hashes, edits the file it is named after or
+deletes an input of it, when its run-time reads are unknown, or when
+`gate_inputs` or `digest_gate_inputs` names it for the change. Every check of a
+family stays when the change touches the family's check manifest, its
+`list_inputs` or its `digest_inputs`, or when the ticket fixes a regression of
+the family. So does every check of an always-set family without `builds = true`,
+because some of those read things their inputs do not name, such as the commit
+message. Any other check has the same result as at the base, so tip verification
+runs it if no result is cached. A family left with no checks is not built, and a
+replay by verdict does not recheck it. Until 2026-12-23 every check of a family
+that had to be listed was planned: a landing that changed two documentation
+files built `clippy` for 213 s and ran 1,692 checks, none of which read either
+file.
 
 A recent product catch in the change's area (see [Scores](#scores)) does not
 keep its family in scope. A family the change cannot affect has the same inputs,

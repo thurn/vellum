@@ -185,6 +185,9 @@ impl Checks {
         for family in &mut prepared {
             family.keep(|_| true, run);
         }
+        let judging = Stopwatch::start(ctx);
+        self.leave_unaffected(ctx, tree, &mut prepared, shared.changes, run);
+        run.slow(ctx, "judging the listed checks", judging);
         run.stage(ctx, "listing", listing);
         if !run.passed() {
             return Err(Box::new(GateRun {

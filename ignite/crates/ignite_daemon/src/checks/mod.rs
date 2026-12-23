@@ -65,6 +65,7 @@ pub(crate) mod plan;
 mod prepare;
 mod prepass;
 mod products;
+pub(crate) mod reach;
 mod regression;
 mod results;
 pub(crate) mod run_reads;
@@ -76,6 +77,7 @@ mod test_limit;
 mod time_lines;
 mod tip_stats;
 pub(crate) use time_lines::Stopwatch;
+mod unaffected;
 mod units;
 mod unmeasured;
 mod unstarted;
@@ -288,6 +290,9 @@ pub struct CheckRun {
     /// listing could not measure this machine and the change edits none of their own files
     /// (see `unmeasured.rs`).
     pub unmeasured: Vec<String>,
+    /// Checks the landing gate listed and then left out, because the change touches none of
+    /// their inputs (see `unaffected.rs`).
+    pub unaffected: BTreeSet<CheckName>,
     /// Seconds the check commands ran, builds excluded.
     pub wall_s: f64,
     /// Each `list` command run for a family no kept listing served, in the order they ran.

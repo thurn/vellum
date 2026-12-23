@@ -483,6 +483,7 @@ impl Prices {
             group.retain(|name| {
                 self.families.contains_key(name.family())
                     && !off.contains(name)
+                    && !run.unaffected.contains(name)
                     && (!run.authoritative_listings.contains_key(name.family())
                         || eligible.contains(name))
             });

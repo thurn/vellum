@@ -7,6 +7,8 @@ use ignite_core::protocol::hub::{CheckFix, FixOutcome, FixSource};
 use super::*;
 use crate::checks::Carried;
 
+mod unaffected;
+
 /// A repository shaped like the one Ignite was built for: a Rust test family, a family that
 /// needs a native client's build, and an always-run family whose checks read the docs.
 const REPOSITORY: &str = r#"

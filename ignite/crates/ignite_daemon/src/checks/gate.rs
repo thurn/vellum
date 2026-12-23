@@ -29,7 +29,7 @@ use crate::server::Context;
 mod carried;
 pub(super) mod drain;
 mod economic_shadow;
-mod notes;
+pub(super) mod notes;
 pub(super) mod pricing;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
@@ -326,6 +326,7 @@ impl Checks {
                 } => (prepared, hits, fast_done, pre_running_s),
                 super::prepass::PreparedGate::Failed(gated) => return *gated,
             };
+        let scoped = run.judged(scoped, &prepared);
         let planning = Stopwatch::start(ctx);
         let forced_digests =
             digest_baselines.forced(self, &prepared, options.ticket.as_ref(), changes.paths);
@@ -720,7 +721,7 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
     }));
     lines.extend(gated.base.clone().map(|base| ("base".to_owned(), base)));
     lines.extend(stopped_line(run));
-    lines.extend(scope_line(run));
+    lines.extend(notes::scope_lines(run));
     lines.extend(carried_line(gated));
     lines.extend(known_line(gated));
     lines.extend(notes::tip_line(gated));
@@ -785,19 +786,6 @@ fn stopped_line(run: &CheckRun) -> Option<(String, String)> {
         (
             "stopped".to_owned(),
             format!("at the first fault: {}", parts.join(", ")),
-        )
-    })
-}
-
-/// The `scope` line: how many families the gate left out because the change touches none of
-/// their inputs.
-pub(super) fn scope_line(run: &CheckRun) -> Option<(String, String)> {
-    let n = run.out_of_scope.len();
-    let families = if n == 1 { "family" } else { "families" };
-    (n > 0).then(|| {
-        (
-            "scope".to_owned(),
-            format!("{n} {families} left out: the change touches none of their inputs"),
         )
     })
 }

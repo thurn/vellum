@@ -8,7 +8,8 @@
 //! kept listing (with the directory of each such file, where a new check would appear). A
 //! family one of whose checks is named after a file the change edits stays in scope too. A
 //! `jsonl` family with no kept listing for the tree's inputs cannot be judged, since its checks
-//! may print inputs of their own, and stays in scope to be listed, unless it declares every
+//! may print inputs of their own, and stays in scope to be listed (the gate then drops each
+//! check the change cannot affect, see `unaffected.rs`), unless it declares every
 //! input its checks may print (`check_inputs`): it is then judged by those and its declared
 //! inputs. A family whose checks carry digests has a kept listing only when it declares
 //! `digest_inputs`. Without `check_inputs`, a landing that touches none of a family's inputs
@@ -83,6 +84,11 @@ impl<'a> From<&'a WorktreeChanges> for GateChanges<'a> {
 }
 
 impl GateChanges<'_> {
+    /// Whether the landing's ticket fixes a regression of `family`.
+    pub(super) fn repairs(&self, family: &str) -> bool {
+        self.repair_families.contains(family)
+    }
+
     /// The Git index can still name a file the worktree has deleted but not staged.
     pub(super) fn remove_deleted_paths(&self, tree: &mut OpenTree) {
         if !self.deleted.is_empty() {
@@ -411,7 +417,7 @@ impl Checks {
     }
 
     /// The manifest file that declares the family, relative to the checkout's root.
-    fn manifest_file(&self, ctx: &Context, name: &str) -> Option<String> {
+    pub(super) fn manifest_file(&self, ctx: &Context, name: &str) -> Option<String> {
         let declared = self.settings.manifest.families.get(name)?;
         let file =
             Path::new(&ctx.config.repository.checks).join(format!("{}.toml", declared.group));

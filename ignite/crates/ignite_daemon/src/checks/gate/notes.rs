@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use ignite_core::family_budget::{self, Overrun, Place, Spent};
 
 use super::{GateBudget, GateRun, billions_text, part_text};
-use crate::checks::Checks;
+use crate::checks::{CheckRun, Checks};
 
 impl Checks {
     /// The families in `spent` that passed a limit of their manifest's `budget` that applies at
@@ -42,6 +42,32 @@ pub(super) fn deferred_line(gated: &GateRun) -> Option<(String, String)> {
             ),
         )
     })
+}
+
+/// The `scope` lines: how many families the gate left out before listing them, and how many
+/// checks after, because the change touches none of their inputs.
+pub(in crate::checks) fn scope_lines(run: &CheckRun) -> Vec<(String, String)> {
+    let left_out = |n: usize, one: &str, many: &str, when: &str| {
+        let what = if n == 1 { one } else { many };
+        (n > 0).then(|| {
+            (
+                "scope".to_owned(),
+                format!(
+                    "{} {what} left out{when}: the change touches none of their inputs",
+                    super::plan::thousands(n)
+                ),
+            )
+        })
+    };
+    left_out(run.out_of_scope.len(), "family", "families", "")
+        .into_iter()
+        .chain(left_out(
+            run.unaffected.len(),
+            "check",
+            "checks",
+            " after listing",
+        ))
+        .collect()
 }
 
 /// The `unmeasured` line: the families whose listing could not measure this machine, which

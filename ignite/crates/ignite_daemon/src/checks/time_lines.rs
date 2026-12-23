@@ -257,6 +257,7 @@ impl CheckRun {
             unlisted,
             cold_families,
             unmeasured,
+            unaffected,
             wall_s,
             listings,
             listings_kept,
@@ -290,6 +291,7 @@ impl CheckRun {
         self.unlisted.extend(unlisted);
         self.cold_families.extend(cold_families);
         self.unmeasured.extend(unmeasured);
+        self.unaffected.extend(unaffected);
         self.wall_s += wall_s;
         self.listings.extend(listings);
         self.listings_kept += listings_kept;
