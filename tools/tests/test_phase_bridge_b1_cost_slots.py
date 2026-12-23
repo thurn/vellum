@@ -172,14 +172,17 @@ def test_exile_top_rejects_non_x_variable_name() -> None:
     assert error.value.node_kind == "ExileTop.count:Y"
 
 
-def trigger_of(name: str) -> str:
-    """The first trigger of the card, after `shapes.card` as the drafter reads it."""
-    build = build_of(name)
+def shaped(name: str, field: str, build: Build) -> object:
+    """The card's first node of `field`, after `shapes.card` as the drafter reads it."""
     context = render_diff.context_of(name, [name], False)
-    entry = shapes.card(CARDS[name], build.oracle_lines, context)
-    triggers = entry["triggers"]
-    assert isinstance(triggers, list)
-    drafted = phase_draft.triggers.abilities(cast(list[object], triggers)[0], build)
+    nodes = shapes.card(CARDS[name], build.oracle_lines, context)[field]
+    assert isinstance(nodes, list)
+    return cast(list[object], nodes)[0]
+
+
+def trigger_of(name: str) -> str:
+    build = build_of(name)
+    drafted = phase_draft.triggers.abilities(shaped(name, "triggers", build), build)
     return drafted[0].expression()
 
 
@@ -217,9 +220,8 @@ def test_threshold_is_read_with_the_alternatives_own_sentence() -> None:
         ],
     }
     build.made_tokens = lambda: [bear]
-    abilities = CARDS["Grizzly Fate"]["abilities"]
-    assert isinstance(abilities, list)
-    drafted = phase_draft.ability(abilities[0], build).expression()
+    node = shaped("Grizzly Fate", "abilities", build)
+    drafted = phase_draft.ability(node, build).expression()
     assert drafted == (
         "Ability::spell().effect(&if_else(Condition::Compare("
         "Amount::Count(&graveyard_of(&Players::You)), Comparison::AtLeast, "
