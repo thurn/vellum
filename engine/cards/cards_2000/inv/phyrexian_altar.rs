@@ -42,6 +42,22 @@ pub mod scenarios {
                 ME.controls(Card::DryadArbor, 0),
                 ME.tapped(Card::Forest, 2),
             ]),
+        // Culling Drone's {B} comes only from the Altar, which leaves no creature for the
+        // Cradle to count, so the Cradle pays the {1} first.
+        Scenario::new("Gaea's Cradle taps before the Altar takes the creature it counts")
+            .interaction(&[Card::GaeasCradle, Card::CullingDrone, Card::MotherOfRunes])
+            .battlefield(
+                P0,
+                &[Card::PhyrexianAltar, Card::GaeasCradle, Card::MotherOfRunes],
+            )
+            .hand(P0, &[Card::CullingDrone])
+            .actions(&[
+                ME.casts(Card::CullingDrone),
+                Resolve,
+                ME.controls(Card::CullingDrone, 1),
+                ME.controls(Card::MotherOfRunes, 0),
+                ME.tapped(Card::GaeasCradle, 1),
+            ]),
         // CR 111.6 treats a token on the battlefield as a permanent, so it can be sacrificed.
         Scenario::new("The Altar sacrifices a creature token for mana")
             .interaction(&[Card::MotherOfRunes, Card::StaffOfTheStoryteller])

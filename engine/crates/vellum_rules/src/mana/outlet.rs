@@ -17,12 +17,35 @@ use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, Pending, PendingTrigger, State, TriggeredAbility};
 use crate::table::{Capability, GameTable, outlet_part};
+use vellum_card::Amount;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
 
 use super::changes::{self, Product};
 use super::pay::printed::{choose_product, resolve_changed};
 use super::solver::lowest_kind;
+
+/// Whether the permanent in `slot` may have to make its mana before an outlet is activated in
+/// the same payment: an outlet could sacrifice it (it is in `fodder`), or the amount it makes
+/// is counted from the game, so sacrificing another permanent could lower it, as sacrificing a
+/// creature lowers "Add {G} for each creature you control". See [CR 605.3a]: "A player may
+/// activate an activated mana ability whenever they have priority, whenever they are casting a
+/// spell or activating an ability that requires a mana payment, or whenever a rule or effect
+/// asks for a mana payment".
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+pub(crate) fn floats_first<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    fodder: Bitboard<L::Slot>,
+) -> bool {
+    fodder.contains(slot)
+        || s.abilities(t, slot).any(|(_, printed)| {
+            let mut terms = printed.product().iter();
+            terms.any(|term| !matches!(term.amount, Amount::Fixed(_)))
+        })
+}
 
 /// The permanents `player` may choose to pay `a`'s outlet cost part: those
 /// [`crate::casting::parts::candidates_through`] accepts, excluding `slot` itself when the cost both

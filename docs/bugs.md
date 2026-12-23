@@ -30,6 +30,17 @@ fixed in the same session. Newest first.
   settles both questions. Guard: the tests in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
   have a player concede at each of them.
+- **A payment with Phyrexian Altar and Gaea's Cradle could offer no option and
+  panic.** A player with one creature could cast Culling Drone ({1}{B}) by
+  tapping Gaea's Cradle and then sacrificing the creature, so the spell was
+  offered. The payment's options only listed mana abilities of permanents the
+  Altar could sacrifice, and sacrificing first left the Cradle with nothing to
+  count, so no option remained (`a spell offered is payable`). A permanent whose
+  mana amount is counted is now offered too (`mana::floats_first`). Guard: the
+  scenario "Gaea's Cradle taps before the Altar takes the creature it counts" in
+  `engine/cards/cards_2000/inv/phyrexian_altar.rs`; the `exhaust` pool search
+  found it, and no type can stop the class, because the payability check and the
+  list of options are computed separately.
 
 - **A player leaving a multiplayer game was mishandled in four ways.** Skewer
   the Critics was not offered for its spectacle cost when the opponent who had
