@@ -169,10 +169,15 @@ print(f"{outcome}\t{key}\t{detail}")
   key_label=""
   [ -n "$oracle_key" ] && key_label=", key oracles-$oracle_key"
   if [ "$oracle_outcome" = "skipped" ]; then
-    oracle_note=" THE ORACLES WERE SKIPPED AT SETUP (step oracles skipped$key_label: ${why:-see $log}):"
-    oracle_note="$oracle_note an oracle check may still fetch them on demand if system packages"
-    oracle_note="$oracle_note succeeded; if no XMage or Forge verdict is produced, say so in the"
-    oracle_note="$oracle_note landing note."
+    # Setup ran out of time, so install them after the session starts, in a session of its own
+    # that outlives this hook and holds none of its output. An oracle command waits for it.
+    oracles_log=/tmp/vellum-session-oracles.log
+    setsid bash "$script" oracles > "$oracles_log" 2>&1 < /dev/null &
+    oracle_note=" THE ORACLES WERE SKIPPED AT SETUP (step oracles skipped$key_label: ${why:-see $log})"
+    oracle_note="$oracle_note and are now being installed in the background (log $oracles_log)."
+    oracle_note="$oracle_note An oracle check or \`just card ingest\` waits for them, so do not run"
+    oracle_note="$oracle_note setup.sh by hand; if one still gives no XMage or Forge verdict, say so in"
+    oracle_note="$oracle_note the landing note."
   else
     oracle_note=" THE ORACLES CANNOT RUN IN THIS CONTAINER (step oracles ${oracle_outcome:-failed}$key_label:"
     oracle_note="$oracle_note ${why:-see $log}): no oracle check or \`just card ingest\` run here"

@@ -270,21 +270,13 @@ def have_target() -> bool:
     return TARGET in installed.stdout.split()
 
 
-def in_cloud() -> bool:
-    """Whether this is a cloud container, which Ignite names `cloud-<session>` and a command run
-    by hand sees as `CLAUDE_CODE_REMOTE=true` (as `calibration.verifier` decides)."""
-    return os.environ.get("IGNITE_MACHINE", "").startswith("cloud-") or (
-        os.environ.get("CLAUDE_CODE_REMOTE") == "true"
-    )
-
-
 def cloud_provision() -> bool:
     """In a cloud container on Linux, installs the cross-build and Wine with `tools/cloud/setup.sh
     windows` (a no-op once they are in place). The snapshot leaves them out because only the
     `client-windows-*` families use them, so the first of those families to run in a session
     installs them here. Elsewhere it does nothing: a fleet machine is set up by hand with
     `just windows-setup`. Returns whether it ran the script."""
-    if not (sys.platform.startswith("linux") and in_cloud()):
+    if not (sys.platform.startswith("linux") and system.in_cloud()):
         return False
     print(
         "windows-setup: installing the Windows cross-build and Wine in this container"

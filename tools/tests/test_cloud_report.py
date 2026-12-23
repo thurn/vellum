@@ -321,3 +321,35 @@ def test_setup_oracle_ok_posts_no_diagnostic_comment(
     session.env["SETUP_RECORD"] = str(record)
     assert session.call() == 0
     assert hub.posted("/comments") == []
+
+
+def test_oracles_installed_after_the_session_starts_post_no_diagnostic(
+    session: Session, hub: FakeHub, tmp_path: Path
+) -> None:
+    """A setup that skipped the oracles is reported only if the later installation, which has a
+    record of its own, ends without them."""
+
+    def write(name: str, steps: list[dict[str, str]]) -> None:
+        (tmp_path / name).write_text(json.dumps({"steps": steps}))
+
+    write("setup.json", [{"name": "oracles", "outcome": "skipped"}])
+    write("setup-oracles.json", [])
+    session.env["SETUP_RECORD"] = str(tmp_path / "setup.json")
+    assert session.call() == 0
+    assert hub.posted("/comments") == []
+    write("setup-oracles.json", [{"name": "oracles", "outcome": "ok"}])
+    assert session.call() == 0
+    assert hub.posted("/comments") == []
+
+
+def test_a_later_oracle_installation_that_fails_is_reported(
+    session: Session, hub: FakeHub, tmp_path: Path
+) -> None:
+    for name, outcome in (("setup", "skipped"), ("setup-oracles", "failed")):
+        (tmp_path / f"{name}.json").write_text(
+            json.dumps({"steps": [{"name": "oracles", "outcome": outcome}]})
+        )
+    session.env["SETUP_RECORD"] = str(tmp_path / "setup.json")
+    assert session.call() == 0
+    (comment,) = hub.posted("/comments")
+    assert "step `oracles` failed" in str(comment)

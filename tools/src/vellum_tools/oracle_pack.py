@@ -298,13 +298,32 @@ def checked(cache: Path, repo: Path = REPO) -> str | None:
     return why
 
 
-def fetch_missing(dest: Path, ready: Callable[[], bool]) -> None:
-    """[`fetch_prebuilt`] into `dest` unless `ready()` says the oracles are built, so that a
-    cloud container whose setup ran out of time before the download gets them when an oracle
-    check needs them. It holds a lock of its own, not `oracles.locked()`, which some callers
-    already hold, and asks `ready()` again once it has the lock."""
+def cloud_provision(repo: Path = REPO) -> None:
+    """In a cloud container on Linux, installs the system packages and the oracles with
+    `tools/cloud/setup.sh oracles`, or waits for the run that the session-start hook started in
+    the background. Setup skips the packages too when its time runs out, and the archive cannot
+    run without the JDK and Maven among them. Elsewhere it does nothing."""
     from . import system
 
+    if not (sys.platform.startswith("linux") and system.in_cloud()):
+        return
+    print("oracles: waiting for this container's oracle setup", file=sys.stderr)
+    subprocess.run(
+        ["bash", str(repo / "tools" / "cloud" / "setup.sh"), "oracles"],
+        stdout=sys.stderr,
+        check=False,
+    )
+
+
+def fetch_missing(dest: Path, ready: Callable[[], bool]) -> None:
+    """[`cloud_provision`] and then [`fetch_prebuilt`] into `dest` unless `ready()` says the
+    oracles are built, so that a cloud container whose setup ran out of time gets them when an
+    oracle check needs them. The setup script takes the lock below itself, so it runs before
+    this function does. That lock is not `oracles.locked()`, which some callers already hold,
+    and `ready()` is asked again once it is held."""
+    from . import system
+
+    cloud_provision()
     with system.file_lock(dest / "fetch.lock", None):
         if not ready():
             fetch_prebuilt(dest)

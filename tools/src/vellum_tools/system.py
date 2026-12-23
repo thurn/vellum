@@ -286,6 +286,14 @@ def file_lock(path: Path, timeout: float | None = None) -> Iterator[None]:
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
+def in_cloud() -> bool:
+    """Whether this is a cloud container, which Ignite names `cloud-<session>` and a command run
+    by hand sees as `CLAUDE_CODE_REMOTE=true` (as `calibration.verifier` decides)."""
+    return os.environ.get("IGNITE_MACHINE", "").startswith("cloud-") or (
+        os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    )
+
+
 def write_atomic_text(path: Path, text: str) -> None:
     """Writes `text` to `path` via a temp file and atomic rename. Serializes concurrent writers
     with a lock file beside `path` and cleans up the temp file on failure so Windows readers do

@@ -6768,8 +6768,9 @@ setup script, can download them.
     among the 30 first-parent commits before its checkout, which is less than a
     day of commits. A 3-day rule held about 460 GB.
   - `ignite-linux-` objects are deleted after 7 days. They are made per
-    `staging` tip too and found the same way, but each is only about 13 MiB, so
-    a longer window costs little.
+    `staging` tip too, but each is only about 13 MiB, so a longer window costs
+    little. `ignite-linux-recent-v1.txt` lists the newest 16, so that a
+    container finds one however far behind the tip it is.
   - Incomplete multipart uploads are aborted after 7 days, Cloudflare's default.
   - Other kinds, such as `oracles-`, never expire. Their newest artifact can be
     months old and still in use, and the hub never uploads an artifact again
@@ -7694,24 +7695,28 @@ finds a tool missing comments that record on its ticket. The environment
 rebuilds its snapshot only when its own setup script changes or after about
 seven days, not when `setup.sh` changes in the repository. So the record also
 holds the SHA-256 of the script that wrote it, and the repository's SessionStart
-hook, `tools/cloud/session_start.sh`, runs `setup.sh` again with a budget of 300
+hook, `tools/cloud/session_start.sh`, runs `setup.sh` again with a budget of 360
 seconds when the record is missing, names another version, or has a step that
-failed or was skipped. Either way the hook prints the record's steps, so the
-session's transcript shows each step's outcome and seconds, such as how long the
-`oracles` download took. The `ignite` build takes about 200 seconds on a
-container's 4 cores, as long as the whole snapshot budget, so it builds into a
-fixed target folder that keeps the finished crates for that run. `just` comes
-from its release archive on github.com, because its install script asks
-api.github.com, which refuses the containers' shared address. Each step returns
-at once when its result is already in place (the tool is on `PATH`, the store
-holds `ignite` for the commit, the packages are installed, the oracle archive
-for the key was unpacked), so that run costs only the steps whose result
-changed. Sessions clone `[repository] staging`, so a change to `setup.sh`
-reaches the next session a few minutes after it lands. Changing the
-environment's setup script on claude.ai (a comment is enough) rebuilds the
-snapshot, which makes the rerun free again. `[capabilities.paths]` makes
-`tools/cloud/**` need `fleet`, because a change there is proved only in a real
-container.
+failed or was skipped. If that run also has no time for the oracles, the hook
+starts `setup.sh oracles` in the background, which installs the system packages
+and the oracles with a budget of its own (1,500 seconds) and records them in
+`setup-oracles.json`. A command that needs the oracles waits for that run, or
+does the installation itself when none was started. Either way the hook prints
+the record's steps, so the session's transcript shows each step's outcome and
+seconds, such as how long the `oracles` download took. The `ignite` build takes
+about 200 seconds on a container's 4 cores, as long as the whole snapshot
+budget, so it builds into a fixed target folder that keeps the finished crates
+for that run. `just` comes from its release archive on github.com, because its
+install script asks api.github.com, which refuses the containers' shared
+address. Each step returns at once when its result is already in place (the tool
+is on `PATH`, the store holds `ignite` for the commit, the packages are
+installed, the oracle archive for the key was unpacked), so that run costs only
+the steps whose result changed. Sessions clone `[repository] staging`, so a
+change to `setup.sh` reaches the next session a few minutes after it lands.
+Changing the environment's setup script on claude.ai (a comment is enough)
+rebuilds the snapshot, which makes the rerun free again. `[capabilities.paths]`
+makes `tools/cloud/**` need `fleet`, because a change there is proved only in a
+real container.
 
 **The build pack.** A container's first build of the engine's tests took 2,096 s
 on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a

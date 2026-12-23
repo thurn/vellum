@@ -405,6 +405,23 @@ def scrub_tokens(value: str) -> str:
     return TOKEN_RE.sub("[redacted]", value)
 
 
+def current_oracle_record(record_path: Path) -> Path | None:
+    """The setup record that says whether the container has its oracles, or None while they are
+    still being installed. When setup runs out of time, `tools/cloud/setup.sh oracles` installs
+    them after the session starts and keeps a record of its own beside `setup.json`. That record
+    has no `oracles` step until the installation ends."""
+    later = record_path.with_name(f"{record_path.stem}-oracles.json")
+    try:
+        data = json.loads(later.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return record_path
+    except (OSError, json.JSONDecodeError):
+        return None  # The script is writing it.
+    steps = data.get("steps") if isinstance(data, dict) else None
+    names = [s.get("name") for s in steps or [] if isinstance(s, dict)]
+    return later if "oracles" in names else None
+
+
 def setup_oracle_diagnostic(record_path: Path) -> str | None:
     """A bounded, token-free diagnostic when `setup.json` shows the container could not supply
     promised oracles, or None when the `oracles` step succeeded or no record is readable.
@@ -507,6 +524,8 @@ def report(
 ) -> None:
     """Posts what is new in `transcript`, saving `state` after each post the hub accepted."""
     assert callable(save)
+    if not state["setup_diagnostic"] and setup_record is not None:
+        setup_record = current_oracle_record(setup_record)
     if (
         not state["setup_diagnostic"]
         and setup_record is not None

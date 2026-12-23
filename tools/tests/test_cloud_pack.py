@@ -810,10 +810,10 @@ set -eu
 key=${6#vellum-build-cache/}
 [ "$key" != "$R2_TEST_FAILED_PUT" ] || exit 1
 file=$8
-if [ "$key" = cloud-target-recent-v1.txt ]; then
+case "$key" in *-recent-v1.txt)
   shift 9
-  [ "$1" = --content-type ] && [ "$2" = text/plain ] || exit 2
-fi
+  [ "$1" = --content-type ] && [ "$2" = text/plain ] || exit 2 ;;
+esac
 cp "$file" "$R2_TEST_BUCKET/$key"
 """)
     wrangler.chmod(0o755)
@@ -898,9 +898,15 @@ cp "$file" "$R2_TEST_BUCKET/$key"
     assert recent.read_text().splitlines() == expected
 
     other = cloud_pack.ignite_name(commits[0])
-    upload(other, read="missing", failed_put=recent.name)
+    upload(other)
     assert (bucket / f"{other}.parts").read_text() == f"{other}.part-00 4\n"
     assert recent.read_text().splitlines() == expected
+    binaries = bucket / "ignite-linux-recent-v1.txt"
+    assert binaries.read_text() == f"{commits[0]}\n"
+
+    # Any other kind of artifact has no list.
+    upload("oracles-abc.tar.zst", read="missing")
+    assert len(list(bucket.glob("*-recent-v1.txt"))) == 2
 
 
 def test_builds_run_as_batch_class_runs() -> None:
@@ -1347,7 +1353,7 @@ class Container:
             "shift; done\n"
             f'file="{root}/mirror/${{url##*/}}"\n'
             '[ -f "$file" ] || exit 22\n'
-            '[ -n "$out" ] && cp "$file" "$out"',
+            'if [ -n "$out" ]; then cp "$file" "$out"; else cat "$file"; fi',
         )
 
     @staticmethod
@@ -1493,10 +1499,8 @@ def test_the_release_pin_is_tried_before_the_checkouts_ancestors(
     container.serve(container.commits[0])
     done = container.run_setup()
     assert container.installed(), done.stdout
-    assert (
-        f"ignite-linux-{container.commits[0]}"
-        in container.requests.read_text().splitlines()[0]
-    )
+    tried = [r for r in container.requests.read_text().splitlines() if ".parts" in r]
+    assert f"ignite-linux-{container.commits[0]}" in tried[0]
     assert not container.source_built()
 
 
@@ -1507,6 +1511,19 @@ def test_mirror_misses_are_bounded_before_the_source_build(
     indexes = [r for r in container.requests.read_text().splitlines() if ".parts" in r]
     assert len(indexes) == 3, done.stdout
     assert container.source_built()
+
+
+def test_the_newest_mirrored_ignite_is_used_however_far_back_it_is(
+    container: Container,
+) -> None:
+    """The mirror has no `ignite` for the release or any near ancestor, but its list names an
+    older one: setup downloads that instead of compiling."""
+    old = "d" * 40
+    container.serve(old)
+    (container.root / "mirror/ignite-linux-recent-v1.txt").write_text(f"{old}\n")
+    done = container.run_setup()
+    assert container.installed(), done.stdout
+    assert not container.source_built()
 
 
 def test_an_archive_whose_ignite_does_not_run_is_discarded(
@@ -1611,7 +1628,8 @@ def test_stale_snapshot_with_broken_oracles_and_tight_budget_skips_without_marke
 ) -> None:
     """When a stale snapshot's installed oracles fail their probe and fewer than 45 s remain
     for a fresh download, setup drops the false success marker, records a budget skip with the
-    oracle key and reason, and session_start distinguishes it from a probe-only failure.
+    oracle key and reason, and session_start distinguishes it from a probe-only failure. The
+    mirror has lost the archive, so the background installation cannot write the marker again.
     """
     container.serve(container.commits[0])
     cache = serve_oracles(container)
@@ -1619,6 +1637,8 @@ def test_stale_snapshot_with_broken_oracles_and_tight_budget_skips_without_marke
     assert oracle_outcome(container) == "ok", done.stdout
     (marker,) = cache.glob(".oracles-*")
     (cache / "m2/ok").unlink()
+    for part in (container.root / "mirror").glob("oracles-*"):
+        part.unlink()
     record = json.loads(container.record.read_text())
     record["script"] = "0" * 64
     container.record.write_text(json.dumps(record) + "\n")
@@ -1633,6 +1653,49 @@ def test_stale_snapshot_with_broken_oracles_and_tight_budget_skips_without_marke
     assert "THE ORACLES WERE SKIPPED AT SETUP" in said
     assert f"oracles-{data['oracle_key']}" in said
     assert "budget skip" in said
+
+
+def test_a_session_whose_setup_ran_out_of_time_gets_the_oracles_before_a_command_needs_them(
+    container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Setup skips the packages and the oracles for lack of time. The hook installs both in the
+    background, and a command that needs the oracles waits until they are in place."""
+    if not shutil.which("flock") or not shutil.which("setsid"):
+        pytest.skip("needs util-linux")
+    container.serve(container.commits[0])
+    cache: Path = serve_oracles(container)
+    # Without its packages the container has no Maven, so the archive's probe fails.
+    maven = container.bin / "mvn"
+    maven.rename(container.root / "mvn")
+    container.fake("dpkg", f'[ -f "{maven}" ]')
+    container.fake("apt-get", f'sleep 1\ncp "{container.root}/mvn" "{maven}"')
+    container.extra_env["SETUP_BUDGET_SECONDS"] = "14"
+    said = container.run_hook()
+    steps = json.loads(container.record.read_text())["steps"]
+    outcomes = {step["name"]: step["outcome"] for step in steps}
+    assert outcomes["system packages"] == outcomes["oracles"] == "skipped"
+    assert "being installed in the background" in said
+
+    for name, value in container.env(session=False).items():
+        monkeypatch.setenv(name, value)
+    # The hook's run and the command's must share a cache, as they do in a container.
+    monkeypatch.setenv("VELLUM_CACHE", str(cache.parent))
+
+    def ready() -> bool:
+        return cloud_pack.oracle_pack.offline(cache, container.checkout)
+
+    def refuse(*_args: object) -> bool:
+        pytest.fail("the setup script left the oracles missing")
+
+    monkeypatch.setattr(cloud_pack.oracle_pack, "fetch_prebuilt", refuse)
+    monkeypatch.setattr(
+        cloud_pack.oracle_pack.cloud_provision, "__defaults__", (container.checkout,)
+    )
+    cache.mkdir(parents=True, exist_ok=True)
+    cloud_pack.oracle_pack.fetch_missing(cache, ready)
+    assert ready() and cloud_pack.oracle_pack.probe(cache, container.checkout) is None
+    later = json.loads((container.root / "setup-oracles.json").read_text())
+    assert [step["outcome"] for step in later["steps"]] == ["ok", "ok"]
 
 
 def test_simulated_oracle_failure_distinguishes_missing_archive_from_probe_error_and_retries(

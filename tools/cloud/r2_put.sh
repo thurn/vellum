@@ -8,14 +8,14 @@
 # `<part object name> <bytes>`. The index is written last and only when every part succeeded, so
 # a reader that finds the index finds every part. A reader downloads the parts in parallel and
 # concatenates them in order (`fetch_oracles` in `tools/cloud/setup.sh`).
-# The recent target-pack index is published after the pack's part list is publicly readable.
+# For a `cloud-target` or `ignite-linux` artifact it then adds the commit to the list of recent
+# ones, `<kind>-recent-v1.txt`, once the artifact's part list is publicly readable.
 # The bucket's lifecycle rules (`tools/cloud/r2_lifecycle.json`) delete old copies.
 set -u -o pipefail
 
 BUCKET=vellum-build-cache
 # This is the public address in `[hub.mirror] url`.
 MIRROR_URL=https://cache.playvellum.com
-RECENT=cloud-target-recent-v1.txt
 
 [ "$#" -eq 2 ] || { echo "usage: r2_put.sh <file> <name>" >&2; exit 2; }
 file=$1
@@ -61,8 +61,9 @@ for part in "$work/$name.part-"*; do
 done > "$index"
 put "$name.parts" "$index" || exit $?
 
-[[ "$name" =~ ^cloud-target-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
-commit=${BASH_REMATCH[1]}
+[[ "$name" =~ ^(cloud-target|ignite-linux)-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
+RECENT=${BASH_REMATCH[1]}-recent-v1.txt
+commit=${BASH_REMATCH[2]}
 status=$(mirror_status "$name.parts" "$work/public.parts") || exit 1
 if [ "$status" != 200 ] || ! cmp -s "$index" "$work/public.parts"; then
   echo "r2_put.sh: could not verify $name.parts on the public mirror" >&2
@@ -70,7 +71,7 @@ if [ "$status" != 200 ] || ! cmp -s "$index" "$work/public.parts"; then
 fi
 
 # The hub runs mirror commands serially. Preserve the previous list if its read fails
-# so the hub can retry without dropping earlier packs.
+# so the hub can retry without dropping earlier entries.
 previous="$work/previous"
 status=$(mirror_status "$RECENT" "$previous") || exit 1
 case "$status" in

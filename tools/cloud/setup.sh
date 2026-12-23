@@ -148,9 +148,15 @@ install_nextest() {
 # the commit the release ref resolved to (`$1`) first, because that is the one commit the
 # producer is sure to have uploaded, and then the checkout's HEAD and its first-parent
 # ancestors, up to 30, as the pack lookup does. Each commit the mirror lacks costs a request, so
-# the walk stops after `FETCH_MISSES` misses (4) or when under 90 s are left, which leaves the
-# existing incremental source build its time. It keeps a download only if `ignite --version`
-# runs; otherwise it falls back to the build below.
+# the walk stops after `FETCH_MISSES` misses (4) or when under 90 s are left.
+#
+# Between the two it tries the newest binaries the mirror has, which `ignite-linux-recent-v1.txt`
+# lists (`tools/cloud/r2_put.sh`), however far behind the release they are. On 2026-12-23 the
+# producer published none from 4:57 AM to 10:09 AM Pacific, and the newest one was over 30
+# commits back. The walk gave up after 4 misses, the build took nearly the whole budget, and
+# sessions started without the system packages and the oracles. An older `ignite` is enough here,
+# because `ignite start` builds the release's when that changed Ignite, outside this budget. It
+# keeps a download only if `ignite --version` runs; otherwise it falls back to the build below.
 #
 # The build takes about 200 s on a container's 4 cores, as long as the whole budget, so its
 # target folder is fixed rather than temporary: the crates finished when the budget runs out
@@ -159,9 +165,12 @@ fetch_ignite() {
   command -v zstd > /dev/null 2>&1 \
     || DEBIAN_FRONTEND=noninteractive bounded 40 apt-get install -y -qq zstd > /dev/null 2>&1
   command -v zstd > /dev/null 2>&1 || return 1
-  local commit dir archive misses=0 seen=" "
+  local commit dir archive recent misses=0 seen=" "
   archive=$(mktemp) || return 1
-  for commit in "$1" $(git -C "$REPO" rev-list --first-parent --max-count=30 HEAD 2> /dev/null); do
+  recent=$(bounded 20 curl -fsS "$(mirror_url)/ignite-linux-recent-v1.txt" 2> /dev/null \
+    | grep -xE '[0-9a-f]{40}' | head -n 2)
+  # shellcheck disable=SC2086 # `recent` is a list of commits, one word each.
+  for commit in "$1" $recent $(git -C "$REPO" rev-list --first-parent --max-count=30 HEAD 2> /dev/null); do
     case "$seen" in *" $commit "*) continue ;; esac
     seen="$seen$commit "
     if [ "$misses" -ge "${FETCH_MISSES:-4}" ] || { [ "$misses" -gt 0 ] && [ "$(left)" -lt 90 ]; }; then
@@ -302,8 +311,7 @@ fetch_mirrored() {
 # 45 s (on cygnus the 1 GiB download took 26 s, the install 5 s and the probe 2 s, and a
 # container's 4 cores took 43 s on 2026-12-19). When no valid cache is in place and less than
 # 45 s remain, `fetch_oracles` returns 2 (`skipped`) with a budget-skip reason instead of
-# starting a partial download, and the first oracle check fetches the archive itself
-# (`oracle_pack.fetch_missing`).
+# starting a partial download, and `setup.sh oracles` installs it after the session starts.
 fetch_oracles() {
   local url key cache why probe_why="" pack="$REPO/tools/src/vellum_tools/oracle_pack.py"
   url=$(artifacts_url)
@@ -326,7 +334,9 @@ fetch_oracles() {
     [ -n "$probe_why" ] && STEP_DETAIL="$STEP_DETAIL (after probe failed: $probe_why)"
     return 2
   fi
-  local archive="$cache/oracles-$key.tar.zst"
+  # The name holds the process ID, because a worker may run this script by hand while the
+  # `oracles` mode below installs the same archive.
+  local archive="$cache/oracles-$key.$$.tar.zst"
   if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
     rm -f "$archive"
     if [ -z "$url" ] || ! bounded 600 curl -fsSL -o "$archive" "$url/oracles-$key.tar.zst"; then
@@ -475,6 +485,29 @@ if [ "${1:-}" = windows ]; then
   log "windows done in $(( $(date +%s) - START )) seconds; record in $RECORD"
   # Fails when a step did, so that the caller reports the family's own `missing` message.
   ! grep -qE '"outcome":"(failed|skipped)"' "$RECORD"
+  exit
+fi
+
+# `setup.sh oracles`: the system packages and the oracles, for a session whose setup ran out of
+# time before them. `tools/cloud/session_start.sh` starts it in the background, outside the
+# session-start hook's time limit, and `oracle_pack.fetch_missing` runs it when a command finds
+# the oracles missing. That second run waits for the first under a lock and then finds everything
+# in place, so the command waits for the installation instead of failing. The oracles need the
+# packages (a JDK, Maven and `zstd`), so downloading the archive alone is not enough. Its budget
+# is `ORACLES_BUDGET_SECONDS`, 1,500 s by default. Its record, `setup-oracles.json` beside the
+# other, holds no steps while it runs, which `cloud_report.py` reads as "not finished yet".
+if [ "${1:-}" = oracles ]; then
+  BUDGET=${ORACLES_BUDGET_SECONDS:-1500}
+  RECORD=${RECORD%.json}-oracles.json
+  mkdir -p "$(dirname "$RECORD")" || exit 1
+  exec 9> "$RECORD.lock"
+  flock 9
+  START=$(date +%s)
+  write_record
+  step "system packages" 30 install_packages
+  step "oracles" 15 fetch_oracles
+  log "oracles done in $(( $(date +%s) - START )) seconds; record in $RECORD"
+  grep -qF '"name":"oracles","outcome":"ok"' "$RECORD"
   exit
 fi
 

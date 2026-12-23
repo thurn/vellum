@@ -658,6 +658,12 @@ def build_once() -> str | None:
         if not have_ignite:
             upload_ignite(CLONE, commit)
         return None
+    if not have_ignite:
+        # Before the pack, whose build can take over an hour: on 2026-12-23 no `ignite` was
+        # published for five hours because each round built it last, and cloud containers spent
+        # their setup budget compiling it. A failed build must not fail the run, so its result is
+        # not checked.
+        upload_ignite(CLONE, commit)
     started = time.monotonic()
     cargo_home = ensure_pack_cargo_home()
     folders = run_builds(CLONE, cargo_home)
@@ -691,10 +697,6 @@ def build_once() -> str | None:
         (CLONE / MANIFEST).unlink(missing_ok=True)
     # Written only once the hub has the pack, so a round that fails or is cut off defers nothing.
     STARTED.write_text(json.dumps({name: began}))
-    if not have_ignite:
-        # The pack is uploaded first because a container gains more from it than from the
-        # binary. A failed ignite build must not fail the run, so its result is not checked.
-        upload_ignite(CLONE, commit)
     return name
 
 
