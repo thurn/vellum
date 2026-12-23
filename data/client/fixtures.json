@@ -6,6 +6,8 @@
     "companion-table-other": "button \"Your companion\"",
     "choice-library-search": "button \"View Battlefield\"",
     "inspect-haunted-fengraf": "card \"Haunted Fengraf\"",
+    "suspected": "card \"Darksteel Colossus\"",
+    "harnessed": "card \"The Soul Stone\"",
     "inspect-mystic-sanctuary": "card \"Mystic Sanctuary\"",
     "ways-class": "card \"Stormchaser's Talent\"",
     "mana-options-underground-sea": "card \"Underground Sea\"",
@@ -25,6 +27,18 @@
       "board": "divide-damage-player",
       "until": "first chooseObject decision for seat 0",
       "where": ["prompt divide-damage"]
+    },
+    {
+      "name": "suspected",
+      "board": "suspected",
+      "until": "first targetCount decision for seat 0",
+      "clicks": ["Darksteel Colossus", "press confirm"]
+    },
+    {
+      "name": "harnessed",
+      "board": "harnessed",
+      "until": "first priority decision for seat 0",
+      "clicks": ["The Soul Stone", "press option 1", "Grizzly Bears", "press confirm"]
     },
     {
       "name": "web-slinging",
