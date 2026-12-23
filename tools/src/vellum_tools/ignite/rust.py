@@ -8,9 +8,9 @@ result per check (`vellum_tools.ignite.report`). `clippy build` makes the `clipp
 with the same flags as the clippy run, so the run compiles nothing the product built.
 
 Every family but card-text and card-scenarios has one check per workspace package, `<family>:<package>`, whose
-own input is `crate:<package>` (or, for formatting, the package's directory). The package with
-a family of its own, `vellum_link_iroh` and `vellum_test_relay`, are in none of them: a cold build
-alone outlasts a check.
+own input is `crate:<package>` (or, for formatting, the package's directory). The packages with
+a family of their own, `vellum_link_iroh` and `vellum_test_relay`, are in none of them: a cold
+build of their iroh dependencies alone outlasts a check.
 """
 
 from __future__ import annotations
