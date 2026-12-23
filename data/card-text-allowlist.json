@@ -994,5 +994,34 @@
       "you",
       "your"
     ]
+  },
+  "Galuf's Final Act": {
+    "reason": "wording",
+    "note": "The renderer spells out \"dies\" as being put into a graveyard from the battlefield, which is what it means for the creature that gains the ability.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
+    ]
+  },
+  "Prishe's Wanderings": {
+    "reason": "wording",
+    "note": "Every resolution searches the library, so the reflexive \"when you do\" triggers exactly when \"you search your library this way\".",
+    "missing": [],
+    "extra": [
+      "when-done"
+    ]
+  },
+  "Ride the Shoopuf": {
+    "reason": "wording",
+    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
   }
 }

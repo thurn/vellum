@@ -42,14 +42,11 @@ def number(answer: Json) -> int:
 
 
 def queue(
-    exporter: Exporter, card: str, face: int, who: str, position: Position
+    exporter: Exporter, instructions: list[Json], who: str, position: Position
 ) -> None:
-    """XMage chooses each target together with its share of the announced total."""
-    divisions = [
-        effect
-        for effect in exporter.cards.instructions(card, face)
-        if "divided" in effect
-    ]
+    """XMage chooses each target together with its share of the announced total.
+    `instructions` are those of the spell or activated ability being announced."""
+    divisions = [effect for effect in instructions if "divided" in effect]
     if not divisions:
         return
     answers = announcements(exporter)

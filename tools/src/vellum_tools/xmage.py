@@ -625,7 +625,7 @@ class Exporter:
         self.conspire_taps_pending = (
             2 if conspire is not None and chosen.costs >> conspire & 1 else 0
         )
-        xmage_division.queue(self, card, cost_face, who, p)
+        xmage_division.queue(self, self.cards.instructions(card, cost_face), who, p)
         following = self.trace[self.index + 1 : self.index + 2]
         self.lines.extend(
             cast_choices(
@@ -734,6 +734,9 @@ class Exporter:
         self.emit(
             activate_on_stack(self.at(p), who, f"{card}\t{text}", p.spell_on_top())
         )
+        if ability := self.cards.ability(card, how, index):
+            instructions = cast("list[Json]", ability.get("instructions", []))
+            xmage_division.queue(self, instructions, who, p)
         if text.startswith(("Crew", "Saddle")):
             xmage_costs.crew_picks(self, who, p)
 
