@@ -282,7 +282,7 @@ const DIES_OR_EXILED: &[Scenario] = &[
         ME.life(24),
     ]),
     Scenario::new("Another creature's death is not its own, whatever its power")
-        .interaction(&[BOLT])
+        .interaction(&[BOLT, ASCENSION])
         .permanents(
             P0,
             &[
@@ -303,7 +303,7 @@ const DIES_OR_EXILED: &[Scenario] = &[
             THEM.controls(ASCENSION, 1),
         ]),
     Scenario::new("What it destroys can regenerate")
-        .interaction(&[SWORDS, DEATH_WARD])
+        .interaction(&[SWORDS])
         .permanents(
             P0,
             &[
@@ -350,7 +350,7 @@ const DIES_OR_EXILED: &[Scenario] = &[
             ME.has(Zone::Exile, VONDAM, 1),
         ]),
     Scenario::new("Creatures that die at once see each other, and power 3 destroys nothing")
-        .interaction(&[WRATH])
+        .interaction(&[WRATH, ASCENSION])
         .permanents(
             P0,
             &[

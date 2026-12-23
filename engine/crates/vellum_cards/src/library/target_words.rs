@@ -75,6 +75,7 @@ pub const EXACTLY_X: &[Scenario] = &[
         ]),
     // A card that left with its back face up comes back as its front face.
     Scenario::new("Hide on the Ceiling returns a transformed card with its front face up")
+        .interaction(&[VENOM])
         .battlefield(P0, &[names::ISLAND, names::ISLAND])
         .permanents(P1, &[Permanent::new(VENOM).transformed()])
         .hand(P0, &[HIDE])

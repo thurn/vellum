@@ -367,7 +367,7 @@ const ATTACK_SIEGE: [Action; 4] = [
 pub const PROTECTOR_CHOSEN: &[Scenario] = &[
     STOCKED
         .titled("a Siege's controller chooses the second opponent to protect it as it enters")
-        .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+        .interaction(&[ADELINE, URZA, REKI, names::WHITE_KNIGHT])
         .hand(P0, &[SIEGE])
         .battlefield(
             P0,
@@ -398,7 +398,7 @@ pub const PROTECTOR_CHOSEN: &[Scenario] = &[
     STOCKED
         .titled("a Siege's controller chooses its new protector when the old one leaves")
         .seats(4)
-        .interaction(&[ADELINE, URZA, REKI, GRISELBRAND, names::GRIZZLY_BEARS])
+        .interaction(&[ADELINE, URZA, REKI, GRISELBRAND, names::WHITE_KNIGHT])
         .command_zone(P3, &[GRISELBRAND])
         .library(P3, &[names::SWAMP; 8])
         .permanents(

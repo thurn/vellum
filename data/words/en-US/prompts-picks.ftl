@@ -506,7 +506,7 @@ prompt-may =
 prompt-may-create-tokens =
     .title = Create { $what }?
 
-# Composed, as `prompt-may-create-tokens`: no recording shows tokens replaced by copies of a
+# Composed: as `prompt-may-create-tokens`, since no recording shows tokens replaced by copies of a
 # permanent. `$source` is the permanent copied.
 prompt-may-copy-tokens =
     .title = Create copies of { $source } instead?

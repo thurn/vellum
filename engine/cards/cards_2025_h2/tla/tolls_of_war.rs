@@ -37,6 +37,7 @@ pub mod scenarios {
         // Both sacrifices are costs, and a sacrifice trigger is matched before the permanent
         // moves (see CR 603.10a).
         Scenario::new("a second sacrifice in the turn makes no second Ally")
+            .interaction(&[Card::EvolvingWilds])
             .battlefield(
                 P0,
                 &[

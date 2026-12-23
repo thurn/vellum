@@ -83,7 +83,6 @@ pub const PUNK_SCENARIOS: &[Scenario] = &[
         ME.counters(BEARS, CounterKind::PlusOne, 0),
     ]),
     Scenario::new("Spider-Punk keeps an opponent's spell from being countered")
-        .interaction(&[COUNTERSPELL])
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[PUNK, names::ISLAND, names::ISLAND])
         .hand(P0, &[COUNTERSPELL])
@@ -98,7 +97,7 @@ pub const PUNK_SCENARIOS: &[Scenario] = &[
             THEM.controls(BEARS, 1),
         ]),
     Scenario::new("Spider-Punk keeps an activated ability from being countered")
-        .interaction(&[STIFLE])
+        .interaction(&[STIFLE, PINGER])
         .battlefield(P0, &[PUNK, PINGER])
         .battlefield(P1, &[names::ISLAND])
         .hand(P1, &[STIFLE])
@@ -181,6 +180,7 @@ pub const MAXIMUM_SCENARIOS: &[Scenario] = &[
             ME.life(17),
         ]),
     Scenario::new("Maximum Carnage has its controller's own creatures attack the opponent")
+        .interaction(&[PINGER])
         .battlefield(P0, &[names::MOUNTAIN; 5])
         .permanents(P0, &[Permanent::new(BEARS), Permanent::new(PINGER)])
         .hand(P0, &[MAXIMUM])
