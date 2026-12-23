@@ -2039,5 +2039,17 @@
     "card": "Sorceress's Schemes",
     "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
     "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ambrosia Whiteheart",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks which permanent to return as a choice of up to one while the enters ability resolves. The exporter's answer to this optional choice does not match what XMage asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zell Dincht",
+    "scenario": "generated 122: play 1 land(s) with one left in hand as 1 on the battlefield",
+    "gap": "XMage asks which land to return as the end step ability resolves, with no target. The exporter gives no answer to this choice."
   }
 ]
