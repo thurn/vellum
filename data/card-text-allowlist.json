@@ -926,5 +926,32 @@
       "otherwise",
       "{x}"
     ]
+  },
+  "Cryoshatter": {
+    "reason": "wording",
+    "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
+    "missing": [],
+    "extra": [],
+    "order": "destroy -> destroy, destroy"
+  },
+  "Hardlight Containment": {
+    "reason": "wording",
+    "note": "Oracle says \"enchanted permanent\"; the renderer says the type the Aura enchants, and the Aura can be attached to nothing but an artifact.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": [
+      "artifact"
+    ]
+  },
+  "Tractor Beam": {
+    "reason": "wording",
+    "note": "Oracle says \"its controller's untap step\"; the renderer says \"your\", because the same Aura gives you control of the permanent. The rule change stops the permanent untapping whoever controls it.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "your"
+    ]
   }
 }

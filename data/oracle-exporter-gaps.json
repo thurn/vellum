@@ -1833,5 +1833,11 @@
     "card": "Lithobraking",
     "scenario": "generated 5: cast from hand with a creature of toughness 10",
     "gap": "XMage asks which artifact to sacrifice for the optional cost even when the Lander token is the only one. Vellum takes the only artifact without asking, so the exporter scripts no choice (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dubious Delicacy",
+    "scenario": "generated 61: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "Both activated abilities have the same cost text, and the exporter picks XMage's ability by its cost, so it activates the life gain instead of the life loss."
   }
 ]
