@@ -66,6 +66,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             filter,
             count,
             found,
+            either,
         } => {
             let with = |filter, count| Effect::SearchZones {
                 searcher,
@@ -74,7 +75,24 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 filter,
                 count,
                 found,
+                either,
             };
+            // "Library and/or graveyard" against searching both without asking.
+            if either {
+                add(
+                    Kind::SearchFilter,
+                    "either false".to_owned(),
+                    Effect::SearchZones {
+                        searcher,
+                        owner,
+                        zones,
+                        filter,
+                        count,
+                        found,
+                        either: false,
+                    },
+                );
+            }
             let mut saw_any = false;
             for (name, changed) in
                 filters_matching(filter, Scope::Card, &|f| accepted(with(f, count)))
