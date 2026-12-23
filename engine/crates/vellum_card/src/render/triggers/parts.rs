@@ -193,7 +193,8 @@ impl Ctx {
         };
         let graveyard = format!("{} graveyard", self.zone_owner(trigger.whose));
         let TriggerEvent::PutIntoGraveyard { from } = trigger.event else {
-            return format!("{word} {card} leaves {graveyard}");
+            let verb = if trigger.batched { "leave" } else { "leaves" };
+            return format!("{word} {card} {verb} {graveyard}");
         };
         let from = match from {
             None => "anywhere".to_owned(),

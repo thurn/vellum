@@ -45,6 +45,9 @@ impl Ctx {
             }
             Condition::Compare(left, comparison, right) => self.compare(left, comparison, right),
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
+            Condition::FirstCountersThisTurn(_) => {
+                "it's the first time counters have been put on that creature this turn".to_owned()
+            }
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }
@@ -282,6 +285,10 @@ impl Ctx {
                 let noun =
                     (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(Kind::Card(None)));
                 format!("{} {noun}", be(&what, self.is_plural(objects), false))
+            }
+            Condition::FirstCountersThisTurn(_) => {
+                "it isn't the first time counters have been put on that creature this turn"
+                    .to_owned()
             }
             Condition::EnteredThisTurn(objects) => {
                 format!("{} didn't enter this turn", self.objects(objects))

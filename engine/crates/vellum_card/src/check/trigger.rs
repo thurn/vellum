@@ -1,7 +1,7 @@
 //! Trigger shapes supported by the rules engine.
 
 use crate::ability::{Ability, Behavior, Limit};
-use crate::effect::{Branches, Effect};
+use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::trigger::{DealtTo, Declared, Subject, TriggerEvent};
 
@@ -96,11 +96,31 @@ pub(super) const fn check(ability: &Ability) -> Checked {
                     | TriggerEvent::DiesOrExiled
                     | TriggerEvent::Leaves
                     | TriggerEvent::PutIntoGraveyard { .. }
+                    | TriggerEvent::LeavesGraveyard
             ))
     {
         return Err(Malformed::BatchedTrigger);
     }
     Ok(())
+}
+
+/// "If it's the first time counters have been put on that creature this turn" is about the
+/// placement that made the ability trigger: it is the whole intervening "if" of a counters-put
+/// trigger, and names the permanent the counters were put on.
+pub(super) const fn first_counters(ability: &Ability, objects: &Objects) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let counters_put = match ability.trigger() {
+        Some(trigger) => matches!(trigger.event, TriggerEvent::CountersPut(_)),
+        None => false,
+    };
+    if whole && counters_put && matches!(objects, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::FirstCounters)
+    }
 }
 
 /// Whether `effect` offers its controller an action to take or decline: an `Effect::May`, an

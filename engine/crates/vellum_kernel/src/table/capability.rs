@@ -654,6 +654,10 @@ vellum_card::bit_kinds! {
         /// An ability's target is bounded by the mana spent to cast its source, as Astelli
         /// Reclaimer's, so the trigger carries that amount and its targets are compared with it.
         ManaSpentTargets = 163,
+        /// A card asks whether it is the first time counters were put on a permanent this turn
+        /// ([`Condition::FirstCountersThisTurn`]), so each permanent given counters is marked for
+        /// the turn ([`crate::memos::ObjectMarks::COUNTERS_PUT`]).
+        FirstCounters = 164,
     }
     numbers below Capabilities::BITS;
 }

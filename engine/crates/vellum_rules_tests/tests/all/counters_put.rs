@@ -106,6 +106,34 @@ static ONCE_COUNTER: CardDef = vellum_card::definition::card(
         .effect(&gain_life(you(), 50))
         .triggers_once_each_turn()])],
 );
+/// "Whenever one or more counters are put on a creature, if it's the first time counters have been
+/// put on that creature this turn, you gain 7 life."
+static FIRST_WATCHER: CardDef = vellum_card::definition::card(
+    "Test First Watcher",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(
+            &const { Trigger::counters_put(None, Subject::A(CREATURE)).batched() },
+        )
+        .only_if(&vellum_card::Condition::FirstCountersThisTurn(
+            Objects::TriggeredOn,
+        ))
+        .effect(&gain_life(you(), 7))])],
+);
+/// "I, II - You gain 1 life", on an enchantment creature.
+static SAGA: CardDef = vellum_card::definition::card(
+    "Test Saga",
+    &[Face {
+        types: Types::ENCHANTMENT.union(Types::CREATURE),
+        subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[
+            vellum_card::Subtype::Saga,
+        ])),
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::chapters::<1, 2>().effect(&gain_life(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
 /// "Put a +1/+1 counter on each creature."
 static GROWTH: CardDef = vellum_card::definition::card(
     "Test Growth",
@@ -133,6 +161,8 @@ static CARDS: CardTable = CardTable::new(&[
     &ONCE_WATCHER,
     &ONCE_COUNTER,
     &GROWTH,
+    &FIRST_WATCHER,
+    &SAGA,
 ]);
 
 const DECK: &Decklist = &[
@@ -144,6 +174,8 @@ const DECK: &Decklist = &[
     (1, ONCE_WATCHER.name),
     (1, ONCE_COUNTER.name),
     (2, GROWTH.name),
+    (1, FIRST_WATCHER.name),
+    (1, SAGA.name),
 ];
 
 fn game() -> Game {
@@ -308,6 +340,44 @@ fn a_once_each_turn_ability_triggers_once_for_counters_on_several_creatures() {
         50 + 2 * (1 + 1),
         "the watcher only for the first spell, each creature's own both times"
     );
+}
+
+#[test]
+fn the_first_time_each_turn_is_of_each_creature_and_of_any_kind() {
+    let mut g = game();
+    mine(&mut g, FIRST_WATCHER.name);
+    let tally = mine(&mut g, TALLY.name);
+    let adapter = mine(&mut g, ADAPTER.name);
+    put(&mut g, tally, CounterKind::MinusOne, 1);
+    assert_eq!(gained(&g), 7);
+    put(&mut g, tally, CounterKind::Flying, 1);
+    assert_eq!(gained(&g), 7, "a second kind is a second time");
+    put(&mut g, adapter, CounterKind::Flying, 1);
+    assert_eq!(gained(&g), 14, "each creature has a first time of its own");
+    g.s.begin_turn(&g.t).unwrap();
+    put(&mut g, tally, CounterKind::Flying, 1);
+    assert_eq!(gained(&g), 21, "a new turn");
+}
+
+#[test]
+fn counters_put_before_the_ability_was_there_were_the_first_time() {
+    let mut g = game();
+    let tally = mine(&mut g, TALLY.name);
+    put(&mut g, tally, CounterKind::Flying, 1);
+    mine(&mut g, FIRST_WATCHER.name);
+    put(&mut g, tally, CounterKind::Flying, 1);
+    assert_eq!(gained(&g), 0);
+}
+
+#[test]
+fn the_lore_counter_of_a_precombat_main_phase_is_put_on_the_saga() {
+    let mut g = game();
+    mine(&mut g, FIRST_WATCHER.name);
+    mine(&mut g, WATCHER.name);
+    mine(&mut g, SAGA.name);
+    crate::facade::saga::advance(&mut g.s, &g.t, &mut g.x.events, g.me).unwrap();
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(gained(&g), 100 + 7 + 1);
 }
 
 /// In the large layout, two alike tokens with "whenever a counter is put on a creature" that

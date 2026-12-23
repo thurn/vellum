@@ -603,6 +603,10 @@ impl Scope<'_> {
             | Condition::Monstrous(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
+            Condition::FirstCountersThisTurn(objects) => both(
+                trigger::first_counters(self.ability, objects),
+                self.objects(objects),
+            ),
             // A moved object is read where it went (CR 701.17c) or as it last was (CR 608.2h).
             Condition::HasChosenName(o) | Condition::WasControlledBy(o, _) => self.objects(o),
             Condition::MeldPair(partner) => self.filter(partner),

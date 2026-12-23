@@ -655,6 +655,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::SpentMana(_)
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Token(_)
         | Condition::Cast(_)

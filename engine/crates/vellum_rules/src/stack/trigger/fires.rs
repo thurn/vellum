@@ -372,13 +372,11 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::LeavesGraveyard = classified else {
                 return Ok(None);
             };
-            graveyard::owner(s, object, you, true)
-                .filter(|&owner| {
-                    whose(owner)
-                        && !s.object(object.slot).is_token()
-                        && subject.matches(object, words)
-                })
-                .map(|owner| info(Some(object), owner, L::Count::ZERO))
+            // "One or more cards" are matched together (`look_back`).
+            if trigger.batched {
+                return Ok(None);
+            }
+            graveyard::departure(s, object, &trigger.whose, &subject, words)
         }
         MatchedEvent::Draw { player, .. } => {
             let ClassifiedTrigger::Draw(_) = classified else {
@@ -399,11 +397,20 @@ pub(super) fn fires<L: Layout>(
             // includes a card type or subtype, but doesn't refer to a specific zone or include
             // the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that
             // card type or subtype on the battlefield." A targeted card in another zone, such
-            // as a graveyard, is not a permanent on the battlefield.
-            if s.object(object.slot).zone() != Zone::Battlefield
-                || !whose(controller)
-                || !subject.matches(object, words)
-            {
+            // as a graveyard, is not a permanent on the battlefield. A spell is only what a
+            // trigger that says "spell" names.
+            let named = match s.object(object.slot).zone() {
+                Zone::Battlefield => true,
+                Zone::Stack => trigger.subject.names_spells(),
+                Zone::Library
+                | Zone::Hand
+                | Zone::Graveyard
+                | Zone::Exile
+                | Zone::Command
+                | Zone::Nowhere
+                | Zone::Merged => false,
+            };
+            if !named || !whose(controller) || !subject.matches(object, words) {
                 return Ok(None);
             }
             let zero = L::Count::ZERO;

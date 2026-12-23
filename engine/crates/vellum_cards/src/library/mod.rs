@@ -80,6 +80,7 @@ pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
 pub mod tokens;
+pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
@@ -137,6 +138,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage::BY_CARD,
     damage_and_life::BY_CARD,
     delayed_triggers::BY_CARD,
+    trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
     designations::BY_CARD,
     devotion::BY_CARD,

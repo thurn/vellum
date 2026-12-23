@@ -32,7 +32,7 @@ pub(crate) fn match_look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
-    leaving_graveyards: impl Iterator<Item = (L::Slot, Zone, Reason)>,
+    leaving_graveyards: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
 ) -> Result<(), Full> {
     let to = |(slot, to, _): (L::Slot, Zone, Reason)| (slot, to);
     if !s.delayed().is_empty() {
@@ -54,7 +54,10 @@ pub(crate) fn match_look_back<L: Layout>(
                 match_batched_leaving(s, t, &leaving)?;
             }
             if t.listens_anywhere().hears(EventKind::LeavesGraveyard) {
-                match_leaving_graveyards(s, t, leaving_graveyards)?;
+                match_leaving_graveyards(s, t, leaving_graveyards.clone())?;
+                if t.can(Capability::BatchedZoneTriggers) {
+                    match_batched_leaving_graveyards(s, t, &leaving_graveyards)?;
+                }
             }
         }
         if t.can(Capability::CopiesPermanentSource) {
@@ -591,4 +594,47 @@ fn match_leaving_graveyards<L: Layout>(
         super::match_kind(s, t, &e)?;
     }
     Ok(())
+}
+
+/// Matches each "one or more cards leave a graveyard" listener against all the cards of the batch
+/// that leave one, before any of them moves (see CR 603.10a). It triggers once if any matches,
+/// whatever zones they go to (see [CR 603.2c]): "An ability triggers only once each time its
+/// trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+fn match_batched_leaving_graveyards<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
+) -> Result<(), Full> {
+    if leaving.clone().next().is_none() {
+        return Ok(());
+    }
+    super::visit_kind(s, t, EventKind::LeavesGraveyard, |s, trigger, of, words| {
+        if !trigger.batched {
+            return Ok(());
+        }
+        let source = of.source.map(|source| source.slot);
+        for (slot, ..) in leaving.clone() {
+            let subject = MatchSubject {
+                state: s,
+                table: t,
+                subject: &trigger.subject,
+                source,
+                controller: of.controller.seat(),
+            };
+            let object = s.object_ref(slot);
+            let info = super::graveyard::departure(s, object, &trigger.whose, &subject, || {
+                words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+            });
+            if let Some(info) = info
+                && super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words)?
+            {
+                break;
+            }
+        }
+        Ok(())
+    })
 }

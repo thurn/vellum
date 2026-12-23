@@ -457,7 +457,9 @@ impl Ctx {
             noun.kind_or_adjective(kinds);
         } else if (Noun::head(kind).is_some() && kind != Kind::Player)
             || (kind == Kind::Permanent
-                && filters.iter().any(|&f| alternatives::leaves_out_this(f)))
+                && filters
+                    .iter()
+                    .any(|&f| alternatives::leaves_out_this(f) || in_stack(f)))
         {
             noun.alternatives = filters.iter().map(|&f| self.alternative(f, kind)).collect();
         } else {

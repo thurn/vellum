@@ -548,7 +548,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     // Revolt, void, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
-    // layers. One AND and three
+    // layers. One AND and four
     // loads of the table in a game with no card that asks.
     let left = if left::notes_left(t) {
         left::left_battlefield(s, t, moves.as_slice())
@@ -562,6 +562,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         && left::counts_discards(t)
     {
         left::note_discarded(s, t, moves.as_slice())?;
+    }
+    if left::counts_leaving_graveyards(t) {
+        left::note_left_graveyards(s, t, moves.as_slice())?;
     }
     if left::counts_graveyard(t) {
         left::note_put_into_graveyards(s, t, moves.as_slice())?;

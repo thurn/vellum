@@ -508,6 +508,10 @@ impl Ctx {
                 },
                 self.attached_to(),
             ),
+            // "When it dies under your control this turn": the spell has just named its target.
+            Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
+                ("when", "it".to_owned())
+            }
             Subject::Carried(filter) => (
                 "when",
                 format!(
@@ -693,6 +697,12 @@ impl Ctx {
                 "is put into a graveyard from the battlefield".to_owned()
             }
             TriggerEvent::Dies if trigger.batched => "die".to_owned(),
+            TriggerEvent::Dies
+                if matches!(trigger.subject, Subject::Carried(_))
+                    && trigger.whose != Players::EachPlayer =>
+            {
+                format!("dies under {} control", self.possessive(trigger.whose))
+            }
             TriggerEvent::Dies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
             TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),

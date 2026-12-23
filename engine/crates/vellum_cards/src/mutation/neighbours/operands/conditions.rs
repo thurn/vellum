@@ -45,6 +45,9 @@ fn parts_with(
         Condition::EnteredThisTurn(which) => {
             object_condition(which, Condition::EnteredThisTurn, rebuild, valid)
         }
+        Condition::FirstCountersThisTurn(which) => {
+            object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
+        }
         Condition::Token(which) => object_condition(which, Condition::Token, rebuild, valid),
         Condition::OnBattlefield(which) => {
             object_condition(which, Condition::OnBattlefield, rebuild, valid)

@@ -322,6 +322,7 @@ fn store_bits() {
         (ObjectMarks::EXERTED, 4),
         (ObjectMarks::SUSPECTED, 8),
         (ObjectMarks::HARNESSED, 9),
+        (ObjectMarks::COUNTERS_PUT, 10),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");
@@ -413,6 +414,7 @@ fn turn_trackers() {
         Count::AttackerKinds,
         Count::CombatDamageTaken,
         Count::CombatDamagerKinds,
+        Count::CardsLeftGraveyard,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

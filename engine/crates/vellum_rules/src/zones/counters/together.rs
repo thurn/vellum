@@ -87,9 +87,15 @@ impl<L: Layout> Together<L> {
         trigger::match_apart(s, t, e)
     }
 
-    /// Matches the "one or more" abilities against every placement.
+    /// Matches the "one or more" abilities against every placement, and then marks each permanent
+    /// as one that counters were put on this turn: the placements of one instruction are one
+    /// time ([`super::mark_put`]).
     pub(crate) fn finish(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-        trigger::match_batched_counters(s, t, self.placed.as_slice())
+        trigger::match_batched_counters(s, t, self.placed.as_slice())?;
+        for &(object, ..) in self.placed.iter().flatten() {
+            super::mark_put(s, t, object)?;
+        }
+        Ok(())
     }
 }
 

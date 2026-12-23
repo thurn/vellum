@@ -10,10 +10,10 @@ use vellum_card::{
 
 use crate::layout::Layout;
 use crate::player::Player;
-use crate::player_set::PlayerSet;
 use crate::state::State;
 
 use super::mentions::{mentions_counter, mentions_tapped};
+use super::player_totals::each_total;
 use super::{GraveyardScope, Inputs, LayerResults, read_by_the_layers, reads_printed};
 
 /// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
@@ -45,6 +45,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::WonClash
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -97,6 +98,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::WonFlip
         | Condition::WonClash
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -145,6 +147,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::SpentMana(_)
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -326,6 +329,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::WonClash
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -414,6 +418,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::WonFlip
         | Condition::WonClash
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -734,6 +739,7 @@ pub fn holds<L: Layout>(
         | Condition::WonClash
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -763,36 +769,4 @@ pub fn holds<L: Layout>(
             unreachable!("the card table refuses a static ability with this condition")
         }
     }
-}
-
-/// The total of `read` over `players`, as a static ability's amount reads unspent mana (see
-/// CR 106.4), from the state as the layers apply.
-fn each_total<L: Layout>(
-    s: &State<L>,
-    players: Players,
-    results: &impl LayerResults,
-    read: impl Fn(&Player<L>) -> i64,
-) -> i64 {
-    // Read as the layer applies ([`reads_results`]), so this is the controller after
-    // layer 2: a permanent another player gained control of reads that player's mana.
-    let controller = results.you();
-    let who = match players {
-        Players::You => PlayerSet::only(controller),
-        Players::EachOpponent
-        | Players::EachPlayer
-        | Players::Target(_)
-        | Players::ControllerOf(_)
-        | Players::OwnerOf(_)
-        | Players::Enchanted
-        | Players::ThatPlayer
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::SubgameNonwinners
-        | Players::EachOther(_) => s.opponents_of(controller),
-    };
-    who.in_seat_order()
-        .map(|p| read(s.player(p)))
-        .fold(0i64, i64::saturating_add)
 }

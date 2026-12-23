@@ -2,7 +2,7 @@
 //! or less", "with a basic land type", "a green or white creature" and "an attacking or
 //! blocking creature".
 
-use super::{Ctx, Kind, Noun};
+use super::{Ctx, Kind, Noun, in_stack};
 use crate::BasicLandTypes;
 use crate::effect::{Comparison, Objects};
 use crate::filter::{Filter, Stat};
@@ -23,6 +23,15 @@ impl Ctx {
         let Filter::All(parts) = filter else {
             return self.noun(filter, kind);
         };
+        // "A creature you control or a creature spell you control".
+        if kind == Kind::Permanent && in_stack(filter) {
+            let mut noun = self.noun(filter, Kind::Spell);
+            let mut words = vec![list(&noun.kinds, "or")];
+            words.retain(|word| !word.is_empty());
+            words.push("spell".to_owned());
+            noun.kinds = vec![words.join(" ")];
+            return noun;
+        }
         if kind != Kind::Permanent || !leaves_out_this(filter) {
             return self.noun(filter, kind);
         }

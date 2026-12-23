@@ -450,7 +450,7 @@ pub(super) fn condition_fails<L: Layout>(
         return false;
     }
     // A "while" condition is part of the event that already happened.
-    if ability.condition_at_trigger_only() {
+    if ability.condition_settled_at_trigger() {
         return false;
     }
     let StackItem::Triggered { of, info } = entry.item else {

@@ -67,6 +67,10 @@ impl Ctx {
                 let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
                 format!("the number of permanents {who}{sacrificed} {when}")
             }
+            Tally::CardsLeftGraveyard => format!(
+                "the number of cards that left {} graveyard {when}",
+                self.possessive(players)
+            ),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::CreaturesEntered => format!(
                 "the number of creatures that entered the battlefield under {} control {when}",
