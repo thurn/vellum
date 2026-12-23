@@ -1,8 +1,8 @@
 //! What a rule change makes spells cost ([`SpellCost`]).
 
-#[cfg(doc)]
-use crate::Governed;
-use crate::effect::Amount;
+use super::{Governed, RuleChange, When};
+use crate::effect::{Amount, Players};
+use crate::filter::Filter;
 use crate::mana::ManaCost;
 
 /// How a [`Governed::SpellCosts`] changes a spell's total cost ([CR 601.2f]).
@@ -59,4 +59,33 @@ pub enum SpellCost {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     PerExtraTarget(&'static ManaCost),
+}
+
+impl RuleChange {
+    /// "The first [spell] [players] cast each turn costs ...", or the nth: a change to what
+    /// casting only the `nth` spell that `spells` accepts costs ([`Governed::SpellCosts`]).
+    pub const fn nth_spell_costs(
+        nth: u8,
+        players: Players,
+        spells: Filter,
+        change: SpellCost,
+    ) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::SpellCosts {
+                spells,
+                change,
+                nth: Some(nth),
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "This spell costs {1} less to cast for each [`count`]": a change to what casting a spell
+    /// costs its caster, made by a static ability of the spell itself that works on the stack,
+    /// as [`crate::Ability::affinity`] or [`crate::Ability::on_the_stack`] say. Its filter
+    /// accepts every spell, since only the spell with the ability reads it.
+    pub const fn costs_less_for_each(count: &'static Amount) -> RuleChange {
+        RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::LessBy(count))
+    }
 }

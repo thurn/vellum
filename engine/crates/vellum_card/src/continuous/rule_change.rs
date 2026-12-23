@@ -590,33 +590,6 @@ impl RuleChange {
         }
     }
 
-    /// "The first [spell] [players] cast each turn costs ...", or the nth: a change to what
-    /// casting only the `nth` spell that `spells` accepts costs ([`Governed::SpellCosts`]).
-    pub const fn nth_spell_costs(
-        nth: u8,
-        players: Players,
-        spells: Filter,
-        change: SpellCost,
-    ) -> RuleChange {
-        RuleChange {
-            players,
-            what: Governed::SpellCosts {
-                spells,
-                change,
-                nth: Some(nth),
-            },
-            when: When::AsUsual,
-        }
-    }
-
-    /// "This spell costs {1} less to cast for each [`count`]": a change to what casting a spell
-    /// costs its caster, made by a static ability of the spell itself that works on the stack,
-    /// as [`crate::Ability::affinity`] or [`crate::Ability::on_the_stack`] say. Its filter
-    /// accepts every spell, since only the spell with the ability reads it.
-    pub const fn costs_less_for_each(count: &'static Amount) -> RuleChange {
-        RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::LessBy(count))
-    }
-
     /// The change in words, said of who it applies to, as in "player 1 casting sorceries
     /// as though they had flash": how a description of a game names it, as a save's record
     /// of what a checkpoint would lose does.

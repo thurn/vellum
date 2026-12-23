@@ -408,9 +408,7 @@ pub enum Effect {
         side: PreventSide,
         combat_only: bool,
     },
-    /// "[Player] gains [amount] life"
-    /// ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)): "If an effect causes
-    /// a player to gain life or lose life, that player's life total is adjusted accordingly."
+    /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
     GainLife { player: Players, amount: Amount },
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },

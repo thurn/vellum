@@ -104,7 +104,10 @@ pub const fn prevent_all_combat_damage(permanents: Objects, side: PreventSide) -
     }
 }
 
-/// [`Effect::GainLife`]: "[player] gains [amount] life".
+/// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a
+/// player to gain life or lose life, that player's life total is adjusted accordingly."
+///
+/// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
 pub const fn gain_life(player: Players, amount: u8) -> Effect {
     Effect::GainLife {
         player,

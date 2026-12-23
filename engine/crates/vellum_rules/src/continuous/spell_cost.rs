@@ -23,8 +23,10 @@ use crate::table::{Capability, GameTable};
 
 mod changes;
 mod chosen;
+mod nth;
 use changes::CostChanges;
 use chosen::has_chosen_value;
+pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -462,57 +464,6 @@ fn cost_rule_holds<L: Layout>(
         crate::coverage::hit(ability);
     }
     holds
-}
-
-/// Whether the next spell `player` casts that the filter of `id` accepts is the one it is about:
-/// always, but for a change to only the nth such spell each turn ("the first non-Lemur creature
-/// spell with flying you cast during each of your turns", "the first spell each player casts
-/// during each of their turns may be cast without paying its mana cost"). The spell whose cost is being
-/// determined has yet to become cast, so it is not among those counted (see [CR 601.2i]):
-/// "Once the steps described in 601.2a-h are completed ... the spell becomes cast."
-///
-/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-#[inline]
-pub(crate) fn would_be_the_nth<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    id: RuleId,
-    player: Seat,
-) -> bool {
-    let (Governed::SpellCosts { nth: Some(nth), .. }
-    | Governed::AlternativeCost { nth: Some(nth), .. }) = t.rule(id).what
-    else {
-        return true;
-    };
-    s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
-}
-
-/// Counts `spell`, with `face`, that `player` just cast with `x` for each rule change that is about
-/// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
-/// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
-/// first of the turn, not the first since the permanent arrived. Out of line: only a game with
-/// such a card comes here.
-#[cold]
-#[inline(never)]
-pub(crate) fn count_matching_casts<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: L::Slot,
-    face: &Face,
-    x: u64,
-) -> Result<(), Full> {
-    for id in t.rules_counting_spells().iter() {
-        let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
-            t.rule(id).what
-        else {
-            unreachable!("a rule change about what a spell costs");
-        };
-        if accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells) {
-            s.count_matching(t, id, player)?;
-        }
-    }
-    Ok(())
 }
 
 /// A tax for earlier spells adds zero to the caster's first spell; no source of that tax

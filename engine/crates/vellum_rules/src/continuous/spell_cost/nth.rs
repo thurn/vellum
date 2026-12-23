@@ -1,0 +1,66 @@
+//! Rule changes about only the nth matching spell a player casts each turn: which spell is the
+//! nth, and the count of those cast.
+//!
+//! Implements: none. Reads and updates the count of matching spells cast each turn.
+
+use vellum_card::{Face, Governed};
+use vellum_kernel::layout::{Layout, UnsignedNumber as _};
+use vellum_kernel::rule_changes::RuleId;
+
+use super::super::rule_change::accepts;
+use super::cast_from_its_zone;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::state::State;
+use crate::table::GameTable;
+
+/// Whether the next spell `player` casts that the filter of `id` accepts is the one it is about:
+/// always, but for a change to only the nth such spell each turn ("the first non-Lemur creature
+/// spell with flying you cast during each of your turns", "the first spell each player casts
+/// during each of their turns may be cast without paying its mana cost"). The spell whose cost is being
+/// determined has yet to become cast, so it is not among those counted (see [CR 601.2i]):
+/// "Once the steps described in 601.2a-h are completed ... the spell becomes cast."
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[inline]
+pub(crate) fn would_be_the_nth<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    id: RuleId,
+    player: Seat,
+) -> bool {
+    let (Governed::SpellCosts { nth: Some(nth), .. }
+    | Governed::AlternativeCost { nth: Some(nth), .. }) = t.rule(id).what
+    else {
+        return true;
+    };
+    s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
+}
+
+/// Counts `spell`, with `face`, that `player` just cast with `x` for each rule change that is about
+/// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
+/// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
+/// first of the turn, not the first since the permanent arrived. Out of line: only a game with
+/// such a card comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn count_matching_casts<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    x: u64,
+) -> Result<(), Full> {
+    for id in t.rules_counting_spells().iter() {
+        let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
+            t.rule(id).what
+        else {
+            unreachable!("a rule change about what a spell costs");
+        };
+        if accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells) {
+            s.count_matching(t, id, player)?;
+        }
+    }
+    Ok(())
+}
