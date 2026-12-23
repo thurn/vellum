@@ -260,10 +260,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         cycling: ability.is_cycling(),
         firebending: ability.is_firebending(),
         nth,
-        text: replicate
-            .or_else(|| warp_trigger_text(e, face))
-            .or_else(|| super::rules_text::entry_modes_text(t, obs, e))
-            .or(text),
+        text: replicate.or_else(|| plate_text(t, obs, e, face)).or(text),
         title,
         controller: side(obs, e.controller()),
         targets,
@@ -341,6 +338,17 @@ fn replicate_text(
             }
             _ => None,
         })
+}
+
+/// The words an entry shows in place of its whole ability's: warp's, or those of the modes
+/// chosen for a modal ability.
+fn plate_text<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+    face: &vellum_engine::card::Face,
+) -> Option<String> {
+    warp_trigger_text(e, face).or_else(|| super::rules_text::entry_modes_text(t, obs, e))
 }
 
 /// Arena uses warp's reminder words for its delayed trigger (`EyXrltZ1IBE` 5:48).
