@@ -8,7 +8,7 @@ working tree:
 2. The card's row in the card store. The drafts of the changed rows are redrafted.
 3. The hand-written cards it borrows from. The drafter fills a clause that Phase does not
    translate with the ability of a hand-written card whose whole rules text says that clause
-   (`draft.rendered_candidates`), and takes the first such card in file order. So a card that is
+   (`draft_borrow.rendered_candidates`), and takes the first such card in file order. So a card that is
    added, removed or edited can change exactly the drafts whose own text says all of its
    clauses, and those are redrafted. Comparing the texts needs no list of who borrowed from whom,
    and unlike such a list it also finds the draft that would borrow from a card added now.
@@ -60,6 +60,7 @@ SHARED: tuple[str, ...] = (
             "card_store",
             "catalogs",
             "draft",
+            "draft_borrow",
             "draft_faces",
             "draft_reading",
             "draft_scope",
