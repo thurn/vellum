@@ -188,6 +188,7 @@ impl Launcher for ScriptLauncher {
                 }
                 if let Some(failure) = self.nextest_failures.lock().unwrap().pop_front() {
                     exit = Some(101);
+                    hung = failure.contains("\nignite: stopped: ");
                     failure
                 } else {
                     self.nextest_run.lock().unwrap().clone()

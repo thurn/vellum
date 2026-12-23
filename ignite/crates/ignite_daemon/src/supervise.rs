@@ -68,6 +68,7 @@ pub mod priority;
 mod requests;
 mod retain;
 mod run_verb;
+mod timeouts;
 
 use begin::Launch;
 pub use begin::{Unscheduled, grows_here};
@@ -82,6 +83,7 @@ pub use requests::{request_of, requests_in, runs_command, unfinished_of_in};
 pub use retain::{KEEP_JUDGED_S, KEEP_S, keep};
 pub use run_verb::{DEFAULT_HANG_LIMIT_S, PROGRESS_ENV, RunArgs, RunVerb, parse_run_args};
 pub(crate) use run_verb::{PROGRESS_PREFIX, RunLimit, duplicate_run_reply, read_progress};
+pub(crate) use timeouts::{STOP_AFTER_TIMEOUTS, stopped_by_timeouts};
 
 /// The line a supervisor prints on its standard output once it holds its run's lock. The
 /// launcher reads lines until it sees this one, so other output before it does no harm.
@@ -587,10 +589,6 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
     let _ = writeln!(stdout, "{READY}").and_then(|()| stdout.flush());
     drop(stdout);
 
-    let output_idle = spec
-        .env
-        .iter()
-        .any(|(name, value)| name == HANG_ON_OUTPUT_IDLE && value == "1");
     let watchdog = match (&group, spec.hang_limit_s) {
         (Ok(group), Some(limit)) => {
             match output.try_clone().or_else(|_| append_to(&output_path)) {
@@ -599,7 +597,7 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
                     limit,
                     copy,
                     output_path.clone(),
-                    output_idle,
+                    &spec.env,
                 )),
                 Err(error) => {
                     // Not worth giving up the command's result for: it runs without a limit.
@@ -738,6 +736,7 @@ fn start_command(
         .current_dir(&spec.cwd)
         .envs(spec.env.iter().map(|(name, value)| (name, value)))
         .env_remove(HANG_ON_OUTPUT_IDLE)
+        .env_remove(STOP_AFTER_TIMEOUTS)
         .stdin(Stdio::null())
         .stdout(output.try_clone()?)
         .stderr(output.try_clone()?);

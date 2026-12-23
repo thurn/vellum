@@ -232,3 +232,50 @@ fn a_run_in_which_one_check_failed_is_not_described() {
     let flaky = world.hub.flaky_reports();
     assert!(!flaky[0].output.contains("processes of this user"));
 }
+
+/// A run that ended because several tests reached the time limit has a verdict on those alone.
+/// The test it was in the middle of, and the ones it never started, did not fail.
+#[test]
+fn a_run_stopped_by_timeouts_fails_the_slow_tests_and_says_why_the_others_did_not_finish() {
+    let world = world(MANIFEST, &[], FakeHistory::default());
+    let case = r#"{"ignored": false, "filter-match": {"status": "matches"}}"#;
+    *world.launcher.listing.lock().unwrap() = NEXTEST_LISTING.replace(
+        &format!(r#""a": {case}"#),
+        &format!(r#""a": {case}, "b": {case}, "c": {case}"#),
+    );
+    let slow = concat!(
+        r#"{"type":"test","event":"failed","name":"core::core$a","reason":"time limit exceeded"}"#,
+        "\n"
+    );
+    let cut_short = concat!(
+        "     SIGTERM [   2.000s] (2/3) core b\n",
+        r#"{"type":"test","event":"failed","name":"core::core$b"}"#,
+        "\n"
+    );
+    let stopped = "\nignite: stopped: 1 tests reached the time limit: core::core$a\n";
+    world.launcher.nextest_failures.lock().unwrap().extend([
+        format!("{slow}{cut_short}{stopped}"),
+        format!("{slow}{stopped}"),
+    ]);
+
+    let run = run(&world, &["rs:core::a", "rs:core::b", "rs:core::c"]);
+
+    assert_eq!(outcome(&run, "rs:core::a"), Outcome::Fail);
+    for check in ["rs:core::b", "rs:core::c"] {
+        assert_eq!(outcome(&run, check), Outcome::Incomplete);
+        let message = failure(&run, check).message.as_deref().unwrap();
+        assert!(message.contains("time limit: core::core$a"), "{message}");
+        assert_eq!(cached(&world, check), None);
+    }
+    let limit = (
+        crate::supervise::STOP_AFTER_TIMEOUTS.to_owned(),
+        "4".to_owned(),
+    );
+    let runs = world.launcher.runs.lock().unwrap();
+    let tests: Vec<_> = runs
+        .iter()
+        .filter(|spec| spec.args.iter().any(|arg| arg == "run"))
+        .collect();
+    assert_eq!(tests.len(), 2, "only the timed-out test runs again");
+    assert!(tests.iter().all(|spec| spec.env.contains(&limit)));
+}

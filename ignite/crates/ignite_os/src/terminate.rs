@@ -27,6 +27,27 @@ pub fn on_terminate(last: LastStep) -> io::Result<()> {
     return windows::on_terminate(last);
 }
 
+/// Keeps this process alive through `SIGTERM`, for a wrapper that must still reap its child
+/// after a signal to their whole process group ended the child. Programs it starts afterwards
+/// get the default action back. `SIGKILL` still ends the process.
+pub fn outlive_terminate() -> io::Result<()> {
+    #[cfg(unix)]
+    unix::install(unix::ignore)?;
+    Ok(())
+}
+
+/// Ends the process as `SIGTERM` would have without a handler, so that its parent sees the
+/// signal in its exit status. On Windows it exits with the code a shell gives that signal.
+pub fn end_with_sigterm() -> ! {
+    #[cfg(unix)]
+    unix::end_with_sigterm();
+    #[cfg(windows)]
+    std::process::exit(SIGTERM_EXIT);
+}
+
+/// The exit code a shell gives a command that `SIGTERM` ended.
+pub const SIGTERM_EXIT: i32 = 128 + 15;
+
 #[cfg(all(test, unix))]
 #[path = "terminate/tests.rs"]
 mod tests;

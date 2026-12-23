@@ -18,6 +18,10 @@ extern "C" fn handle(_signal: libc::c_int) {
     }
 }
 
+/// Does nothing. It is a handler and not `SIG_IGN` because a program started later would
+/// inherit an ignored signal, while `exec` resets a handled one to its default.
+pub(super) extern "C" fn ignore(_signal: libc::c_int) {}
+
 pub fn on_terminate(last: LastStep) -> io::Result<()> {
     let mut fds = [0 as libc::c_int; 2];
     // SAFETY: `fds` has room for the two descriptors `pipe` writes.
@@ -39,9 +43,14 @@ pub fn on_terminate(last: LastStep) -> io::Result<()> {
             }
         })?;
     WRITE_END.store(write_end, Ordering::Relaxed);
+    install(handle)
+}
+
+/// Makes `handler` the process's `SIGTERM` handler.
+pub(super) fn install(handler: extern "C" fn(libc::c_int)) -> io::Result<()> {
     // SAFETY: a zeroed `sigaction` is a valid value to fill in.
     let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
-    action.sa_sigaction = handle as extern "C" fn(libc::c_int) as libc::sighandler_t;
+    action.sa_sigaction = handler as extern "C" fn(libc::c_int) as libc::sighandler_t;
     action.sa_flags = libc::SA_RESTART;
     // SAFETY: `action` and its mask are valid for the calls.
     let installed = unsafe {
@@ -71,7 +80,7 @@ fn wait_for_byte(fd: libc::c_int) -> bool {
 }
 
 /// Ends the process the way `SIGTERM` would have without a handler.
-fn end_with_sigterm() -> ! {
+pub(super) fn end_with_sigterm() -> ! {
     // SAFETY: restoring the default action and raising the signal on this thread end the
     // process; neither touches memory.
     unsafe {

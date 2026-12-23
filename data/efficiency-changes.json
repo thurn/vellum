@@ -3160,5 +3160,10 @@
     "label": "The 64 `exhaust::every_scenario` tests of `vellum_cards` check every property of their cards' scenarios (the search, the slot orders, repeat generation and the names) on one generated set, where four more tests each generated every card's scenarios again. They check each distinct position against the engine's reference implementations once, and that check scans a player's mana sources once rather than three times for each cost it tries. Eight of the parts fell from 189 to 92 CPU-seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` ends a run once four of its tests have reached the test runner's time limit, and names them. Runs in cloud containers had spent 48 to 65 minutes on up to 40 such tests, and then as long again on their rerun.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

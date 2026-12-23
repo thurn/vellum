@@ -1,6 +1,8 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::{Family, Outcome, Reported, RunResult, repair, supervise};
+use crate::checks::Listed;
+
+use super::{Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
 
 /// A verb process can read the result before the daemon tells it the verb was stopped.
 /// The supervisor marks the run before sending SIGTERM, which nextest can report as failure.
@@ -72,4 +74,33 @@ pub(super) fn cores_for(command: &str, family: &Family, default_cores: u32) -> u
     } else {
         family.cores.unwrap_or(default_cores)
     }
+}
+
+/// How many tests of one `ignite test` command may reach the test runner's time limit before the
+/// command ends. More than one test can be slow on its own, but several usually share a cause.
+const TEST_TIMEOUTS: u32 = 4;
+
+/// The setting that ends an `ignite test` run at [`TEST_TIMEOUTS`]. Every other verb needs a
+/// verdict on each test, however long the run takes.
+pub(super) fn timeout_env(options: &RunOptions) -> Option<(String, String)> {
+    (options.verb == "test").then(|| {
+        let name = supervise::STOP_AFTER_TIMEOUTS.to_owned();
+        (name, TEST_TIMEOUTS.to_string())
+    })
+}
+
+/// What a cargo-nextest run reported. When Ignite ended the command itself, a test that the
+/// signal stopped did not fail, so it counts as not reported.
+pub(super) fn nextest_reported(output: &RunResult, checks: &[Keyed]) -> Vec<Reported> {
+    let listed: Vec<Listed> = checks.iter().map(|k| k.listed.clone()).collect();
+    let text = std::fs::read_to_string(&output.output).unwrap_or_default();
+    let mut reported = super::adapters::nextest_results(&text, &listed);
+    reported.retain(|r| !(output.hung && r.interrupted));
+    reported
+}
+
+/// What an incomplete check's report says, or why its command ended before the check did.
+pub(super) fn said(report: Option<&Reported>, output: &RunResult) -> Option<String> {
+    let stopped = || supervise::stopped_by_timeouts(&output.output).filter(|_| output.hung);
+    report.and_then(|r| r.message.clone()).or_else(stopped)
 }

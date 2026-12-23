@@ -2492,6 +2492,16 @@ Some runs produce no verdict, and Ignite never guesses one:
 - Each `list` and `run` command is told its family in `IGNITE_FAMILY`. A tip
   round reads it to add what each family's check commands spent, for the
   family's `budget`.
+- An `ignite test` command ends once four of its tests have reached
+  cargo-nextest's time limit (`slow-timeout` in the workspace's
+  `.config/nextest.toml`). Ignite runs those four once more, as it does any
+  failure. Each other test without a result is `incomplete`, and its message
+  names the tests that timed out. A landing, `ignite check` and a tip round run
+  every test, because they need each verdict. On 2026-12-22 ten test runs in
+  cloud containers took 48 to 65 minutes each: up to 40 tests, all slow for one
+  reason, reached the 180 s limit two at a time, and then all ran again. The
+  runs looked idle in their records, because the CPU time of a test ended at its
+  limit was lost. The test runner shim now stays until it has recorded the test.
 - A command that runs past its hang limit is ended with everything it started
   and is `incomplete` as hung. It is not run again, because a hung command hangs
   again, and its output lists the processes it left. The limit is four times the
