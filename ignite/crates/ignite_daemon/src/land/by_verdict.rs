@@ -477,7 +477,8 @@ impl Landing {
                 ));
             }
             passes += 1;
-            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, true)
+            let limit = turn::Limit::Lasts(turn::TURN_LIMIT_S);
+            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
             let candidate = match replay_before_gate.take() {

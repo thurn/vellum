@@ -303,9 +303,11 @@ impl Landing {
                 ));
             }
             // A pass that must run the whole gate would hold the lease too long for a turn.
-            let may_turn = last_passed.as_ref().is_some_and(Passed::whole)
-                && self.exact_tip_families(ctx).is_some();
-            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, may_turn)
+            let limit = match (&last_passed, self.exact_tip_families(ctx)) {
+                (Some(last), Some(_)) if last.whole() => turns.limit(),
+                _ => turn::Limit::WholeGate,
+            };
+            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
             if let Some(mut record) = interrupted.take() {
@@ -456,7 +458,7 @@ impl Landing {
                 };
                 let gated = match turns.limited(ctx, gate)? {
                     None => {
-                        last_cause = turn::over_limit("checks");
+                        last_cause = turns.over_limit("checks");
                         continue;
                     }
                     Some(Ok(gated)) => gated,
@@ -512,24 +514,17 @@ impl Landing {
                 Ok(verdict)
             })?;
             let Some(verdict) = judged else {
-                last_cause = turn::over_limit("checks");
+                last_cause = turns.over_limit("checks");
                 continue;
             };
-            match &expressed {
-                Some(run) => {
-                    last_expressed = Some(Expressed::new(
-                        rebased.head.clone(),
-                        changed.clone(),
-                        run.clone(),
-                    ));
+            let (commit, files) = (rebased.head.clone(), changed.clone());
+            if let Some(run) = &expressed {
+                last_expressed = Some(Expressed::new(commit, files, run.clone()));
+            } else {
+                if let Some(families) = self.exact_tip_families(ctx) {
+                    turns.measure(ctx, &gated, &families);
                 }
-                None => {
-                    last_passed = Some(Passed::new(
-                        rebased.head.clone(),
-                        changed.clone(),
-                        gated.clone(),
-                    ));
-                }
+                last_passed = Some(Passed::new(commit, files, gated.clone()));
             }
 
             let lease = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)?;

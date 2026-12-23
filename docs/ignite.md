@@ -3237,9 +3237,22 @@ in a row, 42 minutes, while a commit reached `staging` about every two minutes.
   landing tree leased from that pass on, and a landing gated on the exact tip
   gates every pass in one tree, so it builds only what the commits since
   changed.
-- The turn ends after 8 minutes. The commands of its checks are stopped, the
+- The turn ends after 8 minutes, or later for a landing gated on the exact tip
+  whose passes take longer. Such a landing times each pass from its rebase until
+  its checks have passed. Its turn lasts 1.25 times its last pass over the same
+  families, at least 8 and at most 15 minutes. When that pass took over 15
+  minutes, the landing takes no turn, and a cloud session's pass comment says
+  so. A pass that also judged other families, as the first one does, can make
+  the turn longer but does not rule it out. On 2026-12-23 a cloud landing whose
+  passes took up to 14 minutes lost two turns of 8 minutes each, and other
+  landings waited for both.
+- When a turn reaches its limit, the commands of its checks are stopped, the
   lease is given back, and the landing goes on as before. It takes another turn
-  after two more lost passes.
+  after two more lost passes, and that one is longer, up to 15 minutes. What the
+  checks had passed is kept: the next pass runs only the checks that had not
+  finished or whose inputs changed since. In a cloud container that includes the
+  tests that the stopped command had passed. The time of that next pass is not
+  used as a measure, because it repeats only part of the work.
 - The lease is also given back when a check fails, before the failure is
   compared with `staging`; when the rebase conflicts; when no landing tree is
   free within 30 seconds; and when the landing is stopped. When its process

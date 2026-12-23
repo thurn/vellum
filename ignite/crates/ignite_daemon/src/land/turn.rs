@@ -20,7 +20,12 @@
 //! just the families the exact tip is for (see `Landing::exact_tip_families`): a pass that runs
 //! the whole gate would hold the lease too long.
 //!
-//! The turn ends, and the lease is free again, after [`TURN_LIMIT_S`], when a check fails, when
+//! A turn that is too short for the checks holds up every other landing for nothing. On the same
+//! day a cloud landing whose passes took 12 to 14 minutes lost two turns of 8 minutes each. So a
+//! landing on the exact tip times its passes ([`Turns::measure`]), and its turn lasts as long as
+//! they say it needs, up to [`LONGEST_TURN_S`]. When even that is too short, it takes no turn.
+//!
+//! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
 //! turn ended without a push goes on as before it, and has another turn after losing
 //! [`LOST_PASSES`] more passes.
@@ -40,6 +45,7 @@ use super::env::{GateTree, LandTrees};
 use super::lease::HeldLease;
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
+use crate::checks::GateRun;
 use crate::server::Context;
 use crate::steps;
 
@@ -48,8 +54,15 @@ const LOST_PASSES: u32 = 2;
 
 /// How long a turn may last. Every other landing waits for it, so it must end even when the
 /// recheck does not. An incremental recheck took 4 minutes in the landing described above, and
-/// twice that leaves room for a busy machine.
+/// twice that leaves room for a busy machine. A landing whose passes are known to take longer
+/// gets a longer turn (see [`Turns::limit`]).
 pub(super) const TURN_LIMIT_S: f64 = 8.0 * 60.0;
+
+/// The longest a turn may last, however long the landing's passes take.
+const LONGEST_TURN_S: f64 = 15.0 * 60.0;
+
+/// How much longer than the pass it is measured by a turn may last.
+const MARGIN: f64 = 1.25;
 
 /// How long a landing waits for a landing tree during its turn. Trees are held for minutes, and
 /// waiting for one with the lease would stop every other landing for as long.
@@ -104,6 +117,27 @@ impl Drop for KeptTree {
     }
 }
 
+/// How long a pass may hold the lease for a turn, if it may be one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Limit {
+    /// A turn of this many seconds.
+    Lasts(f64),
+    /// No turn: the pass may have to run the whole gate.
+    WholeGate,
+    /// No turn: a pass over the same families took this many seconds, more than
+    /// [`LONGEST_TURN_S`].
+    TooShort(f64),
+}
+
+/// How long a pass of this landing took.
+#[derive(Clone, Copy)]
+struct Measured {
+    seconds: f64,
+    /// Whether it judged just the families that a turn judges. A pass that judged others too,
+    /// as the first one does, can make a turn longer but never rules one out.
+    same: bool,
+}
+
 /// The passes of one landing's push loop, and its turn while it has one.
 #[derive(Default)]
 pub(super) struct Turns {
@@ -111,6 +145,15 @@ pub(super) struct Turns {
     passes: u32,
     /// The passes begun since the loop started or the last turn ended.
     since_turn: u32,
+    /// When this pass began, after any wait for the lease of its turn.
+    began: Option<Timestamp>,
+    /// The last measure of how long a turn's checks take.
+    measured: Option<Measured>,
+    /// Whether a turn was cut off at its limit and no pass has completed since. The next one
+    /// finds the checks that the turn finished in the result cache, so its time says nothing.
+    cut_off: bool,
+    /// The limit of the last turn, in seconds.
+    limit_s: f64,
     /// The turn, while the landing has one. Behind a lock so that the checks that run in it can
     /// end it as soon as one fails.
     turn: Mutex<Option<Turn>>,
@@ -138,8 +181,64 @@ impl Turns {
         drop(ended);
     }
 
-    /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches
-    /// [`TURN_LIMIT_S`]. `Ok(None)` when it was stopped so; the turn has then ended. Without a
+    /// Notes how long this pass took up to now, when its checks have passed and it is about to
+    /// ask for the lease. `gated` is its gate and `exact_tip` the families a turn judges (see
+    /// `Landing::exact_tip_families`). A pass that carried one of them over is shorter than a
+    /// turn may be, so it is no measure.
+    pub(super) fn measure(&mut self, ctx: &Context, gated: &GateRun, exact_tip: &[String]) {
+        let Some(began) = self.began else { return };
+        let of_turn = |family: &&String| exact_tip.contains(*family);
+        if gated.carried.iter().any(|family| of_turn(&family)) {
+            return;
+        }
+        if std::mem::take(&mut self.cut_off) {
+            return;
+        }
+        let same = gated
+            .scoped
+            .iter()
+            .filter(|family| !gated.carried.contains(*family))
+            .all(|family| of_turn(&family));
+        if same || !self.measured.is_some_and(|measured| measured.same) {
+            self.measured = Some(Measured {
+                seconds: ctx.clock.now().seconds_since(began),
+                same,
+            });
+        }
+    }
+
+    /// How long this landing's next turn may last: [`MARGIN`] times its last measured pass,
+    /// from [`TURN_LIMIT_S`] to [`LONGEST_TURN_S`].
+    pub(super) fn limit(&self) -> Limit {
+        match self.measured {
+            Some(Measured {
+                seconds,
+                same: true,
+            }) if seconds > LONGEST_TURN_S => Limit::TooShort(seconds),
+            Some(Measured { seconds, .. }) => {
+                Limit::Lasts((seconds * MARGIN).clamp(TURN_LIMIT_S, LONGEST_TURN_S))
+            }
+            None => Limit::Lasts(TURN_LIMIT_S),
+        }
+    }
+
+    /// Why a pass ended whose turn reached its limit before `work` was done. The landing needs
+    /// more than that limit, so its next turn is longer, if it can be.
+    pub(super) fn over_limit(&mut self, work: &str) -> String {
+        let known = self.measured.map_or(0.0, |measured| measured.seconds);
+        self.measured = Some(Measured {
+            seconds: known.clamp(self.limit_s, LONGEST_TURN_S),
+            same: true,
+        });
+        self.cut_off = true;
+        format!(
+            "this landing's turn ended after {:.0} minutes, before its {work} did",
+            self.limit_s / 60.0
+        )
+    }
+
+    /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches its
+    /// limit. `Ok(None)` when it was stopped so; the turn has then ended. Without a
     /// turn, or on a thread no activity runs, which cannot be stopped, `work` just runs. Work
     /// that ends the turn itself (see [`Turns::end`]) is not stopped after that.
     pub(super) fn limited<T, E>(
@@ -163,7 +262,7 @@ impl Turns {
                     let Some(began) = turn.as_ref().map(|turn| turn.began) else {
                         return;
                     };
-                    if ctx.clock.now().seconds_since(began) >= TURN_LIMIT_S {
+                    if ctx.clock.now().seconds_since(began) >= self.limit_s {
                         slot.store(watched.stop_itself(), Ordering::SeqCst);
                         return;
                     }
@@ -183,18 +282,10 @@ impl Turns {
     }
 }
 
-/// Why a pass ended whose turn reached [`TURN_LIMIT_S`] before `work` was done.
-pub(super) fn over_limit(work: &str) -> String {
-    format!(
-        "this landing's turn ended after {:.0} minutes, before its {work} did",
-        TURN_LIMIT_S / 60.0
-    )
-}
-
 impl Landing {
     /// Begins a pass of the push loop. A landing that has lost [`LOST_PASSES`] passes since it
     /// began, or since its last turn, first takes the lease for its turn, which `timeline` notes.
-    /// When this pass may not be a turn (`may_turn`), the next one that may be is.
+    /// When `limit` says that this pass may not be a turn, the next one that may be is.
     pub(super) fn begin_pass(
         &self,
         ctx: &Context,
@@ -202,21 +293,29 @@ impl Landing {
         ticket: &TicketId,
         turns: &mut Turns,
         timeline: &mut Timeline,
-        may_turn: bool,
+        limit: Limit,
     ) -> Result<()> {
         turns.end();
         turns.passes += 1;
+        turns.began = Some(ctx.clock.now());
         if turns.since_turn < LOST_PASSES {
             turns.since_turn += 1;
             return Ok(());
         }
-        if !may_turn {
-            return Ok(());
-        }
+        let limit_s = match limit {
+            Limit::Lasts(limit_s) => limit_s,
+            Limit::WholeGate => return Ok(()),
+            Limit::TooShort(seconds) => {
+                timeline.forgoes_turn(seconds, LONGEST_TURN_S);
+                return Ok(());
+            }
+        };
         turns.since_turn = 0;
         let lease = self.acquire(ctx, holder, ticket, turns.passes - 1, true)?;
         let began = ctx.clock.now();
-        let until = began.plus_seconds(TURN_LIMIT_S);
+        let until = began.plus_seconds(limit_s);
+        turns.began = Some(began);
+        turns.limit_s = limit_s;
         *turns.turn() = Some(Turn {
             lease,
             began,
@@ -242,5 +341,41 @@ impl Landing {
             Some(turn) => Ok(turn.lease),
             None => self.acquire(ctx, holder, ticket, turns.passes - 1, false),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn after(seconds: f64, same: bool) -> Turns {
+        Turns {
+            measured: Some(Measured { seconds, same }),
+            ..Turns::default()
+        }
+    }
+
+    #[test]
+    fn a_turn_lasts_as_long_as_the_last_pass_needs_up_to_fifteen_minutes() {
+        assert_eq!(Turns::default().limit(), Limit::Lasts(480.0));
+        assert_eq!(after(300.0, true).limit(), Limit::Lasts(480.0));
+        assert_eq!(after(600.0, true).limit(), Limit::Lasts(750.0));
+        assert_eq!(after(854.0, true).limit(), Limit::Lasts(900.0));
+        assert_eq!(after(901.0, true).limit(), Limit::TooShort(901.0));
+        // The whole gate takes longer than the families that a turn judges.
+        assert_eq!(after(2000.0, false).limit(), Limit::Lasts(900.0));
+    }
+
+    #[test]
+    fn a_turn_after_one_that_was_too_short_is_longer() {
+        let mut turns = Turns {
+            limit_s: 480.0,
+            ..Turns::default()
+        };
+        assert!(turns.over_limit("checks").contains("after 8 minutes"));
+        assert_eq!(turns.limit(), Limit::Lasts(600.0));
+        turns.limit_s = 900.0;
+        turns.over_limit("checks");
+        assert_eq!(turns.limit(), Limit::Lasts(900.0));
     }
 }

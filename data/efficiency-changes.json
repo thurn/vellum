@@ -3300,5 +3300,10 @@
     "label": "A UI sweep of a set files a small interface fault, whose cause and file it has found, at tier:sonnet with an inline review instead of tier:high. The sweep of Marvel's Spider-Man filed all of its faults at tier:high, among them a missing mana symbol case and a wrong prompt wording.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "A landing gated on the exact tip takes a turn as long as its last pass needs: 1.25 times that pass, from 8 to 15 minutes, and no turn when the pass took over 15 minutes. On December 23 `TEPKA` lost two turns of 8 minutes in a cloud container, though its passes before them had taken 13 to 14 and 12 minutes, and held `staging` for 16 minutes while other landings waited.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

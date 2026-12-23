@@ -268,15 +268,16 @@ fn an_ignite_change_in_strict_mode_judges_again_every_family_the_tip_move_touche
 /// build family `bld` read Ignite's source, as the release family and Ignite's clippy do; `src`
 /// reads every file, as the `source` family's kept listing does. The ticket edits Ignite.
 fn cloud_ignite_change() -> Arc<World> {
-    let mut world = super::release::release_world(
-        vec![
-            ("rel:smoke", vec![CORE, IGNITE_B]),
-            ("bld:core", vec![CORE, IGNITE_B]),
-            ("src:all", vec![CORE, IGNITE_B, "engine/e.rs"]),
-        ],
-        Vec::new(),
-        Vec::new(),
-    );
+    cloud_ignite_change_with(vec![
+        ("rel:smoke", vec![CORE, IGNITE_B]),
+        ("bld:core", vec![CORE, IGNITE_B]),
+        ("src:all", vec![CORE, IGNITE_B, "engine/e.rs"]),
+    ])
+}
+
+/// [`cloud_ignite_change`] with `checks`.
+fn cloud_ignite_change_with(checks: Vec<(&'static str, Vec<&'static str>)>) -> Arc<World> {
+    let mut world = super::release::release_world(checks, Vec::new(), Vec::new());
     world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
     world.ctx.config.land.recheck_builds = true;
     world.ctx.config.gate.zero_extra_builds = true;
@@ -429,6 +430,98 @@ fn an_exact_tip_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another
         "{posted:?}"
     );
     assert!(posted[3].contains("(gated on the exact tip) took"));
+}
+
+/// Each of the next gates takes the given number of seconds, and another machine tries to land
+/// an edit of Ignite's own source at its start. Returns who held the lease at each try.
+fn slow_gates(world: &Arc<World>, seconds: &[f64]) -> Arc<Mutex<Vec<Option<String>>>> {
+    let held = Arc::new(Mutex::new(Vec::new()));
+    for (n, &seconds) in seconds.iter().enumerate() {
+        let (other, slot) = (world.clone(), held.clone());
+        world.queue_hook(move || {
+            slot.lock().unwrap().push(other.hub.holder("staging"));
+            other.hub.other_takes("staging", || {
+                other.git.land_other(&[(IGNITE_B, &format!("slow {n}"))]);
+            });
+            other.clock.advance(seconds);
+        });
+    }
+    held
+}
+
+/// A cloud landing whose passes took 12 to 14 minutes lost two turns of 8 minutes each, while
+/// every other landing waited.
+#[test]
+fn a_landing_whose_last_pass_took_longer_than_a_turn_gets_a_longer_turn_and_lands_in_it() {
+    let world = cloud_ignite_change();
+    let held = slow_gates(&world, &[850.0, 700.0, 800.0]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, None, Some(own())]);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+#[test]
+fn a_longer_turn_ends_at_fifteen_minutes_at_most() {
+    let world = cloud_ignite_change();
+    slow_gates(&world, &[850.0, 800.0]);
+    let during = world.clone();
+    world.queue_hook(move || {
+        during.clock.advance(15.0 * 60.0);
+        let activity = steps::current().expect("the landing's activity");
+        assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let posted = comments(&world);
+    assert!(
+        posted[2].contains("turn ended after 15 minutes, before its checks did"),
+        "{posted:?}"
+    );
+}
+
+#[test]
+fn a_landing_whose_last_pass_took_over_fifteen_minutes_takes_no_turn_and_says_so() {
+    let world = cloud_ignite_change();
+    let held = slow_gates(&world, &[1000.0, 1000.0, 1000.0]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, None, None]);
+    assert_eq!(world.hub.turns_taken(), 0);
+    let posted = comments(&world);
+    assert_eq!(posted.len(), 3, "{posted:?}");
+    assert!(
+        posted[2].contains(
+            "without a turn, because the last pass over the same families took 1000 s and a \
+             turn lasts at most 900 s"
+        ),
+        "{posted:?}"
+    );
+}
+
+/// A pass judges a family again when a commit changed one of its inputs, but a check of it that
+/// reads none of the changed files is answered by its result from the pass before.
+#[test]
+fn a_check_whose_inputs_did_not_change_since_the_last_pass_is_not_run_again() {
+    let world = cloud_ignite_change_with(vec![
+        ("rel:mine", vec![CORE]),
+        ("rel:theirs", vec![IGNITE_B]),
+    ]);
+    others_land_during(&world, 1);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes, [vec!["rel:mine", "rel:theirs"], vec!["rel:theirs"]]);
 }
 
 #[test]

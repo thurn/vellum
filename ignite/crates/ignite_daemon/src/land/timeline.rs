@@ -41,8 +41,9 @@ pub(super) struct Timeline {
     /// How the landing judges the change, which each comment names: [`Mode::ExactTip`] or
     /// [`Mode::ByVerdict`].
     mode: Mode,
-    /// Whether the pass running now is the landing's turn (see `super::turn`).
-    turn: bool,
+    /// What to add to how the landing judges its change when the pass running now is its turn,
+    /// or would be if a turn were long enough (see `super::turn`). Otherwise empty.
+    turn: String,
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -88,7 +89,7 @@ impl Timeline {
             ended: Vec::new(),
             ticket: Some(ticket.clone()),
             mode,
-            turn: false,
+            turn: String::new(),
         }
     }
 
@@ -106,12 +107,21 @@ impl Timeline {
             self.post(ctx, seconds, cause);
         }
         self.pass_began = Some(now);
-        self.turn = false;
+        self.turn.clear();
     }
 
     /// The pass running now is the landing's turn, which its comment says if it does not land.
     pub(super) fn takes_turn(&mut self) {
-        self.turn = true;
+        ", in this landing's turn".clone_into(&mut self.turn);
+    }
+
+    /// The pass running now would be the landing's turn, but a pass over the same families took
+    /// `seconds`, and a turn lasts `longest_s` at most.
+    pub(super) fn forgoes_turn(&mut self, seconds: f64, longest_s: f64) {
+        self.turn = format!(
+            ", without a turn, because the last pass over the same families took {seconds:.0} s \
+             and a turn lasts at most {longest_s:.0} s"
+        );
     }
 
     /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
@@ -132,11 +142,7 @@ impl Timeline {
             "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
              {cause}. Pass {} starts now.",
             self.mode.words(),
-            if self.turn {
-                ", in this landing's turn"
-            } else {
-                ""
-            },
+            self.turn,
             pass + 1
         );
         let request = BatchRequest {
@@ -255,7 +261,7 @@ mod tests {
             ended: vec![(70.0, "the tip moved from 5955ef1 to 7520466".to_owned())],
             ticket: None,
             mode: Mode::ExactTip,
-            turn: false,
+            turn: String::new(),
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -292,7 +298,7 @@ mod tests {
             ended: Vec::new(),
             ticket: None,
             mode: Mode::ByVerdict,
-            turn: false,
+            turn: String::new(),
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

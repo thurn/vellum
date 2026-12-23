@@ -19,6 +19,7 @@ fn die_running(world: &World, names: &[&str], output: &str) {
         script: world.launcher.clone(),
         runs: world.dir.join("runs"),
         output: output.to_owned(),
+        stopped: false,
     });
     let ctx = Context {
         launcher,
@@ -42,6 +43,9 @@ struct DyingLauncher {
     script: Arc<ScriptLauncher>,
     runs: PathBuf,
     output: String,
+    /// The command is stopped by its own activity instead, as when a landing's turn ends, and
+    /// its runner lives on.
+    stopped: bool,
 }
 
 impl Launcher for DyingLauncher {
@@ -70,6 +74,15 @@ impl Launcher for DyingLauncher {
         match results {
             Some((_, results)) => fs::write(results, &self.output).unwrap(),
             None => fs::write(dir.join("output.log"), &self.output).unwrap(),
+        }
+        if self.stopped {
+            assert!(crate::steps::current().unwrap().stop_itself());
+            return RunResult {
+                exit: None,
+                output: dir.join("output.log"),
+                usage: Usage::default(),
+                hung: false,
+            };
         }
         // Not a panic, whose message would look like a failure in the test's output.
         std::panic::resume_unwind(Box::new("the container restarted"));
@@ -149,6 +162,37 @@ fn a_test_that_passed_before_the_restart_is_neither_built_nor_run_again() {
     // Run again, it would fail.
     assert!(run(&world, &["rs:core::a"]).passed());
     assert_eq!(cached(&world, "rs:core::a"), Some(Outcome::Pass));
+}
+
+/// A landing's turn that reaches its limit stops the command that runs. The next pass runs only
+/// the tests that the command had not passed.
+#[test]
+fn a_command_stopped_at_the_end_of_a_turn_keeps_its_passes_for_the_next_pass() {
+    use crate::steps::{Kind, Work, global};
+
+    let world = container();
+    let activity = global().begin(Kind::Verb("land".to_owned()), Work::default());
+    let _entered = activity.enter();
+    let stopping = Context {
+        launcher: Arc::new(DyingLauncher {
+            script: world.launcher.clone(),
+            runs: world.dir.join("runs"),
+            output: "{\"check\":\"unit:a\",\"outcome\":\"pass\"}\n\
+                     {\"check\":\"unit:b\",\"outcome\":\"pass\"}\n"
+                .to_owned(),
+            stopped: true,
+        }),
+        ..world.ctx.clone()
+    };
+    let names = ["unit:a", "unit:b"].map(name);
+    let tree = TreeId::new("tree-01").unwrap();
+    let cut = world.checks.run(&stopping, &tree, &names, &options(false));
+    assert_eq!(cut.skipped, 2, "{cut:?}");
+    assert!(activity.withdraw_own_stop());
+
+    // The command may have been in the middle of `b`, which it named last.
+    assert!(run(&world, &["unit:a", "unit:b"]).passed());
+    assert_eq!(runner_commands(&world), [["runner", "unit:b"]]);
 }
 
 #[test]
