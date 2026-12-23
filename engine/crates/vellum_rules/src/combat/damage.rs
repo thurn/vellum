@@ -26,12 +26,13 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
 use crate::state::{
-    ChosenSource, Continuous, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
-    ShieldLimit, ShieldScope, StackEntry, State, Subject, ZoneKey,
+    ChosenSource, Continuous, DelayedTrigger, Duration, ObjectRef, Shield, ShieldLimit,
+    ShieldScope, StackEntry, State, Subject, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
 use crate::{continuous, continuous::rule_change, interpret::choices, replacement};
 
+mod as_counters;
 pub(crate) mod excess;
 mod in_combat;
 mod one_gain;
@@ -315,8 +316,8 @@ fn apply<L: Layout, const GAIN: bool>(
         life::lost(game.state, game.table, player, amount)?;
     }
     if as_counters {
-        let by = source_controller(game.state, source);
-        damage_counters(game, to, counters_on, amount, keywords, by)?;
+        let by = as_counters::source_controller(game.state, source);
+        as_counters::damage_counters(game, to, counters_on, amount, keywords, by)?;
     }
     let lifelink = match lifelink {
         Some(controller) if GAIN => {
@@ -355,59 +356,6 @@ fn apply<L: Layout, const GAIN: bool>(
 /// [CR 702.90e]: https://yawgatog.com/resources/magic-rules/#R70290e
 fn deals_counters(keywords: Keywords) -> bool {
     keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
-}
-
-/// The controller of a source of damage with infect or wither, as it is or as it last existed
-/// (see CR 608.2h): a source with those keywords is there or has last known information.
-#[cold]
-#[inline(never)]
-fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
-    let controller = if s.is_current(source) {
-        s.controller_or_owner(source.slot)
-    } else {
-        s.last_known(source).map(|known| known.derived.controller)
-    };
-    controller.unwrap_or_else(|| s.turn().active())
-}
-
-/// What damage from a source with infect or wither (its `keywords`) does instead of marking
-/// damage or losing life, once its damage event has been noted. A creature dealt it gets that
-/// many -1/-1 counters ([CR 120.3d]): "Damage dealt to a creature by a source with wither
-/// and/or infect causes that source’s controller to put that many -1/-1 counters on that
-/// creature." `counters_on` is that creature, if the permanent was one as it was dealt the
-/// damage, and how many each of its tokens gets, which a stack of tokens divides. `by` is the
-/// source's controller. A
-/// player dealt damage by a source with infect gets poison counters ([CR 120.3b]): "Damage
-/// dealt to a player by a source with infect causes that source’s controller to give the
-/// player that many poison counters." A player who can't lose life still gets them. Counter
-/// replacement effects apply to the -1/-1 counters, which a rule puts there rather than an
-/// effect.
-///
-/// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
-/// [CR 120.3d]: https://yawgatog.com/resources/magic-rules/#R1203d
-#[cold]
-#[inline(never)]
-fn damage_counters<L: Layout>(
-    game: &mut Game<'_, L>,
-    to: Recipient<L>,
-    counters_on: CountersOn<L>,
-    amount: L::Count,
-    keywords: Keywords,
-    by: Seat,
-) -> Result<(), Full> {
-    match to {
-        Recipient::Player(player) if keywords.contains(Keywords::INFECT) => {
-            crate::zones::counters::give_player_counters(game, player, CounterKind::Poison, amount)
-        }
-        Recipient::Player(_) => Ok(()),
-        Recipient::Permanent(_) => {
-            let Some((permanent, count)) = counters_on else {
-                return Ok(());
-            };
-            let by = crate::zones::counters::Putter::other(by);
-            crate::zones::counters::add(game, permanent, CounterKind::MinusOne, count, by)
-        }
-    }
 }
 
 /// Gives `player`, just dealt combat damage by `source`, poison counters for its toxic
@@ -460,7 +408,7 @@ type CountersOn<L> = Option<(Permanent<L>, <L as Layout>::Count)>;
 /// nonzero but less than one token's toughness, peels 1 token to carry the nonlethal damage.
 /// From a source with infect or wither (`keywords`, see [`deals_counters`]) no damage is
 /// marked: the second value names the stack that gets -1/-1 counters instead and how many each
-/// token gets, which [`damage_counters`] puts on it.
+/// token gets, which [`as_counters::damage_counters`] puts on it.
 #[cold]
 #[inline(never)]
 fn mark_stacked_blocker_damage<L: Layout>(
