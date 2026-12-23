@@ -8,7 +8,6 @@
 //! and rule changes (`permissions.rs`), copies (`copies.rs`), continuous effects
 //! (`modify.rs`), damage and its prevention (`prevention.rs`), and turns (`phases.rs`).
 
-use super::clauses::prefix;
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
 use crate::ability::Behavior;
@@ -16,9 +15,11 @@ use crate::continuous::Duration;
 use crate::cost::{CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop, Taken};
+use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
+mod may;
 mod unless;
 
 impl Ctx {
@@ -129,6 +130,12 @@ impl Ctx {
                 } else {
                     self.quantity(amount, "damage")
                 };
+                // "Target creature deals damage to itself equal to its power."
+                if from == to && amount == Amount::Power(from) && !plural {
+                    return vec![format!(
+                        "{subject} {verb} damage to itself equal to its power"
+                    )];
+                }
                 vec![format!("{subject} {verb} {damage} to {}", self.objects(to))]
             }
             Effect::Fight(first, second) => {
@@ -356,6 +363,25 @@ impl Ctx {
             Effect::DiscardCards(cards) => vec![self.discard_named(cards, None)],
             Effect::DiscardUpTo { player, count } => self.discard_up_to(player, count),
             Effect::DiscardAtRandom { player, count } => self.discard_at_random(player, count),
+            Effect::Mill {
+                player,
+                count:
+                    Amount::Half {
+                        of:
+                            &Amount::Count(&Objects::InZoneOf {
+                                zone: crate::Zone::Library,
+                                players,
+                                filter: Filter::Any,
+                            }),
+                        round_up,
+                    },
+            } if *players == player => {
+                let direction = if round_up { "up" } else { "down" };
+                let whose = self.possessive(player);
+                vec![self.clause(player, ("mill", "mills"), |_| {
+                    format!("half {whose} library, rounded {direction}")
+                })]
+            }
             Effect::Mill { player, count } => {
                 // After the trigger names the player dealt combat damage, the mill says
                 // who puts cards into their graveyard.
@@ -663,36 +689,6 @@ impl Ctx {
                 "players play a Magic subgame, using their libraries as their decks".to_owned(),
             ],
         }
-    }
-
-    /// "You may draw a card", or "you may have target player draw a card" where the
-    /// instruction's own clause did not take the "may".
-    fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
-        self.may = true;
-        let mut clauses = self.effect(effect);
-        if std::mem::take(&mut self.may) {
-            let who = self.player(player);
-            prefix(&mut clauses, &format!("{who} may have "));
-        } else if player != Players::You
-            && let Some(first) = clauses.first_mut()
-            && first.starts_with("you may ")
-        {
-            // Another player chooses whether an instruction that names no player happens: "that
-            // player may put a +1/+1 counter on this creature".
-            first.replace_range(.."you".len(), &self.player(player));
-        } else if player == Players::You
-            && let Some(subject) = super::clauses::subject_of(effect)
-            && subject != Players::You
-        {
-            // The clause took the "may" for its own player, who does not choose: "you may have
-            // target player discard a card".
-            if let Some(first) = clauses.first_mut()
-                && let Some((who, rest)) = first.split_once(" may ")
-            {
-                *first = format!("you may have {who} {rest}");
-            }
-        }
-        clauses
     }
 
     /// "... You may repeat this process any number of times", or "... If [condition], repeat

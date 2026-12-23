@@ -7,13 +7,14 @@
 use std::fmt::Write as _;
 
 use super::super::Ctx;
+use crate::continuous::Modification;
 use crate::cost::CastingKind;
-use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, Players};
 
 impl Ctx {
     /// A voluntary action followed by the consequence of accepting or declining it.
     pub(super) fn optional_cost(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        use crate::{Amount, Found, LibraryPosition, Recipients};
+        use crate::{Found, LibraryPosition, Recipients};
         let [
             Effect::May { player, effect },
             Effect::If {
@@ -143,6 +144,72 @@ impl Ctx {
         }
         clauses.extend(alternative);
         Some(clauses)
+    }
+
+    /// "[Instruction]. If [condition], [alternative] instead." of "if [condition],
+    /// [alternative], otherwise [instruction]", where the two differ only in their numbers:
+    /// the same base power and toughness, or twice the damage.
+    pub(super) fn instead_of_same(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let instruction = otherwise?;
+        match (then, instruction) {
+            (
+                Effect::Modify {
+                    objects: Objects::Target(spec),
+                    modifications: [Modification::SetBasePt(..)],
+                    duration,
+                },
+                Effect::Modify {
+                    objects,
+                    modifications: [Modification::SetBasePt(..)],
+                    duration: same,
+                },
+            ) if *objects == Objects::Target(*spec) && duration == same => {
+                let noun = self.named_target_noun(spec.index())?;
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                let mut alternative = self.effect(then);
+                let first = alternative.first_mut()?;
+                if let Some(rest) = first.strip_prefix("it ") {
+                    *first = format!("that {noun} {rest}");
+                }
+                alternative.last_mut()?.push_str(" instead");
+                prefix_first(&mut alternative, &format!("if {condition}, "));
+                clauses.extend(alternative);
+                Some(clauses)
+            }
+            (
+                &Effect::DealDamageFrom {
+                    from,
+                    to,
+                    amount: Amount::Times(2, doubled),
+                },
+                &Effect::DealDamageFrom {
+                    from: source,
+                    to: recipient,
+                    amount,
+                },
+            ) if from == to && from == source && to == recipient && *doubled == amount => {
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                clauses.push(format!(
+                    "if {condition}, it deals twice that much damage to itself instead"
+                ));
+                Some(clauses)
+            }
+            _ => None,
+        }
+    }
+
+    /// "Creature", of the target "target creature".
+    fn named_target_noun(&mut self, index: usize) -> Option<String> {
+        let spec = *self.targets.get(index)?;
+        let noun = self.target_phrase(spec);
+        noun.strip_prefix("target ").map(str::to_owned)
     }
 
     /// After a won clash, "you may [alternative] instead": the sequence "clash, if you win

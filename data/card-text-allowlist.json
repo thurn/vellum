@@ -494,19 +494,6 @@
       "owner"
     ]
   },
-  "The Mechanist, Aerial Artisan": {
-    "reason": "wording",
-    "note": "The renderer lists the base power and toughness, flying, the added artifact and creature types and the Construct type one by one, which is what \"becomes a 3/1 Construct artifact creature with flying\" does.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
   "Accumulate Wisdom": {
     "reason": "wording",
     "note": "The three cards looked at are put into your hand, which is \"each of those cards\".",
@@ -619,14 +606,6 @@
     "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
     "diff": [
       "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
-    ]
-  },
-  "The Legend of Kyoshi // Avatar Kyoshi": {
-    "reason": "wording",
-    "note": "The first chapter counts the greatest power among your creatures either way. In the second chapter, both references name the same earthbend target, and making it an Island retains all its existing types.",
-    "missing": [],
-    "extra": [
-      "target"
     ]
   },
   "Bumi Bash": {
@@ -823,9 +802,8 @@
   },
   "Toph, Hardheaded Teacher": {
     "reason": "wording",
-    "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land, without \"additional\".",
+    "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land.",
     "missing": [
-      "additional",
       "land"
     ],
     "extra": [

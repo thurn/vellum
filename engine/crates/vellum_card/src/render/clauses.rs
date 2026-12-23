@@ -208,7 +208,7 @@ impl Ctx {
     ) -> Vec<String> {
         if otherwise.is_none()
             && let Some(clauses) = (self.done_unless(condition, then))
-                .or_else(|| self.each_player_who(condition, then))
+                .or_else(|| self.each_player_who(condition, then, previous))
         {
             return clauses;
         }
@@ -241,6 +241,9 @@ impl Ctx {
             return clauses;
         }
         if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
+            return clauses;
+        }
+        if let Some(clauses) = self.instead_of_same(condition, then, otherwise) {
             return clauses;
         }
         let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
@@ -393,6 +396,7 @@ impl Ctx {
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.each_player_steps(effects))
             .or_else(|| self.chosen_then_exiled(effects))
+            .or_else(|| self.each_chooses_and_exiles(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
         {
             return clauses;

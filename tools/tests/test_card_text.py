@@ -99,6 +99,17 @@ def compared(oracle: str, rendered: str) -> Diff:
             "Return target land card in your graveyard to the battlefield tapped "
             "under its owner's control.",
         ),
+        ("They lose 3 life.", "That player loses 3 life."),
+        (
+            "Return it with two additional +1/+1 counters on it.",
+            "Return it with two +1/+1 counters on it.",
+        ),
+        (
+            "If one or more tokens would be created under your control, twice that many of "
+            "those tokens are created instead.",
+            "If an effect would create one or more tokens under your control, it creates "
+            "twice that many of those tokens instead.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
@@ -162,7 +173,7 @@ def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
 
 
 def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:
-    diff = compared("They lose 1 life.", "That player loses 1 life.")
+    diff = compared("Its controller loses 1 life.", "That player loses 1 life.")
     entry = {"reason": "wording", "diff": diff.lines}
     for note in (
         "The game has two players, so these are the same.",

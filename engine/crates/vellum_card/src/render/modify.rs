@@ -227,6 +227,9 @@ impl Ctx {
                 "{group} gain {gained} and get +X/+X, where X is the number of {group}"
             );
         }
+        if doubles_power(objects, modifications) {
+            return format!("double the power of {}", self.objects(objects));
+        }
         // "Gain control of target artifact" names its objects once, after the player: naming
         // them first as a subject would make the clause say "it".
         if let [Modification::Control] = modifications {
@@ -719,4 +722,25 @@ pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
         });
     }
     found
+}
+
+/// "Double the power of target creature you control": a bonus equal to its own power, and a
+/// second change that lowers a negative power by as much as it is below 0 (CR 701.10b,
+/// CR 701.10c). An amount is never negative (CR 107.1b), so only one of the two does anything.
+fn doubles_power(objects: Objects, modifications: &[Modification]) -> bool {
+    matches!(
+        modifications,
+        [
+            Modification::ModifyPtBy {
+                power,
+                toughness: Amount::Fixed(0),
+                signs: PtSigns::Plus,
+            },
+            Modification::ModifyPtBy {
+                power: Amount::Difference(Amount::Fixed(0), below),
+                toughness: Amount::Fixed(0),
+                signs: PtSigns::Minus,
+            },
+        ] if **power == Amount::Power(objects) && **below == Amount::Power(objects)
+    )
 }

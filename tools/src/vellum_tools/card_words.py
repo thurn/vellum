@@ -57,6 +57,14 @@ PHRASES: list[tuple[str, str]] = [
         r"\1-done",
     ),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
+    # "They lose 3 life" names a player again: only players lose life.
+    (r"\bthey lose (?=(?:\d+|x) life\b)", "that player loses "),
+    # Counters added to a permanent as it arrives are added to any it gets anyway.
+    (r"\badditional (?=[+-]\d+/[+-]\d+ counters?\b)", ""),
+    # Only effects create tokens, so these are one rule.
+    (r"\ban effect would create\b", "would create"),
+    (r"\b(?:would be|is|are) created\b", "create"),
+    (r"\b(?:would|it) creates?\b", "create"),
     (r"\bless than or equal to\b", "at most"),
     (r"\bgreater than or equal to\b", "at least"),
     (r"\bpermanent that's one or more colors\b", "colored permanent"),

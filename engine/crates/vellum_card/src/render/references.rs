@@ -14,6 +14,7 @@ use crate::trigger::{Subject, TriggerEvent};
 
 mod aggregate;
 mod counted;
+mod one;
 mod players;
 mod quantity;
 mod triggered;
@@ -162,75 +163,6 @@ impl Ctx {
             None => "that card",
         }
         .to_owned()
-    }
-
-    /// One of the objects, with its article: "a card exiled with this artifact".
-    pub(super) fn one_of(&mut self, objects: Objects) -> String {
-        match objects {
-            Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
-            Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
-            Objects::Those if self.plural => "one of them".to_owned(),
-            Objects::Convoked => "a creature that convoked it".to_owned(),
-            Objects::DrawnThisTurn(&players) => {
-                format!(
-                    "a card in {} hand drawn this turn",
-                    self.possessive(players)
-                )
-            }
-            Objects::All { zone, filter } => {
-                let kind = Kind::of_zone(zone);
-                self.noun(filter, kind).indefinite(kind)
-            }
-            Objects::InZoneOf {
-                zone,
-                players,
-                filter,
-            } => {
-                let owner = self.possessive(*players);
-                let noun = self.noun(filter, Kind::Card(None));
-                format!(
-                    "{} in {owner} {}",
-                    noun.indefinite(Kind::Card(None)),
-                    zone_name(zone)
-                )
-            }
-            Objects::CardsIn { players, zones } => {
-                let owner = self.possessive(*players);
-                let names: Vec<String> = zones.iter().map(|&z| zone_name(z).to_owned()).collect();
-                format!("a card in {owner} {}", list(&names, "or"))
-            }
-            Objects::Other(&Objects::All { zone, filter }) => {
-                let kind = Kind::of_zone(zone);
-                format!("another {}", self.noun(filter, kind).singular(kind))
-            }
-            // "A creature card from among the top ten cards of your library".
-            Objects::Matching(objects, filter) => {
-                let kind = Kind::of_matching(*objects);
-                let noun = self.noun(filter, kind).indefinite(kind);
-                format!("{noun} from among {}", self.objects(*objects))
-            }
-            Objects::Other(_)
-            | Objects::RevealedBy(_)
-            | Objects::LibraryTop { .. }
-            | Objects::ExceptThose(_)
-            | Objects::Everywhere(_)
-            | Objects::This
-            | Objects::Target(_)
-            | Objects::AttachedTo
-            | Objects::Those
-            | Objects::Each
-            | Objects::LastOfThose
-            | Objects::Sacrificed
-            | Objects::TriggeredOn
-            | Objects::TriggeredOnIn(_)
-            | Objects::ThisIn(_)
-            | Objects::Granter
-            | Objects::Carried
-            | Objects::CarriedYouControl
-            | Objects::Pair
-            | Objects::And(..)
-            | Objects::Paid(_) => self.objects(objects),
-        }
     }
 
     /// Objects as they are counted: "creatures you control", "cards in your graveyard".
