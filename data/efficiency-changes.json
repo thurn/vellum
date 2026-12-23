@@ -3380,5 +3380,10 @@
     "label": "A landing by verdict whose last recheck took at most 4 minutes holds the `staging` lease through its next one after one lost pass instead of two, if the lease is free. A recheck's `clippy` and `client-clippy` builds run together on a container with 10 to 20 GB free, because a build over present outputs reserves twice their size instead of 10 GB. From 8:00 to 9:30 AM Pacific on December 23, six cloud landings by verdict lost 12 passes and 3,394 seconds to a moved tip.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing that edits a window profile (`data/client/profiles/*.json`) no longer runs every `client-platform-test` check, only those the gate chooses by score. In the week from December 17 to 23, 48 landing runs of the family took over 2 minutes, the longest 1,995 seconds. On December 23 three landings that edited a profile each ran all of its 1,050 or so tests, for 998, 974 and 612 seconds.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]

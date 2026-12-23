@@ -131,6 +131,11 @@ def test_profile_changes_require_the_interface_and_native_tests_in_the_gate() ->
     native = families["client-test"]
     assert native["always"] is True
     assert native["always_when"] == ["data/client/profiles/*.json"]
+    # An always-set family runs every test it has, and none of this one's reads a profile's
+    # window list: such a landing spent 10 minutes on its 1,051 tests.
+    platform = families["client-platform-test"]
+    assert not platform.get("always")
+    assert "always_when" not in platform
 
 
 def test_client_level_rules_have_their_own_listed_inputs() -> None:
