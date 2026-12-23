@@ -26,5 +26,29 @@ pub static CARD: CardDef = Printed::RedirectLightning
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REDIRECT: &str = Card::RedirectLightning;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // One Mountain can't pay {2} as well as {R}, so the additional cost is 5 life. The
+        // opponent's Lightning Bolt then kills their own creature.
+        Scenario::new("Redirect Lightning turns a spell onto its caster's creature")
+            .interaction(&[BOLT])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Mountain, Prop::Vanilla])
+            .hand(P0, &[REDIRECT])
+            .battlefield(P1, &[Card::Mountain, Prop::GreenCreature])
+            .hand(P1, &[BOLT])
+            .actions(&[
+                THEM.casts(BOLT),
+                THEM.targets(Prop::Vanilla),
+                ME.casts(REDIRECT),
+                Resolve,
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.life(15),
+                ME.controls(Prop::Vanilla, 1),
+                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+            ]),
+    ];
 }
