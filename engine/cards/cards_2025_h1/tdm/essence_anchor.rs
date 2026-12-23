@@ -7,6 +7,7 @@
 //! {T}: Create a 2/2 black Zombie Druid creature token. Activate only during your turn and only if
 //! a card left your graveyard this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
