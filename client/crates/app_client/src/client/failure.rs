@@ -21,6 +21,8 @@ impl Client {
             failure,
             Failure::VersionMismatch | Failure::RoomFull | Failure::GameStarted
         ) {
+            // The host refused the join.
+            self.end_join();
             self.features.joining_invite = None;
         }
         // A join refused for another version offers Update while a newer one is ready.

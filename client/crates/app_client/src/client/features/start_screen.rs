@@ -13,6 +13,7 @@ use kit_ui::widgets::amethyst::{PROGRESS_SPINNER, PROGRESS_SPINNER_SIZE};
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
 use crate::client::menu::invite_code;
+use crate::client::{JoinFailure, JoinState};
 use crate::command::OpenRoom;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
@@ -68,6 +69,42 @@ impl Client {
         }
     }
 
+    /// Ends the join in progress, if there is one, leaving its invite in the field, and says
+    /// whether there was one.
+    pub(in crate::client) fn end_join(&mut self) -> bool {
+        if !self.features.connecting() {
+            return false;
+        }
+        self.update_start(&start::Message::JoinEnded);
+        self.features.awaiting_room = false;
+        self.features.joining_invite = None;
+        self.rewatch_lobbies();
+        self.show_screen();
+        true
+    }
+
+    /// Takes how a join in progress stands. The press that started it already drew
+    /// `Connecting…`, and Cancel already ended it, so only a failure changes the page. A
+    /// failure of a join the player has since canceled says nothing.
+    pub(in crate::client) fn take_joining(&mut self, state: JoinState) {
+        let JoinState::Failed(failure) = state else {
+            return;
+        };
+        if self.end_join() {
+            self.show_failure(match failure {
+                JoinFailure::BadInvite => Failure::BadInvite,
+                JoinFailure::Offline => Failure::Offline,
+                JoinFailure::NoAnswer => Failure::NoAnswer,
+            });
+        }
+    }
+
+    fn rewatch_lobbies(&mut self) {
+        if self.menu_page() == Some(Page::Multiplayer) {
+            self.update_start(&start::Message::WatchLobbies(true));
+        }
+    }
+
     /// The session refused the game the start screen asked for. No view will follow, so the
     /// start screen stops waiting for one and comes back, if the player had already been taken
     /// to the game screen, and the failure notice says the game could not start.
@@ -93,6 +130,13 @@ impl Client {
         // The host confirms the invite with its room. The field may have been edited while
         // the connection was pending, so clear it only if it still names that invite.
         let confirmed = invite_code(&room.invite);
+        // A guest's room, or this app's own when its invite was the one typed, ends the join.
+        // Another update of a room this app hosts leaves it going.
+        let joined = room.you != 0
+            || !confirmed.is_empty() && self.features.joining_invite.as_deref() == Some(confirmed);
+        if joined {
+            self.update_start(&start::Message::JoinEnded);
+        }
         if !confirmed.is_empty() && self.features.joining_invite.as_deref() == Some(confirmed) {
             self.features.joining_invite = None;
             if invite_code(&self.layer.fields().get(start::INVITE).text) == confirmed {
@@ -111,7 +155,8 @@ impl Client {
         if session.is_some() && session == self.session && self.features.start_dealing() {
             self.update_start(&start::Message::NewSession { resuming: false });
         }
-        let requested = std::mem::take(&mut self.features.awaiting_room);
+        let requested =
+            !self.features.connecting() && std::mem::take(&mut self.features.awaiting_room);
         let page = self.menu_page();
         if (requested || !was_gathering)
             && self.features.room_gathers()
@@ -141,6 +186,11 @@ impl Features {
             Page::Tool(tool) => Some(tool),
             _ => None,
         }
+    }
+
+    /// Whether the Multiplayer page is joining a game.
+    pub fn connecting(&self) -> bool {
+        self.state_of::<StartScreen>().connecting()
     }
 
     /// The start screen's new-game form as the player has set it.
@@ -194,6 +244,11 @@ impl Mounted for StartScreen {
     }
 
     fn command(client: &mut Client, command: Self::Command) {
+        let cancel = matches!(command, start::Command::CancelJoin);
+        if cancel {
+            client.features.awaiting_room = false;
+            client.features.joining_invite = None;
+        }
         if matches!(
             command,
             start::Command::Join { .. }
@@ -250,12 +305,17 @@ impl Mounted for StartScreen {
             start::Command::Rejoin { name } => SessionCommand::Rejoin { name },
             start::Command::ResumeHosted => SessionCommand::ResumeRoom,
             start::Command::Room(command) => room_command(command),
+            start::Command::CancelJoin => SessionCommand::CancelJoin,
             start::Command::Start(request) => {
                 client.update_analytics(AnalyticsMessage::MatchChosen(true));
                 SessionCommand::Start(request)
             }
         };
         client.commands.push_back(command);
+        // The search for open games stopped for the join; the page that stays looks again.
+        if cancel {
+            client.rewatch_lobbies();
+        }
     }
 
     fn request(client: &mut Client, request: Self::Request) -> bool {

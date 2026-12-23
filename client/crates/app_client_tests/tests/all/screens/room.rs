@@ -97,6 +97,7 @@ fn multiplayer() -> Page {
             payload: "start".into(),
         },
         FixtureMessage::response("join", &()),
+        FixtureMessage::response("cancel_join", &()),
         FixtureMessage::response("leave_room", &()),
         FixtureMessage::response("open_room", &()),
         FixtureMessage::response("resume_room", &()),
@@ -625,6 +626,10 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
         ]
     );
 
+    page.press("button \"Cancel\"");
+    page.still();
+    page.take_commands();
+
     // Re-focus, restore the original full value, unfocus, and submit via the Join button.
     page.press("field \"invite\"");
     page.chord("Cmd+A");
@@ -636,10 +641,13 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
     page.still();
     assert_eq!(
         page.take_commands(),
-        vec![SessionCommand::Join {
-            invite: INVITE.into(),
-            name: String::new(),
-        }]
+        vec![
+            SessionCommand::WatchLobbies(false),
+            SessionCommand::Join {
+                invite: INVITE.into(),
+                name: String::new(),
+            },
+        ]
     );
 }
 

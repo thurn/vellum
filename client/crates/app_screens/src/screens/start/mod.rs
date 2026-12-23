@@ -205,6 +205,12 @@ pub enum Message {
     Host(FormatPick),
     /// Go back to the game of this host, which the app joined last.
     Rejoin,
+    /// Stop the join in progress.
+    CancelJoin,
+    /// The player left the Multiplayer page, which stops a join in progress.
+    LeftMultiplayer,
+    /// The join in progress reached its room, failed or was refused.
+    JoinEnded,
     /// Resume the hosted game that was left unfinished.
     ResumeHosted,
     /// What the Multiplayer page offers besides hosting and joining: Rejoin and the host's name
@@ -267,6 +273,8 @@ pub enum Command {
     /// Resume the hosted game that was left unfinished.
     ResumeHosted,
     /// A command of the room's card, for the hosted room or the guest's seat.
+    /// Stop the dial of the join in progress.
+    CancelJoin,
     Room(RoomCommand),
 }
 
@@ -510,6 +518,12 @@ impl State {
             .unwrap_or(DEFAULT_EFFORT)
     }
 
+    /// Whether a press on the Multiplayer page is still joining its game.
+    #[must_use]
+    pub fn connecting(&self) -> bool {
+        self.multiplayer.connecting.is_some()
+    }
+
     /// Whether the screen starts a Commander game.
     #[must_use]
     pub fn commander_game(&self) -> bool {
@@ -602,9 +616,18 @@ fn continue_saved(
             context.command(Command::Continue);
         }
         Continuable::Hosted => context.command(Command::ResumeHosted),
-        Continuable::Joined { .. } => context.command(Command::Rejoin {
-            name: state.multiplayer.name.clone(),
-        }),
+        // The Multiplayer page shows the join, with its Cancel.
+        Continuable::Joined { host } => {
+            if state.multiplayer.connecting.is_none() {
+                state.multiplayer.connecting = Some(multiplayer::Connecting::Rejoin);
+                state.multiplayer.rejoin.get_or_insert_with(|| host.clone());
+                let page = menu::Page::Multiplayer;
+                context.request(Request::Menu(menu::MenuAction::Visit(page)));
+                context.command(Command::Rejoin {
+                    name: state.multiplayer.name.clone(),
+                });
+            }
+        }
     }
     reset
 }

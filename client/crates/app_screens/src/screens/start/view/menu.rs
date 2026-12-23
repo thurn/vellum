@@ -4,6 +4,7 @@
 mod about;
 mod room;
 
+use game_table::words::Words;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 use kit_ui::element::{
@@ -14,6 +15,7 @@ use kit_ui::widgets::{FieldState, hover_tip, icons};
 use vellum_messages::Msg;
 
 use super::super::menu::{MenuAction, Page};
+use super::super::multiplayer::Connecting;
 use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, State};
 use crate::screens::start::INVITE;
 
@@ -366,10 +368,12 @@ fn invite_entry(card: Card, state: &State, input: &Inputs, gap: f32) -> Element 
         .position(Position::Absolute)
         .inset([None, None, None, Some(space::M)])
         .color(color::SILVER);
+    let connecting = state.multiplayer.connecting.as_ref();
+    let here = connecting == Some(&Connecting::Invite);
     let submit = card
-        .action(&words.format(&Msg::screen_join_game()))
+        .action(&join_label(words, Msg::screen_join_game(), here))
         .min_height(size::ICON_BUTTON)
-        .enabled(!state.multiplayer.invite.trim().is_empty())
+        .enabled(connecting.is_none() && !state.multiplayer.invite.trim().is_empty())
         .on_press(Message::Join);
     column()
         .name("invite entry")
@@ -384,20 +388,43 @@ fn invite_entry(card: Card, state: &State, input: &Inputs, gap: f32) -> Element 
                 .child(link),
         )
         .child(submit)
+        .children(here.then(|| cancel_join(card, words)))
+}
+
+/// The label of a control that joins a game: `Connecting…` while its join is in progress.
+fn join_label(words: &Words, idle: Msg, connecting: bool) -> String {
+    words.format(&if connecting {
+        Msg::screen_connecting()
+    } else {
+        idle
+    })
+}
+
+/// The button under or beside a connecting control that stops its join.
+fn cancel_join(card: Card, words: &Words) -> Element {
+    card.action(&words.format(&Msg::prompt_cancel()))
+        .min_height(size::ICON_BUTTON)
+        .on_press(Message::CancelJoin)
 }
 
 /// The Multiplayer page offers hosting, returning to a game, and joining an open game or
 /// entering an invite.
 fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
+    let connecting = state.multiplayer.connecting.as_ref();
+    let idle = connecting.is_none();
+    let rejoining = connecting == Some(&Connecting::Rejoin);
     let rejoin = state.multiplayer.rejoin.as_ref().map(|host| {
-        card.action(&words.format(&Msg::screen_rejoin(host.as_str())))
+        let idle_label = Msg::screen_rejoin(host.as_str());
+        card.action(&join_label(words, idle_label, rejoining))
             .min_height(size::ICON_BUTTON)
+            .enabled(idle)
             .on_press(Message::Rejoin)
     });
     let resume = state.multiplayer.resumable.then(|| {
         card.action(&words.format(&Msg::screen_resume()))
             .min_height(size::ICON_BUTTON)
+            .enabled(idle)
             .on_press(Message::ResumeHosted)
     });
     let host = card
@@ -406,6 +433,7 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .shrink(0.0)
         .style(type_style::ACTION)
         .min_height(size::ICON_BUTTON)
+        .enabled(idle)
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
     // A keyboard can leave less than half a card. Tighten the gaps so Join game
     // stays inside the scroll viewport while the player edits the invite.
@@ -419,6 +447,7 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .child(host)
         .child(invite_entry(card, state, input, gap))
         .children(rejoin)
+        .children(rejoining.then(|| cancel_join(card, words)))
         .children(resume)
         .children(open_games(card, state, input))
 }
@@ -430,6 +459,7 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
     }
     let words = input.words;
     let join = words.format(&Msg::screen_join());
+    let connecting_label = words.format(&Msg::screen_connecting());
     let rows = (1_i64..).zip(lobbies).map(|(number, lobby)| {
         let host = room::shown_name(words, &lobby.host);
         let format = room::format_title(words, &lobby.format);
@@ -441,20 +471,29 @@ fn open_games(card: Card, state: &State, input: &Inputs) -> Option<Element> {
             ));
         }
         let label = room::label(&description);
+        let connecting = state.multiplayer.connecting.as_ref();
+        let here = matches!(connecting, Some(Connecting::Lobby(invite)) if *invite == lobby.invite);
         let button = card
-            .button(&join)
+            .button(if here { &connecting_label } else { &join })
+            .enabled(connecting.is_none())
             .on_press(Message::JoinLobby(lobby.invite.clone()));
+        let cancel = here.then(|| cancel_join(card, words));
         let layout = if input.column.is_some() {
             column()
                 .gap(space::S)
                 .child(label)
                 .child(button.align_self(Align::Stretch))
+                .children(cancel)
         } else {
-            row()
+            let line = row()
                 .align_items(Align::Center)
                 .gap(space::M)
                 .child(label.grow(1.0).basis(0.0))
-                .child(button)
+                .child(button);
+            match cancel {
+                Some(cancel) => column().gap(space::S).child(line).child(cancel),
+                None => line,
+            }
         };
         layout
             .name(&words.format(&Msg::screen_lobby_row(number)))

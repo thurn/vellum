@@ -6,6 +6,17 @@ use vellum_protocol::multiplayer::LobbyOffer;
 
 use super::{Command, DeckPick, FormatPick, Message, Request, RoomCommand, State};
 
+/// The control whose press started the join in progress, which shows `Connecting…`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Connecting {
+    /// Join game, under the invite field.
+    Invite,
+    /// Rejoin, which the main menu's Continue also presses.
+    Rejoin,
+    /// The Join of the open game with this invite.
+    Lobby(String),
+}
+
 /// The Multiplayer page and the room under it.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub(super) struct Multiplayer {
@@ -17,6 +28,8 @@ pub(super) struct Multiplayer {
     /// The open rooms currently offered by known peers.
     pub(super) lobbies: Vec<LobbyOffer>,
     watching_lobbies: bool,
+    /// The join in progress, during which no other game can be joined or hosted.
+    pub(super) connecting: Option<Connecting>,
     /// The name of the host of the game this app last joined, which Rejoin offers.
     pub(super) rejoin: Option<String>,
     /// Whether a hosted game was left unfinished, which Resume offers.
@@ -49,6 +62,9 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::Host(_)
             | Message::Rejoin
             | Message::ResumeHosted
+            | Message::CancelJoin
+            | Message::LeftMultiplayer
+            | Message::JoinEnded
             | Message::Offers { .. }
     )
 }
@@ -59,6 +75,18 @@ pub(super) fn update(
     message: &Message,
     context: &mut Context<'_, Command, Request>,
 ) -> bool {
+    let starts = matches!(
+        message,
+        Message::Join
+            | Message::JoinLobby(_)
+            | Message::Host(_)
+            | Message::Rejoin
+            | Message::ResumeHosted
+    );
+    // A second press in the frame that disables the controls sends nothing.
+    if starts && state.multiplayer.connecting.is_some() {
+        return false;
+    }
     match message {
         Message::SavedName(name) => {
             state.multiplayer.name = name.clone().unwrap_or_default();
@@ -86,7 +114,8 @@ pub(super) fn update(
                 return false;
             }
             state.multiplayer.watching_lobbies = watch;
-            if !watch {
+            // The list stays while one of its games is being joined.
+            if !watch && state.multiplayer.connecting.is_none() {
                 state.multiplayer.lobbies.clear();
             }
             context.command(Command::WatchLobbies(watch));
@@ -99,6 +128,10 @@ pub(super) fn update(
             if invite.is_empty() {
                 return false;
             }
+            state.multiplayer.connecting = Some(match message {
+                Message::JoinLobby(invite) => Connecting::Lobby(invite.clone()),
+                _ => Connecting::Invite,
+            });
             context.command(Command::Join {
                 invite: invite.to_owned(),
                 name: state.multiplayer.name.clone(),
@@ -118,9 +151,25 @@ pub(super) fn update(
                 name: state.multiplayer.name.clone(),
             });
         }
-        Message::Rejoin => context.command(Command::Rejoin {
-            name: state.multiplayer.name.clone(),
-        }),
+        Message::Rejoin => {
+            state.multiplayer.connecting = Some(Connecting::Rejoin);
+            context.command(Command::Rejoin {
+                name: state.multiplayer.name.clone(),
+            });
+        }
+        Message::CancelJoin => {
+            if state.multiplayer.connecting.take().is_none() {
+                return false;
+            }
+            context.command(Command::CancelJoin);
+        }
+        Message::LeftMultiplayer => {
+            state.multiplayer.lobbies.clear();
+            if state.multiplayer.connecting.take().is_some() {
+                context.command(Command::CancelJoin);
+            }
+        }
+        Message::JoinEnded => return state.multiplayer.connecting.take().is_some(),
         Message::ResumeHosted => context.command(Command::ResumeHosted),
         Message::Offers { rejoin, resumable } => {
             state.multiplayer.rejoin.clone_from(rejoin);

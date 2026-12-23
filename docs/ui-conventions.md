@@ -2707,9 +2707,14 @@ recordings do not show them.
   host, Start stays in the card footer and is enabled once every guest is
   connected and ready; Play again appears after the game. The card's close
   button leaves the room for a guest. A join the host refuses for another
-  version offers Update in its notice while a newer version is downloaded. A
-  join that never reaches a host says in the failure notice that the invite
-  isn't valid, that the player is offline, or that the host isn't answering.
+  version offers Update in its notice while a newer version is downloaded. While
+  a join is in progress, the pressed Join game, Rejoin or open game's Join reads
+  Connecting… with a Cancel button under it, the page's other join and host
+  buttons are disabled, and leaving the page cancels it. The main menu's
+  Continue to a joined game opens the Multiplayer page in this state. A join
+  that never reaches a host leaves the invite in its field and says in the
+  failure notice that the invite isn't valid, that the player is offline, or
+  that the host isn't answering.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns

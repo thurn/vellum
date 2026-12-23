@@ -289,9 +289,10 @@ impl Client {
             Input::ResetSettings => self.reset_all_settings(),
             Input::UiReset => self.reset_ui(),
             Input::Room(room) => self.take_room(room),
+            Input::Joining(state) => self.take_joining(state),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            Input::Reply(_) | Input::Joining(_) | Input::Nudge | Input::AiMove { .. } => {}
+            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;

@@ -315,7 +315,12 @@ impl Client {
     ) {
         let multiplayer = Some(Location::Start(Page::Multiplayer));
         if (previous == multiplayer) != (shown == multiplayer) {
-            self.update_start(&start::Message::WatchLobbies(shown == multiplayer));
+            if shown != multiplayer {
+                self.update_start(&start::Message::LeftMultiplayer);
+            }
+            // A page reached while joining, by Continue, searches once the join ends.
+            let watch = shown == multiplayer && !self.features.connecting();
+            self.update_start(&start::Message::WatchLobbies(watch));
         }
     }
 

@@ -135,7 +135,7 @@ pub enum Input {
     /// hosts.
     Room(RoomView),
     /// How a `SessionCommand::Join` or `SessionCommand::Rejoin` in progress stands. A join
-    /// that succeeds sends `Input::Room` instead. The client ignores it for now.
+    /// that succeeds sends `Input::Room` instead.
     Joining(JoinState),
     /// Nothing changes. A thread other than the host's sends it to wake a host that sleeps until
     /// an event, so that the host looks at what the thread left for it (`Feed::wake`).
