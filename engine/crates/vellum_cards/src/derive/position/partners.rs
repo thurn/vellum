@@ -401,9 +401,14 @@ fn pair(
 }
 
 /// An unqualified filter can see both players. A filter for one side gets its pair there,
-/// and a controller-only filter also needs a matching object on the other side.
+/// and a controller-only filter also needs a matching object on the other side. Player 1 never
+/// controls the source, so "this creature or your Knights" has no partner on that side.
 pub(in crate::derive) fn sides(filter: Filter) -> impl Iterator<Item = Seat> {
-    let ownership = [Seat::P0, Seat::P1].map(|seat| matches(filter, seat, &|_| None));
+    let ownership = [Seat::P0, Seat::P1].map(|seat| {
+        matches(filter, seat, &|part| {
+            (seat == P1 && matches!(part, Filter::OneOf(&Objects::This))).then_some(false)
+        })
+    });
     let control_only = ownership.iter().all(Option::is_some);
     [Seat::P0, Seat::P1]
         .into_iter()

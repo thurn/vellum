@@ -3678,6 +3678,7 @@ glimmer-lens/enters-with-a-rebel-and-draws-a-card-when-it-attacks-with-another-c
 glimmer-lens/enters-with-a-rebel-and-draws-a-card-when-it-attacks-with-another-creature-0
 glimmer-lens/equip-moves-glimmer-lens-from-the-rebel-token-to-another-creature
 glimmer-lens/equip-moves-glimmer-lens-from-the-rebel-token-to-another-creature-bounced-1
+glimmerpost/counts-each-players-loci
 gloom-sower/s-blocker-that-left-still-costs-its-last-controller-life
 gloom-sower/s-blockers-controller-loses-the-life-not-its-owner
 glorious-anthem/a-permanent-that-becomes-a-creature-gets-11

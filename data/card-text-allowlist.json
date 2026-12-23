@@ -1226,5 +1226,13 @@
     "extra": [
       "player"
     ]
+  },
+  "Glimmerpost": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"on the battlefield\", which counting permanents already means.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

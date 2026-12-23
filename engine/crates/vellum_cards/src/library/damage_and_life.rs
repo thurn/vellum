@@ -127,7 +127,7 @@ const DAMAGE_STAYS: &[Scenario] =
 /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
 const REDIRECTED_FROM_PERMANENTS: &[Scenario] = &[
     Scenario::new("Ancient Adamantoise is dealt the damage of your other creatures")
-        .interaction(&[names::PYROCLASM, BEARS])
+        .interaction(&[names::PYROCLASM])
         .battlefield(P0, &[ADAMANTOISE, BEARS, MOUNTAIN, MOUNTAIN])
         .hand(P0, &[names::PYROCLASM])
         .battlefield(P1, &[BEARS])
@@ -139,7 +139,7 @@ const REDIRECTED_FROM_PERMANENTS: &[Scenario] = &[
             ME.controls(ADAMANTOISE, 1),
         ]),
     Scenario::new("A creature that blocks beside Ancient Adamantoise is dealt no damage")
-        .interaction(&[WURM, BEARS])
+        .interaction(&[WURM])
         .battlefield(P0, &[ADAMANTOISE, BEARS])
         .battlefield(P1, &[WURM])
         .at(2, P1, TurnStep::PrecombatMain)

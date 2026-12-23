@@ -7266,6 +7266,15 @@
       "untestable": "Mondrak, Glory Dominus (token doubling) is not implemented yet"
     }
   ],
+  "Glimmerpost": [
+    {
+      "published_at": "2011-01-01",
+      "hash": "09288e8555fa",
+      "scenario": [
+        "Glimmerpost counts each player's Loci"
+      ]
+    }
+  ],
   "Gloom Sower": [
     {
       "published_at": "2020-06-23",
