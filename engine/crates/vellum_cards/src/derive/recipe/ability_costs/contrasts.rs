@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart,
-    CounterKind, Filter, ManaCost, Measure, Node, Objects, Players, Span, Supertypes, Tally, Types,
-    Zone,
+    CounterKind, Face, Filter, ManaCost, Measure, Node, Objects, Players, Span, Supertypes, Tally,
+    Types, Zone,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, Permanent};
@@ -480,7 +480,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
 
             // When `count >= 2`, one fodder too few cannot activate.
             let own = pays_with_itself(def, place, chosen_filter, other);
-            if count >= 2 + own {
+            if count >= 2 + own && !another_is_payable(face, index, zone, lands.len()) {
                 let fodders = count - own - 1;
                 let mut short = Opening::new(
                     def,
@@ -553,6 +553,26 @@ pub(super) fn pays_with_itself(def: &CardDef, place: Place, filter: Filter, othe
             && !other
             && matches(filter, def, P0, Zone::Battlefield),
     )
+}
+
+/// Whether `face` has another activated ability that `lands` lands alone can pay for.
+/// [`vellum_scenario_types::Assertion::ActivationAvailable`] asks about the whole permanent, so
+/// a board that is one fodder short of the ability at `index` would still offer that other one,
+/// as The Gold Saucer's coin flip is offered beside its draw.
+pub(super) fn another_is_payable(face: &Face, index: u8, zone: Zone, lands: usize) -> bool {
+    face.abilities.iter().enumerate().any(|(at, ability)| {
+        at != usize::from(index)
+            && ability.kind() == AbilityKind::Activated
+            && ability.zones().contains(zone)
+            && ability.targets().is_empty()
+            && ability.condition().is_none()
+            && ability
+                .cost()
+                .parts()
+                .iter()
+                .all(|&part| part == CostPart::TAP)
+            && usize::from(ability.cost().mana.mana_value()) <= lands
+    })
 }
 
 pub(super) fn admit_fodder(

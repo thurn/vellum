@@ -1179,5 +1179,33 @@
       "class"
     ],
     "extra": []
+  },
+  "Garland, Knight of Cornelia // Chaos, the Endless": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"from your graveyard\", where the ability is activated from, and prints \"under its owner's control\", which is the player who returns it.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Kuja, Genome Sorcerer // Trance Kuja, Fate Defied": {
+    "reason": "wording",
+    "note": "The renderer says \"Wizard source\" for a Wizard that deals damage and repeats who is dealt the doubled damage.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark": {
+    "reason": "wording",
+    "note": "The renderer says \"a creature an opponent controlled died\" for \"a creature died under an opponent's control\".",
+    "missing": [],
+    "extra": [
+      "controlled"
+    ]
   }
 }
