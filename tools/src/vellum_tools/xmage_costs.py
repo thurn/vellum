@@ -8,13 +8,18 @@ import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
-from .mana_symbols import SELF_REFERENCE, cost_text, equip_line
+from .mana_symbols import cost_text, equip_line
 from . import xmage_classes, xmage_guards
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
     from .xmage_trace import Position
+
+
+# A granted ability's effect can start with its reference to itself, as `"{T}: This creature
+# deals 1 damage"`, so `SELF_REFERENCE`, which needs a space before it, would miss it.
+GRANTED_SELF_REFERENCE: re.Pattern[str] = re.compile(r"\b[Tt]his \w+")
 
 
 def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
@@ -75,8 +80,10 @@ def granted_text(cards: Cards, card: str, how: str, ability: Json) -> str | None
     ]
     if len(quoted) != 1:
         return None
-    effect = SELF_REFERENCE.split(quoted[0], maxsplit=1)[0]
-    first = effect.partition(". ")[0].rstrip('."')
+    # The marks can close before the paragraph ends, as before Witches' Eye's reminder text.
+    enclosed = quoted[0].partition('"')[0]
+    effect = GRANTED_SELF_REFERENCE.split(enclosed, maxsplit=1)[0]
+    first = effect.partition(". ")[0].rstrip(".")
     return " ".join([text, *first.split()[:EFFECT_WORDS]])
 
 
