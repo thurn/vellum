@@ -324,6 +324,20 @@ impl Ctx {
         vec![format!("{clause} to the battlefield{how} under {control}")]
     }
 
+    /// "Exile Shiva, then return it to the battlefield", the last chapter of a Saga that
+    /// returns itself. It names no controller: a returned card is its owner's by default.
+    pub(super) fn chapter_self_return(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        (self.ability.is_some_and(|a| a.chapter_numbers().is_some())
+            && matches!(effect, Effect::Exile(Objects::This))
+            && matches!(next, Effect::ReturnToBattlefield(Objects::Those)))
+        .then(|| {
+            format!(
+                "{}, then return it to the battlefield",
+                self.effect(effect).join(". ")
+            )
+        })
+    }
+
     /// "Put target card into its owner's graveyard".
     pub(super) fn put_into_graveyard(&mut self, objects: Objects) -> Vec<String> {
         let to = owners(self.is_plural(objects), "graveyard");

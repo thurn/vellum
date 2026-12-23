@@ -11,7 +11,7 @@ use super::effects::says_nothing;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
 use crate::ability::{Ability, AbilityKind, Behavior};
-use crate::characteristics::Keywords;
+use crate::characteristics::{Keywords, Types};
 use crate::cost::{CastingOption, Castings, Cost};
 use crate::definition::{CardDef, Face, FaceIx};
 use crate::effect::{Amount, Effect, Players};
@@ -76,14 +76,20 @@ fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOpt
 }
 
 /// The paragraph `text` of the face's ability at `index`, after its flavor word if it has one
-/// (see CR 207.2d), as Tonberry's "Chef's Knife — During your turn, ...".
+/// (see CR 207.2d), as Tonberry's "Chef's Knife — During your turn, ...". A chapter ability's
+/// word follows its chapter symbols: "I, II — Heavenly Strike — Tap ...".
 fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
     match face
         .flavor_words
         .iter()
         .find(|f| f.ability.index() == index)
     {
-        Some(flavor) => format!("{} — {text}", flavor.word),
+        Some(flavor) => match text.split_once(" — ") {
+            Some((symbols, body)) if face.abilities[index].chapter_numbers().is_some() => {
+                format!("{symbols} — {} — {body}", flavor.word)
+            }
+            _ => format!("{} — {text}", flavor.word),
+        },
         None => text,
     }
 }
@@ -191,6 +197,20 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     lines.join("\n")
 }
 
+/// The keywords a Saga creature prints after its chapters: all but those that say how it is
+/// cast, which are flash and the ones that help pay its cost.
+fn keywords_after_chapters(face: &Face) -> Keywords {
+    let saga_creature = face.types.contains(Types::CREATURE)
+        && face.abilities.iter().any(|a| a.chapter_numbers().is_some());
+    if saga_creature {
+        (face.keywords)
+            .minus(OBJECT_COST_KEYWORDS)
+            .minus(Keywords::FLASH)
+    } else {
+        Keywords::NONE
+    }
+}
+
 /// The rules text before the face's numbered abilities, in Oracle order.
 fn opening_paragraphs(
     ctx: &mut Ctx,
@@ -264,10 +284,11 @@ fn opening_paragraphs(
         );
         lines.push("Convoke, delve".to_owned());
     } else if !trailing_haste {
+        let later = keywords_after_chapters(face);
         push_keywords(
             &mut lines,
             ctx.words
-                .landwalk(face.keywords.minus(SEPARATE_KEYWORD_LINES)),
+                .landwalk(face.keywords.minus(SEPARATE_KEYWORD_LINES).minus(later)),
         );
     }
     if face.keywords.contains(Keywords::ASCEND) {
@@ -296,13 +317,13 @@ fn append_closing_paragraphs(
             lines.extend(permissions_using(face, option));
         }
     }
-    if trailing_keywords {
-        let rest = face
-            .keywords
-            .minus(OBJECT_COST_KEYWORDS)
-            .minus(SEPARATE_KEYWORD_LINES);
-        push_keywords(lines, ctx.words.landwalk(rest));
-    }
+    let trailing = if trailing_keywords {
+        face.keywords.minus(OBJECT_COST_KEYWORDS)
+    } else {
+        keywords_after_chapters(face)
+    };
+    let rest = trailing.minus(SEPARATE_KEYWORD_LINES);
+    push_keywords(lines, ctx.words.landwalk(rest));
     if fuse {
         lines.push("Fuse".to_owned());
     }

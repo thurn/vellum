@@ -37,6 +37,7 @@ mod retarget;
 mod sacrifice;
 mod self_reference;
 mod statics;
+mod summons;
 mod then_joins;
 mod trigger_wordings;
 mod triggers_and_effects;
