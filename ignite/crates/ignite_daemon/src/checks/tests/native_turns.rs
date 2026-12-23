@@ -164,7 +164,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     // Inside its turn, the running sweep keeps the slot. A later deadline arrives.
     let running = &first;
     assert!(
-        NativeSweep::yielding(&at(start + TURN_S - 1.), running)
+        NativeSweep::yielding(&at(start + TURN_S - 1.), running, None)
             .unwrap()
             .is_none()
     );
@@ -172,7 +172,12 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     let both = [schedule("matrix"), schedule("daily")];
     candidate_round::publish_schedules(&hub, &policy, &both, due.plus_seconds(later)).unwrap();
     let turn = start + TURN_S;
-    let yielded = NativeSweep::yielding(&at(turn), running).unwrap().unwrap();
+    // A command under way when the turn ends finishes first, and the next one is stopped.
+    let yields = |began: f64| {
+        NativeSweep::yielding(&at(turn), running, Some(due.plus_seconds(began))).unwrap()
+    };
+    assert!(yields(turn - 420.).is_none());
+    let yielded = yields(turn).unwrap();
     assert!(matches!(&yielded, Request::Claim { yielding: Some(f), .. } if f == "matrix"));
     // A day overdue, a one-check sweep runs to its end: its turn would cost a corpus run
     // everything it had done. A matrix still yields, as it resumes from its passes.
@@ -181,7 +186,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single)
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single, None)
             .unwrap()
             .is_none()
     );
@@ -190,7 +195,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix)
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix, None)
             .unwrap()
             .is_some()
     );

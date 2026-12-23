@@ -8,6 +8,7 @@ use crate::land::env::LandTrees;
 use crate::server::{Verb, error_reply};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::native::{self, Coverage};
 use std::sync::Mutex;
 
@@ -78,7 +79,13 @@ impl NativeSweep {
             if self.queued().is_some() {
                 return Ok(());
             }
-            let Some(claim) = running.and_then(|job| Self::yielding(ctx, &job).transpose()) else {
+            let step = server
+                .steps()
+                .by_handle(&handle)
+                .and_then(|activity| activity.timing().1)
+                .map(|(_, began)| began);
+            let Some(claim) = running.and_then(|job| Self::yielding(ctx, &job, step).transpose())
+            else {
                 return Ok(());
             };
             let reply = ctx.hub.native_sweep(&claim?)?;
@@ -130,9 +137,15 @@ impl NativeSweep {
     /// family there, such as `client-windows-build`, from a turn for over a day.
     /// A sweep whose last attempt made no progress has a longer turn
     /// ([`native::STALLED_TURN_S`]), so a command longer than an ordinary turn can finish.
-    pub(crate) fn yielding(ctx: &Context, running: &Coverage) -> Result<Option<native::Request>> {
+    /// `step` is when the sweep's current build or command began: one that was under way when
+    /// the turn ended finishes first (see [`Coverage::yields`]).
+    pub(crate) fn yielding(
+        ctx: &Context,
+        running: &Coverage,
+        step: Option<Timestamp>,
+    ) -> Result<Option<native::Request>> {
         let now = ctx.clock.now();
-        if !running.turn_over(now) || (running.repair(now) && running.total == 1) {
+        if !running.yields(now, step) || (running.repair(now) && running.total == 1) {
             return Ok(None);
         }
         Ok(Some(native::Request::Claim {

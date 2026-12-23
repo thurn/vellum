@@ -3125,5 +3125,10 @@
     "label": "The `vellum_cards` mutation coverage tests generate only the cards they check, where each test's process generated and played all 6,570 cards' scenarios first.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A scheduled sweep finishes the build or check command under way when its 30-minute turn ends, for up to 90 minutes in all, instead of discarding its work.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
