@@ -64,9 +64,29 @@ fn parts_where(
                 out.push((format!("part {index} {name}"), changed_parts));
             }
         }
+        if out.len() == before {
+            out.extend(untapping(part, parts, &valid).map(|cost| {
+                let name = format!("part {index} untap");
+                (name, cost)
+            }));
+        }
         noted("CostPart", &part, out.len() - before);
     }
     out
+}
+
+/// The cost with `{Q}` in place of the `{T}` that `part` is, for a `{T}` with no other legal
+/// change. A mana ability with a price in mana, such as "{1}, {T}: Add {G}", can be paid with
+/// neither its `{T}` left out nor a sacrifice in its place. Such an ability with `{Q}` can be
+/// paid only when that is the whole of its other cost, so a sacrifice beside the `{T}` goes too.
+fn untapping(
+    part: CostPart,
+    parts: &'static [CostPart],
+    valid: impl Fn(&'static [CostPart]) -> bool,
+) -> Option<&'static [CostPart]> {
+    const UNTAP: &[CostPart] = &[CostPart::UNTAP];
+    let only_source = parts.iter().all(|part| matches!(part, CostPart::This(_)));
+    (part == CostPart::TAP && only_source && valid(UNTAP)).then_some(UNTAP)
 }
 
 /// Emerge and harmonize select one permanent or at most one, respectively.

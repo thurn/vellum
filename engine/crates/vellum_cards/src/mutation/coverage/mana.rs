@@ -235,3 +235,48 @@ fn counted_mana_includes_each_copy_and_excludes_other_artifacts() {
     assert!(results.contains(&(1, 1)), "{results:?}");
     assert!(results.contains(&(2, 2)), "{results:?}");
 }
+
+/// The `{T}` of "{1}, {T}, Sacrifice this artifact: Add one mana of any color" can be neither
+/// left out nor replaced alone, since no such mana ability can be paid. Its neighbour untaps.
+#[test]
+fn a_tap_beside_a_mana_price_has_a_playable_neighbour() {
+    use super::super::neighbours::{self, unmutated};
+
+    for card in ["Golden Egg", "Chromatic Star", "Captivating Cave"] {
+        let def = CARDS.get(card).expect("the card has a definition");
+        assert!(
+            !unmutated(def)
+                .iter()
+                .any(|node| node.contains("CostPart::")),
+            "{card}: {:?}",
+            unmutated(def)
+        );
+        assert!(
+            neighbours::mutants(def)
+                .iter()
+                .any(|m| m.kind == Kind::CostPart && m.neighbour.ends_with(" untap")),
+            "{card}: no untap neighbour"
+        );
+        super::assert_no_generated_survivors(&[(card, Kind::CostPart)]);
+    }
+}
+
+/// Tokens that enter attacking are told from tokens that only enter tapped, on a card whose
+/// text says "attacking" without naming a player.
+#[test]
+fn tokens_that_attack_no_one_are_told_apart() {
+    use super::super::neighbours::{self, unmutated};
+
+    let def = CARDS.get("Hero of Bladehold").expect("the card is defined");
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|node| node.ends_with("Players::EachOpponent"))
+    );
+    assert!(
+        neighbours::mutants(def)
+            .iter()
+            .any(|m| m.kind == Kind::EffectPlayers && m.neighbour == "attacking no one")
+    );
+    super::assert_no_generated_survivors(&[("Hero of Bladehold", Kind::EffectPlayers)]);
+}

@@ -493,6 +493,7 @@ impl Generator<'_> {
             .chain(witness::modification::static_layer_openings(def))
             .chain(recipe::extra_replacement_openings(def))
             .chain(witness::keywords::extra_keyword_openings(def))
+            .chain(recipe::last_activation_cost_openings(def))
         {
             self.play_recipe(&opening);
         }
