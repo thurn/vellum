@@ -283,6 +283,9 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_WATER_WAVE: {
             return shade_water_wave(uv, time_s, seed, aspect, tint);
         }
+        case VFX_WEB: {
+            return shade_web(uv, time_s, seed, aspect, tint);
+        }
         default: {
             return vec4<f32>(0.0);
         }
@@ -443,6 +446,9 @@ fn vfx_bloom_gain(kind: u32, style: u32) -> f32 {
         }
         case VFX_WARP: {
             return BLOOM_GAIN_WARP;
+        }
+        case VFX_WEB: {
+            return BLOOM_GAIN_WEB;
         }
         default: {
             return 0.0;

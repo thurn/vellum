@@ -27,6 +27,25 @@
       "where": ["prompt divide-damage"]
     },
     {
+      "name": "web-slinging",
+      "board": "web-slinging",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Spider-Man, Web-Slinger", "press option 2", "Grizzly Bears", "press confirm"]
+    },
+    {
+      "name": "web-slinging-token",
+      "board": "web-slinging-token",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Spider-Man, Web-Slinger", "press option 2", "Octopus Token", "press confirm"]
+    },
+    {
+      "name": "web-slinging-stolen",
+      "board": "web-slinging-stolen",
+      "until": "first priority decision for seat 0",
+      "where": ["controls 1 Control Magic"],
+      "clicks": ["Spider-Man, Web-Slinger", "Grizzly Bears", "press confirm"]
+    },
+    {
       "name": "evidence-payment",
       "board": "evidence-payment",
       "until": "first chooseUpTo decision for seat 0",

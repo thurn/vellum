@@ -48,7 +48,8 @@
     "mill-end": "overlord-of-the-balemurk/balemurk-cast-normally-returns-a-creature-0",
     "shuffle": "ponder/shuffles-after-reordering",
     "gain": "verbs-combat",
-    "warp": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile"
+    "warp": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile",
+    "web": "web-slinging"
   },
   "marks": {
     "class level": "stormchasers-talent/gains-levels-two-and-three",
@@ -66,6 +67,7 @@
     "death burn-away and debris": [{"scene": "verbs-zones", "vfx": "death"}, {"scene": "verbs-zones", "vfx": "death_edge"}],
     "exile swirl and flash": [{"scene": "verbs-zones", "vfx": "vanish_spiral"}],
     "warp exile tear": [{"scene": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile", "vfx": "warp"}],
+    "web-slinging web": [{"scene": "web-slinging", "vfx": "web"}],
     "transformation border flare": [{"scene": "delver-of-secrets/transforming-keeps-the-counter-and-aura", "vfx": "transform_flare"}],
     "summoning sickness swirl": [{"scene": "marks", "vfx": "sickness_smoke"}],
     "castable graveyard wisps": [{"scene": "flashback", "vfx": "violet_wisps"}],

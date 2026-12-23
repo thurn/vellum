@@ -162,6 +162,8 @@ vfx_kinds! {
     WaterRing = 59,
     /// A foaming wave that curls round where a surface was and breaks into drops.
     WaterWave = 60,
+    /// A white web that spreads round a surface, holds, and comes apart thread by thread.
+    Web = 61,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

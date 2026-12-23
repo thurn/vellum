@@ -24,6 +24,17 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         },
         id: None,
     });
+    let mut web_stack = Table::empty(20);
+    web_stack.stack.push(Entry {
+        item: StackItem::Spell {
+            slot: ObjectId(9),
+            targets: Vec::new(),
+            x: 0,
+            paid: vec![crate::protocol::PaidCost::WebSlinging],
+            count: 1,
+        },
+        id: None,
+    });
     let mut warp_stack = Table::empty(20);
     let mut warp = ability(true);
     let StackItem::Ability { text, .. } = &mut warp else {
@@ -413,6 +424,22 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             "bounced",
             vanish(object(1), Why::Return, gone(ZoneName::Hand)),
             &table,
+            vec![],
+        ),
+        (
+            "web-slinging return",
+            fly(
+                ZoneName::Battlefield,
+                Why::Effect,
+                card(1, ZoneName::Hand, you),
+            ),
+            &web_stack,
+            vec![],
+        ),
+        (
+            "web-slinging token",
+            vanish(object(1), Why::Effect, None),
+            &web_stack,
             vec![],
         ),
         // An opponent's spell returned from the stack to their hand breaks up as a countered

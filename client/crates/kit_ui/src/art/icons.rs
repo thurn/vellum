@@ -8,7 +8,7 @@ use crate::widgets::icons::{
     CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT,
     GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON,
     PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER,
-    SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
+    SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WEB, WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -130,6 +130,29 @@ const PEAK: [Shape; 3] = [
     stroked("M8.6 10.4 L10.4 11.8 L12 9.6 L13.6 11.8 L15.4 10.4", 1.1),
 ];
 
+/// A corner badge's icon or a counter disc's mark (`table::badges`).
+const fn mark(icon: IconId, shapes: &'static [Shape]) -> Artwork {
+    Artwork {
+        icon,
+        size: LOCK_SIDE,
+        view: BOX_16,
+        shapes,
+    }
+}
+
+/// [`filled`] even-odd, so a path inside another leaves a hole.
+const fn pierced(data: &'static str) -> Shape {
+    Shape {
+        data,
+        fill: Some(Fill {
+            ink: 1.0,
+            even_odd: true,
+        }),
+        stroke: None,
+        rotate: None,
+    }
+}
+
 const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
     Artwork {
         icon,
@@ -161,7 +184,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 70] = [
+const WIDGETS: [Artwork; 71] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -504,20 +527,12 @@ const WIDGETS: [Artwork; 70] = [
     // The lock of a permanent that doesn't untap, `MARK_ICONS.lock` in components/Card.tsx:
     // filled even-odd, so the shackle's hole is left empty. It is drawn on the card's face
     // (`kit_base::geometry::badges`), not in the flat layer.
-    Artwork {
-        icon: LOCK,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[Shape {
-            data: "M4 7 V5 A4 4 0 0 1 12 5 V7 H14 V15 H2 V7 Z M6 7 H10 V5 A2 2 0 0 0 6 5 Z",
-            fill: Some(Fill {
-                ink: 1.0,
-                even_odd: true,
-            }),
-            stroke: None,
-            rotate: None,
-        }],
-    },
+    mark(
+        LOCK,
+        &[pierced(
+            "M4 7 V5 A4 4 0 0 1 12 5 V7 H14 V15 H2 V7 Z M6 7 H10 V5 A2 2 0 0 0 6 5 Z",
+        )],
+    ),
     // An open book corner badge (`table::badges`).
     Artwork {
         icon: BOOK,
@@ -545,20 +560,12 @@ const WIDGETS: [Artwork; 70] = [
         ],
     },
     // A horizontal rift star corner badge (`table::badges`).
-    Artwork {
-        icon: WARP,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[Shape {
-            data: "M1 8 L5.5 6.5 L8 1.5 L10.5 6.5 L15 8 L10.5 9.5 L8 14.5 L5.5 9.5 Z M8 5.2 L6.5 8 L8 10.8 L9.5 8 Z",
-            fill: Some(Fill {
-                ink: 1.0,
-                even_odd: true,
-            }),
-            stroke: None,
-            rotate: None,
-        }],
-    },
+    mark(
+        WARP,
+        &[pierced(
+            "M1 8 L5.5 6.5 L8 1.5 L10.5 6.5 L15 8 L10.5 9.5 L8 14.5 L5.5 9.5 Z M8 5.2 L6.5 8 L8 10.8 L9.5 8 Z",
+        )],
+    ),
     button(
         INFO,
         &[stroked(
@@ -568,35 +575,19 @@ const WIDGETS: [Artwork; 70] = [
     ),
     // Two stone peaks, the corner badge of an earthbent land (`table::badges`). It stands for
     // the badge MTG Arena puts beside the land's haste icon while earthbend's ability waits.
-    Artwork {
-        icon: EARTHBEND,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[Shape {
-            data: "M0.5 14.5 L5.5 4 L8 8.5 L10.5 2 L15.5 14.5 Z M5.5 7.5 L3.4 12 H7.6 Z",
-            fill: Some(Fill {
-                ink: 1.0,
-                even_odd: true,
-            }),
-            stroke: None,
-            rotate: None,
-        }],
-    },
+    mark(
+        EARTHBEND,
+        &[pierced(
+            "M0.5 14.5 L5.5 4 L8 8.5 L10.5 2 L15.5 14.5 Z M5.5 7.5 L3.4 12 H7.6 Z",
+        )],
+    ),
     // Three claw marks, the corner badge of a monstrous permanent (`table::badges`).
-    Artwork {
-        icon: MONSTROUS,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[Shape {
-            data: "M2 3 L4 2 L8 14 L6.2 14.6 Z M6.5 2 L8.5 1.4 L11.6 12.6 L9.8 13.2 Z M11 2.6 L13 2.2 L15 10.6 L13.3 11 Z",
-            fill: Some(Fill {
-                ink: 1.0,
-                even_odd: false,
-            }),
-            stroke: None,
-            rotate: None,
-        }],
-    },
+    mark(
+        MONSTROUS,
+        &[filled(
+            "M2 3 L4 2 L8 14 L6.2 14.6 Z M6.5 2 L8.5 1.4 L11.6 12.6 L9.8 13.2 Z M11 2.6 L13 2.2 L15 10.6 L13.3 11 Z",
+        )],
+    ),
     // Three chain links in a row, the corner badge of a permanent that skips its next untap
     // step (`table::badges`): two end links with a taller link threaded between them.
     Artwork {
@@ -688,20 +679,12 @@ const WIDGETS: [Artwork; 70] = [
         )],
     },
     // A heater shield, the mark on a shield counter's disc (`table::badges`).
-    Artwork {
-        icon: SHIELD,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[Shape {
-            data: "M2.5 2 H13.5 V8 C13.5 11.5 10.8 13.6 8 15 C5.2 13.6 2.5 11.5 2.5 8 Z M5 4.2 V8 C5 10 6.3 11.3 8 12.4 C9.7 11.3 11 10 11 8 V4.2 Z",
-            fill: Some(Fill {
-                ink: 1.0,
-                even_odd: true,
-            }),
-            stroke: None,
-            rotate: None,
-        }],
-    },
+    mark(
+        SHIELD,
+        &[pierced(
+            "M2.5 2 H13.5 V8 C13.5 11.5 10.8 13.6 8 15 C5.2 13.6 2.5 11.5 2.5 8 Z M5 4.2 V8 C5 10 6.3 11.3 8 12.4 C9.7 11.3 11 10 11 8 V4.2 Z",
+        )],
+    ),
     // A twenty-sided die seen face on: the outline of an icosahedron, its nearest face as a
     // triangle, and the edges that join the triangle's corners to the outline.
     Artwork {
@@ -789,4 +772,19 @@ const WIDGETS: [Artwork; 70] = [
         view: BOX_24,
         shapes: &[filled("M0 2 L16 12 L0 22 Z")],
     },
+    // A spider's web, the corner badge of a spell cast for its web-slinging cost
+    // (`table::badges`): four crossed threads under two rings that sag between them.
+    mark(
+        WEB,
+        &[
+            stroked(
+                "M14.84 10.83 L1.16 5.17 M10.83 14.84 L5.17 1.16 M5.17 14.84 L10.83 1.16 M1.16 10.83 L14.84 5.17",
+                0.9,
+            ),
+            stroked(
+                "M13.73 10.37 Q10.72 10.72 10.37 13.73 Q8 11.84 5.63 13.73 Q5.28 10.72 2.27 10.37 Q4.16 8 2.27 5.63 Q5.28 5.28 5.63 2.27 Q8 4.16 10.37 2.27 Q10.72 5.28 13.73 5.63 Q11.84 8 13.73 10.37 M11.14 9.3 Q9.49 9.49 9.3 11.14 Q8 10.11 6.7 11.14 Q6.51 9.49 4.86 9.3 Q5.89 8 4.86 6.7 Q6.51 6.51 6.7 4.86 Q8 5.89 9.3 4.86 Q9.49 6.51 11.14 6.7 Q10.11 8 11.14 9.3",
+                0.9,
+            ),
+        ],
+    ),
 ];

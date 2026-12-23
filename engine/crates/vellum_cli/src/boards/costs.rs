@@ -1,17 +1,18 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, CAPSIZE, COUNTERSPELL, CUT_RIBBONS,
-    DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION,
-    FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, ISLAND, JACE_VRYNS_PRODIGY,
-    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS,
-    ROLLING_THUNDER, SLICKSHOT_SHOW_OFF, SNUFF_OUT, STOCK_UP, STRIP_MINE, SWAMP,
-    THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
+    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
+    CRUSH_OF_TENTACLES, CUT_RIBBONS, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER,
+    FATAL_PUSH, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GRIZZLY_BEARS, ISLAND,
+    JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME,
+    OTAWARA_SOARING_CITY, PLAINS, ROLLING_THUNDER, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
+    SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
+    WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
-use super::shorthand::{LANDS, choose};
+use super::shorthand::{LANDS, OCTOPUS_TOKEN, choose};
 
 /// Both seats can cast an instant. Force of Negation can exile a card only on the other turn.
 const fn force(name: &'static str, active: Seat) -> Scenario {
@@ -25,6 +26,20 @@ const fn force(name: &'static str, active: Seat) -> Scenario {
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(CAST)
+}
+
+/// `returned` is tapped between two untapped creatures, so web-slinging can return only it. The
+/// opponent holds the card that makes the Octopus token.
+const fn web_slinging(name: &'static str, returned: &'static [Permanent]) -> Scenario {
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[SPIDER_MAN_WEB_SLINGER, STOCK_UP])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS])
+        .permanents(P0, returned)
+        .hand(P1, &[CRUSH_OF_TENTACLES])
+        .battlefield(P1, &[ISLAND, JACE_VRYNS_PRODIGY])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
 }
 
 /// The three legendary creatures reduce Otawara's activation to {U}.
@@ -71,6 +86,36 @@ pub(super) const COSTS: &[Scenario] = &[
             Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
             choose(P0, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        ]),
+    web_slinging(
+        "web-slinging",
+        &[
+            Permanent::new(ADELINE_RESPLENDENT_CATHAR),
+            Permanent::new(GRIZZLY_BEARS).tapped(),
+            Permanent::new(ELITE_SPELLBINDER),
+        ],
+    ),
+    web_slinging(
+        "web-slinging-token",
+        &[
+            Permanent::new(ADELINE_RESPLENDENT_CATHAR),
+            Permanent::token(OCTOPUS_TOKEN).tapped(),
+            Permanent::new(ELITE_SPELLBINDER),
+        ],
+    ),
+    // The creature that Control Magic took goes to the opponent's hand.
+    Scenario::new("web-slinging-stolen")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[SPIDER_MAN_WEB_SLINGER, CONTROL_MAGIC])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, PLAINS])
+        .permanents(P1, &[Permanent::new(GRIZZLY_BEARS).tapped()])
+        .hand(P1, &[STOCK_UP])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, CONTROL_MAGIC),
+            choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
+            Action::Resolve,
         ]),
     Scenario::new("evidence-payment")
         .battlefield(P0, &[FORENSIC_RESEARCHER, ISLAND])

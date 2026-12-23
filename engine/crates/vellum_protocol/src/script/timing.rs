@@ -22,7 +22,7 @@ mod rules;
 #[cfg(test)]
 mod tests;
 
-pub use cases::case_of;
+pub use cases::{case_of, web_slinging};
 pub use chain::Chain;
 pub use effects::effects_of;
 pub use own::{OwnStep, OwnTiming, OwnTimings, own_timings};

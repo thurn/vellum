@@ -3430,6 +3430,24 @@
     },
     {
       "kind": "settled",
+      "name": "Web-slinging",
+      "rule": "As a web-slinging cost is paid, a white web is at once over the tapped creature that is returned. The creature whitens and flies out of the web to its owner's hand, and the web stays where the creature was until its threads come apart, about a second later. A double-faced creature shows its front face as it leaves. A token fades out under the web, and nothing flies. The spell is on the stack before that, and wears a golden web badge in its top-left corner until it leaves the stack. It is the same from both seats. Baseline graphics have the glow of any other return to a hand in place of the web.",
+      "arena": {
+        "does": "The spell is on the stack with a golden web badge at its top left while the opponent's mana flies to it. Then the tapped Leyline Weaver turns white, a web wider than the card appears around its middle within a few frames, and the whole card flies up to its owner's hand in about 0.5 s. The web stays, partly under the neighboring creature, and fades about 0.9 s after it appeared.",
+        "evidence": [
+          {
+            "recording": "VXnx3DA7NkQ",
+            "time": "23:54.2"
+          },
+          {
+            "recording": "VXnx3DA7NkQ",
+            "time": "30:01.53"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Whose turn it is and who must decide",
       "rule": "In the Enhanced tier the active player's life orb glows for the whole turn: a hot rim round the orb and a streak along its arms, orange on the viewer's orb and blue on the opponent's. From the beginning of combat to its end the glow's rim brightens, and a band of light runs round it once every two seconds, with no spikes (exception 10). While a player must decide, pale gold rays fan up from behind their orb, flaring as they come on and shimmering until the player acts; the opponent's thinking indicator (exception 9) still shows beneath their orb. Each glow comes up in 0.18 s and goes in 0.25 s. The Baseline tier keeps the orb's own orange flare for the active player and draws a pale gold burst of rays behind the orb of whoever must decide, with no combat mark. An extra turn has no mark of its own: the turn banner is shown again for the same player, as \"OPPONENT'S TURN\" is when Emrakul, the Aeons Torn's extra turn follows the opponent's turn, with no \"YOUR TURN\" between them. The white \"3 >>\" at the top right of those frames stays the same across the extra turn and is not a count of turns to come, so it is not drawn.",
       "arena": {
@@ -5221,6 +5239,12 @@
           "delay": null,
           "stagger": null,
           "curve": "ease-out"
+        },
+        "web-slinging return": {
+          "duration": 500,
+          "delay": null,
+          "stagger": null,
+          "curve": "ease-out"
         }
       },
       "effects": [
@@ -5276,6 +5300,11 @@
           "effect": "escape",
           "when": "start",
           "case": "escape"
+        },
+        {
+          "effect": "web",
+          "when": "start",
+          "case": "web-slinging return"
         }
       ]
     },
@@ -5359,7 +5388,7 @@
     },
     {
       "name": "vanish",
-      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand, or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together. In a run of more than two abilities resolving one after another, with no spell cast and no new step of the turn between them, every step after the second resolution plays faster, a quarter again faster with each resolution up to twice the usual pace (`chain`).",
+      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand (except for a web-slinging cost, which has a flight), or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together. In a run of more than two abilities resolving one after another, with no spell cast and no new step of the turn between them, every step after the second resolution plays faster, a quarter again faster with each resolution up to twice the usual pace (`chain`).",
       "arena": {
         "does": "A destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes, and a returned one glows and is gone; none flies to a pile or a hand. A countered spell crumbles on the stack. A resolved instant darkens and dissolves there, or shrinks into its graveyard. A finished ability is gone between two frames. A spell that targets and destroys a permanent first fires a bolt in its colors from the stack: a flash on the spell, about 0.28 s of flight, and a white flash with sparks and licks of light on the permanent, which then breaks up. Wrath of the Skies clears the affected cards together after the energy payment. In a long run of resolutions the later ones go quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack to its damage, and each of ten storm copies of Tendrils of Agony in a row about 1.2 to 1.5 s.",
         "evidence": [
@@ -5499,6 +5528,12 @@
           "delay": 70,
           "stagger": null,
           "curve": "none"
+        },
+        "web-slinging token": {
+          "duration": 400,
+          "delay": 0,
+          "stagger": null,
+          "curve": "none"
         }
       },
       "effects": [
@@ -5553,6 +5588,11 @@
           "effect": "warp",
           "when": "start",
           "case": "warped"
+        },
+        {
+          "effect": "web",
+          "when": "start",
+          "case": "web-slinging token"
         },
         {
           "effect": "glow",
@@ -6678,6 +6718,25 @@
           {
             "recording": "EyXrltZ1IBE",
             "time": "5:48.83"
+          }
+        ]
+      }
+    },
+    {
+      "name": "web",
+      "shows": "A white web is thrown over a creature returned to its owner's hand for a web-slinging cost, under a puff of white that clears at once. It stays where the creature was while the card flies away, and its threads come apart as it ends. Baseline has the orange burst and ring of any other return to a hand.",
+      "layer": "over",
+      "values": {
+        "duration": 950,
+        "delay": null,
+        "curve": "linear"
+      },
+      "arena": {
+        "does": "A web about twice as wide as the creature appears around its middle within a few frames, with pale shafts of light, and fades about 0.9 s later.",
+        "evidence": [
+          {
+            "recording": "VXnx3DA7NkQ",
+            "time": "30:01.53"
           }
         ]
       }

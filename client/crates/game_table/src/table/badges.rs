@@ -30,7 +30,7 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SADDLED, SHIELD, STUN, WARP,
+    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SADDLED, SHIELD, STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -100,10 +100,11 @@ pub struct Badges {
     /// sorted by it: the name itself, or its first five letters and an ellipsis if it is longer
     /// than six, as the web's `NamedCounterBadge` cuts it.
     names: Vec<(Box<str>, Block)>,
-    /// Where the atlas holds the lock, adventure book, warp, earthbend, monstrous and chain icons.
+    /// Where the atlas holds the corner badges' icons.
     lock: Option<Sprite>,
     book: Option<Sprite>,
     warp: Option<Sprite>,
+    web: Option<Sprite>,
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
@@ -205,6 +206,7 @@ impl Badges {
             (LOCK, &mut self.lock),
             (BOOK, &mut self.book),
             (WARP, &mut self.warp),
+            (WEB, &mut self.web),
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
             (SADDLED, &mut self.saddled),
@@ -330,11 +332,11 @@ pub(super) struct On {
 impl Badges {
     /// Draws a battlefield card's badges in budget order: plaque, pile count, lock, Class
     /// levels, counter discs, Saga chapters, then named counters. Copy labels and notes use
-    /// the frame's text budget.
+    /// the frame's text budget. A spell that is `web_slung` wears a web on the stack.
     /// Returns the note it drew.
     pub(super) fn write(
         &self,
-        (object, face, copies): (&ObjectView, Option<&ListedFace>, u64),
+        (object, face, (copies, web_slung)): (&ObjectView, Option<&ListedFace>, (u64, bool)),
         on: &On,
         builder: &mut FrameBuilder,
     ) -> Option<&str> {
@@ -353,6 +355,7 @@ impl Badges {
                 (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
                     Some(self.book)
                 }
+                (ZoneName::Stack, _) if web_slung => Some(self.web),
                 _ => None,
             };
             match icon {
@@ -437,7 +440,7 @@ impl Badges {
         self.note(line, (card, on), builder).then_some(said)
     }
 
-    /// Writes a `MarkBadge` icon (untap lock, adventure book, warp, earthbend or monstrous mark)
+    /// Writes a `MarkBadge` icon (untap lock, adventure book, warp or another mark)
     /// onto `card` in its top-left corner, or `nth` badges to the right of it: a counter's panel
     /// with the icon in gold. Nothing is written before the icon's sprite arrives.
     fn write_corner_icon(

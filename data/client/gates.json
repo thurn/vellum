@@ -319,6 +319,10 @@
     "vfx_water_wave": {
       "samples": 0,
       "expressions": 440
+    },
+    "vfx_web": {
+      "samples": 0,
+      "expressions": 560
     }
   },
   "tests": {

@@ -6160,6 +6160,7 @@ spellskite/takes-a-spells-target-and-is-paid-with-2-life-2
 spellskite/takes-a-spells-target-and-is-paid-with-2-life-bounced-2
 sphinx-of-false-conclusions/sphinx-dies-as-a-card-then-as-a-token
 spider-man-web-slinger/a-tapped-token-returned-for-web-slinging-ceases-to-exist
+spider-man-web-slinger/a-transformed-creature-returned-for-web-slinging-shows-its-front-face
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand-ways-0
 spider-man-web-slinger/untapping-the-only-tapped-creature-for-w-cannot-pay-web-slinging
@@ -7513,6 +7514,9 @@ wear-tear/tear-destroys-only-the-enchantment
 wear-tear/wear-allows-its-target-to-regenerate
 wear-tear/wear-allows-its-target-to-regenerate-0
 wear-tear/wear-destroys-only-the-artifact
+web-slinging
+web-slinging-stolen
+web-slinging-token
 whirlpool-whelm/a-lost-clash-returns-the-creature-to-hand
 whirlpool-whelm/a-lost-clash-returns-the-creature-to-hand-ask-2
 whirlpool-whelm/a-lost-clash-returns-the-creature-to-hand-no-2

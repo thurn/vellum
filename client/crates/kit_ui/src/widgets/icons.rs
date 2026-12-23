@@ -80,9 +80,11 @@ pub const PLAY: IconId = IconId(68);
 pub const CARET_RIGHT: IconId = IconId(69);
 /// The atlas size of [`CARET_RIGHT`], in logical points.
 pub const CARET_SIDE: u16 = 14;
+/// A spider's web, the corner badge of a spell cast for its web-slinging cost (`table::badges`).
+pub const WEB: IconId = IconId(70);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = CARET_RIGHT.0 + 1;
+const PAD_FIRST: u16 = WEB.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -93,8 +95,8 @@ pub const fn pad_icon(button: PadButton) -> IconId {
 }
 
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 9] = [
-    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED,
+pub const CORNER_MARKS: [IconId; 10] = [
+    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.
