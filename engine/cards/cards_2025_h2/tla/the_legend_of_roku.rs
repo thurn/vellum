@@ -46,8 +46,7 @@ pub static CARD: CardDef = card_with_shape(
         ]),
         Printed::AvatarRoku.abilities(&[
             firebending(4),
-            Ability::activated(Cost::mana(mana("{8}")))
-                .effect(&create_tokens(you(), &DRAGON, 1)),
+            Ability::activated(Cost::mana(mana("{8}"))).effect(&create_tokens(you(), &DRAGON, 1)),
         ]),
     ],
 )

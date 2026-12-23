@@ -28,11 +28,8 @@ pub static CARD: CardDef = Printed::GuruPathik
         )),
         Ability::triggered(&Trigger::casts(Players::You, LESSON_SAGA_OR_SHRINE))
             .target(
-                &TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[creature(), yours()]),
-                )
-                .other(),
+                &TargetSpec::one(TargetKind::Permanent, Filter::All(&[creature(), yours()]))
+                    .other(),
             )
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])

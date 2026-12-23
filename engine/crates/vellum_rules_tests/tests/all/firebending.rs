@@ -22,8 +22,8 @@ use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
 use crate::facade::{
-    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Profile, Replay,
-    Scratch, State, Step, TurnStep, apply, next,
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Profile, Replay, Scratch,
+    State, Step, TurnStep, apply, next,
 };
 use vellum_kernel::format::Format;
 

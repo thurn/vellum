@@ -144,8 +144,8 @@ impl<L: Layout> Scene<'_, L> {
             // subtypes are read from the row kept as it left. See CR 608.2h: "the effect uses
             // the object’s last known information."
             Condition::Is(Objects::TriggeredOn, Filter::SubtypeWord(word))
-                if let Some(spell) = (self.subject.info.object)
-                    .and_then(|object| self.s.departed_spell(object)) =>
+                if let Some(spell) =
+                    (self.subject.info.object).and_then(|object| self.s.departed_spell(object)) =>
             {
                 (spell.copiable.face(self.t).subtypes)
                     .read(&self.words())

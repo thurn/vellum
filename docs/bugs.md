@@ -26,9 +26,9 @@ fixed in the same session. Newest first.
   `kept_mana_of_one_color_fits_the_small_layout` holds it there.
 
 - **A modal ability offered a mode it had no target for.** A mode that targets
-  "another" permanent was judged legal when the ability's own source was the only
-  candidate, so choosing it left a target prompt with no answers. The check of
-  which modes are legal did not pass the ability's source on to the candidate
+  "another" permanent was judged legal when the ability's own source was the
+  only candidate, so choosing it left a target prompt with no answers. The check
+  of which modes are legal did not pass the ability's source on to the candidate
   count, which therefore ignored "another". It now does, the source is a
   parameter every caller of `legal_modes` has to give, and Appa's generated
   scenarios reach the position.
