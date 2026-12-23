@@ -254,7 +254,8 @@ fn share_control(share: Share, left: u64, input: &HudIn) -> Option<Vec<Element>>
 /// card just inside that edge, on a strip low enough to leave the rest of the card free. Both
 /// go above a card the opponent controls, at the top of the phone's table, and below one the
 /// viewer controls, towards the window's foot, so that neither stands over the middle of the
-/// table, where the prompt bar is.
+/// table, where the prompt bar is. The share of a card narrower than a touch target stands
+/// beside the buttons instead (`share_off_card`).
 fn edge_share(
     share: Share,
     left: u64,
@@ -341,17 +342,63 @@ fn edge_share(
         (column_size, gap),
         (theirs, true),
         steppers,
-    )
-    .unwrap_or((None, theirs));
+    );
+    let placed = placement.is_some();
+    let placement = placement.unwrap_or((None, theirs));
     let mut control = column().name(&name).gap(space::S).child(more).child(less);
     control.anchor = Some(edge_anchor(subject, placement, gap));
     shown = shown.height(label_height);
+    let digits = share.amount.checked_ilog10().unwrap_or(0) + 1;
+    let width = label_height.max(digits as f32 * type_style::BODY.size * input.font_scale);
+    if placed
+        && let Some(bounds) = share_off_card(input, slot, (width, label_height), target, steppers)
+    {
+        shown = shown.width(width);
+        shown.anchor = Some(Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO));
+        return Some(vec![control, shown]);
+    }
     shown.anchor = Some(if placement.1 {
         Anchor::Above(subject, -high)
     } else {
         Anchor::Below(subject, -high)
     });
     Some(vec![control, shown])
+}
+
+/// Where the share of a card narrower than a touch target stands, beside the steppers placed
+/// last. Such a card is pressed over its box and the whole margin around it (`PRESS_MARGIN`),
+/// so a share on the card, or reaching past its edge, would leave it and a close neighbour
+/// without a target to press. `None` for a wider card, or where no place is clear.
+fn share_off_card(
+    input: &HudIn,
+    slot: ObjectId,
+    (width, height): (f32, f32),
+    target: f32,
+    steppers: &mut Vec<Rect>,
+) -> Option<Rect> {
+    let layout = input.placement_scene?;
+    let card = layout.bounds(ElementId(u32::from(slot.0)))?;
+    if card.width >= target {
+        return None;
+    }
+    let control = *steppers.last()?;
+    let middle = control.y + (control.height - height) / 2.0;
+    let tops = [middle, control.y, control.bottom() - height];
+    let stage = crate::prompts::stage_rect(input);
+    let candidates: Vec<_> = [control.right() + space::S, control.x - width - space::S]
+        .into_iter()
+        .flat_map(|x| tops.map(|top| rect(x, top, width, height)))
+        .filter(|&bounds| {
+            stage.encloses(bounds, Rect::ROUNDING)
+                && steppers
+                    .iter()
+                    .all(|&placed| intersection(placed, bounds).is_none())
+        })
+        .map(|bounds| inset(bounds, -PRESS_MARGIN))
+        .collect();
+    let (_, bounds) = layout.place("divide share", occupied(true), candidates)?;
+    steppers.push(bounds);
+    Some(bounds)
 }
 
 fn edge_anchor(subject: AnchorTarget, (beside, above): (Option<Rect>, bool), gap: f32) -> Anchor {
