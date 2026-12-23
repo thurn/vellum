@@ -200,6 +200,18 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, false);")
             exporter.emit(f"setChoice({who}, {'true' if learn == 1 else 'false'});")
         return
+    if purpose == "search-zone" and what == "Number":
+        # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
+        # and then, if nothing was found there, whether to search the graveyard.
+        zone = cast(int, pick["n"])
+        if zone == 1:
+            exporter.emit(f"setChoice({who}, false);")
+        exporter.emit(f"setChoice({who}, true);")
+        return
+    if purpose == "dig-alternate" and card is not None:
+        # `MemoriesReturningEffect` chooses each card with a `TargetCard`.
+        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+        return
     mode = printed_mode(action)
     if mode is not None:
         # XMage numbers only the modes that haven't been chosen, where the ability says so.

@@ -6,6 +6,7 @@
 //! • Destroy target creature that was dealt damage this turn.
 //! • Exile up to two target cards from a single graveyard.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

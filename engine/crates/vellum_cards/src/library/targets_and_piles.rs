@@ -34,12 +34,14 @@ const COUNTERSPELL: &str = names::COUNTERSPELL;
 /// and its {R} then pays for the Lightning Bolt it returned.
 pub const SCHEMES_SCENARIOS: &[Scenario] = &[
     Scenario::new("Sorceress's Schemes returns an exiled card with flashback you own")
-        .interaction(&[INSPIRATION])
+        .interaction(&[INSPIRATION, BOLT])
         .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .hand(P0, &[SCHEMES])
         .exile(P0, &[INSPIRATION])
+        .graveyard(P0, &[BOLT])
         .actions(&[
             ME.casts(SCHEMES),
+            ME.targets(INSPIRATION),
             Resolve,
             ME.has(Zone::Hand, INSPIRATION, 1),
         ]),
