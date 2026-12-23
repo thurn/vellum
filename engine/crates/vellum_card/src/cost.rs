@@ -526,6 +526,60 @@ impl Cost {
         })?
     }
 
+    /// The chosen permanent or permanents an exile part takes from the battlefield, as
+    /// harness's "Exile a creature you control" does. Permanents that pay rather than mana are
+    /// not among them.
+    pub fn chosen_exile(&self) -> Option<&'static Chosen> {
+        self.chooses().then(|| {
+            self.parts.iter().find_map(|part| {
+                let CostPart::Chosen(CostAction::Exile, chosen) = part else {
+                    return None;
+                };
+                (chosen.zone == Zone::Battlefield
+                    && !matches!(
+                        chosen.measure,
+                        Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana
+                    ))
+                .then_some(chosen)
+            })
+        })?
+    }
+
+    /// Whether paying it may move a permanent its player chooses off the battlefield: a
+    /// sacrifice, an exile, a return to hand, or craft's materials. That permanent may tap for
+    /// the mana first ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana
+    /// abilities must be activated before costs are paid."), so such a cost pays its mana
+    /// before its other parts.
+    pub fn moves_chosen(&self) -> bool {
+        self.chooses()
+            && self.parts.iter().any(|part| match part {
+                // Every action is named, so a new one must say whether it moves a permanent.
+                CostPart::Chosen(action, _) => match action {
+                    CostAction::Sacrifice | CostAction::ReturnToHand => true,
+                    CostAction::Exile => self.chosen_exile().is_some(),
+                    CostAction::Tap
+                    | CostAction::Untap
+                    | CostAction::Discard
+                    | CostAction::Reveal
+                    | CostAction::RemoveCounter(_)
+                    | CostAction::RemoveCounters(..)
+                    | CostAction::PutCounters(..) => false,
+                },
+                CostPart::Materials(_) => true,
+                CostPart::This(_)
+                | CostPart::Loyalty(_)
+                | CostPart::Life(_)
+                | CostPart::PayCounters(..)
+                | CostPart::OneOf(_)
+                | CostPart::DiscardHand
+                | CostPart::Mill(_)
+                | CostPart::LifeFor(_)
+                | CostPart::GenericFor(_)
+                | CostPart::DiscardAtRandom(_)
+                | CostPart::ExileGranter => false,
+            })
+    }
+
     /// The materials a craft cost takes ([`CostPart::Materials`]).
     pub fn materials(&self) -> Option<&'static Chosen> {
         self.chooses().then(|| {

@@ -24,11 +24,12 @@ use super::outlets::{self, simulate};
 use super::owed;
 use super::parts;
 
-/// A chosen permanent-removing part paid after mana: a sacrifice, a return to hand (ninjutsu's)
-/// or craft's materials.
+/// A chosen permanent-removing part paid after mana: a sacrifice, an exile, a return to hand
+/// (ninjutsu's) or craft's materials.
 #[derive(Clone, Copy)]
 enum ChosenRemoval {
     Sacrifice(&'static Chosen),
+    Exile(&'static Chosen),
     Return(&'static Chosen),
     Materials(&'static Chosen),
 }
@@ -36,7 +37,10 @@ enum ChosenRemoval {
 impl ChosenRemoval {
     fn chosen(self) -> &'static Chosen {
         match self {
-            Self::Sacrifice(chosen) | Self::Return(chosen) | Self::Materials(chosen) => chosen,
+            Self::Sacrifice(chosen)
+            | Self::Exile(chosen)
+            | Self::Return(chosen)
+            | Self::Materials(chosen) => chosen,
         }
     }
 }
@@ -84,9 +88,7 @@ impl<L: Layout> ActivationPayment<L> {
         cost: PaymentCost<L>,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
-        let has_removal = ability.cost().chosen_sacrifice().is_some()
-            || ability.cost().chosen_return().is_some()
-            || ability.cost().materials().is_some();
+        let has_removal = ability.cost().moves_chosen();
         if !has_removal && (!has_rule(t) || !has_colored_symbols(cost)) {
             return None;
         }
@@ -113,6 +115,7 @@ impl<L: Layout> ActivationPayment<L> {
         let removal = cost
             .chosen_sacrifice()
             .map(ChosenRemoval::Sacrifice)
+            .or_else(|| cost.chosen_exile().map(ChosenRemoval::Exile))
             .or_else(|| cost.chosen_return().map(ChosenRemoval::Return))
             .or_else(|| materials.map(ChosenRemoval::Materials))
             .map(|part| (part, words));
@@ -290,6 +293,15 @@ impl<L: Layout> ActivationPayment<L> {
                     self.player,
                     self.source.slot,
                     CostAction::Sacrifice,
+                    chosen,
+                    words,
+                ),
+                ChosenRemoval::Exile(chosen) => parts::payable_through(
+                    s,
+                    t,
+                    self.player,
+                    self.source.slot,
+                    CostAction::Exile,
                     chosen,
                     words,
                 ),

@@ -296,11 +296,8 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let color_rule = activation_payment::has_rule(t)
         && s.object(slot).on_battlefield()
         && activation_payment::has_colored_symbols(cost);
-    let checks_remaining_costs = color_rule
-        || (t.can(Capability::ActivationSacrifice)
-            && (a.cost().chosen_sacrifice().is_some()
-                || a.cost().chosen_return().is_some()
-                || a.cost().materials().is_some()));
+    let checks_remaining_costs =
+        color_rule || (t.can(Capability::ActivationSacrifice) && a.cost().moves_chosen());
     let spent = spent_by_cost(slot, a);
     let paying =
         mana::Paying::activating(s, t, slot, a.is_equip()).owing(owed::of_cost(t, a.cost()));

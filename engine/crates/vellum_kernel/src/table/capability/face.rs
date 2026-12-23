@@ -176,11 +176,7 @@ impl Capability {
             {
                 found |= Capability::ManaSpentOnAnySpell.bit() | Capability::ManaSpentTargets.bit();
             }
-            if a.kind() == AbilityKind::Activated
-                && (a.cost().chosen_sacrifice().is_some()
-                    || a.cost().chosen_return().is_some()
-                    || a.cost().materials().is_some())
-            {
+            if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {
                 found |= Capability::ActivationSacrifice.bit();
             }
             // Toxic's combat damage gives poison counters (see CR 702.164c), which a player
