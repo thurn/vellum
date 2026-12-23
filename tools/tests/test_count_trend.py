@@ -47,6 +47,12 @@ def test_the_floor_counts_only_measurements_under_the_same_bar() -> None:
     assert f.floor == 999_000 and f.creep is None
 
 
+def test_a_rise_since_the_bar_moved_is_creep_with_no_history() -> None:
+    f = count_trend.judge([], 1_006_000, BAR, ancestors())
+    assert f.creep is not None and "+0.60% above 1,000,000" in f.creep
+    assert count_trend.judge([], 1_004_000, BAR, ancestors()).creep is None
+
+
 def test_a_descendant_verified_first_is_not_the_floor() -> None:
     records = [Record("a", 1_000_000, BAR), Record("descendant", 900_000, BAR)]
     f = count_trend.judge(records, 1_001_000, BAR, ancestors("a"))

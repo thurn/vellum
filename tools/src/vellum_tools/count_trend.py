@@ -11,7 +11,8 @@ verifier's counts go in [`history_path`] for its current calibration, and `repor
 - prints the change since the previous measured tip, naming the commits between them;
 - files one "count creep" ticket ([`CREEP_LABEL`]) when one tested range adds more than
   [`STEP_PERCENT`], or the count sits more than [`DRIFT_PERCENT`] above the lowest it reached
-  since the bar last moved, so creep made of steps too small to flag is still caught;
+  since the bar last moved (the bar itself, until a lower count is measured), so creep made of
+  steps too small to flag is still caught;
 - files one "lower the bar" ticket ([`LOWER_LABEL`]) when the count is more than
   [`LOWER_PERCENT`] below the bar, so a gain isn't left as slack for later rises to use up.
 
@@ -113,7 +114,7 @@ def percent(new: int, old: int) -> float:
 @dataclass(frozen=True)
 class Findings:
     previous: Record | None  # the latest earlier measurement of an ancestor commit
-    floor: int | None  # the lowest count of an ancestor measured under the same bar
+    floor: int  # the bar, or the lowest count of an ancestor measured under it if lower
     step: float | None  # percent change since `previous`
     creep: str | None  # why a creep ticket is due, if one is
     lower: str | None  # why a lower-the-bar ticket is due, if one is
@@ -131,12 +132,17 @@ def judge(
 
     The floor also counts only ancestors. Tips are not verified in commit order, so the history
     can hold a descendant's count before an older commit's, and a descendant that changed the
-    benchmarked work is no floor for the commits before it."""
+    benchmarked work is no floor for the commits before it.
+
+    The bar is a floor too, because it was the count when it was set. Moving a bar starts a new
+    history, so without this the first measurement after a move had nothing to drift from: on
+    2026-12-23 the count rose 0.8% within hours of a lower bar and no ticket could be filed.
+    """
     previous = next((r for r in reversed(records) if is_ancestor(r.commit)), None)
     same_bar = [
         r.instructions for r in records if r.bar == bar and is_ancestor(r.commit)
     ]
-    floor = min(same_bar) if same_bar else None
+    floor = min([bar, *same_bar])
     step = percent(measured, previous.instructions) if previous else None
     creep = None
     if previous is not None and step is not None and step > STEP_PERCENT:
@@ -145,7 +151,7 @@ def judge(
             f"({previous.instructions:,} to {measured:,}), over the {STEP_PERCENT}% a "
             f"single tested range may add"
         )
-    elif floor is not None and percent(measured, floor) > DRIFT_PERCENT:
+    elif percent(measured, floor) > DRIFT_PERCENT:
         creep = (
             f"{percent(measured, floor):+.2f}% above {floor:,}, the lowest count since "
             f"the bar was set to {bar:,}: over the {DRIFT_PERCENT}% drift allowed"

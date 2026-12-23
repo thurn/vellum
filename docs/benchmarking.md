@@ -218,7 +218,8 @@ beside the total. It is how a deck that costs more than the others shows.
 
 **The trends.** `tools/src/vellum_tools/ignite/count_trend.py` keeps the gated
 total's history under `$VELLUM_CACHE/ci/counts/<verifier>/`, and files
-`count-lower` and `count-creep` tickets from it. It also keeps two series there.
+`count-lower` and `count-creep` tickets from it. A bar that moves starts a new
+history, whose first floor is the bar. It also keeps two series there.
 `champion-decks` holds one value per deck per tip, and a deck whose instructions
 per step are more than 2% above its lowest since the bar last moved files a
 `count-creep` ticket naming the deck, even while the total passes.
