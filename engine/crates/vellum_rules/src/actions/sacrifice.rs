@@ -149,7 +149,8 @@ pub(crate) fn candidates<L: Layout>(
 /// that's a permanent they don't control." Then every chosen permanent is sacrificed at once
 /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active player ...
 /// makes any choices required, then the next player in turn order ... Then the actions happen
-/// simultaneously." The outcome is the permanents that left the battlefield.
+/// simultaneously." The count is each player's own ([`Run::count_for`]), read before any of them
+/// sacrifices. The outcome is the permanents that left the battlefield.
 ///
 /// Out of line: a game without a card that says this never comes here.
 #[cold]
@@ -162,12 +163,12 @@ pub(crate) fn chosen_instruction<L: Layout>(
     distinct_types: Types,
     other: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
-    if count == 0 {
-        return Ok(Outcome::NOTHING);
-    }
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
+        let count = run.count_for(player, count)?;
+        if count == 0 {
+            continue;
+        }
         let candidates = candidates(run, player, filter, other);
         if !distinct_types.is_empty() {
             chosen |= choose_by_type(run, player, candidates, distinct_types, count)?;

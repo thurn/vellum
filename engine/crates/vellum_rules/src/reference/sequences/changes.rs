@@ -194,9 +194,9 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     let tapped = a.cost().does(CostAction::Tap);
     // A mana price with {Q} (see CR 107.6): the caller reads it only of a tapped source.
     let parts = a.cost().parts();
-    // Mana, life or both, which leave the source as it is.
+    // Mana, life or both, which leave the source as it is. {0} is a price only with a limit.
     let bare = parts.iter().all(|part| matches!(part, CostPart::Life(_)))
-        && !(parts.is_empty() && a.cost().mana.is_zero());
+        && !(parts.is_empty() && a.cost().mana.is_zero() && a.limit() == crate::card::Limit::None);
     let payable = bare
         || (tapped || a.cost().mana.is_zero() || a.cost().untaps())
             && !a.cost().parts().is_empty()
@@ -210,7 +210,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                                 | CostAction::Sacrifice
                                 | CostAction::RemoveCounter(_)
                         )
-                )
+                ) || (*part == CostPart::EXILE && a.exiles_permanent())
             });
     if !payable {
         return None;

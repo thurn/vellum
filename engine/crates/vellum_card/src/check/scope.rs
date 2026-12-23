@@ -2,10 +2,9 @@
 //! the objects they name.
 
 use super::{
-    Behavior, Branches, CastingKind, CastingOption, Checked, Chosen, Condition, Cost, CostAction,
-    CostPart, Effect, Filter, LayerSpec, Malformed, Measure, Modification, Moved, Objects, Scope,
-    SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by, no_mana, trigger,
-    valid_rule,
+    Behavior, Branches, CastingKind, CastingOption, Checked, Condition, Cost, CostPart, Effect,
+    Filter, LayerSpec, Malformed, Modification, Moved, Objects, Scope, SpecIx, TargetKind, Zone,
+    admits_everywhere, both, flanking, moved_by, trigger, valid_rule,
 };
 use crate::{Comparison, Players, StatValue};
 
@@ -410,37 +409,6 @@ impl Scope<'_> {
                 Some(objects) => self.moved.with(objects),
                 None => self.moved,
             }),
-        }
-    }
-
-    /// A cost paid as an effect resolves ([`Effect::Unless`]): mana alone, an amount of life
-    /// alone, a discard from hand, a sacrifice from the battlefield, or waterbending
-    /// ([`Cost::waterbends`]). A discard or sacrifice takes one item accepted by its filter.
-    pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
-        match cost.parts() {
-            [] => Ok(()),
-            [CostPart::Life(n)] if *n > 0 && no_mana(cost) => Ok(()),
-            [
-                CostPart::Chosen(
-                    action,
-                    Chosen {
-                        zone,
-                        filter,
-                        other: false,
-                        measure: Measure::Count(1),
-                    },
-                ),
-            ] if no_mana(cost)
-                && matches!(
-                    (action, zone),
-                    (CostAction::Discard, Zone::Hand) | (CostAction::Sacrifice, Zone::Battlefield)
-                ) =>
-            {
-                self.filter(filter)
-            }
-            // "Unless you waterbend {2}".
-            _ if cost.waterbends().is_some() => Ok(()),
-            _ => Err(Malformed::Cost),
         }
     }
 

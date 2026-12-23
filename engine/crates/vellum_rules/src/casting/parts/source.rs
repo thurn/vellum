@@ -138,10 +138,14 @@ pub(super) fn pay_with_source<L: Layout>(
             }
             Ok(())
         }
-        // "Exile this card from your graveyard", as encore says (see CR 702.141a), and "Exile this
-        // artifact", with craft's "Exile this permanent" among them, whose card is linked to the permanent it was as its materials are
-        // (see CR 702.167a).
+        // "Exile this card from your graveyard", as encore's (see CR 702.141a), "Exile this
+        // artifact" of a permanent, and craft's "Exile this permanent", whose card is linked to
+        // the permanent it was, as its materials are (see CR 702.167a). A mana ability that
+        // sacrificed the permanent meanwhile left nothing to exile.
         CostAction::Exile => {
+            if !s.is_current(source) {
+                return Ok(());
+            }
             let Some(owner) = s.object(source.slot).owner() else {
                 return Ok(());
             };

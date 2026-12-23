@@ -78,7 +78,7 @@ pub(super) fn activate_product<L: Layout>(
     } else {
         0
     };
-    if printed.cost().does(CostAction::Sacrifice) {
+    if printed.consumes_permanent() {
         if terms
             .iter()
             .any(|term| !matches!(term.amount, Amount::Fixed(_)))
@@ -87,7 +87,7 @@ pub(super) fn activate_product<L: Layout>(
         }
         // See [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h):
         // "The player pays the total cost." The source leaves before the ability resolves.
-        event::move_one(s, t, sink, slot, Zone::Graveyard, event::Reason::Sacrifice)?;
+        consume(s, t, sink, slot, printed)?;
     }
     crate::coverage::hit(printed);
     let mut fixed = [L::Mana::ZERO; 6];
@@ -163,6 +163,21 @@ pub(super) fn activate_product<L: Layout>(
             restricted,
         },
     )
+}
+
+/// Moves the permanent in `slot` off the battlefield as the cost of its mana ability `printed`
+/// ([`crate::table::is_consumed`]): sacrificed, or exiled for "Exile this artifact".
+pub(super) fn consume<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    printed: &Ability,
+) -> Result<(), Full> {
+    if printed.exiles_permanent() {
+        return event::move_one(s, t, sink, slot, Zone::Exile, event::Reason::Exile);
+    }
+    event::move_one(s, t, sink, slot, Zone::Graveyard, event::Reason::Sacrifice)
 }
 
 /// Removes one counter of `kind`, if any, from `source` as a mana ability's cost

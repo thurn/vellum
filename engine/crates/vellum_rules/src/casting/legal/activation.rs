@@ -35,12 +35,7 @@ pub(in crate::casting) fn spent_by_cost<S: SlotId>(slot: S, a: &Ability) -> Bitb
     let mut b = Bitboard::EMPTY;
     // An untapped source pays no mana for the ability whose {Q} untapped it: its mana
     // abilities are activated before the cost is paid (see CR 601.2g).
-    let cost = a.cost();
-    if cost.does(CostAction::Tap)
-        || cost.does(CostAction::Sacrifice)
-        || cost.untaps()
-        || (cost.does(CostAction::Exile) && !a.is_craft())
-    {
+    if a.cost().does(CostAction::Tap) || a.consumes_permanent() || a.cost().untaps() {
         b.insert(slot);
     }
     b
@@ -215,16 +210,20 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Mana);
     }
     (TARGETS
-        && !targetable_through(
-            s,
-            t,
-            Some(a),
-            player,
-            Itself::default(),
-            0,
-            Some(s.object_ref(slot)),
-            || s.ability_words(slot, ability),
-        ))
+        && if let Some(modal) = a.modes() {
+            !super::costed::modes_targetable(s, t, modal, player, s.object_ref(slot))
+        } else {
+            !targetable_through(
+                s,
+                t,
+                Some(a),
+                player,
+                Itself::default(),
+                0,
+                Some(s.object_ref(slot)),
+                || s.ability_words(slot, ability),
+            )
+        })
     .then_some(Failure::Target)
 }
 
@@ -713,6 +712,8 @@ fn ability_payable<L: Layout>(
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
@@ -734,6 +735,9 @@ fn player_resources_payable<L: Layout>(
     parts: &[CostPart],
 ) -> bool {
     parts.iter().all(|part| match part {
+        CostPart::LifeFor(_) | CostPart::GenericFor(_) => {
+            unreachable!("the card table refuses a cost the engine cannot pay")
+        }
         CostPart::Life(n) => life::can_pay(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {
             parts::counter_parts_fit(s, t, player, *kind, || parts.iter())

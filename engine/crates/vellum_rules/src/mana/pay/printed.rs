@@ -8,7 +8,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{State, TriggeredAbility};
-use crate::table::{Capability, GameTable, is_instant_mana, is_sacrificed, is_simple};
+use crate::table::{Capability, GameTable, is_consumed, is_instant_mana, is_simple};
 use vellum_kernel::Number as _;
 
 use super::super::{changes, sources::allowed};
@@ -79,7 +79,7 @@ pub(super) fn makes_now<L: Layout>(
     a: &Ability,
     color: ManaColor,
 ) -> bool {
-    if !(is_simple(a) || is_sacrificed(a) || is_instant_mana(a)) {
+    if !(is_simple(a) || is_consumed(a) || is_instant_mana(a)) {
         return false;
     }
     let made = a.produces();

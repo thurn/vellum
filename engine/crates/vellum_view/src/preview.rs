@@ -5,7 +5,7 @@
 //! before it sends the engine's picks; and what a count of targets lets the first target be, so
 //! the UI can take the count with the target.
 
-use vellum_engine::card::{AbilityKind, CostAction, Purpose};
+use vellum_engine::card::{AbilityKind, Purpose};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::Pending;
 use vellum_engine::{
@@ -309,18 +309,18 @@ fn priced<L: Layout>(at: Payment, s: &State<L>, t: &GameTable) -> Payment {
 /// The permanents untapped in `before` and tapped in `after`, by slot, with those the payment
 /// sacrificed for mana, as a Treasure
 /// ([CR 111.10a](https://yawgatog.com/resources/magic-rules/#R11110a)): "{T}, Sacrifice this
-/// token: Add one mana of any color." A permanent sacrificed otherwise, as Strip Mine for its
+/// token: Add one mana of any color.", or exiled for it, as Ether. A permanent sacrificed otherwise, as Strip Mine for its
 /// own ability, paid no mana.
 pub fn tapped<L: Layout>(before: &State<L>, after: &State<L>, t: &GameTable) -> Vec<ObjectId> {
     let untapped = |s: &State<L>, slot| {
         let o = s.object(slot);
         o.zone() == Zone::Battlefield && !o.is_tapped()
     };
-    let sacrifices_for_mana = |slot: L::Slot| {
+    let consumed_for_mana = |slot: L::Slot| {
         let face = before.definition(slot).face(t);
         face.abilities
             .iter()
-            .any(|a| a.kind() == AbilityKind::Mana && a.cost().does(CostAction::Sacrifice))
+            .any(|a| a.kind() == AbilityKind::Mana && a.consumes_permanent())
     };
     before
         .battlefield()
@@ -330,7 +330,7 @@ pub fn tapped<L: Layout>(before: &State<L>, after: &State<L>, t: &GameTable) -> 
             if after.is_current(before.object_ref(slot)) {
                 !untapped(after, slot)
             } else {
-                sacrifices_for_mana(slot)
+                consumed_for_mana(slot)
             }
         })
         .map(|slot| ObjectId(slot.num()))

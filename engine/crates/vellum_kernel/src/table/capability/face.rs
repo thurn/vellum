@@ -142,7 +142,7 @@ impl Capability {
                 found |= Capability::PlayerAttachments.bit();
             }
         }
-        if face.abilities.iter().any(crate::table::is_sacrificed)
+        if face.abilities.iter().any(crate::table::is_consumed)
             && (face.types.intersects(vellum_card::Types::LAND)
                 || face.abilities.iter().any(crate::table::is_simple))
         {
@@ -160,7 +160,7 @@ impl Capability {
         }
         if face.grants.iter().any(|a| {
             crate::table::is_simple(a)
-                || crate::table::is_sacrificed(a)
+                || crate::table::is_consumed(a)
                 || crate::table::is_granted_with_mana_price(a)
         }) {
             found |= Capability::GrantsMana.bit();
@@ -387,7 +387,7 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
         found |= Capability::LifeOrUnlimitedMana.bit();
     }
-    if crate::table::mana_abilities::is_sacrifice_only(a) {
+    if crate::table::mana_abilities::is_consumed_without_tap(a) {
         found |= Capability::SacrificeAlternative.bit();
     }
     // The sequence solver reads the terms of a product, including a choice shared

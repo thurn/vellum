@@ -44,10 +44,10 @@ pub use cards::CardTable;
 pub use face_facts::FaceFacts;
 pub use layer_faces::LayerFace;
 pub use mana_abilities::{
-    has_dynamic_kinds, has_other_ability, is_bare_mana_price, is_costly,
-    is_granted_with_mana_price, is_hand_mana, is_life_price, is_planned, is_priced, is_sacrificed,
-    is_simple, is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price,
-    mana_life, removed_counter,
+    has_dynamic_kinds, has_other_ability, is_bare_mana_price, is_consumed, is_costly,
+    is_granted_with_mana_price, is_hand_mana, is_life_price, is_planned, is_priced, is_simple,
+    is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life,
+    removed_counter,
 };
 pub use mana_face::{ManaFace, land_mana};
 

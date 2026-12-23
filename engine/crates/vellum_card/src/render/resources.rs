@@ -11,8 +11,27 @@ use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::mana::{ManaColor, Term};
 use crate::trigger::Subject;
+
+/// Which way it is rounded, where `count` is half the permanents that `filter` accepts and the
+/// player who sacrifices them controls: "half the non-God creatures they control, rounded down".
+fn half_of_theirs(filter: Filter, count: Amount) -> Option<&'static str> {
+    let Amount::Half {
+        of:
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: Players::ThatPlayer,
+                filter: counted,
+            }),
+        round_up,
+    } = count
+    else {
+        return None;
+    };
+    (*counted == filter).then_some(if round_up { "up" } else { "down" })
+}
 
 impl Ctx {
     /// "Sacrifice two creatures", "each player sacrifices a creature of their choice", and "sacrifice
@@ -63,10 +82,24 @@ impl Ctx {
                     .split_once(' ')
                     .map_or(one.as_str(), |(_, r)| r);
                 format!("another {rest}")
+            } else if let Some(direction) = half_of_theirs(filter, count) {
+                let controls = if player == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                format!(
+                    "half the {many} {controls} control of {} choice, rounded {direction}",
+                    if player == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    }
+                )
             } else {
                 c.count_of(count, &one, &many)
             };
-            if player == Players::You {
+            if player == Players::You || half_of_theirs(filter, count).is_some() {
                 chosen
             } else {
                 format!("{chosen} of their choice")
@@ -523,6 +556,12 @@ impl Ctx {
                     self.objects(*on)
                 )
             }
+            // "X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power".
+            (other, [_, _, ..]) if !term.uniform => format!(
+                "X mana in any combination of {}, where X is {}",
+                combination::choices(&kinds),
+                self.amount(other)
+            ),
             // Every choice of one color, as "X mana of any one color, where X is ...".
             (other, _) if term.uniform && bits == 0b1_1111 => {
                 format!("X mana of any one color, where X is {}", self.amount(other))

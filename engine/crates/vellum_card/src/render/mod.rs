@@ -217,6 +217,9 @@ struct Ctx {
     /// What the instruction before exiled every object of a kind, for an amount that counts
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
+    /// What the instruction before shuffled into a library, for the life gained for them
+    /// ([`Amount::ThatMany`]): "the number of cards shuffled into your library this way".
+    shuffled_this_way: Option<String>,
     /// Whether a clause of the ability so far had a player other than "you" as its subject,
     /// so that the outcome of a condition about something else says "you": "target player
     /// mills a card. If a card with the chosen name was milled this way, you draw two cards."
@@ -372,6 +375,7 @@ impl Ctx {
             paid_this_way: None,
             excess_named: false,
             exiled_this_way: None,
+            shuffled_this_way: None,
             other_subject: false,
             state_you: false,
             after_if_you_do: false,
@@ -412,6 +416,7 @@ impl Ctx {
         self.paid_this_way = None;
         self.excess_named = false;
         self.exiled_this_way = None;
+        self.shuffled_this_way = None;
         self.other_subject = false;
         self.state_you = false;
     }

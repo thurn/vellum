@@ -15,7 +15,7 @@ use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue, Table};
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility, Zone, ZoneKey};
-use crate::table::{Capability, GameTable, is_sacrificed};
+use crate::table::{Capability, GameTable, is_consumed};
 use vellum_kernel::reference::Permanent;
 
 use super::KINDS;
@@ -562,7 +562,7 @@ pub fn activate<L: Layout>(
     activate_consuming(s, t, sink, permanent, color, false)
 }
 
-/// [`activate`], for a mana ability that sacrifices the source ([`is_sacrificed`]) if
+/// [`activate`], for a mana ability that sacrifices or exiles the source ([`is_consumed`]) if
 /// `consume` and it has one that makes the mana, and for one that doesn't otherwise if it has
 /// one: the source's controller chooses which of its mana abilities to activate.
 pub(crate) fn activate_consuming<L: Layout>(
@@ -611,7 +611,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         s.abilities(t, slot)
             .filter(move |&(_, a)| {
                 (can_tap || !a.cost().does(CostAction::Tap))
-                    && (!preferred || is_sacrificed(a) == consume)
+                    && (!preferred || is_consumed(a) == consume)
                     && amount.is_none_or(|n| makes_amount(a) == n)
             })
             .find_map(|(ability, a)| {
@@ -750,8 +750,8 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
             }
         }
     }
-    if ability.cost().does(CostAction::Sacrifice) {
-        event::move_one(s, t, sink, slot, Zone::Graveyard, event::Reason::Sacrifice)?;
+    if ability.consumes_permanent() {
+        super::production::consume(s, t, sink, slot, ability)?;
     }
     let activation = || PendingTrigger {
         of: AbilityRef {

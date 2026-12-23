@@ -409,6 +409,20 @@ pub(super) fn mana_ability(
     preserve(ability, changed)
 }
 
+/// `ability` with `effect` in place of its own. A mana ability is built again from the mana its
+/// effect adds first and the instructions after that ([`Ability::mana_then`]).
+pub(super) fn with_effect(ability: &Ability, effect: Effect) -> Ability {
+    if ability.kind() != AbilityKind::Mana {
+        return ability.effect(leak(effect));
+    }
+    match effect {
+        Effect::Sequence([Effect::AddMana { mana, .. }, rest @ ..]) => {
+            mana_ability(ability, *ability.cost(), *mana, rest)
+        }
+        _ => *ability,
+    }
+}
+
 /// Whether `changed` always changes what `face`'s own spell costs as `ability` does. A static
 /// ability that works only on the stack, as affinity does ([CR 702.41a]: "a static ability that
 /// functions while the spell with affinity is on the stack"), is read for its own spell alone,

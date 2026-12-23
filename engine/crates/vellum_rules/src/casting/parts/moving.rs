@@ -297,6 +297,8 @@ impl<L: Layout> Payment<'_, L> {
                 }
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
+                | CostPart::LifeFor(_)
+                | CostPart::GenericFor(_)
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
                 | CostPart::Materials(_)

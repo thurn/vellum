@@ -359,6 +359,8 @@ prompt-look-battlefield =
         }
     .up-to = Put up to { prompt-number-word } { $what } onto the battlefield.
     .up-to-unnamed = Put up to { prompt-number-word } of them onto the battlefield.
+    .any = Put any number of { $what } onto the battlefield.
+    .any-unnamed = Put any number of them onto the battlefield.
     .title = Put { prompt-number-word } of them onto the battlefield.
     .whether = Put { prompt-number-word } of them onto the battlefield?
     .named = Put { $what } onto the battlefield.

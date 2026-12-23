@@ -15,7 +15,7 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, is_bare_mana_price, is_life_price, is_sacrificed,
+    Capability, FaceFacts, GameTable, is_bare_mana_price, is_consumed, is_life_price,
     is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life,
     removed_counter,
 };
@@ -503,7 +503,7 @@ fn eval_activation<L: Layout>(
     rider: bool,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<(), Full> {
-    if !is_sacrificed(a)
+    if !is_consumed(a)
         && !is_tap_for_mana(a)
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
@@ -559,7 +559,7 @@ fn eval_activation<L: Layout>(
         own_term_count: 0,
         term_count: 0,
         type_produced: L::Mana::ZERO,
-        consumed: a.cost().does(CostAction::Sacrifice),
+        consumed: a.consumes_permanent(),
         untaps: a.cost().untaps(),
         restricted,
         rider,

@@ -103,7 +103,8 @@ pub fn is_priced(a: &Ability) -> bool {
                 .iter()
                 .any(|part| matches!(part, CostPart::Chosen(..)))
             || removed_counter(a).is_some()
-            || mana_life(a) != 0)
+            || mana_life(a) != 0
+            || is_bare_mana_price(a))
 }
 
 /// The life a mana ability's cost takes as it is paid, 0 for none: 1 for "{T}, Pay 1 life: Add
@@ -228,7 +229,7 @@ pub fn is_tap_with_mana_price(a: &Ability) -> bool {
         && a.cost().mana.x == 0
         && (matches!(a.cost().parts(), [CostPart::TAP])
             || (mana_life(a) != 0 && life_beside(a, &[CostPart::TAP]))
-            || (a.cost().does(CostAction::Tap) && has_self_sacrifice_parts(a)))
+            || (a.cost().does(CostAction::Tap) && has_consuming_parts(a)))
 }
 
 /// Whether the mana solver reads `a` from the abilities a permanent has when a continuous effect
@@ -246,14 +247,19 @@ pub fn is_granted_with_mana_price(a: &Ability) -> bool {
 /// activated ability with the tap symbol or the untap symbol in its activation cost can't be
 /// activated unless the creature has been under its controller's control continuously since
 /// their most recent turn began." One with no activation limit may be activated as often as its
-/// price can be paid ([`is_unlimited`]).
+/// price can be paid ([`is_unlimited`]). The price may be {0}, as Vivi Ornitier's is (see
+/// CR 118.5), only with such a limit: with none, no payment would end.
 ///
 /// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
+#[inline]
 pub fn is_bare_mana_price(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
-        && !a.cost().mana.is_zero()
         && a.cost().mana.x == 0
-        && (a.cost().parts().is_empty() || (mana_life(a) != 0 && life_beside(a, &[])))
+        && if a.cost().parts().is_empty() {
+            !a.cost().mana.is_zero() || a.limit() != Limit::None
+        } else {
+            !a.cost().mana.is_zero() && mana_life(a) != 0 && life_beside(a, &[])
+        }
 }
 
 /// Whether a mana ability costs a fixed mana price and {Q}, as Pili-Pala's "{2}, {Q}: Add one
@@ -269,28 +275,36 @@ pub fn is_untap_with_mana_price(a: &Ability) -> bool {
         && matches!(a.cost().parts(), [CostPart::UNTAP])
 }
 
-/// Whether a mana ability's whole cost is sacrificing its source, with an optional {T}.
+/// Whether a mana ability's whole cost is sacrificing its source, or exiling it, with an
+/// optional {T}.
 /// A Treasure pays both (see [CR 111.10a]): "{T}, Sacrifice this token: Add one mana of any
-/// color." A payment plan consumes the source in either case.
+/// color." So does Ether's "{T}, Exile this artifact: Add {U}." with an exile. A payment plan
+/// consumes the source in every case.
 ///
 /// [CR 111.10a]: https://yawgatog.com/resources/magic-rules/#R11110a
 #[inline]
-pub fn is_sacrificed(a: &Ability) -> bool {
-    a.kind() == AbilityKind::Mana && a.cost().mana.is_zero() && has_self_sacrifice_parts(a)
+pub fn is_consumed(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana && a.cost().mana.is_zero() && has_consuming_parts(a)
 }
 
-fn has_self_sacrifice_parts(a: &Ability) -> bool {
-    matches!(
-        a.cost().parts(),
+/// Whether the parts of `a`'s cost are the sacrifice or the exile of the permanent it is on, with
+/// an optional {T}. A card in a hand exiles itself too ([`is_hand_mana`]), but is no permanent.
+#[inline]
+fn has_consuming_parts(a: &Ability) -> bool {
+    match a.cost().parts() {
         [CostPart::TAP, CostPart::SACRIFICE]
-            | [CostPart::SACRIFICE, CostPart::TAP]
-            | [CostPart::SACRIFICE]
-    )
+        | [CostPart::SACRIFICE, CostPart::TAP]
+        | [CostPart::SACRIFICE] => true,
+        [CostPart::TAP, CostPart::EXILE] | [CostPart::EXILE, CostPart::TAP] | [CostPart::EXILE] => {
+            a.exiles_permanent()
+        }
+        _ => false,
+    }
 }
 
-/// Whether a mana ability sacrifices its source without tapping it.
-pub(super) fn is_sacrifice_only(a: &Ability) -> bool {
-    is_sacrificed(a) && !a.cost().does(CostAction::Tap)
+/// Whether a mana ability sacrifices or exiles its source without tapping it.
+pub(super) fn is_consumed_without_tap(a: &Ability) -> bool {
+    is_consumed(a) && !a.cost().does(CostAction::Tap)
 }
 
 /// Refuses any [`vellum_card::ManaChange`] variant that the engine does not implement yet.

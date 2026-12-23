@@ -260,7 +260,7 @@ fn activations<L: Layout>(
             }
             let cost = a.cost();
             let taps_source = cost.does(CostAction::Tap);
-            let sacrifices_source = cost.does(CostAction::Sacrifice);
+            let sacrifices_source = a.consumes_permanent();
             // A cost that removes a counter can be paid only while the source has one (see
             // CR 118.3), and without {T} once for each: each activation is a permanent of its
             // own here, used at most once.
@@ -338,7 +338,8 @@ fn activations<L: Layout>(
             }
             if taps_source && !sacrifices_source {
                 taps.push(activation);
-            } else if matches!(cost.parts(), [CostPart::This(CostAction::Sacrifice)])
+            } else if matches!(cost.parts(), [CostPart::This(_)])
+                && sacrifices_source
                 && !activation.is_priced()
             {
                 sacrifices.push(activation);

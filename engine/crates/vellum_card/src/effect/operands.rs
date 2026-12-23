@@ -127,7 +127,10 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
             filter: Filter::Any,
             ..
         }) => None,
-        Taken::Choose(Choose { filter, .. }) | Taken::MayTakeRevealed(filter) => Some(filter),
+        // The first pick of two is of any card ([`Effect::Dig`]'s check).
+        Taken::Choose(Choose { filter, .. })
+        | Taken::ChooseThen(_, Choose { filter, .. })
+        | Taken::MayTakeRevealed(filter) => Some(filter),
     }
 }
 
@@ -204,7 +207,11 @@ impl Effect {
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::Unless { player, cost, .. } => {
-                Operands::of_players(player).filter(chosen_for(cost))
+                let operands = Operands::of_players(player).filter(chosen_for(cost));
+                match cost.parts() {
+                    [CostPart::GenericFor(amount)] => operands.amount(amount),
+                    _ => operands,
+                }
             }
             Effect::ChooseAtRandom(objects)
             | Effect::ChooseFor(objects)
@@ -417,6 +424,7 @@ impl Effect {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
                     | Taken::Choose(_)
+                    | Taken::ChooseThen(..)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
                     | Taken::Alternate { .. }

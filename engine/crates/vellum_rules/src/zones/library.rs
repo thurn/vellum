@@ -231,6 +231,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   ([`choices::may_pick`]), and the card taken is revealed
 ///   (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
 ///   show that card to all players for a brief time."
+/// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
+///   ([`put::choose_twice`]).
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
@@ -275,6 +277,9 @@ pub fn dig<L: Layout>(
             taken = put::choose_from_look(
                 game, resolution, player, looked, top_count, rest_place, choose,
             )?;
+        }
+        Taken::ChooseThen(&first, &then) => {
+            taken = put::choose_twice(game, resolution, player, looked, rest_place, (first, then))?;
         }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(game, resolution, player, looked, cards(looked), filter)?;

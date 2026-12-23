@@ -2,7 +2,8 @@
 
 use crate::PutOnto;
 use crate::continuous::Duration;
-use crate::effect::{Effect, LibraryOrder, LibraryRest, Objects, Taken};
+use crate::effect::{Choose, Effect, LibraryOrder, LibraryRest, Objects, Taken};
+use crate::filter::Filter;
 
 use super::{Checked, Malformed};
 
@@ -328,6 +329,19 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             Err(Malformed::Dig)
         }
         _ if library.is_some() => Err(Malformed::Dig),
+        (
+            Taken::ChooseThen(
+                Choose {
+                    filter: Filter::Any,
+                    ..
+                },
+                _,
+            ),
+            _,
+        ) if *top == 0 => Ok(()),
+        (Taken::ChooseThen(..), _) => Err(Malformed::NotYet(
+            "a look with two picks whose first names a kind of card, or that puts cards on top",
+        )),
         _ => Ok(()),
     }
 }

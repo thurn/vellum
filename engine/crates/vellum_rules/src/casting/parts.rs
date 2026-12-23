@@ -234,6 +234,8 @@ pub(super) fn substitute(
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
@@ -299,6 +301,8 @@ fn spell_parts_payable<L: Layout>(
             }),
             CostPart::This(_)
             | CostPart::Loyalty(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
             | CostPart::Materials(_)
@@ -406,7 +410,7 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 /// [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h): "The player pays the
 /// total cost. First, they pay all costs that don't involve random elements or moving objects
 /// from the library to a public zone, in any order." The solver never taps a source that pays
-/// with itself (`spent_by_entry`). An ability's sacrifice of its own source is still paid after
+/// with itself (`spent_by_entry`). An ability's sacrifice or exile of its own source is still paid after
 /// its mana ([`pay_removing_source`]): what other sources make may depend on it, as Reflecting
 /// Pool's "any type that a land you control could produce" does on a land that sacrifices
 /// itself, and the player may activate those mana abilities first ([CR 601.2g]): "the player
@@ -524,7 +528,11 @@ pub(super) fn pay<L: Layout>(
             }
             // Only a mana ability activated as an instant discards its controller's hand,
             // and it never goes on the stack (`mana::activate` pays it).
-            CostPart::OneOf(_) | CostPart::DiscardHand => {
+            // And only an effect asks for an amount of mana or life that it works out.
+            CostPart::OneOf(_)
+            | CostPart::DiscardHand
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
             }
         }

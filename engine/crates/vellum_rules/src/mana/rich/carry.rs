@@ -403,15 +403,10 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
     super::super::production::pay_cost_life(s, t, sink, player, act.life)?;
-    if act.consumed {
-        event::move_one(
-            s,
-            t,
-            sink,
-            slot,
-            crate::state::Zone::Graveyard,
-            event::Reason::Sacrifice,
-        )?;
+    if act.consumed
+        && let Some(ability) = ability
+    {
+        super::super::production::consume(s, t, sink, slot, ability)?;
     }
     let source: crate::state::ObjectRef<L> = permanent.into();
     if let Some(ability) = ability {

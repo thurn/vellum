@@ -146,6 +146,30 @@ pub(super) fn choose_from_look<L: Layout>(
     Ok(taken)
 }
 
+/// [`vellum_card::Taken::ChooseThen`]: `player` chooses among the cards `looked` at as `first`
+/// says, those go where it names, and then they choose among the cards left as `then` says (see
+/// [CR 608.2c]): "The controller of the spell or ability follows its instructions in the order
+/// written." With no card left that the second pick's filter accepts, it is not asked. Returns
+/// the cards of both picks. Choco, Seeker of Paradise puts one card into the hand, and then land
+/// cards onto the battlefield.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+#[cold]
+#[inline(never)]
+pub(super) fn choose_twice<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    rest_place: prompt::Place,
+    (first, then): (Choose, Choose),
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let taken = choose_from_look(game, resolution, player, looked, 0, rest_place, first)?;
+    let left = looked & !taken & game.state.in_zone(Zone::Library);
+    let more = choose_from_look(game, resolution, player, left, 0, rest_place, then)?;
+    Ok(taken | more)
+}
+
 /// Puts the cards `left` of a look or a reveal where `rest` names (CR 401.4):
 ///
 /// - [`LibraryRest::Bottom`] with [`LibraryOrder::Any`]: one pick for each card at the second

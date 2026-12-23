@@ -120,6 +120,28 @@ pub const fn sacrifice_another(player: Players, filter: Filter) -> Effect {
     }
 }
 
+/// [`Effect::SacrificeChosen`] of a share: "[player] sacrifices half the [permanents the filter
+/// accepts] they control of their choice, rounded down". `theirs` counts the filter's permanents
+/// that each of them controls, `Amount::Count(&permanents_controlled_by(&Players::ThatPlayer,
+/// filter))`, which a const fn cannot build from the filter.
+pub const fn sacrifice_half(
+    player: Players,
+    filter: Filter,
+    theirs: &'static Amount,
+    round_up: bool,
+) -> Effect {
+    Effect::SacrificeChosen {
+        player,
+        filter,
+        count: Amount::Half {
+            of: theirs,
+            round_up,
+        },
+        distinct_types: Types::NONE,
+        other: false,
+    }
+}
+
 /// Sacrifice one permanent of each listed type, assigning a different permanent to each type.
 #[expect(
     clippy::cast_possible_truncation,

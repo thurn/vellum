@@ -17,7 +17,7 @@ mod modes;
 
 use crate::pending::MOST_OUTLET_PAID;
 use crate::table::{
-    is_bare_mana_price, is_hand_mana, is_life_price, is_sacrificed, is_tap_for_mana,
+    is_bare_mana_price, is_consumed, is_hand_mana, is_life_price, is_tap_for_mana,
     is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
 };
 use modes::check_modes;
@@ -28,7 +28,7 @@ pub enum Unpayable {
     /// A part of a cost that no code pays.
     Part(CostPart),
     /// A mana ability whose cost is outside the supported forms: mana other than {X}, life and
-    /// {T}, or any of them, sacrificing its source with optional {T}, choosing one battlefield
+    /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing one battlefield
     /// permanent to sacrifice or tap with optional {T}, removing a counter from its source with
     /// optional {T}, or exiling its card from its owner's hand.
     ManaAbility,
@@ -186,6 +186,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::DiscardHand
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_) => false,
     }
@@ -234,7 +236,7 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
 }
 
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
-/// solver, which taps its source, sacrifices it with optional {T}, pays a mana price
+/// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
 /// without {X} and taps it, optionally sacrificing it too, removes a counter from it with
 /// optional {T} ([`removed_counter`]), pays a mana price and untaps it
 /// ([`is_untap_with_mana_price`]), pays a mana price alone, as often as its limit allows
@@ -254,7 +256,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     }
     if a.kind() == AbilityKind::Mana
         && !is_tap_for_mana(a)
-        && !is_sacrificed(a)
+        && !is_consumed(a)
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
         && !is_bare_mana_price(a)
@@ -264,18 +266,20 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Err(Unpayable::ManaAbility);
     }
     let cost = a.cost();
-    // "Exile this card from your graveyard", as encore says (see CR 702.141a), and "Exile this
-    // artifact": the steps exile the card of an ability that works only in a graveyard, and the
-    // permanent of one that works only on the battlefield, as craft's does.
+    // "Exile this card from your graveyard", as encore says (see CR 702.141a), "Exile this
+    // artifact", and craft's exile of its permanent: the steps exile the card of an ability that
+    // works only in a graveyard, or the permanent of one that works on the battlefield.
     let exiles_itself = |part: &&CostPart| {
-        matches!(part, CostPart::This(CostAction::Exile))
-            && (a.zones() == ZoneSet::GRAVEYARD || a.zones() == ZoneSet::BATTLEFIELD)
+        matches!(**part, CostPart::EXILE)
+            && (a.zones() == ZoneSet::GRAVEYARD || a.is_craft() || a.exiles_permanent())
+    };
+    // Ward's effect asks for life equal to an amount, and pays its random discard, itself.
+    let paid_by_ward = |part: &&CostPart| {
+        matches!(part, CostPart::LifeFor(_) | CostPart::DiscardAtRandom(_))
+            && a.ward_cost().is_some()
     };
     if let Some(part) = cost.parts().iter().find(|part| {
-        // Ward's effect pays its random discard itself.
-        !(supports(part, CostContext::Activation)
-            || exiles_itself(part)
-            || a.ward_cost().is_some() && matches!(part, CostPart::DiscardAtRandom(_)))
+        !supports(part, CostContext::Activation) && !exiles_itself(part) && !paid_by_ward(part)
     }) {
         return Err(Unpayable::Part(*part));
     }
@@ -293,7 +297,10 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                     part,
                     CostPart::Chosen(action, chosen)
                         if *action != CostAction::Sacrifice && chosen.zone == Zone::Battlefield
-                ) || matches!(part, CostPart::This(CostAction::Sacrifice))
+                ) || matches!(
+                    part,
+                    CostPart::This(CostAction::Sacrifice | CostAction::Exile)
+                )
             })
             .or_else(|| {
                 a.cost()
@@ -359,6 +366,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)

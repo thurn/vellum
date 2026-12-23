@@ -57,6 +57,26 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::SearchFilter, name, build(changed));
             }
         }
+        // The second pick by its filter, and each pick left out.
+        Taken::ChooseThen(first, then) => {
+            let build =
+                |filter| with_take(Taken::ChooseThen(first, leak(Choose { filter, ..*then })));
+            for (name, changed) in
+                filters_matching(then.filter, Scope::Card, &|f| accepted(build(f)))
+            {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+            for (name, only) in [
+                ("the second pick alone", then),
+                ("the first pick alone", first),
+            ] {
+                add(
+                    Kind::SequenceStep,
+                    name.to_owned(),
+                    with_take(Taken::Choose(only)),
+                );
+            }
+        }
         Taken::MayTakeRevealed(filter) => {
             let build = |filter| with_take(Taken::MayTakeRevealed(filter));
             for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(build(f))) {

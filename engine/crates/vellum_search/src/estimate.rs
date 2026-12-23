@@ -242,14 +242,24 @@ impl Effects {
                         count,
                         to: PutTo::Hand { .. },
                         ..
-                    }) => i16::from(count),
+                    })
+                    | Taken::ChooseThen(
+                        &Choose {
+                            count,
+                            to: PutTo::Hand { .. },
+                            ..
+                        },
+                        _,
+                    ) => i16::from(count),
                     Taken::MayTakeRevealed(_) => 1,
                     Taken::OneOfEachType => amount(look).min(Types::NAMED.len() as i16),
                     // Every other card, and the last one, goes to the hand.
                     Taken::Alternate { .. } => (amount(look) + 1) / 2,
                     // A card exiled face down goes to exile, not to the hand: a card later, not now.
                     // A card put onto the battlefield or elsewhere is not one in hand either.
-                    Taken::None | Taken::FaceDown(_) | Taken::Choose(_) => 0,
+                    Taken::None | Taken::FaceDown(_) | Taken::Choose(_) | Taken::ChooseThen(..) => {
+                        0
+                    }
                 };
             }
             Effect::ManifestDread(Players::You) | Effect::Wish { .. } => e.cards = 1,

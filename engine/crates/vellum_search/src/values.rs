@@ -6,8 +6,8 @@
 //! index (§6.4), so a decision reads it with one load.
 
 use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, CostPart, Duration, Effect,
-    Face, Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
+    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, Duration, Effect, Face,
+    Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
 };
 use vellum_engine::query::DefinitionKey;
 use vellum_engine::{CardId, CardIx, GameTable, LargeCardIx, Zone};
@@ -255,7 +255,7 @@ fn derive(def: &CardDef) -> CardInfo {
     }
 }
 
-/// Whether `a` spends a card (a spell), sacrifices its source, or discards its controller's
+/// Whether `a` spends a card (a spell), sacrifices or exiles its source, or discards its controller's
 /// hand only to add temporary mana.
 fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
     if !e.only_adds_mana() {
@@ -264,7 +264,7 @@ fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
     match a.kind() {
         AbilityKind::Spell => true,
         AbilityKind::Mana | AbilityKind::Activated => {
-            a.cost().discards_hand() || a.cost().parts().contains(&CostPart::SACRIFICE)
+            a.cost().discards_hand() || a.consumes_permanent()
         }
         _ => false,
     }

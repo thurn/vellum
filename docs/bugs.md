@@ -5966,3 +5966,15 @@ fixed in the same session. Newest first.
   such a target when the cost was not paid, and the Phase draft ingester writes
   it. Guard: `a_target_named_only_if_a_cost_was_paid_is_chosen_only_then` in
   `engine/crates/vellum_cards/tests/paid_targets.rs` checks every card.
+
+- **The game stopped when Phoenix Down was activated with nothing to return or
+  exile.** The check of whether an ability can be activated, in
+  `vellum_rules/src/casting/legal/activation.rs`, read only the targets an
+  ability lists itself, and a modal ability lists them on its modes, so an
+  ability whose every mode needs a target was offered with no legal mode and
+  then asked for one of none. "If one of the modes would be illegal (due to an
+  inability to choose legal targets, for example), that mode can't be chosen"
+  (CR 700.2a). `modes_targetable` in `casting/legal/costed.rs` now asks whether
+  enough modes are legal. Guard:
+  `a_modal_ability_needs_a_mode_with_a_legal_target` in
+  `vellum_rules_tests/tests/all/exile_this_costs.rs`.

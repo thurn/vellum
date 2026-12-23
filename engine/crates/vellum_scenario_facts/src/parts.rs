@@ -95,6 +95,11 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "up_to": choose.up_to,
             "to": format!("{:?}", choose.to),
         }),
+        // Each pick with the parts of a lone one.
+        Taken::ChooseThen(first, then) => serde_json::json!({
+            "first": take_fact(Taken::Choose(first)),
+            "then": take_fact(Taken::Choose(then)),
+        }),
         Taken::PutIf { base, instead, .. } => {
             serde_json::json!({ "base": base, "instead": instead })
         }

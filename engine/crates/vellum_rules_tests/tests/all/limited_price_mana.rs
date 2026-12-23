@@ -15,8 +15,8 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::{CardTable, Opt, Payment, Profile, reference};
 use vellum_card::{
-    Ability, AbilityIx, CardDef, Cost, CostPart, Face, ManaColor, ManaCost, ManaSet, ObjectAbility,
-    Purpose, Types, Zone, mana as cost,
+    Ability, AbilityIx, Amount, CardDef, Condition, Cost, CostPart, Face, ManaColor, ManaCost,
+    ManaSet, ObjectAbility, Objects, Players, Purpose, Term, Types, Zone, mana as cost,
 };
 
 const FACE: Face = Face {
@@ -44,6 +44,27 @@ static LANTERN: CardDef = vellum_card::definition::card(
     ])],
 );
 
+/// A 3/3 with "{0}: Add X mana in any combination of {U} and/or {R}, where X is this creature's
+/// power. Activate only during your turn and only once each turn."
+static WEAVER: CardDef = vellum_card::definition::card(
+    "Test Weaver",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        ..FACE
+    }
+    .abilities(&[Ability::mana_of(
+        Cost::mana(ManaCost::NONE),
+        &[Term::counted_each_of(
+            1 << ManaColor::Blue.index() | 1 << ManaColor::Red.index(),
+            Amount::Power(Objects::This),
+        )],
+    )
+    .only_if(&Condition::TurnOf(Players::You))
+    .once_each_turn()])],
+);
+
 static BLUE_RED: CardDef = vellum_card::definition::card(
     "Test Blue Red",
     &[Face {
@@ -55,11 +76,12 @@ static BLUE_RED: CardDef = vellum_card::definition::card(
 );
 
 fn game(payment: Payment) -> Game {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &BARRELS, &LANTERN, &BLUE_RED]);
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BARRELS, &LANTERN, &WEAVER, &BLUE_RED]);
     let deck = &[
         (30, LAND.name),
         (4, BARRELS.name),
         (4, LANTERN.name),
+        (4, WEAVER.name),
         (2, BLUE_RED.name),
     ];
     Game::with(
@@ -166,6 +188,59 @@ fn it_is_offered_at_priority_once() {
     g.pick(Opt::Number(ManaColor::Green.index() as u8));
     assert_eq!(g.s.player(g.me).mana()[ManaColor::Green], 1);
     assert!(!g.s.object(barrels).is_tapped());
+    let d = g.current();
+    assert!(index_of(&d, activate).is_none());
+}
+
+/// A price of {0} is one that anyone can pay, and each unit of the mana is chosen apart
+/// ([CR 118.5]): "Even though such a cost requires no resources, it’s not automatically paid."
+///
+/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+#[test]
+fn a_free_combination_pays_every_split_of_its_amount_once() {
+    let mut g = game(Payment::KeepMostPayable);
+    permanents(&mut g, WEAVER.name, 1);
+    for price in ["{U}{U}{U}", "{U}{U}{R}", "{U}{R}{R}", "{R}{R}{R}", "{3}"] {
+        assert!(payable(&mut g, price), "{price}");
+    }
+    for price in ["{4}", "{B}", "{U}{U}{R}{R}"] {
+        assert!(!payable(&mut g, price), "{price}");
+    }
+    let spell = g.give(g.me, BLUE_RED.name, Zone::Hand);
+    g.pick(cast(spell));
+    while g.current().prompt.purpose != Purpose::Priority {
+        g.choose(crate::facade::Choice(0));
+    }
+    // The third mana is left in the pool, and the ability is used up.
+    let left: u16 =
+        g.s.player(g.me)
+            .mana()
+            .amounts()
+            .iter()
+            .copied()
+            .map(u16::from)
+            .sum();
+    assert_eq!(left, 1);
+    assert!(!payable(&mut g, "{2}"));
+}
+
+#[test]
+fn a_free_combination_is_chosen_mana_by_mana_at_priority() {
+    let mut g = game(Payment::Manual);
+    let weaver = permanents(&mut g, WEAVER.name, 1)[0];
+    g.give(g.me, LAND.name, Zone::Hand);
+    let activate = Opt::Activate {
+        slot: weaver,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    };
+    g.pick(activate);
+    for color in [ManaColor::Blue, ManaColor::Red, ManaColor::Blue] {
+        assert_eq!(g.current().prompt.purpose, Purpose::ManaColor);
+        g.pick(Opt::Number(color.index() as u8));
+    }
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Blue], 2);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Red], 1);
+    assert!(!g.s.object(weaver).is_tapped());
     let d = g.current();
     assert!(index_of(&d, activate).is_none());
 }

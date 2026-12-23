@@ -118,7 +118,10 @@ impl Scope<'_> {
             Effect::CreateSizedTokens(sized) => sized_token(sized.token),
             Effect::OnStack(crate::StackEffect::Ward) => {
                 if ward_cost_ok(self.ability) {
-                    Ok(())
+                    match self.ability.cost().parts() {
+                        [crate::CostPart::LifeFor(amount)] => self.amount(amount),
+                        _ => Ok(()),
+                    }
                 } else {
                     Err(Malformed::WardCost)
                 }
@@ -613,6 +616,22 @@ impl Scope<'_> {
             }
         ) {
             Ok(())
+        } else if let Effect::SacrificeChosen {
+            player,
+            filter,
+            count,
+            ..
+        } = effect
+        {
+            // The count is each of the players' own, who is "that player" in it.
+            let each = Scope {
+                for_a_player: true,
+                ..self
+            };
+            both(
+                both(self.players(player), self.filter(filter)),
+                each.amount(count),
+            )
         } else {
             self.operands(effect.operands())
         };

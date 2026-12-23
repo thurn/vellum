@@ -166,8 +166,8 @@ class Exporter:
         self.clashing = False  # the last answer was a clash's top-or-bottom choice
         # A scry in progress: who scries, the cards for the bottom, and those ordered on top.
         self.scry: tuple[str, list[str], list[str]] | None = None
-        # A dig-choose look in progress: who looks, and the cards chosen so far.
-        self.look_take: tuple[str, list[str], bool] | None = None
+        # A dig-choose look in progress: who looks, the cards chosen so far, and the queue they go to.
+        self.look_take: tuple[str, list[str], str] | None = None
         self.devour: tuple[str, list[str]] | None = None
         self.surveil: xmage_answer.Surveil | None = None
         # A `Cards.takes` card cast but not yet resolved by its picks, and the cards chosen for the
@@ -712,8 +712,8 @@ class Exporter:
                 if " or " in mana:
                     mana = xmage_mana_choice.split_mana_choice(self, mana)
             self.emit(self.cards.tap_source(self.at(p), who, card, mana))
-            if mana.endswith("in any combination of colors"):
-                self.emit(xmage_mana_choice.combination_choice(self, who))
+            if xmage_mana_choice.COMBINATION in mana:
+                self.emit(xmage_mana_choice.combination_choice(self, who, mana))
             return None
         text = xmage_costs.ability_text(self.cards, written, how, index)
         if text is None:

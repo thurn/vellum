@@ -75,6 +75,10 @@ pub(super) fn library_witnesses(effect: &Effect) -> &'static [Witness] {
             take: Taken::Choose(choose),
             ..
         } if !choose.is_into_hand() && !choose.is_may_reveal_into_hand() => &ELIGIBLE,
+        Effect::Dig {
+            take: Taken::ChooseThen(..),
+            ..
+        } => &ELIGIBLE,
         _ => &[],
     }
 }
@@ -664,7 +668,7 @@ fn dig_spec(ability: &Ability) -> Option<(usize, Option<Filter>, bool)> {
             } = *e
             {
                 let filter = match take {
-                    Taken::Choose(c) => Some(c.filter),
+                    Taken::Choose(c) | Taken::ChooseThen(_, c) => Some(c.filter),
                     _ => None,
                 };
                 let bottom_random = matches!(rest, LibraryRest::Bottom(LibraryOrder::Random));

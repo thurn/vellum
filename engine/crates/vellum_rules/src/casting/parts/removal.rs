@@ -24,6 +24,8 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand

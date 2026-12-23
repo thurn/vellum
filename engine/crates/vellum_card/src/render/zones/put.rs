@@ -86,6 +86,22 @@ impl Ctx {
         })
     }
 
+    /// "You may put one of them into your hand. Then put any number of land cards from among them
+    /// onto the battlefield tapped and the rest into your graveyard."
+    pub(in crate::render) fn dig_twice(
+        &mut self,
+        player: Players,
+        looks: String,
+        first: Choose,
+        then: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let first = self.dig_choose(player, first);
+        let then = self.dig_choose(player, then);
+        let rest = dig_rest_place(rest, &self.possessive(player));
+        vec![looks, first, format!("then {then} and the rest {rest}")]
+    }
+
     /// Where [`PutTo`] puts a card, after the verb "put": "into your hand", "onto the
     /// battlefield tapped", "into your graveyard", "into exile".
     pub(in crate::render) fn put_to(&mut self, player: Players, to: PutTo) -> String {

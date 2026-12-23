@@ -46,38 +46,42 @@ def automatic_take(exporter: Exporter, take: AutomaticTake) -> None:
     queue_take(exporter, exporter.player(take.player), take.cards)
 
 
-def queue_take(exporter: Exporter, who: str, cards: list[str]) -> None:
-    exporter.emit(f"addTarget({who}, {java_string('^'.join(cards))});")
+def queue_take(
+    exporter: Exporter, who: str, cards: list[str], command: str = "addTarget"
+) -> None:
+    exporter.emit(f"{command}({who}, {java_string('^'.join(cards))});")
 
 
-def flush_look_take(exporter: Exporter) -> None:
-    """Flushes a `Taken::Choose` look (`dig_choose`) queued across `ChooseUpTo` answers."""
+def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
+    """Flushes a `Taken::Choose` look (`dig_choose`) queued across `ChooseUpTo` answers. Where the
+    player `stopped` with cards left to pick, a pick from the choice queue is told so.
+    """
     if exporter.look_take is None:
         return
-    who, cards, chosen = exporter.look_take
+    who, cards, command = exporter.look_take
     exporter.look_take = None
-    if chosen:
-        # A look whose rest is shuffled: XMage picks with `Player.choose`, from the choices.
-        picked = java_string("^".join(cards)) if cards else "TestPlayer.CHOICE_SKIP"
-        exporter.emit(f"setChoice({who}, {picked});")
-    elif cards:
-        queue_take(exporter, who, cards)
-    else:
-        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    if cards:
+        queue_take(exporter, who, cards, command)
+    if not cards or (stopped and command == "setChoice"):
+        skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
+        exporter.emit(f"{command}({who}, TestPlayer.{skip});")
 
 
 def look_take(
     exporter: Exporter, who: str, p: Position, card: str | None, source: str | None
 ) -> None:
-    """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`)."""
+    """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`), or of
+    the second pick of a `Taken::ChooseThen` look. XMage takes that pick, and one of a look whose
+    rest is shuffled, from the choice queue (`Player.choose`)."""
     if exporter.look_take is None:
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"
-        exporter.look_take = (who, [], shuffled)
+        chosen = shuffled or exporter.cards.looks_twice(source or "")
+        exporter.look_take = (who, [], "setChoice" if chosen else "addTarget")
     if card is not None:
         exporter.look_take[1].append(p.object_name(card))
     else:
-        flush_look_take(exporter)
+        flush_look_take(exporter, stopped=True)
 
 
 CHOOSE_AS_TARGETS = ("Bolster", "Populate")

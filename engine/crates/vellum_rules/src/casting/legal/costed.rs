@@ -1,11 +1,12 @@
 //! Spells whose modes have costs: the modes chosen must leave both their targets and their
-//! total cost legal.
+//! total cost legal. Also whether a modal activated ability has enough modes with legal targets.
 //!
 //! Implements: none. Checks mode choices; the parent module owns the rules.
 
 use crate::decision::Refusal;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
 use super::super::targets::Itself;
@@ -47,4 +48,27 @@ pub(super) fn costed_refusal<L: Layout, const TARGETS: bool>(
     )
     .expect("a refusal records overflow on the situation");
     if payable { None } else { refusal }
+}
+
+/// Whether `player` can choose as many modes of the activated ability of the object `source` as
+/// it says, each with legal targets (see [CR 700.2a]): "If one of the modes would be illegal (due
+/// to an inability to choose legal targets, for example), that mode can’t be chosen." An ability
+/// with too few such modes can't be activated.
+///
+/// [CR 700.2a]: https://yawgatog.com/resources/magic-rules/#R7002a
+#[cold]
+#[inline(never)]
+pub(super) fn modes_targetable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    modal: &vellum_card::Modal,
+    player: Seat,
+    source: ObjectRef<L>,
+) -> bool {
+    use super::super::modal::{can_finish, legal_modes, mode_bounds};
+    let itself = Itself::default();
+    let (min, _) = mode_bounds(s, t, modal, player, itself);
+    let legal = legal_modes(s, t, modal, player, itself, 0, Some(source));
+    let none = vellum_card::ModePicks::default();
+    can_finish(modal, none, legal, min, &mut |_| Ok(true)).unwrap_or(false)
 }

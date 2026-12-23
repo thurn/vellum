@@ -264,6 +264,7 @@ impl CostPart {
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_) => {}
             CostPart::ExileGranter => visit(Node::Objects(&Objects::Granter)),
+            CostPart::LifeFor(amount) | CostPart::GenericFor(amount) => amount.walk(visit),
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) = action {
                     visit(Node::PlacedCounter(*kind));

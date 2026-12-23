@@ -103,6 +103,17 @@ pub(super) fn reduced_parts(cost: &'static [CostPart]) -> Neighbours<&'static [C
         .collect()
 }
 
+/// A cost for an amount, for each neighbour of the amount.
+fn for_amount(
+    amount: vellum_card::Amount,
+    build: fn(&'static vellum_card::Amount) -> CostPart,
+) -> Neighbours<CostPart> {
+    operands::amounts(amount)
+        .into_iter()
+        .map(|(name, amount)| (name, build(super::leak(amount))))
+        .collect()
+}
+
 fn changes(part: CostPart) -> Neighbours<CostPart> {
     let number = |n, build: fn(u8) -> CostPart| {
         unsigned(n)
@@ -126,6 +137,8 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))
             .collect(),
         CostPart::Life(n) => number(n, CostPart::Life),
+        CostPart::LifeFor(&amount) => for_amount(amount, CostPart::LifeFor),
+        CostPart::GenericFor(&amount) => for_amount(amount, CostPart::GenericFor),
         CostPart::PayCounters(kind, n) => unsigned(n)
             .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))
             .collect(),

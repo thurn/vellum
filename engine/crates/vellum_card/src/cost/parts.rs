@@ -41,6 +41,8 @@ impl CostPart {
             | Self::Chosen(..)
             | Self::Loyalty(_)
             | Self::Life(_)
+            | Self::LifeFor(_)
+            | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
@@ -91,6 +93,8 @@ impl CostPart {
             | Self::Chosen(..)
             | Self::Loyalty(_)
             | Self::Life(_)
+            | Self::LifeFor(_)
+            | Self::GenericFor(_)
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
@@ -107,6 +111,9 @@ impl CostPart {
     pub const UNTAP: CostPart = CostPart::This(CostAction::Untap);
     /// "Sacrifice this permanent".
     pub const SACRIFICE: CostPart = CostPart::This(CostAction::Sacrifice);
+    /// "Exile this permanent", or "Exile this card from your [zone]" for an ability that works
+    /// in that zone.
+    pub const EXILE: CostPart = CostPart::This(CostAction::Exile);
     /// "Discard this card".
     pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
 
@@ -509,6 +516,8 @@ impl CostPart {
             | Self::Chosen(..)
             | Self::Loyalty(_)
             | Self::Life(_)
+            | Self::LifeFor(_)
+            | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)

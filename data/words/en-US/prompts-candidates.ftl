@@ -129,6 +129,8 @@ prompt-candidate-crew = Crew { $power }
 prompt-candidate-waterbend = Waterbend { $mana }
 # Composed: a cost that sacrifices the permanent, as Oracle text writes it.
 prompt-candidate-sacrifice-this = Sacrifice this
+# Composed: a cost that exiles the permanent, as Oracle text writes it.
+prompt-candidate-exile-this = Exile this
 # Composed: a cost that discards the card, as Oracle text writes it.
 prompt-candidate-discard-this = Discard this card
 # Composed: a cost that removes a counter, as Oracle text writes it. `$counter` is the
@@ -147,6 +149,8 @@ prompt-candidate-remove-any-counters = Remove { $count } counters
 prompt-candidate-tap-for = Tap { $card } for { $mana }
 # Composed: a mana ability that sacrifices its permanent, with the mana it makes.
 prompt-candidate-sacrifice-for = Sacrifice { $card } for { $mana }
+# Composed: a mana ability that exiles its permanent, with the mana it makes.
+prompt-candidate-exile-for = Exile { $card } for { $mana }
 # Composed: spending mana from the pool.
 prompt-candidate-spend = Spend { $mana }
 

@@ -11,13 +11,13 @@
 //! ([`waterbend::may_pay`]).
 
 use vellum_card::{
-    Chosen, Cost, CostAction, CostPart, Effect, LibraryPosition, Measure, Objects, Place,
+    Amount, Chosen, Cost, CostAction, CostPart, Effect, LibraryPosition, Measure, Objects, Place,
 };
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
-use crate::card::{Amount, Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
+use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::game::{Game, life};
@@ -229,7 +229,8 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// was paid, except for whether it was done: "If they do" after it asks whether the cost was
 /// paid ([`vellum_card::Condition::Did`]).
 ///
-/// The cost is mana, life, mana and life together, the discard of one card, the sacrifice
+/// The cost is mana, life, mana and life together, generic mana or life for an amount that is
+/// read now, the discard of one card, the sacrifice
 /// of one or more permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard or sacrifice.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -240,10 +241,27 @@ pub(crate) fn unless_instruction<L: Layout>(
     let paid = match (run.one(player), cost.parts()) {
         (None, _) => false,
         (Some(player), _) if has_left(run.state(), player) => false,
+        (Some(player), []) if cost.mana.x > 0 => {
+            let x = run.scene().amount(Amount::X)?.to_u64();
+            unless_generic(
+                run,
+                effect,
+                player,
+                u64::from(cost.mana.x).saturating_mul(x),
+                cost,
+            )?
+        }
         (Some(player), []) => {
             let about = unless_about(run, effect);
             let (game, resolution) = run.resolving();
             may_pay(game, resolution, player, cost.mana, UNLESS, about)?
+        }
+        (Some(player), [CostPart::GenericFor(amount)]) => {
+            let more = run.scene().amount(**amount)?.to_u64();
+            unless_generic(run, effect, player, more, cost)?
+        }
+        (Some(player), [CostPart::LifeFor(amount)]) => {
+            unless_life_for(run, effect, player, **amount)?
         }
         (Some(player), [CostPart::Life(n)]) if cost.mana.is_zero() => {
             let (prompt, about) = unless_life_about(run, effect);
@@ -298,6 +316,59 @@ pub(crate) fn unless_instruction<L: Layout>(
     run.carry_out_or_nothing((!paid).then_some(effect))?;
     run.paid_instead(paid);
     Ok(())
+}
+
+/// The mana of an [`Effect::Unless`] whose amount is known only as the instruction is reached:
+/// `more` generic mana beside the mana of `cost`, for "unless its controller pays {X}" and "{1}
+/// for each card in your graveyard" (see [CR 107.3a]): "While a spell is on the stack, any X in its
+/// mana cost ... equals the announced value." The question names the amount, and {0} is asked for
+/// too, since paying it takes the player's acknowledgment (see CR 118.5). Returns whether
+/// `player` paid.
+///
+/// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+#[cold]
+#[inline(never)]
+fn unless_generic<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    more: u64,
+    cost: Cost,
+) -> Result<bool, Stop> {
+    let generic = u64::from(cost.mana.generic).saturating_add(more);
+    // A cost keeps its generic part in a byte, so more than that is a cost nobody can pay.
+    let Ok(generic) = u8::try_from(generic) else {
+        return Ok(false);
+    };
+    let mana = ManaCost {
+        generic,
+        x: 0,
+        ..cost.mana
+    };
+    let about = unless_about(run, effect);
+    let (game, resolution) = run.resolving();
+    may_pay(game, resolution, player, mana, UNLESS, about)
+}
+
+/// The life of an [`Effect::Unless`] that is an amount, read as the ability resolves: "Ward—Pay
+/// life equal to Raubahn's power." The permanent that has left is read as it last was
+/// (see [CR 608.2h]): "if it's no longer in that zone, ... the effect uses the object's last known
+/// information." Returns whether `player` paid.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn unless_life_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    amount: Amount,
+) -> Result<bool, Stop> {
+    let life = run.scene().amount(amount)?.to_i64();
+    let life = L::Life::try_from_i64(life).ok_or(crate::fixed::Full::here())?;
+    let (prompt, about) = unless_life_about(run, effect);
+    let (game, resolution) = run.resolving();
+    may_pay_life(game, resolution, player, life, prompt, about)
 }
 
 /// The objects an [`Effect::Unless`] question for mana is about: the permanents that a no would

@@ -3,6 +3,7 @@ them."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
@@ -41,11 +42,17 @@ def take_color_answers(exporter: Exporter) -> list[int]:
     return colors
 
 
-def combination_choice(exporter: Exporter, who: str) -> str:
+COMBINATION = "in any combination of "
+
+
+def combination_choice(exporter: Exporter, who: str, mana: str) -> str:
     """XMage asks once how much mana of each color a combination has, where Vellum asks for
-    the color of each mana."""
+    the color of each mana. `mana` is the ability's text, up to the colors it names: all five
+    as "colors", or their symbols, as "{U} and/or {R}"."""
     colors = take_color_answers(exporter)
     if not colors:
         raise Unsupported("a combination of colors without recorded color choices")
-    amounts = ", ".join(str(colors.count(n)) for n in range(len(COLORS)))
+    symbols = re.findall(r"\{([WUBRG])\}", mana.split(COMBINATION)[1])
+    offered = ["WUBRG".index(s) for s in symbols] or list(range(len(COLORS)))
+    amounts = ", ".join(str(colors.count(n)) for n in offered)
     return f"setChoiceAmount({who}, {amounts});"

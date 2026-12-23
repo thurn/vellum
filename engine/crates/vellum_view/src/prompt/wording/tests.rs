@@ -797,6 +797,19 @@ fn an_optional_battlefield_look_counts_from_zero_and_names_the_filter() {
 }
 
 #[test]
+fn a_battlefield_look_for_any_number_says_so() {
+    let look = Prompt::new(Purpose::Look).places(Place::Battlefield, Place::None);
+    let holes = Holes {
+        most: u8::MAX.into(),
+        optional: true,
+        what: Some("land cards"),
+        ..Holes::default()
+    };
+    let said = english(&holes.said(&look, Some(Zone::Library)).title);
+    assert_eq!(said, "Put any number of land cards onto the battlefield.");
+}
+
+#[test]
 fn a_split_search_names_the_destination_of_the_chosen_card() {
     let split = Prompt::new(Purpose::Choose)
         .places(Place::Battlefield, Place::Hand)
