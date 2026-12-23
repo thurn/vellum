@@ -146,3 +146,26 @@ def life_setup(
         f".setLife({each['life']}, game, null));"
         for seat, each in enumerate(cast(list[Json], setup["players"]))
     ]
+
+
+def decline_start_triggers(
+    setup: Json, first_turn: int, player: Callable[[int], str], cards: Cards
+) -> list[str]:
+    """The lines that decline each "you may" of a trigger of the start step. XMage plays the
+    start turn from its untap step with the setup's permanents already in play, so Shriek,
+    Treblemaker's "At the beginning of your first main phase, you may discard a card" triggers
+    as the start step begins and asks its controller, where Vellum's setup starts with the
+    step's triggers already done. Each answer is optional, because XMage does not ask about a
+    cost the player cannot pay."""
+    start = cast(str, setup["step"])
+    turn = cast(int, setup["turn"]) - first_turn + 1
+    return [
+        f'setOptionalChoice({player(seat)}, {turn}, PhaseStep.{STEPS[start]}, "No");'
+        for seat, each in enumerate(cast(list[Json], setup["players"]))
+        for p in cast(list[Json], each.get("battlefield", []))
+        for a in cards.abilities(cast(str, p["card"]), cast(int, p.get("face", 0)))
+        if a["kind"] == "Triggered"
+        and a.get("trigger") == "Step"
+        and a.get("trigger_step") == start
+        and any(i.get("may") for i in cast(list[Json], a.get("instructions", []))[:1])
+    ]
