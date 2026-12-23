@@ -7,8 +7,8 @@ use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
 use super::{
-    FINGERPRINTS, objects, profile_dirs, remove_output, removed::sweep_removed, sweep_superseded,
-    sweep_unused, traced_units,
+    FINGERPRINTS, children, objects, profile_dirs, remove_output, removed::sweep_removed,
+    sweep_superseded, sweep_unused, traced_units,
 };
 
 pub(in crate::trees) struct Measurement {
@@ -64,7 +64,7 @@ impl Size {
     pub(in crate::trees) fn measure(self, dirs: &[PathBuf]) -> io::Result<u64> {
         match self {
             Self::Private => measure(dirs, private_file_bytes()),
-            Self::Logical => measure(dirs, |_, meta| meta.len()),
+            Self::Logical => measure(dirs, logical_file_bytes()),
         }
     }
 }
@@ -109,19 +109,25 @@ fn bytes(path: &Path, file_bytes: &mut impl FnMut(&Path, &fs::Metadata) -> u64) 
     })
 }
 
+/// File sizes, with files that share an inode counted once. Cargo hard-links top-level outputs
+/// to their copies in `deps`, and rustc hard-links the objects a new incremental session reuses
+/// from the one before. Deleting one of those names frees nothing, so counting each name would
+/// end a cleanup before it had freed the bytes it was asked for.
+fn logical_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
+    let mut first_link = first_link();
+    move |_, meta| if first_link(meta) { meta.len() } else { 0 }
+}
+
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
-    |_, meta| meta.len()
+    logical_file_bytes()
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
-    use std::os::unix::fs::MetadataExt as _;
-
-    let mut hard_links = BTreeSet::new();
+    let mut first_link = first_link();
     move |path, meta| {
-        // Cargo hard-links top-level outputs to their copies in deps.
-        if meta.nlink() > 1 && !hard_links.insert((meta.dev(), meta.ino())) {
+        if !first_link(meta) {
             return 0;
         }
         #[cfg(target_os = "macos")]
@@ -130,6 +136,20 @@ fn private_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
         let bytes = ignite_os::system::private_file_bytes(path, meta.len());
         bytes.unwrap_or(meta.len())
     }
+}
+
+/// Whether this is the first of a file's hard links that one measurement has met.
+#[cfg(unix)]
+fn first_link() -> impl FnMut(&fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let mut seen = BTreeSet::new();
+    move |meta| meta.nlink() == 1 || seen.insert((meta.dev(), meta.ino()))
+}
+
+#[cfg(not(unix))]
+fn first_link() -> impl FnMut(&fs::Metadata) -> bool {
+    |_| true
 }
 
 /// Cargo logs the path it opens for every unit's fingerprint, even on a fresh build.
@@ -169,6 +189,7 @@ enum Pass {
     Replaced,
     Variants,
     Profiles,
+    Sessions,
     Incremental,
     RemainingProfiles,
     All,
@@ -180,6 +201,7 @@ impl Pass {
             Self::Removed => "outputs of crates no workspace contains",
             Self::Replaced => "replaced objects and builds",
             Self::Variants => "stale Cargo fingerprint variants",
+            Self::Sessions => "replaced incremental sessions",
             Self::Incremental => "incremental caches",
             Self::Profiles => "least recently built profiles",
             Self::RemainingProfiles => "remaining profiles",
@@ -198,6 +220,7 @@ impl Pass {
     ) -> Result<bool, E> {
         match self {
             Self::Removed => return Ok(sweep_removed(dirs)?),
+            Self::Sessions => return Ok(sweep_sessions(dirs)?),
             Self::Incremental => return Ok(trim_incremental(dirs, excess, size)?),
             Self::Profiles => return trim_profiles(dirs, used, excess, size, before_delete),
             Self::RemainingProfiles => {
@@ -218,9 +241,11 @@ impl Pass {
                     deleted |= !sweep_superseded(dir, used).is_empty();
                 }
                 Self::Variants => deleted |= sweep_unused(dir, used, before_delete)?,
-                Self::Removed | Self::Incremental | Self::Profiles | Self::RemainingProfiles => {
-                    unreachable!()
-                }
+                Self::Removed
+                | Self::Sessions
+                | Self::Incremental
+                | Self::Profiles
+                | Self::RemainingProfiles => unreachable!(),
                 Self::All => match fs::symlink_metadata(dir) {
                     Ok(_) => {
                         before_delete()?;
@@ -282,6 +307,7 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
     for pass in [
         Pass::Removed,
         Pass::Replaced,
+        Pass::Sessions,
         Pass::Incremental,
         Pass::Variants,
         Pass::Profiles,
@@ -303,9 +329,9 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
     Ok(())
 }
 
-/// Reclaims non-destructive outputs ([`Pass::Removed`], [`Pass::Replaced`] and
-/// [`Pass::Incremental`]) from `dirs` until `needed` bytes have been freed or every pass has run. Never invalidates recorded
-/// builds. Returns the total bytes freed.
+/// Reclaims non-destructive outputs ([`Pass::Removed`], [`Pass::Replaced`], [`Pass::Sessions`]
+/// and [`Pass::Incremental`]) from `dirs` until `needed` bytes have been freed or every pass has
+/// run. Never invalidates recorded builds. Returns the total bytes freed.
 pub(in crate::trees) fn reclaim(
     dirs: &[PathBuf],
     needed: u64,
@@ -320,7 +346,12 @@ pub(in crate::trees) fn reclaim(
     let target = start.saturating_sub(needed);
     let mut before = start;
     let mut noop = || -> io::Result<()> { Ok(()) };
-    for pass in [Pass::Removed, Pass::Replaced, Pass::Incremental] {
+    for pass in [
+        Pass::Removed,
+        Pass::Replaced,
+        Pass::Sessions,
+        Pass::Incremental,
+    ] {
         if before <= target {
             break;
         }
@@ -335,15 +366,47 @@ pub(in crate::trees) fn reclaim(
     Ok(start.saturating_sub(before))
 }
 
-/// Deletes the incremental caches used longest ago until `excess` bytes are gone.
+/// Deletes from each crate's incremental cache every session that a newer finished one replaced.
 ///
-/// Every edit recompiles the crates it touches, and rustc writes a new session directory in
-/// each such crate's cache (`<profile>/incremental/<crate>-<hash>/s-<session>`). Deleting all
-/// the caches whenever a tree went over its ceiling made the next build of the crate being
-/// worked on compile it from scratch, so the caches of the crates compiled most recently go
-/// last. A cache never changes what rustc builds, only how fast, so keeping one cannot
-/// change a check's result.
-fn trim_incremental(dirs: &[PathBuf], excess: u64, size: Size) -> io::Result<bool> {
+/// When rustc recompiles a crate it writes a new session (`s-<time>-<random>-<hash>`) and leaves
+/// the one it started from beside it until the next compile of that crate. It only ever loads
+/// the newest finished session, so after an edit about half of the caches' bytes are never read
+/// again. Without this pass, a cloud container short of disk deleted whole caches instead, and
+/// the next `cargo check` of the client after an edit to `vellum_card` took 253 CPU-seconds
+/// in place of 40.
+fn sweep_sessions(dirs: &[PathBuf]) -> io::Result<bool> {
+    let mut deleted = false;
+    for cache in incremental_caches(dirs)? {
+        let mut finished: Vec<(usize, String)> = children(&cache)
+            .iter()
+            .filter_map(|session| session.file_name()?.to_str().map(str::to_owned))
+            .filter_map(|name| Some((session_time(&name)?.len(), name)))
+            .collect();
+        // A longer base-36 time is a later one, and times of one length sort as text.
+        finished.sort();
+        finished.pop();
+        for (_, name) in finished {
+            remove_output(&cache.join(&name))?;
+            // `s-<time>-<random>.lock` belongs to the session `s-<time>-<random>-<hash>`.
+            if let Some((session, _)) = name.rsplit_once('-') {
+                remove_output(&cache.join(format!("{session}.lock")))?;
+            }
+            deleted = true;
+        }
+    }
+    Ok(deleted)
+}
+
+/// The time in the name of a finished session, `s-<time>-<random>-<hash>`, in base 36. `None`
+/// for a session a compile has not finished, which ends in `-working`, and for any other name.
+fn session_time(name: &str) -> Option<&str> {
+    let mut parts = name.strip_prefix("s-")?.split('-');
+    let (time, _random, hash) = (parts.next()?, parts.next()?, parts.next()?);
+    (parts.next().is_none() && hash != "working").then_some(time)
+}
+
+/// Every crate's incremental cache (`<profile>/incremental/<crate>-<hash>`) under `dirs`.
+fn incremental_caches(dirs: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
     let mut caches = Vec::new();
     for dir in dirs {
         for profile in profile_dirs(dir) {
@@ -355,7 +418,19 @@ fn trim_incremental(dirs: &[PathBuf], excess: u64, size: Size) -> io::Result<boo
             }
         }
     }
-    remove_oldest(caches, excess, size, &mut || Ok(()))
+    Ok(caches)
+}
+
+/// Deletes the incremental caches used longest ago until `excess` bytes are gone.
+///
+/// Every edit recompiles the crates it touches, and rustc writes a new session directory in
+/// each such crate's cache (`<profile>/incremental/<crate>-<hash>/s-<session>`). Deleting all
+/// the caches whenever a tree went over its ceiling made the next build of the crate being
+/// worked on compile it from scratch, so the caches of the crates compiled most recently go
+/// last. A cache never changes what rustc builds, only how fast, so keeping one cannot
+/// change a check's result.
+fn trim_incremental(dirs: &[PathBuf], excess: u64, size: Size) -> io::Result<bool> {
+    remove_oldest(incremental_caches(dirs)?, excess, size, &mut || Ok(()))
 }
 
 /// Deletes whole profile directories (`<target>/<profile>` or `<target>/<triple>/<profile>`),
