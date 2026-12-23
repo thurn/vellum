@@ -240,6 +240,12 @@ crate::tables! {
         waiters: String,
     }
 
+    /// How long one landing held a lease (see `leases`).
+    LeaseHold = "lease_holds" {
+        id: i64, name: String, holder: String, machine: String, ticket: Option<String>,
+        since: String, until: String, lost: i64, turn: bool,
+    }
+
     Alias = "aliases" { alias: String, id: String }
 
     Machine = "machines" {

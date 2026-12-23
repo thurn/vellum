@@ -2,6 +2,7 @@
 //!
 //! - [`client`]: one JSON line from the `ignite` command to its machine's daemon, and one back.
 //! - [`tickets`]: the ticket routes, which keep the ticket service's contract.
+//! - [`leases`]: named, expiring leases, which the ticket routes serve.
 //! - [`hub`]: the hub's other routes: machines, hand-offs, the result cache, tips and records.
 //! - [`host`]: the calls a verb process makes to its machine's daemon.
 //! - [`fleet`]: the Ignite version the hub and each machine runs.
@@ -27,6 +28,7 @@ pub mod emergency;
 pub mod fleet;
 pub mod host;
 pub mod hub;
+pub mod leases;
 pub mod machine_state;
 pub mod promotion;
 pub mod returning;

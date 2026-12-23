@@ -41,9 +41,10 @@ const MAX_RANGE_REVERTS: usize = 12;
 pub const MAX_ATTEMPTS: u32 = 3;
 
 /// How many times the round waits for a lease another holder has before it reports the
-/// regression instead. At up to [`lease::BUSY_WAIT_S`] each, this outlasts the lease's time to
-/// live, so a holder that died is waited out.
-const LEASE_WAITS: u32 = 30;
+/// regression instead. At up to [`lease::BUSY_WAIT_S`] each, this outlasts a landing's turn
+/// (`TURN_LIMIT_S` in `land/by_verdict/turn.rs`) and the lease's time to live after it, so a
+/// holder that died is waited out.
+const LEASE_WAITS: u32 = 70;
 
 /// The longest subject a revert commit has, as the repository's commit check requires.
 const SUBJECT_CHARS: usize = 60;

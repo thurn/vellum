@@ -1,6 +1,7 @@
 use ignite_core::protocol::cloud::{CLOUD_ROUTES, TokenScope};
 use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
-use ignite_store::hub::emergency;
+use ignite_core::protocol::tickets::LeaseOp;
+use ignite_store::hub::{emergency, leases};
 use serde_json::json;
 
 use super::support::*;
@@ -140,4 +141,52 @@ fn a_stop_revokes_a_cloud_sessions_work_token() {
 
     let reply = hubs.cloud("GET", "/emergency", work, b"");
     assert_eq!(reply.status, 401, "{}", reply.text());
+}
+
+/// A cloud session's landing takes the `staging` lease for its own ticket only, waits while a
+/// fleet landing has it, and cannot pass for a tip round, which would go first.
+#[test]
+fn a_work_token_takes_the_staging_lease_for_its_own_landing() {
+    let hubs = Hubs::start("staging-lease");
+    let ticket = hubs.create("Cloud work", None);
+    let tokens = hubs.session(&ticket);
+    let work = Some(tokens.work.as_str());
+    let holder = format!("cloud-{SESSION}:{ticket}");
+    let ask = |holder: &str| {
+        json!({
+            "op": "acquire", "holder": holder, "ttl_s": 9000, "lost": 1,
+            "payload": {"ticket": "T9", "class": "tip", "turn": true},
+        })
+        .to_string()
+    };
+    let fleet = LeaseOp::Acquire {
+        holder: "m-1:T1".to_owned(),
+        ttl_s: 180,
+        payload: Some(json!({"ticket": "T1", "turn": true})),
+        no_queue: false,
+        lost: Some(2),
+    };
+    let mut db = hubs.db();
+    leases::apply(&mut db, "staging", &fleet, "m-1", now()).unwrap();
+
+    let other = hubs.cloud("POST", "/staging-lease", work, ask("m-1:T1").as_bytes());
+    assert_eq!(other.status, 403, "{}", other.text());
+    let busy = hubs.cloud("POST", "/staging-lease", work, ask(&holder).as_bytes());
+    assert_eq!(busy.status, 409, "{}", busy.text());
+    assert_eq!(busy.json()["holder"], "m-1:T1");
+    assert_eq!(busy.json()["position"], 1);
+    assert_eq!(busy.json()["payload"]["lost"], 2);
+
+    let release = LeaseOp::Release {
+        holder: "m-1:T1".to_owned(),
+        if_revision: None,
+    };
+    leases::apply(&mut db, "staging", &release, "m-1", now()).unwrap();
+    let held = hubs.cloud("POST", "/staging-lease", work, ask(&holder).as_bytes());
+    assert_eq!(held.status, 200, "{}", held.text());
+    let payload = &held.json()["payload"];
+    assert_eq!(payload["ticket"], ticket.as_str());
+    assert_eq!(payload["class"], serde_json::Value::Null);
+    let lease = &leases::list(&db, now()).unwrap()[0];
+    assert!(lease.expires_at.seconds_since(now()) <= 180.0);
 }

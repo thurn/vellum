@@ -460,3 +460,38 @@ fn a_cloud_gate_reads_its_held_checks_with_the_work_token() {
     assert_eq!(seen[0].url, "/cloud/v1/regressions/open");
     assert_eq!(seen[0].authorization.as_deref(), Some("Bearer igcw_00ff"));
 }
+
+/// A cloud session's landing waits while the hub says another landing has the `staging` lease.
+/// A hub that has no such route, or fails, leaves the race to the remote's refusal of the push.
+#[test]
+fn the_staging_lease_is_the_hubs_answer_and_granted_when_the_hub_gives_none() {
+    use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
+    use ignite_core::traits::Hub as _;
+    let busy_now = LeaseBusy {
+        holder: Some("m-1:T1".to_owned()),
+        expires_at: None,
+        position: Some(1),
+        seq: None,
+        payload: serde_json::json!({"ticket": "T1", "turn": true}),
+    };
+    let hub = FakeHttpHub::start(in_turn(vec![
+        (409, serde_json::to_string(&busy_now).unwrap()),
+        (404, "{}".to_owned()),
+        (502, "Bad Gateway".to_owned()),
+    ]));
+    let cloud = cloud_hub(hub.port);
+    let ask = || {
+        let op = LeaseOp::Acquire {
+            holder: "cloud-cse_1:T1.2".to_owned(),
+            ttl_s: 180,
+            payload: None,
+            no_queue: false,
+            lost: Some(0),
+        };
+        cloud.lease("staging", op).unwrap()
+    };
+    assert_eq!(ask(), LeaseReply::Busy(busy_now));
+    for _ in 0..2 {
+        assert!(matches!(ask(), LeaseReply::Held(_)));
+    }
+}

@@ -726,6 +726,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE machine_snapshots ADD COLUMN urgent_wait TEXT;",
         code: None,
     },
+    Migration {
+        version: 127,
+        sql: include_str!("lease_holds.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

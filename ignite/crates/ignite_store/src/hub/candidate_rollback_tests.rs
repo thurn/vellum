@@ -13,6 +13,7 @@ fn activation_and_legacy_publication_are_mutually_exclusive() {
         holder: "verifier".into(),
         ttl_s: 60,
         no_queue: true,
+        lost: None,
         payload: Some(json!({"class":"tip", "commit":"bbbb"})),
     };
     assert!(hub::leases::apply(&mut conn, "integration", &op, "m-a", NOW).is_err());
@@ -165,6 +166,7 @@ fn a_continuous_verifier_cannot_take_the_lease_while_a_disabled_train_drains() {
         holder: "verifier".into(),
         ttl_s: 60,
         no_queue: true,
+        lost: None,
         payload: Some(json!({"class":"tip", "commit":"bbbb"})),
     };
     assert!(hub::leases::apply(&mut conn, "integration", &op, "m-a", NOW).is_err());

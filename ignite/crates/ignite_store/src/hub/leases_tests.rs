@@ -13,6 +13,7 @@ fn acquire(holder: &str, ttl_s: u64) -> LeaseOp {
         ttl_s,
         payload: None,
         no_queue: false,
+        lost: None,
     }
 }
 
@@ -93,6 +94,7 @@ fn no_queue_answers_busy_without_joining() {
         ttl_s: 60,
         payload: None,
         no_queue: true,
+        lost: None,
     };
     let answer = busy(apply(&mut conn, "tip", &op, "m-2", START).unwrap());
     assert_eq!(
@@ -131,6 +133,7 @@ fn renew_and_release_need_the_holder_and_the_expected_revision() {
         ttl_s: 60,
         payload: Some(json!({"revision": "r1"})),
         no_queue: false,
+        lost: None,
     };
     held(apply(&mut conn, "run", &op, "m-1", START).unwrap());
     let stranger = busy(apply(&mut conn, "run", &release("stranger"), "m-1", START).unwrap());
@@ -166,6 +169,7 @@ fn malformed_operations_are_rejected() {
             ttl_s: 60,
             payload: Some(json!([1])),
             no_queue: false,
+            lost: None,
         },
     ] {
         let result = apply(&mut conn, "x", &op, "m-1", START);
@@ -196,3 +200,95 @@ fn each_change_and_each_new_waiter_moves_the_feed_and_names_the_lease() {
 }
 
 use ignite_core::ids::Seq;
+
+fn landing(holder: &str, lost: u32) -> LeaseOp {
+    LeaseOp::Acquire {
+        holder: holder.to_owned(),
+        ttl_s: 180,
+        payload: Some(json!({"ticket": holder, "turn": lost > 1})),
+        no_queue: false,
+        lost: Some(lost),
+    }
+}
+
+#[test]
+fn a_free_lease_goes_to_the_landing_that_lost_the_most_passes_and_first_to_a_tip_round() {
+    let mut conn = open_in_memory().unwrap();
+    held(apply(&mut conn, "staging", &landing("owner", 2), "m-1", START).unwrap());
+    let first = busy(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+    assert_eq!(
+        (first.position, first.payload["ticket"].as_str()),
+        (Some(1), Some("owner"))
+    );
+    assert_eq!(first.payload["turn"], true);
+    let second = busy(apply(&mut conn, "staging", &landing("b", 3), "m-3", START).unwrap());
+    assert_eq!(second.position, Some(1), "it lost more passes");
+    held(apply(&mut conn, "staging", &release("owner"), "m-1", START).unwrap());
+
+    // The lease is free: neither a landing that lost fewer passes nor a new one takes it.
+    let passed_over = busy(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+    assert_eq!(passed_over.position, Some(2));
+    assert_eq!(passed_over.payload, serde_json::Value::Null);
+    // A tip round's revert, which waits in no queue, goes ahead of every landing.
+    let revert = LeaseOp::Acquire {
+        holder: "tip".to_owned(),
+        ttl_s: 180,
+        payload: Some(json!({"class": "train"})),
+        no_queue: true,
+        lost: None,
+    };
+    held(apply(&mut conn, "staging", &revert, "m-1", START).unwrap());
+    held(apply(&mut conn, "staging", &release("tip"), "m-1", START).unwrap());
+
+    // The head gives up, so the next landing does not wait for it to drop out.
+    busy(apply(&mut conn, "staging", &release("b"), "m-3", START).unwrap());
+    held(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+}
+
+#[test]
+fn each_landings_hold_is_kept_with_the_passes_it_had_lost() {
+    let mut conn = open_in_memory().unwrap();
+    let at = |seconds: f64| START.plus_seconds(seconds);
+    held(apply(&mut conn, "staging", &landing("a", 2), "m-1", START).unwrap());
+    let renew = LeaseOp::Renew {
+        holder: "a".to_owned(),
+        ttl_s: 180,
+        payload: None,
+        if_revision: None,
+    };
+    held(apply(&mut conn, "staging", &renew, "m-1", at(60.0)).unwrap());
+    busy(apply(&mut conn, "staging", &landing("b", 0), "m-2", at(200.0)).unwrap());
+    held(apply(&mut conn, "staging", &release("a"), "m-1", at(200.0)).unwrap());
+    // `b` dies with the lease, so its hold ends when the lease expires.
+    held(apply(&mut conn, "staging", &landing("b", 0), "m-2", at(210.0)).unwrap());
+    held(apply(&mut conn, "staging", &landing("c", 1), "m-1", at(1000.0)).unwrap());
+    // A holder that is no landing leaves no row.
+    held(apply(&mut conn, "tip-x", &acquire("tip", 60), "m-1", START).unwrap());
+    held(apply(&mut conn, "tip-x", &release("tip"), "m-1", at(1.0)).unwrap());
+
+    let holds: Vec<(String, String, String, i64, bool)> = conn
+        .prepare("SELECT ticket, since, until, lost, turn FROM lease_holds ORDER BY id")
+        .unwrap()
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    let row = |ticket: &str, since: f64, until: f64, lost, turn| {
+        (
+            ticket.to_owned(),
+            at(since).to_string(),
+            at(until).to_string(),
+            lost,
+            turn,
+        )
+    };
+    assert_eq!(
+        holds,
+        [
+            row("a", 0.0, 200.0, 2, true),
+            row("b", 210.0, 390.0, 0, false)
+        ]
+    );
+}

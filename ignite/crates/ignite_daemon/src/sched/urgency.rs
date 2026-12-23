@@ -1,4 +1,4 @@
-//! Emergencies and rushes, the work the scheduler serves ahead of every class but a tip round's
+//! Emergencies, rushes and landings' turns, the work the scheduler serves ahead of every class but a tip round's
 //! build checks (docs/ignite.md, "Cores, memory and shared resources").
 
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,9 @@ pub enum Urgency {
     Emergency,
     /// A command of a session the operator rushed with `/rush` (see [`crate::rush`]).
     Rush,
+    /// A command of the landing that holds the `staging` lease for its turn, which every other
+    /// landing waits for (see [`crate::land`]).
+    Turn,
 }
 
 impl Limits {

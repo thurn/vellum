@@ -326,6 +326,9 @@ fn denied(branch: &str) -> Error {
 
 pub type Hook = Box<dyn FnOnce() + Send>;
 
+/// What happens during each run it is called in.
+pub type During = Box<dyn Fn() + Send>;
+
 /// A check whose build fails where every file holds its text: check, then (path, text).
 pub type Unbuildable = (&'static str, Vec<(&'static str, &'static str)>);
 
@@ -364,6 +367,8 @@ pub struct CacheGate {
     /// The checks each `run_checks` ran, not answered from the cache, with the tree it ran in.
     pub checks_runs: Mutex<Vec<(PathBuf, Vec<String>)>>,
     pub on_historical_check: Mutex<Option<Hook>>,
+    /// Run during each run of checks on a replay or its base (see [`CacheGate::during_recheck`]).
+    pub on_recheck: Mutex<Option<During>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
     pub fixes: Mutex<Vec<CheckFix>>,
     /// Families declared `builds = true`, which `build_families` answers.
@@ -371,6 +376,13 @@ pub struct CacheGate {
     /// Checks whose build fails in a tree where every one of the files holds its text, as two
     /// changes that each compile alone fail to compile together: check, then (path, text).
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
+}
+
+impl CacheGate {
+    /// Has `during` happen in each later run of a replay's checks, once its tree is leased.
+    pub fn during_recheck(&self, during: impl Fn() + Send + 'static) {
+        *self.on_recheck.lock().unwrap() = Some(Box::new(during));
+    }
 }
 
 impl LandGate for CacheGate {
@@ -579,6 +591,9 @@ impl LandGate for CacheGate {
             if let Some(hook) = hook {
                 hook();
             }
+        }
+        if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
+            during();
         }
         let mut verdicts = Vec::new();
         let mut ran = Vec::new();

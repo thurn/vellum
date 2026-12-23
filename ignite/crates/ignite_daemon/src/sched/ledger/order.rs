@@ -62,7 +62,7 @@ impl Ledger {
             return tip_build(b).cmp(&tip_build(a));
         }
         // `None` sorts before `Some`, so an urgent request is compared as the lower key.
-        let urgency = |w: &Waiter| w.request.urgency.map_or(2, |u| u as u8);
+        let urgency = |w: &Waiter| w.request.urgency.map_or(u8::MAX, |u| u as u8);
         if urgency(a) != urgency(b) {
             return urgency(a).cmp(&urgency(b));
         }

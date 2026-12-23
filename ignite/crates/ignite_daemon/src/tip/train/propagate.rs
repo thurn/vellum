@@ -94,7 +94,7 @@ impl TipVerifier {
                 return self.record_staging_race(ctx, &claim, source, base, true);
             }
             let payload =
-                serde_json::json!({"machine":ctx.machine, "ticket":repair.ticket, "source":source});
+                serde_json::json!({"machine":ctx.machine, "ticket":repair.ticket, "source":source, "class":"train"});
             let Ok(held) = try_acquire(ctx, &holder, payload)? else {
                 return self.record_staging_race(ctx, &claim, source, base, false);
             };

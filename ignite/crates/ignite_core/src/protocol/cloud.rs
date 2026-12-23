@@ -148,6 +148,9 @@ cloud_routes! {
     Records => ("POST", "/records", Some(TokenScope::Work)),
     // The emergency in force as an `EmergencyReply`, read by cloud landings before they push.
     Emergency => ("GET", "/emergency", Some(TokenScope::Work)),
+    // A `LeaseOp` on the integration branch's lease for the token's own landing, answered as the
+    // private `POST /leases/<name>` answers.
+    StagingLease => ("POST", "/staging-lease", Some(TokenScope::Work)),
     // The current input restrictions only. Cloud sessions never join or select a candidate.
     CandidateRecovery => ("GET", "/candidate/recovery", Some(TokenScope::Work)),
     // A `CloudProgress` from an attached long verb of the session, answered with `{}`. The hub

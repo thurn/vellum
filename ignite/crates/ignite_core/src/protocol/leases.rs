@@ -1,0 +1,87 @@
+//! Named, expiring leases: the bodies and answers of `POST /leases/<name>`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::ids::Seq;
+use crate::time::Timestamp;
+
+/// One session waiting for a lease: the one that has lost the most passes first, then in arrival
+/// order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeaseWaiter {
+    pub holder: String,
+    #[serde(default)]
+    pub machine: Option<String>,
+    pub since: Timestamp,
+    /// How many passes the waiting landing has lost (see [`LeaseOp::Acquire`]).
+    #[serde(default)]
+    pub lost: u32,
+}
+
+/// A named, expiring lease.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Lease {
+    pub name: String,
+    pub holder: String,
+    pub machine: String,
+    pub expires_at: Timestamp,
+    #[serde(default)]
+    pub payload: serde_json::Value,
+    #[serde(default)]
+    pub waiters: Vec<LeaseWaiter>,
+}
+
+/// The body of `POST /leases/<name>`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "lowercase")]
+pub enum LeaseOp {
+    Acquire {
+        holder: String,
+        ttl_s: u64,
+        #[serde(default)]
+        payload: Option<serde_json::Value>,
+        #[serde(default)]
+        no_queue: bool,
+        /// How many passes the asking landing has lost to a moved tip or a lost lease. Of the
+        /// waiters, the one that has lost the most takes the lease next. Given, the hub also
+        /// keeps how long the lease is held (`lease_holds`). Holders that are no landing leave
+        /// it out.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lost: Option<u32>,
+    },
+    Renew {
+        holder: String,
+        ttl_s: u64,
+        #[serde(default)]
+        payload: Option<serde_json::Value>,
+        #[serde(default)]
+        if_revision: Option<String>,
+    },
+    Release {
+        holder: String,
+        #[serde(default)]
+        if_revision: Option<String>,
+    },
+}
+
+/// Who holds a lease that could not be taken.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeaseBusy {
+    pub holder: Option<String>,
+    pub expires_at: Option<Timestamp>,
+    #[serde(default)]
+    pub position: Option<u32>,
+    #[serde(default)]
+    pub seq: Option<Seq>,
+    /// What the holder said about itself, while its lease has not expired; null otherwise.
+    #[serde(default)]
+    pub payload: serde_json::Value,
+}
+
+/// The answer to a lease operation: the lease (200) or who holds it (409).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LeaseReply {
+    Held(Lease),
+    Busy(LeaseBusy),
+}

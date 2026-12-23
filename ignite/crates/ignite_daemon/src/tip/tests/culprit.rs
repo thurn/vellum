@@ -194,6 +194,7 @@ fn a_build_check_broken_by_one_landing_is_reverted() {
         ttl_s: 60,
         payload: None,
         no_queue: true,
+        lost: None,
     };
     assert!(matches!(
         world.hub.lease("staging", other).unwrap(),
@@ -213,6 +214,7 @@ fn a_lease_another_landing_keeps_reports_a_regression() {
         ttl_s: 60,
         payload: None,
         no_queue: true,
+        lost: None,
     };
     world.hub.lease("staging", landing).unwrap();
     let waits = Arc::new(Mutex::new(0));

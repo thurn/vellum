@@ -78,6 +78,8 @@ impl Container {
             clock: clock.clone(),
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
             leases: Mutex::new(HashMap::new()),
+            acquired: Mutex::default(),
+            acquire_hook: Mutex::default(),
             landed_down: AtomicBool::new(false),
             landed_conflict: Mutex::new(None),
             landed_attempts: Mutex::default(),

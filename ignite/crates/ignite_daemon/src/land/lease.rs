@@ -22,6 +22,18 @@ pub(crate) fn try_acquire(
     holder: &str,
     payload: serde_json::Value,
 ) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
+    ask(ctx, holder, payload, None)
+}
+
+/// [`try_acquire`] for a landing that has lost `lost` passes, which joins the hub's queue for
+/// the lease when another holder has it. Tip rounds and trains, for which `lost` is `None`,
+/// stay out of the queue and go ahead of it when the lease is free.
+fn ask(
+    ctx: &Context,
+    holder: &str,
+    payload: serde_json::Value,
+    lost: Option<u32>,
+) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
     // Named by the local branch, `staging` for both `staging` and `refs/ignite/staging`, so the
     // lease keeps its name, which the dashboard looks for, whichever ref the remote uses.
     let name = ignite_core::refname::local_branch(&ctx.config.repository.staging);
@@ -29,7 +41,8 @@ pub(crate) fn try_acquire(
         holder: holder.to_owned(),
         ttl_s: LEASE_TTL_S,
         payload: Some(payload),
-        no_queue: true,
+        no_queue: lost.is_none(),
+        lost,
     };
     Ok(match ctx.hub.lease(&name, op)? {
         LeaseReply::Held(_) => Ok(HeldLease::start(ctx.hub.clone(), name, holder.to_owned())),
@@ -44,6 +57,22 @@ pub(crate) fn busy_wait(ctx: &Context, busy: &LeaseBusy) -> f64 {
         at.seconds_since(ctx.clock.now()).clamp(1.0, BUSY_WAIT_S)
     })
 }
+
+/// How long the landing at the head of the queue waits between two tries. Nobody else may take
+/// the lease once it is free, so a long wait would leave it unused.
+const HEAD_WAIT_S: f64 = 2.0;
+
+/// The landing whose turn `busy` says it is (see `super::by_verdict`): its ticket and the
+/// passes it has lost. `None` when the lease is held only for a push.
+fn turn_of(busy: &LeaseBusy) -> Option<String> {
+    if busy.payload["turn"] != true {
+        return None;
+    }
+    let ticket = busy.payload["ticket"].as_str()?;
+    let lost = busy.payload["lost"].as_u64().unwrap_or(0);
+    Some(format!("{ticket}, which has lost {lost} passes"))
+}
+
 /// How often a held lease is renewed.
 const RENEW_EVERY: Duration = Duration::from_secs(60);
 
@@ -60,6 +89,8 @@ pub(crate) struct HeldLease {
     lost: Arc<AtomicBool>,
     stop: Arc<(Mutex<bool>, Condvar)>,
     renewer: Option<JoinHandle<()>>,
+    /// The landings whose turn this one waited for before it got the lease.
+    waited_for: Vec<String>,
 }
 
 /// Renews the lease once.
@@ -131,7 +162,17 @@ impl HeldLease {
             lost,
             stop,
             renewer: Some(renewer),
+            waited_for: Vec::new(),
         }
+    }
+
+    /// Why the tip may have moved before this landing got the lease, to follow the words that
+    /// say it moved: empty unless the landing waited for another one's turn.
+    pub(super) fn after_turns(&self) -> String {
+        if self.waited_for.is_empty() {
+            return String::new();
+        }
+        format!(" during the turn of {}", self.waited_for.join("; then of "))
     }
 
     /// An automatic revert requires a positive answer
@@ -172,31 +213,86 @@ impl Drop for HeldLease {
     }
 }
 
+/// Takes a landing out of the hub's queue for the lease when it stops waiting without it, so
+/// that the lease is not kept for it.
+struct Queued<'a> {
+    ctx: &'a Context,
+    holder: &'a str,
+    waiting: bool,
+}
+
+impl Drop for Queued<'_> {
+    fn drop(&mut self) {
+        if self.waiting {
+            let name = ignite_core::refname::local_branch(&self.ctx.config.repository.staging);
+            let op = LeaseOp::Release {
+                holder: self.holder.to_owned(),
+                if_revision: None,
+            };
+            let _ = self.ctx.hub.lease(&name, op);
+        }
+    }
+}
+
 impl super::Landing {
-    /// Takes the integration branch's lease, waiting while another landing holds it. A holder
-    /// that died is waited out: its lease expires within [`LEASE_TTL_S`] seconds.
+    /// Takes the integration branch's lease, waiting while another landing holds it. The hub
+    /// gives a free lease to the waiting landing that has lost the most passes; this one has
+    /// lost `lost`. With `turn`, the landing means to hold the lease through its recheck (see
+    /// `super::by_verdict`), which the hub tells the landings that wait. A holder that died is
+    /// waited out: its lease expires within [`LEASE_TTL_S`] seconds.
     pub(super) fn acquire(
         &self,
         ctx: &Context,
         holder: &str,
         ticket: &ignite_core::ids::TicketId,
+        lost: u32,
+        turn: bool,
     ) -> Result<HeldLease> {
         let name = &ctx.config.repository.staging;
-        crate::steps::step(format!("taking the {name} lease"));
+        crate::steps::step(if turn {
+            format!("taking the {name} lease for this landing's turn, after {lost} lost passes")
+        } else {
+            format!("taking the {name} lease")
+        });
+        let mut waited_for: Vec<String> = Vec::new();
+        let mut queued = Queued {
+            ctx,
+            holder,
+            waiting: false,
+        };
         loop {
             if crate::steps::stop_requested() {
                 return Err(ignite_core::traits::Error::Conflict(
                     "the landing was stopped".to_owned(),
                 ));
             }
-            let payload = serde_json::json!({ "ticket": ticket, "machine": ctx.machine });
-            match try_acquire(ctx, holder, payload)? {
-                Ok(held) => return Ok(held),
+            let payload = serde_json::json!({
+                "ticket": ticket, "machine": ctx.machine, "turn": turn,
+            });
+            match ask(ctx, holder, payload, Some(lost))? {
+                Ok(mut held) => {
+                    queued.waiting = false;
+                    held.waited_for = waited_for;
+                    return Ok(held);
+                }
                 Err(busy) => {
-                    let _waiting = crate::steps::waiting(format!(
-                        "the {name} lease, which another landing holds"
-                    ));
-                    (self.pause)(busy_wait(ctx, &busy));
+                    queued.waiting = true;
+                    let whose = turn_of(&busy);
+                    let _waiting = crate::steps::waiting(match &whose {
+                        Some(whose) => format!("the {name} lease: it is the turn of {whose}"),
+                        None => format!("the {name} lease, which another landing holds"),
+                    });
+                    if let Some(whose) = whose
+                        && waited_for.last() != Some(&whose)
+                    {
+                        waited_for.push(whose);
+                    }
+                    let wait = busy_wait(ctx, &busy);
+                    (self.pause)(if busy.position == Some(1) {
+                        wait.min(HEAD_WAIT_S)
+                    } else {
+                        wait
+                    });
                 }
             }
         }
@@ -237,6 +333,7 @@ mod tests {
             expires_at: None,
             position: None,
             seq: None,
+            payload: serde_json::Value::Null,
         }));
         assert!(!note_renewal(busy, "staging", &lost));
         assert!(lost.load(Ordering::SeqCst));

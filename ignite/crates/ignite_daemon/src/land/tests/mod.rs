@@ -74,6 +74,7 @@ fn world_with_checks(checks: Vec<(&'static str, Vec<&'static str>)>) -> World {
 }
 
 /// A world whose gate runs `checks`, and whose `run_family` also knows `family_only`.
+#[allow(clippy::too_many_lines)] // One line per field of the fakes.
 fn world_with(
     checks: Vec<(&'static str, Vec<&'static str>)>,
     family_only: Vec<&'static str>,
@@ -106,6 +107,8 @@ fn world_with(
         clock: clock.clone(),
         regression_db: Mutex::new(None),
         leases: Mutex::new(HashMap::new()),
+        acquired: Mutex::default(),
+        acquire_hook: Mutex::default(),
         landed_down: AtomicBool::new(false),
         landed_conflict: Mutex::new(None),
         landed_attempts: Mutex::default(),
@@ -294,6 +297,7 @@ fn a_landing_that_loses_races_never_holds_the_lease_through_a_gate() {
                 ttl_s: 180,
                 payload: None,
                 no_queue: true,
+                lost: None,
             };
             match world2.hub.lease("staging", op).unwrap() {
                 LeaseReply::Held(_) => {

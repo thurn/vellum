@@ -1,7 +1,8 @@
 //! Finds the ticket a command is doing work for before it enters the core queue, and from it
 //! the command's place in the queue: agent priority for a ticket that holds master back, and
-//! [`Urgency`] for an emergency's ticket, a ticket the emergency in force lets land, or a rushed
-//! session (see [`crate::rush`]).
+//! [`Urgency`] for an emergency's ticket, a ticket the emergency in force lets land, a rushed
+//! session (see [`crate::rush`]), or a landing that has its turn (see
+//! [`crate::land::turn_cores`]).
 //!
 //! A tip round's work before `master` moves is also placed as an emergency while `master` lags.
 //! On 2026-12-09 `master` stood still for over four hours. The tip round checking the candidate
@@ -113,6 +114,8 @@ impl AgentPriority {
         };
         let session = row.as_ref().and_then(|row| row.session.as_deref());
         let rushed = crate::rush::rushed(&lock(&self.trees), self.clock.now(), Some(&id), session);
+        let turn = spec.class == Class::Land
+            && crate::land::turn_cores::has_turn(&lock(&self.trees), self.clock.now(), &id);
         let ticket = self
             .mirrored(&id)
             .or_else(|| self.hub.ticket(&id).ok().map(|detail| detail.ticket))
@@ -133,6 +136,8 @@ impl AgentPriority {
                 Some(Urgency::Emergency)
             } else if rushed {
                 Some(Urgency::Rush)
+            } else if turn {
+                Some(Urgency::Turn)
             } else {
                 None
             },
@@ -311,6 +316,33 @@ mod tests {
             ..spec
         };
         assert_eq!(priority.place(&tip), placing(None, None));
+    }
+
+    /// The commands of a landing that has its turn are urgent until the turn ends; the same
+    /// ticket's agent commands are not.
+    #[test]
+    fn a_landings_commands_are_urgent_during_its_turn() {
+        let hub = Arc::new(FakeHub::default());
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let (launcher, agent) = launcher_at(&hub, clock.clone());
+        let priority = launcher.agent_priority.as_ref().unwrap();
+        hub.insert_ticket(ticket(&[], &json!({})));
+        let land = CommandSpec {
+            class: Class::Land,
+            ticket: Some(fix()),
+            ..agent.clone()
+        };
+        let mark = json!({ "ticket": fix(), "until": Timestamp::EPOCH.plus_seconds(480.0) });
+        ignite_store::local::pool::set_setting(
+            &lock(&priority.trees),
+            "landing-turn",
+            Some(&mark.to_string()),
+        )
+        .unwrap();
+        assert_eq!(priority.place(&land), placing(None, Some(Urgency::Turn)));
+        assert_eq!(priority.place(&agent), placing(None, None));
+        clock.advance(480.0);
+        assert_eq!(priority.place(&land), placing(None, None));
     }
 
     /// A ticket that the emergency in force lets land gets cores as an emergency, whatever its

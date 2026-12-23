@@ -10,9 +10,10 @@
 //! It keeps everything else to itself: its own results, metrics, flaky reports, transcripts and
 //! verdicts stay in the container's local database (a store sends nothing).
 //! The daemon reports an interrupted gate on its own ticket. It is offered no
-//! other work and takes no part in tip verification. The landing
-//! lease is always granted, since the session has one landing tree, and a push that loses a
-//! race for `staging` is refused by the remote as it would be anyway.
+//! other work and takes no part in tip verification. It asks
+//! the hub for the `staging` lease as a fleet landing does, so that it waits while another
+//! landing has its turn. When the hub cannot answer, the lease counts as granted: a push that
+//! loses a race for `staging` is refused by the remote anyway.
 
 use std::time::Duration;
 
@@ -450,6 +451,19 @@ impl Hub for CloudHub {
     }
 
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
+        let body = serde_json::to_vec(&op).map_err(|error| Error::Invalid(error.to_string()))?;
+        let body = Some(("application/json", &body[..]));
+        // Any other answer, such as an older hub's 404 for the route, grants the lease below.
+        if let Sent::Answered { status, text } = self.send("POST", "/staging-lease", body) {
+            let reply = match status {
+                200 => serde_json::from_str(&text).ok().map(LeaseReply::Held),
+                409 => serde_json::from_str(&text).ok().map(LeaseReply::Busy),
+                _ => None,
+            };
+            if let Some(reply) = reply {
+                return Ok(reply);
+            }
+        }
         let (holder, ttl_s, payload) = match op {
             LeaseOp::Acquire {
                 holder,

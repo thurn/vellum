@@ -25,7 +25,9 @@
 //!    also runs the families declared `builds = true` that the gate judged, so a change that
 //!    compiles alone but not with the commits landed since is refused (see [`recheck`]). Then
 //!    takes the lease and pushes. When the tip moves or the remote
-//!    rejects the push, it starts again with the new tip. A conflict exits with code 3.
+//!    rejects the push, it starts again with the new tip. After two such passes it takes the
+//!    lease before it replays, and holds it through the recheck (see [`turn`]). A conflict exits
+//!    with code 3.
 //! 5. Tells the hub and releases the ticket tree parked at its own `HEAD`, which is what its
 //!    builds match: the pushed commit exists only in the object database.
 //!
@@ -72,6 +74,7 @@ use crate::steps;
 mod mixed;
 mod rebased;
 mod recheck;
+mod turn;
 
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
@@ -453,6 +456,8 @@ impl Landing {
         // Step 4: replay, check overlapping edits, then take the lease and push.
         let mut passes = 0;
         let mut last_cause = String::new();
+        // A landing that keeps losing the tip holds the lease through a whole pass (see `turn`).
+        let mut turns = turn::Turns::default();
         loop {
             timeline.next_pass(ctx, &last_cause);
             if passes >= MAX_PASSES {
@@ -471,6 +476,8 @@ impl Landing {
                 ));
             }
             passes += 1;
+            self.begin_pass(ctx, &holder, &ticket, &mut turns)
+                .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
             let candidate = match replay_before_gate.take() {
                 Some((source, candidate)) if source == at.head && candidate.onto == tip => {
@@ -534,7 +541,9 @@ impl Landing {
                     head: replayed.clone(),
                     landed_since,
                 };
-                match self.check_replay(ctx, &holder, &candidate, &recheck, &options, &switch_on)? {
+                match self.check_replay(
+                    ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
+                )? {
                     recheck::Checked::Ready(lines) => {
                         replay_lines = lines;
                     }
@@ -543,16 +552,27 @@ impl Landing {
                             format!("the tip moved from {} to {}", short(&tip), short(&now));
                         continue;
                     }
+                    recheck::Checked::TurnOver(why) => {
+                        last_cause = why;
+                        continue;
+                    }
                 }
             }
-            let lease: HeldLease = self.acquire(ctx, &holder, &ticket).map_err(io)?;
+            let lease: HeldLease = self
+                .push_lease(ctx, &holder, &ticket, &mut turns)
+                .map_err(io)?;
             if !lease.still_held() {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;
             }
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
-                last_cause = format!("the tip moved from {} to {}", short(&tip), short(&now));
+                last_cause = format!(
+                    "the tip moved from {} to {}{}",
+                    short(&tip),
+                    short(&now),
+                    lease.after_turns()
+                );
                 continue;
             }
             let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &|| false)?;
@@ -639,6 +659,7 @@ impl Landing {
                 Err(error) => return Err(io(error)),
             }
             drop(lease);
+            turns.kept = None;
             let settled = self.settle_parked(ctx, req, held, &record, &at.head);
             let mut lines = judged_lines(&judged, &gated_on);
             lines.push(line(

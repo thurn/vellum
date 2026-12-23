@@ -3190,5 +3190,10 @@
     "label": "Each `Capability` and `EventKind` states its number beside it, so a new one moves no other wherever it is written, and the landing gate runs the test of the kernel's layout outside its budget. One capability put in the middle of its enum had failed 3 checks on release train 30, and three tickets wrote the same repair.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict that has lost two passes to a moved tip holds the `staging` lease through its next recheck and push, for up to 8 minutes, and its commands get cores first. One landing had rechecked for 79 minutes on five tips, about 84 CPU-minutes with no failure, because `staging` moved during each recheck.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

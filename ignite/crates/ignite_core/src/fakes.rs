@@ -442,6 +442,7 @@ impl Hub for FakeHub {
                 expires_at: Some(lease.expires_at),
                 position: None,
                 seq: None,
+                payload: lease.payload.clone(),
             })
         };
         match op {

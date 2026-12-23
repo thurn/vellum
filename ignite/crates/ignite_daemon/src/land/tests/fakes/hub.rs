@@ -21,6 +21,8 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Clock, Error, Hub, Result};
 
+pub type AcquireHook = Box<dyn Fn(&serde_json::Value) + Send>;
+
 /// The fake hub, with leases that expire by the clock. `landed_down` makes only `POST /landed`
 /// fail as an outage would.
 pub struct LeaseHub {
@@ -30,6 +32,10 @@ pub struct LeaseHub {
     /// Tests of the baseline attribution workflow can use the hub's real regression routes.
     pub regression_db: Mutex<Option<rusqlite::Connection>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
+    /// What each acquired lease's holder said about itself, in order.
+    pub acquired: Mutex<Vec<serde_json::Value>>,
+    /// Called with what the holder said of itself after each lease it acquires.
+    pub acquire_hook: Mutex<Option<AcquireHook>>,
     pub landed_down: AtomicBool,
     /// When set, `POST /landed` answers with `Error::Conflict` carrying this message.
     pub landed_conflict: Mutex<Option<String>>,
@@ -84,6 +90,11 @@ impl LeaseHub {
             String::from_utf8_lossy(&response.body)
         );
         Ok(serde_json::from_slice(&response.body).unwrap())
+    }
+
+    /// Calls `hook` with each lease payload acquired from now on.
+    pub fn on_acquire(&self, hook: impl Fn(&serde_json::Value) + Send + 'static) {
+        *self.acquire_hook.lock().unwrap() = Some(Box::new(hook));
     }
 
     pub fn holder(&self, name: &str) -> Option<String> {
@@ -242,11 +253,26 @@ impl Hub for LeaseHub {
                         expires_at: Some(expires),
                         position: None,
                         seq: None,
+                        payload: self
+                            .acquired
+                            .lock()
+                            .unwrap()
+                            .last()
+                            .cloned()
+                            .unwrap_or_default(),
                     }));
                 }
                 #[allow(clippy::cast_precision_loss)]
                 let expires_at = now.plus_seconds(ttl_s as f64);
                 leases.insert(name.to_owned(), (holder.clone(), expires_at));
+                if let LeaseOp::Acquire { payload, lost, .. } = op {
+                    let mut said = payload.clone().unwrap_or_else(|| serde_json::json!({}));
+                    said["lost"] = serde_json::json!(lost);
+                    if let Some(hook) = self.acquire_hook.lock().unwrap().as_ref() {
+                        hook(&said);
+                    }
+                    self.acquired.lock().unwrap().push(said);
+                }
                 if matches!(op, LeaseOp::Acquire { .. })
                     && self.steal_after_acquire.swap(false, Ordering::SeqCst)
                 {
@@ -270,6 +296,7 @@ impl Hub for LeaseHub {
                     expires_at: None,
                     position: None,
                     seq: None,
+                    payload: serde_json::Value::Null,
                 }))
             }
         }

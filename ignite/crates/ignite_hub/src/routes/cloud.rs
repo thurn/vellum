@@ -28,6 +28,8 @@
 
 #[path = "cloud_delegation.rs"]
 pub mod cloud_delegation;
+#[path = "cloud_lease.rs"]
+mod cloud_lease;
 #[path = "cloud_plan.rs"]
 mod cloud_plan;
 #[path = "cloud_report.rs"]
@@ -170,6 +172,7 @@ fn machine_name(session: &str) -> String {
 
 /// Answers a cloud route other than the transcript, whose body the server streams to
 /// [`store_transcript`] instead.
+#[allow(clippy::too_many_lines)] // One arm per route.
 pub fn handle(
     conn: &mut Connection,
     call: &CloudCall<'_>,
@@ -224,6 +227,9 @@ pub fn handle(
                 Ok(status) => Response::json(200, &json!(status)),
                 Err(e) => failure(500, &e.to_string()),
             }
+        }
+        CloudRouteKind::StagingLease => {
+            cloud_lease::staging_lease(conn, grant, call.body, files, now)
         }
         CloudRouteKind::Emergency => super::emergency_now::reply(conn, now),
         CloudRouteKind::LookupResults => {

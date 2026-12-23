@@ -14,6 +14,7 @@ use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
 use super::super::env::{CheckVerdict, GateTree, LandTrees};
 use super::super::replies::{fleet_only_next, retry_regression_filing};
+use super::turn::{self, KeptTree, TURN_LIMIT_S, Turns};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
 use crate::checks::{Excused, RunOptions, UnfiledRegression};
@@ -23,6 +24,8 @@ use crate::steps;
 pub(super) enum Checked {
     Ready(Vec<(String, String)>),
     Moved(Commit),
+    /// The landing's turn ended before the recheck did, for this reason (see [`super::turn`]).
+    TurnOver(String),
 }
 
 /// What a replay runs again before it is pushed.
@@ -120,6 +123,8 @@ impl Drop for WaitGuard<'_> {
 }
 
 impl Landing {
+    /// Runs `recheck` on the replayed commit in a landing tree: the tree kept from the pass
+    /// before, or one it waits for. `Ok(Err)` says why the landing's turn ended first.
     fn replay_verdicts(
         &self,
         ctx: &Context,
@@ -127,41 +132,76 @@ impl Landing {
         candidate: &Rebased,
         recheck: &Recheck<'_>,
         options: &RunOptions,
-    ) -> Result<Vec<CheckVerdict>, Stop> {
-        let replay = self.run_waiting(
-            ctx,
-            &format!("{holder}:replay"),
-            &candidate.head,
-            recheck.checks,
-            recheck.families,
-            Some(recheck.sides),
-            options,
-        );
-        if steps::stop_requested() {
-            return Err(stopped());
-        }
-        replay.map_err(|error| {
-            refused(
+        turns: &mut Turns,
+    ) -> Result<Result<Vec<CheckVerdict>, String>, Stop> {
+        let holder = format!("{holder}:replay");
+        let kept = turns.kept.take();
+        let keep = turns.keeps_tree();
+        let limit_s = if turns.has_turn() {
+            turn::TREE_WAIT_S
+        } else {
+            TREE_WAIT_S
+        };
+        let ran = turns.limited(ctx, || {
+            let replay = self
+                .wait_for_tree(ctx, &holder, &candidate.head, recheck.families, limit_s)
+                .map(|leased| {
+                    let tree = leased?;
+                    if let Some(kept) = kept {
+                        kept.leased_again(&tree);
+                    }
+                    let verdicts = self.gate.run_checks_and_families(
+                        ctx,
+                        &tree,
+                        recheck.checks,
+                        recheck.families,
+                        Some(recheck.sides),
+                        options,
+                    );
+                    let tree = KeptTree::new(self.trees.clone(), tree, candidate.head.clone());
+                    Some((verdicts, tree))
+                });
+            if steps::stop_requested() {
+                return Err(stopped());
+            }
+            replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
+        })?;
+        match ran {
+            None => Ok(Err(format!(
+                "this landing's turn ended after {:.0} minutes, before its recheck did",
+                TURN_LIMIT_S / 60.0
+            ))),
+            Some(None) if turns.has_turn() => {
+                turns.end();
+                Ok(Err(format!(
+                    "this landing's turn ended because {NO_FREE_TREE} within {limit_s:.0} seconds"
+                )))
+            }
+            Some(None) => Err(not_run(
                 candidate,
-                recheck
-                    .planned()
-                    .iter()
-                    .map(|check| (check, Outcome::Incomplete, error.to_string())),
-                "run ignite land again",
-            )
-        })
+                recheck,
+                &self.tree_wait_timeout(limit_s),
+            )),
+            Some(Some((verdicts, tree))) => {
+                if keep && all_passed(&recheck.judged(&verdicts), &verdicts) {
+                    turns.kept = Some(tree);
+                }
+                Ok(Ok(verdicts))
+            }
+        }
     }
 
-    /// Leases a landing tree at `commit` for `families`, waiting up to [`TREE_WAIT_S`] while
-    /// every one is busy. `Err` when none came free in that time, the lease failed, or the
-    /// landing was stopped.
+    /// Leases a landing tree at `commit` for `families`, waiting up to `limit_s` seconds while
+    /// every one is busy. `None` when none came free in that time; `Err` when the lease failed
+    /// or the landing was stopped.
     fn wait_for_tree(
         &self,
         ctx: &Context,
         holder: &str,
         commit: &Commit,
         families: &[String],
-    ) -> Result<GateTree, Error> {
+        limit_s: f64,
+    ) -> Result<Option<GateTree>, Error> {
         let products = self.gate.family_products(families);
         let started = ctx.clock.now();
         let mut waiting = None;
@@ -179,14 +219,14 @@ impl Landing {
                 .lease_landing_for_replay(holder, commit, &products)?
             {
                 guard.active = false;
-                return Ok(tree);
+                return Ok(Some(tree));
             }
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }
             let elapsed = ctx.clock.now().seconds_since(started);
-            if elapsed >= TREE_WAIT_S {
-                return Err(Error::Conflict(self.tree_wait_timeout(elapsed)));
+            if elapsed >= limit_s {
+                return Ok(None);
             }
             waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
             (self.pause)(TREE_POLL_S);
@@ -213,25 +253,26 @@ impl Landing {
         }
     }
 
-    /// [`Landing::run_in_landing_tree`] in a tree from [`Landing::wait_for_tree`].
-    #[allow(clippy::too_many_arguments)]
-    fn run_waiting(
+    /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
+    /// onto, in a tree from [`Landing::wait_for_tree`].
+    fn run_at_base(
         &self,
         ctx: &Context,
         holder: &str,
         commit: &Commit,
         checks: &[CheckName],
-        families: &[String],
-        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Result<Vec<CheckVerdict>, Error> {
-        let tree = self.wait_for_tree(ctx, holder, commit, families)?;
-        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, both, options))
+        let tree = self
+            .wait_for_tree(ctx, holder, commit, &[], TREE_WAIT_S)?
+            .ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
+        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, &[], None, options))
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
     /// compared with the candidate's parent so a failure already on staging goes to its own
-    /// ticket.
+    /// ticket. A failure ends the landing's turn before the comparison.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn check_replay(
         &self,
         ctx: &Context,
@@ -240,6 +281,7 @@ impl Landing {
         recheck: &Recheck<'_>,
         options: &RunOptions,
         switch_on: &[CheckName],
+        turns: &mut Turns,
     ) -> Result<Checked, Stop> {
         steps::step(format!("checking replay {}", short(&candidate.head)));
         let replay_options = RunOptions {
@@ -247,17 +289,15 @@ impl Landing {
             ..options.clone()
         };
         let options = &replay_options;
-        let replay = self.replay_verdicts(ctx, holder, candidate, recheck, options)?;
+        let replay = match self.replay_verdicts(ctx, holder, candidate, recheck, options, turns)? {
+            Ok(replay) => replay,
+            Err(why) => return Ok(Checked::TurnOver(why)),
+        };
         if !recheck.repairs.is_empty() {
             super::super::recovery::require_passes(recheck.repairs, &replay)?;
         }
         let checks = &recheck.judged(&replay);
-        if checks.iter().all(|check| {
-            matches!(
-                verdict(&replay, check),
-                Some(Outcome::Pass | Outcome::Flaky)
-            )
-        }) {
+        if all_passed(checks, &replay) {
             return Ok(Checked::Ready(vec![line(
                 "recheck",
                 format!(
@@ -268,6 +308,7 @@ impl Landing {
             )]));
         }
 
+        turns.end();
         let failed: Vec<_> = checks
             .iter()
             .filter(|check| verdict(&replay, check) == Some(Outcome::Fail))
@@ -277,13 +318,11 @@ impl Landing {
             Ok(Vec::new())
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
-            self.run_waiting(
+            self.run_at_base(
                 ctx,
                 &format!("{holder}:base"),
                 &candidate.onto,
                 &failed,
-                &[],
-                None,
                 options,
             )
         };
@@ -450,6 +489,29 @@ fn report_recheck(
         }
     };
     Err(refused(candidate, failures, &next))
+}
+
+/// Whether every one of `checks` passed, or was flaky, in `verdicts`.
+fn all_passed(checks: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
+    checks.iter().all(|check| {
+        matches!(
+            verdict(verdicts, check),
+            Some(Outcome::Pass | Outcome::Flaky)
+        )
+    })
+}
+
+/// The refusal of a landing whose recheck could not run because of `error`.
+#[allow(clippy::unnecessary_box_returns)]
+fn not_run(candidate: &Rebased, recheck: &Recheck<'_>, error: &str) -> Stop {
+    refused(
+        candidate,
+        recheck
+            .planned()
+            .iter()
+            .map(|check| (check, Outcome::Incomplete, error.to_owned())),
+        "run ignite land again",
+    )
 }
 
 /// The outcome of `check` among `verdicts`. A check left incomplete by a failed build counts as

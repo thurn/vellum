@@ -5,7 +5,13 @@
 //! - An `acquire` of a lease someone else holds joins the queue and answers 409 with the
 //!   caller's position, unless it says `no_queue`. A waiter stays in the queue for
 //!   [`WAITER_SECONDS`] after its last attempt, so a session that stops retrying drops out.
-//! - When a lease is free, only the head of the queue may take it.
+//! - A landing says how many passes it has lost to other landings, and the queue is ordered by
+//!   that number, most first, then by arrival. A tip round's or a release train's writer goes
+//!   ahead of every landing ([`rank`]).
+//! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
+//! - A waiter that gives up says so with a release, which takes it out of the queue at once.
+//! - How long each landing held a lease, and how many passes it had lost, is kept in
+//!   `lease_holds`.
 //! - `if_revision` on a renew or release succeeds only if the lease's payload has that
 //!   `revision`, so a holder can tell its own state from a newer one.
 //! - Every change to a lease or to who is queued takes the next feed position and leaves a
@@ -47,6 +53,7 @@ fn update(
     now: Timestamp,
 ) -> Result<LeaseReply> {
     let (holder, ttl_s, payload, if_revision, no_queue) = parts(op);
+    let lost = rank(op);
     let releasing = matches!(op, LeaseOp::Release { .. });
     if holder.is_empty() {
         return Err(StoreError::Rejected("holder must have a value".to_owned()));
@@ -79,22 +86,36 @@ fn update(
                 .is_none_or(|c| c.payload.get("revision").and_then(Value::as_str) != Some(expected))
         });
         if !held || revision_differs {
-            let current = current.filter(|_| active);
-            return Ok(LeaseReply::Busy(LeaseBusy {
-                holder: current.as_ref().map(|c| c.holder.clone()),
-                expires_at: current.map(|c| c.expires_at),
-                position: None,
-                seq: None,
-            }));
+            if releasing && let Some(current) = &current {
+                leave(conn, current, waiters, &Caller { holder, machine })?;
+            }
+            return Ok(LeaseReply::Busy(not_held(current.filter(|_| active))));
         }
     }
 
     if let (LeaseOp::Acquire { .. }, Some(current)) = (op, &current)
         && !held
-        && (active || waiters.first().is_some_and(|head| !caller(head)))
+        && (active
+            || waiters
+                .first()
+                .is_some_and(|head| !caller(head) && head.lost >= lost))
     {
         let caller = Caller { holder, machine };
-        return wait(conn, current, waiters, &caller, no_queue, now);
+        return wait(
+            conn,
+            current,
+            waiters,
+            &caller,
+            (!no_queue).then_some(lost),
+            now,
+        );
+    }
+
+    // The hold that ends here: released, or expired and now taken over.
+    if (releasing || !active)
+        && let Some(current) = &current
+    {
+        record_hold(conn, current, now)?;
     }
 
     if releasing && waiters.is_empty() {
@@ -108,12 +129,7 @@ fn update(
         }));
     }
 
-    let payload = match (payload, &current) {
-        (_, Some(current)) if releasing => current.payload.clone(),
-        (Some(payload), _) => payload.clone(),
-        (None, Some(current)) if held => current.payload.clone(),
-        _ => json!({}),
-    };
+    let payload = next_payload(op, payload, current.as_ref(), held, now);
     // An older verifier may have finished its checks just as trains
     // took over. Refuse its final renewal as well as a new acquisition.
     if !releasing && payload["class"] == "tip" && super::candidate_round::train_enabled(conn)? {
@@ -133,20 +149,7 @@ fn update(
         payload,
         waiters: waiters.into_iter().filter(|w| !caller(w)).collect(),
     };
-    conn.execute(
-        "INSERT INTO leases (name, holder, machine, expires_at, payload, waiters) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
-         ON CONFLICT(name) DO UPDATE SET holder = excluded.holder, machine = excluded.machine, \
-           expires_at = excluded.expires_at, payload = excluded.payload, waiters = excluded.waiters",
-        params![
-            next.name,
-            next.holder,
-            next.machine,
-            next.expires_at.to_string(),
-            next.payload.to_string(),
-            json!(next.waiters).to_string()
-        ],
-    )?;
+    save(conn, &next)?;
     advance(conn, name)?;
     Ok(LeaseReply::Held(next))
 }
@@ -161,6 +164,7 @@ fn parts(op: &LeaseOp) -> (&String, u64, Option<&Value>, Option<&str>, bool) {
             ttl_s,
             payload,
             no_queue,
+            ..
         } => (holder, *ttl_s, payload.as_ref(), None, *no_queue),
         LeaseOp::Renew {
             holder,
@@ -181,6 +185,132 @@ fn parts(op: &LeaseOp) -> (&String, u64, Option<&Value>, Option<&str>, bool) {
     }
 }
 
+/// The payload field that holds when the current holder, a landing, took the lease.
+const SINCE: &str = "since";
+
+/// A caller's place among waiters, higher first: the passes a landing has lost. A tip round's
+/// revert and a release train's writer go ahead of every landing, which all wait for them.
+fn rank(op: &LeaseOp) -> u32 {
+    let LeaseOp::Acquire { payload, lost, .. } = op else {
+        return 0;
+    };
+    let class = payload.as_ref().and_then(|p| p["class"].as_str());
+    if matches!(class, Some("tip" | "train")) {
+        u32::MAX
+    } else {
+        lost.unwrap_or(0)
+    }
+}
+
+/// The answer to a renewal or release by anyone but the holder: who has the lease, if anyone.
+fn not_held(current: Option<Lease>) -> LeaseBusy {
+    LeaseBusy {
+        holder: current.as_ref().map(|c| c.holder.clone()),
+        expires_at: current.as_ref().map(|c| c.expires_at),
+        position: None,
+        seq: None,
+        payload: current.map(|c| c.payload).unwrap_or_default(),
+    }
+}
+
+/// Writes the lease's row.
+fn save(conn: &Connection, next: &Lease) -> Result<()> {
+    conn.execute(
+        "INSERT INTO leases (name, holder, machine, expires_at, payload, waiters) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
+         ON CONFLICT(name) DO UPDATE SET holder = excluded.holder, machine = excluded.machine, \
+           expires_at = excluded.expires_at, payload = excluded.payload, waiters = excluded.waiters",
+        params![
+            next.name,
+            next.holder,
+            next.machine,
+            next.expires_at.to_string(),
+            next.payload.to_string(),
+            json!(next.waiters).to_string()
+        ],
+    )?;
+    Ok(())
+}
+
+/// What the lease keeps about its holder after `op`: what the holder says, or said before. For a
+/// landing the hub adds when it took the lease and the passes it had lost.
+fn next_payload(
+    op: &LeaseOp,
+    said: Option<&Value>,
+    current: Option<&Lease>,
+    held: bool,
+    now: Timestamp,
+) -> Value {
+    let kept = current.filter(|_| held).map(|c| &c.payload);
+    if matches!(op, LeaseOp::Release { .. }) {
+        let mut payload = kept.cloned().unwrap_or_else(|| json!({}));
+        // The hold is recorded, so the next holder does not record it again.
+        if let Some(fields) = payload.as_object_mut() {
+            fields.remove(SINCE);
+        }
+        return payload;
+    }
+    let mut payload = said.or(kept).cloned().unwrap_or_else(|| json!({}));
+    let since = kept.and_then(|p| p.get(SINCE));
+    if let LeaseOp::Acquire {
+        lost: Some(lost), ..
+    } = op
+    {
+        payload[SINCE] = since.cloned().unwrap_or_else(|| json!(now));
+        payload["lost"] = json!(lost);
+    } else if let (Some(since), Some(kept)) = (since, kept) {
+        payload[SINCE] = since.clone();
+        payload["lost"] = kept["lost"].clone();
+    }
+    payload
+}
+
+/// Keeps how long a landing held `lease`, which was released `now` or expired before.
+fn record_hold(conn: &Connection, lease: &Lease, now: Timestamp) -> Result<()> {
+    let Some(since) = lease.payload.get(SINCE).and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let until = if lease.expires_at < now {
+        lease.expires_at
+    } else {
+        now
+    };
+    conn.execute(
+        "INSERT INTO lease_holds (name, holder, machine, ticket, since, until, lost, turn) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![
+            lease.name,
+            lease.holder,
+            lease.machine,
+            lease.payload["ticket"].as_str(),
+            since,
+            until.to_string(),
+            lease.payload["lost"].as_i64().unwrap_or(0),
+            lease.payload["turn"].as_bool().unwrap_or(false),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Takes `caller` out of the queue for `current`, when it waits there.
+fn leave(
+    conn: &Connection,
+    current: &Lease,
+    mut waiters: Vec<LeaseWaiter>,
+    caller: &Caller<'_>,
+) -> Result<()> {
+    let before = waiters.len();
+    waiters.retain(|w| !caller.is(w));
+    if waiters.len() == before {
+        return Ok(());
+    }
+    conn.execute(
+        "UPDATE leases SET waiters = ?1 WHERE name = ?2",
+        params![json!(waiters).to_string(), current.name],
+    )?;
+    advance(conn, &current.name)
+}
+
 /// Who is asking for a lease.
 struct Caller<'a> {
     holder: &'a str,
@@ -195,38 +325,45 @@ impl Caller<'_> {
 }
 
 /// Answers an acquire of a lease someone else holds, or that is free but promised to the head
-/// of the queue: busy, after putting the caller in the queue unless `no_queue`. A new waiter
-/// takes a feed position; a waiter retrying only refreshes its time.
+/// of the queue: busy, after putting the caller in the queue at its rank `lost`, or nowhere when
+/// that is `None`. A new waiter takes a feed position; a waiter retrying only refreshes its time.
 fn wait(
     conn: &Connection,
     current: &Lease,
     mut waiters: Vec<LeaseWaiter>,
     caller: &Caller<'_>,
-    no_queue: bool,
+    lost: Option<u32>,
     now: Timestamp,
 ) -> Result<LeaseReply> {
-    if no_queue {
+    let payload = if current.expires_at > now {
+        current.payload.clone()
+    } else {
+        Value::Null
+    };
+    let Some(lost) = lost else {
         return Ok(LeaseReply::Busy(LeaseBusy {
             holder: Some(current.holder.clone()),
             expires_at: Some(current.expires_at),
             position: None,
             seq: Some(feed::current(conn)?),
+            payload,
         }));
-    }
+    };
     let index = waiters.iter().position(|w| caller.is(w));
     let membership_changed = index.is_none() || waiters.len() != current.waiters.len();
     let waiter = LeaseWaiter {
         holder: caller.holder.to_owned(),
         machine: Some(caller.machine.to_owned()),
         since: now,
+        lost,
     };
-    let position = if let Some(index) = index {
-        waiters[index] = waiter;
-        index + 1
-    } else {
-        waiters.push(waiter);
-        waiters.len()
-    };
+    match index {
+        Some(index) => waiters[index] = waiter,
+        None => waiters.push(waiter),
+    }
+    // Stable, so waiters that lost as many passes stay in arrival order.
+    waiters.sort_by_key(|w| std::cmp::Reverse(w.lost));
+    let position = waiters.iter().position(|w| caller.is(w)).unwrap_or(0) + 1;
     if waiters != current.waiters {
         conn.execute(
             "UPDATE leases SET waiters = ?1 WHERE name = ?2",
@@ -241,6 +378,7 @@ fn wait(
         expires_at: Some(current.expires_at),
         position: Some(position as u32),
         seq: Some(feed::current(conn)?),
+        payload,
     }))
 }
 

@@ -80,6 +80,7 @@ mod stack;
 mod timeline;
 mod train;
 mod tree;
+pub(crate) mod turn_cores;
 mod undone;
 mod watch;
 
@@ -509,7 +510,10 @@ impl Landing {
             }
 
             if lease.is_none() {
-                lease = Some(self.acquire(ctx, &holder, &ticket).map_err(io)?);
+                lease = Some(
+                    self.acquire(ctx, &holder, &ticket, passes - 1, false)
+                        .map_err(io)?,
+                );
             }
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
@@ -520,7 +524,14 @@ impl Landing {
             }
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
-                last_cause = format!("the tip moved from {} to {}", short(&tip), short(&now));
+                let turns = lease
+                    .as_ref()
+                    .map_or_else(String::new, HeldLease::after_turns);
+                last_cause = format!(
+                    "the tip moved from {} to {}{turns}",
+                    short(&tip),
+                    short(&now)
+                );
                 lease = None;
                 continue;
             }

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub use super::hub::RepairTarget;
+pub use super::leases::{Lease, LeaseBusy, LeaseOp, LeaseReply, LeaseWaiter};
 use crate::config::Os;
 use crate::ids::{Commit, MachineId, Seq, SessionId, TicketId, TreeId};
 use crate::time::Timestamp;
@@ -669,74 +670,6 @@ pub struct BatchConflict {
     /// The zero-based index of the precondition or operation that failed.
     pub failed: usize,
     pub current: Option<Ticket>,
-}
-
-/// One session waiting for a lease, in arrival order.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LeaseWaiter {
-    pub holder: String,
-    #[serde(default)]
-    pub machine: Option<String>,
-    pub since: Timestamp,
-}
-
-/// A named, expiring lease.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Lease {
-    pub name: String,
-    pub holder: String,
-    pub machine: String,
-    pub expires_at: Timestamp,
-    #[serde(default)]
-    pub payload: serde_json::Value,
-    #[serde(default)]
-    pub waiters: Vec<LeaseWaiter>,
-}
-
-/// The body of `POST /leases/<name>`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "op", rename_all = "lowercase")]
-pub enum LeaseOp {
-    Acquire {
-        holder: String,
-        ttl_s: u64,
-        #[serde(default)]
-        payload: Option<serde_json::Value>,
-        #[serde(default)]
-        no_queue: bool,
-    },
-    Renew {
-        holder: String,
-        ttl_s: u64,
-        #[serde(default)]
-        payload: Option<serde_json::Value>,
-        #[serde(default)]
-        if_revision: Option<String>,
-    },
-    Release {
-        holder: String,
-        #[serde(default)]
-        if_revision: Option<String>,
-    },
-}
-
-/// Who holds a lease that could not be taken.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LeaseBusy {
-    pub holder: Option<String>,
-    pub expires_at: Option<Timestamp>,
-    #[serde(default)]
-    pub position: Option<u32>,
-    #[serde(default)]
-    pub seq: Option<Seq>,
-}
-
-/// The answer to a lease operation: the lease (200) or who holds it (409).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LeaseReply {
-    Held(Lease),
-    Busy(LeaseBusy),
 }
 
 /// One change in the feed.

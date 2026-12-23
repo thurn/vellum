@@ -48,6 +48,7 @@ fn leases_exclude_other_holders() {
         ttl_s: 60,
         payload: None,
         no_queue: true,
+        lost: None,
     };
     assert!(matches!(
         hub.lease("land", acquire("a")).unwrap(),

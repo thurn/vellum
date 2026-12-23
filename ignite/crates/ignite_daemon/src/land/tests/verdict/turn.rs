@@ -1,0 +1,306 @@
+//! A landing that keeps losing the tip during its recheck takes the `staging` lease for a turn
+//! and rechecks under it (see `land::by_verdict::turn`). In these worlds `unit` is a build
+//! family, the ticket changes `a.txt` and other landings change `b.txt`, so each replay rechecks
+//! `unit:both`.
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use ignite_core::ids::TreeId;
+use ignite_core::protocol::client::Exit;
+use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
+use ignite_core::traits::{Clock, Hub};
+
+use super::super::watch::in_activity;
+use super::{World, base_of, in_verdict_mode, store_verdict, world};
+use crate::land::env::GateTree;
+use crate::steps;
+
+/// A ticket with a passed gate, and a commit on staging since that its replay must recheck.
+fn gated() -> World {
+    let mut world = in_verdict_mode(world());
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    store_verdict(&world, &base_of(&world));
+    world.git.land_other(&[("b.txt", "other 0")]);
+    world
+}
+
+/// Another machine tries once to land an edit of `b.txt`. Returns whether it got the lease.
+fn other_lands(hub: &dyn Hub, git: &super::super::fakes::TestGit, n: u32) -> bool {
+    let holder = "m-2:other".to_owned();
+    let op = LeaseOp::Acquire {
+        holder: holder.clone(),
+        ttl_s: 180,
+        payload: None,
+        no_queue: true,
+        lost: None,
+    };
+    if !matches!(hub.lease("staging", op).unwrap(), LeaseReply::Held(_)) {
+        return false;
+    }
+    git.land_other(&[("b.txt", &format!("other {n}"))]);
+    let release = LeaseOp::Release {
+        holder,
+        if_revision: None,
+    };
+    hub.lease("staging", release).unwrap();
+    true
+}
+
+/// Has another machine try to land during every recheck, which is so slower than each of its
+/// landings. Returns whether each try got the lease, in order.
+fn others_land_during_rechecks(world: &World) -> Arc<Mutex<Vec<bool>>> {
+    let tries = Arc::new(Mutex::new(Vec::new()));
+    let (hub, git, slot) = (world.hub.clone(), world.git.clone(), tries.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        let n = count.fetch_add(1, Ordering::SeqCst) + 1;
+        slot.lock().unwrap().push(other_lands(&*hub, &git, n));
+    });
+    tries
+}
+
+/// The checks each recheck ran.
+fn rechecks(world: &World) -> Vec<Vec<String>> {
+    let runs = world.gate.checks_runs.lock().unwrap();
+    runs.iter().map(|(_, ran)| ran.clone()).collect()
+}
+
+fn turns_taken(world: &World) -> usize {
+    let acquired = world.hub.acquired.lock().unwrap();
+    acquired.iter().filter(|said| said["turn"] == true).count()
+}
+
+#[test]
+fn a_recheck_slower_than_the_other_landings_holds_the_lease_on_its_third_pass_and_lands() {
+    let world = gated();
+    let tries = others_land_during_rechecks(&world);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*tries.lock().unwrap(), [true, true, false]);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
+    // The pass with the lease ran the checks that the passes without it ran.
+    assert_eq!(rechecks(&world), vec![vec!["unit:both".to_owned()]; 3]);
+    let last = world.hub.acquired.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((&last["turn"], &last["lost"]), (&true.into(), &2.into()));
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+    assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_turn_keeps_the_landing_tree_of_the_pass_before_it() {
+    let world = gated();
+    world.add_landing_tree("landing-2");
+    let trees = world.trees.clone();
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    let at_recheck = Arc::new(Mutex::new(Vec::new()));
+    let slot = at_recheck.clone();
+    world.gate.during_recheck(move || {
+        other_lands(&*hub, &git, slot.lock().unwrap().len() as u32 + 1);
+        let held = trees.held.lock().unwrap();
+        slot.lock().unwrap().push(held[0].1.tree.clone());
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let used: Vec<TreeId> = at_recheck.lock().unwrap().clone();
+    assert_eq!(used.len(), 3);
+    assert_eq!(used[1], used[2]);
+    // The third pass got the kept tree back, so only the first two took one from the free list.
+    assert_eq!(world.trees.leased.lock().unwrap().len(), 2);
+    assert_eq!(world.trees.landing.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn a_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another() {
+    let world = gated();
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let leased_to = Arc::new(Mutex::new(Vec::new()));
+    let (slot, count) = (leased_to.clone(), AtomicU32::new(0));
+    world.gate.during_recheck(move || {
+        let n = count.fetch_add(1, Ordering::SeqCst) + 1;
+        slot.lock().unwrap().push(hub.holder("staging"));
+        if n == 3 {
+            // The recheck of the first turn does not end until the turn's limit stops it. The
+            // lease is renewed meanwhile by a thread that sleeps in real time, so not here.
+            clock.advance(8.0 * 60.0);
+            let activity = steps::current().expect("the landing's activity");
+            assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+        } else {
+            other_lands(&*hub, &git, n);
+        }
+    });
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!activity.stop_requested());
+    assert!(
+        reply.text.contains("turn ended after 8 minutes"),
+        "{}",
+        reply.text
+    );
+    // The lease was free for the passes after the first turn, and held again in the second.
+    let own = Some("m-1:t.1".to_owned());
+    assert_eq!(
+        *leased_to.lock().unwrap(),
+        [None, None, own.clone(), None, None, own]
+    );
+    assert_eq!(turns_taken(&world), 2);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn a_failed_recheck_ends_the_turn_before_the_comparison_with_staging() {
+    let world = gated();
+    // The change fails with the edit that lands during the second pass.
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("unit:both", vec![("a.txt", "mine"), ("b.txt", "other 2")]));
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    let leased_to = Arc::new(Mutex::new(Vec::new()));
+    let slot = leased_to.clone();
+    world.gate.during_recheck(move || {
+        let holder = hub.holder("staging");
+        let mut seen = slot.lock().unwrap();
+        seen.push(holder);
+        if seen.len() < 3 {
+            other_lands(&*hub, &git, seen.len() as u32);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    // The fourth run is the comparison, without the lease.
+    let own = Some("m-1:t.1".to_owned());
+    assert_eq!(*leased_to.lock().unwrap(), [None, None, own, None]);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+    assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_turn_ends_when_no_landing_tree_is_free_within_30_seconds() {
+    let mut world = gated();
+    let rechecks = others_land_during_rechecks(&world);
+    // As the first turn begins, the tree kept for it goes to another landing, which gives it
+    // back once the turn has ended.
+    let taken: Arc<Mutex<Option<GateTree>>> = Arc::default();
+    let (trees, hub, clock) = (world.trees.clone(), world.hub.clone(), world.clock.clone());
+    let slot = taken.clone();
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        if hub.holder("staging").is_none()
+            && let Some(tree) = slot.lock().unwrap().take()
+        {
+            trees.landing.lock().unwrap().push(tree);
+        }
+    });
+    let (trees, slot) = (world.trees.clone(), taken.clone());
+    let first = AtomicBool::new(true);
+    world.hub.on_acquire(move |said| {
+        if said["turn"] == true && first.swap(false, Ordering::SeqCst) {
+            *slot.lock().unwrap() = trees.held.lock().unwrap().pop().map(|(_, tree)| tree);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert!(
+        reply
+            .text
+            .contains("turn ended because no landing tree is free within 30 seconds"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    // The first turn rechecked nothing. Two passes after it lost again, and the next turn won.
+    assert_eq!(*rechecks.lock().unwrap(), [true, true, true, true, false]);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn a_landing_that_waits_for_a_turn_says_whose_it_is() {
+    let world = gated();
+    let said = serde_json::json!({ "ticket": "t.9", "turn": true, "lost": 2 });
+    world.hub.acquired.lock().unwrap().push(said);
+    let until = world.clock.now().plus_seconds(20.0);
+    world
+        .hub
+        .leases
+        .lock()
+        .unwrap()
+        .insert("staging".to_owned(), ("m-2:t.9".to_owned(), until));
+    // The landing whose turn it is pushes while this one waits.
+    let (git, steps_seen) = (world.git.clone(), Arc::new(Mutex::new(Vec::new())));
+    let (clock, slot) = (world.clock.clone(), steps_seen.clone());
+    let mut world = world;
+    let once = AtomicU32::new(0);
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        if once.fetch_add(1, Ordering::SeqCst) == 0 {
+            git.land_other(&[("b.txt", "theirs")]);
+        }
+        slot.lock()
+            .unwrap()
+            .extend(steps::current().expect("the landing's activity").waits());
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let whose = "the turn of t.9, which has lost 2 passes";
+    assert!(
+        steps_seen.lock().unwrap().iter().any(|w| w.contains(whose)),
+        "{:?}",
+        steps_seen.lock().unwrap()
+    );
+    assert!(
+        reply.text.contains(&format!("during {whose}")),
+        "{}",
+        reply.text
+    );
+}
+
+#[test]
+fn a_landings_turn_is_marked_for_the_scheduler_until_it_ends() {
+    let mut world = gated();
+    let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
+    Arc::get_mut(&mut world.landing).unwrap().emergency_db = Some(db.clone());
+    let marked = Arc::new(Mutex::new(Vec::new()));
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let (slot, seen_db) = (marked.clone(), db.clone());
+    let ticket = "t.1".parse().unwrap();
+    world.gate.during_recheck(move || {
+        let conn = seen_db.lock().unwrap();
+        let mut seen = slot.lock().unwrap();
+        seen.push(crate::land::turn_cores::has_turn(
+            &conn,
+            clock.now(),
+            &ticket,
+        ));
+        other_lands(&*hub, &git, seen.len() as u32);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*marked.lock().unwrap(), [false, false, true]);
+    let (now, ticket) = (world.clock.now(), "t.1".parse().unwrap());
+    assert!(!crate::land::turn_cores::has_turn(
+        &db.lock().unwrap(),
+        now,
+        &ticket
+    ));
+}

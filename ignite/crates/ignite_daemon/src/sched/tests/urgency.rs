@@ -172,3 +172,15 @@ fn a_tip_rounds_check_waits_behind_agents_unless_it_is_an_emergency() {
         }
     }
 }
+
+#[test]
+fn a_landing_with_its_turn_goes_after_a_rush_and_before_other_landings_and_agents() {
+    let mut ledger = Ledger::new(limits());
+    let agent = ledger.enqueue(ask(Class::Agent, 8), T0);
+    let land = ledger.enqueue(ask(Class::Land, 8), T0);
+    let turn = ledger.enqueue(urgent(Class::Land, 16, Urgency::Turn), at(1.0));
+    let rush = ledger.enqueue(urgent(Class::Agent, 8, Urgency::Rush), at(2.0));
+    assert_eq!(granted(&mut ledger, 2.0), [(rush, 8), (turn, 16)]);
+    assert!(ledger.release(turn));
+    assert_eq!(granted(&mut ledger, 3.0), [(land, 8), (agent, 8)]);
+}

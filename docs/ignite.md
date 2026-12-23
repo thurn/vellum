@@ -1756,20 +1756,21 @@ Rules for cores:
   running commands. While a command granted this priority runs, `ignite status`
   names its ticket in the cores section.
 
-- Two kinds of command are urgent and go ahead of every class, behind only tip
+- Three kinds of command are urgent and go ahead of every class, behind only tip
   builds: first the `agent` and `land` commands of an `incident` or `justiciar`
   ticket or of a ticket the emergency in force lets land (an emergency), then
-  those of a session the operator rushed (see [Rush](#rush)). While the hub has
-  a master-lag justiciar ticket open, a tip round's commands before `master`
-  moves (those on the tip reserve) are an emergency too, since only the tip
-  round can end the lag. The daemon asks the hub about master lag at most once a
-  minute. An urgent request is scheduled in `land` and served before every
-  landing gate. It may take every shared core instead of two thirds of them, the
-  shrinking grants of every class give cores back to it, a non-shrinking urgent
-  request waits for them as a landing does, and its own grant gives none back.
-  The `tip` and `batch` floors still hold, so `master` and experiments keep
-  moving. A run's `spec.json` records the urgency of its grant, and is left
-  without the field when the grant had none.
+  those of a session the operator rushed (see [Rush](#rush)), then those of the
+  landing that has its turn (see [A landing's turn](#a-landings-turn)). While
+  the hub has a master-lag justiciar ticket open, a tip round's commands before
+  `master` moves (those on the tip reserve) are an emergency too, since only the
+  tip round can end the lag. The daemon asks the hub about master lag at most
+  once a minute. An urgent request is scheduled in `land` and served before
+  every landing gate. It may take every shared core instead of two thirds of
+  them, the shrinking grants of every class give cores back to it, a
+  non-shrinking urgent request waits for them as a landing does, and its own
+  grant gives none back. The `tip` and `batch` floors still hold, so `master`
+  and experiments keep moving. A run's `spec.json` records the urgency of its
+  grant, and is left without the field when the grant had none.
 
 - Within a class, a request that has waited two minutes goes first, in arrival
   order. The others go smallest first, then in arrival order. Each request gets
@@ -3159,8 +3160,9 @@ The steps, in order:
    landings waiting here cannot block each other. Then take the hub's short
    `staging` lease, confirm the tip, write the landing record and push. If the
    tip moves or the remote rejects the push, repeat the replay and its checks on
-   the new candidate, with up to 20 attempts. A conflict exits with code 3 and
-   lists the files.
+   the new candidate, with up to 20 attempts. A landing that has lost two passes
+   this way takes a turn (see [A landing's turn](#a-landings-turn)). A conflict
+   exits with code 3 and lists the files.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in
@@ -3184,6 +3186,41 @@ A ticket that a tip round reverted (metadata `reverted` at the hub) skips steps
 2 and 3: its tree is rebased onto the tip for real and the gate runs there, so
 the build checks judge the rebased code, which is the combination that failed
 before (see [A broken build is reverted](#a-broken-build-is-reverted)).
+
+### A landing's turn
+
+A landing by verdict normally rechecks its replay first and holds the `staging`
+lease only for the push, so a recheck slower than the time between two landings
+starts again each time. On 2026-12-22 one landing passed its gate at 9:52 PM
+Pacific and then rechecked on five tips, for 24, 21, 10, 19 and 4 minutes, with
+no failure, before it landed at 11:11 PM. So a landing that has lost two passes
+to a moved tip or a lost lease takes a turn: its next pass takes the lease
+before it replays, and holds it through the recheck and the push. The recheck
+runs the same checks as in any pass.
+
+- The turn uses the landing tree of the pass before it, which the landing keeps
+  leased from that pass on, so it builds only what the commits since changed.
+- The turn ends after 8 minutes. The recheck's commands are stopped, the lease
+  is given back, and the landing goes on as before. It takes another turn after
+  two more lost passes.
+- The lease is also given back when the recheck fails, before the failure is
+  compared with `staging`; when no landing tree is free within 30 seconds; and
+  when the landing is stopped. When its process dies, the lease expires.
+- The commands of a landing that has its turn are urgent (see
+  [Cores, memory and shared resources](#cores-memory-and-shared-resources)).
+- Landings that wait for the lease queue for it at the hub. A free lease goes to
+  the one that has lost the most passes, then to the one that has waited
+  longest. A tip round's revert and a release train's writer go before every
+  landing. A landing that waits for a turn names that landing's ticket in what
+  `ignite wait` prints, in its reply's `pass` line and in a cloud session's pass
+  comment.
+- A cloud session takes the lease through `POST /cloud/v1/staging-lease`. If the
+  hub cannot answer, it pushes without the lease, and the remote refuses a push
+  that lost the race.
+
+The hub keeps each landing's hold of the lease in the `lease_holds` table: the
+ticket, when the hold began and ended, how many passes the landing had lost, and
+whether it was a turn.
 
 ### Changes to Ignite's own source
 
@@ -3372,10 +3409,10 @@ exact tip it pushes. The steps, in order:
 4. Run the gate on the rebased commit, scoped by the paths that differ between
    it and the tip, while watching the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)).
-5. Take the hub's short `staging` lease. If the tip moved since step 2, release
-   it and go back to step 2. The lease is taken only after the gate passes and
-   held only for the push, so landings gate in parallel and never wait for
-   another landing's gate.
+5. Take the hub's `staging` lease. If the tip moved since step 2, release it and
+   go back to step 2. The lease is taken only after the gate passes and held
+   only for the push, so landings gate in parallel and never wait for another
+   landing's gate.
 6. Push the commit from the landing tree to `staging` (`refs/heads/staging`) on
    the git remote, and release the lease.
 7. Record the commits and the files they touch on the ticket with the agent's
