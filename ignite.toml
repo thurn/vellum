@@ -216,7 +216,7 @@ broken_build = true
 stall_minutes = 120
 replayed = true
 # A revert can leave stale recording names in the corpus while the client still builds.
-# The corpus must be valid before client-interface can list its checks.
+# `client-interface` leaves such a name out, so its recording would go unchecked.
 preflight_checks = ["client-validation:corpus"]
 
 [self_update]

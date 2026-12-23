@@ -6,9 +6,10 @@ card files it reads as its own inputs (`script.used_files`), and the files of th
 that name one of those cards (`library_files`). A generated scenario can choose a different
 card from the pool even if none of those files changed.
 
-A landing gate sets `IGNITE_GATE_PATHS` to the edited paths that `gate_list_paths` in
-ignite/checks/recording-references.toml matches, and the listing then names only the checks
-those paths can rename (`affected`).
+A landing gate runs the checks of the cards whose files or library scenarios the change edits,
+so a landing that removes a recording the corpus names fails (`own_inputs_run_in_gate` in
+ignite/checks/recording-references.toml). It sets `IGNITE_GATE_PATHS` to those edited paths, and
+the listing then names only their checks (`affected`).
 """
 
 from __future__ import annotations
@@ -25,7 +26,13 @@ from pathlib import Path
 from ..client import pack, paths
 from ..system import exe
 from . import Listed, Result, listed, report
-from .script import CARDS, card_files, letters, references, used_files
+from .script import (
+    CARDS,
+    card_files,
+    paths_by_letters,
+    references,
+    used_files,
+)
 
 PREFIX: str = "recording-references:"
 FIXTURE_LINES: str = PREFIX + "fixture-lines"
@@ -34,21 +41,12 @@ FIXTURE_LINES: str = PREFIX + "fixture-lines"
 # card's (`library::by_card`), so a scenario renamed there renames that card's recordings.
 LIBRARY: str = "engine/crates/vellum_cards/src/library"
 
-# The code that derives every card's moments and names them (`generated-4-...`, `ability-1`). An
-# edit there can rename any card's recordings, so a gate that edits it checks the whole corpus.
-NAMERS: str = "engine/crates/vellum_cli/src/specs/"
-
 # The scenario generator: it numbers each card's `generated-N-...` scenarios, so an edit there that
 # adds, removes or reorders an opening renames the recordings that follow it, for any card.
 GENERATOR: str = "engine/crates/vellum_cards/src/derive/"
-NAMING_PATHS: tuple[str, ...] = (NAMERS, GENERATOR)
 
-
+# The input of a card whose generated scenarios can use any card in the pool.
 CARD_POOL: str = f"{CARDS}/*/*/*.rs"
-
-
-def card_path(path: str) -> bool:
-    return path.startswith(CARDS + "/") and Path(path).match(CARD_POOL)
 
 
 def group(line: str) -> str:
@@ -61,7 +59,7 @@ def library_files(root: Path, files: dict[str, str]) -> dict[str, set[str]]:
     """The files of the scenario library whose code names each card, by the path of the card's
     file. The table that gives each entry its card names it too, so moving a scenario from one
     card to another reruns both cards' checks."""
-    by_letters = {letters(slug_): path for slug_, path in files.items()}
+    by_letters = paths_by_letters(files)
     named: dict[str, set[str]] = {}
     for file in sorted((root / LIBRARY).rglob("*.rs")):
         path = file.relative_to(root).as_posix()
@@ -79,6 +77,7 @@ def listing(root: Path) -> list[Listed]:
     text = (root / "data/client/corpus.txt").read_text(encoding="utf-8")
     files = card_files(root)
     library = library_files(root, files)
+    by_letters = paths_by_letters(files)
     checks: dict[str, set[str]] = {}
     for line in text.splitlines():
         check = group(line)
@@ -88,7 +87,10 @@ def listing(root: Path) -> list[Listed]:
                 checks[check] = set()
             else:
                 named = library.get(files[card], set())
-                checks[check] = {*used_files(root, card, files), *named}
+                checks[check] = {
+                    *used_files(root, card, files, by_letters),
+                    *named,
+                }
         # A new candidate can replace a spell chosen by the generator without
         # appearing in the previous spell's dependencies. Any moment for this
         # card can be the first generated one in the corpus.
@@ -98,13 +100,11 @@ def listing(root: Path) -> list[Listed]:
 
 
 def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
-    """The checks a gate that edits `edited` must run: every check when it edits the code that
-    names moments, else each check that has one of the paths as an input."""
-    if any(path.startswith(NAMING_PATHS) for path in edited):
-        return checks
+    """The checks a gate that edits `edited` must run: each one that names a path among its
+    inputs. A check that reads every card (`CARD_POOL`) only because the generator may choose
+    another card for it is left to the candidate, or each card edit would run about 180 more.
+    """
     paths = set(edited)
-    if any(card_path(path) for path in edited):
-        paths.add(CARD_POOL)
     return [entry for entry in checks if paths.intersection(entry.inputs)]
 
 
@@ -175,7 +175,7 @@ def problems(root: Path, checks: Sequence[str]) -> dict[str, list[str]]:
     for n, line in mine:
         stale = pack.generated_name(line) and line.partition("/")[0] in cards
         if line not in names and not stale:
-            found[group(line)].append(pack.corpus_error(n, line))
+            found[group(line)].append(pack.stale_corpus_error(n, line))
     return found
 
 

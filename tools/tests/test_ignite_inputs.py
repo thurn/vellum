@@ -216,6 +216,15 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     assert family["stage"] == "candidate" and family["legacy_stage"] == "gate"
     assert not family.get("always", False)
     assert not family.get("zero_extra_builds_always_when")
+    # A landing that edits a card, or a library scenario that plays it, runs that card's check
+    # in its own gate, so it cannot remove a recording the corpus names.
+    assert family["own_inputs_run_in_gate"]
+    gated = [pattern(path) for path in family["gate_list_paths"]]
+    for changed in (
+        "engine/cards/cards_2018/dom/damping_sphere.rs",
+        "engine/crates/vellum_cards/src/library/costs.rs",
+    ):
+        assert any(p.fullmatch(changed) for p in gated)
     assert name not in config["rules"]["protected"]
     assert name in config["rules"]["rollback_protected"]
     assert name in config["machine"]["cygnus"]["families"]

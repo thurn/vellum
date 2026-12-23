@@ -55,9 +55,10 @@ def test_a_renamed_scenario_requires_a_corpus_update(
     failed = json.loads(capsys.readouterr().out)
     assert failed["check"] == check
     assert failed["outcome"] == "fail"
+    remedy = "run `just client corpus --update damping-sphere/`, which records only that card"
     assert failed["message"].splitlines() == [
-        f"data/client/corpus.txt:1: no recording named '{previous}'",
-        f"data/client/corpus.txt:2: no recording named '{previous}-1'",
+        f"data/client/corpus.txt:1: no recording named '{previous}'; {remedy}",
+        f"data/client/corpus.txt:2: no recording named '{previous}-1'; {remedy}",
     ]
 
     index.write_text(f"{generated}\nopening\n", encoding="utf-8")

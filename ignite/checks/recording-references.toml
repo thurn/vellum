@@ -1,5 +1,8 @@
-# The landing gate checks the names a change can invalidate in client-source.
-# Keep the full engine checks for candidates, named repairs and rollback.
+# The landing gate runs the checks of the cards a change edits, and a candidate runs them all.
+# The gate's `client-source` rules read only text, so they cannot tell that a card no longer makes
+# a recording. On December 23, 2026 a new scenario of Arachne, Psionic Weaver removed one that
+# `data/client/corpus.txt` named. These checks ran only on candidates then, so the change landed,
+# and every tree based on it could not list `client-interface`.
 #
 # One check per card in the corpus, and one for the corpus lines that name a fixture. Generating
 # a card's recording names plays its moments, which cost 110 CPU seconds for the whole corpus in
@@ -44,12 +47,15 @@ legacy_always_when = [
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/system.py",
 ]
-# Even when the engine is already built, limit optional gate discovery to
-# the cards the edit can affect. A candidate still sees the whole corpus.
+# A gate that edits one of these files runs the checks that read it, whatever `stage` says, and
+# builds `engine-bins` for them. A card edit already builds that product for the `oracle` family,
+# and generating one card's names takes about 0.2 s. An edit to the code that names every card's
+# moments (`engine/crates/vellum_cli/src/specs/**`) can rename any of them, and playing the whole
+# corpus takes minutes, so only a candidate checks that.
+own_inputs_run_in_gate = true
 gate_list_paths = [
   "engine/cards/*/*/*.rs",
   "engine/crates/vellum_cards/src/library/**",
-  "engine/crates/vellum_cli/src/specs/**",
 ]
 # The listing reads each card file for the cards it names, leaving comments out as `script` does.
 listing_ignores_comments = true

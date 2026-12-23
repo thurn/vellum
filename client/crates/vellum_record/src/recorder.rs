@@ -184,11 +184,11 @@ impl Recorder for Cli {
                         (spec.slug.as_str(), moments)
                     })
                     .collect();
-                let (names, stale) = corpus::stand_ins_for_played(names, &played);
-                if let Some(warning) = corpus::stale_warning(&stale) {
+                let selected = corpus::stand_ins_for_played(names, &played);
+                if let Some(warning) = corpus::stale_warning(&selected.stale) {
                     eprintln!("{warning}");
                 }
-                Some(names)
+                Some(selected.names)
             }
             _ => None,
         };

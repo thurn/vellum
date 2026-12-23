@@ -211,6 +211,18 @@ def corpus_error(line: int, name: str) -> str:
     return f"data/client/corpus.txt:{line}: no recording named {name!r}"
 
 
+def stale_corpus_error(line: int, name: str) -> str:
+    """[`corpus_error`] with how to correct the line. Updating one card takes seconds, and
+    updating the whole corpus records every card, which takes most of an hour."""
+    card, slash, _ = name.partition("/")
+    remedy = (
+        f"run `just client corpus --update {card}/`, which records only that card"
+        if slash
+        else "delete the line"
+    )
+    return f"{corpus_error(line, name)}; {remedy}"
+
+
 def generated_name(name: str) -> bool:
     """Whether `name` is a generated scenario's recording, `<card>/generated-<number>...`. Its
     number and words change with the card's scenarios, so when no recording has it any more the
@@ -223,7 +235,7 @@ def corpus_errors(text: str, names: set[str]) -> list[str]:
     """Reject any line that does not name an entry in the current recordings pack, other than a
     stale generated name."""
     return [
-        corpus_error(line, name)
+        stale_corpus_error(line, name)
         for line, name in enumerate(text.splitlines(), 1)
         if name not in names and not generated_name(name)
     ]

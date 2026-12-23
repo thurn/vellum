@@ -49,7 +49,10 @@ def test_a_line_naming_no_generated_recording_fails_only_its_check(
     assert asked == [["alpha/cast", "alpha/gone"]]
     failed = results["recording-references:alpha"]
     assert failed.outcome == "fail"
-    assert failed.message == "data/client/corpus.txt:2: no recording named 'alpha/gone'"
+    assert failed.message == (
+        "data/client/corpus.txt:2: no recording named 'alpha/gone'; "
+        "run `just client corpus --update alpha/`, which records only that card"
+    )
     both = {
         r.check: r.outcome
         for r in refs.run(
@@ -162,16 +165,6 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
 
     assert gate(["engine/cards/one/set/beta.rs"]) == ["recording-references:beta"]
     assert gate([f"{refs.LIBRARY}/paid.rs"]) == []
-    assert gate([f"{refs.NAMERS}auto/definition.rs"]) == [
-        "recording-references:alpha",
-        "recording-references:beta",
-        "recording-references:fixture-lines",
-    ]
-    assert gate([f"{refs.GENERATOR}witness/regeneration.rs"]) == [
-        "recording-references:alpha",
-        "recording-references:beta",
-        "recording-references:fixture-lines",
-    ]
 
 
 def test_generated_names_depend_on_candidates_outside_the_card_files(
@@ -184,7 +177,8 @@ def test_generated_names_depend_on_candidates_outside_the_card_files(
     checks = refs.listing(root)
     alpha, beta, _ = checks
     assert alpha.inputs == ["engine/cards/*/*/*.rs", "engine/cards/one/set/alpha.rs"]
-    assert refs.affected(checks, ["engine/cards/two/set/new.rs"]) == [alpha]
-    assert refs.affected(checks, ["engine/cards/one/set/beta.rs"]) == [alpha, beta]
+    # A gate leaves such an edit to the candidate, which lists every check.
+    assert refs.affected(checks, ["engine/cards/two/set/new.rs"]) == []
+    assert refs.affected(checks, ["engine/cards/one/set/beta.rs"]) == [beta]
     assert refs.affected(checks, ["engine/cards/one/lib.rs"]) == []
     assert refs.affected(checks, [f"{refs.LIBRARY}/paid.rs"]) == []

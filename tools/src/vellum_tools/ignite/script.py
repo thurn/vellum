@@ -167,13 +167,25 @@ def definition(text: str) -> str:
     return text[: found.start()] if found else text
 
 
-def used_files(root: Path, own: str, files: dict[str, str]) -> list[str]:
+def paths_by_letters(files: dict[str, str]) -> dict[str, str]:
+    """Each card file by the spelling `references` gives its card."""
+    return {letters(slug_): path for slug_, path in files.items()}
+
+
+def used_files(
+    root: Path,
+    own: str,
+    files: dict[str, str],
+    by_letters: dict[str, str] | None = None,
+) -> list[str]:
     """The card files a card's scenarios read: its own, the file of every other card its file
     names (a card it steals, a spell that targets it, a permanent on the battlefield), and, so
     that a card those cards' definitions name is read too, every card their definitions name in
     turn. The scenarios of the cards it uses are not followed, because they are not played.
+    A caller that asks for many cards passes `paths_by_letters(files)`, made once.
     """
-    by_letters = {letters(slug_): path for slug_, path in files.items()}
+    if by_letters is None:
+        by_letters = paths_by_letters(files)
     used = {files[own]}
     texts = [(root / files[own]).read_text()]
     while texts:

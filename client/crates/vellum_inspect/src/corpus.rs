@@ -46,53 +46,57 @@ fn generated_card(name: &str) -> Option<&str> {
         .then_some(card)
 }
 
-/// The names to use for the `listed` names when `available` names the current recordings, and the
-/// stale generated names among them. A generated name that no recording has is replaced by every
-/// current generated recording of its card, or by nothing when the card has none left. Every
-/// other name is returned as listed, whether or not a recording has it.
+/// The recordings a list of names selects, from [`stand_ins`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Selected {
+    /// The names to use, each of which has a recording.
+    pub names: BTreeSet<String>,
+    /// The listed generated names that no recording has. Their cards' current generated
+    /// recordings are in `names` instead.
+    pub stale: Vec<String>,
+    /// Every other listed name that no recording has. Nothing stands in for one.
+    pub unknown: Vec<String>,
+}
+
+/// The recordings to use for the `listed` names when `available` names the current recordings. A
+/// generated name that no recording has is replaced by every current generated recording of its
+/// card, or by nothing when the card has none left. Any other name that no recording has is left
+/// out, so that it costs the caller only its own recording.
 #[must_use]
 pub fn stand_ins<'a>(
     listed: &BTreeSet<String>,
     available: impl IntoIterator<Item = &'a str>,
-) -> (BTreeSet<String>, Vec<String>) {
+) -> Selected {
     let available: BTreeSet<&str> = available.into_iter().collect();
-    let (stale, mut names): (Vec<String>, BTreeSet<String>) = {
-        let is_stale =
-            |name: &String| generated_card(name).is_some() && !available.contains(name.as_str());
-        (
-            listed
-                .iter()
-                .filter(|name| is_stale(name))
-                .cloned()
-                .collect(),
-            listed
-                .iter()
-                .filter(|name| !is_stale(name))
-                .cloned()
-                .collect(),
-        )
-    };
-    let cards: BTreeSet<&str> = stale
+    let mut selected = Selected::default();
+    for name in listed {
+        if available.contains(name.as_str()) {
+            selected.names.insert(name.clone());
+        } else if generated_card(name).is_some() {
+            selected.stale.push(name.clone());
+        } else {
+            selected.unknown.push(name.clone());
+        }
+    }
+    let cards: BTreeSet<&str> = selected
+        .stale
         .iter()
         .filter_map(|name| generated_card(name))
         .collect();
-    names.extend(
+    selected.names.extend(
         available
             .iter()
             .filter(|name| generated_card(name).is_some_and(|card| cards.contains(card)))
             .map(|name| (*name).to_owned()),
     );
-    (names, stale)
+    selected
 }
 
 /// [`stand_ins`] for a recorder, which finds a card's recordings only by playing it: the listed
 /// names of the cards in `played` (each a slug and the names of its moments). A card that is not
 /// in `played` has nothing to compare its names with, so they are left out.
 #[must_use]
-pub fn stand_ins_for_played(
-    listed: &BTreeSet<String>,
-    played: &[(&str, Vec<String>)],
-) -> (BTreeSet<String>, Vec<String>) {
+pub fn stand_ins_for_played(listed: &BTreeSet<String>, played: &[(&str, Vec<String>)]) -> Selected {
     let slugs: BTreeSet<&str> = played.iter().map(|(slug, _)| *slug).collect();
     let listed = listed
         .iter()
@@ -123,58 +127,67 @@ pub fn stale_warning(stale: &[String]) -> Option<String> {
         "{PATH} has {} stale generated names, so their cards' current generated recordings \
          stand in; update with `{}`",
         stale.len(),
-        update_command(Some(cards))
-    ))
-}
-
-/// The command that rewrites the lines of `cards`, or the whole file when there is no card.
-fn update_command(cards: Option<BTreeSet<&str>>) -> String {
-    let command = "just client corpus --update".to_owned();
-    cards
-        .into_iter()
-        .flatten()
-        .fold(command, |command, card| format!("{command} {card}/"))
-}
-
-/// The `listed` names to use against the recordings in `available`, and the stale generated names.
-/// The error names every other unknown recording and one command that updates all of their
-/// cards, because a change to scenarios can rename the recordings of many cards at once.
-fn resolve<'a>(
-    listed: &BTreeSet<String>,
-    available: impl IntoIterator<Item = &'a str>,
-) -> Result<(BTreeSet<String>, Vec<String>), String> {
-    let available: BTreeSet<&str> = available.into_iter().collect();
-    let (names, stale) = stand_ins(listed, available.iter().copied());
-    let unknown: Vec<&String> = names
-        .iter()
-        .filter(|name| !available.contains(name.as_str()))
-        .collect();
-    let Some(first) = unknown.first() else {
-        return Ok((names, stale));
-    };
-    // A name with no card prefix (a fixture or story) needs the whole file rewritten.
-    let cards: Option<BTreeSet<&str>> = unknown
-        .iter()
-        .map(|name| name.split_once('/').map(|(card, _)| card))
-        .collect();
-    Err(format!(
-        "{PATH} names {} unknown recordings, first {first:?}; run `{}`",
-        unknown.len(),
         update_command(cards)
     ))
 }
 
-/// The sorted recording names of the default corpus: the checked-in list and the fixtures,
-/// checked against the pack, with [`stand_ins`] for stale generated names.
+/// The command that rewrites the lines of `cards` alone.
+fn update_command(cards: BTreeSet<&str>) -> String {
+    cards
+        .into_iter()
+        .fold("just client corpus --update".to_owned(), |command, card| {
+            format!("{command} {card}/")
+        })
+}
+
+/// The report of the names that no recording has, and how to correct them: one command for all of
+/// their cards, because a change to scenarios can rename the recordings of many cards at once.
+fn unknown_warning(unknown: &[String]) -> Option<String> {
+    if unknown.is_empty() {
+        return None;
+    }
+    let cards: BTreeSet<&str> = unknown
+        .iter()
+        .filter_map(|name| name.split_once('/').map(|(card, _)| card))
+        .collect();
+    let mut parts = vec![format!(
+        "{PATH} names {} unknown recordings, which are left out and fail \
+         client-validation:corpus: {}",
+        unknown.len(),
+        unknown.join(", ")
+    )];
+    if !cards.is_empty() {
+        parts.push(format!(
+            "run `{}`, which records only the cards it names",
+            update_command(cards)
+        ));
+    }
+    // A name with no card prefix is a fixture's or story's.
+    if unknown.iter().any(|name| !name.contains('/')) {
+        parts.push("delete the lines that name no card".to_owned());
+    }
+    Some(parts.join("; "))
+}
+
+/// The sorted recording names of the default corpus: those of the checked-in list and the
+/// fixtures that the pack holds, with [`stand_ins`] for stale generated names. A name that the pack
+/// lacks is reported and left out, because one such name once stopped the interface checks in
+/// every checkout. The `client-validation:corpus` check fails for it.
 pub(crate) fn read() -> Result<BTreeSet<String>, String> {
     let available = recordings::entries()?;
     let mut listed = names(&recordings::root())?;
     listed.extend(fixtures()?);
-    let (names, stale) = resolve(&listed, available.iter().map(|entry| entry.name))?;
-    if let Some(warning) = stale_warning(&stale) {
+    let selected = stand_ins(&listed, available.iter().map(|entry| entry.name));
+    for warning in [
+        stale_warning(&selected.stale),
+        unknown_warning(&selected.unknown),
+    ]
+    .into_iter()
+    .flatten()
+    {
         eprintln!("{warning}");
     }
-    Ok(names)
+    Ok(selected.names)
 }
 
 pub(crate) fn fixtures() -> Result<BTreeSet<String>, String> {
@@ -583,8 +596,8 @@ pub(crate) fn update_for(
 #[doc(hidden)]
 pub mod internal_tests {
     use super::{
-        BTreeSet, Sha256, matches_prefix, merge_for, name_every_card, resolve, shape_digest,
-        stale_warning, stand_ins_for_played,
+        BTreeSet, Sha256, matches_prefix, merge_for, name_every_card, shape_digest, stale_warning,
+        stand_ins, stand_ins_for_played, unknown_warning,
     };
 
     fn set(items: &[&str]) -> BTreeSet<String> {
@@ -650,10 +663,11 @@ pub mod internal_tests {
         ]);
         let stale = ["island/generated-1-old-words", "opt/generated-2-gone"];
 
-        let (names, found) = resolve(&listed, available).unwrap();
-        assert_eq!(names, expected);
-        assert_eq!(found, stale);
-        let warning = stale_warning(&found).unwrap();
+        let selected = stand_ins(&listed, available);
+        assert_eq!(selected.names, expected);
+        assert_eq!(selected.stale, stale);
+        assert!(selected.unknown.is_empty());
+        let warning = stale_warning(&selected.stale).unwrap();
         assert!(warning.contains("2 stale"), "{warning}");
         assert!(
             warning.contains("`just client corpus --update island/ opt/`"),
@@ -680,12 +694,23 @@ pub mod internal_tests {
         ];
         let mut elsewhere = listed.clone();
         elsewhere.insert("forest/generated-1-not-played".to_owned());
-        assert_eq!(stand_ins_for_played(&elsewhere, &played), (names, found));
+        assert_eq!(stand_ins_for_played(&elsewhere, &played), selected);
 
+        // An unknown name costs only itself.
         for unknown in ["island/old-name", "old-fixture", "story/old", "nobody/cast"] {
-            let error = resolve(&set(&[unknown]), available).unwrap_err();
-            assert!(error.contains(unknown), "{error}");
+            let mut with_unknown = listed.clone();
+            with_unknown.insert(unknown.to_owned());
+            let selected = stand_ins(&with_unknown, available);
+            assert_eq!(selected.names, expected);
+            assert_eq!(selected.unknown, [unknown]);
+            let warning = unknown_warning(&selected.unknown).unwrap();
+            assert!(warning.contains(unknown), "{warning}");
         }
+        let warning = unknown_warning(&["island/old-name".to_owned()]).unwrap();
+        assert!(
+            warning.contains("`just client corpus --update island/`, which records only"),
+            "{warning}"
+        );
     }
 
     pub fn a_card_that_looks_like_another_keeps_one_name() {

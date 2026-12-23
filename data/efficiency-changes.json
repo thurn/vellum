@@ -3495,5 +3495,10 @@
     "label": "`ignite/AGENTS.md` no longer tells workers to run `ignite test ignite:` before `ignite land`, which runs the same tests itself, so `tier:high` tickets repeat `test ignite` less (0.4 runs a ticket against 0.1 for other tickets in the week before)",
     "metric": "repeated-command agent-hours a week for test ignite in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "A landing that removes a card recording named in `data/client/corpus.txt` fails its own gate (`recording-references`, about 0.2 seconds a card), and an unknown name no longer stops the interface checks of every tree. On December 23 one such name stopped them from about 8:40 AM Pacific, and one worker spent an hour recording every card to correct it. The gate's listing of those checks takes 0.8 seconds instead of 9.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

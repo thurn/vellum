@@ -337,6 +337,43 @@ fn the_inspector_reads_the_checkout_it_runs_in() {
     assert!(stderr.contains("pack-working-checkout"), "{stderr}");
 }
 
+/// One line of the corpus whose recording is gone once ended the listing of every interface check.
+#[test]
+fn one_unknown_corpus_name_leaves_the_other_interface_tests_listed() {
+    let dir = scratch("unknown-name");
+    let data = dir.join("data/client");
+    std::fs::create_dir_all(&data).unwrap();
+    // The listing looks for stories in every client crate.
+    std::fs::create_dir_all(dir.join("client/crates")).unwrap();
+    std::fs::write(data.join("fixtures.json"), r#"{"fixtures":[]}"#).unwrap();
+    let pack = pack::ensure(&dir, "unknown", &Counting::default()).unwrap();
+    let list = |corpus: &str| {
+        std::fs::write(data.join("corpus.txt"), corpus).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_client"))
+            .args(["test", "--list"])
+            .current_dir(&dir)
+            .env(
+                "VELLUM_CLIENT_DATA",
+                vellum_test_files::root().unwrap().join("data/client"),
+            )
+            .env(vellum_inspect::recordings::PACK_ENV, &pack)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        (
+            String::from_utf8(output.stdout).unwrap(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+
+    let (expected, _) = list("counterspell/cast\nverbs-zones\n");
+    assert!(expected.contains("counterspell/cast/"), "{expected}");
+    assert!(expected.contains("verbs-zones/"), "{expected}");
+    let (listed, warning) = list("counterspell/cast\ncounterspell/gone\nverbs-zones\n");
+    assert_eq!(listed, expected);
+    assert!(warning.contains("counterspell/gone"), "{warning}");
+}
+
 #[test]
 fn the_every_tick_replay_reports_a_recordings_failure() {
     let dir = scratch("broken-replay");
@@ -442,7 +479,7 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
         .map(str::to_owned)
         .collect();
     // A stale generated name stands for its card's current generated recordings.
-    let (expected, _) = vellum_inspect::corpus::stand_ins(&listed, available.iter().copied());
+    let expected = vellum_inspect::corpus::stand_ins(&listed, available.iter().copied()).names;
     let available: BTreeSet<String> = available.iter().map(|name| (*name).to_owned()).collect();
     assert_eq!(available, expected);
 

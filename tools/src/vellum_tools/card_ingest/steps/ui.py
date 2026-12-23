@@ -19,9 +19,8 @@ code reruns.
    the corpus never names a draft. `just set check --moments` lists them from `found`. When recording or inspecting the pack fails, the cards are
    split in halves and swept again (`split_runs.py`), so only a card whose own sweep fails is
    rejected (`layout:crashed`). When the first card alone fails with the same error as the
-   whole pack, the fault is in the sweep's setup, not in a card: for example a
-   `data/client/corpus.txt` naming recordings the recorder no longer makes, which stops the
-   inspector's baseline snapshot whatever cards are selected. The step then stops, prints the
+   whole pack, the fault is in the sweep's setup, not in a card: for example a baseline snapshot
+   that the inspector cannot read, whatever cards are selected. The step then stops, prints the
    error once and notes it as `ui_setup`. A lone card cannot establish that the
    inspector works for other cards, so a failed sweep also stops that run.
 3. The report's notes hold, under `ui`, the moments played, the recordings and interface tests
