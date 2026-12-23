@@ -1,0 +1,145 @@
+//! Payments that sacrifice beside a priced source whose amount is counted from the game, such
+//! as "{1}, {T}: Add {G} for each creature you control." beside a creature that sacrifices
+//! itself for mana: the plan search counts the amount before the payment, so each plan it
+//! makes is tried on a copy of the state, and the amount read as the source is activated.
+//!
+//! Implements: none. Checks the plans the parent module makes.
+
+use vellum_card::mana::SymbolCount;
+use vellum_kernel::{Number, UnsignedNumber};
+
+use crate::card::{ManaColor, ManaCost};
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::{self, Sink};
+use crate::state::State;
+use crate::table::GameTable;
+
+use super::super::pay::{activate_consuming, tapped_source};
+use super::super::solver::Plan;
+use super::super::sources::Sources;
+use super::super::{KINDS, hand};
+use super::Sequence;
+use super::carry::{Op, Slots, activate_extra_step, order};
+use super::plans::exact_concrete_spend;
+use super::terms::total_now;
+
+/// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
+/// that price's payment and the mana it makes.
+pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
+    sources.has_consumed
+        && (sources.extras.iter())
+            .flat_map(|extra| &extra.activations)
+            .any(|act| act.counted && !act.price.is_zero())
+}
+
+/// Makes `plan`'s activations on a copy of the state, in the order the payment makes them, and
+/// writes to `seq` what each counted source makes then (see [CR 605.3b]: "An activated mana
+/// ability doesn't go on the stack, so it can't be targeted, countered, or otherwise responded
+/// to. Rather, it resolves immediately after it is activated"), with what that leaves of the
+/// `rest` of the cost's payment. False if the plan no longer pays.
+///
+/// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+#[cold]
+#[inline(never)]
+pub(super) fn settle<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    sources: &Sources<L>,
+    plan: &mut Plan<L>,
+    seq: &mut Sequence<L::Mana>,
+    rest: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+) -> Result<bool, Full> {
+    let Some(order) = order(sources, plan, seq, s.player(player).mana().amounts()) else {
+        return Ok(false);
+    };
+    // What the plan leaves and spends, which a changed amount changes.
+    let mut pool = [0u64; KINDS];
+    for ((p, &left), &spent) in pool.iter_mut().zip(&plan.left).zip(&seq.final_spend) {
+        *p = left.to_u64() + spent.to_u64();
+    }
+    let paid = crate::coverage::without_recording(|| -> Result<bool, Full> {
+        let mut after = s.clone();
+        let s = &mut after;
+        let sink = &mut Sink::off();
+        let mut slots = Slots::of(s, sources, plan, seq, player)?;
+        for op in order {
+            match op {
+                Op::Plain(at) => {
+                    let (ci, color) = seq.plain[at];
+                    let slot = slots.plain(usize::from(ci));
+                    let c = &sources.classes()[usize::from(ci)];
+                    let color = ManaColor::ALL[usize::from(color)];
+                    if c.is_hand() {
+                        hand::activate(s, t, sink, player, slot, color)?;
+                    } else if c.is_restricted() {
+                        // Its mana pays no price, and it sacrifices nothing.
+                        let permanent = tapped_source(s, slot);
+                        event::set_tapped(s, t, sink, permanent, true)?;
+                    } else {
+                        let permanent = tapped_source(s, slot);
+                        activate_consuming(s, t, sink, permanent, color, c.is_consumed())?;
+                    }
+                }
+                Op::Step(at) => {
+                    let slot = slots.step(&seq.steps[at]);
+                    let step = &mut seq.steps[at];
+                    let act = &sources.extras[usize::from(step.extra)].activations[step.activation];
+                    let held = s.player(player).mana().amounts();
+                    if (held.iter().zip(&step.price_spend))
+                        .any(|(&held, &price)| held.to_u64() < u64::from(price))
+                    {
+                        return Ok(false);
+                    }
+                    if act.counted {
+                        let planned = act.total_mana();
+                        let now = total_now(s, t, slot, act)?;
+                        let mut less = planned.saturating_sub(now);
+                        let mut more = now.saturating_sub(planned);
+                        for (k, made) in step.made.iter_mut().enumerate() {
+                            let was = made.to_u64();
+                            if was == 0 {
+                                continue;
+                            }
+                            let cut = less.min(was);
+                            less -= cut;
+                            let is = was - cut + std::mem::take(&mut more);
+                            *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
+                            pool[k] = (pool[k] + is).saturating_sub(was);
+                        }
+                    }
+                    activate_extra_step(
+                        s,
+                        t,
+                        sink,
+                        player,
+                        slot,
+                        act,
+                        step.price_spend,
+                        step.made,
+                        step.restricted_made,
+                    )?;
+                }
+            }
+        }
+        Ok(true)
+    })?;
+    if !paid {
+        return Ok(false);
+    }
+    let mut left = [L::Mana::ZERO; KINDS];
+    for (l, &n) in left.iter_mut().zip(&pool) {
+        *l = L::Mana::try_from_u64(n).ok_or(Full::here())?;
+    }
+    let Some(spend) = exact_concrete_spend::<L::Mana>(left, rest) else {
+        return Ok(false);
+    };
+    for (l, &n) in left.iter_mut().zip(&spend) {
+        *l -= n;
+    }
+    plan.left = left;
+    seq.final_spend = spend;
+    Ok(true)
+}

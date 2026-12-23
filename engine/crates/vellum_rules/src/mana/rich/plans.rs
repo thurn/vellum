@@ -34,7 +34,7 @@ use super::super::{KINDS, Taps};
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
-use super::{Sequence, Step, each_pool_payment, pays_from_state, pays_with_sources};
+use super::{Sequence, Step, each_pool_payment, pays_as_counted, pays_from_state, recount};
 
 /// Adds to `out` the plans of a payment of `cost` by `player` with none of `exclude`, for what
 /// `paying` is for, that activate the sources the classes of `sources` cannot say
@@ -48,7 +48,7 @@ use super::{Sequence, Step, each_pool_payment, pays_from_state, pays_with_source
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mana) fn plans<L: Layout>(
     s: &State<L>,
-    _t: &GameTable,
+    t: &GameTable,
     _sink: &mut Sink<L>,
     (player, cost, _exclude, _paying): (
         Seat,
@@ -81,6 +81,7 @@ pub(in crate::mana) fn plans<L: Layout>(
     let mut search = |tap_alternatives: bool, out: &mut RankedPlans<L>| {
         run_search(
             s,
+            t,
             player,
             cost,
             sources,
@@ -113,7 +114,8 @@ pub(in crate::mana) fn plans<L: Layout>(
                     *full = true;
                     return;
                 };
-                if wasteful || !accepted(candidate) {
+                // The waste test counts a counted source as it is before the payment.
+                if (wasteful && !recount::applies(sources)) || !accepted(candidate) {
                     return;
                 }
                 // An exhaust mana ability is spent only where no plan that keeps it pays.
@@ -149,6 +151,7 @@ pub(in crate::mana) fn plans<L: Layout>(
 #[inline(never)]
 pub(in crate::mana) fn each_plan<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
@@ -158,6 +161,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     let init_pool = s.player(player).mana().amounts();
     run_search(
         s,
+        t,
         player,
         cost,
         sources,
@@ -175,7 +179,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
                 *full = true;
                 return;
             };
-            if !wasteful && !on_plan(entry, std::mem::take(sequence)) {
+            if (!wasteful || recount::applies(sources)) && !on_plan(entry, std::mem::take(sequence)) {
                 *stop = true;
             }
         },
@@ -185,8 +189,10 @@ pub(in crate::mana) fn each_plan<L: Layout>(
 /// Calls `on_plan` with the candidate plans paying `cost` from `player`'s pool and `sources`.
 /// Under `by_outcome`, `on_plan` judges a candidate by what [`judged_key`] reads alone, so
 /// only the first candidate of each key is offered (see [`PlanSearch::judged`]).
+#[allow(clippy::too_many_arguments)]
 fn run_search<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
@@ -194,7 +200,7 @@ fn run_search<L: Layout>(
     tap_alternatives: bool,
     on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
 ) -> Result<(), Full> {
-    if sources.extras.is_empty() || !pays_with_sources(s, player, cost, sources)? {
+    if sources.extras.is_empty() || !pays_as_counted(s, player, cost, sources)? {
         return Ok(());
     }
     let free = Free::of(sources)?;
@@ -227,7 +233,10 @@ fn run_search<L: Layout>(
     };
     options.retain(|o| !only_wasteful(o, sources, &spare));
     for _ in 0..options.len() {}
+    let recounts = recount::applies(sources);
     let mut ctx = PlanSearch {
+        board: (s, t, player),
+        recounts,
         init_pool,
         cost: cost
             .map_generic(vellum_kernel::UnsignedNumber::to_u64)
@@ -240,7 +249,7 @@ fn run_search<L: Layout>(
         tap_alternatives,
         full: false,
         stop: false,
-        judged: (by_outcome && !sources.has_memory()).then(BTreeSet::new),
+        judged: (by_outcome && !sources.has_memory() && !recounts).then(BTreeSet::new),
         key: Vec::new(),
     };
     ctx.search(&free, 0, &mut Table::filled(0), &mut Vec::new());
@@ -258,11 +267,15 @@ pub(super) struct Priced<M> {
     pub(super) restricted_made: [M; KINDS],
 }
 
+#[allow(clippy::struct_excessive_bools)] // Each is one independent fact about the search.
 struct PlanSearch<
     'a,
     L: Layout,
     F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
 > {
+    board: (&'a State<L>, &'a GameTable, Seat),
+    /// Whether each candidate is tried on a copy of the board ([`recount::applies`]).
+    recounts: bool,
     init_pool: [L::Mana; KINDS],
     cost: ManaCost<u64, u64>,
     sources: &'a Sources<L>,
@@ -349,8 +362,10 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
             let taps: Taps<L> = Table::filled(0);
             let wasteful = is_wasteful(self.init_pool, self.sources, &taps, used, 0, self.cost);
             match wasteful {
-                Ok(false) => self.search(free, i, used, chosen),
-                Ok(true) => {}
+                Ok(wasteful) if !wasteful || self.recounts => {
+                    self.search(free, i, used, chosen);
+                }
+                Ok(_) => {}
                 Err(_) => self.full = true,
             }
             chosen.pop();
@@ -525,7 +540,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
             }
             judged.insert(self.key.clone());
         }
-        let found = Plan {
+        let mut found = Plan {
             spend: [L::Mana::ZERO; KINDS],
             taps: ch.taps.clone(),
             left,
@@ -538,6 +553,17 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         self.sequence.steps.extend_from_slice(steps);
         self.sequence.final_spend = final_spend;
         self.sequence.restricted_spend = restricted_spend;
+        if self.recounts {
+            let (s, t, player) = self.board;
+            match recount::settle(s, t, player, self.sources, &mut found, &mut self.sequence, rest) {
+                Ok(true) => {}
+                Ok(false) => return false,
+                Err(_) => {
+                    self.full = true;
+                    return false;
+                }
+            }
+        }
         // The walk began from the members the priced activations use.
         (self.on_plan)(
             found,
@@ -666,7 +692,7 @@ fn removing_any_falls_short<L: Layout>(
     least.is_none_or(|least| total - least < cost)
 }
 
-fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(
+pub(super) fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(
     avail: [M; KINDS],
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Option<[M; KINDS]> {

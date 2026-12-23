@@ -90,7 +90,7 @@ fn pays_from<L: Layout>(
         return Ok(false);
     }
     Ok(
-        crate::mana::rich::pays_with_sources(s, player, cost, sources)?
+        crate::mana::rich::pays_with_sources(s, t, player, cost, sources)?
             || (outlets == Outlets::Count
                 && t.can(Capability::PricedMana)
                 && crate::mana::rich::pays_through_outlets(s, t, player, cost, exclude, paying)?),
