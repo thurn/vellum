@@ -3335,5 +3335,10 @@
     "label": "A cloud landing keeps its gate's builds when a check fails on its older base too, and runs that check on the replayed commit instead of rebasing and running the whole gate again. The checkout also stays at the replayed commit between passes, so Cargo does not compile files that no landing changed. From 11:00 PM on December 22 to 5:45 AM Pacific on December 23, cloud landings ran 2.6 `clippy`, 3.4 `engine-bins`, 2.6 `client-tests`, 5.2 `client-clippy` and 2.4 `rust-tests` builds per ticket, 557 minutes in all.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing gate spends less time listing checks: keying a family matches each distinct input pattern against the tree once instead of once for every list that holds it, the `oracle` lists no longer wait for the `oracle` resource, and the `client-interface` list records its pack on four cores. In the 24 hours to 8:35 AM Pacific on December 23, 96 gates on jarvis listed for 22,608 of their 67,861 seconds (33%), 235 seconds a gate, and 38 gates on multivac for 8,921 of 40,502 (22%).",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

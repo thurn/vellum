@@ -1365,6 +1365,10 @@ grows = true
 # its names play, and starts in about half a CPU-second.
 test_limit = 2000
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface list --stage {stage}"
+# The first list after a change to an engine library, a card or a fixture records the pack of
+# recordings that the family's checks then play: 240 to 305 s of the list on one core on
+# 2026-12-23, and about 40 s with the pack made. The recorder uses every core it is granted.
+list_cores = 4
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true

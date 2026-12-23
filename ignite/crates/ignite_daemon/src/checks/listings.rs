@@ -52,6 +52,7 @@ use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::{ListingKey, NO_CALIBRATION_DIGEST};
 
 use super::observed::{self, Reads};
+use super::time_lines::Stopwatch;
 use super::{
     CheckRun, Checks, ListError, Listed, ListingTime, OpenTree, RunOptions, TRIES, adapters,
     base_env, execute,
@@ -498,6 +499,8 @@ impl Checks {
         let key =
             key.filter(|_| !scoped && (!family.machine_relative || options.class == Class::Tip));
         let who = execute::build_for(options, Some(name));
+        let holding = Stopwatch::start(ctx);
+        let mut preparing_s = 0.0;
         let _products = super::products::hold_build_products(
             &tree.path,
             needs,
@@ -506,11 +509,17 @@ impl Checks {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);
                 }
-                self.build_products(ctx, tree, needs, &packages, &who, run)
-                    .map_err(|(product, _)| ListError::Build(product))
+                let preparing = Stopwatch::start(ctx);
+                let built = self.build_products(ctx, tree, needs, &packages, &who, run);
+                preparing_s += preparing.seconds(ctx);
+                built.map_err(|(product, _)| ListError::Build(product))
             },
             |error| ListError::Build(format!("cannot prepare build outputs: {error}")),
         )?;
+        run.slow_for(
+            format!("waiting for other commands in the tree to list {name}"),
+            holding.seconds(ctx) - preparing_s,
+        );
         // A shared build can finish after the train stops needing this list.
         if tree.listing_expired(ctx) {
             return Err(ListError::Deadline);
@@ -674,6 +683,15 @@ impl Checks {
             }
             Err(ListError::Output(output))
         })();
+        let shared = if family.resources.is_empty() || family.list_without_resources {
+            String::new()
+        } else {
+            format!(" or {}", family.resources.join(", "))
+        };
+        run.slow_for(
+            format!("waiting for cores{shared} to list {name}"),
+            time.queued_s,
+        );
         run.listings.push(time);
         listing
     }

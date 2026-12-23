@@ -434,7 +434,12 @@ The verbs an agent uses while working:
   `took` line that splits its time into its stages (opening the tree, finding
   families, listing, running, and `other` for what none of them covers), and a
   `slow` line that names every other step of 5 s or more, such as keying a large
-  family's checks or waiting for a build another command started. On 2026-11-19
+  family's checks or waiting for a build another command started. Its entry
+  `listing with no list or build running` is the part of the listing stage that
+  no `list` command and no build of this command covers: waiting for cores, for
+  a shared resource or for another command in the tree, or keying. Compare it
+  with the steps named beside it to find time that nothing measures. On
+  2026-11-19
   `ignite test fork` after a one-line comment change took 300 s, its lines
   accounted for 130 s, and its three products had built one after another.
 
@@ -2258,9 +2263,10 @@ The fields:
   groups, bare words and globs in the group name also use full discovery. Only
   the local daemon remembers partial listings.
 - `list_without_resources = true` lets `list` run without the family's shared
-  resources when it only reads files. The benchmark families use it to list
-  checks while the virtual machine is busy. Their run commands still reserve the
-  virtual machine.
+  resources when it does not use them. The benchmark families use it to list
+  checks while the virtual machine is busy, and the `oracle` families to list
+  scenarios while another command plays some in XMage and Forge. Their run
+  commands still reserve the resource.
 - `listing_ignores_comments = true` says that what `list` prints cannot depend
   on the comments in a Rust file, as with test names or what a built program
   does. The family's listing hash and its listing's sources hash then cover each

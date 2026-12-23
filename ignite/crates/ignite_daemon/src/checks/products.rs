@@ -246,6 +246,7 @@ impl Checks {
                     run.slow(ctx, format!("finding {product} current"), asked);
                 }
                 BuildResult::Built { usage, units } => {
+                    run.build_ran(ctx, &usage);
                     run.builds.push(Built {
                         product: product.clone(),
                         wall_s: usage.wall_s,
@@ -258,7 +259,8 @@ impl Checks {
                     let reason = self.build_reason(ctx, tree, product, packages, who);
                     self.record_build(ctx, tree, product, &who.who, &usage, units, reason);
                 }
-                BuildResult::Failed { output, .. } => {
+                BuildResult::Failed { output, usage } => {
+                    run.build_ran(ctx, &usage);
                     // Every family that needs a product gets its remembered failure, which
                     // the run reports once. A build cancelled by a stop did not fail.
                     if !crate::steps::current().is_some_and(|activity| activity.cancelled())

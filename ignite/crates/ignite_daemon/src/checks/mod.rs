@@ -266,6 +266,8 @@ pub struct CheckRun {
     pub builds: Vec<Built>,
     /// Products whose build failed, with the build's output; their checks are incomplete.
     pub build_failures: Vec<(String, PathBuf)>,
+    /// When each build ran, failed ones included, in milliseconds since the Unix epoch.
+    pub(crate) build_spans: Vec<(i64, i64)>,
     /// Families whose listing was blocked by a failed build, with the product that failed.
     pub(crate) listing_build_failures: Vec<(String, String)>,
     /// Families whose `list` failed every try, with the last output.

@@ -28,7 +28,9 @@ impl Checks {
         let tracked: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
         let widen_files = family.check_inputs.is_empty();
         let mut patterns = BTreeSet::new();
-        for text in checks.iter().flat_map(|c| &c.inputs) {
+        // Thousands of checks name the same few hundred paths.
+        let named: HashSet<&String> = checks.iter().flat_map(|c| &c.inputs).collect();
+        for text in named {
             if widen_files
                 && tracked.contains(text.as_str())
                 && let Some((dir, _)) = text.rsplit_once('/')

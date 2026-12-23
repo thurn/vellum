@@ -53,6 +53,10 @@ pub struct ListingTime {
     /// Seconds before compiling started, or until the command ended when it compiled nothing,
     /// counted only when Cargo said it was waiting for a lock.
     pub lock_s: f64,
+    /// Seconds the command waited for cores and for the family's shared resources.
+    pub queued_s: f64,
+    /// When each try started and ended, in milliseconds since the Unix epoch.
+    pub spans: Vec<(i64, i64)>,
 }
 
 impl ListingTime {
@@ -62,6 +66,8 @@ impl ListingTime {
         self.wall_s += wall_s;
         self.cpu_s += result.usage.cpu_s.max(0.);
         let started_ms = ended_ms - seconds_to_ms(wall_s);
+        self.queued_s += result.usage.queued_s.max(0.0);
+        self.spans.push((started_ms, ended_ms));
         if let Some(span) = span {
             self.compiled += span.crates;
             self.compile_s += ms_to_seconds(span.last_ended_ms - span.first_started_ms).min(wall_s);
@@ -81,7 +87,7 @@ fn ms_to_seconds(ms: i64) -> f64 {
     seconds
 }
 
-fn seconds_to_ms(seconds: f64) -> i64 {
+pub(super) fn seconds_to_ms(seconds: f64) -> i64 {
     #[allow(clippy::cast_possible_truncation)]
     let ms = (seconds * 1000.0).round() as i64;
     ms

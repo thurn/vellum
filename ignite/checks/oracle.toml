@@ -114,6 +114,11 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+# A listing runs `vellum_scenario dump` and hashes the exported text. It starts neither engine's
+# JVM, which is what the resource limits. In the 24 hours to 8:35 AM Pacific on 2026-12-23,
+# landings on jarvis waited 53 minutes for the resource with nothing else to do, one of them
+# 30 minutes, to run lists that took seconds.
+list_without_resources = true
 cores = 2
 # The listing can export batches of uncached scenarios in parallel.
 list_cores = 4
@@ -355,6 +360,8 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
+# As in the `oracle` family, a listing starts neither engine.
+list_without_resources = true
 cores = 2
 # The nightly listing uses the same parallel export for cache misses.
 list_cores = 4

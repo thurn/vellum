@@ -220,6 +220,24 @@ fn checks_sharing_an_input_list_resolve_it_once() {
     assert_eq!(tried(200), one);
 }
 
+/// The input lists of `pytest` checks each hold a directory and some 200 files, and most differ
+/// in only a few of them. Matching every list whole took 11 s of each keying in a test build, and
+/// matching each pattern once took 0.2 s.
+#[test]
+fn input_lists_that_differ_match_the_patterns_they_share_once() {
+    let files = ["data/decks.json", "data/fixtures.json", "docs/notes.md"];
+    let together = json!({
+        "check": "suite:all",
+        "inputs": ["engine", files[0], files[1], files[2]],
+    });
+    let apart: Vec<Value> = files
+        .iter()
+        .map(|file| json!({"check": format!("suite:{file}"), "inputs": ["engine", file]}))
+        .collect();
+
+    assert_eq!(key_suite(&apart).1, key_suite(&[together]).1);
+}
+
 /// Checks keyed in one listing get the keys each gets when it is the only check listed, however
 /// alike their input lists, packages and digests are.
 #[test]

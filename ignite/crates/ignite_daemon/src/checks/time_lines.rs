@@ -8,6 +8,8 @@
 //! 2026-11-19 `ignite test` of a one-line card change took 300 s, and its lines accounted for
 //! 130 s of them.
 
+mod left_over;
+
 use std::collections::BTreeMap;
 
 use ignite_core::ids::{Commit, RecordId, TreeId};
@@ -228,7 +230,11 @@ impl CheckRun {
     /// Records a step inside a stage as having taken the seconds since `started`, if it took at
     /// least a second; the `slow` line names the steps of [`SHOWN_S`] or more.
     pub(crate) fn slow(&mut self, ctx: &Context, what: impl Into<String>, started: Stopwatch) {
-        let seconds = started.seconds(ctx);
+        self.slow_for(what, started.seconds(ctx));
+    }
+
+    /// [`CheckRun::slow`] for a step whose seconds were measured apart.
+    pub(crate) fn slow_for(&mut self, what: impl Into<String>, seconds: f64) {
         if seconds >= KEPT_S {
             self.slow_steps.push((what.into(), seconds));
         }
@@ -248,6 +254,7 @@ impl CheckRun {
             ran,
             failures,
             builds,
+            build_spans,
             build_failures,
             listing_build_failures,
             incomplete_families,
@@ -278,6 +285,7 @@ impl CheckRun {
         self.ran += ran;
         self.failures.extend(failures);
         self.builds.extend(builds);
+        self.build_spans.extend(build_spans);
         for (product, output) in build_failures {
             if !self.build_failures.iter().any(|(p, _)| *p == product) {
                 self.build_failures.push((product, output));
@@ -388,7 +396,9 @@ pub(crate) fn took_line(run: &CheckRun, total: f64) -> Option<(String, String)> 
 /// `slow     waiting for the build of b3d 92 s, 3 times; keying b3d-every-tick 25 s`
 pub(crate) fn slow_line(run: &CheckRun) -> Option<(String, String)> {
     let mut steps: BTreeMap<&str, (f64, usize)> = BTreeMap::new();
-    for (what, seconds) in run.slow_steps.iter().filter(|(_, s)| *s >= SHOWN_S) {
+    let left_over = left_over::step(run);
+    let named = run.slow_steps.iter().chain(&left_over);
+    for (what, seconds) in named.filter(|(_, s)| *s >= SHOWN_S) {
         let step = steps.entry(what.as_str()).or_insert((0.0, 0));
         step.0 = step.0.max(*seconds);
         step.1 += 1;
@@ -595,6 +605,7 @@ mod tests {
             compiled,
             compile_s,
             lock_s,
+            ..ListingTime::default()
         }
     }
 

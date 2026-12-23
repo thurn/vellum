@@ -2,6 +2,7 @@
 //! IDs from one reading of the tree, and the hash of the listing's sources (see "Input hashes"
 //! in `docs/ignite.md`).
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -17,9 +18,22 @@ use super::run_reads::{self, RunReads};
 use super::{Checks, Failure, Keyed, Listed, OpenTree, incomplete, invalid_entry, observed};
 use crate::server::Context;
 
-/// The paths already resolved in one pass over a listing, by the check's package, whether it is
-/// digested and its own inputs. The entry with no inputs holds the package's base paths.
-type ResolvedPaths<'a> = HashMap<(Option<&'a str>, bool, &'a [String]), Arc<[String]>>;
+/// An input list: the check's package, whether the check is digested, and its own inputs.
+type ListKey<'a> = (Option<&'a str>, bool, &'a [String]);
+
+/// The paths of each pattern that a check's own inputs name, by the check's package, which
+/// `crate-closure` starts from, and the pattern.
+type PatternPaths<'a> = HashMap<(Option<&'a str>, &'a str), Vec<String>>;
+
+/// What one pass over a listing has already resolved.
+#[derive(Default)]
+struct ResolvedPaths<'a> {
+    /// The paths of each input list. The entry with no inputs holds the package's base paths.
+    lists: HashMap<ListKey<'a>, Arc<[String]>>,
+    /// The paths of each pattern. Input lists mostly share their patterns: `pytest` had 288
+    /// lists of about 229 patterns each, but 935 patterns in all.
+    patterns: PatternPaths<'a>,
+}
 
 /// Keep one allocation for each distinct input list in this pass.
 pub(super) fn share_inputs<T: Eq + std::hash::Hash>(
@@ -59,7 +73,7 @@ impl Checks {
         // Matching patterns against every tracked file is the costly part, and many checks
         // share a package and a list of their own inputs, so each distinct combination is
         // resolved once.
-        let mut memo = ResolvedPaths::new();
+        let mut memo = ResolvedPaths::default();
         let mut path_groups = HashMap::new();
         let tracked_set: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
         // The observed reads that are tracked in this tree: a file the build read that is gone
@@ -186,11 +200,11 @@ impl Checks {
         let digested = listed.digest.is_some() && !family.digest_inputs.is_empty();
         let package = listed.package.as_deref();
         let memo_key = (package, digested, listed.inputs.as_slice());
-        if let Some(paths) = memo.get(&memo_key) {
+        if let Some(paths) = memo.lists.get(&memo_key) {
             return Ok(Arc::clone(paths));
         }
         let base_key = (package, digested, [].as_slice());
-        let base = if let Some(paths) = memo.get(&base_key) {
+        let base = if let Some(paths) = memo.lists.get(&base_key) {
             Arc::clone(paths)
         } else {
             let resolve = |patterns: &[InputPattern]| {
@@ -218,14 +232,14 @@ impl Checks {
                 paths.dedup();
             }
             let paths: Arc<[String]> = paths.into();
-            memo.insert(base_key, Arc::clone(&paths));
+            memo.lists.insert(base_key, Arc::clone(&paths));
             paths
         };
         if listed.inputs.is_empty() {
             return Ok(base);
         }
-        let paths = with_own_inputs(tree, listed, tracked_set, base)?;
-        memo.insert(memo_key, Arc::clone(&paths));
+        let paths = with_own_inputs(tree, listed, tracked_set, base, &mut memo.patterns)?;
+        memo.lists.insert(memo_key, Arc::clone(&paths));
         Ok(paths)
     }
 
@@ -276,12 +290,14 @@ impl Checks {
 }
 
 /// A check's `base` paths with its own inputs added. A list of tracked files is added without
-/// matching any pattern against the tree.
-fn with_own_inputs(
+/// matching any pattern against the tree, and any other pattern is matched once for all the
+/// lists that hold it, which `resolved` remembers.
+fn with_own_inputs<'a>(
     tree: &OpenTree,
-    listed: &Listed,
+    listed: &'a Listed,
     tracked_set: &HashSet<&str>,
     base: Arc<[String]>,
+    resolved: &mut PatternPaths<'a>,
 ) -> Result<Arc<[String]>> {
     let all_literal_files = listed.inputs.iter().all(|input| {
         !input.contains(['*', '?'])
@@ -310,21 +326,20 @@ fn with_own_inputs(
             paths.into()
         }));
     }
-    let own_patterns: Vec<InputPattern> = listed
-        .inputs
-        .iter()
-        .cloned()
-        .map(InputPattern::from)
-        .collect();
-    let own = inputs::resolve(
-        &own_patterns,
-        listed.package.as_deref(),
-        &tree.graph,
-        &tree.tracked,
-    )
-    .map_err(|e| Error::Invalid(e.to_string()))?;
+    let package = listed.package.as_deref();
     let mut combined: BTreeSet<String> = base.iter().cloned().collect();
-    combined.extend(own);
+    for input in &listed.inputs {
+        let paths = match resolved.entry((package, input.as_str())) {
+            Entry::Occupied(found) => found.into_mut(),
+            Entry::Vacant(new) => {
+                let pattern = [InputPattern::from(input.clone())];
+                let paths = inputs::resolve(&pattern, package, &tree.graph, &tree.tracked)
+                    .map_err(|e| Error::Invalid(e.to_string()))?;
+                new.insert(paths)
+            }
+        };
+        combined.extend(paths.iter().cloned());
+    }
     Ok(inputs::outermost(combined).into())
 }
 
