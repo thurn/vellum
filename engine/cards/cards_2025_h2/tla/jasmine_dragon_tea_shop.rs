@@ -7,7 +7,7 @@
 //! ability of an Ally source.
 //! {5}, {T}: Create a 1/1 white Ally creature token.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Jasmine Dragon Tea Shop

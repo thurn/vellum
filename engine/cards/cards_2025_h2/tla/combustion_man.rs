@@ -5,7 +5,7 @@
 //! Whenever Combustion Man attacks, destroy target permanent unless its controller has Combustion
 //! Man deal damage to them equal to his power.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

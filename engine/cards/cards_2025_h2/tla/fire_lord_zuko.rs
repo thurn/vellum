@@ -7,7 +7,7 @@
 //! Whenever you cast a spell from exile and whenever a permanent you control enters from exile, put
 //! a +1/+1 counter on each creature you control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

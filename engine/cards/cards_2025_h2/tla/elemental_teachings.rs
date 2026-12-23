@@ -6,7 +6,7 @@
 //! chooses two of those cards. Put the chosen cards into your graveyard and the rest onto the
 //! battlefield tapped, then shuffle.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

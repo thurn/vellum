@@ -7,6 +7,7 @@
 //! {5}, Sacrifice this Aura: Exile enchanted creature. Create a 1/1 white Ally creature token.
 //! Activate only during your turn.
 // End of the generated card header.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

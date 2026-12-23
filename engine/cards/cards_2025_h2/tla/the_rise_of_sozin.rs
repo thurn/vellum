@@ -17,7 +17,6 @@
 //! number of target creature cards with total mana value X or less from that player's graveyard
 //! onto the battlefield under your control.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

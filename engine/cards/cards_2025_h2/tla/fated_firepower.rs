@@ -8,7 +8,7 @@
 //! deals that much damage plus an amount of damage equal to the number of fire counters on this
 //! enchantment instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

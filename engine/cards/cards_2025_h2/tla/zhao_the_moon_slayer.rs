@@ -8,7 +8,7 @@
 //! As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains. (They lose all
 //! other land types and abilities and have "{T}: Add {R}.")
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

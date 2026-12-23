@@ -6,7 +6,7 @@
 //! If you would lose unspent mana, that mana becomes red instead.
 //! Ozai has flying and indestructible as long as you have six or more unspent mana.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

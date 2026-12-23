@@ -6,7 +6,7 @@
 //! opponent controls is dealt excess damage this way, add that much {R}.
 //! Until end of turn, you don't lose unspent red mana as steps and phases end.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

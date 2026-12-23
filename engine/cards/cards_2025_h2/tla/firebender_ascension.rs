@@ -7,7 +7,7 @@
 //! trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on
 //! it, you may copy that ability. You may choose new targets for the copy.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

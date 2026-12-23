@@ -5,7 +5,7 @@
 //! Whenever this creature or another Ally you control enters, you gain 1 life. If this is the
 //! second time this ability has resolved this turn, draw a card.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
