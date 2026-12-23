@@ -97,8 +97,8 @@ impl Window {
     ) {
         self.advance(judged, t);
         // Overlapping steps can finish in either order.
-        for at in self.first..self.end {
-            let step = &mut judged[at];
+        let playing = judged.iter_mut().enumerate();
+        for (at, step) in playing.take(self.end).skip(self.first) {
             if !(step.from <= t && t < step.until) {
                 continue;
             }

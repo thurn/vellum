@@ -87,6 +87,30 @@ struct Judged {
     under_opening: bool,
 }
 
+/// The focus targets of the last checked frame, and what the checks of them found, for the next
+/// frame to reuse while the listing is the same.
+struct Targets {
+    list: Vec<kit_scene::targets::Target>,
+    listing: kit_scene::targets::Listing,
+    scratch: kit_scene::hit::Scratch,
+    /// The first focus, how many targets "navigable" judged and whether it found a fault.
+    navigated: Option<(Option<usize>, usize, bool)>,
+    /// The target size "reachable" ran with and whether it found a fault.
+    reached: Option<(f32, bool)>,
+}
+
+impl Targets {
+    fn new() -> Self {
+        Self {
+            list: Vec::new(),
+            listing: kit_scene::targets::Listing::with_cache(),
+            scratch: kit_scene::hit::Scratch::default(),
+            navigated: None,
+            reached: None,
+        }
+    }
+}
+
 pub(super) struct CheckSchedule {
     checked: BTreeSet<u64>,
     found: Vec<Found>,
@@ -383,11 +407,7 @@ impl Page {
         let mut life_anchors = game_probe::agent::LifeAnchors::default();
         let mut face_retention = game_probe::agent::FaceRetention::default();
         let mut named: Vec<Vec<Subject>> = vec![Vec::new(); found.len()];
-        let mut nav_targets = Vec::new();
-        let mut nav_listing = kit_scene::targets::Listing::with_cache();
-        let mut reach_scratch = kit_scene::hit::Scratch::default();
-        let mut prev_nav = None;
-        let mut prev_reachable: Option<(f32, bool)> = None;
+        let mut targets = Targets::new();
         let mut window = visibility::Window::new(&judged);
         if sampling == Sampling::UntilSettled {
             window.settle_early(&judged, &sampled);
@@ -409,33 +429,8 @@ impl Page {
                 life_anchors.check(frame, &context, &mut tally, &mut faults);
                 if scope == Scope::Every {
                     face_retention.check(frame, &context, &mut tally, &mut faults);
-                    self.client
-                        .focus_targets_into(&mut nav_targets, &mut nav_listing);
-                    let skip_reachable = nav_listing.cache_hit()
-                        && prev_reachable == Some((context.checks.target_points, false));
-                    let before_len = faults.len();
-                    let mut reuse = kit_probe::agent::checks::ReachableReuse {
-                        skip_reachable,
-                        overlaps: nav_listing.resting_overlaps(frame),
-                        free_rects: nav_listing.resting_free_rects(frame),
-                        scratch: &mut reach_scratch,
-                    };
-                    faults.extend(check_with(&visibility, &context, &mut reuse));
-                    if !skip_reachable {
-                        let overlaps = nav_listing.resting_overlaps(frame);
-                        self.check_pointer_route_with(&context, overlaps, &mut faults);
-                        let had = faults[before_len..]
-                            .iter()
-                            .any(|f| f.rule == Rule::Reachable);
-                        prev_reachable = Some((context.checks.target_points, had));
-                    }
-                    let judged_nav = self.check_navigation_listed(
-                        &context,
-                        &mut faults,
-                        &nav_targets,
-                        &nav_listing,
-                        &mut prev_nav,
-                    );
+                    let judged_nav =
+                        self.check_targets(&visibility, &context, &mut targets, &mut faults);
                     tally.add(Rule::Navigable, judged_nav);
                     tally.frame(frame, &context);
                     game_probe::agent::count_frame(&mut tally, frame);
@@ -465,6 +460,43 @@ impl Page {
             line_pairs,
             judged: tally,
         })
+    }
+
+    /// Runs the checks of what the pointer and the arrow keys reach on the last drawn frame, with
+    /// the other checks that share their list of targets, and returns how many targets
+    /// "navigable" judged. `targets` holds what the frames before it found.
+    fn check_targets(
+        &self,
+        visibility: &Visibility<'_>,
+        context: &Context,
+        targets: &mut Targets,
+        faults: &mut Vec<Fault>,
+    ) -> usize {
+        let frame = visibility.frame();
+        let Targets {
+            list,
+            listing,
+            scratch,
+            navigated,
+            reached,
+        } = targets;
+        self.client.focus_targets_into(list, listing);
+        let skip_reachable =
+            listing.cache_hit() && *reached == Some((context.checks.target_points, false));
+        let before_len = faults.len();
+        let mut reuse = kit_probe::agent::checks::ReachableReuse {
+            skip_reachable,
+            overlaps: listing.resting_overlaps(frame),
+            free_rects: listing.resting_free_rects(frame),
+            scratch,
+        };
+        faults.extend(check_with(visibility, context, &mut reuse));
+        if !skip_reachable {
+            self.check_pointer_route_with(context, listing.resting_overlaps(frame), faults);
+            let had = (faults[before_len..].iter()).any(|f| f.rule == Rule::Reachable);
+            *reached = Some((context.checks.target_points, had));
+        }
+        self.check_navigation_listed(context, faults, list, listing, navigated)
     }
 
     fn missing_character_fault(&self) -> Option<Fault> {
