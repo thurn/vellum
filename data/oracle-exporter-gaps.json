@@ -19,6 +19,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Omega, Heartless Evolution",
+    "scenario": "Omega leaves alone a permanent that has moved to another opponent",
+    "gap": "XMage asks for the value of Dominate's X. Vellum fills it in from the chosen target without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Panglacial Wurm",
     "scenario": "Six mana cannot cast the Wurm during the search",
     "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
