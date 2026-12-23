@@ -396,6 +396,12 @@ purposes! {
     /// A station cost ([CR 702.184a](https://yawgatog.com/resources/magic-rules/#R702184a)):
     /// "Tap another untapped creature you control". One pick, the creature.
     Station = "station" => Pick,
+    /// The Equipment to attach (see CR 701.3a), asked before what to attach it to where it
+    /// may be declined: "Attach an Equipment." Gilgamesh, Master-at-Arms and Zack Fair.
+    Attach = "attach" => Pick,
+    /// What to attach the Equipment already picked to, the one object the prompt is about:
+    /// "Attach Dark Knight's Greatsword to a Samurai."
+    AttachTo = "attach-to" => Pick,
     /// Whether to exert an attacker as it is declared ([CR 701.43d]), an optional cost to
     /// attack: yes keeps it from untapping during its controller's next untap step and
     /// triggers its linked "when you do" ability. The question is about the attacker.

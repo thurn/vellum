@@ -93,7 +93,7 @@ impl Said {
     }
 
     /// `self` with its decline button the one that declines.
-    fn declining(self) -> Said {
+    pub(super) fn declining(self) -> Said {
         Said {
             decline: Msg::prompt_decline(),
             ..self

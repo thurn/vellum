@@ -10,7 +10,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::filter::Filter;
 use crate::fixed::Full;
-use crate::interpret::choices::{hidden_pick, may_pick, pick};
+use crate::interpret::choices::{hidden_pick, may_pick, pick, pick_prepared};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Event;
@@ -99,9 +99,18 @@ pub(super) fn instruction<L: Layout>(
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    // "Attach {name} to a Samurai." is about the Equipment the loop is on.
+    let about = if prompt.purpose == Purpose::AttachTo {
+        run.scene().objects(Objects::Each)
+    } else {
+        Bitboard::EMPTY
+    };
     let (game, resolution) = run.resolving();
     let chosen = resolution.described_by(described, |resolution| {
-        if optional {
+        if !about.is_empty() {
+            let candidates = crate::engine::collapse(game.state, candidates);
+            pick_prepared(game, resolution, player, candidates, prompt, about).map(Some)
+        } else if optional {
             may_pick(game, resolution, player, candidates, prompt)
         } else {
             pick(game, resolution, player, candidates, prompt).map(Some)

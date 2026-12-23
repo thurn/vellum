@@ -299,6 +299,14 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_saddle_title(count))
             },
             Purpose::Station => Said::picks(Msg::prompt_station_title()),
+            // Composed: the instruction's own words. "Decline" is on this pick alone, where
+            // attaching is optional.
+            Purpose::Attach => Said::picks(self.what.map_or_else(
+                Msg::prompt_attach_unnamed,
+                |what| Msg::prompt_attach_title(what),
+            ))
+            .declining(),
+            Purpose::AttachTo => Said::picks(Msg::prompt_attach_to_unnamed()),
             Purpose::Convoke => Said {
                 title: Msg::prompt_convoke_title(),
                 auto: Msg::prompt_auto_pay(),

@@ -202,6 +202,14 @@ fn word_selection<L: Layout>(
             let name = |kind| vellum_card::render::render_card_filter(kind, &words);
             view.title = Msg::prompt_search_pair(name(*a), name(*b));
         }
+        // "Attach {name} to a Samurai.", of the Equipment the pick before took.
+        Purpose::AttachTo
+            if let Some(what) = holes.what
+                && let Some(slot) = d.about.sole()
+                && let Some(equipment) = obs.copiable(slot) =>
+        {
+            view.title = Msg::prompt_attach_to_title(equipment.name(t), what);
+        }
         Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
             view.title = Msg::prompt_search_distinct(holes.most.into(), filter);
         }
