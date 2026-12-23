@@ -605,6 +605,9 @@
     "tools/tests/test_phase_bridge_b9_negated.py": [
       "tools/tests/fixtures/phase-bridge-b9-negated.json"
     ],
+    "tools/tests/test_phase_bridge_b9_prevention.py": [
+      "tools/tests/fixtures/phase-bridge-b9-prevention.json"
+    ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
     ],

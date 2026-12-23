@@ -1,0 +1,848 @@
+{
+ "circle of protection: white": {
+  "name": "Circle of Protection: White",
+  "oracle_text": "{1}: The next time a white source of your choice would deal damage to you this turn, prevent that damage.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Controller"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "ChosenDamageSource",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasColor",
+         "color": "White"
+        }
+       ]
+      }
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}: The next time a white source of your choice would deal damage to you this turn, prevent that damage.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "circle of protection: artifacts": {
+  "name": "Circle of Protection: Artifacts",
+  "oracle_text": "{2}: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Controller"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "ChosenDamageSource",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "charm peddler": {
+  "name": "Charm Peddler",
+  "oracle_text": "{W}, {T}, Discard a card: The next time a source of your choice would deal damage to target creature this turn, prevent that damage.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Spellshaper"
+   ]
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "ChosenDamageSource"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "White"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{W}, {T}, Discard a card: The next time a source of your choice would deal damage to target creature this turn, prevent that damage.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "oketra's avenger": {
+  "name": "Oketra's Avenger",
+  "oracle_text": "You may exert this creature as it attacks. When you do, prevent all combat damage that would be dealt to it this turn. (An exerted creature won't untap during your next untap step.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "Exerted",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PreventDamage",
+      "amount": "All",
+      "target": {
+       "type": "SelfRef"
+      },
+      "recipient_scope": {
+       "type": "Single"
+      },
+      "scope": "CombatDamage"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "You may exert ~ as it attacks. When you do, prevent all combat damage that would be dealt to it this turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "dawn charm": {
+  "name": "Dawn Charm",
+  "oracle_text": "Choose one \u2014\n\u2022 Prevent all combat damage that would be dealt this turn.\n\u2022 Regenerate target creature.\n\u2022 Counter target spell that targets you.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Any"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "CombatDamage"
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Regenerate",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "And",
+      "filters": [
+       {
+        "type": "StackSpell"
+       },
+       {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Targets",
+          "filter": {
+           "type": "Controller"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "modal": {
+   "min_choices": 1,
+   "max_choices": 1,
+   "mode_count": 3,
+   "mode_descriptions": [
+    "Prevent all combat damage that would be dealt this turn.",
+    "Regenerate target creature.",
+    "Counter target spell that targets you."
+   ],
+   "allow_repeat_modes": false,
+   "chooser": {
+    "type": "Controller"
+   }
+  }
+ },
+ "deftblade elite": {
+  "name": "Deftblade Elite",
+  "oracle_text": "Provoke (Whenever this creature attacks, you may have target creature defending player controls untap and block it if able.)\n{1}{W}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "SelfRef"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "CombatDamage"
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PreventDamage",
+      "amount": "All",
+      "target": {
+       "type": "Any"
+      },
+      "recipient_scope": {
+       "type": "Single"
+      },
+      "scope": "CombatDamage",
+      "damage_source_filter": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{1}{W}: Prevent all combat damage that would be dealt to and dealt by ~ this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "DefendingPlayer",
+       "properties": []
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ForceBlock",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "attacker": {
+        "type": "Source"
+       },
+       "duration": "UntilEndOfCombat"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": "CR 702.39a + CR 509.1c: that creature blocks this creature this combat if able",
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": "Provoke \u2014 untap target creature defending player controls; it blocks this combat if able",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "CR 702.39a: Provoke \u2014 whenever this creature attacks, you may have target creature defending player controls untap and block it this turn if able.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "kor haven": {
+  "name": "Kor Haven",
+  "oracle_text": "{T}: Add {C}.\n{1}{W}, {T}: Prevent all combat damage that would be dealt by target attacking creature this turn.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Colorless",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {C}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Any"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "CombatDamage",
+     "damage_source_filter": {
+      "type": "And",
+      "filters": [
+       {
+        "type": "ParentTargetSlot",
+        "index": 0
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Attacking"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "White"
+        ],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}{W}, {T}: Prevent all combat damage that would be dealt by target attacking creature this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "maze of ith": {
+  "name": "Maze of Ith",
+  "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Attacking"
+       }
+      ]
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PreventDamage",
+      "amount": "All",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "recipient_scope": {
+       "type": "Single"
+      },
+      "scope": "CombatDamage"
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PreventDamage",
+       "amount": "All",
+       "target": {
+        "type": "Any"
+       },
+       "recipient_scope": {
+        "type": "Single"
+       },
+       "scope": "CombatDamage",
+       "damage_source_filter": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "bone mask": {
+  "name": "Bone Mask",
+  "oracle_text": "{2}, {T}: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prevented this way.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Controller"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "ChosenDamageSource"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ExileTop",
+      "player": {
+       "type": "Controller"
+      },
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "position": {
+       "type": "Top"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{2}, {T}: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prevented this way.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "al-abara's carpet": {
+  "name": "Al-abara's Carpet",
+  "oracle_text": "{5}, {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without flying.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Controller"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Attacking"
+       },
+       {
+        "type": "WithoutKeyword",
+        "value": "Flying"
+       }
+      ]
+     },
+     "prevention_duration": "UntilEndOfTurn"
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 5
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{5}, {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without flying.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ }
+}
