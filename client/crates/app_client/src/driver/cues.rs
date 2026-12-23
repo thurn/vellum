@@ -6,7 +6,8 @@ use client::Input;
 use std::sync::Arc;
 
 use super::{
-    DriverError, Duration, Moment, Name, Offset, Page, REPLY_DELAY, STILL_LIMIT, TICK, plays_on,
+    DriverError, Duration, Moment, Name, Offset, Page, REPLY_DELAY, STILL_LIMIT, Stops, TICK,
+    plays_on,
 };
 use kit_frame::frame::Wake;
 use kit_ui::input::{Button, Input as DeviceInput, Modifiers, Pointer, PointerKind, PointerPhase};
@@ -204,7 +205,7 @@ impl Page {
 
     fn next_stop(&self, ticks: bool) -> u64 {
         let wake = match self.client.wake() {
-            Wake::Now if ticks => self.now + self.tick.0,
+            Wake::Now if ticks => self.next_tick(),
             Wake::At(time) => time.max(self.now + 1),
             Wake::Now | Wake::Never => u64::MAX,
         };
@@ -217,6 +218,17 @@ impl Page {
             .filter(|&end| end > self.now)
             .map_or(wake, |end| end.min(wake));
         self.next_pointer().map_or(wake, |(at, _)| at.min(wake))
+    }
+
+    /// The next tick to draw while the client moves: the next one, or under [`Stops::Rests`] the
+    /// first at which the client may have come to rest.
+    fn next_tick(&self) -> u64 {
+        let next = self.now + self.tick.0;
+        if self.stops != Stops::Rests {
+            return next;
+        }
+        let busy = self.client.busy_until().saturating_sub(self.now);
+        next.max(self.now + busy.div_ceil(self.tick.0) * self.tick.0)
     }
 
     /// Runs the clock until nothing on the table moves.

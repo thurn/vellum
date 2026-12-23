@@ -188,6 +188,14 @@ interface check pass relies on all this: it draws only at its check times, once
 each, and `drawing_rate_differences_*` in `vellum_inspect_tests` holds the
 property on a few recordings.
 
+The play-through before that pass, which finds the check times, reads no frame.
+While a segment, streak, effect, notice or fade is under way it skips to the
+first tick at which the table may rest (`Client::busy_until`), but never past
+the end of the script or its next change to what the table and HUD show, because
+the first frame that finds one can start a motion: a badge fades in, or a prompt
+marks its cards. A script step that changes something new for the HUD to animate
+adds its time to `Show::busy_until`.
+
 A view that arrives during a script queues behind it. If the window changes
 during playback, the client recomputes the resting layout and preserves
 continuity into the new poses.

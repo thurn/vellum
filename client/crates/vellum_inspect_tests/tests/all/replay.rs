@@ -158,6 +158,66 @@ fn overlapping_arrivals_keep_schedule_samples_faults_and_named_times() {
     }
 }
 
+/// The check that a listed test runs finds its check times without drawing every tick. A badge
+/// fades in from the first frame that finds its player the monarch or with the initiative, and a
+/// prompt marks its cards from the first frame that finds the script ended while an effect still
+/// plays, so a play-through that skipped those frames gave other check times.
+#[test]
+fn a_check_that_skips_frames_keeps_the_times_of_the_frames_that_start_a_motion() {
+    use app_client::driver::Mode;
+    use kit_probe::agent::Rule;
+    use vellum_inspect::pages::Windows;
+    use vellum_inspect::runner;
+
+    for (recording, rest) in [
+        (
+            "palace-jailer/the-monarchs-draw-is-replaced-by-an-opponents-notion-thief",
+            "you/852x393@3",
+        ),
+        (
+            "caves-of-chaos-adventurer/taking-the-initiative-finishes-lost-mine-and-lets-caves-of-chaos-adventurer-cast-for-free-7",
+            "you/1440x900",
+        ),
+        ("verbs-piles", "you/1920x1080"),
+    ] {
+        let name = format!("client:{recording}/{rest}");
+        let tests = runner::tests(recording, Windows::All).expect("the tests are listed");
+        let test = (tests.iter().find(|test| test.name() == name))
+            .unwrap_or_else(|| panic!("no test is named {name}"));
+        let mut page = test.page().expect("the recording opens");
+        let full = page.check_all(Mode::AtCheckTimes);
+        let quick = (test.page_for_checks().expect("the recording opens"))
+            .check_all_owned(Mode::AtCheckTimes);
+        assert_eq!(quick.faults, full.faults, "{name}: faults");
+        assert_eq!(quick.frames, full.frames, "{name}: scheduled frames");
+        assert_judged_alike(&name, &quick.judged, &full.judged);
+        assert!(
+            quick.judged.of(Rule::StepShown).frames < full.judged.of(Rule::StepShown).frames,
+            "{name}: no sample was left out"
+        );
+    }
+}
+
+/// Asserts that a check that stops sampling a step once it is certain to pass judged as much as
+/// one that takes every sample, other than those samples.
+fn assert_judged_alike(
+    name: &str,
+    quick: &kit_probe::agent::Judged,
+    full: &kit_probe::agent::Judged,
+) {
+    use kit_probe::agent::Rule;
+
+    for rule in Rule::ALL {
+        let (quick, full) = (quick.of(rule), full.of(rule));
+        assert_eq!(quick.elements, full.elements, "{name}: {rule:?}");
+        if rule == Rule::StepShown {
+            assert!(quick.frames <= full.frames, "{name}: {rule:?}");
+        } else {
+            assert_eq!(quick.frames, full.frames, "{name}: {rule:?}");
+        }
+    }
+}
+
 fn open_replay_page(name: &str, size: kit_ui::input::Size) -> app_client::driver::Page {
     use app_client::settings::FontScale;
     use kit_base::data::profiles::SizeClass;
@@ -236,7 +296,7 @@ fn assert_end_only_matches_full_replay(name: &str, size: kit_ui::input::Size) {
         owned.line_pairs, full.line_pairs,
         "{name}: owned vs full line_pairs"
     );
-    assert_eq!(owned.judged, full.judged, "{name}: owned vs full judged");
+    assert_judged_alike(name, &owned.judged, &full.judged);
     assert_eq!(full.frames, scheduled_frames, "{name}: scheduled frames");
     assert_eq!(
         full.visibility_only_frames, vis_only,
