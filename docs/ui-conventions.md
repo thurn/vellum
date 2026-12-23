@@ -2540,7 +2540,8 @@ recordings do not show them.
 - **Suspected and harnessed permanents.** A suspected creature wears a
   "Suspected" label at the foot of its card, and a harnessed permanent a
   "Harnessed" one, drawn like the label of a copy, until it leaves the
-  battlefield. The label comes with the light that plays on a permanent an
+  battlefield. A label with no room beside the power and toughness stands in a
+  row above them. The label comes with the light that plays on a permanent an
   effect changes. Both players see it. Under a suspected creature's inspected
   card are the abilities it has for as long as it is suspected, "Menace" and
   "This creature can't block." Under a permanent with an ∞ ability is that

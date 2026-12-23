@@ -19,8 +19,8 @@ use vellum_messages::Msg;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{
-    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation, PlayerView, RefusalView,
-    Side as SeatSide, StackItem, ZoneName,
+    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation,
+    PlayerView, RefusalView, Side as SeatSide, StackItem, ZoneName,
 };
 
 use game_table::{faces::FaceList, profiles::Profile, table::HudAnchor};

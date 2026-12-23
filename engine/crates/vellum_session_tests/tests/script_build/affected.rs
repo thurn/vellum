@@ -184,7 +184,15 @@ fn both_seats_see_a_permanent_become_suspected_or_harnessed() {
         .battlefield(
             P0,
             &[
-                SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, THE_SOUL_STONE, Prop::Vanilla,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                THE_SOUL_STONE,
+                Prop::Vanilla,
             ],
         )
         .actions(&[ME.activates(THE_SOUL_STONE, 1), Resolve]);
