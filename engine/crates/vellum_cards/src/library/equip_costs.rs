@@ -14,9 +14,10 @@ use crate::{names, props};
 const GREATSWORD: &str = names::DARK_KNIGHTS_GREATSWORD;
 const CLOUD: &str = names::CLOUD_PLANETS_CHAMPION;
 const SWORD: &str = names::WARRIORS_SWORD;
+const SCIMITAR: &str = names::LEONIN_SCIMITAR;
 const FREYA: &str = names::FREYA_CRESCENT;
 const GRIMOIRE: &str = names::SUMMONERS_GRIMOIRE;
-const RAM: &str = names::NYX_FLEECE_RAM;
+const COURSER: &str = names::COURSER_OF_KRUPHIX;
 const GILGAMESH: &str = names::GILGAMESH_MASTER_AT_ARMS;
 const ZACK: &str = names::ZACK_FAIR;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -54,6 +55,8 @@ pub const DISCOUNT: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.tapped(names::MOUNTAIN, 3),
     ME.pt(CLOUD, 7, 6),
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
     ME.attacks_with(CLOUD),
     advance_to(1, TurnStep::PostcombatMain),
     THEM.life(6),
@@ -85,7 +88,7 @@ pub const MANA: &[Scenario] = &[Scenario::new("Freya Crescent's mana pays for an
 pub const ATTACKING: &[Scenario] = &[Scenario::new(
     "Summoner's Grimoire puts an enchantment creature onto the battlefield attacking",
 )
-.interaction(&[RAM])
+.interaction(&[COURSER])
 .battlefield(
     P0,
     &[
@@ -96,16 +99,17 @@ pub const ATTACKING: &[Scenario] = &[Scenario::new(
         names::FOREST,
     ],
 )
-.hand(P0, &[RAM])
+.hand(P0, &[COURSER])
 .actions(&[
     ME.activates(GRIMOIRE, 2),
     Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
     ME.attacks_with(BEARS),
     Resolve,
-    ME.picks_up_to(RAM),
-    ME.controls(RAM, 1),
-    ME.tapped(RAM, 1),
-    ME.attacking(RAM, 1),
+    ME.picks_up_to(COURSER),
+    ME.controls(COURSER, 1),
+    THEM.life(16),
 ])];
 
 /// "When you put one or more Equipment onto the battlefield this way, you may attach one of
@@ -113,12 +117,12 @@ pub const ATTACKING: &[Scenario] = &[Scenario::new(
 pub const REMEMBERED: &[Scenario] = &[Scenario::new(
     "Gilgamesh attaches an Equipment it put onto the battlefield",
 )
-.interaction(&[SWORD])
+.interaction(&[SCIMITAR])
 .battlefield(P0, &[GILGAMESH])
 .library(
     P0,
     &[
-        SWORD,
+        SCIMITAR,
         names::ISLAND,
         names::ISLAND,
         names::ISLAND,
@@ -128,12 +132,13 @@ pub const REMEMBERED: &[Scenario] = &[Scenario::new(
     ],
 )
 .actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
     ME.attacks_with(GILGAMESH),
     Resolve,
-    ME.picks_up_to(SWORD),
-    Resolve,
-    ME.picks_up_to(SWORD),
-    ME.pt(GILGAMESH, 9, 8),
+    ME.picks_up_to(SCIMITAR),
+    ME.yes(),
+    ME.pt(GILGAMESH, 7, 7),
 ])];
 
 /// "Put Zack Fair's counters on that creature and attach an Equipment that was attached to
@@ -141,13 +146,26 @@ pub const REMEMBERED: &[Scenario] = &[Scenario::new(
 pub const FORMER: &[Scenario] = &[Scenario::new(
     "Zack Fair passes his counter and Equipment to another creature",
 )
-.interaction(&[GREATSWORD])
-.battlefield(P0, &[GREATSWORD, BEARS, names::PLAINS, names::PLAINS])
+.interaction(&[SWORD])
+.battlefield(
+    P0,
+    &[
+        SWORD,
+        BEARS,
+        names::PLAINS,
+        names::PLAINS,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+    ],
+)
 .hand(P0, &[ZACK])
 .actions(&[
     ME.casts(ZACK),
     Resolve,
-    ME.activates(GREATSWORD, 2),
+    ME.activates(SWORD, 2),
     ME.targets(ZACK),
     Resolve,
     ME.activates(ZACK, 1),
@@ -155,8 +173,7 @@ pub const FORMER: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.has(Zone::Graveyard, ZACK, 1),
     ME.counters(BEARS, CounterKind::PlusOne, 1),
-    ME.pt(BEARS, 6, 3),
-    THEM.life(20),
+    ME.pt(BEARS, 6, 5),
 ])];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
