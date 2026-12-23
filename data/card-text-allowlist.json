@@ -1171,5 +1171,13 @@
       "you"
     ],
     "extra": []
+  },
+  "Hunter's Talent": {
+    "reason": "wording",
+    "note": "The renderer names the Class where Oracle refers to it as this Class; both identify the source of the enters trigger.",
+    "missing": [
+      "class"
+    ],
+    "extra": []
   }
 }
