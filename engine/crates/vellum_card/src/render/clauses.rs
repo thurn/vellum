@@ -8,7 +8,9 @@ use super::joins::{
 };
 use super::words::{colors, list};
 use crate::PlayerDesignation::CitysBlessing;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration, Span, Tally};
+use crate::effect::{
+    Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
+};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::target::TargetKind;
@@ -430,6 +432,7 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| self.chosen_attach(effect, next))
             .or_else(|| self.chapter_self_return(effect, next))
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
@@ -508,6 +511,23 @@ impl Ctx {
                     ..
                 },
             ) => self.delay_for_tokens(*ability, *count),
+            // "When you put one or more Equipment onto the battlefield this way, ..."
+            (
+                Some(Effect::Dig {
+                    take: Taken::Choose(choose),
+                    ..
+                }),
+                Effect::Reflexive {
+                    object: Some(Objects::Those),
+                    ability,
+                    ..
+                },
+            ) if matches!(choose.to, PutTo::Battlefield { .. }) => {
+                let kind = Kind::Permanent;
+                let noun = self.noun(choose.filter, kind).plural(kind);
+                let lead = format!("you put one or more {noun} onto the battlefield this way");
+                self.reflexive_led(&lead, *ability, false)
+            }
             (
                 Some(Effect::CreateTokens { token, .. }),
                 Effect::Reflexive {

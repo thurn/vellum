@@ -228,7 +228,9 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
             let ability = &f.grants[i];
             (listener::read_when_granted(ability)
                 && (!super::is_granted_with_mana_price(ability) || granted_to_itself(f, i)))
-                || (ability.kind() == AbilityKind::Triggered && listener::given_by_exception(f, i))
+                || ((ability.kind() == AbilityKind::Triggered
+                    || listener::changes_ability_costs(ability))
+                    && listener::given_by_exception(f, i))
         })
     };
     if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {

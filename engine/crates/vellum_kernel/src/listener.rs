@@ -495,6 +495,19 @@ fn first_time(ability: &Ability, trigger: &Trigger) -> Result<(), Unmatched> {
     }
 }
 
+/// Whether `ability` is a static ability that changes what activating abilities costs, as
+/// "This Equipment's equip abilities cost {2} less to activate." does. A copy exception may
+/// give one (see [CR 707.9a]): it is kept with the permanent's granted abilities
+/// ([`crate::State::copy_grants`]), whose rule changes are read with the permanent's own.
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability
+            .rule()
+            .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::AbilityCosts(_)))
+}
+
 /// Whether the engine finds `ability` wherever it says it works (see [CR 113.6b]): "An ability
 /// that states which zones it functions in functions only from those zones." A triggered
 /// ability is matched on the battlefield and in the zones of [`AWAY`] ([`listens_to`]).

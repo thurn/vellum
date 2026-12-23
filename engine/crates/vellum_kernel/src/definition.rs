@@ -267,10 +267,9 @@ impl<L: Layout> State<L> {
         let given = self.copiable(slot).given_abilities(t);
         given
             .filter(|&(card, face, grant)| {
-                matches!(
-                    t.def(card).face(face).grants[grant.index()].kind(),
-                    AbilityKind::Activated | AbilityKind::Mana
-                )
+                let ability = &t.def(card).face(face).grants[grant.index()];
+                matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
+                    || crate::listener::changes_ability_costs(ability)
             })
             .map(|(card, face, grant)| GrantRef::<L>::on_face(t, card, face, grant))
     }

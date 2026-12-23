@@ -35,6 +35,11 @@ const LOOK: Effect = sequence(&[
     ),
 ]);
 
+const YOURS: Objects = Objects::All {
+    zone: Zone::Battlefield,
+    filter: yours(),
+};
+
 pub static CARD: CardDef = Printed::GilgameshMasterAtArms
     .abilities(&[
         when_enters(&LOOK),
@@ -50,10 +55,7 @@ pub static CARD: CardDef = Printed::GilgameshMasterAtArms
                 &sequence(&[
                     choose(
                         you(),
-                        Objects::All {
-                            zone: Zone::Battlefield,
-                            filter: Filter::All(&[Filter::Subtype(Subtype::Samurai), yours()]),
-                        },
+                        Objects::Matching(&YOURS, Filter::Subtype(Subtype::Samurai)),
                         Prompt::new(Purpose::AttachTo).most(1),
                     ),
                     attach(Objects::Each, those()),

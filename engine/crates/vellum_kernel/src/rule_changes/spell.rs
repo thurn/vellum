@@ -228,7 +228,9 @@ pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind,
     match (cost.sources, when) {
         (_, When::Never | When::OnlyAsSorcery | When::AsInstant)
         | (AbilitySources::Named(_), _) => Err(Unchecked::Rule),
-        (AbilitySources::Matching(filter), _) if !super::of_a_permanent(filter) => {
+        (AbilitySources::Matching(filter), _)
+            if !vellum_card::names_maker(&filter) && !super::of_a_permanent(filter) =>
+        {
             Err(Unchecked::Filter)
         }
         (AbilitySources::Matching(_) | AbilitySources::AttachedTo | AbilitySources::Any, _) => {

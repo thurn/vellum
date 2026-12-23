@@ -671,10 +671,10 @@ impl Ctx {
                 under: None,
                 tapped,
                 linked: false,
-                attacking: None,
+                attacking,
                 counters: None,
                 changed: &[],
-                attacking_if: None,
+                attacking_if,
             }),
         ) = (choose, next)
         else {
@@ -688,7 +688,17 @@ impl Ctx {
         // creature cards from your hand onto the battlefield" (Tooth and Nail).
         let several = prompt.most > 1;
         self.may = !several;
-        let tapped = if tapped { " tapped" } else { "" };
+        // "If that card is an enchantment card, it enters tapped and attacking."
+        let conditional = match (attacking, attacking_if) {
+            (None, None) => None,
+            (Some(_), Some(&filter)) if tapped => Some(filter),
+            _ => return None,
+        };
+        let tapped = if tapped && conditional.is_none() {
+            " tapped"
+        } else {
+            ""
+        };
         let clause = self.clause(player, ("put", "puts"), |c| {
             let owner = c.possessive(*whose);
             let noun = c.noun(filter, Kind::Card(None));
@@ -708,7 +718,16 @@ impl Ctx {
         if players.is_none() && !several {
             self.put_from_hand = Some(self.noun(filter, Kind::Card(None)).that_permanent());
         }
-        Some(Self::opponent_wording(player, clause))
+        let mut text = Self::opponent_wording(player, clause);
+        if let Some(filter) = conditional {
+            let noun = self
+                .noun(filter, Kind::Card(None))
+                .indefinite(Kind::Card(None));
+            text.push_str(". If that card is ");
+            text.push_str(&noun);
+            text.push_str(", it enters tapped and attacking");
+        }
+        Some(text)
     }
 }
 
