@@ -35,6 +35,9 @@ impl Ctx {
         if spec == TargetSpec::any_target().other() || spec == TargetSpec::any_target().distinct() {
             return "any other target".to_owned();
         }
+        if let Some(listed) = spells_or_triggered_ability(spec) {
+            return format!("target {listed}");
+        }
         let several = spec.several();
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
             && let Filter::AnyOf(branches) = spec.filter
@@ -132,4 +135,23 @@ impl Ctx {
         let noun = self.noun(spec.filter, kind);
         noun.singular(kind)
     }
+}
+
+/// "Instant spell, sorcery spell, or triggered ability": what one target of a spell of several
+/// card types or a triggered ability may be. A filter that names one kind of spell follows the
+/// ability instead, "triggered ability or colorless spell".
+fn spells_or_triggered_ability(spec: TargetSpec) -> Option<String> {
+    let Filter::Types(types) = spec.filter else {
+        return None;
+    };
+    let mut kinds = crate::render::words::types(types);
+    if spec != TargetSpec::one(TargetKind::SpellOrTriggeredAbility, spec.filter) || kinds.len() < 2
+    {
+        return None;
+    }
+    for kind in &mut kinds {
+        kind.push_str(" spell");
+    }
+    kinds.push("triggered ability".to_owned());
+    Some(list(&kinds, "or"))
 }

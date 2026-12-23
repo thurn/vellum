@@ -90,6 +90,14 @@ impl Ctx {
                 .map_or("the card", |each| each.reference)
                 .to_owned(),
             Objects::TriggeredOn => self.triggered_on(),
+            // "When this creature dies, put it on the bottom of its owner's library."
+            Objects::TriggeredOnIn(Zone::Graveyard)
+                if self.trigger.is_some_and(|trigger| {
+                    trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
+                }) =>
+            {
+                "it".to_owned()
+            }
             Objects::TriggeredOnIn(zone) => {
                 format!("{} from {}", self.triggered_on(), owners_zone(zone))
             }
@@ -168,7 +176,11 @@ impl Ctx {
     /// How a carried object is named once the carried tokens are known: "it", "them",
     /// "that creature" or "that card".
     fn carried_reference(&self) -> String {
+        // "Exile those tokens when this creature leaves the battlefield."
+        let leaves = (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Leaves);
         match self.carried_tokens_plural {
+            Some(false) if leaves => "that token",
+            Some(true) if leaves => "those tokens",
             Some(false) if self.carried_the_tokens => "the token",
             Some(true) if self.carried_the_tokens => "the tokens",
             Some(false) => "it",

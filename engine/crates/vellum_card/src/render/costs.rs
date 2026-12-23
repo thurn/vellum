@@ -377,7 +377,13 @@ impl Ctx {
             } else {
                 "their owners' hands"
             };
-            return Some(format!("{verb} {things} you control to {hand}"));
+            // The filter may already say whose they are: "a tapped creature you control".
+            let yours = if super::references::mentions_owner(chosen.filter) {
+                ""
+            } else {
+                " you control"
+            };
+            return Some(format!("{verb} {things}{yours} to {hand}"));
         }
         // "with four or more card types among them" follows where the cards come from.
         let among = match chosen.measure {

@@ -45,6 +45,19 @@ impl Ctx {
         } else {
             self.quantity(amount, "damage")
         };
+        // "2 damage to target creature and 2 damage to that creature's controller".
+        if let Recipients::Both(Players::ControllerOf(whose), objects @ Objects::Target(n)) = to
+            && whose == objects
+            && let Some(spec) = self.targets.get(n.index()).filter(|spec| !spec.several())
+        {
+            let noun = self.noun(super::conditions::kind_of(spec.filter), Kind::Permanent);
+            return vec![format!(
+                "{} deals {damage} to {} and {damage} to that {}'s controller",
+                self.this_word(),
+                self.objects(objects),
+                noun.singular(Kind::Permanent)
+            )];
+        }
         let to = if let Recipients::Permanents(objects @ Objects::All { .. }) = to {
             self.each_of(objects)
         } else if to == Recipients::Permanents(Objects::This) {

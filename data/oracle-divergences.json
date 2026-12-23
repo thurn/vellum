@@ -845,5 +845,12 @@
     "scenario": "Only the chosen creature dying this turn causes earthbending",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage creates the delayed ability without copying the targeted creature. When that creature dies, XMage never puts the earthbend ability on the stack. Forge and Vellum both let the player choose a land and earthbend it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Friendly Neighborhood",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A spell or ability that creates a token sets both its name and its subtype(s). If the spell or ability doesn't specify the name of the token, its name is the same as its subtype(s) plus the word 'Token.' Once a token is on the battlefield, changing its name doesn't change its subtype(s), and vice versa.\"",
+    "reason": "XMage names the Human Citizen token \"Human Token\", where a token whose name the effect does not give is named for its subtypes, \"Human Citizen Token\"."
   }
 ]

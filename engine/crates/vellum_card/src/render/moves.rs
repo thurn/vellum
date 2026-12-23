@@ -183,6 +183,23 @@ impl Ctx {
         ])
     }
 
+    /// Whether the face exiles cards with this object by more than one instruction, so that
+    /// "the exiled cards" may be several.
+    fn exiles_several(&self) -> bool {
+        let exiles = std::cell::Cell::new(0);
+        for ability in self.face.into_iter().flat_map(|face| face.abilities) {
+            if let crate::Behavior::Data(effect) = ability.body() {
+                effect.any(&|instruction| {
+                    if matches!(instruction, Effect::ExileLinked(_)) {
+                        exiles.set(exiles.get() + 1);
+                    }
+                    false
+                });
+            }
+        }
+        exiles.get() > 1
+    }
+
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         // "Return this card from your graveyard to your hand": a card goes to its
@@ -202,6 +219,9 @@ impl Ctx {
         // "Return the exiled card to its owner's hand", as Ugin's Labyrinth says of the card its
         // imprint ability exiled.
         if objects == Objects::ExiledWithThis {
+            if self.exiles_several() {
+                return vec!["return the exiled cards to their owners' hands".to_owned()];
+            }
             return vec!["return the exiled card to its owner's hand".to_owned()];
         }
         // "Put your commander into your hand from the command zone", as Command Beacon says.

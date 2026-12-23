@@ -17,6 +17,7 @@ mod chosen;
 mod exile;
 mod instead;
 mod subject;
+mod unless;
 
 pub(super) use subject::subject_of;
 
@@ -195,17 +196,9 @@ impl Ctx {
         previous: Option<&Effect>,
     ) -> Vec<String> {
         if otherwise.is_none()
-            && let Some(inner) = attacked_this_turn_negated(condition)
+            && let Some(clauses) = (self.done_unless(condition, then))
+                .or_else(|| self.each_player_who(condition, then))
         {
-            let unless = self.condition(*inner);
-            let mut clauses = self.effect(then);
-            match clauses.first_mut() {
-                Some(first) => {
-                    first.push_str(" unless ");
-                    first.push_str(&unless);
-                }
-                None => clauses.push(format!("unless {unless}")),
-            }
             return clauses;
         }
         // When the effect acts on the same target it checks, introduce the target first:
@@ -473,7 +466,7 @@ impl Ctx {
                             condition,
                             then: inner,
                             otherwise: None,
-                        } if attacked_this_turn_negated(*condition).is_some()
+                        } if unless::unless(*condition, inner).is_some()
                             && joined_by_then(before, inner)
                     )
             });
@@ -519,6 +512,7 @@ impl Ctx {
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))
+            .or_else(|| self.exile_two_targets(effect, next))
             .or_else(|| self.chosen_return_to_hand(effect, next))
             .or_else(|| self.chosen_at_random(effect, next))
             .or_else(|| self.revealed_hand_discard_all(effect, next))
@@ -670,7 +664,11 @@ impl Ctx {
                 zone: crate::Zone::Graveyard,
                 players,
                 filter: crate::Filter::Any,
-            } => format!("{} graveyard", self.possessive(*players)),
+            } => {
+                let several = matches!(*players, Players::Target(n) if self.target_is_plural(n));
+                let graveyard = if several { "graveyards" } else { "graveyard" };
+                format!("{} {graveyard}", self.possessive(*players))
+            }
             // Rest in Peace's and Farewell's "exile all graveyards".
             Objects::All {
                 zone: crate::Zone::Graveyard,
@@ -770,22 +768,5 @@ fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
             last.push_str(&clause);
         }
         _ => clauses.push(clause),
-    }
-}
-
-/// The inner "attacked this turn" condition when `condition` negates it, for "unless you
-/// attacked this turn".
-const fn attacked_this_turn_negated(condition: Condition) -> Option<&'static Condition> {
-    if let Condition::Not(
-        inner @ Condition::Compare(
-            Amount::Tally(_, crate::Tally::AttackersDeclared, crate::Span::ThisTurn),
-            crate::Comparison::AtLeast,
-            Amount::Fixed(1),
-        ),
-    ) = condition
-    {
-        Some(inner)
-    } else {
-        None
     }
 }

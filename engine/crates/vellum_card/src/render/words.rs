@@ -307,6 +307,24 @@ pub(super) fn colors(colors: Colors) -> Vec<String> {
     named(colors, Colors::NAMED, Colors::contains)
 }
 
+/// The colors of a token, as Oracle text orders them: a pair whose colors are not neighbors
+/// in the order white, blue, black, red, green is said the other way round, as its mana
+/// symbols are ([`mana_text_in_pair_order`]): "green and white", "red and white", "green and
+/// blue".
+pub(super) fn colors_in_pair_order(set: Colors) -> Vec<String> {
+    let mut named = colors(set);
+    if [
+        Colors::RED.union(Colors::WHITE),
+        Colors::GREEN.union(Colors::WHITE),
+        Colors::GREEN.union(Colors::BLUE),
+    ]
+    .contains(&set)
+    {
+        named.reverse();
+    }
+    named
+}
+
 /// The wording of one or more hexproof abilities with color qualities (CR 702.11f).
 pub(crate) fn hexproof_from(set: Colors) -> String {
     let from: Vec<_> = colors(set)

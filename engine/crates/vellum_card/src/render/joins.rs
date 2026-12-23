@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::clauses::subject_of;
 use super::words::list;
-use crate::effect::{Amount, Arrival, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, Effect, KeywordEffect, Objects, Players};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, SpecIx, TargetSpec};
 
@@ -333,6 +333,14 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         ) | (
+            // "Target player draws a card, then up to one target creature you control
+            // connives."
+            Effect::Draw { .. },
+            Effect::Keyword(KeywordEffect::Connive {
+                objects: Objects::Target(_),
+                ..
+            })
+        ) | (
             // "Counter target spell, then proliferate."
             Effect::Counter(_),
             Effect::Proliferate
@@ -371,6 +379,9 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
     matches!(
         (before, after),
         (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+            // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
+            // this creature."
+            | (Effect::CopySpell { .. }, Effect::AddCounters { .. })
             | (
                 Effect::AddCounters {
                     count: Amount::X,
@@ -473,7 +484,8 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
                 ..
             }
         ) | (
-            // "You gain 3 life and draw a card", "you gain 1 life and scry 1".
+            // "You gain 3 life and draw a card", "you gain 1 life and scry 1", "you gain 3
+            // life and create two 2/1 green Spider creature tokens with reach".
             Effect::GainLife {
                 player: Players::You,
                 ..
@@ -482,6 +494,9 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
                 player: Players::You,
                 ..
             } | Effect::Scry {
+                player: Players::You,
+                ..
+            } | Effect::CreateTokens {
                 player: Players::You,
                 ..
             }

@@ -20,7 +20,7 @@ impl Ctx {
         arrival: Arrival,
     ) -> String {
         self.clause(player, ("create", "creates"), |c| {
-            let of = c.objects(of);
+            let of = c.copied_object(of);
             let changes = except
                 .and_then(|ix| c.face?.excepts.get(ix.index()))
                 .map_or(&[][..], |exception| exception.0);

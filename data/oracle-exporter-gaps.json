@@ -1727,5 +1727,41 @@
     "card": "The Fire Nation Drill",
     "scenario": "generated 88: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
     "gap": "Vellum answers a crew choice that Forge never asks for, and the harness does not handle that purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "each player who declines to discard loses 3 life",
+    "gap": "XMage asks each player for up to one card to discard with no yes-or-no question first, while Vellum asks whether to discard and then which; the exporter has no answer in that shape."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "generated 14: reach chapter 2 on the battlefield",
+    "gap": "XMage asks each player for up to one card to discard with no yes-or-no question first, while Vellum asks whether to discard and then which; the exporter has no answer in that shape."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "generated 21: reach chapter 3 on the battlefield",
+    "gap": "XMage asks for any number of target players until it is told to stop, and the exporter sends that stop only when the card's first targeted ability takes several targets, which this Saga's first chapter does not."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "only the chosen player's graveyard is exiled",
+    "gap": "XMage asks for any number of target players until it is told to stop, and the exporter sends that stop only when the card's first targeted ability takes several targets, which this Saga's first chapter does not."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "each player who declines to discard loses 3 life",
+    "gap": "Forge asks each player to choose between discarding and not as a generic choice before anyone discards, while Vellum asks whether to discard and then which; the harness replays no answer in that shape."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Death of Gwen Stacy",
+    "scenario": "generated 14: reach chapter 2 on the battlefield",
+    "gap": "Forge asks each player to choose between discarding and not as a generic choice before anyone discards, while Vellum asks whether to discard and then which; the harness replays no answer in that shape."
   }
 ]
