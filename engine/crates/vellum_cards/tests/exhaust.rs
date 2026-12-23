@@ -23,6 +23,7 @@ use vellum_engine::{
 use vellum_exhaust::{Bounds, exhaust, exhaust_position, invariants};
 use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Permanent, Scenario, outcome_with};
 
+mod departing;
 mod every_scenario;
 mod payment;
 

@@ -3,6 +3,7 @@
 //!
 //! - the search to a depth from each one's end position keeps the invariants;
 //! - the generated ones pass in every slot order, and are the same when generated again;
+//! - an ability of the card resolves the same once its source has left ([`departing`]);
 //! - each names only the cards it may ([`scenario_names`]), and no two of a card share a name.
 //!
 //! The generated scenarios grow with the card pool and with what the generator exercises, and a
@@ -20,7 +21,7 @@ use vellum_cards::card_check::plays_alike_in_every_slot_order;
 use vellum_cards::{CARDS, derive, library, scenario_names};
 use vellum_scenario::{Json, Scenario, checking_positions_once};
 
-use super::{bounds, payment, search, var};
+use super::{bounds, departing, payment, search, var};
 
 /// Scenarios whose search finds a known rules bug too large to fix where it was found, each
 /// with the bead that fixes it. The test prints them, and fails once one passes, so the list
@@ -187,6 +188,7 @@ fn check(part: usize) {
     }
     for &(def, scenarios) in &part.generated {
         failures.extend(generated_failures(def, scenarios));
+        failures.extend(departing::failures(def, scenarios));
     }
     failures.extend(search_failures(&part.searched, threads));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
