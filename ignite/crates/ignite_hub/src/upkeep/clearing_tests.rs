@@ -935,6 +935,28 @@ fn a_new_ticket_closes_as_soon_as_its_fault_clears_inside_its_settle_window() {
 }
 
 #[test]
+fn a_ticket_stays_unclaimable_until_the_pass_that_closes_it() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    fleet::register(&conn, &machine("m-2", "multivac"), clock.now()).unwrap();
+    clock.advance(600.0);
+    let id = filing::file(&mut conn, UPKEEP, &unreachable_m2("boot-1"), clock.now())
+        .unwrap()
+        .ticket;
+    passes(&mut conn, &mut upkeep, &clock, SETTLE_SECONDS + 600.0);
+    fleet::register(&conn, &machine("m-2", "multivac"), clock.now()).unwrap();
+    passes(&mut conn, &mut upkeep, &clock, 600.0);
+
+    // The hold is over, and the next pass has not run yet.
+    clock.advance(HOLD_SECONDS + 20.0);
+    let until = ticket(&conn, &id).defer_until;
+    assert!(until.is_some_and(|until| until > clock.now()), "{until:?}");
+    let closed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_closed;
+    assert_eq!(super::tests::except_silent(&conn, &closed), vec![id]);
+}
+
+#[test]
 fn a_fault_that_holds_past_the_settle_window_waits_out_the_usual_hold() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();

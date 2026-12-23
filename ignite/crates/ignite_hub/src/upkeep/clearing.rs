@@ -17,7 +17,9 @@
 //! - Otherwise the fault must stay clear for [`HOLD_SECONDS`], or [`RETURNED_HOLD_SECONDS`]
 //!   if it has come back since an automatic close.
 //! - A ticket filed to wait before a worker may claim it (`defer_until`) whose fault clears
-//!   keeps waiting until the hold above ends, so no worker starts on a fault seen to be gone.
+//!   keeps waiting until [`CLOSE_MARGIN_SECONDS`] after the hold above ends, so no worker
+//!   starts on a fault seen to be gone. A wait that ended with the hold let a worker claim the
+//!   ticket in the seconds before the pass that would have closed it.
 //!   That holds also when the clear is first seen after the wait has ended: a `counts` ticket
 //!   whose checks reported again ten minutes after its hour ran out was claimed two minutes
 //!   later, and its worker found nothing to do. If the fault comes back before the ticket
@@ -63,6 +65,10 @@ pub const HOLD_SECONDS: f64 = 3_600.0;
 
 /// How long a fault that came back once after an automatic close must stay clear.
 pub const RETURNED_HOLD_SECONDS: f64 = 86_400.0;
+
+/// How much longer than its hold a clearing ticket stays unclaimable, so that the pass that
+/// closes it comes first even when passes are slow.
+const CLOSE_MARGIN_SECONDS: f64 = 3_600.0;
 
 /// The ticket metadata key that holds the `defer_until` a ticket had before upkeep extended it
 /// to the end of its clearing hold (`null` for none), so that a fault that comes back restores it.
@@ -249,9 +255,9 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
                     // checks that may go away by itself) keeps waiting until it closes, so no
                     // worker starts on a fault already seen to have cleared, even when its first
                     // wait has already run out.
-                    let closes = now.plus_seconds(hold);
+                    let claimable = now.plus_seconds(hold + CLOSE_MARGIN_SECONDS);
                     let extend = match ticket.defer_until {
-                        Some(until) if until < closes => Some(Some(until)),
+                        Some(until) if until < claimable => Some(Some(until)),
                         None if ticket.metadata.contains_key(SETTLE_UNTIL_KEY) => Some(None),
                         _ => None,
                     };
@@ -263,7 +269,7 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
                     }
                     let mut ops = vec![meta(&id, set, &[])];
                     if extend.is_some() {
-                        ops.push(defer(&id, Some(closes)));
+                        ops.push(defer(&id, Some(claimable)));
                     }
                     apply(conn, ticket, ops, now)?;
                     return Ok(false);
