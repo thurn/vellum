@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Modal, Mode, ModeCount, Players, Subject, Timing, Trigger,
+    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger,
     TriggerEvent, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
@@ -12,7 +12,9 @@ use vellum_kernel::listener::{Unmatched, listens_to};
 use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, operands};
 
 mod events;
+mod modes;
 use events::neighbour_event;
+use modes::mode_neighbours;
 
 /// Check an ability in its original position. The error distinguishes a required
 /// keyword field from a candidate that needs a different neighbour.
@@ -234,142 +236,6 @@ fn body_neighbours(
             kind
         };
         out.push((node, kind, neighbour, ability.effect(leak(changed))));
-    }
-}
-
-/// The numbers of pawprints one fewer and one more than `pawprints`, neither of them 0: none for
-/// a modal that counts modes, which has 0.
-fn one_away(pawprints: u8) -> impl Iterator<Item = u8> {
-    [pawprints.saturating_sub(1), pawprints + 1]
-        .into_iter()
-        .filter(move |&other| pawprints != 0 && other != 0)
-}
-
-/// `ability` with one pawprint more or fewer to spend on the modes of `modal`, or to pay for one
-/// of them (see CR 700.2i).
-fn pawprint_neighbours(
-    ability: &Ability,
-    modal: &'static Modal,
-    at: &str,
-    valid: &Placed,
-) -> Vec<(String, Kind, String, Ability)> {
-    let budgets = one_away(modal.choose.budget).map(|budget| {
-        let choose = ModeCount::pawprints(budget);
-        let changed = ability.with_modes(leak(Modal { choose, ..*modal }));
-        let name = format!("up to {budget} pawprints");
-        (format!("{at}, modes"), Kind::Amount, name, changed)
-    });
-    let weights = modal.modes.iter().enumerate().flat_map(|(m, mode)| {
-        one_away(mode.pawprints).map(move |pawprints| {
-            let mut modes = modal.modes.to_vec();
-            modes[m] = mode.pawprints(pawprints);
-            let changed = ability.with_modes(leak(Modal {
-                modes: leak_slice(modes),
-                ..*modal
-            }));
-            let name = format!("{pawprints} pawprints");
-            (format!("{at}, mode {m}"), Kind::Amount, name, changed)
-        })
-    });
-    (budgets.chain(weights))
-        .filter(|(.., changed)| valid(*changed).is_ok())
-        .collect()
-}
-
-/// A mode numbers its targets from zero. Rebuild only that mode when checking a
-/// target or instruction, leaving the other modes and their targets alone.
-fn mode_neighbours(
-    ability: &Ability,
-    modal: &'static Modal,
-    at: &str,
-    valid: &Placed,
-    out: &mut Vec<(String, Kind, String, Ability)>,
-) {
-    let choosing = |choose| ability.with_modes(leak(Modal { choose, ..*modal }));
-    // A mode chosen before may be chosen again.
-    if modal.choose.unchosen {
-        out.push((
-            format!("{at}, modes"),
-            Kind::TriggerFrequency,
-            "any mode, chosen before or not".to_owned(),
-            choosing(ModeCount {
-                unchosen: false,
-                ..modal.choose
-            }),
-        ));
-    }
-    out.extend(pawprint_neighbours(ability, modal, at, valid));
-    if let Some(&amount) = modal.choose.up_to {
-        let found = at_node(&format!("{at}, modes"), || {
-            operands::amounts_matching(amount, &|changed| {
-                valid(choosing(ModeCount {
-                    up_to: Some(leak(changed)),
-                    ..modal.choose
-                }))
-                .is_ok()
-            })
-        });
-        for (name, changed) in found {
-            out.push((
-                format!("{at}, modes"),
-                Kind::Amount,
-                format!("up to {name}"),
-                choosing(ModeCount {
-                    up_to: Some(leak(changed)),
-                    ..modal.choose
-                }),
-            ));
-        }
-    }
-    if let Some(shared) = modal.shared {
-        let base = *ability;
-        let with_shared = move |shared: &'static Effect| {
-            base.with_modes(leak(Modal {
-                shared: Some(shared),
-                ..*modal
-            }))
-        };
-        let targets = modal.modes.first().map_or(&[][..], |mode| mode.targets);
-        let mut effects = Vec::new();
-        super::targets::targeting(targets, || {
-            effects::checking(Some(instruction_check(valid, with_shared)), || {
-                effects::effect_neighbours(shared, &format!("{at}, shared"), &mut effects);
-            });
-        });
-        for (node, kind, name, changed) in effects {
-            out.push((node, kind, name, with_shared(leak(changed))));
-        }
-    }
-    for (m, mode) in modal.modes.iter().enumerate() {
-        let base = *ability;
-        let with_mode = move |changed: Mode| {
-            let mut modes = modal.modes.to_vec();
-            modes[m] = changed;
-            base.with_modes(leak(Modal {
-                modes: leak_slice(modes),
-                ..*modal
-            }))
-        };
-        let at = format!("{at}, mode {m}");
-        let mut effects = Vec::new();
-        let mode = *mode;
-        let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
-        super::targets::targeting(mode.targets, || {
-            super::targets::target_neighbours(
-                mode.targets,
-                &at,
-                |targets| with_mode(Mode { targets, ..mode }),
-                valid,
-                out,
-            );
-            effects::checking(Some(check), || {
-                effects::effect_neighbours(mode.effect, &at, &mut effects);
-            });
-        });
-        for (node, kind, neighbour, changed) in effects {
-            let effect = leak(changed);
-            out.push((node, kind, neighbour, with_mode(Mode { effect, ..mode })));
-        }
     }
 }
 
