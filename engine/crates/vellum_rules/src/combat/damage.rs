@@ -26,8 +26,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
 use crate::state::{
-    ChosenSource, Continuous, DelayedTrigger, Duration, ObjectRef, Shield, ShieldLimit,
-    ShieldScope, StackEntry, State, Subject, ZoneKey,
+    ChosenSource, Continuous, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
+    ShieldLimit, ShieldScope, StackEntry, State, Subject, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
 use crate::{continuous, continuous::rule_change, interpret::choices, replacement};

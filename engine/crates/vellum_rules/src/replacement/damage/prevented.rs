@@ -18,6 +18,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::state::{CounterKind, ObjectRef, State};
 use crate::table::GameTable;
+use crate::zones::counters;
 
 /// The most permanents and abilities that damage dealt at one time is kept for in `Small`; one
 /// more makes the game continue in `Large`.
@@ -83,7 +84,9 @@ impl<L: Layout> Prevented<L> {
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
         for row in self.rows.iter().flatten() {
             if let Some(permanent) = game.state.permanent(row.on) {
-                crate::zones::counters::add(game, permanent, row.kind, row.amount, true)?;
+                // The permanent's own ability puts them, so its controller does (see CR 109.5).
+                let by = counters::Putter::effect(game.state.controller(permanent.slot()));
+                counters::add(game, permanent, row.kind, row.amount, by)?;
             }
         }
         Ok(())
