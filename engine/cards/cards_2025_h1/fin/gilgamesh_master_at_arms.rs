@@ -7,6 +7,7 @@
 //! your library in a random order. When you put one or more Equipment onto the battlefield this
 //! way, you may attach one of them to a Samurai you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
