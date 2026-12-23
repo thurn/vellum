@@ -19,12 +19,13 @@ use crate::table::look::{Dress, Look};
 use crate::table::{Place, badges, hands, loading, own, station, water};
 
 /// A card to write: its object, its current record, whether it is under way with its state
-/// bits, the pose of a box that holds it with whether it rests in its slot, and the field it
+/// bits and how many cards its badges stand for (0 for one whose pile's top card wears them),
+/// the pose of a box that holds it with whether it rests in its slot, and the field it
 /// stands in while it is stationed.
 type Drawn<'a> = (
     &'a SceneObject,
     &'a ObjectView,
-    (bool, u32),
+    (bool, u32, u64),
     (Option<Pose>, bool, (bool, Option<u64>)),
     Option<station::Field>,
 );
@@ -70,7 +71,9 @@ impl Table {
     pub(super) fn write_card(
         &self,
         slot: usize,
-        (object, shown, (under_way, mut state), (held_at, landed, left_stack), field): Drawn<'_>,
+        (object, shown, (under_way, mut state, worn), (held_at, landed, left_stack), field): Drawn<
+            '_,
+        >,
         (shown_view, faces, spell): (&PlayerView, &Faces, OnStack),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
@@ -164,11 +167,7 @@ impl Table {
             builder.annotate(at, COPY_NOTE, really);
         }
         let on = self.badges_on(&look, band);
-        let note = (dress.badges).write(
-            (shown, listed, (object.copies, spell.cast_for)),
-            &on,
-            builder,
-        );
+        let note = (dress.badges).write((shown, listed, (worn, spell.cast_for)), &on, builder);
         if let Some(note) = note {
             builder.annotate(at, FACE_NOTE, note);
         }

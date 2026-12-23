@@ -13,7 +13,7 @@ mod stack;
 pub mod steps;
 
 pub use asking::asking_card;
-pub use cards::{FaceRetention, blank_cards};
+pub use cards::{FaceRetention, bare_copies, blank_cards};
 pub use heading::heading_sizes;
 pub use report::print_fault;
 pub use rows::row_overlaps;
@@ -52,6 +52,7 @@ pub fn check_with(
     let frame = visibility.frame();
     let mut faults = checks::check_with(frame, context, reuse);
     faults.extend(blank_cards(frame, context));
+    faults.extend(bare_copies(frame, context));
     if visibility.opening_up() {
         faults.extend(cards::opening_cards_on_screen(frame, context));
     }

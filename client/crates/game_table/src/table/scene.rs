@@ -462,12 +462,21 @@ impl Table {
             spell.x = spell.x.filter(|_| drawn.zone == ZoneName::Stack);
             spell.waterbends &= left.0;
             spell.cast_for = spell.cast_for.filter(|_| drawn.zone == ZoneName::Stack);
+            // A card in a box or a tray is not out of its pile: the table still holds it there.
+            let in_pile = boxed.is_some()
+                || self.in_tray(slot)
+                || motion.is_none_or(|motion| self.beneath_pile(slot, &object, motion));
+            let worn = if in_pile {
+                object.copies
+            } else {
+                object.copies.max(1)
+            };
             self.write_card(
                 slot,
                 (
                     &object,
                     drawn,
-                    (under_way, state),
+                    (under_way, state, worn),
                     (held_at, landed, left),
                     field,
                 ),

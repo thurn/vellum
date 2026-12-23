@@ -1,10 +1,12 @@
 //! Checks that visible, named game cards have their own faces, and that a pile that holds cards
-//! shows a card on top.
+//! shows a card on top, and that a card out of its pile wears its own badges.
 
 use std::collections::BTreeMap;
 
 use game_table::table::labels::LOADING;
-use kit_frame::frame::{Frame, Role, StateBits};
+use glam::Vec3;
+use kit_frame::frame::picking::Area;
+use kit_frame::frame::{Frame, Material, PaintBand, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Judged, Rule, Subject, tree::locator_of};
 use kit_scene::hit::{bounds, visible_bounds};
 
@@ -43,6 +45,83 @@ fn shows_a_top_card(frame: &Frame, pile: u32) -> bool {
             && (at.x..=at.right()).contains(&middle.0)
             && (at.y..=at.bottom()).contains(&middle.1)
     })
+}
+
+/// Whether a number is drawn in the box at the right of the foot of the card at `index`, where
+/// its power and toughness, loyalty or defense is. The count of a pile's cards is at the top.
+fn wears_its_numbers(frame: &Frame, index: u32) -> bool {
+    let Some(pose) = frame.resolved[index as usize].pose else {
+        return false;
+    };
+    let on_card = pose.transform().inverse();
+    (frame.draws.iter().zip(&frame.owners)).any(|(draw, &owner)| {
+        let [_, _, _, x, _, _, _, y, _, _, _, z] = draw.model;
+        let at = on_card.transform_point3(Vec3::new(x, y, z));
+        owner == index
+            && draw.material == Material::Glyph as u8
+            && draw.tint[3] > 0
+            && at.x > 0.0
+            && at.y < 0.0
+    })
+}
+
+/// Checks that a copy drawn apart from its pile wears its power and toughness when the pile's top card does.
+/// Copies in a pile share the badges of its top card, so a copy that leaves it bare, as an
+/// attacker does when it strikes, shows the power and toughness printed on its face and not
+/// the ones it has. A copy is apart once no other card is painted over its middle.
+/// Requires `Frame::owners` (filled when `Frame::looking` is on).
+#[must_use]
+pub fn bare_copies(frame: &Frame, context: &Context) -> Vec<Fault> {
+    if frame.owners.len() != frame.draws.len() {
+        return Vec::new();
+    }
+    let shown = |index: u32| {
+        let card = &frame.resolved[index as usize];
+        card.opacity > context.audit.transparent
+            && !card.state.has(StateBits::SHOWN)
+            && card.place.label().starts_with("battlefield.")
+    };
+    let cards: Vec<u32> = face_up(frame).filter(|&index| shown(index)).collect();
+    let mut faults = Vec::new();
+    for &index in &cards {
+        let copy = &frame.resolved[index as usize];
+        if copy.count != 0 {
+            continue;
+        }
+        let middle = (copy.corners[0] + copy.corners[2]) / 2.0;
+        let covered = (cards.iter()).any(|&other| {
+            let card = &frame.resolved[other as usize];
+            other != index
+                && PaintBand::of(card) >= PaintBand::of(copy)
+                && Area::Quad(card.corners, card.clip).contains(middle)
+        });
+        let top = cards.iter().copied().find(|&other| {
+            let card = &frame.resolved[other as usize];
+            card.count > 0
+                && card.place == copy.place
+                && frame.name(card.name) == frame.name(copy.name)
+        });
+        if covered
+            || wears_its_numbers(frame, index)
+            || !top.is_some_and(|top| wears_its_numbers(frame, top))
+        {
+            continue;
+        }
+        let subject = Subject {
+            locator: locator_of(frame, index),
+            rect: bounds(copy),
+        };
+        faults.push(Fault {
+            rule: Rule::BlankCard,
+            message: format!(
+                "{} is apart from its pile without the power and toughness its pile's top card wears",
+                subject.describe()
+            ),
+            elements: vec![subject],
+            at: context.at,
+        });
+    }
+    faults
 }
 
 /// Checks for cards drawn face up with no face of their own, and for piles that hold cards but
