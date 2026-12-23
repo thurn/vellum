@@ -17,7 +17,12 @@ use super::{describe_occupant, invalidate_artifacts, try_exclusive, volume_space
 /// keeps before build preparation reclaims outputs. Above this threshold, the single tree may
 /// keep its unpacked build pack and active Cargo incremental caches even when they exceed the
 /// nominal per-tree ceiling.
-pub(in crate::trees) const CLOUD_HEADROOM_BYTES: u64 = 15 * BYTES_PER_GB;
+///
+/// It is the room that a warm build with no measured growth reserves (`WARM_FALLBACK_SHARE` in
+/// `build/growth.rs`): a quarter of the 40 GB ceiling. The caches of the five products that an
+/// engine change builds take 19 GB, and a container has about 25 GB beside its unpacked pack.
+/// At 15 GB, each check therefore deleted most of the caches that its next builds needed.
+pub(in crate::trees) const CLOUD_HEADROOM_BYTES: u64 = 10 * BYTES_PER_GB;
 
 impl Trees {
     /// Clean only when the recorded build exceeded the ceiling, or when a single-tree checkout

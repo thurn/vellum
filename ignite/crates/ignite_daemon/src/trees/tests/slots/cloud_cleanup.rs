@@ -26,8 +26,8 @@ fn populate_checkout(f: &Fixture) -> (TreeLease, PathBuf) {
 }
 
 #[test]
-fn cloud_headroom_threshold_is_fifteen_gb() {
-    assert_eq!(CLOUD_HEADROOM_BYTES, 15 * BYTES_PER_GB);
+fn cloud_headroom_is_the_room_an_unmeasured_warm_build_reserves() {
+    assert_eq!(CLOUD_HEADROOM_BYTES, 10 * BYTES_PER_GB);
 }
 
 #[test]

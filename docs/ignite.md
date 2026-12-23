@@ -1467,8 +1467,9 @@ Rules for trees:
   80% of the ceiling. Cleanup first removes the outputs of crates that no
   `Cargo.lock` in the checkout lists (left behind when a crate is renamed or
   deleted), and removes none when a lock file cannot be read. It then removes
-  replaced objects and Cargo units, then older incremental caches, which only
-  speed up compiling, then stale variants of targets in the last Cargo trace. A
+  replaced objects and Cargo units, then incremental sessions that a newer
+  session of the same crate replaced, which rustc never reads again, then older
+  incremental caches, which only speed up compiling, then stale variants of targets in the last Cargo trace. A
   build of one package leaves other packages' fingerprints and outputs in place
   in that trace-based pass, including variants they still depend on. Cleanup
   next removes older profiles, and finally the remaining profiles and build
@@ -7547,7 +7548,13 @@ container's checkout, which is also where a landing gates. Its tree ceiling is `
 container hears no fleet notice and the fleet default would make a build wait
 for more free disk than a container has beside its tree. When a lone build sees
 less free disk than its estimate, the daemon first reclaims the tree's own
-replaced objects and builds, then incremental caches. If that leaves less free
+replaced objects and builds, then replaced incremental sessions, then whole
+incremental caches. A build also starts that cleanup itself when less than 10 GB
+is free. The container deletes its largest caches first, where a fleet machine
+deletes the ones used longest ago. The caches of the five products that an
+engine change builds take 19 GB, which does not fit beside the unpacked pack, so
+the caches used longest ago were always the ones the next build of a check
+needed. If that leaves less free
 space than the build's measured growth, `[pool.cloud] reclaim.<product>` lets
 the daemon discard separately managed compiler output directories while holding
 the exclusive tree command lock. The daemon checks free space on the checkout's
