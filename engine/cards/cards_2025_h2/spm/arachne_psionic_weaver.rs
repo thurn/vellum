@@ -64,7 +64,10 @@ pub mod scenarios {
         Scenario::new("Arachne looks at a hand of three cards")
             .battlefield(P0, &[Card::Plains; 3])
             .hand(P0, &[ARACHNE])
-            .hand(P1, &[Card::LightningBolt, Card::Mountain, Card::GrizzlyBears])
+            .hand(
+                P1,
+                &[Card::LightningBolt, Card::Mountain, Card::GrizzlyBears],
+            )
             .actions(&[
                 ME.casts(ARACHNE),
                 Resolve,

@@ -123,6 +123,9 @@ pub enum TrayKind {
     /// One scrolling fan of full-size cards, regardless of the number revealed: a pick from a
     /// library, or of cards revealed from one.
     RevealPick,
+    /// A hand looked at before a choice from a list: the fan of `RevealPick`, always in the
+    /// ordinary tray, because the list lies where a small pick's lower band is.
+    Look,
     /// One pile in a single centred box (a split whose other pile is closed and empty).
     SingleBox,
     /// Surveilled cards are sorted between a graveyard and a library with a visible card back.
@@ -551,6 +554,11 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         (TrayKind::RevealPick, [cards]) => Laid::from_grid(space.fit().scrolling_fan(
             cards.len(),
             pick_region(space, span, cards.len()),
+            space.tuning.fan.into(),
+        )),
+        (TrayKind::Look, [cards]) => Laid::from_grid(space.fit().scrolling_fan(
+            cards.len(),
+            space.region(span),
             space.tuning.fan.into(),
         )),
         (kind, _) => {
