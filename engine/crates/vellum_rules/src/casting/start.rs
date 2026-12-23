@@ -406,6 +406,7 @@ fn grant<L: Layout>(
         },
         during_your_turn: terms.during_your_turn,
         plays_land: terms.played,
+        lands_tapped: terms.lands_tapped,
         any_mana: terms.any_mana,
         status: terms.status,
     };

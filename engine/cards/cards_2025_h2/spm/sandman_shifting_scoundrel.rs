@@ -43,6 +43,7 @@ pub static CARD: CardDef = Printed::SandmanShiftingScoundrel
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             })),
     ])
     .card();

@@ -1,0 +1,80 @@
+//! The check of the replacement effect an ability makes: whether its rewrite is one the engine
+//! carries out.
+
+use super::{Amount, Checked, CostAction, Malformed, Objects, Rewrite, Scope, Zone};
+
+impl Scope<'_> {
+    /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
+    pub(super) const fn rewrite(self) -> Checked {
+        match self.ability.replacement() {
+            Some(replacement) => match replacement.rewrite {
+                Rewrite::EnterAsCopy {
+                    except: Some(ix), ..
+                } if ix.index() >= self.face.excepts.len() => Err(Malformed::Copy),
+                Rewrite::EnterAsCopy { zone, .. }
+                    if !matches!(zone, Zone::Battlefield | Zone::Graveyard) =>
+                {
+                    Err(Malformed::Copy)
+                }
+                Rewrite::None
+                | Rewrite::ToZone(_)
+                | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::EntersTapped
+                | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
+                | Rewrite::Sunburst
+                | Rewrite::EntersTappedUnlessFewLands(_)
+                | Rewrite::EntersTappedUnlessYouControl(..)
+                | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::EntersWithCounters(
+                    _,
+                    Amount::Fixed(_)
+                    | Amount::X
+                    | Amount::Count(
+                        Objects::ExiledWithThis
+                        | Objects::Matching(Objects::ExiledWithThis, _)
+                        | Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }
+                        | Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }),
+                    )
+                    | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
+                    | Amount::Tally(
+                        crate::Players::You,
+                        crate::Tally::LandsEntered,
+                        crate::Span::ThisTurn,
+                    )
+                    | Amount::ManaSpent(Objects::This),
+                )
+                | Rewrite::Instead
+                | Rewrite::Dredge(_)
+                | Rewrite::Choose(..)
+                | Rewrite::MaySkipTurnToUntap
+                | Rewrite::Multiply(_)
+                | Rewrite::Plus(_)
+                | Rewrite::DealtTo(_)
+                | Rewrite::PreventAll
+                | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::EntersUnless { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
+                | Rewrite::MayAddCounter { .. }
+                | Rewrite::EnterAsCopy { .. }
+                | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
+                Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
+                Rewrite::PlusAmount(amount) => self.amount(amount),
+                Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
+                Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
+                // Madness's discard works in the hand, and only with a madness cost to cast for.
+                Rewrite::Madness => self.madness(),
+            },
+            None => Ok(()),
+        }
+    }
+}

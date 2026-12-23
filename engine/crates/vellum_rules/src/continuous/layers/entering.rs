@@ -91,7 +91,8 @@ pub(crate) fn lost_entering<L: Layout>(
     face: &Face,
     copied: Option<Copiable<L>>,
 ) -> Result<L::AbilityMask, Full> {
-    let may_differ = s.abilities_may_be_lost()
+    let may_differ = !entry.changed.is_empty()
+        || s.abilities_may_be_lost()
         || s.is_derived_stale()
         || face.abilities.iter().any(|a| a.layer().is_some());
     if !may_differ {

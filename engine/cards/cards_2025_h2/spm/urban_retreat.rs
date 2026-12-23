@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::UrbanRetreat
             linked: false,
             attacking: None,
             counters: None,
+            changed: &[],
         })),
     ])
     .card();

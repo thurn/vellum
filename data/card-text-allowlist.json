@@ -940,5 +940,26 @@
       "among",
       "owner"
     ]
+  },
+  "Dyadrine, Synthesis Amalgam": {
+    "reason": "wording",
+    "note": "The trigger is written as a condition on two creatures with a +1/+1 counter, a choice of those two and one counter removed from each, which is what \"remove a +1/+1 counter from each of two creatures you control\" allows.",
+    "missing": [],
+    "extra": [
+      "+1/+1",
+      "+1/+1",
+      "2",
+      "among",
+      "least"
+    ]
+  },
+  "Xu-Ifit, Osteoharmonist": {
+    "reason": "wording",
+    "note": "The renderer says the returned card enters under its owner's control, which is who returns it, since the target is a card of your own graveyard.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

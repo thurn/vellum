@@ -1,6 +1,7 @@
 //! The parameters an entry has of its own: where, in what order and on what terms.
 
 use crate::characteristics::{Colors, Subtype, Supertypes};
+use crate::continuous::Modification;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
@@ -126,6 +127,10 @@ pub struct CastTerms {
     /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): the total cost is
     /// the mana cost "plus all additional costs and cost increases". Generic mana.
     pub costs_more: u8,
+    /// "Each land played this way enters tapped": a land played under the permission enters
+    /// tapped ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects
+    /// that read ... are replacement effects."
+    pub lands_tapped: bool,
     /// "If that spell would be put into your graveyard, exile it instead": a replacement
     /// effect on the spell
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use
@@ -205,6 +210,7 @@ impl CastTerms {
     /// A permission that says nothing more of the spell.
     pub const PLAIN: CastTerms = CastTerms {
         costs_more: 0,
+        lands_tapped: false,
         exiled_instead: false,
         played: false,
         later_turns: false,
@@ -273,6 +279,15 @@ impl CastTerms {
     pub const fn costing_more(self, generic: u8) -> CastTerms {
         CastTerms {
             costs_more: generic,
+            ..self
+        }
+    }
+
+    /// These terms, with "each land played this way enters tapped".
+    #[must_use]
+    pub const fn lands_entering_tapped(self) -> CastTerms {
+        CastTerms {
+            lands_tapped: true,
             ..self
         }
     }
@@ -575,6 +590,12 @@ pub struct PutOnto {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     pub counters: Option<(CounterKind, u8)>,
+    /// "It's a Skeleton in addition to its other types and has no abilities": changes each
+    /// permanent enters with and keeps as long as it stays. It never has what they take away on
+    /// the battlefield, so nothing that says about entering happens
+    /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
+    /// characteristics of the permanent as it would exist on the battlefield". Empty for none.
+    pub changed: &'static [Modification],
 }
 
 impl PutOnto {

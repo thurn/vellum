@@ -191,6 +191,11 @@ kinds! {
         /// once a turn (`vellum_rules`' `player_acted`). `vellum_card`'s `Condition::BentAll`
         /// reads it.
         Bends = "ways of bending this turn, as a set of bits" => None,
+        /// The times an effect would have created one or more tokens under the player's control
+        /// this turn, whether or not anything replaced them, for "the first time you would
+        /// create one or more tokens each turn". Kept only in a game with
+        /// [`Capability::FirstTokensEachTurn`].
+        TokensCreated = "times tokens would have been created this turn" => None,
     }
 }
 

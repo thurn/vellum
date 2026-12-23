@@ -71,6 +71,19 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             ..*onto
         },
     );
+    // "It's a Skeleton ... and has no abilities": each change left out.
+    for skipped in 0..onto.changed.len() {
+        let mut kept = onto.changed.to_vec();
+        kept.remove(skipped);
+        put(
+            Kind::PutLink,
+            format!("entering unchanged by {:?}", onto.changed[skipped]),
+            PutOnto {
+                changed: kept.leak(),
+                ..*onto
+            },
+        );
+    }
     if let Some((kind, count)) = onto.counters {
         for (name, kind) in counters(kind) {
             put(

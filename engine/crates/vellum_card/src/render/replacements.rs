@@ -81,6 +81,13 @@ impl Ctx {
                     self.controlled(n, *filter)
                 )]
             }
+            (Replaced::Tokens { .. }, Rewrite::MayCreateCopiesOf(of)) => {
+                let what = self.objects(of);
+                vec![format!(
+                    "the first time you would create one or more tokens each turn, you may \
+                     instead create that many tokens that are copies of {what}"
+                )]
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.others_enter_with_counters(*objects, kind, *n)]
             }
@@ -203,7 +210,8 @@ impl Ctx {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
-                | Rewrite::RevealAndShuffleIntoLibrary,
+                | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
         };
         if let Some(&condition) = ability.condition() {
@@ -384,7 +392,7 @@ impl Ctx {
     /// A replacement of how many tokens are created or counters are put.
     fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
         match replaces {
-            Replaced::Tokens { players } => self.replaced_tokens(players, count),
+            Replaced::Tokens { players, .. } => self.replaced_tokens(players, count),
             Replaced::Counters {
                 objects,
                 kind,
@@ -575,6 +583,12 @@ impl Ctx {
         let noun = Kind::Permanent;
         let what = self.noun(objects, noun).singular(noun);
         let name = kind.name();
+        if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
+            let lands = self.lands_entered(players);
+            return format!(
+                "each {what} enters with an additional {name} counter on it for each {lands}"
+            );
+        }
         let counters = if let Amount::Fixed(k) = n {
             if k == 1 {
                 format!("an additional {name} counter")
@@ -588,6 +602,14 @@ impl Ctx {
         format!("each other {what} enters with {counters} on it")
     }
 
+    /// "Land that entered the battlefield under your control this turn".
+    fn lands_entered(&mut self, players: Players) -> String {
+        format!(
+            "land that entered the battlefield under {} control this turn",
+            self.possessive(players)
+        )
+    }
+
     fn enters_with_counters(&mut self, this: &str, kind: CounterKind, n: Amount) -> String {
         let singular = format!("{} counter", kind.name());
         if let Amount::Count(objects) = n {
@@ -595,6 +617,19 @@ impl Ctx {
             return format!(
                 "{this} enters with {} on it for each {each}",
                 with_article(&singular)
+            );
+        }
+        if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
+            let lands = self.lands_entered(players);
+            return format!(
+                "{this} enters with {} on it for each {lands}",
+                with_article(&singular)
+            );
+        }
+        if let Amount::ManaSpent(Objects::This) = n {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to the amount of mana \
+                 spent to cast it"
             );
         }
         if let Amount::TimesKicked = n {
@@ -654,7 +689,8 @@ impl Count {
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EnterAsCopy { .. }
-            | Rewrite::RevealAndShuffleIntoLibrary => Count::Plus(0),
+            | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
     }
 }

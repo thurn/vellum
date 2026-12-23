@@ -276,7 +276,9 @@ pub(crate) fn carry_mana_spent<L: Layout>(
     face: FaceIx,
     how: &mut crate::replacement::event::Entry<L>,
 ) {
-    if !reads_mana_spent(t, card, face) {
+    // A game that has any spell record it carries it: an enter-as-copy spell may become a
+    // permanent that reads it.
+    if !t.can(Capability::ManaSpentOnAnySpell) && !reads_mana_spent(t, card, face) {
         return;
     }
     let total = s.mana_spent(spell_slot);

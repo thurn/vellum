@@ -38,6 +38,7 @@ pub fn grant<L: Layout>(
         instead: None,
         during_your_turn: false,
         plays_land: false,
+        lands_tapped: false,
         any_mana: false,
         status: vellum_card::PermitStatus::None,
         replacement: Some(MoveReplacement::Flashback),

@@ -176,6 +176,16 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_accept_damage(source, i64::from(d.prompt.count));
             view.subtitle = Msg::prompt_destroy_otherwise(target.name(t));
         }
+        // "You may instead create that many tokens that are copies of enchanted permanent": a
+        // yes or no whose tokens reach the battlefield either way.
+        Purpose::May
+            if d.prompt.places == [Place::Battlefield, Place::Battlefield]
+                && let Some(slot) = d.about.sole()
+                && let Some(copied) = obs.copiable(slot) =>
+        {
+            view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
+            view.words.yes = Msg::prompt_may_copy_tokens_yes();
+        }
         Purpose::Choose if d.prompt.places == [Place::Graveyard, Place::Battlefield] => {
             view.subtitle = Msg::prompt_choose_graveyard();
         }

@@ -401,6 +401,7 @@ fn turn_trackers() {
         Count::CreaturesEntered,
         Count::SpellKindsCast,
         Count::Bends,
+        Count::TokensCreated,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

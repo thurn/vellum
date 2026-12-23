@@ -619,6 +619,10 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps a flag of each player's for the turn
         /// ([`crate::trackers::TurnFlag::SpellWarped`]).
         SpellsWarped = 154,
+        /// A card replaces only the first token creation of each turn, so the Trackers store
+        /// keeps a flag of each player's for the turn
+        /// ([`crate::trackers::Count::TokensCreated`]).
+        FirstTokensEachTurn = 155,
     }
     numbers below Capabilities::BITS;
 }

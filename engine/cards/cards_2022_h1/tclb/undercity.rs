@@ -92,6 +92,7 @@ pub static CARD: CardDef =
                         linked: false,
                         attacking: None,
                         counters: Some((CounterKind::PlusOne, 3)),
+                        changed: &[],
                     }),
                     modify(
                         those(),

@@ -36,6 +36,7 @@ mod instruction;
 mod malformed;
 mod modifications;
 mod movement;
+mod replacement;
 mod rooms;
 mod siege;
 mod suspend;

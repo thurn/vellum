@@ -5,7 +5,6 @@
 //! {T}: You may put a green creature card from your hand onto the battlefield. Activate only during
 //! your turn, before attackers are declared.
 // End of the generated card header.
-// Phase draft 08f58eb10a61: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -37,6 +36,7 @@ pub static CARD: CardDef = Printed::NorwoodPriestess
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ]))])
     .card();

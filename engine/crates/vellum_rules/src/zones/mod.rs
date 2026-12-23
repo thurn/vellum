@@ -244,6 +244,7 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     };
     let entry = Entry {
         controller,
+        changed: onto.changed,
         ..entry
     };
     let outcome = onto_battlefield(run, onto.objects, entry)?;

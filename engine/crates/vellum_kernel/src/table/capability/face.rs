@@ -394,6 +394,14 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     if matches!(replacement.rewrite, Rewrite::Sunburst) {
         found |= Capability::ColorsSpent.bit();
     }
+    // A permanent that enters as a copy counts the mana spent on the card that became it, which
+    // does not read it itself, so every spell records what it spent.
+    if matches!(
+        replacement.rewrite,
+        Rewrite::EntersWithCounters(_, vellum_card::Amount::ManaSpent(_))
+    ) {
+        found |= Capability::ManaSpentOnAnySpell.bit();
+    }
     // Making it day as a permanent enters starts day and night, which then change as each
     // turn begins by the spells its previous active player cast (see CR 502.2); the
     // designation is kept among the player marks.
@@ -413,6 +421,15 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
         Replaced::Draw(_, Draws::Nth(_) | Draws::FirstTo(_))
     ) {
         found |= Capability::CardsDrawn.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::Tokens {
+            first_each_turn: true,
+            ..
+        }
+    ) {
+        found |= Capability::FirstTokensEachTurn.bit();
     }
     if replacement.rewrite.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();

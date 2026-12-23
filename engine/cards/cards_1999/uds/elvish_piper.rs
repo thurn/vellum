@@ -4,7 +4,6 @@
 //!
 //! {G}, {T}: You may put a creature card from your hand onto the battlefield.
 // End of the generated card header.
-// Phase draft f2c1d9bcc65c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -25,6 +24,7 @@ pub static CARD: CardDef = Printed::ElvishPiper
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])

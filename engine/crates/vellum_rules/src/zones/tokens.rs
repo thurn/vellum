@@ -135,7 +135,19 @@ fn create_batch<L: Layout>(
             by_effect: true,
         },
     )?;
+    let copied = crate::replacement::copies_instead(game, controller, count)?;
     let (s, t) = (&mut *game.state, game.table);
+    let mut what = what;
+    let mut entry = entry;
+    let mut may_stack = may_stack;
+    if let Some(host) = copied {
+        // The tokens are copies instead (see CR 707.2): with the X of an X/X token copied, not
+        // that of the tokens replaced, and not attached to what those would have been.
+        what = s.copiable(host);
+        entry.x = sized_x(t, what, s.x_of(host));
+        entry.attach = None;
+        may_stack &= entry.x.is_zero();
+    }
     let count_u64 = vellum_kernel::UnsignedNumber::to_u64(count);
     let mut tokens = Bitboard::EMPTY;
     // A copy of a double-faced permanent enters with the same face up (CR 707.8a).

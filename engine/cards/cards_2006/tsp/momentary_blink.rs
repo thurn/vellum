@@ -6,7 +6,6 @@
 //! Flashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile
 //! it.)
 // End of the generated card header.
-// Phase draft 68879f5deaa9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -26,6 +25,7 @@ pub static CARD: CardDef = Printed::MomentaryBlink
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ]))])
     .casting(&[CastingOption::Flashback {

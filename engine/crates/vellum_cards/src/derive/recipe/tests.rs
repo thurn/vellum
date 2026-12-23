@@ -50,6 +50,7 @@ fn every_event_has_a_recipe() {
         Replaced::DamageTo(Players::You),
         Replaced::Tokens {
             players: Players::You,
+            first_each_turn: false,
         },
         Replaced::Counters {
             objects: &Filter::Any,

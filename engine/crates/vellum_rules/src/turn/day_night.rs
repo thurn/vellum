@@ -143,6 +143,9 @@ pub(crate) fn settle<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    if s.abilities_may_be_lost() {
+        layers::refresh(s, t, sink)?;
+    }
     if s.day_night() == DayNight::Neither {
         let (mut daybound, mut nightbound) = (false, false);
         for &slot in s.battlefield() {
@@ -167,7 +170,16 @@ pub(crate) fn settle<L: Layout>(
 fn bound<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> (bool, bool) {
     let (card, face) = s.definition(slot).record(t);
     let facts = t.facts(card, face);
-    (facts.daybound(), facts.nightbound())
+    let (day, night) = (facts.daybound(), facts.nightbound());
+    // A permanent an effect has stripped of its abilities has neither.
+    if (day || night) && s.abilities_may_be_lost() {
+        let has = |is: fn(&crate::card::Ability) -> bool| s.abilities(t, slot).any(|(_, a)| is(a));
+        return (
+            day && has(crate::card::Ability::is_daybound),
+            night && has(crate::card::Ability::is_nightbound),
+        );
+    }
+    (day, night)
 }
 
 /// Transforms each permanent that is front face up with daybound at night, or back face up
@@ -241,7 +253,14 @@ pub(crate) fn entering<L: Layout>(
     entry: &mut Entry<L>,
     copied: bool,
 ) {
-    if s.day_night() != DayNight::Night || entry.face != FaceIx::FRONT || copied {
+    // A permanent entering with no abilities has no daybound.
+    if s.day_night() != DayNight::Night
+        || entry.face != FaceIx::FRONT
+        || copied
+        || entry
+            .changed
+            .contains(&vellum_card::Modification::LoseAllAbilities)
+    {
         return;
     }
     let card = s.card_really_is(slot);

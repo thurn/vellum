@@ -630,6 +630,7 @@ impl Ctx {
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ) = (choose, next)
         else {

@@ -173,6 +173,7 @@ static EARTHBEND_RETURN_EFFECT: Effect = Effect::PutOntoBattlefield(&PutOnto {
     linked: false,
     attacking: None,
     counters: None,
+    changed: &[],
 });
 
 /// "At the beginning of your upkeep", for [`Ability::cumulative_upkeep`], fading and

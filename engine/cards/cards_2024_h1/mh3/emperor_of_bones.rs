@@ -46,6 +46,7 @@ pub static CARD: CardDef = Printed::EmperorOfBones
                 linked: false,
                 attacking: None,
                 counters: Some((CounterKind::Finality, 1)),
+                changed: &[],
             }),
             modify(
                 those(),

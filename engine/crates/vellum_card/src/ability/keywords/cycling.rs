@@ -28,6 +28,7 @@ const NINJUTSU_ONTO: PutOnto = PutOnto {
     linked: false,
     attacking: Some(Attacking::WhatCostAttacked),
     counters: None,
+    changed: &[],
 };
 
 impl Ability {

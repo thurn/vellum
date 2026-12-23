@@ -9,6 +9,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::{counted, number, possessive};
 use super::owners;
+use crate::continuous::Modification;
 use crate::effect::{Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -239,6 +240,35 @@ impl Ctx {
         self.those_named = None;
         let clause = self.clause(Players::You, verbs, |_| format!("{what}{rest}"));
         self.plural = plural;
-        clause
+        match self.changed_as_entering(onto.changed, plural) {
+            Some(changed) => format!("{clause}. {changed}"),
+            None => clause,
+        }
+    }
+}
+
+impl Ctx {
+    /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
+    /// onto the battlefield enters changed to.
+    fn changed_as_entering(&self, changed: &[Modification], plural: bool) -> Option<String> {
+        let parts: Vec<String> = changed
+            .iter()
+            .filter_map(|&modification| {
+                if let Modification::AddSubtypeWord(word) = modification {
+                    let word = word.read(&self.words).name();
+                    Some(if plural {
+                        format!("they're {word}s in addition to their other types")
+                    } else {
+                        format!("it's a {word} in addition to its other types")
+                    })
+                } else if matches!(modification, Modification::LoseAllAbilities) {
+                    let has = if plural { "have" } else { "has" };
+                    Some(format!("{has} no abilities"))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        (!parts.is_empty()).then(|| parts.join(" and "))
     }
 }
