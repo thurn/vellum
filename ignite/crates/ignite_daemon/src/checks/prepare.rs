@@ -241,10 +241,12 @@ impl Checks {
         let missed: Vec<_> = among
             .iter()
             .copied()
-            .filter(|(name, _)| !kept.contains_key(*name) && !scopes.contains_key(*name))
+            .filter(|(name, _)| !kept.contains_key(*name))
+            .filter(|(name, _)| options.verb == "test" || !scopes.contains_key(*name))
             .collect();
         let mut reuse: BTreeMap<String, Reuse> = on_threads(missed, |(name, family), _| {
-            Some((name.to_owned(), self.reuse(ctx, tree, name, family)?))
+            let reuse = self.reuse(ctx, tree, name, family)?;
+            Some((name.to_owned(), reuse.within(scopes.get(name))))
         })
         .into_iter()
         .filter_map(|(found, _)| found)
@@ -599,6 +601,9 @@ impl Checks {
                         Ok(merged)
                     }
                 })
+            }
+            Some(Reuse::Named { base, changed: new }) => {
+                self.list_named(ctx, tree, (name, family), options, run, key, (base, new))
             }
             None => self.list_remembering_foreign(
                 ctx,

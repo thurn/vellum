@@ -3385,5 +3385,10 @@
     "label": "A landing that edits a window profile (`data/client/profiles/*.json`) no longer runs every `client-platform-test` check, only those the gate chooses by score. In the week from December 17 to 23, 48 landing runs of the family took over 2 minutes, the longest 1,995 seconds. On December 23 three landings that edited a profile each ran all of its 1,050 or so tests, for 998, 974 and 612 seconds.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test 'rust:*<name>*'` compiles only the test programs of the packages that could hold the name, not those of every package changed since the last listing. In the seven days to 10:30 AM Pacific on December 23, workers' own `rust-tests` builds used 100.5 core-hours. In the last 24 hours of them, builds that compiled the test programs of eight or more packages took 36 of 56 core-hours.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

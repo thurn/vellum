@@ -42,7 +42,7 @@ const CARDS_COMMENTED: &str = "//! The cards, each in a file.\n\n/// Exiles.\npu
 const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
 
 /// A listing of both packages' tests, `core::a` and `cards::b`, after the `unit` family's.
-fn both_packages() -> String {
+pub(super) fn both_packages() -> String {
     format!(
         "{{\"check\": \"unit:a\"}}\n{}\n",
         r#"{"rust-suites": {"core": {"binary-id": "core", "binary-name": "core", "package-name": "core", "testcases": {"a": {"ignored": false, "filter-match": {"status": "matches"}}}}, "cards": {"binary-id": "cards", "binary-name": "cards", "package-name": "cards", "testcases": {"b": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#
@@ -63,7 +63,7 @@ const NO_PACKAGE_TESTS: &str =
 
 /// Writes the workspace with `cards` as the cards package's source, and gives git an object ID
 /// for every file and directory, from `version` for those the cards file changes.
-fn write_workspace(world: &World, cards: &str, version: char) {
+pub(super) fn write_workspace(world: &World, cards: &str, version: char) {
     let files = [
         ("game/Cargo.toml", "[workspace]\n"),
         ("game/Cargo.lock", "version = 4\n"),
@@ -96,7 +96,7 @@ fn write_workspace(world: &World, cards: &str, version: char) {
     }
 }
 
-fn workspace_world() -> (World, Arc<Checks>) {
+pub(super) fn workspace_world() -> (World, Arc<Checks>) {
     let world = world(PACKAGES, &[], FakeHistory::default());
     write_workspace(&world, CARDS_V1, 'b');
     *world.launcher.listing.lock().unwrap() = both_packages();
@@ -138,7 +138,7 @@ fn workspace_trees(world: &World, extra: &[&str]) -> FakeTrees {
 }
 
 /// Lists and keys every family as the landing gate does, and returns the checks it found.
-fn gate_listing(world: &World, checks: &Checks) -> Vec<String> {
+pub(super) fn gate_listing(world: &World, checks: &Checks) -> Vec<String> {
     let tree = checks
         .open(&world.ctx, &TreeId::new("tree-01").unwrap())
         .unwrap()
@@ -156,7 +156,7 @@ fn gate_listing(world: &World, checks: &Checks) -> Vec<String> {
     names
 }
 
-fn list_commands(world: &World) -> Vec<Vec<String>> {
+pub(super) fn list_commands(world: &World) -> Vec<Vec<String>> {
     let runs = world.launcher.runs.lock().unwrap();
     runs.iter()
         .filter(|s| s.args[0] == "lister" || (s.args[0] == "cargo" && s.args[2] == "list"))
@@ -434,7 +434,7 @@ fn changed_packages(world: &World, checks: &Checks) -> Option<Vec<String>> {
         .clone();
     match checks.reuse(&world.ctx, &tree, "rs", &family)? {
         Reuse::Whole(_) => Some(Vec::new()),
-        Reuse::Partial { changed, .. } => Some(changed),
+        Reuse::Partial { changed, .. } | Reuse::Named { changed, .. } => Some(changed),
     }
 }
 

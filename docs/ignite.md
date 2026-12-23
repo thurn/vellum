@@ -381,6 +381,25 @@ The verbs an agent uses while working:
   no file holds, such as one a macro makes from data, needs its family's prefix
   in that case.
 
+  A name with a `nextest` family's prefix (`rust:*<name>*`) is listed for the
+  packages that could hold it, when the family's `list` says `{packages}`. A
+  check's name is `<package>::<binary>::<path>::<test>`. A name that spells out
+  the package selects it. Any other name is cut at its wildcards and colons, and
+  a package with tests can hold it only when each piece is in the path of one of
+  its files, in its manifest, or in the name of a function or module it defines.
+  A file that another package compiles through a `path` counts for both. In a
+  package whose macros make test names (`fn $name`), any mention of the piece
+  counts, and such a package is always listed on a machine that has no listing
+  of the family. The packages of the newest listing's own matches are always
+  included. Of those packages, only the ones changed since the newest listing
+  are built to be listed, and the result is not kept. `<family>:` and
+  `<family>:*` list the whole family, as does a name that no package could hold.
+  Before this, a prefixed name listed every package changed since the newest
+  listing, which was most of the workspace once a tree moved to a newer base: in
+  the 24 hours to 10:30 AM Pacific on 2026-12-23, 176 builds that compiled the
+  test programs of eight or more packages took 36 of the 56 core-hours of the
+  agents' Rust test builds.
+
   A name that matches no listed check is refused only when every family it
   needed was listed. When a family could not be listed, because its `list`
   failed or a product its `list` needs failed to build, the reply names the

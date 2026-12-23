@@ -289,10 +289,24 @@ pub(crate) fn test_families<'a>(
         .copied()
         .filter(|w| prefixed(w).is_none())
         .collect();
+    // The packages that could hold what the words name, for each family a word names by its
+    // prefix.
+    let narrowed = || -> BTreeMap<String, Vec<String>> {
+        checks
+            .families()
+            .filter(|(name, _)| words.iter().any(|w| prefixed(w) == Some(*name)))
+            .filter_map(|(name, family)| {
+                let scope = located::named_scope(checks, tree, (name, family), words)?;
+                Some((name.to_owned(), scope))
+            })
+            .collect()
+    };
     if bare.is_empty() {
+        let mut scopes = group_scopes(checks, words);
+        scopes.extend(narrowed());
         return Ok(TestFamilies {
-            scopes: group_scopes(checks, words),
             families,
+            scopes,
             ..TestFamilies::default()
         });
     }
@@ -473,7 +487,8 @@ pub(crate) fn test_families<'a>(
     for (name, held) in located_scopes {
         matched.entry(name).or_default().extend(held);
     }
-    // A family a word names by its prefix is asked for whole, and is not skipped.
+    // A family a word names by its prefix is not skipped, and is listed for the packages that
+    // could hold any of the words (see `located::named_scope`).
     skipped.retain(|(name, _)| !words.iter().any(|w| prefixed(w) == Some(*name)));
     matched.retain(|name, packages| {
         !packages.is_empty() && !words.iter().any(|w| prefixed(w) == Some(name.as_str()))
@@ -486,10 +501,11 @@ pub(crate) fn test_families<'a>(
             Vec::new()
         })
     };
-    let scopes = matched
+    let mut scopes: BTreeMap<String, Vec<String>> = matched
         .iter()
         .map(|(name, packages)| (name.clone(), Checks::test_scope(tree, packages, &changed)))
         .collect();
+    scopes.extend(narrowed());
     if families.is_empty() && deferred.is_empty() {
         return Err(no_match(&all, &bare, &[]));
     }

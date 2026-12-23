@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::manifest::{Adapter, Family};
 
+use super::verbs::matches;
 use super::{Checks, OpenTree};
 
 /// The last part of `word` when it can only name a Rust test, or a `::` path to one: the text
@@ -42,19 +43,22 @@ pub(super) fn packages_naming(tree: &OpenTree, words: &[&str]) -> Option<BTreeSe
         // An integration test's binary is named after its file, which need not hold the name.
         files.extend(tree.tracked.iter().filter(|p| p.contains(tail)).cloned());
     }
+    Some(packages_of(tree, &files))
+}
+
+/// The packages whose directories hold `files`.
+fn packages_of(tree: &OpenTree, files: &BTreeSet<String>) -> BTreeSet<String> {
     let packages = &tree.graph.packages;
-    Some(
-        files
-            .iter()
-            .filter_map(|file| {
-                packages
-                    .iter()
-                    .filter(|p| within(file, &p.dir))
-                    .max_by_key(|p| p.dir.len())
-                    .map(|p| p.name.clone())
-            })
-            .collect(),
-    )
+    files
+        .iter()
+        .filter_map(|file| {
+            packages
+                .iter()
+                .filter(|p| within(file, &p.dir))
+                .max_by_key(|p| p.dir.len())
+                .map(|p| p.name.clone())
+        })
+        .collect()
 }
 
 /// For each `nextest` family of `all`, the packages it lists that are among `naming`: empty when
@@ -95,6 +99,220 @@ pub(super) fn family_packages(
             (name.to_owned(), held)
         })
         .collect()
+}
+
+/// The packages to list the `nextest` family `name` for when `words` name checks of it by its
+/// prefix (`<family>:*<name>*`), or `None` when it must be listed whole.
+///
+/// A word with a family's prefix used to list every package of the family that had changed
+/// since its newest listing. After a tree moved to a newer base, or in a new cloud container,
+/// that was most of the workspace: in the 24 hours to 10:30 AM Pacific on 2026-12-23, 176
+/// builds that compiled the test programs of eight or more packages, nearly all to run a few
+/// named tests, took 36 of the 56 core-hours of the agents' Rust test builds.
+///
+/// A check's name is `<package>::<binary>::<path>::<test>`. A word that spells out the package
+/// names it. Any other word is cut at its wildcards and colons, and each piece lies within one
+/// part of the name, so a package can hold a match only when every piece is in the path of one
+/// of its files, in its manifest, or in the name of a function or module it defines. A file that
+/// another package compiles through a `path` (`"../other/src/lib.rs"`) counts for both. The
+/// packages of the newest listing's own matches are always included.
+///
+/// A macro can make test names (`fn $name`) from its arguments, or from a list that another
+/// package or a build script holds. A package with such a macro can hold a match when any of
+/// its files holds the piece, and always when this machine has no listing of the family. A test
+/// newly added to a list outside the package is found once the family is listed whole.
+///
+/// `None` when a word names the whole family, holds a piece that is no identifier, or names a
+/// check of the family that no package could hold, or when git cannot search the tree.
+pub(super) fn named_scope(
+    checks: &Checks,
+    tree: &OpenTree,
+    (name, family): (&str, &Family),
+    words: &[&str],
+) -> Option<Vec<String>> {
+    if !Checks::lists_packages(family) {
+        return None;
+    }
+    let every: BTreeSet<String> = tree.graph.packages.iter().map(|p| p.name.clone()).collect();
+    let lists = |naming: &BTreeSet<String>| {
+        family_packages(checks, tree, &[(name, family)], naming)
+            .remove(name)
+            .unwrap_or_default()
+    };
+    let own = lists(&every);
+    let newest = checks.latest_listing(name);
+    let mut testing: Option<Testing> = None;
+    let mut scope = BTreeSet::new();
+    for word in words {
+        let body = match word.split_once(':') {
+            Some((prefix, rest)) if prefix == name => Some(rest),
+            Some((prefix, rest)) if !rest.starts_with(':') && !prefix.contains(['*', '?']) => {
+                // Another family's check.
+                continue;
+            }
+            _ => None,
+        };
+        if let Some(body) = body
+            && let Some(head) = body.split(['*', '?']).next().filter(|h| !h.is_empty())
+        {
+            // The match starts where the package's name does.
+            let named: BTreeSet<String> = match head.split_once(':') {
+                Some((package, _)) => own.iter().filter(|p| *p == package).cloned().collect(),
+                None => own
+                    .iter()
+                    .filter(|p| p.starts_with(head))
+                    .cloned()
+                    .collect(),
+            };
+            if named.is_empty() {
+                return None;
+            }
+            scope.extend(named);
+            continue;
+        }
+        let pieces: Vec<&str> = body
+            .unwrap_or(word)
+            .split(['*', '?', ':'])
+            .filter(|piece| !piece.is_empty())
+            .collect();
+        let identifiers = pieces
+            .iter()
+            .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+        // A word without the prefix may match the family's own name, and so every check.
+        if pieces.is_empty()
+            || !identifiers
+            || body.is_none() && pieces.iter().any(|p| name.contains(p))
+        {
+            return None;
+        }
+        if testing.is_none() {
+            testing = Some(Testing::read(tree)?);
+        }
+        let testing = testing.as_ref()?;
+        let mut held = own.clone();
+        for piece in pieces {
+            let defining = testing.defining(tree, piece, newest.is_none())?;
+            held.retain(|p| defining.contains(p));
+        }
+        if held.is_empty() && body.is_some() {
+            return None;
+        }
+        scope.extend(held);
+    }
+    if let Some(newest) = newest {
+        let matched = newest
+            .checks
+            .iter()
+            .filter(|l| words.iter().any(|w| matches(w, l.check.as_str())))
+            .filter_map(|l| l.package.clone())
+            .collect();
+        scope.extend(lists(&matched));
+    }
+    (!scope.is_empty()).then(|| scope.into_iter().collect())
+}
+
+/// The packages of a tree that hold Rust tests.
+struct Testing {
+    /// Every package with a file that holds a test attribute.
+    all: BTreeSet<String>,
+    /// Those whose macros make the names of tests.
+    generated: BTreeSet<String>,
+    borrowed: Vec<(String, String)>,
+}
+
+impl Testing {
+    fn read(tree: &OpenTree) -> Option<Self> {
+        // `#[test]`, or another crate's attribute such as `#[other::test]`.
+        let tests: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, "test]")
+            .ok()?
+            .into_iter()
+            .collect();
+        let macros = ignite_git::tracked::matching_lines(&tree.path, r"fn[[:space:]]+\$").ok()?;
+        let generated = macros.into_iter().filter(|f| tests.contains(f)).collect();
+        let borrowed = borrowed(tree)?;
+        Some(Self {
+            all: compiling(tree, &borrowed, &tests),
+            generated: compiling(tree, &borrowed, &generated),
+            borrowed,
+        })
+    }
+
+    /// The packages with tests that can have `piece` in the name of one, with every package
+    /// whose macros name tests when `unlisted`.
+    fn defining(&self, tree: &OpenTree, piece: &str, unlisted: bool) -> Option<BTreeSet<String>> {
+        let pattern = format!("(fn|mod)[[:space:]]+(r#)?[A-Za-z0-9_]*{piece}");
+        let mut files: BTreeSet<String> = ignite_git::tracked::matching_lines(&tree.path, &pattern)
+            .ok()?
+            .into_iter()
+            .collect();
+        files.extend(tree.tracked.iter().filter(|p| p.contains(piece)).cloned());
+        let mentioning: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, piece)
+            .ok()?
+            .into_iter()
+            .collect();
+        // A test program may take its name from the manifest instead of its file.
+        let manifests = mentioning.iter().filter(|p| p.ends_with("Cargo.toml"));
+        files.extend(manifests.cloned());
+        let mut found = compiling(tree, &self.borrowed, &files);
+        found.retain(|p| self.all.contains(p));
+        if unlisted {
+            found.extend(self.generated.iter().cloned());
+        } else {
+            let loose = compiling(tree, &self.borrowed, &mentioning);
+            found.extend(self.generated.intersection(&loose).cloned());
+        }
+        Some(found)
+    }
+}
+
+/// Each directory whose Rust files a package outside it compiles, with that package: the
+/// directory of every file that a target of its manifest or a `#[path]` attribute names through
+/// `../`. The modules of such a file lie in the same directory.
+fn borrowed(tree: &OpenTree) -> Option<Vec<(String, String)>> {
+    let naming = ignite_git::tracked::matching_lines(
+        &tree.path,
+        r#"path[[:space:]]*=[[:space:]]*"(\.\./)+[^"]*\.rs""#,
+    )
+    .ok()?;
+    let mut found = BTreeSet::new();
+    for file in naming {
+        let text = std::fs::read_to_string(tree.path.join(&file)).ok()?;
+        let user = packages_of(tree, &BTreeSet::from([file.clone()]));
+        for named in text.split('"').filter(|t| {
+            let rust = std::path::Path::new(t)
+                .extension()
+                .is_some_and(|e| e == "rs");
+            rust && t.starts_with("../")
+        }) {
+            let mut dir: Vec<&str> = file.split('/').collect();
+            dir.pop();
+            for part in named.split('/') {
+                if part == ".." {
+                    dir.pop();
+                } else {
+                    dir.push(part);
+                }
+            }
+            dir.pop();
+            found.extend(user.iter().map(|p| (dir.join("/"), p.clone())));
+        }
+    }
+    Some(found.into_iter().collect())
+}
+
+/// The packages that compile any of `files`: those that hold one, and those that `borrowed`
+/// says compile one of another package's.
+fn compiling(
+    tree: &OpenTree,
+    borrowed: &[(String, String)],
+    files: &BTreeSet<String>,
+) -> BTreeSet<String> {
+    let mut found = packages_of(tree, files);
+    let users = borrowed
+        .iter()
+        .filter(|(dir, _)| files.iter().any(|f| within(f, dir)));
+    found.extend(users.map(|(_, package)| package.clone()));
+    found
 }
 
 /// The directories the products that listing `family` needs are built in: the workspaces whose

@@ -90,6 +90,16 @@ pub fn mentions(root: &Path, text: &str) -> Result<bool> {
 /// The files of the checkout at `root` that hold `text`, as a fixed string, relative to it with
 /// `/` separators: the files [`mentions`] searches. `Err` when git cannot answer.
 pub fn mentioning(root: &Path, text: &str) -> Result<Vec<String>> {
+    matching(root, &["--fixed-strings", "-e", text])
+}
+
+/// The files, among those [`mentions`] searches, that hold a line the extended regular
+/// expression `pattern` matches. `Err` when git cannot answer.
+pub fn matching_lines(root: &Path, pattern: &str) -> Result<Vec<String>> {
+    matching(root, &["--extended-regexp", "-e", pattern])
+}
+
+fn matching(root: &Path, pattern: &[&str]) -> Result<Vec<String>> {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -99,11 +109,9 @@ pub fn mentioning(root: &Path, text: &str) -> Result<Vec<String>> {
             "grep",
             "-z",
             "--files-with-matches",
-            "--fixed-strings",
             "--untracked",
-            "-e",
-            text,
         ])
+        .args(pattern)
         .output()?;
     match output.status.code() {
         Some(0) => Ok(output

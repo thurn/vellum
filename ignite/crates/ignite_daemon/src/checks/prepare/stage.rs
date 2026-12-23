@@ -66,7 +66,9 @@ impl Checks {
                 continue;
             }
             let scope = match &one.reuse {
-                Some(Reuse::Partial { changed, .. }) => changed.as_slice(),
+                Some(Reuse::Partial { changed, .. } | Reuse::Named { changed, .. }) => {
+                    changed.as_slice()
+                }
                 None if one.kept.is_none() => match one.scope.as_deref() {
                     Some(scope) => scope,
                     None => continue,

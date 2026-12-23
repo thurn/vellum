@@ -31,7 +31,7 @@ use ignite_core::protocol::hub::ListingKey;
 
 use super::listings::{Declared, Kept, Listing, Origin};
 use super::observed;
-use super::{Checks, OpenTree};
+use super::{CheckRun, Checks, ListError, OpenTree, RunOptions};
 use crate::server::Context;
 
 /// What a `nextest` family's newest listing still says for the tree at hand.
@@ -41,6 +41,27 @@ pub(crate) enum Reuse {
     Whole(Kept),
     /// The packages in `changed` must be listed again; `base` holds every other package's.
     Partial { base: Kept, changed: Vec<String> },
+    /// `ignite test` named checks that only some packages can hold: `base` holds those
+    /// packages' tests, and of those packages, the ones in `changed` must be listed again.
+    Named { base: Kept, changed: Vec<String> },
+}
+
+impl Reuse {
+    /// This reuse for the packages of `scope` alone, which are all that can hold the checks
+    /// `ignite test` named, or as it is when there is no scope.
+    pub(crate) fn within(self, scope: Option<&Vec<String>>) -> Self {
+        let Some(scope) = scope else {
+            return self;
+        };
+        let (mut base, mut changed) = match self {
+            Self::Whole(base) => (base, Vec::new()),
+            Self::Partial { base, changed } | Self::Named { base, changed } => (base, changed),
+        };
+        base.checks
+            .retain(|c| c.package.as_ref().is_some_and(|p| scope.contains(p)));
+        changed.retain(|p| scope.contains(p));
+        Self::Named { base, changed }
+    }
 }
 
 impl Checks {
@@ -123,6 +144,39 @@ impl Checks {
             origin: Origin::Made { key },
             reads: Some(reads),
         }
+    }
+
+    /// Lists the packages that could hold the checks `ignite test` named, from
+    /// [`Reuse::Named`]'s `base` and a fresh listing of `changed`, building nothing when no
+    /// package changed. The listing lacks every other package's tests, so it is not kept.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn list_named(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        options: &RunOptions,
+        run: &mut CheckRun,
+        key: Option<ListingKey>,
+        (base, changed): (Kept, Vec<String>),
+    ) -> std::result::Result<Listing, ListError> {
+        if changed.is_empty() {
+            run.listings_kept += 1;
+            return Ok(Listing {
+                partial: false,
+                checks: base.checks,
+                origin: Origin::Scoped,
+                reads: base.reads,
+            });
+        }
+        let scope = Some(changed.as_slice());
+        let fresh = self.list(ctx, tree, name, family, options, run, key, None, scope)?;
+        let scoped = matches!(fresh.origin, Origin::Scoped);
+        let mut listing = Self::merged(base, &changed, fresh, None);
+        if scoped {
+            listing.origin = Origin::Scoped;
+        }
+        Ok(listing)
     }
 
     /// The hash of what can change each package's test names, for every package whose tests
