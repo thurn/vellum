@@ -157,6 +157,8 @@ class Exporter:
         self.may_choose: str | None = None
         # The zones of a "library and/or graveyard" search whose pick is still to come.
         self.searching_zones: int | None = None
+        # Whether the opponent who takes turns with a revealed pile has been named.
+        self.pile_opponent_named = False
         # The cards Vellum has picked so far to collect evidence as an ability resolves.
         self.evidence_picks = 0
         # The counters an activation takes from among permanents, and the picks so far.
