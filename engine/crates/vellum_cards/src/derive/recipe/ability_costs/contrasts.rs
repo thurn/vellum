@@ -493,7 +493,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
                     res.push(fodder);
                 }
                 short.fund(def, &res);
-                if let Some(card) = admit_card {
+                if let Some(card) = admit_card.filter(|_| fodders > 0) {
                     admit_fodder(&mut short, def, fodder, card);
                 }
                 short.stimuli = vec![
