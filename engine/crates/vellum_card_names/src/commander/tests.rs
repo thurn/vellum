@@ -128,10 +128,7 @@ fn devoid_leaves_the_color_identity_alone() {
 #[test]
 fn both_faces_count_toward_color_identity() {
     // Tamiyo's front face is blue, and its back face is blue and green.
-    let list = [
-        (1, names::TAMIYO_INQUISITIVE_STUDENT),
-        (98, names::ISLAND),
-    ];
+    let list = [(1, names::TAMIYO_INQUISITIVE_STUDENT), (98, names::ISLAND)];
     let deck = Deck {
         commander: names::TEFERI_TEMPORAL_ARCHMAGE,
         list: &list,
@@ -140,6 +137,12 @@ fn both_faces_count_toward_color_identity() {
     let valakut = [(1, names::VALAKUT_AWAKENING)];
     assert_eq!(
         rules(deck_of(names::ADELINE_RESPLENDENT_CATHAR, &valakut)),
+        ["903.5c"]
+    );
+    // Gwen Stacy's front face is red, and Ghost-Spider is green, white and blue.
+    let gwen = [(1, names::GWEN_STACY)];
+    assert_eq!(
+        rules(deck_of(names::ADELINE_RESPLENDENT_CATHAR, &gwen)),
         ["903.5c"]
     );
 }

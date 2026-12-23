@@ -247,8 +247,11 @@ impl<L: Layout> Scene<'_, L> {
             Amount::PlayersWho(players, condition) => {
                 let mut n = 0;
                 let mut named = self.players(players);
-                // Those who have left are counted only for what they did (CR 800.4i).
-                if matches!(condition, vellum_card::Condition::Compare(Amount::Tally(..), ..)) {
+                // Those who have left are counted only for what they did (see CR 800.4i).
+                if matches!(
+                    condition,
+                    vellum_card::Condition::Compare(Amount::Tally(..), ..)
+                ) {
                     named = self.s.with_departed_actors(players, named);
                 }
                 for player in named.in_seat_order() {
