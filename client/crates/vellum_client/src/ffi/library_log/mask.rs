@@ -66,7 +66,10 @@ fn after_prefix(text: &str, prefix: &str) -> String {
     let mut out = parts.next().unwrap_or_default().to_owned();
     for part in parts {
         out.push_str(prefix);
-        let code = part.bytes().position(|b| !code_byte(b)).unwrap_or(part.len());
+        let code = part
+            .bytes()
+            .position(|b| !code_byte(b))
+            .unwrap_or(part.len());
         if code > 0 {
             out.push_str("<invite>");
         }
@@ -80,7 +83,10 @@ fn after_prefix(text: &str, prefix: &str) -> String {
 fn ipv6(run: &str) -> Option<String> {
     let mut label = 0;
     while let Some(colon) = run[label..].find(':') {
-        if run[label..label + colon].bytes().all(|b| b.is_ascii_hexdigit()) {
+        if run[label..label + colon]
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit())
+        {
             break;
         }
         label += colon + 1;
@@ -124,10 +130,19 @@ mod tests {
                 format!("open {INVITE_SCHEME}AQAHBw"),
                 format!("open {INVITE_SCHEME}<invite>"),
             ),
-            ("from 192.168.1.20:4433.".to_owned(), "from <ip>:4433.".to_owned()),
-            ("to [2001:db8::1]:443".to_owned(), "to [<ip>]:443".to_owned()),
+            (
+                "from 192.168.1.20:4433.".to_owned(),
+                "from <ip>:4433.".to_owned(),
+            ),
+            (
+                "to [2001:db8::1]:443".to_owned(),
+                "to [<ip>]:443".to_owned(),
+            ),
             ("addr:fe80::1%en0".to_owned(), "addr:<ip>%en0".to_owned()),
-            ("peer ::1: closed".to_owned(), "peer <ip>: closed".to_owned()),
+            (
+                "peer ::1: closed".to_owned(),
+                "peer <ip>: closed".to_owned(),
+            ),
             ("at ::ffff:10.0.0.1.".to_owned(), "at <ip>.".to_owned()),
         ] {
             assert_eq!(mask(&said), written, "{said}");

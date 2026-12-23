@@ -130,7 +130,8 @@ def run_android_smoke(args: argparse.Namespace) -> int:
                 ).stdout
                 if args.lifecycle and not text:
                     text = adb(
-                        *shell, f"'grep "^[^ ]* ERROR " files/{LIBRARY_LOG} 2>/dev/null'"
+                        *shell,
+                        f"""'grep "^[^ ]* ERROR " files/{LIBRARY_LOG} 2>/dev/null'""",
                     ).stdout
                 crash = app_crashes()
                 events = adb("logcat", "-d", "-b", "events", "-s", "am_anr:I").stdout
