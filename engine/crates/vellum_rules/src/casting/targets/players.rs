@@ -71,4 +71,3 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
         | TargetKind::SpellOrAbility => false,
     }
 }
-
