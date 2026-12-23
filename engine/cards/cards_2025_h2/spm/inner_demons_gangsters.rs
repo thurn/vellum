@@ -37,6 +37,7 @@ pub mod scenarios {
                 .hand(P0, &[Card::Swamp, Card::Island])
                 .actions(&[
                     ME.activates(GANGSTERS, 0),
+                    ME.picks(Card::Swamp),
                     Resolve,
                     ME.pt(GANGSTERS, 4, 4),
                     ME.activates(GANGSTERS, 0),
