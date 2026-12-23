@@ -27,8 +27,8 @@ use std::collections::BTreeMap;
 use std::fmt::Debug;
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, Effect, Face, KeywordEffect, Modal, Mode, Node,
-    Objects,
+    Ability, AbilityKind, Army, Behavior, CardDef, Effect, Face, KeywordEffect, Modal, Mode, Node,
+    Objects, SizedTokens,
 };
 
 mod abilities;
@@ -415,6 +415,24 @@ fn replaced(
             token: made,
             count,
             arrival,
+        }),
+        Effect::CreateSizedTokens(sized) if std::ptr::eq(sized.token, old) => {
+            Some(Effect::CreateSizedTokens(leak(SizedTokens {
+                token: made,
+                ..*sized
+            })))
+        }
+        Effect::Amass {
+            player,
+            army,
+            count,
+        } if std::ptr::eq(army.token, old) => Some(Effect::Amass {
+            player,
+            army: Army {
+                token: made,
+                ..army
+            },
+            count,
         }),
         Effect::GetEmblem { player, emblem } if std::ptr::eq(emblem, old) => {
             Some(Effect::GetEmblem {

@@ -9,6 +9,10 @@ use super::{
     pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
     waterbend,
 };
+use super::{mana_before_parts, tap_beside_mana};
+use crate::casting::costs::spent_by_entry;
+use crate::mana;
+use crate::state::CastKind;
 
 /// The objects the step may choose next, one of each set of interchangeable ones (§7.2).
 /// From a graveyard: the cards from position `graveyard_from` up that leave enough above
@@ -48,6 +52,14 @@ pub(super) fn choices<L: Layout>(
         return Ok(able);
     }
     let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
+    let completable = if action == CostAction::Tap
+        && c.kind == CastKind::Activation
+        && let Measure::Count(_) = chosen.measure
+    {
+        leaving_mana(s, t, entry, c, able, completable)?
+    } else {
+        completable
+    };
     Ok(match (chosen.measure, chosen.zone) {
         (Measure::Count(_), Zone::Graveyard) => {
             let graveyard = s.graveyard(c.player);
@@ -69,6 +81,45 @@ pub(super) fn choices<L: Layout>(
         }
         _ => collapse(s, completable),
     })
+}
+
+/// The picks of `offered` after which the activation's mana can still be paid, where its
+/// parts are paid before its mana: the picked permanents, and enough of `able` for the rest
+/// of the part, are kept from tapping for it.
+fn leaving_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    able: Bitboard<L::Slot>,
+    offered: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let cost = total_cost(s, t, entry, c)?;
+    if cost.is_zero() || mana_before_parts(s, t) {
+        return Ok(offered);
+    }
+    let PayingObjects {
+        chosen: picked,
+        left,
+        ..
+    } = step(c);
+    let mut kept = spent_by_entry(s, t, entry);
+    kept |= picked;
+    let paying = mana::Paying::entry(s, t, entry);
+    let full = std::cell::Cell::new(None);
+    let pays = |exclude| {
+        mana::payable(s, t, c.player, cost, exclude, paying).unwrap_or_else(|error| {
+            full.set(Some(error));
+            false
+        })
+    };
+    let result = offered.filter(|slot| {
+        let (mut rest, mut kept) = (able, kept);
+        rest.remove(slot);
+        kept.insert(slot);
+        tap_beside_mana(s, rest, u16::from(left) - 1, kept, &pays)
+    });
+    full.get().map_or(Ok(result), Err)
 }
 
 /// The question of [`CastStep::Objects`].

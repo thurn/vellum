@@ -26,6 +26,7 @@ use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::{Failure, Situation, split_second};
+use crate::card::Measure;
 
 /// The permanents that pay for an ability with themselves, and so cannot also tap for its
 /// mana.
@@ -302,7 +303,23 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     } else {
         None
     };
+    let tapped = a.cost().chooses().then(|| {
+        a.cost().parts().iter().find_map(|part| match part {
+            CostPart::Chosen(CostAction::Tap, chosen)
+                if let Measure::Count(n) = chosen.measure =>
+            {
+                let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
+                let words = s.ability_words(slot, ability);
+                let action = CostAction::Tap;
+                let able =
+                    parts::candidates_through(s, t, player, slot, action, &chosen, words);
+                Some((able, u16::from(n)))
+            }
+            _ => None,
+        })
+    });
     now.funds(s, t).is_some_and(|funds| {
+        let pays = |spent: Bitboard<L::Slot>| {
         let payment = checks_remaining_costs.then(|| {
             ActivationPayment::new(
                 s.object_ref(slot),
@@ -337,6 +354,12 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
             )
         } else {
             funds.pays_for(s, t, cost, spent, paying)
+        }
+        };
+        // A permanent the cost taps cannot also have tapped for its mana.
+        match tapped.flatten() {
+            Some((able, n)) => parts::tap_beside_mana(s, able, n, spent, &pays),
+            None => pays(spent),
         }
     })
 }

@@ -150,14 +150,22 @@ fn decision_of<L: Layout>(
         .about(Bitboard::single(slot))),
         Pending::EnterPaying { slot, picked, .. } => paying_decision(s, t, slot, picked),
         // The question is about the permanent whose mana ability is being activated.
-        Pending::ManaColor { slot, .. } => catalog::decision_among(
-            t,
-            s.controller(slot),
-            ChosenKind::Color,
-            Prompt::new(Purpose::ManaColor),
-            Bitboard::single(slot),
-            |_| true,
-        ),
+        Pending::ManaColor { slot, ability } => {
+            // Only the colors the ability names: "Add {U} or {B}." asks between those two.
+            // An ability whose colors depend on the game names none, and asks any color.
+            let kinds = s
+                .abilities(t, slot)
+                .find(|&(a, _)| a == ability)
+                .map_or(0, |(_, a)| a.produces().colors);
+            catalog::decision_among(
+                t,
+                s.controller(slot),
+                ChosenKind::Color,
+                Prompt::new(Purpose::ManaColor),
+                Bitboard::single(slot),
+                |n| kinds == 0 || kinds & (1 << n) != 0,
+            )
+        }
         Pending::Outlet {
             slot,
             ability,

@@ -211,3 +211,62 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }
 }
+
+/// Whether `n` of `able`, the permanents a part may tap, can be left out of the mana payment
+/// so that `pays` still covers it. `pays` is asked with the permanents that may not tap for
+/// mana: `exclude` and the ones kept for the part.
+///
+/// [CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana abilities must be
+/// activated before costs are paid." A permanent tapped for mana is then a tapped one, and
+/// see [CR 118.3]: "a permanent that's already tapped can't be tapped to pay a cost".
+///
+/// A stack of tokens is one slot for several objects, so where `able` holds one, nothing is
+/// kept back.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub(in crate::casting) fn tap_beside_mana<L: Layout>(
+    s: &State<L>,
+    able: Bitboard<L::Slot>,
+    n: u16,
+    exclude: Bitboard<L::Slot>,
+    pays: &impl Fn(Bitboard<L::Slot>) -> bool,
+) -> bool {
+    if s.count_objects(able) != u64::from(able.count()) {
+        return pays(exclude);
+    }
+    keep_back(able, n, exclude, pays)
+}
+
+/// [`tap_beside_mana`]'s search: every way to keep `n` of `able` back, stopping at the first
+/// that pays. Keeping more back never helps a payment, so a set that fails ends its branch.
+fn keep_back<S: crate::ids::SlotId>(
+    able: Bitboard<S>,
+    n: u16,
+    exclude: Bitboard<S>,
+    pays: &impl Fn(Bitboard<S>) -> bool,
+) -> bool {
+    if able.count() < u32::from(n) {
+        return false;
+    }
+    if n == 0 {
+        return pays(exclude);
+    }
+    let mut every = exclude;
+    every |= able;
+    if pays(every) {
+        return true;
+    }
+    if able.count() == u32::from(n) || !pays(exclude) {
+        return false;
+    }
+    // The sets without a slot already tried: each set of `n` is asked once.
+    let rest = std::cell::Cell::new(able);
+    able.any(|slot| {
+        let mut others = rest.get();
+        others.remove(slot);
+        rest.set(others);
+        let mut kept = exclude;
+        kept.insert(slot);
+        keep_back(others, n - 1, kept, pays)
+    })
+}
