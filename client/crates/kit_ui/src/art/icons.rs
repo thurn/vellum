@@ -558,14 +558,6 @@ const WIDGETS: [Artwork; 73] = [
             },
         ],
     ),
-    // Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
-    mark(
-        AIRBEND,
-        &[stroked(
-            "M1.2 7 H10.6 A2.9 2.9 0 1 0 7.7 4.1 A1.35 1.35 0 0 0 10.2 4.8 M3.4 10 H12.2 A2.3 2.3 0 1 1 9.9 12.3 A1.05 1.05 0 0 1 11.8 11.8",
-            1.6,
-        )],
-    ),
     // A horizontal rift star corner badge (`table::badges`).
     mark(
         WARP,
@@ -779,6 +771,14 @@ const WIDGETS: [Artwork; 73] = [
                 0.9,
             ),
         ],
+    ),
+    // Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
+    mark(
+        AIRBEND,
+        &[stroked(
+            "M1.2 7 H10.6 A2.9 2.9 0 1 0 7.7 4.1 A1.35 1.35 0 0 0 10.2 4.8 M3.4 10 H12.2 A2.3 2.3 0 1 1 9.9 12.3 A1.05 1.05 0 0 1 11.8 11.8",
+            1.6,
+        )],
     ),
     // A jagged crown over its band, the corner badge of a card cast, or castable, for its mayhem
     // cost (`table::badges`). It stands for the crown MTG Arena puts there (`VXnx3DA7NkQ` 13:54.0).

@@ -46,7 +46,8 @@ pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
         .gap(gap)
         .children(buttons.map(|(tab, selected)| {
             let widget = if selected { primary } else { button };
-            let mut tab_button = widget(&input.words.format(&tab.label))
+            let label = input.words.format(&tab.label);
+            let mut tab_button = widget(&label)
                 .min_height(height)
                 .width(width)
                 .min_width(0.0)
@@ -56,7 +57,15 @@ pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
             tab_button.style.padding = [0.0, gap, 0.0, gap];
             if let Some(metrics) = floating {
                 // Keep both words readable when the stack leaves room for a narrow tab.
-                tab_button.style.text.size = metrics.button_text;
+                // Enlarged text shrinks until the longest word fits on a line, but never under
+                // the least text size the phone allows.
+                let room = width - 2.0 * gap;
+                let longest = (label.split_whitespace())
+                    .map(|word| metrics.text_width(word, metrics.button_text * input.font_scale))
+                    .fold(room, f32::max);
+                let least = input.profile.data().checks.text_points.unwrap_or(0.0)
+                    / input.font_scale.max(1.0);
+                tab_button.style.text.size = (metrics.button_text * room / longest).max(least);
                 tab_button.style.fit = false;
                 // Two lines of this text fit in the tab; a longer translation ends in an
                 // ellipsis instead of wrapping past the tab's top and bottom edges.

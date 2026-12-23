@@ -143,6 +143,13 @@ fn fit_payment_label(slots: &PromptSlots, mut button: Element, width: f32) -> El
         button.style.text.size = button.style.text.size.min(two_lines);
         button = button.line_clamp(2);
     }
+    // A payment's button holds its words and the amount as two lines of their own. Each shrinks
+    // to the button's width, since a line that wrapped would run past the button's edges.
+    for line in button.children.iter_mut().flat_map(|pay| &mut pay.children) {
+        line.style.width = Some(width);
+        line.style.fit = true;
+        line.style.fit_least = slots.text_points;
+    }
     button
 }
 

@@ -306,10 +306,17 @@ fn edge_share(
     let line = (type_style::BODY.size * type_style::BODY.line_height * input.font_scale).ceil();
     let row_size = Vec2::new(target + 2.0 * (target + space::S), target);
     // Enlarged text may need more height than the card can spare. Try a row with
-    // the share between the buttons when there is room for it beside the card.
+    // the share between the buttons when there is room for it beside the card. The share is
+    // text, so unlike the buttons alone the row never stands over the prompt's words.
     if high < line
-        && let Some(placement) =
-            edge_stepper(input, slot, safe.rect, row_size, STEP_GAP, theirs, steppers)
+        && let Some(placement) = edge_stepper(
+            input,
+            slot,
+            safe.rect,
+            (row_size, STEP_GAP),
+            (theirs, false),
+            steppers,
+        )
     {
         let mut control = row()
             .name(&name)
@@ -327,8 +334,15 @@ fn edge_share(
     let label_height = high.max(line);
     let gap = STEP_GAP.max(label_height - high);
     let column_size = Vec2::new(target, 2.0 * target + space::S);
-    let placement = edge_stepper(input, slot, safe.rect, column_size, gap, theirs, steppers)
-        .unwrap_or((None, theirs));
+    let placement = edge_stepper(
+        input,
+        slot,
+        safe.rect,
+        (column_size, gap),
+        (theirs, true),
+        steppers,
+    )
+    .unwrap_or((None, theirs));
     let mut control = column().name(&name).gap(space::S).child(more).child(less);
     control.anchor = Some(edge_anchor(subject, placement, gap));
     shown = shown.height(label_height);
@@ -351,14 +365,14 @@ fn edge_anchor(subject: AnchorTarget, (beside, above): (Option<Rect>, bool), gap
 }
 
 /// Tries the card's ends first, then a position beside it when the rows or the life orb
-/// block those ends. A side placement supplies a screen box. The share stays on the card.
+/// block those ends. A side placement supplies a screen box. The share stays on the card. With
+/// `over_pill`, a control that has no other place may stand over what the prompt asks.
 fn edge_stepper(
     input: &HudIn,
     slot: ObjectId,
     safe: Rect,
-    control_size: Vec2,
-    gap: f32,
-    theirs: bool,
+    (control_size, gap): (Vec2, f32),
+    (theirs, over_pill): (bool, bool),
     steppers: &mut Vec<Rect>,
 ) -> Option<(Option<Rect>, bool)> {
     let layout = input.placement_scene?;
@@ -401,7 +415,11 @@ fn edge_stepper(
     };
     let (selected, placed) = layout
         .place("divide stepper", occupied(true), boxes())
-        .or_else(|| layout.place("divide stepper", occupied(false), boxes()))?;
+        .or_else(|| {
+            over_pill
+                .then(|| layout.place("divide stepper", occupied(false), boxes()))
+                .flatten()
+        })?;
     steppers.push(placed);
     if candidates[selected].0 < vertical.len() {
         Some((None, placed.y < card.y))

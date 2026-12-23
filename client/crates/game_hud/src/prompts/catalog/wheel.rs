@@ -63,6 +63,17 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
     if let Some(remaining) = mana.remaining {
         panel.children.push(progress(&mana.picked, remaining));
     }
+    // The row of picked mana makes the panel taller, and in a small window its top then reaches
+    // the stack's front card. The panel moves down to stand below the card.
+    let drop = mana
+        .remaining
+        .and(crate::prompts::bar::front_of_stack(input))
+        .zip(ring.style.height)
+        .filter(|(card, _)| card.x < slot.right() && slot.x < card.right())
+        .map_or(0.0, |(card, ring)| {
+            let height = ring + space::S + size::MANA_WHEEL_PROGRESS;
+            (card.bottom() + space::S - (slot.centre().y - height / 2.0)).max(0.0)
+        });
     panel.children.push(ring);
     if let Some(decline) = decline {
         // No wider than the ring above it: the ordinary button's least width reaches past the
@@ -82,19 +93,20 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
         .filter(|pool| pool.y > slot.y && pool.x < slot.right() && slot.x < pool.right())
         .map_or(0.0, |pool| (slot.bottom() + space::S - pool.y).max(0.0));
     // On the narrowest phones the ring reaches a few points over the card on the stack that
-    // asks for the color. The wheel moves left to stand clear of it.
+    // asks for the color. The wheel moves left to stand clear of it, unless it stands below it.
     let half = panel.style.width.unwrap_or(0.0) / 2.0;
     let right = slot.centre().x + half;
     let shift = input
         .placement_scene
         .into_iter()
         .flat_map(|scene| scene.group(Group::Stack))
+        .filter(|_| drop == 0.0)
         .filter(|card| card.x < right && card.y < slot.bottom() && slot.y < card.bottom())
         .map(|card| right - card.x)
         .fold(0.0, f32::max)
         .min(slot.centre().x - half);
     panel.anchor = Some(Anchor::Point(
-        slot.centre() - Vec2::new(shift, lift),
+        slot.centre() + Vec2::new(-shift, drop - lift),
         Vec2::splat(0.5),
     ));
     panel.layer_depth = LayerDepth::AboveCards;

@@ -12,10 +12,12 @@ use vellum_protocol::script::Subject;
 
 use super::view::{subtitle, turn_action};
 use super::{Controls, Message, captioned_dock, dock_sized};
-use crate::hud::{HudIn, placement_scene::Group, players::face_centre};
+use crate::hud::placement_scene::{Group, rect};
+use crate::hud::{HudIn, players::face_centre};
 use crate::prompts::bar_buttons;
 use game_table::words::Words;
 use kit_base::data::profiles::{Heading, SlotName};
+use kit_base::geometry::Rect;
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{
@@ -129,7 +131,7 @@ pub(super) fn candidate_dock(
         .filter(|b| !b.primary)
         .rev()
         .map(|b| super::dock_sized(candidate_button(b, false)));
-    let rows = candidates.len() + usize::from(title.is_some());
+    let rows = (candidates.len(), title.is_some());
     let dock =
         super::question::bar_column(input.profile)
             .children(title)
@@ -240,6 +242,19 @@ fn dock_corner(input: &HudIn) -> Vec2 {
     )
 }
 
+/// The box of the front card or ability on the stack, or of the one resolving, where the
+/// profile anchors the stack to the window. `None` while there is neither.
+pub(in crate::prompts) fn front_of_stack(input: &HudIn) -> Option<Rect> {
+    [input.view, input.played]
+        .into_iter()
+        .flatten()
+        .any(|view| view.stack_with_resolving().next().is_some())
+        .then_some(())?;
+    let layout = input.profile.layout();
+    let (low, high) = layout.stack_front(&layout.fit(input.window))?;
+    Some(rect(low.x, low.y, high.x - low.x, high.y - low.y))
+}
+
 /// The heading: what the prompt asks, `asks`, centred on the line across the middle of the
 /// table, over a soft dark band, with the prompt's subtitle under it where it has one. It lets
 /// the pointer through, so it never covers a card the prompt picks.
@@ -289,9 +304,14 @@ fn line(
         .chain(inspector_left)
         .fold(safe_left, f32::max)
         .min(safe_right - size::BUTTON_WIDTH.min(width));
+    let stack_left = front_of_stack(input)
+        .filter(|card| meets_band(*card))
+        .map(|card| card.x - space::M);
+    // Beside a panel on the left the band has no room to centre, so it ends at the stack.
     let right = right
         .into_iter()
         .chain(inspector_right)
+        .chain(stack_left.filter(|_| left > safe_left))
         .fold(safe_right, f32::min)
         .clamp((left + size::BUTTON_WIDTH).min(safe_right), safe_right);
     let band_width = (heading.width * width).min((right - left).max(0.0));
@@ -300,17 +320,27 @@ fn line(
     let first = left + band_width / 2.0;
     let last = (right - band_width / 2.0).max(first);
     let centre = (safe_left + width / 2.0).clamp(first, last);
-    let words = text(asks)
+    // The band may fade out under the stack, but its words wrap before they reach a card there.
+    let words_width = stack_left
+        .map(|left| 2.0 * (left - centre))
+        .filter(|width| *width >= size::BUTTON_WIDTH)
+        .map_or(band_width, |width| width.min(band_width));
+    let mut words = text(asks)
         .style(style)
         .color(color::QUESTION_TITLE)
         .text_align(TextAlign::Center)
         .drop_shadow(shadow::QUESTION_TITLE.to_vec())
         .passes(true);
+    words.style.max_width = Some(words_width);
     let below = subtitle(
         prompt,
         input.words,
         style.size * type_style::BODY.size / type_style::TITLE.size,
-    );
+    )
+    .map(|mut below| {
+        below.style.max_width = Some(words_width);
+        below
+    });
     let mut band = column()
         .name("prompt heading")
         .align_items(Align::Center)

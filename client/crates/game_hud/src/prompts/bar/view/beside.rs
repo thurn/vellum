@@ -22,14 +22,14 @@ pub(super) struct Controls {
 }
 
 /// A free box near the middle band that holds `words`, a question and the line under it with its
-/// size, on as many lines as they take there. Where the rows leave no such box, the pill may cover
+/// size, on as many lines as they take there at `font_scale`. Where the rows leave no such box, the pill may cover
 /// permanents, whose faces a player can open, but never the cards on the stack.
 pub(super) fn place(
     scene: &PlacementScene,
     slots: &PromptSlots,
     controls: &Controls,
     words: (&str, Option<(&str, f32)>),
-    min_width: f32,
+    (min_width, font_scale): (f32, f32),
 ) -> Option<Rect> {
     let band = slots.middle;
     let gap = slots.metrics.asked_gap;
@@ -70,7 +70,15 @@ pub(super) fn place(
         .flat_map(|group| scene.group(group))
         .map(|card| grown(card, -slots.metrics.overlap));
     let all: Vec<Rect> = fixed.iter().copied().chain(rows).collect();
-    let find = |obstacles: &[Rect]| nearest(slots, controls.over, obstacles, words, min_width);
+    let find = |obstacles: &[Rect]| {
+        nearest(
+            slots,
+            controls.over,
+            obstacles,
+            words,
+            (min_width, font_scale),
+        )
+    };
     find(&all).or_else(|| find(&fixed))
 }
 
@@ -82,10 +90,10 @@ fn nearest(
     over: f32,
     obstacles: &[Rect],
     words: (&str, Option<(&str, f32)>),
-    min_width: f32,
+    (min_width, font_scale): (f32, f32),
 ) -> Option<Rect> {
-    let height = |width: f32| words_height(words, width, slots);
-    let line = slots.metrics.pill_text * slots.font_scale * type_style::TITLE.line_height;
+    let height = |width: f32| words_height(words, width, font_scale, slots);
+    let line = slots.metrics.pill_text * font_scale * type_style::TITLE.line_height;
     let (top, bottom) = (slots.clearance.y, over.min(slots.strip_top()));
     let middle = slots.middle.centre().y;
     let least = min_width.max(slots.metrics.button_min_width);

@@ -92,6 +92,12 @@ fn play_actions<L: Layout>(mut runner: Runner<L>, scenario: &Scenario) -> Result
             .act(action)
             .map_err(|message| fail(Some(i), message))?;
     }
+    // Play on to the next decision. What the last action put on the stack, such as the ability
+    // of a land that enters, resolves on the way there when no player has anything to do first.
+    runner.upcoming = None;
+    runner
+        .position()
+        .map_err(|message| fail(scenario.actions.len().checked_sub(1), message))?;
     if let Some(comparison) = &runner.comparison {
         comparison
             .check_state(&runner.s)

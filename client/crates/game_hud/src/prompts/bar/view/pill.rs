@@ -98,6 +98,18 @@ pub(super) fn in_bar(
     })
 }
 
+/// The width of the narrowest pill that breaks no word of the title `asks`, or of the subtitle
+/// `below` at `below_size`, over two lines.
+fn least_width(asks: &str, below: Option<&str>, below_size: f32, slots: &PromptSlots<'_>) -> f32 {
+    let scaled = below_size * slots.font_scale;
+    let sub_word = below
+        .into_iter()
+        .flat_map(str::split_whitespace)
+        .map(|word| slots.metrics.text_width(word, scaled))
+        .fold(0.0, f32::max);
+    slots.word_width(asks).max(sub_word) + 2.0 * slots.metrics.pill_padding
+}
+
 /// The pill that says what `prompt` asks, `asks`, at `place`, with the prompt's subtitle on a
 /// line under it where it has one: a fixed width, so that a long question is laid out on as
 /// many lines as it takes. It lets the pointer through, so it never covers a card the prompt
@@ -124,6 +136,11 @@ fn pill(
     let (x, end) = pill_span(asks, place, slots);
     let below_line = below_size * type_style::BODY.line_height;
     let mut height = line + below_line * lines(below_text.as_deref(), below_size, end - x, slots);
+    if !matches!(place, PillPlace::Over(_)) {
+        // Enlarged text makes each line taller, and the places tried on the table have to clear
+        // the cards at that height.
+        height = padding + (height - padding) * slots.font_scale;
+    }
     let between = matches!(place, PillPlace::Over(_))
         .then(|| {
             let subtitle = below_text
@@ -149,17 +166,9 @@ fn pill(
         _ => centred,
     };
     let top = between.map_or(top, |gap| gap.y + (gap.height - height) / 2.0);
-    let min_width = {
-        let sub_word = below_text.as_deref().map_or(0.0, |sub| {
-            let scaled = below_size * slots.font_scale;
-            sub.split_whitespace()
-                .map(|word| slots.metrics.text_width(word, scaled))
-                .fold(0.0, f32::max)
-        });
-        slots.word_width(asks).max(sub_word) + 2.0 * padding
-    };
+    let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
-    let mut squeezed = false;
+    let mut squeezed = None;
     if between.is_none()
         && let Some(scene) = slots.scene
     {
@@ -182,6 +191,12 @@ fn pill(
     }
     let mut title = text(asks).style(style).text_align(TextAlign::Center);
     title.style.fit = one_line;
+    let mut below = below;
+    if let Some(scale) = squeezed {
+        for words in std::iter::once(&mut title).chain(&mut below) {
+            words.style.text.size *= scale / slots.font_scale;
+        }
+    }
     let mut pill = match below {
         Some(below) => column()
             .align_items(Align::Stretch)
@@ -202,7 +217,7 @@ fn pill(
             Vec2::new(0.0, 0.5),
         ),
         // The box is as tall as the estimated lines, which can be more than the words take.
-        (None, _) if squeezed => Anchor::Point(
+        (None, _) if squeezed.is_some() => Anchor::Point(
             Vec2::new(bounds.x, bounds.y + bounds.height / 2.0),
             Vec2::new(0.0, 0.5),
         ),
@@ -213,10 +228,11 @@ fn pill(
 }
 
 /// Where the pill holding `words`, a question and the line under it with its size, stands on a
-/// table that is not shaded, and whether it was fitted in beside the cards (`beside::place`)
-/// because no line across the screen clears them. It would stand at `preferred`, and takes
-/// `needed` to say the question on one line. `least` is the width of the question's longest word,
-/// and that of a pill which holds the longest word of either.
+/// table that is not shaded. Where no line across the screen clears the cards, it is fitted in
+/// beside them (`beside::place`), and the font scale its words take there is given too: the
+/// player's, or the largest below it that leaves the stack uncovered. The pill would stand at
+/// `preferred`, and takes `needed` to say the question on one line. `least` is the width of the
+/// question's longest word, and that of a pill which holds the longest word of either.
 fn on_table(
     scene: &PlacementScene,
     slots: &PromptSlots<'_>,
@@ -224,15 +240,25 @@ fn on_table(
     words: (&str, Option<(&str, f32)>),
     (preferred, needed): (Rect, f32),
     (word_width, min_width): (f32, f32),
-) -> (Rect, bool) {
-    let clear = pill_slot(scene, slots, preferred, needed, word_width);
-    if clear.is_none()
-        && let Some(room) = beside::place(scene, slots, controls, words, min_width)
-    {
-        return (room, true);
+) -> (Rect, Option<f32>) {
+    let clear = pill_slot(scene, slots, words, (preferred, needed), word_width);
+    if clear.is_none() {
+        let smaller = (slots.metrics.pill_smaller_text)
+            .into_iter()
+            .filter(|scale| *scale < slots.font_scale);
+        let fitted = std::iter::once(slots.font_scale)
+            .chain(smaller)
+            .find_map(|scale| {
+                let least = min_width * scale / slots.font_scale;
+                let room = beside::place(scene, slots, controls, words, (least, scale))?;
+                Some((room, Some(scale)))
+            });
+        if let Some(fitted) = fitted {
+            return fitted;
+        }
     }
     let bounds = clear.unwrap_or(preferred);
-    (clear_life_orb(bounds, words, slots, scene), false)
+    (clear_life_orb(bounds, words, slots, scene), None)
 }
 
 /// The left and right edges available to the pill at `place` before checking `split_gap`.
@@ -448,21 +474,24 @@ fn over_slot(
 /// Tries the pill at `preferred` and then at the nearest quiet height. Off the middle band,
 /// where neither the phase icon, a shared pile nor a stacked button stands, the pill takes the
 /// prompt's full width. A pill narrower than `needed`, the width its words take on one line,
-/// wraps, so it must be clear of cards for two lines. When cards fill the middle of the board
+/// wraps, so it must be clear of cards for all the lines of `words`, at least two. When cards fill the middle of the board
 /// from top to bottom, the pill can use the space to either side of those cards. `None` where
 /// every such place is taken.
 fn pill_slot(
     scene: &PlacementScene,
     slots: &PromptSlots,
-    preferred: Rect,
-    needed: f32,
+    words: (&str, Option<(&str, f32)>),
+    (preferred, needed): (Rect, f32),
     word_width: f32,
 ) -> Option<Rect> {
     let gap = slots.metrics.asked_gap;
     let padding = slots.metrics.pill_padding;
     let height = preferred.height;
-    // A narrower pill can wrap. Reserve an extra line when finding its slot.
-    let tall = 2.0 * height - padding;
+    // A narrower pill can wrap. Reserve an extra line when finding its slot, or as many as the
+    // words take at that width.
+    let tall = |width: f32| {
+        (2.0 * height - padding).max(words_height(words, width, slots.font_scale, slots))
+    };
     let cards: Vec<_> = [
         Group::YourRows,
         Group::TheirRows,
@@ -501,7 +530,11 @@ fn pill_slot(
         } else {
             rect(slots.bar.x, y, slots.bar.width, height)
         };
-        let high = if bounds.width >= needed { height } else { tall };
+        let high = if bounds.width >= needed {
+            height
+        } else {
+            tall(bounds.width)
+        };
         Some(Candidate {
             bounds,
             clearance: rect(slots.bar.x, y - gap, slots.bar.width, high + 2.0 * gap),
@@ -511,7 +544,9 @@ fn pill_slot(
     let end = preferred.right();
     let (left, right) = cards
         .iter()
-        .filter(|card| card.y < preferred.y + tall + gap && card.bottom() > preferred.y - gap)
+        .filter(|card| {
+            card.y < preferred.y + tall(preferred.width) + gap && card.bottom() > preferred.y - gap
+        })
         .fold((end, preferred.x), |(left, right), card| {
             (left.min(card.x), right.max(card.right()))
         });
@@ -528,7 +563,7 @@ fn pill_slot(
             let bounds = rect(left, preferred.y, width, height);
             let clearance = inset(
                 Rect {
-                    height: tall,
+                    height: tall(width),
                     ..bounds
                 },
                 -gap,
@@ -579,16 +614,17 @@ fn wrapped_lines(
 }
 
 /// Estimates how tall a pill `width` wide is with a question and, under it, a line of the size
-/// given with it, each wrapped onto as many lines as it takes.
+/// given with it, each wrapped onto as many lines as it takes at `font_scale`.
 pub(super) fn words_height(
     (asks, subtitle): (&str, Option<(&str, f32)>),
     width: f32,
+    font_scale: f32,
     slots: &PromptSlots<'_>,
 ) -> f32 {
     let padding = slots.metrics.pill_padding;
     let inner = (width - 2.0 * padding).max(1.0);
     let tall = |text, size: f32, line_height: f32| {
-        let size = size * slots.font_scale;
+        let size = size * font_scale;
         size * line_height * wrapped_lines(text, inner, size, &slots.metrics) as f32
     };
     let title = tall(asks, slots.metrics.pill_text, type_style::TITLE.line_height);
@@ -616,7 +652,7 @@ fn clear_life_orb(
         return bounds;
     }
 
-    let height = words_height(words, bounds.width, slots);
+    let height = words_height(words, bounds.width, slots.font_scale, slots);
     let gap = slots.metrics.asked_gap;
     if orb.y < bounds.y + height + gap {
         bounds.y = (orb.y - gap - height).max(slots.clearance.y);
