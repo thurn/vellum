@@ -147,6 +147,7 @@
       "ignite.toml"
     ],
     "tools/src/vellum_tools/oracle_runner.py": [
+      "tools/oracles/VellumForgeHarness.java",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java"
     ],
