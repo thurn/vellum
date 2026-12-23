@@ -1,4 +1,4 @@
-//! Checks that a prompt leaves the card it asks about readable.
+//! Checks that what a prompt asks can be read, and leaves the card it asks about readable.
 
 use game_hud::prompts::bar::NAME as PROMPT;
 use kit_base::geometry::Rect;
@@ -14,6 +14,68 @@ fn front_of_stack(frame: &Frame, context: &Context) -> Option<u32> {
     let front = stack_cards(frame, context).max_by(|&a, &b| frame.compare_paint(a, b))?;
     let raised = frame.resolved[front as usize].state.has(StateBits::RAISED);
     (!raised).then_some(front)
+}
+
+/// Whether element `index` is text that says what a prompt asks: a text in the prompt's region
+/// that is not a button's label.
+fn is_question(frame: &Frame, index: u32) -> bool {
+    frame.resolved[index as usize].role == Role::Text
+        && !seen::in_or_under(frame, index, |parent| parent.interactive)
+        && seen::in_or_under(frame, index, |parent| {
+            parent.role == Role::Region && frame.name(parent.name) == PROMPT
+        })
+}
+
+/// Asking control: no control is drawn over a line of what a prompt asks, as the phone's phase
+/// button stood over the end of a question as wide as the screen. "Text overlaps nothing"
+/// allows a control over a line of text, because a button may stand over a notice that fades,
+/// but a question stays until it is answered and must be readable all that time. A line under a
+/// panel that holds the control, such as an open menu, is not judged.
+#[must_use]
+pub fn asking_control(frame: &Frame, context: &Context) -> Vec<Fault> {
+    let controls: Vec<(u32, Rect)> = seen::flat_controls(frame)
+        .filter(|&index| seen::opaque(frame, context, index))
+        .filter_map(|index| {
+            let rect = visible_bounds(&frame.resolved[index as usize])?;
+            Some((index, seen::shrunk(rect)?))
+        })
+        .collect();
+    let mut faults: Vec<(u32, u32)> = seen::seen_lines(frame, context)
+        .into_iter()
+        .filter(|&(index, _)| {
+            is_question(frame, index)
+                && !frame.resolved[index as usize]
+                    .state
+                    .has(StateBits::DEPARTING)
+        })
+        .flat_map(|(index, line)| {
+            controls.iter().filter_map(move |&(control, rect)| {
+                let meet = intersection(line, rect)?;
+                (painted_over(frame, index, meet.centre()) == Some(control))
+                    .then_some((index, control))
+            })
+        })
+        .collect();
+    faults.dedup();
+    faults
+        .into_iter()
+        .map(|(index, control)| {
+            let [under, over] = [index, control].map(|index| Subject {
+                locator: locator_of(frame, index),
+                rect: bounds(&frame.resolved[index as usize]),
+            });
+            Fault {
+                rule: Rule::TextOverlap,
+                message: format!(
+                    "{} covers {}, which says what the prompt asks",
+                    over.describe(),
+                    under.describe()
+                ),
+                elements: vec![under, over],
+                at: context.at,
+            }
+        })
+        .collect()
 }
 
 /// Asking card: the words of what a prompt asks, and the pill they may be written on, do not cover
@@ -48,12 +110,7 @@ pub fn asking_card(frame: &Frame, context: &Context) -> Vec<Fault> {
     (0..frame.resolved.len() as u32)
         .filter_map(|index| {
             let element = &frame.resolved[index as usize];
-            let asks = drawn(element)
-                && element.role == Role::Text
-                && !seen::in_or_under(frame, index, |parent| parent.interactive)
-                && seen::in_or_under(frame, index, |parent| {
-                    parent.role == Role::Region && frame.name(parent.name) == PROMPT
-                });
+            let asks = drawn(element) && is_question(frame, index);
             let rect = asks.then(|| visible_bounds(element)).flatten()?;
             let meet = intersection(rect, face)?;
             painted_over(frame, index, meet.centre())
