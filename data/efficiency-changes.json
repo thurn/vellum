@@ -3265,5 +3265,10 @@
     "label": "A landing no longer builds `client-boundary` when it also changes the client, because `client-clippy` type-checks the same library there; release trains still run it. In the 12 hours to 4:30 AM Pacific on December 23, cloud landings built it 48 times for 210 wall minutes at 1.9 cores, the second largest build after `clippy` (331 minutes; `client-clippy` 200). It had 0 failures in 929 runs. Of the 14 landings in that time that changed the protocol or message crates, 12 also changed the client.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A repair ticket for several failed native checks, and the regression guide, say to name them all in one `ignite test` command. In a cloud container one `oracle-nightly` check took 20 seconds and 16 checks in one command took 26 seconds.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
