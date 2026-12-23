@@ -527,12 +527,6 @@ def taps_others(cards: Cards) -> bool:
     )
 
 
-def enters_stunned(cards: Cards, name: str) -> bool:
-    """Whether `name` enters tapped with stun counters, which XMage's setup gives it."""
-    oracle = cards.oracle.get(name, "")
-    return re.search(r"enters tapped with [^.]*stun counter", oracle) is not None
-
-
 def battlefield_card(
     faces: Faces, cards: Cards, who: str, permanent: Json, start: str, index: int
 ) -> list[str]:
@@ -547,7 +541,7 @@ def battlefield_card(
     counters = cast("Json | None", permanent["counters"])
     if (
         retap
-        and enters_stunned(cards, name)
+        and cards.enters_stunned(name)
         and (counters or {}).get("kind")
         in (
             None,

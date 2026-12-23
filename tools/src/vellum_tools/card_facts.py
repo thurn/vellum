@@ -542,6 +542,11 @@ class Cards:
             for instruction in cast(list[Json], ability.get("instructions", []))
         )
 
+    def enters_stunned(self, card: str) -> bool:
+        """Whether `card` enters tapped with stun counters, which XMage's setup gives it."""
+        text = self.oracle.get(card, "")
+        return re.search(r"enters tapped with [^.]*stun counter", text) is not None
+
     def untaps_up_to(self, card: str) -> bool:
         """Whether resolving `card` untaps up to some number of permanents, which XMage first
         offers to do for all its controller's tapped lands ("Include your tapped lands to

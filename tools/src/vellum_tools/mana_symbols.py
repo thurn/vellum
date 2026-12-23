@@ -432,8 +432,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             count = NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter} counters from among"])
         if "total_mana_value" in part:
-            # CR 701.59a: "Collect evidence N" is exiling cards with total mana value N or
-            # greater from the graveyard.
+            # Both oracles name the keyword, not the exile it means (see CR 701.59a).
             return ", ".join([*words, f"Collect evidence {part['total_mana_value']}"])
         if part.get("of") == "Chosen" and part["action"] in CHOSEN_COSTS:
             # "Sacrifice a creature", "Discard a card" and "Exile a card from your
