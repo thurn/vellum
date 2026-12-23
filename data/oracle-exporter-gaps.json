@@ -1791,5 +1791,29 @@
     "card": "Jasmine Dragon Tea Shop",
     "scenario": "generated 8: spend restricted White mana on the battlefield",
     "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Archenemy's Charm",
+    "scenario": "generated 15: unavailable from hand without targets",
+    "gap": "Forge's harness asks only whether the parts of a spell already chosen have targets, and a modal spell's modes are not chosen at that point, so it reports the Charm as castable with no legal target for any mode. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consult the Star Charts",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage chooses the cards taken from the top of the library as targets, and the exporter queues no answer for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consult the Star Charts",
+    "scenario": "generated 10: cast with options 1 from hand",
+    "gap": "XMage chooses the cards taken from the top of the library as targets, and the exporter queues no answer for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Terminal Velocity",
+    "scenario": "generated 14: put a permanent from hand with only P0 holding a match from hand",
+    "gap": "The exporter's answer to the optional choice of a card in hand is not one XMage accepts here. Forge plays the scenario."
   }
 ]

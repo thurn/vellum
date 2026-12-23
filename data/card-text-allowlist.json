@@ -838,5 +838,21 @@
       "any",
       "battlefield"
     ]
+  },
+  "Dual-Sun Technique": {
+    "reason": "wording",
+    "note": "The renderer says \"if that creature is a permanent with a +1/+1 counter on it\" for Oracle's \"if it has a +1/+1 counter on it\". Same object, same counter.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Focus Fire": {
+    "reason": "wording",
+    "note": "\"Creatures or Spacecrafts you control\" counts each permanent that is either or both once, as \"creatures and/or Spacecraft\" does.",
+    "missing": [
+      "and/or"
+    ],
+    "extra": []
   }
 }

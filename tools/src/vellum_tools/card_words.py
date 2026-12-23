@@ -60,6 +60,14 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bless than or equal to\b", "at most"),
     (r"\bgreater than or equal to\b", "at least"),
     (r"\bpermanent that's one or more colors\b", "colored permanent"),
+    # The turn cannot change while a spell is being cast or a trigger of that turn resolves.
+    (r"\bif it(?:'s| is) your turn\b", "during your turn"),
+    # A card in your graveyard is yours, so its owner's control is your control.
+    (
+        r"(\byour graveyard to the battlefield(?: tapped)?) under (?:its|their) "
+        r"(?:owner's|owners') control\b",
+        r"\1",
+    ),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),

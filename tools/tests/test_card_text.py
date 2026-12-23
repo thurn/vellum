@@ -90,6 +90,15 @@ def compared(oracle: str, rendered: str) -> Diff:
             "Exile target permanent that's one or more colors.",
             "Exile target colored permanent.",
         ),
+        (
+            "This spell costs {1} less to cast during your turn.",
+            "This spell costs {1} less to cast if it's your turn.",
+        ),
+        (
+            "Return target land card from your graveyard to the battlefield tapped.",
+            "Return target land card in your graveyard to the battlefield tapped "
+            "under its owner's control.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
