@@ -5055,11 +5055,11 @@ generation it has passed.
   Until December 23 it sorted before every other check and took its whole family
   with it. That day 40 new `client-interface` checks put all 327,200 of that
   family first, and trains ended the sweeps before `client-test`, which went
-  over 24 hours without a verdict.
-  Families and their batches run in the order of their oldest check, with every
-  family keyed to a platform before the portable ones. Only machines of that
-  platform can run those, and a train often cuts a sweep short after a few
-  minutes, which large portable families with new checks used to fill.
+  over 24 hours without a verdict. Families and their batches run in the order
+  of their oldest check, with every family keyed to a platform before the
+  portable ones. Only machines of that platform can run those, and a train often
+  cuts a sweep short after a few minutes, which large portable families with new
+  checks used to fill.
 - It runs in the `tip` class on the cores train verification leaves free. Before
   each family and batch, once its listing is made, and each minute while a batch
   runs, it asks the hub whether a train needs its platform: a new cut, a
