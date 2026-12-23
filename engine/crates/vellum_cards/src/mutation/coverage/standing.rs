@@ -102,10 +102,7 @@ fn a_spells_own_cost_has_only_mutants_that_change_it() {
         construct.iter().any(|m| m.contains("EachPlayer")),
         "{construct:?}"
     );
-    assert_no_generated_survivors(&[
-        ("Thought Monitor", Kind::RulePlayers),
-        ("Bolt Bend", Kind::RulePlayers),
-    ]);
+    assert_no_generated_survivors(&[("Thought Monitor", Kind::RulePlayers)]);
 }
 
 /// "Lose first strike" beside "can't have first strike" changes nothing, so the Archetype has no

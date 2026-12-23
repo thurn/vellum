@@ -192,8 +192,8 @@ fn trigger_event_subject_and_frequency_regressions() {
         // Evolve can trigger on toughness alone. Renown must stop after the first hit.
         ("Experiment One", Kind::TriggerCondition),
         ("Topan Freeblade", Kind::TriggerCondition),
-        // A counter placed on another creature must not make a Beast.
-        ("Herd Baloth", Kind::TriggerSubject),
+        // A counter placed on another creature must not make it trigger.
+        ("Sharktocrab", Kind::TriggerSubject),
         // Follow a suspended card through the upkeep that removes its last counter.
         ("Living End", Kind::TriggerEvent),
         ("Living End", Kind::TriggerPlayer),
@@ -730,7 +730,7 @@ fn generated_static_restrictions_grants_and_replacement_regressions() {
         ("Arcane Teachings", Kind::StaticAffected),
         ("Arcane Teachings", Kind::StaticModification),
         ("Wild Nacatl", Kind::StaticCondition),
-        ("Fanged Flames", Kind::Keyword),
+        ("Molten Nursery", Kind::Keyword),
     ]);
     // Every non-equivalent `ReplacementEvent` mutant of Hardened Scales (filter, controller,
     // counter kind and disabled) is killed by generated scenarios under `Seen::ByOracles`;
