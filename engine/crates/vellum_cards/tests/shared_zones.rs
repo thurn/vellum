@@ -30,10 +30,15 @@ impl Game {
     /// A shared-deck game of `deck`, in the precombat main phase of `active`'s turn 3, with
     /// every card in the shared library. The game's events are recorded.
     fn new(deck: &[(u8, &'static str)], active: Seat) -> Self {
+        Self::new_at(deck, active, TurnStep::PrecombatMain)
+    }
+
+    /// [`Game::new`], in `step` of that turn.
+    fn new_at(deck: &[(u8, &'static str)], active: Seat, step: TurnStep) -> Self {
         let t = GameTable::new(Format::SHARED_DECK, &CARDS, [deck, &[]]).unwrap();
         let mut s = State::new(&t, 0, Profile::EXACT).unwrap();
         assert!(s.shares_zones());
-        s.board().begin_at(3, active, TurnStep::PrecombatMain);
+        s.board().begin_at(3, active, step);
         let mut x = Scratch::new();
         x.events = Sink::recording();
         Game { t, s, x }
@@ -128,6 +133,29 @@ fn either_player_casts_a_card_given_flashback_from_the_shared_graveyard() {
         assert_eq!(Game::spell_controller(&g.s, bolt), Some(player));
         // The caster took the card out of the shared graveyard, and owns it on the stack.
         assert_eq!(g.s.object(bolt).owner(), Some(player));
+    }
+}
+
+/// Shard Phoenix says "{R}{R}{R}: Return this card from your graveyard to your hand. Activate
+/// only during your upkeep." A card in the shared graveyard has no controller, so "your" is the
+/// player who would activate the ability.
+#[test]
+fn either_player_activates_a_conditional_ability_from_the_shared_graveyard() {
+    use names::{MOUNTAIN, SHARD_PHOENIX};
+    let deck = [(1, SHARD_PHOENIX), (8, MOUNTAIN)];
+    for player in [Seat::P0, Seat::P1] {
+        let mut g = Game::new_at(&deck, player, TurnStep::Upkeep);
+        let phoenix = g.put(SHARD_PHOENIX, player, Zone::Graveyard);
+        for _ in 0..3 {
+            g.put(MOUNTAIN, player, Zone::Battlefield);
+        }
+        let activates =
+            |o: Opt| matches!(o, Opt::Activate { slot, .. } if slot == phoenix);
+        g.play(
+            |_, d| d.candidates.options().find(|&o| activates(o)),
+            |s| s.object(phoenix).zone() == Zone::Hand,
+        );
+        assert_eq!(g.s.object(phoenix).owner(), Some(player));
     }
 }
 
