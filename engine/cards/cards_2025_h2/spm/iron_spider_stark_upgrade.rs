@@ -70,6 +70,7 @@ pub mod scenarios {
                 THEM.counters(THOPTER, PLUS, 0),
             ]),
         Scenario::new("One counter among your artifacts can't pay for the draw")
+            .hand(P0, &[Prop::Equipment])
             .permanents(
                 P0,
                 &[

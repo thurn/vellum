@@ -36,7 +36,7 @@ static DOUBLE_COUNTERS: CardDef = card(
                 zone: Zone::Battlefield,
                 filter: Filter::Types(Types::CREATURE),
             },
-            kind: CounterKind::PlusOne,
+            kind: Some(CounterKind::PlusOne),
         })])],
 );
 

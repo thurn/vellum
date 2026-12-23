@@ -702,5 +702,42 @@
     "diff": [
       "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
     ]
+  },
+  "Anti-Venom, Horrifying Healer": {
+    "reason": "wording",
+    "note": "Oracle says \"if he was cast\" and the renderer \"if you cast it\". A permanent spell enters under the control of the player who cast it, so both ask whether he entered as a spell that his controller cast.",
+    "diff": [
+      "Anti-Venom, Horrifying Healer: when ~ enters , if {+you cast+} it [-was cast-] , return target creature card from your graveyard to the battlefield ."
+    ]
+  },
+  "Cheering Crowd": {
+    "reason": "wording",
+    "note": "A turn's first main phase is its precombat main phase (CR 505.1a). \"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
+    "diff": [
+      "Cheering Crowd: at the beginning of each player's [-first-] {+precombat+} main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
+    ]
+  },
+  "Iron Spider, Stark Upgrade": {
+    "reason": "wording",
+    "note": "\"Each creature artifact or Vehicle\" and \"each artifact creature and/or Vehicle\" name the same permanents, and each gets one counter even if it is both.",
+    "diff": [
+      "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each {+creature+} artifact [-creature and/or-] {+or+} Vehicle you control ."
+    ]
+  },
+  "Miles Morales": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
+    "diff": [
+      "Miles Morales: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures .",
+      "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
+      "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
+    ]
+  },
+  "Spider-Man Noir": {
+    "reason": "wording",
+    "note": "\"That creature\" is the attacker Oracle calls \"it\", and the surveil takes the number of counters on it directly rather than through X. Both read the count after the counter is put.",
+    "diff": [
+      "Spider-Man Noir: whenever a creature you control attacks alone , put a +1/+1 counter on [-it-] {+that creature+} . [-then-] surveil [-X , where X is-] the number of counters on [-it-] {+that creature+} ."
+    ]
   }
 }

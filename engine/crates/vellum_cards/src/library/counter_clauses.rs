@@ -156,6 +156,8 @@ pub const PUT_FOR_DAMAGE: &[Scenario] = &[
             ME.attacks_with(ANTI_VENOM),
             Action::choose(P1, DecisionKind::Blocker, BEAR),
             Action::choose(P1, DecisionKind::Blocker, props::VANILLA.card),
+            ME.chooses(DecisionKind::DamageDivision, props::VANILLA.card),
+            ME.chooses(DecisionKind::DamageDivision, BEAR),
             advance_to(1, TurnStep::EndOfCombat),
             ME.counters(ANTI_VENOM, PLUS, 4),
             ME.pt(ANTI_VENOM, 9, 9),
