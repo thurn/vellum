@@ -583,6 +583,7 @@ pub const JOIN: &str = "join";
 pub const OPEN_ROOM: &str = "open_room";
 pub const REJOIN_ROOM: &str = "rejoin_room";
 pub const RESUME_ROOM: &str = "resume_room";
+pub const CANCEL_JOIN: &str = "cancel_join";
 pub const SEAT_AGENT: &str = "seat_agent";
 pub const ADD_SEAT: &str = "add_seat";
 pub const REMOVE_SEAT: &str = "remove_seat";
@@ -629,6 +630,7 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         ),
         SessionCommand::Rejoin { name } => (REJOIN_ROOM, value(name)),
         SessionCommand::ResumeRoom => (RESUME_ROOM, None),
+        SessionCommand::CancelJoin => (CANCEL_JOIN, None),
         &SessionCommand::SeatAgent { seat, agent } => (SEAT_AGENT, value(&(seat, agent))),
         &SessionCommand::AddSeat { agent } => (ADD_SEAT, value(&agent)),
         SessionCommand::RemoveSeat(seat) => (REMOVE_SEAT, value(seat)),

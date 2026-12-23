@@ -199,6 +199,8 @@ fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
             wire: wire.into(),
             version: Some("guest-build".into()),
             name: name.into(),
+            attempt: "0f3a9c12".into(),
+            relay: None,
         })
         .unwrap();
 }

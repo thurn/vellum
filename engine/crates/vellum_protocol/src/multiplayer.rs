@@ -22,11 +22,16 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub enum Message {
     /// Guest to host, first: the guest's wire fingerprint ([`crate::WIRE_HASH`]), its release
-    /// commit (none in a development build) and the player's name.
+    /// commit (none in a development build), the player's name, which press of Join this is
+    /// and the guest's home relay.
     Hello {
         wire: String,
         version: Option<String>,
         name: String,
+        /// Eight random hex digits, new for each press of Join.
+        attempt: String,
+        /// The index of the guest's home relay in the relay list, if it has one.
+        relay: Option<u8>,
     },
     /// Peer to host, first (in place of `Hello`): asks whether this host currently has a
     /// joinable room open.

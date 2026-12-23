@@ -25,6 +25,8 @@ pub const MAX_FRAME_SIZE: usize = 8 * 1024 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkError {
     Closed,
+    /// The app reached no relay, so it is offline as far as a dial can tell.
+    NoRelay,
     Refused(String),
     Io(String),
 }
@@ -33,6 +35,7 @@ impl fmt::Display for LinkError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Closed => formatter.write_str("The connection closed."),
+            Self::NoRelay => formatter.write_str("Vellum could not reach a relay."),
             Self::Refused(reason) | Self::Io(reason) => formatter.write_str(reason),
         }
     }

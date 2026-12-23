@@ -10,6 +10,27 @@ use crate::command::Reply;
 use crate::settings::Settings;
 use kit_base::data::Data;
 
+/// Where a join in progress stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JoinState {
+    /// The app is dialing the host.
+    Connecting,
+    Failed(JoinFailure),
+    /// `SessionCommand::CancelJoin` stopped the dial.
+    Cancelled,
+}
+
+/// Why a join failed without the host refusing it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JoinFailure {
+    /// The invite does not parse, or there is no saved game to rejoin.
+    BadInvite,
+    /// The app reached no relay.
+    Offline,
+    /// The app reached a relay, but the host never welcomed it.
+    NoAnswer,
+}
+
 /// One thing that has happened, passed to `Client::handle`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
@@ -113,6 +134,9 @@ pub enum Input {
     /// changes: from the host when this app is a guest, and from this app's own room when it
     /// hosts.
     Room(RoomView),
+    /// How a `SessionCommand::Join` or `SessionCommand::Rejoin` in progress stands. A join
+    /// that succeeds sends `Input::Room` instead. The client ignores it for now.
+    Joining(JoinState),
     /// Nothing changes. A thread other than the host's sends it to wake a host that sleeps until
     /// an event, so that the host looks at what the thread left for it (`Feed::wake`).
     Nudge,

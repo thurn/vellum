@@ -16,7 +16,7 @@ mod explain;
 pub(super) mod faceless;
 mod failure;
 pub(crate) use crate::command::{Reply, Request, SessionCommand};
-pub use event::Input;
+pub use event::{Input, JoinFailure, JoinState};
 pub use failure::{Failure, SaveFailure};
 mod card_input;
 mod drawing;
@@ -291,7 +291,7 @@ impl Client {
             Input::Room(room) => self.take_room(room),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
+            Input::Reply(_) | Input::Joining(_) | Input::Nudge | Input::AiMove { .. } => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;

@@ -10,7 +10,7 @@ pub use app_screens::performance::FrameRates;
 pub use app_screens::screens::Screen;
 pub use client::{
     BUG_HINT_IDLE_NS, BUG_HINT_NAME, BUG_HINT_SHOW_NS, Client, Config, Failure, FeatureInfo, Focus,
-    Input, SaveFailure, composed_features, registered_features,
+    Input, JoinFailure, JoinState, SaveFailure, composed_features, registered_features,
 };
 pub use kit_text::text::FontError;
 

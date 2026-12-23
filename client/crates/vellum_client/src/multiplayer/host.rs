@@ -618,6 +618,7 @@ fn serve_link(
             wire,
             version,
             name,
+            ..
         })) => {
             if let Some(refusal) = mismatch(shared, &wire, version.as_deref()) {
                 let _ = outbox.finish(&Message::Refused(refusal));

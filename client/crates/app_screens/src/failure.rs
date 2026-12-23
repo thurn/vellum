@@ -53,6 +53,12 @@ pub enum Failure {
     /// The endpoint of the room this app hosts did not open, so no guest can reach it yet. The
     /// room keeps trying.
     HostUnreachable,
+    /// The invite of a join does not parse, or there is no saved game to rejoin.
+    BadInvite,
+    /// A join reached no relay.
+    Offline,
+    /// A join reached a relay, but the host never answered.
+    NoAnswer,
 }
 
 /// What a failed write was writing and whether the disk was full, which decides what the notice
@@ -89,7 +95,7 @@ impl SaveFailure {
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 17] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed(SaveFailure {
@@ -107,6 +113,9 @@ impl Failure {
         Self::GameStarted,
         Self::HostLost,
         Self::HostUnreachable,
+        Self::BadInvite,
+        Self::Offline,
+        Self::NoAnswer,
     ];
 
     /// The command offered in the debug console when this failure appears.
@@ -136,6 +145,9 @@ impl Failure {
             Self::GameStarted => words.format(&Msg::screen_join_game_started()),
             Self::HostLost => words.format(&Msg::screen_join_host_lost()),
             Self::HostUnreachable => words.format(&Msg::screen_host_unreachable()),
+            Self::BadInvite => words.format(&Msg::screen_join_bad_invite()),
+            Self::Offline => words.format(&Msg::screen_join_offline()),
+            Self::NoAnswer => words.format(&Msg::screen_join_no_answer()),
             Self::RepeatedPanic | Self::AiSilent | Self::SoftLocked => {
                 if compact {
                     words.format(&Msg::screen_console_hint_gesture())
@@ -178,6 +190,9 @@ impl Failure {
             Self::GameStarted => "game-started",
             Self::HostLost => "host-lost",
             Self::HostUnreachable => "host-unreachable",
+            Self::BadInvite => "bad-invite",
+            Self::Offline => "offline",
+            Self::NoAnswer => "no-answer",
         }
     }
 

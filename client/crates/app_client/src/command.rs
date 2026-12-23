@@ -42,6 +42,8 @@ pub enum SessionCommand {
         invite: String,
         name: String,
     },
+    /// Stop dialing the host of a `Join` or `Rejoin` in progress.
+    CancelJoin,
     /// Find the implemented card this text names most nearly, for the testing screen's card
     /// field (`vellum_cli::specs::closest`). Only a tools build's session answers it.
     PlaygroundFind(String),

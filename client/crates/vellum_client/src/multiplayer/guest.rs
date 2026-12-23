@@ -16,6 +16,7 @@
 //! The last invite and the host's name are kept in `<data>/multiplayer/last.json` when the
 //! host welcomes the guest, so that the Multiplayer page can offer to rejoin.
 
+use std::hash::{BuildHasher, RandomState};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -52,6 +53,8 @@ pub const PINGS: Pings<Message> = Pings {
 /// How a guest waits on its host. Tests shorten these.
 #[derive(Clone, Copy, Debug)]
 pub struct Timing {
+    /// How long a join dials the host before it fails. Nothing reads it yet: a join dials once.
+    pub first: Duration,
     /// How long after a failed dial the guest dials again.
     pub retry: Duration,
     /// How long after the link drops the guest dials every `retry` before it shows the notice
@@ -68,6 +71,7 @@ pub struct Timing {
 impl Default for Timing {
     fn default() -> Self {
         Self {
+            first: Duration::from_secs(30),
             retry: Duration::from_secs(2),
             window: Duration::from_secs(120),
             slow: Duration::from_secs(15),
@@ -279,7 +283,9 @@ impl Remote {
     /// Dials the host `invite` names and says hello, leaving any game joined before.
     fn join(&mut self, invite: Invite) -> Result<(), SessionError> {
         self.joined = None;
-        let connection = connect(&self.guest, &invite)?;
+        // Every dial of this press of Join, the redials too, says the same `attempt`.
+        let attempt = format!("{:08x}", RandomState::new().hash_one(()) as u32);
+        let connection = connect(&self.guest, &invite, &attempt)?;
         let (stop, stopped) = mpsc::channel();
         let stop_in = stop.clone();
         let outbox = Arc::new(Mutex::new(Some(connection.outbox())));
@@ -291,6 +297,7 @@ impl Remote {
             cards: CardFeed::new(self.inbox.clone()),
             guest: Arc::clone(&self.guest),
             invite,
+            attempt,
             outbox: Arc::clone(&outbox),
             answers: answers_in,
             over: Arc::clone(&over),
@@ -417,6 +424,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
+        | SessionCommand::CancelJoin
         | SessionCommand::SeatAgent { .. }
         | SessionCommand::AddSeat { .. }
         | SessionCommand::RemoveSeat(_)
@@ -458,6 +466,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::OpenRoom(_)
         | SessionCommand::Rejoin { .. }
         | SessionCommand::ResumeRoom
+        | SessionCommand::CancelJoin
         | SessionCommand::SeatAgent { .. }
         | SessionCommand::AddSeat { .. }
         | SessionCommand::RemoveSeat(_)
@@ -481,13 +490,19 @@ fn decided(decision: vellum_protocol::DecisionId, error: SessionError) -> Reply 
 
 /// Dials the host `invite` names and sends `Hello`. The guest's lock is held only to read its
 /// settings, never while the dial runs.
-fn connect(guest: &Mutex<Guest>, invite: &Invite) -> Result<Connection<Message>, SessionError> {
+fn connect(
+    guest: &Mutex<Guest>,
+    invite: &Invite,
+    attempt: &str,
+) -> Result<Connection<Message>, SessionError> {
     let (dial, ping, hello) = {
         let guest = lock(guest);
         let hello = Message::Hello {
             wire: vellum_protocol::WIRE_HASH.to_owned(),
             version: guest.version.clone(),
             name: guest.name.clone(),
+            attempt: attempt.to_owned(),
+            relay: None,
         };
         (Arc::clone(&guest.dial), guest.timing.ping, hello)
     };
@@ -508,6 +523,8 @@ struct Reader {
     cards: CardFeed,
     guest: Arc<Mutex<Guest>>,
     invite: Invite,
+    /// The `attempt` of the `Hello` of every dial.
+    attempt: String,
     outbox: Arc<Mutex<Option<Outbox<Message>>>>,
     answers: Sender<Answer>,
     /// Set before the notice that ends the game, as `Joined::over` says.
@@ -676,8 +693,9 @@ impl Reader {
             // hearing the stop. A connection that arrives after the stop is dropped with
             // the channel.
             let (guest, invite, done) = (Arc::clone(&self.guest), self.invite, self.stop.clone());
+            let attempt = self.attempt.clone();
             spawn_named("multiplayer-dial", move || {
-                let _ = done.send(Event::Dialed(connect(&guest, &invite)));
+                let _ = done.send(Event::Dialed(connect(&guest, &invite, &attempt)));
             });
             match self.stopped.recv() {
                 Ok(Event::Dialed(Ok(connection))) => {

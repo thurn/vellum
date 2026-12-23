@@ -349,6 +349,10 @@ impl Live {
         if let &SessionCommand::WatchLobbies(watch) = command {
             return Some(self.watch_lobbies(watch));
         }
+        // A join is not yet cancelable: the dial runs to its end.
+        if *command == SessionCommand::CancelJoin {
+            return Some(Reply::Done(Ok(())));
+        }
         // An invite to the room this app hosts is not dialed: a guest of one's own room would
         // be a second player in it. The host sees its room instead.
         if let SessionCommand::Join { invite, .. } = command

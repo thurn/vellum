@@ -703,6 +703,7 @@ impl Session for Live {
             }
             SessionCommand::Join { .. }
             | SessionCommand::Rejoin { .. }
+            | SessionCommand::CancelJoin
             | SessionCommand::WatchLobbies(_) => {
                 unreachable!("joining or discovery answers it")
             }

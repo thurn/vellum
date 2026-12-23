@@ -111,6 +111,12 @@ screen-join-room-full = This game is full.
 screen-join-game-started = This game has already started.
 screen-join-host-lost = Lost the connection to the host.
 
+# Composed: the failure notice when a join never reaches a host: the invite is not one, this app
+# is offline, or the host does not answer.
+screen-join-bad-invite = That invite isn't valid.
+screen-join-offline = You're offline.
+screen-join-no-answer = The host isn't answering.
+
 # Composed: the failure notice when the room this app hosts could not open its connection, so no
 # guest can reach it yet. The room keeps trying.
 screen-host-unreachable = Other players can't reach your room yet. Retrying.
