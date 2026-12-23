@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import cast
 
 from . import card_store, phase_draft
+from .phase_draft.registry import TriggerList
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -147,12 +148,14 @@ class Reading:
         for text, drafted in read:
             self.attempt(text, lambda drafted=drafted: [drafted])
 
-    def trigger_lists(self, triggers: list[object]) -> set[int]:
-        """Runs `TRIGGER_LISTS` over a face's whole `triggers` list, and returns the
-        indexes the readers consumed."""
+    def lists(
+        self, readers: Iterable[TriggerList], kind: str, entries: list[object]
+    ) -> set[int]:
+        """Runs `TRIGGER_LISTS` or `STATIC_LISTS` over a face's whole list, and returns
+        the indexes the readers consumed."""
         consumed: set[int] = set()
-        for reader in phase_draft.registry.TRIGGER_LISTS:
-            nodes = [phase_draft.Node(raw, "trigger") for raw in triggers]
+        for reader in readers:
+            nodes = [phase_draft.Node(raw, kind) for raw in entries]
             build = self.build
             mark, uses = build.mark(), set(build.uses)
             try:
@@ -165,12 +168,14 @@ class Reading:
                 continue
             indexes, drafted = found
             if indexes & consumed:
-                raise Unsupported("triggers: two readers consumed one trigger")
+                raise Unsupported(f"{kind}: two readers consumed one node")
             consumed |= indexes
             text = "\n".join(
                 dict.fromkeys(
                     str(nodes[index].fields.get("description") or "")
                     for index in sorted(indexes)
+                    # Phase's own note on a Spacecraft's creature static is no Oracle text.
+                    if not str(nodes[index].fields.get("description")).startswith("CR ")
                 )
             )
             self.attempt(text, lambda drafted=drafted: list(drafted))

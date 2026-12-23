@@ -168,7 +168,15 @@ def phase_candidates(
         if subtype in land_types
     }
     triggers = phase_draft.items(entry.get("triggers", []))
-    consumed = reading.trigger_lists(triggers)
+    lists = phase_draft.registry
+    consumed = {
+        "triggers": reading.lists(lists.TRIGGER_LISTS, "trigger", triggers),
+        "static_abilities": reading.lists(
+            lists.STATIC_LISTS,
+            "static",
+            phase_draft.items(entry.get("static_abilities", [])),
+        ),
+    }
     for field_name, convert in (
         ("abilities", lambda raw: [phase_draft.ability(raw, build)]),
         ("triggers", lambda raw: phase_draft.triggers.abilities(raw, build)),
@@ -176,7 +184,7 @@ def phase_candidates(
         ("static_abilities", lambda raw: [phase_draft.statics.static(raw, build)]),
     ):
         for index, raw in enumerate(phase_draft.items(entry.get(field_name, []))):
-            if field_name == "triggers" and index in consumed:
+            if index in consumed.get(field_name, ()):
                 continue
             # The modes of a modal spell are read with its `modal` field.
             if field_name == "abilities" and index in modes:

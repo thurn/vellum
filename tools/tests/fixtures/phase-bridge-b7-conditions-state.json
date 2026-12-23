@@ -5125,5 +5125,620 @@
         "text": "The creature either gets +1/+1 or +5/+5, never +6/+6."
       }
     ]
+  },
+  "ainok artillerist": {
+    "name": "Ainok Artillerist",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dog",
+        "Archer"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This creature has reach as long as it has a +1/+1 counter on it. (It can block creatures with flying.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Reach"
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "P1P1"
+          },
+          "minimum": 1
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ has reach as long as it has a +1/+1 counter on it."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "860d0449-8032-458b-8335-30be238d6689",
+    "metadata": {
+      "source_printing_ids": [
+        "3a4c8964-06e4-4a24-9a7e-9cac0fb8518e"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DTK",
+      "J25"
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "comforting counsel": {
+    "name": "Comforting Counsel",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever you gain life, put a growth counter on this enchantment.\nAs long as there are five or more growth counters on this enchantment, creatures you control get +3/+3.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "LifeGained",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "growth",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "Whenever you gain life, put a growth counter on ~.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 3
+          },
+          {
+            "type": "AddToughness",
+            "value": 3
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "growth"
+          },
+          "minimum": 5
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as there are five or more growth counters on ~, creatures you control get +3/+3."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "5fd193c0-ed9f-4afb-b6cd-c1a20008fc0b",
+    "metadata": {
+      "source_printing_ids": [
+        "2ffdf0cc-aa53-4ec0-bed5-e3a04bbabdc6",
+        "5223a04f-6b47-4379-80ce-8489c4a91734"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PSOS",
+      "SOS"
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "ingenious prodigy": {
+    "name": "Ingenious Prodigy",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Skulk (This creature can't be blocked by creatures with greater power.)\nThis creature enters with X +1/+1 counters on it.\nAt the beginning of your upkeep, if this creature has one or more +1/+1 counters on it, you may remove a +1/+1 counter from it. If you do, draw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Skulk"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RemoveCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Draw",
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "target": {
+                "type": "Controller"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": {
+              "type": "EffectOutcome",
+              "signal": "OptionalEffectPerformed"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false,
+            "sub_link": "SequentialSibling"
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your upkeep, if ~ has one or more +1/+1 counters on it, you may remove a +1/+1 counter from it. If you do, draw a card.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "P1P1"
+          },
+          "minimum": 1
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "CostXPaid"
+              }
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "~ enters with X +1/+1 counters on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "6f498ff7-38c9-44ea-9cb5-994a003825ee",
+    "metadata": {
+      "source_printing_ids": [
+        "49bf6c34-429b-4213-856b-e8189276f2db",
+        "8d242dc2-5117-4bd6-a0c9-813d36d01e11",
+        "cf224968-b676-40dd-83c1-a9ee2ceba574"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PWOE",
+      "SOC",
+      "WOE"
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "warmaker gunship": {
+    "name": "Warmaker Gunship",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": [
+        "Spacecraft"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this Spacecraft enters, it deals damage equal to the number of artifacts you control to target creature an opponent controls.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Station"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Ref",
+              "qty": {
+                "type": "ObjectCount",
+                "filter": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Artifact"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                }
+              }
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "Opponent",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, it deals damage equal to the number of artifacts you control to target creature an opponent controls.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Flying"
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "charge"
+          },
+          "minimum": 6
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "6+ | Flying"
+      },
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddType",
+            "core_type": "Creature"
+          },
+          {
+            "type": "SetPower",
+            "value": 4
+          },
+          {
+            "type": "SetToughness",
+            "value": 3
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "charge"
+          },
+          "minimum": 6
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "CR 721.2b: Spacecraft is an artifact creature at 6+"
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "c947171b-ed9e-4b83-af45-bd595a8d84ee",
+    "metadata": {
+      "source_printing_ids": [
+        "515c0b63-c710-4419-a84d-4777d874bf19",
+        "9e5957f4-1cae-4989-8b40-27fc6e2fcf5e"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "EOE",
+      "PEOE"
+    ],
+    "rarities": [
+      "rare"
+    ]
   }
 }

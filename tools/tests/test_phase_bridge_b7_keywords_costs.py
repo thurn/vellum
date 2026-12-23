@@ -131,7 +131,6 @@ REJECTED: tuple[tuple[str, str, str], ...] = (
     ("archipelagore", "Mutate", ""),
     ("blustersquall", "Overload", ""),
     ("brimstone mage", "LevelUp", ""),
-    ("adagia, windswept bastion", "Station", ""),
     ("blinding beam", "Entwine", ""),
     ("final showdown", "Spree", ""),
     ("overlord of the hauntwoods", "Impending", ""),

@@ -10,8 +10,8 @@ from vellum_tools import render_diff
 from vellum_tools.phase_draft import Build, Unsupported
 from vellum_tools.phase_draft.amounts import condition
 from vellum_tools.phase_draft.compose import gated
-from vellum_tools.phase_draft.node import Json
-from vellum_tools.phase_draft.registry import CONDITIONS, GATES
+from vellum_tools.phase_draft.node import Json, Node
+from vellum_tools.phase_draft.registry import CONDITIONS, GATES, STATIC_LISTS
 
 FIXTURE: Path = (
     Path(__file__).parent / "fixtures" / "phase-bridge-b7-conditions-state.json"
@@ -335,3 +335,108 @@ def test_registers_all_condition_and_gate_keys() -> None:
         "ClassLevelGE",
         "SourceInZone",
     } <= set(GATES)
+
+
+def counters_condition(
+    entry: Json, description: str, **changes: object
+) -> tuple[object, Build]:
+    """The `HasCounters` condition at the entry's first static ability or trigger, with
+    `changes` to its fields, and a `Build` for an ability worded `description`."""
+    group = "static_abilities" if entry["static_abilities"] else "triggers"
+    raw = cast(Json, at(entry, f"{group}.0.condition"))
+    build = Build(description=description, card_name=str(entry["name"]))
+    return {**raw, **changes}, build
+
+
+@pytest.mark.parametrize(
+    ("name", "description", "expected"),
+    (
+        (
+            "ainok artillerist",
+            "This creature has reach as long as it has a +1/+1 counter on it.",
+            "Condition::Is(Objects::This, with_counter(CounterKind::PlusOne))",
+        ),
+        (
+            "comforting counsel",
+            "As long as there are five or more growth counters on this enchantment, creatures you control get +3/+3.",
+            "Condition::Compare(Amount::Counters(Objects::This, CounterKind::Growth), Comparison::AtLeast, Amount::Fixed(5))",
+        ),
+        (
+            "ingenious prodigy",
+            "At the beginning of your upkeep, if this creature has one or more +1/+1 counters on it, you may remove a +1/+1 counter from it.",
+            "Condition::Compare(Amount::Counters(Objects::This, CounterKind::PlusOne), Comparison::AtLeast, Amount::Fixed(1))",
+        ),
+    ),
+)
+def test_counters_on_the_source(
+    cards: dict[str, Json], name: str, description: str, expected: str
+) -> None:
+    assert condition(*counters_condition(cards[name], description)) == expected
+
+
+@pytest.mark.parametrize(
+    ("changes", "description", "kind"),
+    (
+        (
+            {"maximum": 1},
+            "This creature has reach as long as it has a +1/+1 counter on it.",
+            "condition:HasCounters.maximum",
+        ),
+        (
+            {"minimum": 4},
+            "This creature has reach as long as it has exactly four +1/+1 counters on it.",
+            "condition:HasCounters.wording",
+        ),
+        (
+            {"counters": {"type": "OfType", "data": "no such kind"}},
+            "This creature has reach as long as it has a no such kind counter on it.",
+            "condition:HasCounters.counters",
+        ),
+        (
+            {},
+            "8+ | Flying",
+            "condition:HasCounters.station",
+        ),
+        (
+            {},
+            "Enchanted creature has reach as long as it has a +1/+1 counter on it.",
+            "condition:HasCounters.subject",
+        ),
+    ),
+)
+def test_counters_rejected(
+    cards: dict[str, Json], changes: Json, description: str, kind: str
+) -> None:
+    value, build = counters_condition(
+        cards["ainok artillerist"], description, **changes
+    )
+    with pytest.raises(Unsupported) as raised:
+        condition(value, build)
+    assert raised.value.node_kind == kind
+
+
+def station(entry: Json) -> tuple[set[int], list[str]] | None:
+    build = Build(card_type=entry["card_type"], card_name=str(entry["name"]))
+    nodes = [Node(raw, "static") for raw in cast(list[Json], entry["static_abilities"])]
+    [reader] = list(STATIC_LISTS)
+    found = reader(nodes, build)
+    return None if found is None else (found[0], [a.builder for a in found[1]])
+
+
+def test_station_symbol_is_one_stationed_layer(cards: dict[str, Json]) -> None:
+    assert station(cards["warmaker gunship"]) == (
+        {0, 1},
+        [
+            "Ability::static_ability(&LayerSpec::stationed::<6>(&[Modification::AddTypes(Types::CREATURE), Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(3)), Modification::AddKeywords(Keywords::FLYING)]))"
+        ],
+    )
+
+
+def test_station_symbol_without_its_creature_is_rejected(
+    cards: dict[str, Json],
+) -> None:
+    entry = cards["warmaker gunship"]
+    keywords_only = cast(list[Json], entry["static_abilities"])[:1]
+    with pytest.raises(Unsupported) as raised:
+        station({**entry, "static_abilities": keywords_only})
+    assert raised.value.node_kind == "condition:HasCounters.station.creature"
