@@ -1,7 +1,7 @@
 //! Paying the parts of a cost that are not mana (CR 601.2h): what is done to the object the
 //! cost is on, and the one step in which a player chooses the objects a part is paid with.
 //!
-//! Implements: CR 118.1, CR 606.4, CR 701.67c
+//! Implements: CR 118.1, CR 606.4
 //!
 //! [CR 118.1](https://yawgatog.com/resources/magic-rules/#R1181): "To pay a cost, a player
 //! carries out the instructions specified by the spell, ability, or effect that contains that
@@ -138,12 +138,9 @@ fn part_listed<L: Layout>(
 }
 
 /// The spell or ability on top of the stack has just been paid for as the casting `c`: if a
-/// waterbend cost was part of its total cost, its player waterbends ([CR 701.67c]): "An ability
-/// that triggers whenever a player waterbends triggers whenever that player pays a waterbend
-/// cost, regardless of how they paid that cost." So mana alone will do. Its caller tests first
-/// that a card of the game listens for acts.
-///
-/// [CR 701.67c]: https://yawgatog.com/resources/magic-rules/#R70167c
+/// waterbend cost was part of its total cost, its player waterbends (see CR 701.67c, which
+/// [`waterbend`] implements), even if mana alone paid it. Its caller tests first that a card of
+/// the game listens for acts.
 #[cold]
 #[inline(never)]
 pub(super) fn waterbent<L: Layout>(
