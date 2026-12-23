@@ -6,6 +6,18 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The lore counter a Saga gets each turn triggered no "counters are put on"
+  ability.** With "Whenever one or more counters are put on a creature you
+  control" on the battlefield, a Saga creature got its lore counter as the main
+  phase began and nothing triggered. `saga::advance` puts all the counters
+  before it matches any chapter, so it sends its events to the sink itself and
+  skipped the step that matches other abilities, though a turn-based action puts
+  counters like any other (CR 122.6 and CR 715.3c). It now offers them together
+  through `Together` (`zones/counters/together.rs`). Guard:
+  `the_lore_counter_of_a_precombat_main_phase_is_put_on_the_saga` in
+  `vellum_rules_tests/tests/all/counters_put.rs`. No type yet stops a caller of
+  `State::add_counters` from pushing its event unmatched.
+
 - **A restricted target was checked against the wrong thing once things moved.**
   With three or more players, Omega still tapped a permanent that had passed to
   another opponent, because "that opponent" was not recorded when the target was
