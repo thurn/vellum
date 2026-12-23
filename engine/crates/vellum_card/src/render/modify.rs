@@ -237,12 +237,29 @@ impl Ctx {
         let plural = self.is_plural(objects);
         let who = self.modified_objects(objects);
         let becoming = becomes_one_thing(modifications);
+        let animated = super::combined::artifact_creature_base(modifications);
         let mut clauses = Vec::new();
         let mut predicates = Vec::new();
         let mut said_becoming = false;
-        for &modification in modifications {
-            if self.said_by_keyword_grant(modification, modifications) {
+        let mut said = 0;
+        for (at, &modification) in modifications.iter().enumerate() {
+            if at < said || self.said_by_keyword_grant(modification, modifications) {
                 continue;
+            }
+            let becomes = if plural { "become" } else { "becomes" };
+            if let Some((types, count)) = self.added_types(&modifications[at..], becomes, plural) {
+                predicates.push(types);
+                said = at + count;
+                continue;
+            }
+            if let Some(base) = animated {
+                if let Modification::AddTypes(_) = modification {
+                    predicates.push(self.becomes_artifact_creature_with(base, plural));
+                    continue;
+                }
+                if let Modification::SetBasePt(..) = modification {
+                    continue;
+                }
             }
             if becoming && part_of_becoming(modification) {
                 if !said_becoming {
@@ -442,12 +459,11 @@ impl Ctx {
             Modification::RemoveTypes(set) => {
                 format!("{} {}", verb("stops being", "stop being"), a_types(set))
             }
-            Modification::SetTypes(set) => format!(
-                "{} {} and {} all other card types",
-                verb("becomes", "become"),
-                a_types(set),
-                verb("loses", "lose")
-            ),
+            // "Becomes a land" says that the other card types go (CR 205.1a): "the new card
+            // type(s) replaces any existing card types".
+            Modification::SetTypes(set) => {
+                format!("{} {}", verb("becomes", "become"), a_types(set))
+            }
             Modification::AddSubtypeWord(word) => {
                 let subtype = word.read(&self.words);
                 format!(

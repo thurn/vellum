@@ -14,6 +14,7 @@ fixed in the same session. Newest first.
   transform. The scenario "Miles transforms and keeps his counter" in
   `engine/cards/cards_2025_h2/spm/miles_morales.rs` plays it in Vellum and in
   the oracles.
+
 - **A land that chooses a type and may cost life asked about the life first.**
   Multiversal Passage says "choose a basic land type. Then you may pay 2 life",
   but playing a land always asked for its life before anything else. A land with

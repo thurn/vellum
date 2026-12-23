@@ -473,6 +473,33 @@ impl Ctx {
         Some(super::abilities::sentences(&[text]))
     }
 
+    /// "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it
+    /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
+    /// "enters tapped unless you pay life" replacement.
+    pub(super) fn chooses_then_may_pay_life(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (
+            Some(Replacement {
+                rewrite: Rewrite::Choose(..),
+                ..
+            }),
+            Some(Replacement {
+                rewrite: Rewrite::EntersTappedUnlessPayLife(n),
+                ..
+            }),
+        ) = (before.replacement(), ability.replacement())
+        else {
+            return None;
+        };
+        let choose = self.paragraph(before);
+        Some(format!(
+            "{choose} Then you may pay {n} life. If you don't, it enters tapped."
+        ))
+    }
+
     /// "Each other non-Human creature you control enters with an additional +1/+1 counter on
     /// it" ([`crate::Replacement::others_enter_with_counters`]).
     fn others_enter_with_counters(

@@ -41,6 +41,7 @@ mod chosen;
 mod chosen_put;
 mod clauses;
 mod combat_triggers;
+mod combined;
 mod conditions;
 mod copies;
 mod costs;

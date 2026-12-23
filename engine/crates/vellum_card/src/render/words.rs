@@ -90,6 +90,12 @@ pub(super) fn plural(noun: &str) -> String {
     ) {
         return noun.to_owned();
     }
+    // "Mice" and "Heroes": the creature types whose plurals follow no rule here.
+    match noun {
+        "Mouse" => return "Mice".to_owned(),
+        "Hero" => return "Heroes".to_owned(),
+        _ => {}
+    }
     // "Elves", "Dwarves", "Wolves": the creature types whose "f" becomes "ves".
     if matches!(noun, "Elf" | "Dwarf" | "Wolf") {
         return format!("{}ves", &noun[..noun.len() - 1]);

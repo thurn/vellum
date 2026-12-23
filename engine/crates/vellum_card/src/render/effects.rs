@@ -552,6 +552,9 @@ impl Ctx {
                     return vec![text];
                 }
                 let text = self.modify(objects, modifications);
+                if let Some(text) = super::combined::leading_duration(&text, duration) {
+                    return vec![text];
+                }
                 let duration = duration_suffix(duration, &self.this);
                 if let Some((change, amount)) = text.split_once(", where ") {
                     return vec![format!("{change}{duration}, where {amount}")];

@@ -4,6 +4,7 @@ use super::super::Ctx;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::index::SpecIx;
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// A player as the subject or object of a clause: "you", "each opponent", "target
@@ -22,6 +23,9 @@ impl Ctx {
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
+                "that player".to_owned()
+            }
+            Players::ControllerOf(Objects::TriggeredOn) if self.opponents_creature_dies() => {
                 "that player".to_owned()
             }
             Players::ControllerOf(objects) => {
@@ -86,6 +90,16 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
+    }
+
+    /// Whether the trigger is a permanent an opponent controls dying, whose controller is then
+    /// "that player": "Whenever a creature an opponent controls dies, that player loses 2 life."
+    fn opponents_creature_dies(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::Dies)
+                && matches!(trigger.subject, Subject::A(Filter::All(filters))
+                    if filters.contains(&Filter::Whose(&Players::EachOpponent)))
+        })
     }
 
     /// Whether the `n`th target, already said, is a permanent an opponent controls, whose

@@ -128,10 +128,7 @@ impl Ctx {
         if !std::ptr::eq(first, effect) || !names_itself_again(trigger, &ability, effect) {
             return None;
         }
-        let saved = std::mem::replace(&mut self.this_is_it, true);
-        let clauses = self.effect(effect);
-        self.this_is_it = saved;
-        Some(clauses)
+        Some(self.effect_on_it(effect))
     }
 
     /// An intervening condition becomes part of the trigger's introductory clause.

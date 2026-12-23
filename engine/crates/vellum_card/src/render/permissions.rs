@@ -246,10 +246,10 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} {verb} {who} this turn if able")];
         }
-        // "It can't be blocked this turn."
-        if let (Governed::BeBlocked(objects), Duration::EndOfTurn) = (rule.what, duration) {
-            let attackers = self.objects(objects);
-            return vec![format!("{attackers} can't be blocked this turn")];
+        if duration == Duration::EndOfTurn
+            && let Some(ban) = self.block_ban_this_turn(rule)
+        {
+            return vec![ban];
         }
         // "This creature can attack this turn as though it didn't have defender."
         if let (Governed::AttackDespiteDefender(objects), Duration::EndOfTurn) =
@@ -294,6 +294,19 @@ impl Ctx {
             self.rule_change(rule)
         };
         vec![format!("{prefix}{clause}")]
+    }
+
+    /// "It can't be blocked this turn." and "Target creature can't block this turn."
+    fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+        if let Governed::BeBlocked(attackers) = rule.what {
+            let attackers = self.objects(attackers);
+            return Some(format!("{attackers} can't be blocked this turn"));
+        }
+        if let (Governed::Block(blockers), crate::When::Never) = (rule.what, rule.when) {
+            let blockers = self.objects(blockers);
+            return Some(format!("{blockers} can't block this turn"));
+        }
+        None
     }
 
     /// A mana change clause, used by both [`Effect::ChangeMana`] and [`AbilityKind::ManaChange`].

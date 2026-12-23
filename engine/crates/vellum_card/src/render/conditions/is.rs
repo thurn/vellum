@@ -77,6 +77,11 @@ impl Ctx {
                     Kind::Permanent,
                 )
             }
+            // "If Hydro-Man is a creature": a permanent's own ability, not a card's in a
+            // graveyard.
+            None if objects == Objects::This && !self.in_graveyard => {
+                (self.objects(objects), Kind::Permanent)
+            }
             None => (self.objects(objects), Kind::Card(None)),
         };
         let noun = self.noun(filter, kind);
