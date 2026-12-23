@@ -5,7 +5,7 @@
 use vellum_engine::TurnStep;
 use vellum_engine::decision::DecisionKind;
 use vellum_engine::state::{CounterKind, Zone};
-use vellum_scenario::{P0, P1, Permanent, Pick, Prop, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
 use crate::names;
@@ -24,6 +24,7 @@ const SWAMP: &str = names::SWAMP;
 const FOREST: &str = names::FOREST;
 const MAZE: &str = names::HEDGE_MAZE;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const BEAR: &str = names::GRIZZLY_BEARS;
 const INSPIRATION: &str = names::AURONS_INSPIRATION;
 const TOME: &str = names::JAYEMDAE_TOME;
 const RING: &str = names::SOL_RING;
@@ -120,14 +121,14 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
 )
 .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
 .hand(P0, &[OMEGA])
-.permanents(P1, &[Permanent::new(Prop::Vanilla).tapped()])
+.permanents(P1, &[Permanent::new(BEAR).tapped()])
 .actions(&[
     ME.casts(OMEGA),
     Resolve,
     ME.target_count(1),
-    ME.targets(Prop::Vanilla),
+    ME.targets(BEAR),
     Resolve,
-    THEM.counters(Prop::Vanilla, CounterKind::Stun, 2),
+    THEM.counters(BEAR, CounterKind::Stun, 2),
     ME.life(22),
 ])];
 
