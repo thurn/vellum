@@ -254,7 +254,7 @@ impl Builder<'_> {
         for counter in COUNTERS {
             let count = counted(&next.counters, counter);
             if counted(&now.counters, counter) != count {
-                set_counters(&mut now.counters, counter, count);
+                set_counters(now, counter, count);
                 // A counter's badge and the stats it changes show together.
                 now.pt = next.pt;
                 now.copy_pt = next.copy_pt;

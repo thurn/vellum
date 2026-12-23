@@ -213,21 +213,17 @@ pub(super) fn stack_item_cast<L: Layout>(
         Some(Measure::TotalPower(power)) => Some(power),
         _ => None,
     };
-    // The crew ability on Arena's stack shows just its keyword and cost (UrGalw_f35w 57:11.5).
-    let text = if crew.is_some() && !granted {
-        Some(vellum_card::render::render_ability_read(ability, &words))
-    } else {
-        text
-    };
-    // Arena gives the storm trigger a plate that says only "Storm"
-    // (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`).
-    let text = if matches!(
+    // The crew ability on Arena's stack shows just its keyword and cost (UrGalw_f35w 57:11.5),
+    // station's only "Station" (`lD1ugQMKlDo 1:04:13.0`, `T3rHEyTB-xw 5:20.7`), and the storm
+    // trigger's only "Storm" (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`).
+    let storm = matches!(
         ability.body(),
         Behavior::Data(Effect::CopySpell {
             count: Amount::SpellsCastBefore,
             ..
         })
-    ) {
+    );
+    let text = if (crew.is_some() && !granted) || ability.is_station() || storm {
         Some(vellum_card::render::render_ability_read(ability, &words))
     } else {
         text
@@ -261,6 +257,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         related_object: related_trigger_object(obs, e, ability),
         cycling: ability.is_cycling(),
         firebending: ability.is_firebending(),
+        station: ability.is_station(),
         nth,
         text: replicate.or_else(|| plate_text(t, obs, e, face)).or(text),
         title,

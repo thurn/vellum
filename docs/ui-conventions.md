@@ -991,16 +991,17 @@ restore the old behavior.
   36:28.5).
 - **Counters and their names.** A permanent's counters appear as round discs
   down the card's right edge just below the name bar, green for +1/+1, red for
-  -1/-1, and neutral grey for every other kind. Hovering the permanent lists
-  each counter in the inspector by count and kind, singular or plural, such as
-  "1 Burden Counter" or "2 Burden Counters". A round badge stands at the card's
-  upper right edge just below the name bar (grey for burden and charge counters,
-  blue for +1/+1 counters and red for -1/-1 counters). Moonshadow lands with a
-  red disc numbered 6 and a 1/1 plaque. When its next trigger resolves, the disc
-  flashes and reads 5 and the plaque reads 2/2. The hovered card's side panel
-  names the count and kind: "1 Burden Counter", "2 Charge Counters" (uzg_P976qhc
-  42:19.0, FHDdnadkX70 7:31.0, G-0349Izc0U 13:52.0, 6aai5sMxV1o 25:00.17,
-  6aai5sMxV1o 25:06.90).
+  -1/-1, and neutral grey for every other kind. A permanent with a station
+  symbol shows its charge counters on the station plate and not on a disc.
+  Hovering the permanent lists each counter in the inspector by count and kind,
+  singular or plural, such as "1 Burden Counter" or "2 Burden Counters". A round
+  badge stands at the card's upper right edge just below the name bar (grey for
+  burden and charge counters, blue for +1/+1 counters and red for -1/-1
+  counters). Moonshadow lands with a red disc numbered 6 and a 1/1 plaque. When
+  its next trigger resolves, the disc flashes and reads 5 and the plaque reads
+  2/2. The hovered card's side panel names the count and kind: "1 Burden
+  Counter", "2 Charge Counters" (uzg_P976qhc 42:19.0, FHDdnadkX70 7:31.0,
+  G-0349Izc0U 13:52.0, 6aai5sMxV1o 25:00.17, 6aai5sMxV1o 25:06.90).
 - **Counters on cards in exile.** The top card of the exile pile and each card
   in its browser keep their counter discs. An effect that chooses among exiled
   cards opens a browser of eligible cards, with their counter discs and a
@@ -1240,6 +1241,40 @@ restore the old behavior.
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
   54:08.0).
+- **Station and the station threshold.** A station ability goes on the stack at
+  once, dimmed until its cost is paid, under "Tap a creature to add charge
+  counters equal to its power." Every other untapped creature the player
+  controls has the usual outline, summoning-sick ones and those with power 0
+  included, and one click taps it and pays, with no Submit. Cancel takes the
+  activation back. As the ability leaves the permanent, cyan light flares round
+  it and three sheets of a blueprint open over it and fade. From then until the
+  ability leaves the stack the permanent stands in a blue hexagon of light,
+  which sends out a thin ring every two seconds. As the ability resolves the
+  card and the hexagon flash cyan, short streaks fall into its upper right
+  corner and the count changes, in about 0.7 s. Both players see all of it. The
+  permanent's charge counters, 0 included, are on a small square plate at the
+  lower left of the card, before its other labels: dark until its first station
+  symbol is reached and brown from then on. Hovering the card lists its station
+  symbols, those reached at full strength and the others dimmed. A Spacecraft
+  that becomes a creature joins the creatures' row with its power and toughness,
+  and a Planet stays among the lands. Not seen in Arena, and built from what it
+  shows: an ability that is countered leaves no flash and its hexagon fades,
+  several abilities of one permanent share one hexagon, and a permanent that
+  falls below its threshold goes back to its row with no light. The Baseline
+  tier and reduced motion show a still blue outline in place of the hexagon and
+  no sheets or streaks. The prompt reads "Tap a creature to add charge counters
+  equal to its power." over cyan outlines, with Cancel, and one creature pays.
+  The Seriema's ability lifts from it to the stack, where its plate reads
+  "Station". Cyan light and three sheets of a blueprint play over the card for
+  about a second, and it stands in a blue hexagon that sends out a ring every
+  two seconds. When it resolves the card flashes cyan, streaks fall into its
+  upper right corner and the plate changes from 1 to 5. The next one brings The
+  Seriema to 7 and it moves to the creatures' row. A Planet, Adagia, stays among
+  the lands. The plate is black with a grey edge at 0 and 1, black with a tan
+  edge at 4 and 5 of The Seriema's 7, and brown on Wedgelight Rammer at its 9
+  (lD1ugQMKlDo 1:01:17.0, lD1ugQMKlDo 1:04:15.2, lD1ugQMKlDo 1:04:16.6,
+  lD1ugQMKlDo 1:06:13.0, T3rHEyTB-xw 5:20.3, T3rHEyTB-xw 5:21.6, T3rHEyTB-xw
+  5:33.1, T3rHEyTB-xw 25:41.0, T3rHEyTB-xw 28:19.5).
 - **Stun counters.** A stun counter is a grey disc down the permanent's right
   edge with a snowflake before its count, named "Stun Counter" in the inspector.
   A tapped permanent with a stun counter also wears the lock in its top corner
@@ -2582,9 +2617,6 @@ recordings do not show them.
   it pulses when it rises.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
-- **Station and the station threshold.** A Spacecraft's station threshold and
-  the charge counters stationed onto it show on the card itself. Stationing is
-  not seen in the recordings.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.
@@ -2826,6 +2858,13 @@ recordings do not show them.
   unblocked sees "Assign damage as though unblocked?" with "Take Action" and
   "Decline". Arena asks "Untap Xander's Lounge?" with "Take Action" and
   "Decline" (qF4GF-vfc8Y 1:06:28.5).
+- **Words: blight and Power-up.** Power-up is not seen: its reduced cost shows
+  through the existing cost display of activated abilities, as other cost
+  reductions do. Blight is not seen: its creature pick is the existing
+  single-creature pick under the title "Blight {count}", and a cost with a
+  blight or a mana alternative asks the "Choose One" option list that Arena
+  shows for Lion Sash's two halves, whose options are the alternatives' costs as
+  Oracle text writes them.
 - **Words: choosing a basic land type.** The color chooser shows a mana symbol
   beside each basic land type. Under "Choose Basic Land Type" it asks "Choose a
   basic land type." A land that asks as it enters is not on the stack, so the
@@ -2943,15 +2982,6 @@ recordings do not show them.
   with Submit and Decline; a payment that may be declined has Decline beside
   Auto Pay (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5,
   0VsYGs88NXA 56:48.5).
-- **Words: station and blight.** Station is not seen in Arena. Its payment is
-  crew's single pick under the title "Station", and the station threshold shows
-  through the existing counter badge. Power-up is not seen: its reduced cost
-  shows through the existing cost display of activated abilities, as other cost
-  reductions do. Blight is not seen: its creature pick is the existing
-  single-creature pick under the title "Blight {count}", and a cost with a
-  blight or a mana alternative asks the "Choose One" option list that Arena
-  shows for Lion Sash's two halves, whose options are the alternatives' costs as
-  Oracle text writes them.
 - **Words: Tiered.** The Tiered chooser uses "Tiered" over "Choose one
   additional cost".
 - **Words: what a card's text would say.** Arena words many prompts from the
@@ -3132,7 +3162,7 @@ plays that timing. `just client check` checks the motion in a recording, and
   5UHzpVvUkfI 19:58.25, krskVfn2v5Q 46:07.2, WQiYBv23buw 49:08.0, I3Te0m1bBFw
   26:56.75, 0VsYGs88NXA 19:39.5, 2VW6ZzmS8U4 32:15.3). Vellum: 300 ms, 190 ms
   after its cause, 300 ms apart, ease-in. Effects: beam as it ends (triggered
-  ability) 100 ms later.
+  ability) 100 ms later, station-unfold as it begins (station activated).
 - **flip.** A card turns over where it lies: a double-faced card transforms, a
   face-down permanent turns face up (not seen: built as "A card turning face up"
   says). A transforming card is covered by an effect (a lava slab, a cocoon) for
@@ -3208,12 +3238,13 @@ plays that timing. `just client check` checks the motion in a recording, and
   earthbend, earthbent land rises, counter add, counter add negative, counter
   remove, shield counter add, shield counter remove, creature row changes, stats
   change), pt-plump as it begins (stats change), counter-add as it begins
-  (counter add), amass as it begins (amass), earthbend as it begins (earthbend),
-  counter-add as it begins (earthbend), earthbend-settle as it begins (earthbent
-  land rises), counter-add-neg as it begins (counter add negative),
-  counter-remove as it begins (counter remove), shield-add as it begins (shield
-  counter add), shield-remove as it begins (shield counter remove), pulse as it
-  begins (loyalty up), loyalty-up as it begins (loyalty up), pulse as it begins
+  (counter add), station-fill as it begins (station), amass as it begins
+  (amass), earthbend as it begins (earthbend), counter-add as it begins
+  (earthbend), earthbend-settle as it begins (earthbent land rises),
+  counter-add-neg as it begins (counter add negative), counter-remove as it
+  begins (counter remove), shield-add as it begins (shield counter add),
+  shield-remove as it begins (shield counter remove), pulse as it begins
+  (loyalty up), loyalty-up as it begins (loyalty up), pulse as it begins
   (loyalty down), loyalty-down as it begins (loyalty down), loss as it begins
   (life loss), gain as it begins (life gain).
 - **set.** The table changes and nothing moves: a step of the turn begins, a
@@ -3563,6 +3594,16 @@ says what a player may do; an effect says what just happened, and is gone.
   row when crew resolves (UrGalw_f35w 57:14.0, 5UHzpVvUkfI 17:53.0). Enhanced
   adds a brief pale flash after the slide. Baseline draws an expanding ring.
   Drawn over its card. Vellum: 790 ms, linear.
+- **station-unfold.** As a station ability leaves its source for the stack, cyan
+  light flares round the source, three sheets of a pale blue blueprint open over
+  it one after another, and they fade in the order they came (T3rHEyTB-xw
+  5:20.3-5:21.4). Baseline and reduced motion draw no sheets. Drawn over its
+  card. Vellum: 1100 ms, linear.
+- **station-fill.** As a station ability resolves, its source flashes cyan with
+  the field round it while short cyan streaks fall into its upper right corner,
+  and the light fades (T3rHEyTB-xw 5:33.1-5:33.8, lD1ugQMKlDo
+  1:04:16.5-1:04:17.2). Baseline and reduced motion draw neither. Drawn over its
+  card. Vellum: 700 ms, linear.
 - **water-wave.** As a spell or ability with a waterbend cost resolves, a thick
   blue wave with white foam enters at the lower right of where it stood on the
   stack, curls round its left and breaks into drops at the upper right

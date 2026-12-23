@@ -60,6 +60,7 @@ fn ability(triggered: bool) -> StackItem {
         taps_to_pay: None,
         chapter: None,
         crew: None,
+        station: false,
         related_object: None,
         cycling: false,
         firebending: false,
@@ -327,6 +328,57 @@ fn a_waterbent_spell_leaves_a_wave_as_it_resolves() {
     assert!(!names(&leaves(Why::Counter), Some(true)).contains(&wave));
 }
 
+/// A station ability lights its source as it leaves it, and as it puts counters on it. Counters
+/// from anything else have their own effect.
+fn station_steps(found: &mut BTreeSet<String>) {
+    let mut table = Table::empty(20);
+    let ship = card(1, ZoneName::Battlefield, Side::YOU);
+    table.objects.insert(ship.slot, ship.clone());
+    let mut item = ability(false);
+    let StackItem::Ability {
+        station, source, ..
+    } = &mut item
+    else {
+        unreachable!()
+    };
+    *station = true;
+    *source = Some(ship.slot);
+    let emerges = Act::Emerge {
+        id: 7,
+        item,
+        at: None,
+    };
+    let counts = |action| {
+        let mut object = ship.clone();
+        object.counters.push(crate::protocol::CounterView {
+            kind: Counter::Charge,
+            count: 3,
+        });
+        Act::Count {
+            tally: Tally::Counters {
+                counter: Counter::Charge,
+                object,
+                action,
+            },
+        }
+    };
+    let on = |act: &Act| -> Vec<(String, Option<Subject>)> {
+        (effects_of(act, &table, None).into_iter())
+            .map(|effect| (effect.name, effect.on))
+            .collect()
+    };
+    assert_eq!(
+        on(&emerges),
+        [("station-unfold".to_owned(), Some(object(1)))]
+    );
+    let filled = counts(CounterAction::Station);
+    assert_eq!(on(&filled), [("station-fill".to_owned(), None)]);
+    let plain = on(&counts(CounterAction::Plain));
+    assert_eq!(plain, [("counter-add".to_owned(), None)]);
+    record_sequence(found, &table, [("station activated", emerges)]);
+    record_sequence(found, &table, [("station", filled)]);
+}
+
 fn record_sequence<const N: usize>(
     found: &mut BTreeSet<String>,
     table: &Table,
@@ -357,6 +409,7 @@ fn each_case_of_the_data_is_found_on_one_act() {
     attachment_flights(&mut found);
     crew_resolution(&mut found);
     waterbend_resolution(&mut found);
+    station_steps(&mut found);
     earthbend(&mut found);
     let wanted: BTreeSet<String> = data_cases()
         .into_iter()
@@ -562,6 +615,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             taps_to_pay: None,
             chapter: None,
             crew: None,
+            station: false,
             related_object: None,
             cycling: false,
             firebending: false,

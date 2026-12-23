@@ -3,13 +3,14 @@
 
 use crate::table::labels::ABILITY_ROLE;
 use vellum_protocol::card_records::PrintingIx;
-use vellum_protocol::protocol::{PlayerView, StackItem, ZoneName};
+use vellum_protocol::prompt::Purpose;
+use vellum_protocol::protocol::{ObjectView, PlayerView, StackItem, Status, ZoneName};
 use vellum_protocol::script::{Act, Subject};
 
 use super::{Motion, Place, SceneObject, Table, ability_track};
 use crate::faces::Faces;
 use crate::table::look::{Dress, Look};
-use crate::table::water;
+use crate::table::{station, water};
 use kit_frame::frame::{FrameBuilder, StateBits, ability_element};
 use kit_fx::effects;
 
@@ -24,20 +25,7 @@ impl Table {
         (back, dress): (u16, &Dress<'_>),
         builder: &mut FrameBuilder,
     ) {
-        let shown = self.objects.abilities.iter().map(|(id, _)| *id);
-        let finals = motion.map_or(&[][..], |motion| &motion.finals.abilities[..]);
-        let moved = motion.map_or(&[][..], |motion| motion.ability_tracks);
-        // Each ability once: those shown, then those only the script's view holds, then those
-        // only a track holds.
-        let finals = finals
-            .iter()
-            .map(|(id, _)| *id)
-            .filter(|id| self.objects.ability(*id).is_none());
-        let moved = moved.iter().map(|(id, _)| *id).filter(|id| {
-            self.objects.ability(*id).is_none()
-                && motion.is_none_or(|motion| motion.finals.ability(*id).is_none())
-        });
-        for id in shown.chain(finals).chain(moved) {
+        for id in self.shown_abilities(motion) {
             builder.visit();
             let Some((object, (held, item), under_way)) =
                 self.ability_at(id, view, motion, builder)
@@ -45,15 +33,63 @@ impl Table {
                 continue;
             };
             if object.visible {
+                let unpaid = motion.is_none() && station_unpaid(held, item);
                 self.write_ability(
                     id,
                     (&object, held.ability_printing(item), item, under_way),
+                    unpaid,
                     faces,
                     (back, dress),
                     builder,
                 );
             }
         }
+    }
+
+    /// The field round the card in `slot`, whose record is `drawn`: it stands while the stack
+    /// shows a station ability of it, and fades once the last has left.
+    pub(super) fn field(
+        &self,
+        slot: usize,
+        (view, drawn): (&PlayerView, &ObjectView),
+        motion: Option<Motion<'_>>,
+        now: u64,
+        builder: &mut FrameBuilder,
+    ) -> Option<station::Field> {
+        if drawn.zone != ZoneName::Battlefield {
+            self.fields.forget(slot);
+            return None;
+        }
+        let lit = drawn.station.is_some()
+            && self.shown_abilities(motion).any(|id| {
+                let shown = self.ability_at(id, view, motion, builder);
+                shown.is_some_and(|(object, (_, item), _)| {
+                    object.visible
+                        && matches!(
+                            item,
+                            StackItem::Ability { station: true, source: Some(source), .. }
+                                if *source == drawn.slot
+                        )
+                })
+            });
+        self.fields.at(slot, lit, now)
+    }
+
+    /// The numbers of the abilities this frame may draw, each once: those shown, then those
+    /// only the script's view holds, then those only a track holds.
+    fn shown_abilities<'a>(&'a self, motion: Option<Motion<'a>>) -> impl Iterator<Item = u32> + 'a {
+        let shown = self.objects.abilities.iter().map(|(id, _)| *id);
+        let finals = motion.map_or(&[][..], |motion| &motion.finals.abilities[..]);
+        let moved = motion.map_or(&[][..], |motion| motion.ability_tracks);
+        let finals = finals
+            .iter()
+            .map(|(id, _)| *id)
+            .filter(|id| self.objects.ability(*id).is_none());
+        let moved = moved.iter().map(|(id, _)| *id).filter(move |id| {
+            self.objects.ability(*id).is_none()
+                && motion.is_none_or(|motion| motion.finals.ability(*id).is_none())
+        });
+        shown.chain(finals).chain(moved)
     }
 
     /// The ability numbered `id` as this frame draws it, as `object_at` gives a card, with its
@@ -128,6 +164,7 @@ impl Table {
         &self,
         id: u32,
         (object, printing, item, under_way): (&SceneObject, Option<PrintingIx>, &StackItem, bool),
+        unpaid: bool,
         faces: &Faces,
         (back, dress): (u16, &Dress<'_>),
         builder: &mut FrameBuilder,
@@ -173,6 +210,10 @@ impl Table {
             face,
             &mut look,
         );
+        if unpaid {
+            let dim = kit_base::tokens::ratio::WAY_DISABLED_BRIGHTNESS;
+            look.tint = [(f32::from(u8::MAX) * dim).round() as u8; 3];
+        }
         (dress.marks)(on, &mut look);
         // An ability does nothing when pressed unless the open prompt may choose it.
         look.interactive =
@@ -205,6 +246,14 @@ impl Table {
         }
         builder.clear_owner();
     }
+}
+
+/// Whether `item`, on the stack of `view`, is a station ability whose player is picking the
+/// creature that pays for it. Arena dims its plate until then (`lD1ugQMKlDo` 1:04:15.0).
+fn station_unpaid(view: &PlayerView, item: &StackItem) -> bool {
+    matches!(item, StackItem::Ability { station: true, .. })
+        && matches!(&view.status, Status::Deciding { decision }
+            if decision.prompt.is(Purpose::Station))
 }
 
 /// The item of `view`'s stack that `object`, one of its abilities, stands for.

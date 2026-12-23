@@ -403,6 +403,7 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.types == b.types
         && a.pt == b.pt
         && a.saga_chapters == b.saga_chapters
+        && a.station == b.station
         // A suspected creature is not under or over one that isn't, and so on.
         && a.designations == b.designations
 }

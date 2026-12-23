@@ -433,6 +433,7 @@ impl Objects {
                     | Purpose::ExileOtherCost
                     | Purpose::Delve
                     | Purpose::Sacrifice
+                    | Purpose::Station
             ) && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,

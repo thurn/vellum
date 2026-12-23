@@ -28,9 +28,16 @@ pub(super) fn counted(counters: &[CounterView], kind: Counter) -> i64 {
         .map_or(0, |c| c.count)
 }
 
-/// Sets how many `kind` counters `counters` lists, as a view lists them: in order, and none
-/// of a kind there are none of.
-pub(super) fn set_counters(counters: &mut Vec<CounterView>, kind: Counter, count: i64) {
+/// Sets how many `kind` counters `object` lists, as a view lists them: in order, and none
+/// of a kind there are none of. The plate of a permanent with a station symbol counts its
+/// charge counters as well.
+pub(super) fn set_counters(object: &mut ObjectView, kind: Counter, count: i64) {
+    if kind == Counter::Charge
+        && let Some(station) = &mut object.station
+    {
+        station.recount(u64::try_from(count).unwrap_or(0));
+    }
+    let counters = &mut object.counters;
     counters.retain(|c| c.kind != kind);
     if count > 0 {
         let place = |k: Counter| COUNTERS.iter().position(|&c| c == k);
@@ -696,7 +703,7 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
     let slot = object.slot;
     let count = |object: &mut ObjectView, counter: Counter, by: i64| {
         let count = counted(&object.counters, counter).saturating_add(by).max(0);
-        set_counters(&mut object.counters, counter, count);
+        set_counters(object, counter, count);
     };
     for event in later.iter().rev() {
         match event {

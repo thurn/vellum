@@ -3,7 +3,7 @@
 use glam::{Affine3A, Vec2};
 use kit_base::tokens::{badge, color};
 use kit_frame::frame::FrameBuilder;
-use vellum_protocol::protocol::ObjectView;
+use vellum_protocol::protocol::{ObjectView, StationView};
 
 use super::{Badges, On, Plate};
 use crate::faces::ListedFace;
@@ -15,36 +15,73 @@ impl Badges {
     pub(super) fn write_devotion(
         &self,
         count: u64,
-        corner: Vec2,
+        corner: (Vec2, f32),
+        card: (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) -> f32 {
+        let colors = (color::GOLD, badge::PLAQUE_BORDER);
+        self.write_foot_plate(&Label::devotion(count), colors, corner, card, left, builder)
+    }
+
+    /// The charge counters of a permanent with a station symbol, first at the left foot and "0"
+    /// included, on a plate that turns brown once a symbol is reached (`lD1ugQMKlDo` 1:04:15.2,
+    /// `T3rHEyTB-xw` 5:33.0). Return the space it takes beside what follows.
+    pub(super) fn write_station(
+        &self,
+        station: &StationView,
+        corner: (Vec2, f32),
+        card: (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) -> f32 {
+        let colors = if station.reached() {
+            (
+                badge::STATION_PLATE_REACHED,
+                badge::STATION_PLATE_REACHED_EDGE,
+            )
+        } else {
+            (badge::STATION_PLATE, badge::STATION_PLATE_EDGE)
+        };
+        let label = Label::station(station.counters);
+        self.write_foot_plate(&label, colors, corner, card, left, builder)
+    }
+
+    /// Draws `label` on a square plate of these `(fill, edge)` colors at the left foot, past
+    /// the `taken` millimetres that plates before it use. Return the space it takes.
+    fn write_foot_plate(
+        &self,
+        label: &Label,
+        (fill, edge): ([u8; 4], [u8; 4]),
+        (corner, taken): (Vec2, f32),
         (card, on): (Affine3A, &On),
         left: &mut usize,
         builder: &mut FrameBuilder,
     ) -> f32 {
-        let label = Label::devotion(count);
         let em = self.em();
         let tuning = self.tuning().counter;
         let height = tuning.height * em;
         let (numerals, width) = self.fit_label(
-            &label,
+            label,
             self.tuning().plaque.numerals * em,
             tuning.padding * em,
             height,
-            corner.x - tuning.left * em,
+            corner.x - tuning.left * em - taken,
         );
         let plate = Plate {
             at: -corner
                 + Vec2::new(
-                    tuning.left * em + width / 2.0,
+                    tuning.left * em + taken + width / 2.0,
                     tuning.bottom * em + height / 2.0,
                 ),
             size: Vec2::new(width, height),
             radius: tuning.gap * em,
             border: tuning.border * em,
-            fill: color::GOLD,
-            edge: badge::PLAQUE_BORDER,
+            fill,
+            edge,
             numerals,
         };
-        let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
+        let _ = self.badge(&plate, (None, label), (card, on), left, builder);
         width + tuning.gap * em
     }
 

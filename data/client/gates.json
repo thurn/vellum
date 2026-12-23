@@ -98,11 +98,11 @@
     },
     "vfx_dashed_line_ribbon": {
       "samples": 0,
-      "expressions": 582
+      "expressions": 584
     },
     "vfx_double_chevron_head": {
       "samples": 0,
-      "expressions": 311
+      "expressions": 313
     },
     "vfx_probe": {
       "samples": 0,
@@ -339,6 +339,18 @@
     "vfx_web": {
       "samples": 0,
       "expressions": 560
+    },
+    "vfx_station_field": {
+      "samples": 0,
+      "expressions": 380
+    },
+    "vfx_station_unfold": {
+      "samples": 0,
+      "expressions": 440
+    },
+    "vfx_station_fill": {
+      "samples": 0,
+      "expressions": 430
     }
   },
   "tests": {

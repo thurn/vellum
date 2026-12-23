@@ -15,9 +15,11 @@ use super::{
 mod battle;
 mod designations;
 mod exile;
+mod station;
 
 pub use designations::{DesignationView, LevelBar};
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
+pub use station::{StationSymbol, StationView};
 
 /// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
 /// [`ObjectView`](crate::protocol::ObjectView) name it by.
@@ -457,6 +459,9 @@ pub struct ObjectView {
     /// This count does not include changes to the creature's power or toughness.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub devotion: Option<u64>,
+    /// The charge counters on a face-up permanent with a station symbol, and its symbols.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub station: Option<StationView>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,
@@ -706,6 +711,12 @@ pub enum StackItem {
         /// The ability is firebending, whose mana leaves its source as fire.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         firebending: bool,
+        /// The ability is station ([CR 702.184a]). Its source stands in a field of light until
+        /// the ability leaves the stack.
+        ///
+        /// [CR 702.184a]: https://yawgatog.com/resources/magic-rules/#R702184a
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        station: bool,
         /// How many paragraphs of its face's text say abilities of its kind (triggered, or
         /// activated) before the one that says it, so the UI finds its paragraph.
         nth: u8,

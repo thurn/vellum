@@ -61,6 +61,45 @@ fn both_seats_see_devotion_independently_of_creature_stats() {
     }
 }
 
+/// Both players see a Spacecraft's charge counters, none included, and which of its station
+/// symbols they reach. No other permanent shows any.
+#[test]
+fn both_seats_see_which_station_symbols_are_reached() {
+    use vellum_engine::state::CounterKind;
+    use vellum_session::protocol::StationView;
+
+    const GUNSHIP: &str = names::WARMAKER_GUNSHIP;
+    const SAWSHIP: &str = names::GALVANIZING_SAWSHIP;
+    const BOARD: Scenario = Scenario::new("two Spacecraft")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GUNSHIP),
+                Permanent::new(names::SAVANNAH_LIONS),
+            ],
+        )
+        .permanents(
+            P1,
+            &[Permanent::new(SAWSHIP).counters(CounterKind::Charge, 3)],
+        );
+    let (table, mut state) = vellum_scenario::position(&vellum_cards::CARDS, &BOARD).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    for viewer in [P0, P1] {
+        let view = vellum_session::protocol::player_view(
+            &table,
+            vellum_engine::Observation::new(&state, viewer),
+            vellum_session::protocol::Moment::Playing,
+            vellum_session::StopsSetting::SMART,
+            &[],
+        );
+        let station = |name| named(&view, name)[0].station.clone();
+        assert_eq!(station(GUNSHIP), StationView::of(0, [6]));
+        assert_eq!(station(SAWSHIP), StationView::of(3, [3]));
+        assert!(station(SAWSHIP).unwrap().reached() && !station(GUNSHIP).unwrap().reached());
+        assert_eq!(station(names::SAVANNAH_LIONS), None);
+    }
+}
+
 #[test]
 fn both_seats_see_the_controllers_delirium_progress() {
     const CARD: &str = names::DRAGONS_RAGE_CHANNELER;

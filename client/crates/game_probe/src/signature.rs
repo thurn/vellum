@@ -447,6 +447,10 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.facing,
         combat,
         object.devotion.map(|count| count.max(1).ilog10()),
+        object
+            .station
+            .as_ref()
+            .map(|station| (station.counters.max(1).ilog10(), station.reached())),
         object.pt.map(|pt| {
             (
                 pt.power < 0,

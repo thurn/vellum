@@ -33,6 +33,7 @@ fn is_looping_vfx(kind: u16) -> bool {
         || kind == Vfx::DarkWisps as u16
         || kind == Vfx::StackCopy as u16
         || kind == Vfx::WaterRing as u16
+        || kind == Vfx::StationField as u16
         || kind == Vfx::PlayerProtection as u16
         || kind == Vfx::Mill as u16
 }

@@ -364,3 +364,29 @@ fn devotion_and_modified_toughness_have_distinct_badges() {
         assert_badges(&drawn, &show, &[(0, "2/4"), (0, "3")]);
     }
 }
+
+// Only the drawn glyphs tell the station plate's count, 0 included, from a counter's disc.
+#[test]
+fn a_station_plate_counts_the_charge_counters_and_no_disc_does() {
+    use vellum_protocol::protocol::{Counter, CounterView, Side, StationView, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    for (count, plate) in [(0, "0"), (5, "5"), (12, "12")] {
+        let mut view = ViewBuilder::new();
+        let ship = view.card(ZoneName::Battlefield, Side::YOU, "Warmaker Gunship");
+        ship.station = StationView::of(count, [6]);
+        ship.counters = vec![CounterView {
+            kind: Counter::Charge,
+            count: i64::try_from(count).unwrap(),
+        }];
+        for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+            let mut show = badged(
+                Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                &view.update(),
+            );
+            let mut scratch = empty_frame();
+            let drawn = frame(&mut show, &mut scratch, 1_000 * MS);
+            assert_badges(&drawn, &show, &[(0, plate)]);
+        }
+    }
+}

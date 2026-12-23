@@ -606,6 +606,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
                 .collect()
         }),
         devotion: objects::devotion(t, obs, slot),
+        station: objects::station(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),

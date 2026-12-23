@@ -60,6 +60,7 @@ pub const SHADER: &str = concat!(
     include_str!("fx/art_loading.wgsl"),
     include_str!("fx/water.wgsl"),
     include_str!("fx/web.wgsl"),
+    include_str!("fx/station.wgsl"),
 );
 
 /// Pipelines for `Material::Vfx` records, all built once at startup.

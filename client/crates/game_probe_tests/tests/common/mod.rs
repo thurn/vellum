@@ -240,6 +240,7 @@ pub fn ability(source: ObjectId) -> StackItem {
         taps_to_pay: None,
         chapter: None,
         crew: None,
+        station: false,
         related_object: None,
         cycling: false,
         firebending: false,

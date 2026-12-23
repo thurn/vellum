@@ -2305,7 +2305,7 @@
     {
       "kind": "settled",
       "name": "Counters and their names",
-      "rule": "A permanent's counters appear as round discs down the card's right edge just below the name bar, green for +1/+1, red for -1/-1, and neutral grey for every other kind. Hovering the permanent lists each counter in the inspector by count and kind, singular or plural, such as \"1 Burden Counter\" or \"2 Burden Counters\".",
+      "rule": "A permanent's counters appear as round discs down the card's right edge just below the name bar, green for +1/+1, red for -1/-1, and neutral grey for every other kind. A permanent with a station symbol shows its charge counters on the station plate and not on a disc. Hovering the permanent lists each counter in the inspector by count and kind, singular or plural, such as \"1 Burden Counter\" or \"2 Burden Counters\".",
       "arena": {
         "does": "A round badge stands at the card's upper right edge just below the name bar (grey for burden and charge counters, blue for +1/+1 counters and red for -1/-1 counters). Moonshadow lands with a red disc numbered 6 and a 1/1 plaque. When its next trigger resolves, the disc flashes and reads 5 and the plaque reads 2/2. The hovered card's side panel names the count and kind: \"1 Burden Counter\", \"2 Charge Counters\".",
         "evidence": [
@@ -2946,6 +2946,52 @@
           {
             "recording": "3sEoP_s4DQE",
             "time": "54:08.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Station and the station threshold",
+      "rule": "A station ability goes on the stack at once, dimmed until its cost is paid, under \"Tap a creature to add charge counters equal to its power.\" Every other untapped creature the player controls has the usual outline, summoning-sick ones and those with power 0 included, and one click taps it and pays, with no Submit. Cancel takes the activation back. As the ability leaves the permanent, cyan light flares round it and three sheets of a blueprint open over it and fade. From then until the ability leaves the stack the permanent stands in a blue hexagon of light, which sends out a thin ring every two seconds. As the ability resolves the card and the hexagon flash cyan, short streaks fall into its upper right corner and the count changes, in about 0.7 s. Both players see all of it. The permanent's charge counters, 0 included, are on a small square plate at the lower left of the card, before its other labels: dark until its first station symbol is reached and brown from then on. Hovering the card lists its station symbols, those reached at full strength and the others dimmed. A Spacecraft that becomes a creature joins the creatures' row with its power and toughness, and a Planet stays among the lands. Not seen in Arena, and built from what it shows: an ability that is countered leaves no flash and its hexagon fades, several abilities of one permanent share one hexagon, and a permanent that falls below its threshold goes back to its row with no light. The Baseline tier and reduced motion show a still blue outline in place of the hexagon and no sheets or streaks.",
+      "arena": {
+        "does": "The prompt reads \"Tap a creature to add charge counters equal to its power.\" over cyan outlines, with Cancel, and one creature pays. The Seriema's ability lifts from it to the stack, where its plate reads \"Station\". Cyan light and three sheets of a blueprint play over the card for about a second, and it stands in a blue hexagon that sends out a ring every two seconds. When it resolves the card flashes cyan, streaks fall into its upper right corner and the plate changes from 1 to 5. The next one brings The Seriema to 7 and it moves to the creatures' row. A Planet, Adagia, stays among the lands. The plate is black with a grey edge at 0 and 1, black with a tan edge at 4 and 5 of The Seriema's 7, and brown on Wedgelight Rammer at its 9.",
+        "evidence": [
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:01:17.0"
+          },
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:04:15.2"
+          },
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:04:16.6"
+          },
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:06:13.0"
+          },
+          {
+            "recording": "T3rHEyTB-xw",
+            "time": "5:20.3"
+          },
+          {
+            "recording": "T3rHEyTB-xw",
+            "time": "5:21.6"
+          },
+          {
+            "recording": "T3rHEyTB-xw",
+            "time": "5:33.1"
+          },
+          {
+            "recording": "T3rHEyTB-xw",
+            "time": "25:41.0"
+          },
+          {
+            "recording": "T3rHEyTB-xw",
+            "time": "28:19.5"
           }
         ]
       }
@@ -4865,11 +4911,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Station and the station threshold",
-      "rule": "A Spacecraft's station threshold and the charge counters stationed onto it show on the card itself. Stationing is not seen in the recordings."
-    },
-    {
-      "kind": "not-seen",
       "name": "Strive",
       "rule": "A strive spell’s payment prompt shows the total cost including each target beyond the first. The target prompt offers only as many targets as the player can pay for."
     },
@@ -5026,6 +5067,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Words: blight and Power-up",
+      "rule": "Power-up is not seen: its reduced cost shows through the existing cost display of activated abilities, as other cost reductions do. Blight is not seen: its creature pick is the existing single-creature pick under the title \"Blight {count}\", and a cost with a blight or a mana alternative asks the \"Choose One\" option list that Arena shows for Lion Sash's two halves, whose options are the alternatives' costs as Oracle text writes them."
+    },
+    {
+      "kind": "not-seen",
       "name": "Words: choosing a basic land type",
       "rule": "The color chooser shows a mana symbol beside each basic land type. Under \"Choose Basic Land Type\" it asks \"Choose a basic land type.\" A land that asks as it enters is not on the stack, so the prompt holds it up over one row of tiles, as a choice of a card type after a look at a hand does. A tile shows the mana symbol over the land type. A narrow phone window puts the row on two lines."
     },
@@ -5127,11 +5173,6 @@
           }
         ]
       }
-    },
-    {
-      "kind": "not-seen",
-      "name": "Words: station and blight",
-      "rule": "Station is not seen in Arena. Its payment is crew's single pick under the title \"Station\", and the station threshold shows through the existing counter badge. Power-up is not seen: its reduced cost shows through the existing cost display of activated abilities, as other cost reductions do. Blight is not seen: its creature pick is the existing single-creature pick under the title \"Blight {count}\", and a cost with a blight or a mana alternative asks the \"Choose One\" option list that Arena shows for Lion Sash's two halves, whose options are the alternatives' costs as Oracle text writes them."
     },
     {
       "kind": "not-seen",
@@ -5935,6 +5976,11 @@
           "when": "end",
           "case": "triggered ability",
           "delay": 100
+        },
+        {
+          "effect": "station-unfold",
+          "when": "start",
+          "case": "station activated"
         }
       ],
       "values": {
@@ -5948,6 +5994,12 @@
           "duration": 275,
           "delay": 300,
           "stagger": 300,
+          "curve": "ease-in"
+        },
+        "station activated": {
+          "duration": 300,
+          "delay": 130,
+          "stagger": null,
           "curve": "ease-in"
         },
         "activated ability": {
@@ -6310,6 +6362,12 @@
           "stagger": null,
           "curve": "none"
         },
+        "station": {
+          "duration": 305,
+          "delay": null,
+          "stagger": null,
+          "curve": "none"
+        },
         "amass": {
           "duration": 800,
           "delay": null,
@@ -6411,6 +6469,11 @@
           "effect": "counter-add",
           "when": "start",
           "case": "counter add"
+        },
+        {
+          "effect": "station-fill",
+          "when": "start",
+          "case": "station"
         },
         {
           "effect": "amass",
@@ -7467,6 +7530,26 @@
       "layer": "over",
       "values": {
         "duration": 790,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "station-unfold",
+      "shows": "As a station ability leaves its source for the stack, cyan light flares round the source, three sheets of a pale blue blueprint open over it one after another, and they fade in the order they came (T3rHEyTB-xw 5:20.3-5:21.4). Baseline and reduced motion draw no sheets.",
+      "layer": "over",
+      "values": {
+        "duration": 1100,
+        "delay": null,
+        "curve": "linear"
+      }
+    },
+    {
+      "name": "station-fill",
+      "shows": "As a station ability resolves, its source flashes cyan with the field round it while short cyan streaks fall into its upper right corner, and the light fades (T3rHEyTB-xw 5:33.1-5:33.8, lD1ugQMKlDo 1:04:16.5-1:04:17.2). Baseline and reduced motion draw neither.",
+      "layer": "over",
+      "values": {
+        "duration": 700,
         "delay": null,
         "curve": "linear"
       }

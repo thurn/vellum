@@ -314,9 +314,9 @@ prompt-crew =
 prompt-saddle =
     .title = Saddle { $count }
 
-# Composed: no recording shows station. Its title is the keyword, over the crew payment's pick.
+# Arena: lD1ugQMKlDo 1:04:15.0, 1:06:08.0. One pick pays, with no Submit.
 prompt-station =
-    .title = Station
+    .title = Tap a creature to add charge counters equal to its power.
 
 # Composed: no recording shows harmonize. The pick of up to one creature to tap for its cost,
 # in the words of its rule (CR 702.180a), with Decline to tap none.

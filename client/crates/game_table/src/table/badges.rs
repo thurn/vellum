@@ -440,11 +440,18 @@ impl Badges {
         // A copy's label on the foot, at its left.
         let x = -corner.x + self.tuning().counter.left * self.em();
         let mut foot = tags::Foot::new(x, room);
-        if copies > 0
-            && let Some(count) = object.devotion
-        {
-            foot.x += self.write_devotion(count, corner, (card, on), &mut left, builder);
+        let mut taken = 0.0;
+        if copies > 0 {
+            if let Some(station) = &object.station {
+                let at = (corner, taken);
+                taken += self.write_station(station, at, (card, on), &mut left, builder);
+            }
+            if let Some(count) = object.devotion {
+                let at = (corner, taken);
+                taken += self.write_devotion(count, at, (card, on), &mut left, builder);
+            }
         }
+        foot.x += taken;
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
             self.foot_label(line, &mut foot, (card, on), builder);
         }

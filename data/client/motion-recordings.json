@@ -36,6 +36,8 @@
     "crew": "smugglers-copter/crews-and-loots-when-it-attacks",
     "cycle": "troll-of-khazad-dm/swampcycling-troll-on-your-turn-costs-one-mana-0",
     "storm-pulse": "storm-nine",
+    "station-unfold": "station-stack",
+    "station-fill": "station-threshold",
     "water-wave": "aangs-iceberg/waterbend-taps-a-creature-and-an-artifact-scry-reorders-the-top",
     "escape": "uro-titan-of-natures-wrath/uro-escapes-by-exiling-five-of-six-cards-0",
     "stack-enter": "verbs-zones",
@@ -139,6 +141,11 @@
     "waterbend ring and wave": [
       {"scene": "aangs-iceberg/waterbend-taps-a-creature-and-an-artifact-scry-reorders-the-top", "vfx": "water_ring"},
       {"scene": "aangs-iceberg/waterbend-taps-a-creature-and-an-artifact-scry-reorders-the-top", "vfx": "water_wave"}
+    ],
+    "station field and its light": [
+      {"scene": "station-stack", "vfx": "station_field"},
+      {"scene": "station-stack", "vfx": "station_unfold"},
+      {"scene": "station-threshold", "vfx": "station_fill"}
     ],
     "spell copy haze": [{"scene": "stack-copy", "vfx": "stack_copy"}],
     "storm count pulse": [{"scene": "storm-nine", "vfx": "pulse_impact"}],

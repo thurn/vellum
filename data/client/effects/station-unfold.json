@@ -1,0 +1,15 @@
+{
+  "name": "station-unfold",
+  "target": "named",
+  "layers": [
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "station_unfold",
+      "size": 3.0,
+      "aspect": 1.1,
+      "tint": [110, 215, 255, 255],
+      "fade": { "from": 0, "by": 0 }
+    }
+  ]
+}
