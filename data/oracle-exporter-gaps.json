@@ -1,5 +1,11 @@
 [
   {
+    "oracle": "xmage",
+    "card": "Jecht, Reluctant Guardian",
+    "scenario": "generated 21: reach chapter 3 on the battlefield transformed",
+    "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
+  },
+  {
     "oracle": "forge",
     "card": "Qutrub Forayer",
     "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",

@@ -113,6 +113,15 @@
       "long"
     ]
   },
+  "Joshua, Phoenix's Dominant // Phoenix, Warden of Fire": {
+    "reason": "wording",
+    "note": "\"you may discard up to two cards\" permits what \"discard up to two cards\" permits, since the player may choose zero, and the draw still counts the cards discarded.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",

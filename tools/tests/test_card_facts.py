@@ -543,3 +543,11 @@ def test_a_cast_restriction_belongs_to_the_face_without_an_ability() -> None:
     text = "Cast this spell only if you've cast another spell this turn."
     assert gadget(cast_condition=text).cast_condition("Gadget", 0) == text
     assert gadget().cast_condition("Gadget", 0) is None
+
+
+def test_a_back_face_names_the_card_it_is_on() -> None:
+    """XMage has one class for a double-faced card, named after the card, not its back."""
+    faces = [{"name": "Front Face"}, {"name": "Back Face", "transformed": True}]
+    cards = Cards({"Front Face // Back Face": {"faces": faces}})
+    assert cards.card_of("Back Face") == "Front Face // Back Face"
+    assert cards.card_of("Another Card") == "Another Card"

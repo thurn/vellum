@@ -87,6 +87,14 @@ class Cards:
         # pile down (`track_merges`).
         self.piles: dict[str, list[str]] = {}
 
+    def card_of(self, face: str) -> str:
+        """The name of the card `face` is a face of, which names XMage's class for it: a back
+        face has no class of its own."""
+        for name, faces in self.faces.items():
+            if len(faces) > 1 and any(f["name"] == face for f in faces):
+                return name
+        return face
+
     def track_merges(self, actions: Sequence[Json]) -> None:
         """Follow the mutate casts of a scenario's `actions` to know which cards are under
         each merged permanent: a Cast paying the mutate cost, its Target answer and its
