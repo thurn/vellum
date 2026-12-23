@@ -20,7 +20,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, add_mode_costs, base_spell_cost, fit_cost};
 use super::steps::top;
-use super::targets::{Itself, distinct, enough_candidates, printed_on};
+use super::targets::{Itself, distinct, enough_candidates, paid, printed_on};
 
 /// The step after announcing X and Phyrexian payments, if any: the modes of a modal spell
 /// whose modes were not chosen yet, else its targets. A spell with X and modes chose its modes
@@ -263,7 +263,7 @@ pub(super) fn legal_modes<L: Layout>(
         .enumerate()
         .fold(0, |legal, (index, mode)| {
             let available = mode.targets.iter().all(|spec| {
-                spec.required_at(x) == 0
+                paid::required(s, t, spec, itself, x) == 0
                     || enough_candidates(s, t, spec, player, itself, x, source, || {
                         printed_on(s, itself, source)
                     })

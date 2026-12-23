@@ -153,7 +153,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             t,
             face.spell_ability_with(costs),
             player,
-            Itself::casting(slot, face_index),
+            Itself::casting(slot, face_index, costs),
             0,
             None,
         ))

@@ -999,5 +999,19 @@
     "scenario": "Weftwalking's caster shuffles away a hand and graveyard for seven cards",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
     "reason": "Weftwalking says \"shuffle your hand and graveyard into your library\", so only its controller shuffles. Forge shuffles the opponent's library too, so the order of that library, which the scenario checks, changes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Probe",
+    "scenario": "Probe cast without kicker has no target",
+    "cr": "CR 702.33g (https://yawgatog.com/resources/magic-rules/#R70233g): \"If part of a spell's ability has its effect only if that spell was kicked, and that part of the ability includes any targets, the spell's controller chooses those targets only if that spell was kicked. Otherwise, the spell is cast as if it did not have those targets. See rule 601.2c.\"",
+    "reason": "Forge asks for the target of the kicked discard as Probe is cast, whether or not it was kicked: SpellAbility.setupTargets chooses targets for every sub-ability without reading its Kicked condition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Probe",
+    "scenario": "generated 10: cast from hand",
+    "cr": "CR 702.33g (https://yawgatog.com/resources/magic-rules/#R70233g): \"If part of a spell's ability has its effect only if that spell was kicked, and that part of the ability includes any targets, the spell's controller chooses those targets only if that spell was kicked. Otherwise, the spell is cast as if it did not have those targets. See rule 601.2c.\"",
+    "reason": "Forge asks for the target of the kicked discard as Probe is cast, whether or not it was kicked: SpellAbility.setupTargets chooses targets for every sub-ability without reading its Kicked condition."
   }
 ]

@@ -1,6 +1,7 @@
 //! Targets: what one instance of the word "target" may choose.
 
 use crate::characteristics::Types;
+use crate::cost::CastingKind;
 use crate::effect::{Amount, Players, Quality};
 use crate::filter::{Filter, Stat};
 
@@ -190,6 +191,9 @@ pub struct TargetSpec {
     /// "Up to six target creature cards with different names": no two of its targets may have
     /// the same value of this quality ([`TargetSpec::different`]).
     pub different: Option<Quality>,
+    /// "If this spell was kicked, ... target": a target the spell has only if this kind of cost
+    /// was paid as it was cast ([`TargetSpec::if_paid`]).
+    pub if_paid: Option<CastingKind>,
 }
 
 impl TargetSpec {
@@ -212,6 +216,25 @@ impl TargetSpec {
             total: None,
             exactly_x: false,
             different: None,
+            if_paid: None,
+        }
+    }
+
+    /// The same spec for a target named only in the part of a spell that does something if a
+    /// cost was paid, as Probe's "If this spell was kicked, target player discards two cards"
+    /// names one ([CR 702.33g]): "If part of a spell's ability has its effect only if that
+    /// spell was kicked, and that part of the ability includes any targets, the spell's
+    /// controller chooses those targets only if that spell was kicked. Otherwise, the spell is
+    /// cast as if it did not have those targets." The effect still asks
+    /// [`crate::Condition::Paid`] around the instruction. A triggered ability says the same of
+    /// itself as a whole with [`crate::Ability::only_if`].
+    ///
+    /// [CR 702.33g]: https://yawgatog.com/resources/magic-rules/#R70233g
+    #[must_use]
+    pub const fn if_paid(self, kind: CastingKind) -> TargetSpec {
+        TargetSpec {
+            if_paid: Some(kind),
+            ..self
         }
     }
 

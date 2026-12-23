@@ -298,7 +298,7 @@ impl Modification {
 
 impl crate::RuleChange {
     #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
-    fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         self.players.walk(visit);
         match &self.what {
             Governed::SpellCosts { spells, change, .. } => {

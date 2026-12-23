@@ -5811,3 +5811,13 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_card/src/phrases.rs` now has the player choose one.
   Guard: "the owner of two commanders chooses which one Command Beacon takes" in
   `engine/cards/cards_2015/c15/command_beacon.rs`.
+
+- **Probe cast without kicker still asked for a target player.** Its "If this
+  spell was kicked, target player discards two cards" put the target on the
+  whole spell and only the discard behind the kicker, because a target could not
+  say that it needs a cost to be paid. "The spell's controller chooses those
+  targets only if that spell was kicked" (CR 702.33g). `TargetSpec::if_paid` in
+  `engine/crates/vellum_card/src/target.rs` now says it, the casting steps skip
+  such a target when the cost was not paid, and the Phase draft ingester writes
+  it. Guard: `a_target_named_only_if_a_cost_was_paid_is_chosen_only_then` in
+  `engine/crates/vellum_cards/tests/paid_targets.rs` checks every card.

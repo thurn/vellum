@@ -154,6 +154,8 @@ class Build:
 
     # TargetSpec expressions of the ability being built; the index is its SpecIx.
     targets: list[str] = field(default_factory=list)
+    # Whether the ability being built is the card's spell ability, not a triggered one.
+    of_spell: bool = False
     # Abilities hoisted into the face's `.grants(&[...])`.
     grants: list[str] = field(default_factory=list)
     # Abilities for `delay(<index>)`, listed after the card's own abilities.
@@ -270,6 +272,13 @@ class Build:
         """Appends a TargetSpec expression and returns its SpecIx."""
         self.targets.append(spec)
         return len(self.targets) - 1
+
+    def pay_for_targets(self, first: int, kind: str) -> None:
+        """Marks the targets from `first` on as ones the spell has only if the cost `kind`,
+        a `CastingKind`, was paid (CR 702.33g)."""
+        self.targets[first:] = [
+            f"{spec}.if_paid(CastingKind::{kind})" for spec in self.targets[first:]
+        ]
 
     def parent_target(self) -> int:
         """The SpecIx of the last target added, for Phase's `ParentTarget`."""

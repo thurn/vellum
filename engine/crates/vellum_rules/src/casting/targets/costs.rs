@@ -21,7 +21,7 @@ use crate::state::{CastStep, Casting, ObjectRef, StackEntry, StackItem, State, T
 use crate::table::{Capability, GameTable};
 use vellum_kernel::UnsignedNumber as _;
 
-use super::{Itself, TargetSet, candidates_through, printed_on};
+use super::{Itself, TargetSet, candidates_through, paid, printed_on};
 
 /// One required target spec that still needs `left` targets chosen, together with the index
 /// where its ability or chosen mode begins so `distinct` excludes only earlier targets of the
@@ -170,7 +170,7 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     let mut needs: [Option<SpecNeed>; TARGETS] = [None; TARGETS];
     let mut need_count = 0;
     for (i, spec) in specs.iter().enumerate() {
-        let required = u8::try_from(spec.required_at(x)).unwrap_or(u8::MAX);
+        let required = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
         if required > 0 && need_count < TARGETS {
             needs[need_count] = Some(SpecNeed {
                 ix: SpecIx::new(u8::try_from(i).expect("target spec index fits u8")),
@@ -182,7 +182,13 @@ pub(in crate::casting) fn some_payable<L: Layout>(
         }
     }
     if need_count == 0 {
-        return Ok(true);
+        // The cost of a spell that may need a target was not checked before this
+        // ([`may_fall`]), and it turned out to need none.
+        return if specs.iter().any(|spec| spec.required() > 0) {
+            payable(0)
+        } else {
+            Ok(true)
+        };
     }
     let words = printed_on(s, itself, None);
     let only_raise = targets_only_raise(t);
@@ -221,6 +227,7 @@ fn remaining_needs<L: Layout>(
     let Some(ability) = entry.ability_in(t) else {
         return 0;
     };
+    let itself = Itself::top(entry);
     let mut push_group = |specs: &'static [TargetSpec], start: usize| {
         for (offset, spec) in specs.iter().enumerate() {
             let abs = start + offset;
@@ -230,7 +237,8 @@ fn remaining_needs<L: Layout>(
             let left = if abs == c.spec.index() {
                 left_after_this
             } else {
-                u8::try_from(spec.required_at(entry.x.to_u64())).unwrap_or(u8::MAX)
+                u8::try_from(paid::required(s, t, spec, itself, entry.x.to_u64()))
+                    .unwrap_or(u8::MAX)
             };
             if left > 0 && count < TARGETS {
                 out[count] = Some(SpecNeed {

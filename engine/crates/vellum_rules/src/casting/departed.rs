@@ -17,7 +17,7 @@
 
 use super::costs::cast_payable;
 use super::steps::{target_spec, top};
-use super::targets::{target_options, target_trigger};
+use super::targets::{Itself, paid, target_options, target_trigger};
 use crate::decision::Decision;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -111,7 +111,7 @@ fn choices_left<L: Layout>(
     while let Some(spec) = target_spec(s, t, entry, ahead.spec) {
         let needed = if let CastStep::Target { left } = ahead.step {
             left
-        } else if spec.optional {
+        } else if spec.optional || !paid::applies(s, t, spec, || Itself::top(entry)) {
             0
         } else {
             spec.count

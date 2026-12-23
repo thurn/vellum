@@ -209,6 +209,7 @@ mod outlet_prices;
 mod owned_in_exile;
 mod paid;
 mod paid_entry;
+mod paid_targets;
 mod payment;
 mod phasing;
 mod phyrexian;

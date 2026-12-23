@@ -66,6 +66,8 @@ pub enum Malformed {
     Different,
     /// [`crate::TargetSpec::exactly_x`] on anything but a spell's own target.
     ExactlyX,
+    /// [`crate::TargetSpec::if_paid`] on the target of an ability that is not a spell's.
+    PaidTarget,
     /// A resolving continuous effect of more parts than [`MODIFY_PARTS`].
     Parts,
     /// An [`Effect::CreateCopies`], an [`Effect::BecomeCopy`], an [`Effect::CopySpell`] or an enter-as-a-copy
@@ -387,6 +389,9 @@ impl Malformed {
             }
             Malformed::ExactlyX => {
                 "`TargetSpec::exactly_x` belongs on a spell's own target, not on a mode's or on an activated or triggered ability's, whose X nothing limits to the legal targets yet"
+            }
+            Malformed::PaidTarget => {
+                "`TargetSpec::if_paid` belongs on a spell's own target: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"
             }
             Malformed::Lost => {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
