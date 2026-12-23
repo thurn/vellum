@@ -267,6 +267,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generator.late_openings();
     witness::condition_contrasts(&mut generator);
     generator.last_openings();
+    generator.apart_openings();
     generated
 }
 
@@ -532,6 +533,17 @@ impl Generator<'_> {
             self.generated.failures.truncate(failures);
         }
     }
+    /// Play the openings that tell a recipient or an amount apart ([`witness::apart_openings`]).
+    /// As in `target_positions`, a run that the added objects make unplayable says nothing
+    /// about the card.
+    fn apart_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::apart_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
+    }
+
     fn play_recipe(&mut self, opening: &recipe::Opening) {
         self.opening(
             opening.place,

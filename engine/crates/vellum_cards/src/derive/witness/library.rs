@@ -620,7 +620,7 @@ fn search_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     }
 }
 
-const DIG_FILLER_POOL: [&str; 12] = [
+pub(super) const DIG_FILLER_POOL: [&str; 12] = [
     names::PLAINS,
     names::ISLAND,
     names::SWAMP,

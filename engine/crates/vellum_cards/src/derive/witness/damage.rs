@@ -347,7 +347,7 @@ fn ancients_matches(filter: Filter) -> bool {
     }) == Some(true)
 }
 
-fn pick_surviving_recipient(
+pub(super) fn pick_surviving_recipient(
     def: &CardDef,
     filter: Filter,
     amount: u8,
@@ -373,7 +373,12 @@ fn pick_surviving_recipient(
     Some((seat, perm))
 }
 
-fn add_permanent(opening: &mut Opening, def: &CardDef, seat: vellum_card::Seat, perm: Permanent) {
+pub(super) fn add_permanent(
+    opening: &mut Opening,
+    def: &CardDef,
+    seat: vellum_card::Seat,
+    perm: Permanent,
+) {
     let setup = &mut opening.start.setup.players[seat.index()];
     setup.permanents = Vec::leak([setup.permanents, &[perm]].concat());
     opening.admit(def, perm.card);

@@ -101,7 +101,11 @@ pub(super) fn add_mana_lands(
     }
 }
 
-fn strip_nonland_permanents(opening: &mut Opening, player: vellum_card::Seat, keep: Option<&str>) {
+pub(super) fn strip_nonland_permanents(
+    opening: &mut Opening,
+    player: vellum_card::Seat,
+    keep: Option<&str>,
+) {
     let setup = &mut opening.start.setup.players[player.index()];
     let kept: Vec<_> = setup
         .permanents
