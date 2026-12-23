@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use vellum_engine::card::{Ability, CardDef, FaceIx, ObjectAbility, TargetKind, TriggerEvent};
+use vellum_engine::card::{Ability, CardDef, FaceIx, TargetKind, TriggerEvent};
 
 use vellum_card::{Players, Seat};
 use vellum_engine::{CardTable, Decision, DecisionKind, Opt, Outcome, Step, TurnStep, Zone};
@@ -16,8 +16,10 @@ use crate::generate::unambiguous;
 use crate::props;
 
 mod activations;
+mod names;
 mod openings;
 
+use names::{is, label, names_card};
 use openings::{battlefield_openings, face_up_openings};
 pub(super) use openings::{
     past_effect_modifications, past_temporary_modifications, past_triggered_modifications,
@@ -431,7 +433,6 @@ pub(super) fn walk(
         }
         let probe = match (s.stack().is_empty(), pending) {
             (_, Some(Stimulus::Hold)) | (true, Some(Stimulus::Quiet)) => break,
-            (true, Some(Stimulus::Announce)) => Action::pass(P0),
             // Done, unless what was done triggered something not yet on the stack.
             (
                 true,
@@ -441,7 +442,8 @@ pub(super) fn walk(
                     | Stimulus::PassUntil(..)
                     | Stimulus::PassPriorityTo(_)
                     | Stimulus::Keep
-                    | Stimulus::CastFrom(..),
+                    | Stimulus::CastFrom(..)
+                    | Stimulus::Announce,
                 ),
             ) => Action::pass(P0),
             (true, Some(Stimulus::Act(action) | Stimulus::Try(action) | Stimulus::Aim(action)))
@@ -654,75 +656,6 @@ fn act(live: &mut Live, actions: &mut Vec<Action>, action: Action) -> Result<boo
     }
     actions.push(action);
     Ok(live.state().outcome().is_some())
-}
-
-/// Whether `action` plays the card named `card` or activates one of its abilities, which may
-/// put nothing on the stack: a land, or a mana ability.
-fn names_card(action: Action, def: &CardDef) -> bool {
-    match action {
-        Action::PlayLand { card, .. }
-        | Action::Cast { card, .. }
-        | Action::Activate { card, .. }
-        | Action::TurnFaceUp { card, .. } => is(def, card),
-        _ => false,
-    }
-}
-
-/// Whether `name` is `def`'s name or a face's, which a transformed permanent is known by
-/// (CR 712.6d).
-fn is(def: &CardDef, name: &str) -> bool {
-    name == def.name || def.faces.iter().any(|face| face.name == name)
-}
-
-/// How an opening's action naming the card `card` is labelled, or `None` for one that names
-/// another card.
-/// The label of an opening that takes `action` on `def` or on the library's `top` card.
-fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<String> {
-    let card = |c: &str| is(def, c);
-    let label = match action {
-        Action::PlayLand { card: c, .. } | Action::Cast { card: c, .. } if top == Some(c) => {
-            format!("play {c} from the top of the library")
-        }
-        Action::PlayLand { card: c, .. } if card(c) => "play".to_owned(),
-        Action::Cast {
-            card: c,
-            face,
-            costs,
-            ..
-        } if card(c) => {
-            if face == FaceIx::FUSED {
-                return Some("cast fused".to_owned());
-            }
-            let face = if face == FaceIx::FRONT {
-                String::new()
-            } else if def.face(face).is_bestowed() {
-                " bestowed".to_owned()
-            } else {
-                " back face".to_owned()
-            };
-            let costs = if costs.is_empty() {
-                String::new()
-            } else {
-                format!(" with options {:b}", costs.bits())
-            };
-            format!("cast{face}{costs}")
-        }
-        Action::Activate {
-            card: c, ability, ..
-        } if card(c) => match ability {
-            ObjectAbility::Own(i) => format!("activate ability {}", i.index()),
-            ObjectAbility::Granted(k) => format!("activate granted ability {k}"),
-            ObjectAbility::Merged(place, i) => {
-                format!("activate ability {} of merged card {place}", i.index())
-            }
-            ObjectAbility::Lent(row, k) => format!("activate lent ability {k} of row {row}"),
-        },
-        Action::TurnFaceUp { card: c, .. } if card(c) => "turn face up".to_owned(),
-        // A face-down partner the position holds beside the card (`with_face_down_partner`).
-        Action::TurnFaceUp { card: c, .. } => format!("turn {c} face up"),
-        _ => return None,
-    };
-    Some(label)
 }
 
 #[cfg(test)]
