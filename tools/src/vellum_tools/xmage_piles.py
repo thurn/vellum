@@ -1,0 +1,71 @@
+"""XMage answers for a search of library and/or graveyard, a revealed pile taken from in
+turns, and one target for each opponent."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json
+from .xmage_java import java_string
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def answered(
+    exporter: Exporter,
+    who: str,
+    action: Json,
+    p: Position,
+    purpose: object,
+) -> bool:
+    """Queues the answer to a choice of where to search, or the pick that follows it, and
+    names the opponent before their first pick of a pile. Returns whether nothing else is
+    left to queue."""
+    pick = cast(Json, action["pick"])
+    card = cast("str | None", pick.get("card"))
+    if purpose == "search-zone" and pick["pick"] == "Number":
+        # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
+        # and then, if nothing was found there, whether to search the graveyard.
+        zone = cast(int, pick["n"])
+        exporter.searching_zones = zone
+        if zone == 1:
+            exporter.emit(f"setChoice({who}, false);")
+        exporter.emit(f"setChoice({who}, true);")
+        return True
+    if purpose == "search" and exporter.searching_zones is not None:
+        # XMage takes a card searched for in a library from the target queue, and one
+        # chosen in the graveyard from the choice queue.
+        zone, exporter.searching_zones = exporter.searching_zones, None
+        if zone != 1 and card is not None:
+            exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+            return True
+        if zone == 0:
+            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+            exporter.emit(f"setChoice({who}, false);")
+            return True
+    if (
+        purpose == "dig-alternate"
+        and who == "playerB"
+        and not exporter.pile_opponent_named
+    ):
+        # `MemoriesReturningEffect` has its controller choose the opponent, after the first
+        # card is taken. The pick itself goes to the choice queue, as any other card does.
+        exporter.pile_opponent_named = True
+        exporter.emit('setChoice(playerA, "PlayerB");')
+    return False
+
+
+def one_per_opponent(
+    exporter: Exporter, who: str, source: str | None, n: int, action: Json
+) -> bool:
+    """Whether a target count is that of "for each opponent" targets. XMage's targets, one for
+    each opponent, stop by themselves once each has one, and ask nothing where no opponent has
+    a candidate. Only a choice of none is told to it."""
+    text = exporter.faces.oracle.get(source or "", "").lower()
+    if "for each opponent," not in text:
+        return False
+    if n == 0 and "purpose" not in action:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    return True

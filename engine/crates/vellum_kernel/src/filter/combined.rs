@@ -463,9 +463,9 @@ fn has_chosen<L: Layout>(
     value.is_of(t, s.types(t, slot), s.colors(t, slot), subtypes)
 }
 
-/// Whether the card in `slot` has a printed flashback ability ([CR 702.34a]): "Flashback
+/// Whether the card in `slot` has a printed flashback ability (see [CR 702.34a]): "Flashback
 /// appears on some instants and sorceries." A token is no card, and a card exiled face down
-/// has no characteristics to read ([CR 406.3]).
+/// has no characteristics to read (see [CR 406.3]).
 ///
 /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
 /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
