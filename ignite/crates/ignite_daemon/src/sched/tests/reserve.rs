@@ -675,6 +675,54 @@ fn independent_tip_work_uses_idle_tip_reserve_while_another_tip_waits_on_a_resou
     assert_eq!(ids(ledger.step(at(7.0))), [agent]);
 }
 
+/// A listing that asks for four cores while a build holds most of the reserve starts on the one
+/// left. When the build ends, a request already waiting on the reserve is served first, and the
+/// listing takes the cores after that. The next request on the reserve gets them back at once,
+/// and landings and agents, which hold every shared core, get none. Release train 33's listing of
+/// its `oracle` checks stayed on one core for 943 seconds beside idle reserve cores.
+#[test]
+fn a_running_tip_command_grows_into_the_idle_reserve_after_waiting_requests() {
+    let mut ledger = Ledger::new(with_reserve());
+    ledger.enqueue(ask(Class::Agent, 16), T0);
+    ledger.enqueue(ask(Class::Agent, 8), T0);
+    ledger.step(T0);
+    let follows = |cores| GrantRequest {
+        cores_file: Some("cores".into()),
+        ..tip_round(cores)
+    };
+    let build = ledger.enqueue(tip_round(3), at(1.0));
+    ledger.step(at(1.0));
+    let listing = ledger.enqueue(follows(4), at(2.0));
+    let step = ledger.step(at(2.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (listing, 1));
+    assert!(ledger.step(at(3.0)).resized.is_empty(), "nothing is idle");
+
+    // The build ends while another request waits: that one starts first.
+    let second = ledger.enqueue(tip_round(2), at(4.0));
+    ledger.release(build);
+    let agent = ledger.enqueue(ask(Class::Agent, 4), at(4.0));
+    let step = ledger.step(at(4.0));
+    let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(granted, [(second, 2)]);
+    assert_eq!(step.resized, [(listing, 2)]);
+    ledger.release(second);
+    assert_eq!(ledger.step(at(5.0)).resized, [(listing, 4)]);
+    let status = ledger.status();
+    assert_eq!((status.granted, status.tip_build_used), (24, 4));
+
+    // A waiting landing wants shared cores, which the listing holds none of.
+    let landing = ledger.enqueue(ask(Class::Land, 4), at(6.0));
+    assert!(ledger.step(at(6.0)).resized.is_empty());
+    ledger.release(landing);
+
+    let next = ledger.enqueue(tip_build(3), at(7.0));
+    let step = ledger.step(at(7.0));
+    assert_eq!(step.resized, [(listing, 1)]);
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (next, 3));
+    assert_eq!(ledger.status().tip_build_used, 4);
+    assert!(!ledger.holds(agent));
+}
+
 #[test]
 fn cancelling_a_resource_blocked_tip_waiter_and_all_blocked_queue_normally() {
     let mut ledger = Ledger::new(Limits {

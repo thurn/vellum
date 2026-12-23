@@ -734,13 +734,15 @@ fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>) -> String {
 }
 
 /// Writes how long a train round's listing took, by family and by step, to the round's log.
-/// A round that ran no check for 45 minutes logged only that it was listing.
+/// A round that ran no check for 45 minutes logged only that it was listing. The seconds are
+/// added over families listed at once, and the parts of a listing also overlap, so the line says
+/// so: train 33's two parts were read as 471 and then 1,479 seconds of waiting.
 fn log_listing(phase: ListingPhase, run: &CheckRun) {
     let lines = [
         super::time_lines::listed_line(run),
         super::time_lines::slow_line(run),
     ];
     for (label, text) in lines.into_iter().flatten() {
-        eprintln!("ignite: {phase:?} families: {label}: {text}");
+        eprintln!("ignite: {phase:?} families, seconds added over families: {label}: {text}");
     }
 }

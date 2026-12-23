@@ -70,6 +70,9 @@ struct Held {
     /// Of `cores`, those taken from the tip reserve for a request on it (`Reserve::TipBuild` or
     /// `Reserve::TipRound`), which the shared cores do not count (see `ledger/reserve.rs`).
     reserved: u32,
+    /// Of `reserved`, those it grew into after it started, which go back to the next request on
+    /// the reserve ([`Ledger::recall_reserve_growth`]).
+    reserve_grown: u32,
     /// Of `cores`, idle cores of the tip reserve lent to an express run or release build
     /// ([`Ledger::finish_express`]), which the shared cores do not count either.
     lent: u32,
@@ -241,6 +244,7 @@ impl Ledger {
                 origin: Origin::Adopted,
                 usage: GrantUse::default(),
                 reserved: 0,
+                reserve_grown: 0,
                 lent: 0,
                 agent_lent: 0,
                 reserve: None,
@@ -286,7 +290,7 @@ impl Ledger {
         let pressed = self.sampled_memory_pressure() && !self.held.is_empty();
         // Cores each waiter on the tip reserve takes from it if it starts now,
         // beyond what its class gives it of the shared cores.
-        let from_reserve = self.reserve_parts(pressed);
+        let from_reserve = self.share_reserve(pressed, &mut step.resized);
         // Cores the higher classes' blocked requests want, to decide how much `idle` to stop.
         let mut wanted_by_blocked = 0;
         // The highest class left waiting; shrinking grants of lower classes give a core back.
@@ -748,6 +752,6 @@ fn gives_back(held: &Held) -> u32 {
     if held.shrinks {
         held.cores.saturating_sub(held.reserved.max(1))
     } else {
-        held.cores.saturating_sub(held.first)
+        held.cores.saturating_sub(held.first + held.reserve_grown)
     }
 }

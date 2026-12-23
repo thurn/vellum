@@ -3410,5 +3410,10 @@
     "label": "A landing by verdict no longer compares a check that fails on `staging` again at each new tip inside its gate. It leaves the check to its replay, and a pass after a lost one runs it on `staging` first, under the lease in a turn, so that its regression can be filed. On December 23 two cloud landings compared one `client-test` check at up to five tips each, and one of those gate passes took 95 minutes and ended without landing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A tip round's command that started short of cores now takes the tip reserve's idle ones, and the listing of the `oracle` checks uses the cores it gains while it runs. Baseline: release train 33, cut at 11:59 AM Pacific on December 23, ran its first check outside the build families 32 minutes after the cut. Its `oracle` listing ran on one core for 943 seconds beside idle reserve cores, against 167 seconds in the round before.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

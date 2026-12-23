@@ -18,6 +18,14 @@
 //!   in its own class, `tip`, below agents. On 2026-11-25 one machine kept 2 cores for build
 //!   checks only, and its other tip commands waited up to 1,500 s for cores behind agent work,
 //!   so its tip rounds took 12 to 150 minutes and `master` stood still for hours.
+//! - A command on the reserve that started with fewer cores than it asked for grows into reserve
+//!   cores that come free, once every waiting request on the reserve has its part
+//!   ([`Ledger::grow_on_reserve`]). The next request on the reserve takes them back at once
+//!   ([`Ledger::recall_reserve_growth`]). Before, a running command grew only into shared
+//!   cores. On December 23, 2026 the listing of release train 33's `oracle` checks asked for
+//!   four cores and got the last free one of jarvis's six. It ran on that one core for 943
+//!   seconds, though two to four others of the reserve were idle for the last ten minutes, and
+//!   it held up the round's other builds. The same listing took 167 seconds in the round before.
 //! - A shared resource that a waiting request on the tip reserve wants goes to that request
 //!   before any request of any class that is not on the reserve ([`Ledger::kept_for_tip`]).
 //!   Classes are served in order, so without this a `tip` check waited behind every `land` and
@@ -39,6 +47,7 @@ use ignite_core::traits::Reserve;
 
 use super::super::measured::GrantUse;
 use super::super::{Grant, GrantRequest};
+use super::order::share;
 use super::{Held, Ledger, Origin, Waiter, gives_back};
 
 impl Ledger {
@@ -66,8 +75,12 @@ impl Ledger {
     /// work behind it may use idle tip reserve cores meanwhile while the blocked request keeps
     /// its place and resource precedence in `waiting` ([`Ledger::kept_for_tip`]). None while the
     /// machine is `pressed` for memory, when nothing new starts.
-    pub(super) fn reserve_parts(&self, pressed: bool) -> BTreeMap<u64, u32> {
-        let mut free = if pressed { 0 } else { self.tip_reserve_free() };
+    fn reserve_parts(&self, pressed: bool) -> BTreeMap<u64, u32> {
+        self.reserve_parts_of(if pressed { 0 } else { self.tip_reserve_free() })
+    }
+
+    /// [`Self::reserve_parts`] if `free` cores of the reserve were free.
+    fn reserve_parts_of(&self, mut free: u32) -> BTreeMap<u64, u32> {
         let mut parts = BTreeMap::new();
         let mut claimed: BTreeMap<&str, u32> = BTreeMap::new();
         for reserve in [Reserve::TipBuild, Reserve::TipRound] {
@@ -107,6 +120,82 @@ impl Ledger {
         self.limits
             .tip_build
             .saturating_sub(self.tip_reserve_used())
+    }
+
+    /// Divides the reserve for this step: takes back what running commands grew into for the
+    /// waiting requests, gives each of those its part ([`Self::reserve_parts`]), and lets
+    /// running commands grow into the rest. Adds each command that changed size to `resized`.
+    pub(super) fn share_reserve(
+        &mut self,
+        pressed: bool,
+        resized: &mut Vec<(u64, u32)>,
+    ) -> BTreeMap<u64, u32> {
+        if pressed {
+            return self.reserve_parts(pressed);
+        }
+        resized.extend(self.recall_reserve_growth());
+        let parts = self.reserve_parts(pressed);
+        resized.extend(self.grow_on_reserve(parts.values().sum()));
+        parts
+    }
+
+    /// Takes back reserve cores that running commands grew into, newest command first, for the
+    /// requests that can start on the reserve now. Each command keeps the cores it started with.
+    /// Returns each command that gave cores back with its new size.
+    fn recall_reserve_growth(&mut self) -> Vec<(u64, u32)> {
+        let grown: u32 = self.held.values().map(|h| h.reserve_grown).sum();
+        if grown == 0 {
+            return Vec::new();
+        }
+        let free = self.tip_reserve_free();
+        let wanted: u32 = self.reserve_parts_of(free + grown).values().sum();
+        let mut recall = wanted.saturating_sub(free);
+        let mut resized = Vec::new();
+        for (&id, held) in self.held.iter_mut().rev() {
+            let back = held.reserve_grown.min(recall);
+            if back > 0 {
+                held.cores -= back;
+                held.reserved -= back;
+                held.reserve_grown -= back;
+                recall -= back;
+                resized.push((id, held.cores));
+            }
+        }
+        resized
+    }
+
+    /// Shares the reserve cores that are idle, less the `waiting` ones that requests take in
+    /// this step, among the running commands on the reserve that hold fewer than they asked
+    /// for: `Reserve::TipBuild` ones first, then `Reserve::TipRound` ones, evenly within each.
+    /// Returns each command that grew with its new size.
+    fn grow_on_reserve(&mut self, waiting: u32) -> Vec<(u64, u32)> {
+        let mut free = self
+            .tip_reserve_free()
+            .saturating_sub(self.express_tip_loans() + waiting);
+        let mut resized = Vec::new();
+        for reserve in [Reserve::TipBuild, Reserve::TipRound] {
+            let (ids, wants): (Vec<u64>, Vec<u32>) = self
+                .held
+                .iter()
+                .filter(|(_, h)| h.reserve == Some(reserve) && !h.stopping)
+                .filter_map(|(&id, h)| Some((id, h.grows_to?.saturating_sub(h.cores))))
+                .filter(|&(_, missing)| missing > 0)
+                .unzip();
+            for (id, extra) in ids.into_iter().zip(share(&wants, free)) {
+                if extra == 0 {
+                    continue;
+                }
+                let held = self.held.get_mut(&id).expect("a short grant is held");
+                held.cores += extra;
+                held.reserved += extra;
+                held.reserve_grown += extra;
+                // A grant that grew counts all its cores until its use at the new size is known.
+                held.usage.reset();
+                free -= extra;
+                resized.push((id, held.cores));
+            }
+        }
+        resized
     }
 
     /// Records that adopted grant `id` was made from the tip reserve for `reserve`, so it holds
@@ -172,6 +261,7 @@ impl Ledger {
                 origin: Origin::Granted,
                 usage: GrantUse::default(),
                 reserved: 0,
+                reserve_grown: 0,
                 lent: extra,
                 agent_lent: 0,
                 reserve: None,
@@ -314,6 +404,7 @@ impl Ledger {
                 origin: Origin::Granted,
                 usage: GrantUse::default(),
                 reserved,
+                reserve_grown: 0,
                 lent: 0,
                 agent_lent,
                 reserve: waiter.request.reserve,

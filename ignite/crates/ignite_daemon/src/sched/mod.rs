@@ -52,7 +52,9 @@
 //!   requests with `Reserve::TipBuild`, its build checks, first, then requests with
 //!   `Reserve::TipRound`, its other builds and checks. Agents borrow idle tip and express cores
 //!   until an owner asks. A landing with no cores may borrow one the same way.
-//!   Owners still start on their reserve immediately. Tip builds take
+//!   Owners still start on their reserve immediately. Reserve cores no request waits for go to
+//!   the running owners that hold fewer than they asked for, until another request wants them.
+//!   Tip builds take
 //!   shared cores before every class, including `land`, and never shrink for another request.
 //! - Classes are enforced by grants only. Nothing here changes a process's priority: work run
 //!   at low priority on a loaded machine once got almost no CPU for hours.

@@ -1967,6 +1967,15 @@ Rules for cores:
     load outside Ignite. It takes the rest of what it wants from the shared
     cores, at once or, with a cores file, by growing. Several such requests
     share the reserve in the order they were first asked for.
+  - A command on the reserve that started with fewer cores than it asked for
+    takes reserve cores that come free, once every waiting request on the
+    reserve has its part. The next request on the reserve takes those cores back
+    at once, and the command keeps the ones it started with. Before, it could
+    grow only into shared cores, which agents usually hold. On December 23, 2026
+    the listing of release train 33's `oracle` checks got one of the four cores
+    it asked for and ran on it for 943 seconds. For the last ten minutes, two to
+    four of jarvis's six reserve cores were idle. It had taken 167 seconds in
+    the round before.
   - For the shared cores, a request with `Reserve::TipBuild` is scheduled ahead
     of every class, `land` included, though `ignite status` still counts it in
     `tip`. It takes free cores before any landing or agent request, the
@@ -5275,6 +5284,18 @@ before it, and one after the other later. The check records the selection scores
 by are read during the listing too. Train 32 did all of this in turn: its first
 macOS round listed for 35 minutes and read records for 9 more, and ran its first
 check 45 minutes after the cut.
+
+The next train, 33, ran its build checks from one minute after its cut and its
+other checks 32 minutes after it. Its listing waited mostly for commands that
+ran on one core beside idle cores of the tip reserve: `cargo check` for
+`client-boundary` took 348 seconds, and the builds of the engine's programs
+waited for it. The `oracle` listing then took 943 seconds, and the build of the
+engine's tests, which replaces files the listing reads, waited for it to end.
+Commands on the reserve now grow into its idle cores (see
+[Cores, memory and shared resources](#cores-memory-and-shared-resources)), and
+the `oracle` listing uses the cores it gains. A round posts the passes of its
+early build checks when the listing ends, because only then does it know its
+obligations.
 
 Each train round logs its slowest families and steps for each part of the
 listing, and its wall time by phase (listing, selecting, cache lookups,
