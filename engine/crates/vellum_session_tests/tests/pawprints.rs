@@ -23,6 +23,11 @@ fn offered() -> Play {
     play
 }
 
+fn bears_left(play: &Play) -> usize {
+    play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)
+        .len()
+}
+
 fn selection(play: &Play) -> ModeSelection {
     match &play.decision().prompt.body {
         ShapeBody::Mode {
@@ -69,8 +74,7 @@ fn a_chooser_with_a_budget_holds_repeated_picks_until_done() {
 
     play.press(ButtonId::Confirm);
     assert!(!play.decision().prompt.is(Purpose::Modes));
-    let stack = format!("{:?}", play.view.stack);
-    assert_eq!(play.view.stack.len(), 1, "{stack}");
+    assert_eq!(bears_left(&play), 0, "each of two picks took a creature");
 }
 
 /// Done with no mode picked casts the spell, and with the budget spent asks nothing more.
@@ -84,6 +88,8 @@ fn a_chooser_with_a_budget_answers_with_no_mode_and_with_all_of_it() {
         }
         play.press(ButtonId::Confirm);
         assert!(!play.decision().prompt.is(Purpose::Modes));
-        assert_eq!(play.view.stack.len(), 1, "{picks} picks cast the spell");
+        let cast = play.named(SEASON_OF_LOSS, ZoneName::Graveyard, Side::YOU);
+        assert_eq!(cast.len(), 1, "{picks} picks cast the spell");
+        assert_eq!(bears_left(&play), if picks == 0 { 2 } else { 0 });
     }
 }
