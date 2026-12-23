@@ -7,14 +7,14 @@
 use vellum_engine::card::{Ability, ChosenKind, ManaColor, Purpose, Rewrite};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::layout::Queue;
-use vellum_engine::{Layout, Opt};
+use vellum_engine::{Layout, Opt, SlotId};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::ManaSelection;
 
 use super::held::{Clicked, Run, Step, Table, labelled, options};
 use super::{ButtonId, Click, PromptView, ShapeBody};
 use crate::prompt::wording::counted;
-use crate::protocol::{Candidate, DecisionView, Mana, ObjectId, Side, ZoneName};
+use crate::protocol::{Candidate, DecisionView, Mana, ObjectId, ObjectView, Side, ZoneName};
 
 /// The state of a prompt of the catalog shape.
 #[derive(Clone, Debug)]
@@ -27,7 +27,8 @@ pub struct Catalog {
     /// The candidate that declines an optional mana choice.
     decline: Option<u16>,
     mana: Option<ManaSelection>,
-    /// The cards of the hands looked at before a choice of a card type (`looked_at`).
+    /// The cards the prompt holds up over the entries: the hands looked at before a choice of a
+    /// card type (`looked_at`), or the land that asks for its type (`land_that_asks`).
     about: Vec<ObjectId>,
     /// The confirm button's words, `{picked}` still to fill.
     confirm: Msg,
@@ -69,7 +70,11 @@ impl Catalog {
             chosen: None,
             decline,
             mana,
-            about: looked_at(table),
+            about: match purpose {
+                Purpose::CardType => looked_at(table),
+                Purpose::BasicLandType => land_that_asks(table),
+                _ => Vec::new(),
+            },
             confirm: decision.prompt.words.confirm.clone(),
         })
     }
@@ -141,9 +146,6 @@ impl Catalog {
 /// The cards in opponents' hands that the viewer looked at to choose a card type, where the
 /// permanent entering says to look first ([`Rewrite::LookAtHand`]): the cards the viewer knows.
 fn looked_at<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
-    if table.record.purpose != Purpose::CardType {
-        return Vec::new();
-    }
     let looks = (table.d.and_then(|d| d.about.sole())).is_some_and(|slot| {
         let face = table.shown.definition(slot).face(table.t);
         (face.abilities.iter().filter_map(Ability::replacement))
@@ -163,6 +165,20 @@ fn looked_at<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
     in_hand()
         .filter(|o| o.owner != Side::YOU && whole(o.owner))
         .map(|o| o.slot)
+        .collect()
+}
+
+/// The land that asks for a basic land type as it enters, which is still where it was played
+/// from, so nothing else on the table says what asks. Empty for a permanent spell, which the
+/// stack shows while it asks.
+fn land_that_asks<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
+    let asks = |o: &&ObjectView| {
+        o.name.is_some() && !matches!(o.zone, ZoneName::Stack | ZoneName::Battlefield)
+    };
+    (table.d.and_then(|d| d.about.sole()))
+        .and_then(|slot| table.object(ObjectId(slot.num())).filter(asks))
+        .map(|o| o.slot)
+        .into_iter()
         .collect()
 }
 

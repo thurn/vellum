@@ -237,7 +237,7 @@ fn entries_column(
     placed
 }
 
-/// Where the row of card types under a hand looked at lies, and how it is divided.
+/// Where the row of types under the cards a prompt holds up lies, and how it is divided.
 struct TypesRow {
     /// The box of the whole row, both lines of it where it has two.
     area: Rect,
@@ -355,7 +355,7 @@ impl TypesRow {
     }
 }
 
-/// The box of the row of card types `prompt` shows under a hand looked at, which the prompt's
+/// The box of the row of types `prompt` shows under the cards it holds up, which the prompt's
 /// words keep clear of. None for any other prompt.
 pub(in crate::prompts) fn types_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
     let ShapeBody::Catalog { entries, about, .. } = &prompt.body else {
@@ -370,7 +370,7 @@ pub(in crate::prompts) fn types_area(prompt: &PromptView, input: &HudIn) -> Opti
     Some(TypesRow::new(prompt, &entries, input).area)
 }
 
-/// The card types as one row of tiles under the cards the prompt holds up
+/// The card types or basic land types as one row of tiles under the cards the prompt holds up
 /// (`ShapeBody::Catalog::about`), laid out by [`TypesRow`].
 fn types_row(
     prompt: &PromptView,
@@ -386,7 +386,14 @@ fn types_row(
     } = TypesRow::new(prompt, entries, input);
     let mut tiles = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);
-        type_tile(words, index, chosen == Some(index), (tile.of(words), small))
+        let icon = icon(prompt.purpose, words);
+        type_tile(
+            words,
+            icon,
+            index,
+            chosen == Some(index),
+            (tile.of(words), small),
+        )
     });
     let lines: Vec<Element> = std::iter::from_fn(|| {
         let line: Vec<Element> = tiles.by_ref().take(columns).collect();
@@ -404,16 +411,21 @@ fn types_row(
     placed
 }
 
-/// One card type of `types_row`: its icon over its name, ringed while it is the one `chosen`.
+/// One type of `types_row`: its icon over its name, ringed while it is the one `chosen`.
 /// `small` is whether the prompt floats over a small window, whose tiles have smaller words.
-fn type_tile(words: &str, index: u16, chosen: bool, (width, small): (f32, bool)) -> Element {
+fn type_tile(
+    words: &str,
+    icon: Option<String>,
+    index: u16,
+    chosen: bool,
+    (width, small): (f32, bool),
+) -> Element {
     let style = if small {
         type_style::LOG_TURN
     } else {
         type_style::BODY
     };
     let (face, rim) = entry_colors(chosen);
-    let icon = format!("{{type:{words}}}");
     let mut tile = Element::new(Role::Button).name(words);
     tile.style.padding = [space::S; 4];
     let mut name = text(words)
@@ -428,7 +440,7 @@ fn type_tile(words: &str, index: u16, chosen: bool, (width, small): (f32, bool))
         .child(
             column()
                 .align_items(Align::Center)
-                .child(text(&icon).style(style))
+                .children(icon.map(|icon| text(&icon).style(style)))
                 .child(name),
         )
         .radius(size::MENU_RADIUS)
@@ -480,24 +492,33 @@ fn searchable_entry(
         .on_press(Message::Pick { entry: index, row })
 }
 
+/// The icon of the entry `words` of a short catalog, as rules text writes it: a card type's, or
+/// the mana symbol of a color or a basic land type. Reads the entry itself, since a restricted
+/// choice can omit any of the five colors.
+fn icon(purpose: Purpose, words: &str) -> Option<String> {
+    let symbol = match purpose {
+        Purpose::CardType => return Some(format!("{{type:{words}}}")),
+        Purpose::Color | Purpose::BasicLandType => match words {
+            "White" | "Plains" => "{W}",
+            "Blue" | "Island" => "{U}",
+            "Black" | "Swamp" => "{B}",
+            "Red" | "Mountain" => "{R}",
+            "Green" | "Forest" => "{G}",
+            _ => return None,
+        },
+        _ => return None,
+    };
+    Some(symbol.to_owned())
+}
+
 /// One entry in a plain catalog: a pill showing `words` that sends its `index`, ringed while
 /// it is the one `chosen`.
 fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     let mut element = Element::new(Role::Button).name(words);
-    // The short catalogs use the icon beside the name (UrGalw_f35w 45:18.5). Read the
-    // entry itself, since a restricted choice can omit any of the five colors.
-    element.text = Some(match purpose {
-        Purpose::CardType => format!("{{type:{words}}} {words}"),
-        Purpose::Color | Purpose::BasicLandType => match words {
-            "White" | "Plains" => format!("{{W}} {words}"),
-            "Blue" | "Island" => format!("{{U}} {words}"),
-            "Black" | "Swamp" => format!("{{B}} {words}"),
-            "Red" | "Mountain" => format!("{{R}} {words}"),
-            "Green" | "Forest" => format!("{{G}} {words}"),
-            _ => words.to_owned(),
-        },
-        _ => words.to_owned(),
-    });
+    // The short catalogs use the icon beside the name (UrGalw_f35w 45:18.5).
+    element.text = Some(
+        icon(purpose, words).map_or_else(|| words.to_owned(), |icon| format!("{icon} {words}")),
+    );
     element.style.text = type_style::ENTRY;
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
