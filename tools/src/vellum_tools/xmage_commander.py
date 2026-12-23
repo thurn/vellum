@@ -169,6 +169,8 @@ def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -
     XMage has the player choose that opponent, even when there is only one, before it asks for
     the card type.
     """
+    from .xmage_java import java_string  # It imports this module, so import it here.
+
     text = exporter.cards.oracle.get(source or "", "")
     if "enters, look at an opponent's hand" in text:
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
