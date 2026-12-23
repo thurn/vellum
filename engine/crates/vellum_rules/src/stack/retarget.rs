@@ -79,7 +79,7 @@ fn entry_place<L: Layout>(run: &Run<'_, '_, L>, of: Objects) -> Option<usize> {
 }
 
 /// The options a target is changed among: nothing to choose when there are none.
-fn is_empty<L: Layout>(set: &TargetSet<L>) -> bool {
+pub(crate) fn is_empty<L: Layout>(set: &TargetSet<L>) -> bool {
     set.objects.is_empty() && set.players.is_empty() && set.abilities == 0
 }
 
@@ -124,7 +124,7 @@ fn change_every_target<L: Layout>(
     let count = game.state.stack()[place].targets.len();
     let all_can_change = count > 0
         && (0..count).all(|at| {
-            casting::changed_targets(game.state, game.table, place, TargetPlace::new(at))
+            casting::changed_targets(game.state, game.table, place, TargetPlace::new(at), 0)
                 .is_some_and(|set| !is_empty(&set))
         });
     if !all_can_change {
@@ -135,7 +135,9 @@ fn change_every_target<L: Layout>(
     let mut objects = Bitboard::EMPTY;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
-        let Some(others) = casting::changed_targets(game.state, game.table, place, at) else {
+        let Some(others) =
+            casting::changed_targets(game.state, game.table, place, at, at.index())
+        else {
             continue;
         };
         if is_empty(&others) {
@@ -167,14 +169,17 @@ fn choose_new_targets<L: Layout>(
     let mut changed = false;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
-        let Some(others) = casting::changed_targets(game.state, game.table, place, at) else {
+        let Some(others) =
+            casting::changed_targets(game.state, game.table, place, at, at.index())
+        else {
             continue;
         };
         if is_empty(&others) {
             continue;
         }
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
-        let kept = Some(option_of(target));
+        let kept = casting::kept_target(game.state, game.table, place, at)
+            .then(|| option_of(target));
         let depth = game.state.stack().len();
         let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
         if new != target {
@@ -210,7 +215,7 @@ fn change_one_to<L: Layout>(
         abilities: 0,
     };
     for (at, target) in placed(entry.targets.as_slice()) {
-        let can = casting::changed_targets(game.state, game.table, place, at)
+        let can = casting::changed_targets(game.state, game.table, place, at, usize::MAX)
             .is_some_and(|set| set.objects.contains(slot));
         if can {
             may_change.push(at)?;
@@ -237,7 +242,10 @@ fn change_one_to<L: Layout>(
         }
     };
     let target = game.state.stack()[place].targets.as_slice()[at.index()];
-    let new = Target::object(target.spec(), game.state.object_ref(slot));
+    let mut new = Target::object(target.spec(), game.state.object_ref(slot));
+    if target.chosen_for().is_some() {
+        new = new.for_opponent(game.state.controller(slot));
+    }
     game.state.set_stack_target(place, at, new);
     Ok(Some((place, Bitboard::single(slot))))
 }

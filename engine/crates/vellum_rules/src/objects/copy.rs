@@ -457,8 +457,11 @@ fn retarget_copy<L: Layout>(
             declaration,
             place,
             casting::Itself::copy(colors),
+            i,
         );
-        let kept = Some(option_of(target));
+        let kept = (crate::stack::retarget::is_empty(&others)
+            || casting::may_keep(game.state, copy, declaration, place))
+        .then(|| option_of(target));
         let prompt = Prompt::new(Purpose::Retarget).most(1);
         let (earlier, _) = copy.targets.as_mut_slice().split_at_mut(i);
         let chosen = choose_target(
@@ -507,7 +510,12 @@ pub(crate) fn choose_target<L: Layout>(
         Opt::Object(slot) if Some(chosen) != kept => {
             let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
             let slot = peel_spell_copy(game.state, game.table, game.sink, slot)?;
-            Target::object(spec, game.state.object_ref(slot))
+            let new = Target::object(spec, game.state.object_ref(slot));
+            // A target chosen for an opponent is now chosen for this one's controller.
+            match target.chosen_for() {
+                Some(_) => new.for_opponent(game.state.controller(slot)),
+                None => new,
+            }
         }
         Opt::Object(_)
         | Opt::Pass

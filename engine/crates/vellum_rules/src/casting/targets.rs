@@ -34,10 +34,11 @@ mod takes;
 pub(super) mod together;
 pub(super) mod x;
 
-pub(crate) use change::{changed_targets, new_targets};
+pub(crate) use change::{changed_targets, kept_target, new_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
 pub(crate) use on_stack::spells;
 pub(crate) use players::player_matches;
+pub(crate) use restricted::may_keep;
 pub use takes::{target_takes, target_tone};
 
 use carried::controlled_by_carried;
@@ -559,6 +560,8 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
     entry_candidates(s, t, entry, spec, itself)
         .objects
         .contains(r.slot)
+        // "That opponent controls" (see CR 608.2b): the one it was chosen for.
+        && target.chosen_for().is_none_or(|of| s.controller(r.slot) == of)
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different
@@ -704,7 +707,7 @@ pub(super) fn target_options<L: Layout>(
         } else {
             0
         };
-        restricted::narrow(s, entry, spec, c.spec, None, left, &mut set);
+        restricted::narrow(s, entry, spec, c.spec, None, 0, left, &mut set);
     }
     if costs::priced(t) {
         // A table too small to try a choice offers the targets as they are.

@@ -22,7 +22,9 @@ use crate::casting::steps::target_spec;
 /// the player has decided what the copy's targets will be, the copy is put onto the stack
 /// with those targets." The candidates of that target's spec now, less the targets `entry`
 /// has for the same spec: the same target can't be chosen twice for one instance of the word
-/// "target" (see [CR 115.3]). The target at `place` itself is among them only if it is still
+/// "target" (see [CR 115.3]). Targets at places below `decided` have had their choice; those
+/// above it are still to be changed, which matters to a spec that restricts its targets by one
+/// another ([`super::restricted::narrow`]). The target at `place` itself is among them only if it is still
 /// legal; the caller offers to keep it, or takes it out. An entry on the stack reads its
 /// candidates through its own source and wording, as it chose them. Specs linked by "another
 /// target" keep their targets different ([`super::distinct::change`]).
@@ -36,6 +38,7 @@ pub(crate) fn new_targets<L: Layout>(
     spec: &TargetSpec,
     place: TargetPlace,
     itself: Itself<L>,
+    decided: usize,
 ) -> TargetSet<L> {
     let spec_ix = entry.targets.as_slice()[place.index()].spec();
     let (source, words) = match itself.changing {
@@ -73,7 +76,16 @@ pub(crate) fn new_targets<L: Layout>(
         super::different::narrow(s, t, entry, spec_ix, Some(place), quality, &mut set);
     }
     if super::restricted::restricts(spec) {
-        super::restricted::narrow(s, entry, spec, spec_ix, Some(place), 1, &mut set);
+        super::restricted::narrow(
+            s,
+            entry,
+            spec,
+            spec_ix,
+            Some(place),
+            decided,
+            1,
+            &mut set,
+        );
     }
     set
 }
@@ -86,13 +98,36 @@ pub(crate) fn changed_targets<L: Layout>(
     t: &GameTable,
     place: usize,
     at: TargetPlace,
+    decided: usize,
 ) -> Option<TargetSet<L>> {
     let entry = &s.stack()[place];
     let target = entry.targets.as_slice()[at.index()];
     let spec = target_spec(s, t, entry, target.spec())?;
-    let mut set = new_targets(s, t, entry, spec, at, Itself::changing(entry, place));
+    let mut set = new_targets(
+        s,
+        t,
+        entry,
+        spec,
+        at,
+        Itself::changing(entry, place),
+        decided,
+    );
     set.remove(target);
     Some(set)
+}
+
+/// Whether the target at `at` of the entry at `place` on the stack may be kept as that
+/// entry's targets are changed ([`super::restricted::may_keep`]).
+pub(crate) fn kept_target<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    place: usize,
+    at: TargetPlace,
+) -> bool {
+    let entry = &s.stack()[place];
+    let spec = entry.targets.as_slice()[at.index()].spec();
+    target_spec(s, t, entry, spec)
+        .is_none_or(|spec| super::restricted::may_keep(s, entry, spec, at))
 }
 
 /// The members of `set` that a spec "with a single target" may choose ([CR 115.9a]): "An

@@ -142,16 +142,56 @@ impl<L: Layout> Target<L> {
         }
     }
 
+    /// Set in `spec` of a target that records its opponent ([`Target::for_opponent`]): the
+    /// low four bits are then the instance of "target", and the three above them the seat.
+    const OPPONENT: u8 = 0x80;
+
     /// The instance of the word "target" it was chosen for.
     #[inline]
     pub fn spec(self) -> SpecIx {
-        self.spec
+        let raw = self.spec.get();
+        if raw & Self::OPPONENT == 0 {
+            self.spec
+        } else {
+            SpecIx::new(raw & 0x0f)
+        }
+    }
+
+    /// The same target, recording that it was chosen among the permanents `opponent`
+    /// controlled, as "for each opponent, ... target ... that opponent controls" chooses it
+    /// (see [CR 601.2c]). An instance of "target" past the fifteenth records nothing.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[inline]
+    #[must_use]
+    pub fn for_opponent(self, opponent: Seat) -> Self {
+        let spec = self.spec().get();
+        if spec > 0x0f {
+            return self;
+        }
+        Self {
+            spec: SpecIx::new(Self::OPPONENT | (opponent.get() << 4) | spec),
+            ..self
+        }
+    }
+
+    /// The opponent [`Target::for_opponent`] recorded.
+    #[inline]
+    pub fn chosen_for(self) -> Option<Seat> {
+        let raw = self.spec.get();
+        (raw & Self::OPPONENT != 0)
+            .then(|| Seat::try_new((raw >> 4) & 0x07))
+            .flatten()
     }
 
     /// The same target numbered in the target list of one mode.
     #[must_use]
     pub fn with_spec(self, spec: SpecIx) -> Self {
-        Self { spec, ..self }
+        let renumbered = Self { spec, ..self };
+        match self.chosen_for() {
+            Some(opponent) => renumbered.for_opponent(opponent),
+            None => renumbered,
+        }
     }
 
     /// The targeted object, if it is one.
