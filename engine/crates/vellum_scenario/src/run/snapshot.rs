@@ -595,10 +595,26 @@ impl<L: Layout> Runner<L> {
     /// The stack in the engine's order, bottom first.
     pub(super) fn stack_items(&self) -> impl DoubleEndedIterator<Item = StackItem> + '_ {
         self.s.stack().iter().map(|entry| StackItem {
-            name: self.t.def(entry.card()).face_name(entry.face()),
+            name: self
+                .granted_to(entry)
+                .unwrap_or_else(|| self.t.def(entry.card()).face_name(entry.face())),
             spell: entry.spell().is_some(),
             controller: entry.controller(),
         })
+    }
+
+    /// The name of the object whose ability `entry` is, when another card gave it the ability,
+    /// as The Tabernacle at Pendrell Vale gives a creature its upkeep trigger (see
+    /// [CR 113.7]): "The source of an ability is the object that generated it." `None` when the
+    /// ability is printed on the object's own card, or the object has left.
+    ///
+    /// [CR 113.7]: https://yawgatog.com/resources/magic-rules/#R1137
+    fn granted_to(&self, entry: &vellum_engine::state::StackEntry<L>) -> Option<&'static str> {
+        let source = entry.source().filter(|&source| self.s.is_current(source))?;
+        let name = self.s.name(&self.t, source.slot);
+        let printed = self.t.def(entry.card());
+        let own = printed.faces.iter().any(|face| face.name == name);
+        (entry.spell().is_none() && !name.is_empty() && !own).then_some(name)
     }
 
     /// The candidates of `d` that an action of the scenario vocabulary takes, each with that
