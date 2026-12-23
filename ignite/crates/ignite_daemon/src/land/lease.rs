@@ -22,17 +22,18 @@ pub(crate) fn try_acquire(
     holder: &str,
     payload: serde_json::Value,
 ) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
-    ask(ctx, holder, payload, None)
+    ask(ctx, holder, payload, None, false)
 }
 
-/// [`try_acquire`] for a landing that has lost `lost` passes, which joins the hub's queue for
-/// the lease when another holder has it. Tip rounds and trains, for which `lost` is `None`,
+/// [`try_acquire`] for a landing that has lost `lost` passes, which with `queue` joins the hub's
+/// queue for the lease when another holder has it. Tip rounds and trains, for which `lost` is `None`,
 /// stay out of the queue and go ahead of it when the lease is free.
 fn ask(
     ctx: &Context,
     holder: &str,
     payload: serde_json::Value,
     lost: Option<u32>,
+    queue: bool,
 ) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
     // Named by the local branch, `staging` for both `staging` and `refs/ignite/staging`, so the
     // lease keeps its name, which the dashboard looks for, whichever ref the remote uses.
@@ -41,7 +42,7 @@ fn ask(
         holder: holder.to_owned(),
         ttl_s: LEASE_TTL_S,
         payload: Some(payload),
-        no_queue: lost.is_none(),
+        no_queue: !queue,
         lost,
     };
     Ok(match ctx.hub.lease(&name, op)? {
@@ -234,7 +235,29 @@ impl Drop for Queued<'_> {
     }
 }
 
+/// What a landing says of itself when it asks for the lease.
+fn said(ctx: &Context, ticket: &ignite_core::ids::TicketId, turn: bool) -> serde_json::Value {
+    serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
+}
+
 impl super::Landing {
+    /// Takes the integration branch's lease for this landing's turn if it is free now. `None`,
+    /// without a place in the queue, when another holder has it or a landing that has lost as
+    /// many passes waits for it.
+    pub(super) fn acquire_free_turn(
+        ctx: &Context,
+        holder: &str,
+        ticket: &ignite_core::ids::TicketId,
+        lost: u32,
+    ) -> Result<Option<HeldLease>> {
+        let name = &ctx.config.repository.staging;
+        crate::steps::step(format!(
+            "asking for the {name} lease for this landing's turn, after {lost} lost pass"
+        ));
+        let payload = said(ctx, ticket, true);
+        Ok(ask(ctx, holder, payload, Some(lost), false)?.ok())
+    }
+
     /// Takes the integration branch's lease, waiting while another landing holds it. The hub
     /// gives a free lease to the waiting landing that has lost the most passes; this one has
     /// lost `lost`. With `turn`, the landing means to hold the lease through its checks (see
@@ -266,10 +289,7 @@ impl super::Landing {
                     "the landing was stopped".to_owned(),
                 ));
             }
-            let payload = serde_json::json!({
-                "ticket": ticket, "machine": ctx.machine, "turn": turn,
-            });
-            match ask(ctx, holder, payload, Some(lost))? {
+            match ask(ctx, holder, said(ctx, ticket, turn), Some(lost), true)? {
                 Ok(mut held) => {
                     queued.waiting = false;
                     held.waited_for = waited_for;

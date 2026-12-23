@@ -6,7 +6,7 @@
 //! growth among the product's recent builds on this machine, plus a quarter for safety and never
 //! under [`FLOOR`]. A product with fewer than [`MIN_SAMPLES`] measurements, as after an upgrade
 //! from a release that measured nothing, uses the caller's fallback: half the tree ceiling, or
-//! a quarter for a build whose outputs are already present (`room`).
+//! up to a quarter for a build whose outputs are already present ([`warm_fallback`]).
 //!
 //! Growth is the free space when the build was admitted less the lowest free space read while
 //! it ran (every [`RECHECK`] and once at its end), so transient scratch space counts. A build
@@ -36,12 +36,28 @@ const MIN_SAMPLES: usize = 2;
 pub(super) const FLOOR: u64 = 2 * BYTES_PER_GB;
 /// A build whose outputs are already in its tree, such as one over a cloud checkout's unpacked
 /// build pack, rebuilds only what changed. Without measurements it reserves the cold fallback
-/// (half the tree ceiling) divided by this, so a quarter of the ceiling. Cloud containers start
+/// (half the tree ceiling) divided by this, so a quarter of the ceiling, or less where its
+/// outputs are small ([`warm_fallback`]). Cloud containers start
 /// with no measurements and their gates build several products at once, so no build there is
 /// ever measured. With the cold fallback, two warm builds reserved 40 GB on containers with 30
 /// to 37 GB free, while the lowest free space any cloud gate actually reached was 8 GB. Warm
 /// builds measured on a fleet machine added 0 to 13 GB, most under 5 GB.
 pub(super) const WARM_FALLBACK_SHARE: u64 = 2;
+
+/// What a build without measurements reserves when its outputs already hold `held` bytes, given
+/// the `cold` fallback: twice those bytes, from an eighth to a quarter of the tree ceiling.
+///
+/// Rebuilding everything in the outputs writes it once more beside the old files, and the
+/// incremental caches that a build pack leaves out come on top. In a cloud container on
+/// 2026-12-23, an edit that every engine crate and most client crates depend on added 2.2 GB to
+/// 1.2 GB of engine Clippy outputs and 3.2 GB to 2.5 GB of the client's. A quarter of the
+/// ceiling for each, 20 GB together, made a landing's two Clippy builds run one after the other
+/// on a container with 19 GB free. The lower bound covers outputs that hold only a few of the
+/// packages the build compiles.
+pub(super) fn warm_fallback(cold: u64, held: Option<u64>) -> u64 {
+    let most = cold / WARM_FALLBACK_SHARE;
+    held.map_or(most, |held| held.saturating_mul(2).clamp(most / 2, most))
+}
 
 /// One measured build of a product.
 #[derive(Clone, Copy, Debug)]
@@ -173,17 +189,18 @@ impl State {
 impl BuildManager {
     /// The estimate for `key`'s build, with `fallback` for a product with too few measurements.
     /// `present` says whether the product's outputs are already in the tree (`None` for an
-    /// express build): a build without them is cold, and one with them reserves the
-    /// fallback divided by [`WARM_FALLBACK_SHARE`].
+    /// express build): a build without them is cold, and one with them, which hold `held` bytes
+    /// if that is known, reserves the [`warm_fallback`].
     pub(super) fn estimate(
         state: &State,
         key: Option<&FlightKey>,
         present: Option<bool>,
+        held: Option<u64>,
         fallback: u64,
     ) -> Estimate {
         let cold = present == Some(false);
         let fallback = if present == Some(true) {
-            fallback / WARM_FALLBACK_SHARE
+            warm_fallback(fallback, held)
         } else {
             fallback
         };
@@ -191,6 +208,17 @@ impl BuildManager {
             .and_then(|(request, _)| state.growth.get(&request.product))
             .map_or(&[][..], Vec::as_slice);
         estimate(samples, cold, fallback)
+    }
+
+    /// What the outputs of `warm`, a build over present outputs, hold, when its product has too
+    /// few measurements for an estimate without the [`warm_fallback`].
+    pub(super) fn held_for_fallback(&self, warm: Option<&FlightKey>) -> Option<u64> {
+        let (request, _) = warm?;
+        let measured = lock(&self.state)
+            .growth
+            .get(&request.product)
+            .map_or(0, Vec::len);
+        (measured < MIN_SAMPLES).then(|| self.outputs_bytes(&request.tree, &request.product))?
     }
 
     /// Runs `build` while a thread reads the free space under `key`'s reservation every
@@ -291,6 +319,15 @@ mod tests {
                 cold,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_warm_build_without_measurements_reserves_twice_what_its_outputs_hold() {
+        let cold = 20 * GB;
+        assert_eq!(warm_fallback(cold, Some(3 * GB)), 6 * GB);
+        assert_eq!(warm_fallback(cold, Some(GB)), 5 * GB);
+        assert_eq!(warm_fallback(cold, Some(12 * GB)), 10 * GB);
+        assert_eq!(warm_fallback(cold, None), 10 * GB);
     }
 
     #[test]

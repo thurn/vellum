@@ -236,6 +236,20 @@ impl BuildManager {
         })
     }
 
+    /// The bytes `product`'s output directories in `tree` hold; `None` when they cannot be read.
+    pub(super) fn outputs_bytes(&self, tree: &TreeId, product: &str) -> Option<u64> {
+        let manifest = self.manifest(tree).ok()?;
+        let root = self.trees.path(tree)?;
+        let outputs = manifest
+            .products
+            .get(product)?
+            .outputs
+            .iter()
+            .cloned()
+            .collect();
+        crate::trees::room_candidate_bytes(&root, &outputs).ok()
+    }
+
     /// Forgets the recorded builds of `tree`.
     pub(super) fn forget_stored(&self, tree: &TreeId) {
         if let Some(conn) = lock(&self.store).as_ref()

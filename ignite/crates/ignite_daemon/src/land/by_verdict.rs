@@ -24,8 +24,9 @@
 //!    also runs the families declared `builds = true` that the gate judged, so a change that
 //!    compiles alone but not with the commits landed since is refused (see [`recheck`]). Then
 //!    takes the lease and pushes. When the tip moves or the remote
-//!    rejects the push, it starts again with the new tip. After two such passes it takes the
-//!    lease before it replays, and holds it through the recheck (see [`turn`]). A conflict exits
+//!    rejects the push, it starts again with the new tip. After two such passes, or one
+//!    whose recheck was short, it takes the lease before it replays, and holds it through the
+//!    recheck (see [`turn`]). A conflict exits
 //!    with code 3.
 //! 5. Tells the hub and releases the ticket tree parked at its own `HEAD`, which is what its
 //!    builds match: the pushed commit exists only in the object database.
