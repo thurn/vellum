@@ -36,7 +36,9 @@ pub static CARD: CardDef = Printed::AvatarDestiny
             may_choose(
                 you(),
                 Objects::Matching(&those(), creature()),
-                Prompt::new(Purpose::Choose).most(1),
+                Prompt::new(Purpose::Choose)
+                    .most(1)
+                    .places(Place::Battlefield, Place::None),
             ),
             put_onto_battlefield(&onto_battlefield_under(those(), you())),
             return_to_hand(this_card_in_graveyard()),
