@@ -22,13 +22,20 @@ use kit_space::arrange::row::{self as solver, Row};
 
 /// The limits of a row for one layout and camera, independent of its cards and scroll offset.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct RowFit {
+pub(crate) struct RowFit {
     area: RowArea,
     y: f32,
     row: Row,
     /// The rightmost any row of the same side reaches, past which no card scrolled off this
     /// row's right end rests.
     limit: f32,
+}
+
+impl RowFit {
+    /// The row's left and right limits on the screen, in logical points.
+    pub(crate) fn screen_edges(&self, camera: &Camera) -> [f32; 2] {
+        [self.area.left, self.area.right].map(|x| camera.to_screen(Vec3::new(x, self.y, 0.0)).x)
+    }
 }
 
 /// Each region's three rows' geometry, by side. The table rebuilds it when it fits its camera
@@ -69,7 +76,7 @@ impl RowFits {
         )
     }
 
-    pub(super) fn get(&self, side: Side, row: RowName) -> RowFit {
+    pub(crate) fn get(&self, side: Side, row: RowName) -> RowFit {
         self.0[side.index()][row_index(row)]
     }
 }

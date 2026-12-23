@@ -1,14 +1,16 @@
 //! Checks that the cards of a battlefield row stand apart unless the row overlaps them on
-//! purpose.
+//! purpose, and that a row hides cards only when it has no room to show them.
 
 use game_hud::hud::players::orb_name;
 use game_table::table::labels::OVERLAPPED;
+use game_table::table::{Place, ROWS, Scroller, Table};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
 use kit_scene::hit::bounds;
-use vellum_protocol::protocol::Side;
+use kit_ui::input::Rect;
+use vellum_protocol::protocol::{Side, ZoneName};
 
 /// How far, in logical points, two cards' outlines may run into each other before they count
 /// as overlapping. It allows for rounding where two cards meet edge to edge.
@@ -45,11 +47,7 @@ fn is_row(label: &str) -> bool {
 /// neighbours for a moment.
 #[must_use]
 pub fn row_overlaps(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let moving = frame
-        .resolved
-        .iter()
-        .any(|element| element.state.has(StateBits::MOVING) || element.state.has(StateBits::HELD));
-    if moving {
+    if moves(frame) {
         return Vec::new();
     }
     let cards: Vec<u32> = row_cards(frame).collect();
@@ -105,6 +103,130 @@ pub fn row_overlaps(frame: &Frame, context: &Context) -> Vec<Fault> {
         }
     }
     faults
+}
+
+/// Hidden with room: a battlefield row that leaves cards out of view, by scrolling them past an
+/// end or by collapsing into one pile, has no room beside its shown cards for them. A row that
+/// scrolls must have less room than one more card as large as those it shows takes. A
+/// collapsed row must have less than all its cards take side by side at the least size a finger
+/// can press. A phone's rows may use the whole width of the screen that nothing else stands on,
+/// so there the check does not trust the row's own limits, which can be the fault. The desktop
+/// reserves columns for the stack and the prompt, so there the row's limits are its room.
+///
+/// The hidden cards of a row that scrolls are not in the frame, so this reads the row's window
+/// from `table`, the table that drew `frame`. Judged only on a frame where nothing moves.
+#[must_use]
+pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<Fault> {
+    let sides = (0..table.seats()).filter_map(|seat| u8::try_from(seat).ok().map(Side::new));
+    let hiding: Vec<_> = sides
+        .flat_map(|side| ROWS.map(|row| (side, row)))
+        .filter_map(|(side, row)| {
+            let window = table.row_window(Scroller::Row(side, row));
+            let hidden = window.before() + window.after();
+            let collapsed = table.rows().collapsed(side, row).is_some();
+            (hidden > 0 || collapsed).then_some((side, row, hidden))
+        })
+        .collect();
+    if hiding.is_empty() || moves(frame) {
+        return Vec::new();
+    }
+    let mut faults = Vec::new();
+    for (side, row, hidden) in hiding {
+        let place = Place::Card {
+            zone: ZoneName::Battlefield,
+            side,
+            row: Some(row),
+        };
+        let in_row = |index: &u32| {
+            let element = &frame.resolved[*index as usize];
+            element.role == Role::Card
+                && element.opacity > 0.0
+                && !element.state.has(StateBits::SHOWN)
+                && element.place.label() == place.label()
+        };
+        let cards: Vec<u32> = (0..frame.resolved.len() as u32).filter(in_row).collect();
+        let Some((&first, rest)) = cards.split_first() else {
+            continue;
+        };
+        let rect = |index: u32| bounds(&frame.resolved[index as usize]);
+        let shown = rest.iter().fold(rect(first), |all, &index| {
+            let next = rect(index);
+            let (x, y) = (all.x.min(next.x), all.y.min(next.y));
+            Rect {
+                x,
+                y,
+                width: all.right().max(next.right()) - x,
+                height: all.bottom().max(next.bottom()) - y,
+            }
+        });
+        let limits = if context.size_class == SizeClass::Compact {
+            open_edges(frame, shown, context, &cards)
+        } else {
+            table.row_edges(side, row)
+        };
+        let free = (shown.x - limits[0]).max(0.0) + (limits[1] - shown.right()).max(0.0);
+        // A tapped card lies on its side, so the longer side is the most room a card takes.
+        let longest = |rect: Rect| rect.width.max(rect.height);
+        let needed = if hidden > 0 {
+            cards
+                .iter()
+                .map(|&card| longest(rect(card)))
+                .fold(0.0, f32::max)
+        } else {
+            let ratio = longest(rect(first)) / rect(first).width.min(rect(first).height);
+            context.checks.target_points * ratio * (cards.len() - 1) as f32
+        };
+        if needed <= 0.0 || free < needed {
+            continue;
+        }
+        let covered = if hidden > 0 { hidden } else { cards.len() - 1 };
+        faults.push(Fault {
+            rule: Rule::RowOverlap,
+            message: format!(
+                "{} hides {covered} cards beside {free:.0} points of free room",
+                place.label()
+            ),
+            elements: vec![Subject {
+                locator: locator_of(frame, first),
+                rect: rect(first),
+            }],
+            at: context.at,
+        });
+    }
+    faults
+}
+
+/// The nearest edges left and right of `shown`, the box around the shown `cards` of a row: of
+/// another card, a pile, a control or a region of the HUD level with it, or of the safe area.
+fn open_edges(frame: &Frame, shown: Rect, context: &Context, cards: &[u32]) -> [f32; 2] {
+    let mut edges = [
+        context.safe_area.left,
+        context.size.width - context.safe_area.right,
+    ];
+    for (index, element) in frame.resolved.iter().enumerate() {
+        let stands =
+            element.interactive || matches!(element.role, Role::Card | Role::Pile | Role::Region);
+        if !stands || element.opacity <= 0.0 || cards.contains(&(index as u32)) {
+            continue;
+        }
+        let other = bounds(element);
+        let level = other.y < shown.bottom() && other.bottom() > shown.y;
+        if other.width <= 0.0 || !level {
+            continue;
+        }
+        if other.centre().x < shown.centre().x {
+            edges[0] = edges[0].max(other.right());
+        } else {
+            edges[1] = edges[1].min(other.x);
+        }
+    }
+    edges
+}
+
+/// Whether any element of `frame` is on its way somewhere or held by the pointer.
+fn moves(frame: &Frame) -> bool {
+    (frame.resolved.iter())
+        .any(|element| element.state.has(StateBits::MOVING) || element.state.has(StateBits::HELD))
 }
 
 /// How far two convex outlines run into each other: the least depth along any edge's normal,

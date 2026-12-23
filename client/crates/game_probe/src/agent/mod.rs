@@ -18,7 +18,7 @@ pub use cards::{FaceRetention, bare_copies, blank_cards};
 pub use hand::hand_covered;
 pub use heading::heading_sizes;
 pub use report::print_fault;
-pub use rows::row_overlaps;
+pub use rows::{hidden_with_room, row_overlaps};
 pub use stack::stack_covered;
 
 use game_hud::hud::players::orb_name;

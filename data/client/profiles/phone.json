@@ -18,8 +18,8 @@
     "strip": 48,
     "creatures": {
       "y": -69,
-      "left": -152.1,
-      "right": 152.1
+      "left": -600,
+      "right": 600
     },
     "lands": {
       "y": -228,
@@ -29,7 +29,7 @@
     "others": {
       "y": -161,
       "left": -152.1,
-      "right": 152.1
+      "right": 600
     },
     "blocker_spacing": 1.04,
     "cloth": { "size": 4000, "depth": 2.5 },
@@ -166,10 +166,11 @@
       "pool_align": [1, 0.5],
       "pool_width": 48,
       "rows": {
-        "least_width": 48,
+        "least_width": 36,
         "outer_least": 0.15,
         "outer_width": 40,
-        "outer_room": 70
+        "outer_room": 70,
+        "collapse": true
       }
     }
   },

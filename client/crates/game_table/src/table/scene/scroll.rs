@@ -5,7 +5,7 @@
 //! stays in view slides to its new place over `regroup_ms` in `data/client/slide.json`, and each card that comes into
 //! view fades in where it rests. A card that leaves the view is no longer drawn.
 
-use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
+use vellum_protocol::protocol::{ObjectId, RowName, Side, ZoneName};
 
 use super::{Place, SceneObject, Table};
 use crate::table::place::{row_index, side_index};
@@ -75,6 +75,13 @@ impl Table {
             return None;
         }
         (self.rows().collapsed(side, row)).filter(|top| *top != slot)
+    }
+
+    /// The screen positions, in logical points, of the left and right limits of `side`'s
+    /// battlefield row `row`, between which its cards are laid out.
+    #[must_use]
+    pub fn row_edges(&self, side: Side, row: RowName) -> [f32; 2] {
+        self.row_fits.get(side, row).screen_edges(&self.camera)
     }
 
     /// Which groups of `scroller` are in view, as the table shows the view at rest.
