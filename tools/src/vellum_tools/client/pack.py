@@ -168,6 +168,7 @@ CORPUS_INPUTS: list[str] = [
     "engine/cards/**",
     "engine/crates/**",
     "client/crates/vellum_record/**",
+    "data/client/conventions/**",
     "data/client/corpus.txt",
     "Cargo.lock",
     "data/card-store.tsv",

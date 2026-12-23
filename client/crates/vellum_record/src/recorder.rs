@@ -47,7 +47,7 @@ pub enum Selection {
 impl Selection {
     pub fn parse(root: &Path, arguments: &[String]) -> Result<Self, String> {
         match arguments {
-            [] => corpus::names(root).map(Self::Corpus),
+            [] => corpus::full_pack_names(root).map(Self::Corpus),
             [all] if all == "--all" => Ok(Self::All),
             [switch, prefix] if switch == "--prefix" && !prefix.is_empty() => Ok(Self::Prefix(
                 prefix.trim_start_matches("client:").to_owned(),
