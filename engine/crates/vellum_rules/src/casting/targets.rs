@@ -8,7 +8,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Ability, Castings, Colors, FaceIx, TargetKind, TargetSpec, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
-use crate::filter::{self, Evaluate, Filter};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, index};
