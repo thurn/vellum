@@ -1171,5 +1171,24 @@
       "you"
     ],
     "extra": []
+  },
+  "Dire Downdraft": {
+    "reason": "wording",
+    "note": "The renderer repeats a noun after each of \"attacking\" and \"tapped\"; the filter still requires a creature that is attacking or tapped.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Repel Calamity": {
+    "reason": "wording",
+    "note": "The renderer repeats the noun for each half of \"toughness or power 4 or greater\"; the filter requires a creature with power 4 or greater or toughness 4 or greater.",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "4",
+      "permanent"
+    ]
   }
 }
