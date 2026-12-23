@@ -9,7 +9,7 @@ use super::joins::{
 };
 use super::words::{colors, list};
 use crate::PlayerDesignation::CitysBlessing;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration, Span, Tally};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::target::TargetKind;
@@ -753,7 +753,14 @@ impl Ctx {
     pub(super) fn cards(&mut self, player: Players, verb: (&str, &str), count: Amount) -> String {
         self.discarded = None;
         self.those_named = None;
-        let clause = self.clause(player, verb, |c| c.count_of(count, "card", "cards"));
+        let clause = self.clause(player, verb, |c| {
+            // "Draw a card for each creature that died this turn."
+            if count == Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) {
+                "a card for each creature that died this turn".to_owned()
+            } else {
+                c.count_of(count, "card", "cards")
+            }
+        });
         self.plural = !matches!(count, Amount::Fixed(1));
         clause
     }

@@ -249,3 +249,28 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
         "Draw a card.", "If you control a Swamp, scry 1. Otherwise, draw a card."
     )
     assert card_text.problems({"Bear": other}, {}, {}, ())
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "If this creature didn't enter the battlefield this turn, return it.",
+            "If this creature didn't enter this turn, return it.",
+        ),
+        (
+            "Until end of turn, whenever a Kraken or Octopus attacks, draw a card.",
+            "Whenever a Kraken or Octopus attacks this turn, draw a card.",
+        ),
+        (
+            "Target artifact becomes an artifact creature until end of turn.",
+            "Target artifact becomes an artifact creature in addition to its other "
+            "types until end of turn.",
+        ),
+    ],
+)
+def test_two_wordings_of_one_instruction_have_the_same_words(
+    oracle: str, rendered: str
+) -> None:
+    diff = compared(oracle, rendered)
+    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []

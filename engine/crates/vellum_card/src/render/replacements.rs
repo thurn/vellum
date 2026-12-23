@@ -215,6 +215,16 @@ impl Ctx {
             ) => self.body(ability.body()),
         };
         if let Some(&condition) = ability.condition() {
+            // "This land enters tapped unless it's your first, second, or third turn of the
+            // game."
+            if rewrite == Rewrite::EntersTapped
+                && condition == crate::Condition::NOT_IN_YOUR_FIRST_THREE_TURNS
+            {
+                if let Some(first) = clauses.first_mut() {
+                    first.push_str(" unless it's your first, second, or third turn of the game");
+                }
+                return clauses;
+            }
             let condition = self.condition(condition);
             if let Some(first) = clauses.first_mut() {
                 *first = format!("if {condition}, {first}");

@@ -30,6 +30,17 @@ impl Ctx {
             );
             return format!("it had {counters} on it");
         }
+        // "As long as this creature has a counter on it".
+        if let Filter::WithCounter(kind) = filter
+            && !self.is_plural(objects)
+        {
+            let counter = kind.map_or_else(
+                || "counter".to_owned(),
+                |kind| format!("{} counter", kind.name()),
+            );
+            let counter = with_article(&counter);
+            return format!("{} has {counter} on it", self.objects(objects));
+        }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".
         if let Filter::Not(inner) = filter

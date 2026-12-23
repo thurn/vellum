@@ -529,16 +529,25 @@ impl Ctx {
                 Some(self.dealt_excess_damage(objects))
             }
             Amount::Fewest(players, inner) => fewest::fewest_has(players, *inner, comparison, n),
-            // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says.
+            // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
+            // at least four mana was spent to cast it", as Sahagin says.
             Amount::ManaSpent(objects)
-                if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) =>
+                if comparison == Comparison::AtLeast
+                    || (n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost)) =>
             {
                 let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
                     "it".to_owned()
                 } else {
                     self.condition_subject(objects)
                 };
-                Some(format!("no mana was spent to cast {subject}"))
+                let much = match comparison {
+                    Comparison::AtLeast => format!("at least {}", super::words::number(n)),
+                    Comparison::AtMost
+                    | Comparison::Equal
+                    | Comparison::MoreThan
+                    | Comparison::LessThan => "no".to_owned(),
+                };
+                Some(format!("{much} mana was spent to cast {subject}"))
             }
             Amount::Fixed(_)
             | Amount::X

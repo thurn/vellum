@@ -435,9 +435,11 @@ impl Ctx {
         if self.add_special_alternatives(noun, filters) {
             return;
         }
+        // Subtypes share one article: "a Kraken, Leviathan, ... or Serpent".
         let simple = filters
             .iter()
-            .all(|f| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_)));
+            .all(|f| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_)))
+            || filters.iter().all(|f| matches!(f, Filter::Subtype(_)));
         if simple {
             let mut kinds = Vec::new();
             for &each in filters {
