@@ -150,7 +150,7 @@ fn it_pays_for_an_ability_of_a_permanent_or_of_a_card_in_a_graveyard() {
     g.give(g.me, STONE.name, Zone::Battlefield);
     let buried = g.give(g.me, BEAST.name, Zone::Graveyard);
     g.current();
-    let paying = Paying::activating(&g.s, &g.t, buried);
+    let paying = Paying::activating(&g.s, &g.t, buried, false);
     assert_eq!(
         mana::payable(
             &g.s,

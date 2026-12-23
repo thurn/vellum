@@ -307,7 +307,7 @@ fn restricted_mana_pays_for_an_ability_of_a_matching_permanent_only() {
     let buried = g.give(g.me, SPAWNER.name, Zone::Graveyard);
     let d = g.current();
     assert!(super::cast::index_of(&d, activate(buried, 1)).is_none());
-    let paying = Paying::activating(&g.s, &g.t, buried);
+    let paying = Paying::activating(&g.s, &g.t, buried, false);
     assert_eq!(
         mana::payable(&g.s, &g.t, g.me, generic(2), Bitboard::EMPTY, paying),
         Ok(false)

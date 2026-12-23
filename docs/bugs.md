@@ -51,10 +51,10 @@ fixed in the same session. Newest first.
   which both steps read. Guard: none for the class; a restriction belongs in the
   domain unless it depends on the other targets.
 - **A token copy could not have "equip abilities cost {2} less".** A copy kept
-  only the activated and mana abilities its exception gave it, and the card table
-  refused a cost rule about the permanent itself, so Firion's card could not be
-  played. Both now accept a cost rule. Guard: the rules-library scenario of
-  Firion's token.
+  only the activated and mana abilities its exception gave it, and the card
+  table refused a cost rule about the permanent itself, so Firion's card could
+  not be played. Both now accept a cost rule. Guard: the rules-library scenario
+  of Firion's token.
 
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
