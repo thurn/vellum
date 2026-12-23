@@ -380,6 +380,10 @@ impl<'a> Motion<'a> {
                 let index = PileShown::index(side, zone);
                 self.rests.piles[index] = self.fresh.piles[index];
             }
+            // So is which of a row's cards are in view and whether they stand as one pile.
+            // Without this a row that was a pile when the script began still opened the pile's
+            // viewer when a card standing by itself was pressed.
+            (self.rests.rows).take_group(Group::ALL[group], &self.fresh.rows);
             for &slot in &self.next[group] {
                 let index = usize::from(slot.0);
                 debug_assert!(

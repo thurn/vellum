@@ -5,7 +5,7 @@ use app_screens::screens::Screen;
 use game_hud::inspect::Viewed;
 use game_table::table::labels::ABILITY_ROLE;
 use game_table::table::{Place as TablePlace, Table, has_attachments, host_slot};
-use kit_frame::frame::{Place, Resolved, Role, ability_element};
+use kit_frame::frame::{Resolved, Role, ability_element};
 use kit_scene::input::Target;
 use kit_scene::targets::TableTarget;
 use vellum_protocol::PlayerView;
@@ -31,17 +31,18 @@ pub(in crate::client) struct TableScene<'a> {
 }
 
 impl TableScene<'_> {
-    /// The viewer of the battlefield row a card at `place` stands in, when that row is
-    /// collapsed into one pile: every card of the pile shares the one target that opens it.
-    fn collapsed_row(&self, place: Place) -> Option<Viewed> {
-        if self.sheet || self.screen != Screen::Game {
+    /// The viewer of the battlefield row the card `element` stands in, when that row is
+    /// collapsed into one pile: every card of the pile shares the one target that opens it. A
+    /// card a prompt holds up in its tray has left the pile and is pressed by itself.
+    fn collapsed_row(&self, element: &Resolved) -> Option<Viewed> {
+        if self.sheet || self.screen != Screen::Game || self.table.in_tray(element.id.0 as usize) {
             return None;
         }
         let Some(TablePlace::Card {
             zone: ZoneName::Battlefield,
             side,
             row: Some(row),
-        }) = TablePlace::in_frame(place)
+        }) = TablePlace::in_frame(element.place)
         else {
             return None;
         };
@@ -76,7 +77,7 @@ impl TableScene<'_> {
             !self.sheet && !self.opening,
         );
         match (element.role, pile) {
-            (Role::Card, _) if let Some(row) = self.collapsed_row(element.place) => Node::Pile(row),
+            (Role::Card, _) if let Some(row) = self.collapsed_row(element) => Node::Pile(row),
             (Role::Card, _) if let Some(group) = self.attachment_group(element) => {
                 Node::Pile(group)
             }
