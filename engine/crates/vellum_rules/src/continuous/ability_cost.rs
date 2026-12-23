@@ -11,7 +11,7 @@ use crate::card::{Ability, AbilityKind};
 use crate::filter::{self, Evaluate};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, State};
+use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// The reductions the static abilities in force make to what activating `ability` of the
@@ -35,8 +35,16 @@ pub(crate) fn reductions<L: Layout>(
 
 /// Whether a card of the game reduces a cost by what an activation targets, so that targets
 /// are looked through for it.
+#[inline]
 pub(crate) fn any_aimed(t: &GameTable) -> bool {
-    t.rules_of(RuleKind::AbilityCost).iter().any(|id| {
+    let rules = t.rules_of(RuleKind::AbilityCost);
+    !rules.is_empty() && aimed_among(t, rules)
+}
+
+#[cold]
+#[inline(never)]
+fn aimed_among(t: &GameTable, rules: Rules) -> bool {
+    rules.iter().any(|id| {
         matches!(
             t.rule(id).what,
             Governed::AbilityCosts(cost) if cost.targeting.is_some()

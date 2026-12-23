@@ -8,7 +8,7 @@ use crate::continuous::rule_change;
 use crate::definition::Definition;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, TurnStep, Zone};
+use crate::state::{RuleKind, State, TurnStep, Zone};
 use crate::table::{Capability, GameTable};
 
 /// The card, face and ability a stack entry records for activating ability `ability` of the
@@ -100,6 +100,19 @@ pub(crate) fn instant_speed<L: Layout>(
         || rule_change::cast_as_instant(s, t, player, face)
         || (t.can_either(Capability::FlashConditions, Capability::CastsExiled)
             && flash_of_its_own(s, t, slot, face, player))
+}
+
+/// Whether anything but an instant's type or a printed flash may let `player` cast a card at
+/// instant speed now: what [`instant_speed`] reads beyond the face, which is the same for every
+/// card, so a caller with many cards asks it once.
+pub(crate) fn others_give_instant_speed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    let rules = t.rules_of(RuleKind::CastAsInstant);
+    !s.rules_for(player).common(rules).is_empty()
+        || t.can_either(Capability::FlashConditions, Capability::CastsExiled)
 }
 
 /// Whether the card in `slot` may be cast as `face` as though it had flash, for what the face

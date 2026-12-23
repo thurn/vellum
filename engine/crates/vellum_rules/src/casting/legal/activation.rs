@@ -299,8 +299,9 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let checks_remaining_costs =
         color_rule || (t.can(Capability::ActivationSacrifice) && a.cost().moves_chosen());
     let spent = spent_by_cost(slot, a);
-    let paying =
-        mana::Paying::activating(s, t, slot, a.is_equip()).owing(owed::of_cost(t, a.cost()));
+    // Only mana that a card remembers asks whether it pays for an equip ability.
+    let equip = t.can(Capability::RemembersMana) && a.is_equip();
+    let paying = mana::Paying::activating(s, t, slot, equip).owing(owed::of_cost(t, a.cost()));
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), a.least_x().into())
     } else {

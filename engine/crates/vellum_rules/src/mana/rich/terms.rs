@@ -15,14 +15,13 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, is_bare_mana_price, is_consumed, is_life_price,
-    is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life,
-    removed_counter,
+    Capability, GameTable, is_bare_mana_price, is_consumed, is_life_price, is_tap_for_mana,
+    is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life, removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::remembered::{self, Paying};
-use super::super::sources::{allowed, can_tap};
+use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
 use super::super::{KINDS, max_extras};
 use super::additions::record_additions;
 use super::{Extra, RichSupply};
@@ -208,11 +207,13 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<bool, Full> {
     let can_tap = can_tap(s, player, slot, d);
+    // Most tapped permanents have no mana ability without {T}, and none of theirs is read.
     // A {Q} mana ability has a mana price, so PricedMana covers it here. Check
     // whether its source can untap only when we find that cost (see CR 107.6).
     if !can_tap
         && (d.controller != player
-            || !t.can_either(Capability::SacrificeAlternative, Capability::PricedMana))
+            || !t.can_either(Capability::SacrificeAlternative, Capability::PricedMana)
+            || may_sacrifice_for_mana(s, t, slot).next().is_none())
     {
         return Ok(false);
     }
@@ -286,7 +287,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     let abilities = if can_tap {
         s.abilities(t, slot)
     } else {
-        super::super::sources::abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
+        may_sacrifice_for_mana(s, t, slot)
     };
     for (obj_ability, a) in abilities {
         if a.kind() != AbilityKind::Mana
@@ -666,6 +667,21 @@ fn record_activation<M: UnsignedNumber, S>(
     act.own_term_count = u8::try_from(count).expect("fits u8");
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.replacement = base.map(|base| (base, product));
+    // No kind is added only for a tap that makes some of it, so every way to choose the kinds
+    // makes the same: record the one activation where it is.
+    // Folded, as comparing the arrays calls `memcmp` for every activation.
+    if changes.if_produced.iter().fold(0, |any, n| any | n) == 0 {
+        changes::append_extra_mana(
+            &mut act.terms,
+            count,
+            &mut count,
+            changes.fixed,
+            changes.any_color,
+        )?;
+        act.term_count = u8::try_from(count).expect("fits u8");
+        activations.push(act);
+        return Ok(());
+    }
     record_additions(act, changes, 0, changes.fixed, activations)
 }
 

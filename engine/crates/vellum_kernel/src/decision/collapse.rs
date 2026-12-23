@@ -66,12 +66,12 @@ fn collapse_with<L: Layout>(
     slots: impl Iterator<Item = L::Slot>,
     prefer: impl Fn(L::Slot, L::Slot) -> bool,
 ) -> Bitboard<L::Slot> {
-    let known = |slot: L::Slot| {
-        matches!(s.object(slot).zone(), Zone::Hand | Zone::Library).then(|| s.who_knows(slot))
-    };
+    let hidden = |slot: L::Slot| matches!(s.object(slot).zone(), Zone::Hand | Zone::Library);
+    let known = |slot: L::Slot| hidden(slot).then(|| s.who_knows(slot));
     // Found only once two candidates are of one card: until then every one is kept, named by
     // another record or not.
     let named = OnceCell::new();
+    let named_in_hidden_zone = OnceCell::new();
     let mut kept = Bitboard::EMPTY;
     for slot in slots {
         // The signature holds the card, so objects of other cards are told apart without
@@ -81,7 +81,12 @@ fn collapse_with<L: Layout>(
             kept.insert(slot);
             continue;
         }
-        let named = *named.get_or_init(|| s.named());
+        // The signature holds the zone too, so a match for a hidden card is hidden as well.
+        let named = if hidden(slot) {
+            *named_in_hidden_zone.get_or_init(|| s.named_in_hidden_zone())
+        } else {
+            *named.get_or_init(|| s.named())
+        };
         if !named.contains(slot)
             && let Some(previous) = kept.iter().find(|&k| {
                 !named.contains(k)

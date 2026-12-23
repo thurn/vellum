@@ -104,7 +104,8 @@ pub fn is_priced(a: &Ability) -> bool {
                 .any(|part| matches!(part, CostPart::Chosen(..)))
             || removed_counter(a).is_some()
             || mana_life(a) != 0
-            || is_bare_mana_price(a))
+            // A limited one of {0} ([`is_bare_mana_price`]): any other mana price is one above.
+            || (a.cost().parts().is_empty() && a.limit() != Limit::None))
 }
 
 /// The life a mana ability's cost takes as it is paid, 0 for none: 1 for "{T}, Pay 1 life: Add

@@ -325,8 +325,8 @@ fn ready<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &Shortc
 fn at_hand<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &ShortcutDef) -> bool {
     let held = |&(card, zone): &(&str, Zone)| {
         has(t, s, player, (card, zone))
-            || has(t, s, player, (card, Zone::Hand))
-            || has(t, s, player, (card, Zone::Battlefield))
+            || (zone != Zone::Hand && has(t, s, player, (card, Zone::Hand)))
+            || (zone != Zone::Battlefield && has(t, s, player, (card, Zone::Battlefield)))
     };
     shortcut.pieces.iter().all(held)
         && (shortcut.needs_one.is_empty() || shortcut.needs_one.iter().any(held))

@@ -14,7 +14,23 @@ use crate::card::{CastingOption, Castings, Face, KeyedGrants};
 /// {X}", has X announced however the spell is cast (see CR 601.2b): "If the spell has a variable
 /// cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3),
 /// the player announces the value of that variable."
+#[inline]
 pub(in crate::casting) fn x_range_start(
+    face: &Face,
+    costs: Castings,
+    grants: &KeyedGrants,
+    free: bool,
+) -> Option<u8> {
+    // Most casts choose no casting option and have no additional cost.
+    if costs.is_empty() && face.additional_cost.is_empty() {
+        return (face.cost.x > 0 && !free).then_some(0);
+    }
+    x_range_with_costs(face, costs, grants, free)
+}
+
+/// [`x_range_start`] for a cast with casting options or an additional cost.
+#[inline(never)]
+fn x_range_with_costs(
     face: &Face,
     costs: Castings,
     grants: &KeyedGrants,
@@ -26,8 +42,10 @@ pub(in crate::casting) fn x_range_start(
     if costs.is_empty() {
         return (face.cost.x > 0 && !free).then_some(0);
     }
-    let alternative = costs.paid(face, grants).any(CastingOption::is_alternative);
-    let in_mana_cost = face.cost.x > 0 && !free && !alternative;
+    // An alternative cost is paid rather than the mana cost, whose X is then not announced. Few
+    // faces have an X, so the options are read for one only then.
+    let in_mana_cost =
+        face.cost.x > 0 && !free && !costs.paid(face, grants).any(CastingOption::is_alternative);
     let mut min = None;
     for o in costs.paid(face, grants) {
         if o.cost().x > 0 {

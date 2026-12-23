@@ -91,7 +91,7 @@ fn find_alternative<L: Layout>(
 /// The abilities of the permanent in `slot` ([`State::abilities`]) that may include a mana
 /// ability that sacrifices it ([`is_consumed`]), in their order ([`abilities_if`]).
 #[inline]
-pub(super) fn may_sacrifice_for_mana<'s, L: Layout>(
+pub(in crate::mana) fn may_sacrifice_for_mana<'s, L: Layout>(
     s: &'s State<L>,
     t: &'s GameTable,
     slot: L::Slot,

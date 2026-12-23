@@ -13,8 +13,9 @@ mod supply;
 mod untap;
 
 pub(crate) use alternative::is_alternative;
-use alternative::may_sacrifice_for_mana;
-pub(in crate::mana) use alternative::{abilities_if, alternative_ability, sacrifice_alternative};
+pub(in crate::mana) use alternative::{
+    abilities_if, alternative_ability, may_sacrifice_for_mana, sacrifice_alternative,
+};
 pub use production::mana_contribution;
 use production::{Production, SourceScan};
 pub(super) use production::{

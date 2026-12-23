@@ -24,6 +24,7 @@ use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
+use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
 use cast_condition::{cast_condition_holds, in_time};
 
@@ -403,13 +404,25 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     let special = !SEARCH && t.can_either(Capability::Morph, Capability::Split);
     // Only a game with a rule that lets spells be cast free looks for that way.
     let free_rule = t.can(Capability::AlternativeCostRule);
+    // What [`in_time`] reads that no card changes is read once. At sorcery timing it refuses only
+    // lands, and otherwise most cards are neither instants nor have flash.
+    let priority = matches!(from, From::Priority | From::PriorityFree);
+    let at_sorcery_speed = priority && sorcery_timing(s, player);
+    let by_face = priority && !others_give_instant_speed(s, t, player);
     let timely = cards.filter(|slot| {
         copies::castable_def(s, t, slot, from).is_some_and(|def| {
             def.face_ixs().any(|f| {
                 let face = def.face(f);
                 face.playable()
                     && (!SEARCH || face.permits_cast_while_searching())
-                    && in_time(s, t, now, slot, face, from)
+                    && if at_sorcery_speed {
+                        !face.types.intersects(Types::LAND)
+                    } else {
+                        (!by_face
+                            || face.types.intersects(Types::INSTANT)
+                            || face.keywords.contains(Keywords::FLASH))
+                            && in_time(s, t, now, slot, face, from)
+                    }
             }) || (special && special::in_time(s, t, now, slot, def, from))
         })
     });
@@ -417,7 +430,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     let sneak = !SEARCH && from == From::Priority && window::open(s, t, player);
     let late = window::cards(sneak, s, t, cards & !timely, from);
     let cards = if !SEARCH && free_rule && from == From::Priority {
-        timely | free_at_instant_speed(s, t, player, cards & !timely)
+        timely | ways::free_at_instant_speed(s, t, player, cards & !timely)
     } else {
         timely
     };
@@ -578,31 +591,6 @@ fn free_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
-}
-
-/// Retains candidates whose timing is legal through a free alternative cost.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
-fn free_at_instant_speed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-) -> Bitboard<L::Slot> {
-    cards.filter(|slot| {
-        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
-            def.face_ixs().any(|f| {
-                let face = def.face(f);
-                face.playable()
-                    && cast_condition_holds(s, t, player, slot, face)
-                    && ways::free_as_instant(s, t, player, slot, face)
-            })
-        })
-    })
 }
 
 /// Appends the casts of `face` for its alternative cost `only`, with any of the face's

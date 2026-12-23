@@ -107,15 +107,20 @@ impl<L: Layout> State<L> {
     /// effect's exception changes it. A game with neither costs two tests more than its face.
     #[inline]
     pub fn permanent_name(&self, t: &GameTable, slot: L::Slot) -> &'static str {
-        if let Some(set) = self.name_set(t, slot) {
-            return set;
-        }
         let o = self.object(slot);
-        if o.flags.has(Flag::Copy) {
-            self.copiable(slot).name(t)
+        if o.flags.has(Flag::Copy) || t.can(Capability::SetsNames) {
+            self.changed_name(t, slot)
         } else {
             t.def(o.card).face_name(o.face)
         }
+    }
+
+    /// [`State::permanent_name`] where an effect or a copy may have changed the name.
+    #[cold]
+    #[inline(never)]
+    fn changed_name(&self, t: &GameTable, slot: L::Slot) -> &'static str {
+        self.name_set(t, slot)
+            .unwrap_or_else(|| self.copiable(slot).name(t))
     }
 
     /// Whether the object in `slot` has the card name `name`: the one a continuous effect sets
@@ -728,11 +733,22 @@ impl<L: Layout> State<L> {
         self.named_apart_from_waiting_triggers() | self.named_by_waiting_triggers()
     }
 
+    /// [`State::named`] for an object in a hand or library, without the walk of the battlefield:
+    /// a permanent is attached to a permanent or to a card in a graveyard (see CR 303.4), and
+    /// attacks and blocks permanents, as the invariants check.
+    pub fn named_in_hidden_zone(&self) -> Bitboard<L::Slot> {
+        self.named_apart_from_permanents() | self.named_by_waiting_triggers()
+    }
+
+    fn named_apart_from_permanents(&self) -> Bitboard<L::Slot> {
+        self.store_names() | self.named_by_stack()
+    }
+
     /// [`State::named`] without what the abilities waiting to be put on the stack name:
     /// for the rule that compares those abilities with one another, to which each one's
     /// own source would otherwise never be like another's.
     pub fn named_apart_from_waiting_triggers(&self) -> Bitboard<L::Slot> {
-        let mut named = self.store_names() | self.named_by_stack();
+        let mut named = self.named_apart_from_permanents();
         // A set, built the same in any order. Only a permanent is attached or in combat
         // (the invariants hold an object off the battlefield to neither).
         for &slot in self.battlefield() {
