@@ -77,7 +77,7 @@ fn spent_kinds_at(
             opening.fund(def, &[]);
             opening.cast(def, P0, spell);
             // Whether it could be cast is the question; what it does would only add questions.
-            opening.stimuli.push(Stimulus::Hold);
+            opening.stimuli.push(Stimulus::Announce);
             openings.push(opening);
         }
         // Append openings for multi-term and spend-restricted free mana abilities so
@@ -118,7 +118,7 @@ fn spent_kinds_at(
                         Opening::new(def, place, format!("spend restricted {color:?} mana"));
                     opening.fund(def, &[]);
                     opening.cast(def, P0, spell);
-                    opening.stimuli.push(Stimulus::Hold);
+                    opening.stimuli.push(Stimulus::Announce);
                     openings.push(opening);
                 }
             }
@@ -134,7 +134,7 @@ fn spent_kinds_at(
             let mut opening = Opening::new(def, place, format!("spend {color:?} mana"));
             opening.fund(def, &[]);
             opening.cast(def, P0, spell);
-            opening.stimuli.push(Stimulus::Hold);
+            opening.stimuli.push(Stimulus::Announce);
             openings.push(opening);
         }
     }
@@ -195,7 +195,7 @@ fn append_modal_back_land_openings(
                 .push(Stimulus::PassUntil(TURN + 2, TurnStep::PrecombatMain));
         }
         opening.cast(def, P0, spell);
-        opening.stimuli.push(Stimulus::Hold);
+        opening.stimuli.push(Stimulus::Announce);
         openings.push(opening);
     }
 }
@@ -608,7 +608,7 @@ fn spend_with(
 ) {
     if let Some(spell) = spell_for_restriction(cards, def, color, generic, restriction) {
         out.cast(def, P0, spell);
-        out.stimuli.push(Stimulus::Hold);
+        out.stimuli.push(Stimulus::Announce);
         openings.push(out);
     }
 }
