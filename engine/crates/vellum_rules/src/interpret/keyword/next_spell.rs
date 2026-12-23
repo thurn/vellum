@@ -5,8 +5,7 @@
 //! the entry off the player and starts [`CANT_BE_COUNTERED`] on itself ([`protect`]), so what
 //! happens to that spell later reads it as any other spell that can't be countered.
 //!
-//! Implements: none. Whether a spell can be countered is `continuous::rule_change`'s (see
-//! CR 701.6a).
+//! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
 use vellum_card::{CANT_BE_COUNTERED, Players};
 use vellum_kernel::reference::Spell;

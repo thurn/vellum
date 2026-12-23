@@ -9,6 +9,17 @@ from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
 from .given_costs import given_keyed, printed_beside_given
 
 
+# What Forge calls each way to cast that a rule or an effect gives, by a Cast's `costs`. It names
+# a keyword an effect grants as it names a printed one.
+GRANTED_KEYWORDS: dict[int, str] = {
+    FREE: "WithoutManaCost",
+    ESCAPE: "Escape",
+    GRANTED_MAYHEM: "Mayhem",
+    GRANTED_HARMONIZE: "Harmonize",
+    GRANTED_RETRACE: "Retrace",
+}
+
+
 def placed_face(permanent: dict[str, object]) -> int:
     """The face of a setup permanent that Forge's GameState can place. A GameState line names
     a token by the script of the card that makes it, not by its characteristics, so a token
@@ -43,18 +54,8 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
     order."""
     if (given := given_keyed(cards, card, costs)) is not None:
         return given[0]
-    if costs == FREE:
-        # A rule grants this payment independently of the cast face's options.
-        return "WithoutManaCost"
-    if costs == ESCAPE:
-        return "Escape"
-    if costs == GRANTED_MAYHEM:
-        return "Mayhem"
-    if costs == GRANTED_HARMONIZE:
-        return "Harmonize"
-    if costs == GRANTED_RETRACE:
-        # Forge names the retrace an effect grants as it names a printed one.
-        return "Retrace"
+    if costs in GRANTED_KEYWORDS:
+        return GRANTED_KEYWORDS[costs]
     all_options = cards.casting(card, face)
     selected = [o for o in all_options if costs & (1 << cast(int, o["bit"]))]
     known_mask = sum(1 << cast(int, o["bit"]) for o in selected)

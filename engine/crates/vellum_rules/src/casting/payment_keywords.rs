@@ -2,8 +2,7 @@
 //! prints and those a rule change in force gives it, as "Spells you cast have delve." does
 //! ([`Governed::GrantPayment`]).
 //!
-//! Implements: none. The keywords are `casting::delve`'s and `casting::convoke`'s (see CR 702.66a,
-//! see CR 702.51a and see CR 702.126a).
+//! Implements: none. Finds the keywords that `casting::delve` and `casting::convoke` carry out.
 
 use vellum_card::Governed;
 
