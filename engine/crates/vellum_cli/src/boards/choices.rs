@@ -8,11 +8,11 @@ use vellum_card_names::names::{
     GISELA_THE_BROKEN_BLADE, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, KABIRA_OUTRIDER,
     LIFE_AND_LIMB, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE,
     MIND_TWIST, MOTHER_OF_RUNES, MOUNTAIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE,
-    SEACHROME_COAST, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE,
-    SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
-    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE,
-    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, WINDS_OF_ABANDON,
-    WORLDGORGER_DRAGON,
+    SEACHROME_COAST, SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SINK_INTO_STUPOR, SNAPCASTER_MAGE,
+    SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
+    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
+    THIRST_FOR_DISCOVERY, THOUGHTSEIZE, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA,
+    UNDERCITY, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -38,6 +38,42 @@ const fn revealed_hand(
 
 /// Boards that put a choice to the human.
 pub(super) const CHOICES: &[Scenario] = &[
+    // No permanent card lies in the graveyard, so the mode that costs three pawprints has no
+    // legal target.
+    Scenario::new("pawprints-open")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[PLAINS; 5])
+        .hand(P0, &[SEASON_OF_THE_BURROW, ISLAND])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, ISLAND])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, SEASON_OF_THE_BURROW)]),
+    Scenario::new("pawprints-picked")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[PLAINS; 5])
+        .hand(P0, &[SEASON_OF_THE_BURROW, ISLAND])
+        .graveyard(P0, &[LLANOWAR_ELVES])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, ISLAND])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, SEASON_OF_THE_BURROW)]),
+    // The opponent holds the spell on the stack with one mode chosen five times.
+    Scenario::new("pawprints-stack-opponent")
+        .at(4, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SNAPCASTER_MAGE, LLANOWAR_ELVES, ISLAND, ISLAND])
+        .hand(P0, &[COUNTERSPELL])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SWAMP; 5])
+        .hand(P1, &[SEASON_OF_LOSS])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P1, SEASON_OF_LOSS),
+            Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+            Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+            Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+            Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+            Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+        ]),
     Scenario::new("void-counter-exile")
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[DAUTHI_VOIDWALKER, PLAINS, PLAINS])

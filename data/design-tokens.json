@@ -1388,6 +1388,10 @@
         "value": "#7e86a0",
         "note": "The caption of a mode choice the player cannot use."
       },
+      "PAWPRINT_UNSPENT": {
+        "value": "rgb(8 11 18 / 75%)",
+        "note": "A pawprint of a modal spell's budget that no picked mode has spent: dark on its button, as Arena draws it (sPb-ekv9d1c at 1:12:42.0)."
+      },
       "ENTRY": {
         "value": "rgb(23 29 40 / 88%)",
         "note": "A catalog entry's face."
@@ -1701,6 +1705,10 @@
       "CHOOSER_PICK_SCALE": {
         "value": 0.55,
         "note": "Picked copies are drawn at this fraction of the size of the available choices."
+      },
+      "CHOOSER_PILE_STEP": {
+        "value": 0.45,
+        "note": "How far each picked copy in a pile lies from the one under it, as a share of a copy's width (sPb-ekv9d1c at 1:12:44.0)."
       },
       "DIVIDE_SHARE_ANCHOR_X": {
         "value": 0.25,

@@ -101,6 +101,25 @@
       "clicks": ["press option 0", "press confirm", "player you"]
     },
     {
+      "name": "pawprints-open",
+      "board": "pawprints-open",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt modes", "3 candidates"]
+    },
+    {
+      "name": "pawprints-picked",
+      "board": "pawprints-picked",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt modes", "4 candidates"],
+      "clicks": ["press option 0", "press option 2", "press option 0"]
+    },
+    {
+      "name": "pawprints-stack-opponent",
+      "board": "pawprints-stack-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack"]
+    },
+    {
       "name": "companion-table",
       "board": "companion-table",
       "until": "first priority decision for seat 0"

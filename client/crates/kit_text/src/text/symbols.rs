@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use std::borrow::Cow;
 
+use kit_base::atlas::IconId;
 use kit_base::typography::fonts::Font;
 use parley::{Layout, PositionedLayoutItem};
 use read_fonts::types::GlyphId;
@@ -48,6 +49,9 @@ pub struct InlineIcon<'a> {
     pub ink: [u8; 4],
     /// The second half of a hybrid symbol, drawn in a disc of its own beside this one.
     pub other: Option<Box<InlineIcon<'a>>>,
+    /// An icon of the atlas drawn in the color of the text around it, in place of the disc and
+    /// the glyph.
+    pub art: Option<IconId>,
 }
 
 /// Resolves an inline name as an icon. A text shaper without a resolver reads braces literally.

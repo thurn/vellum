@@ -15,6 +15,7 @@ mod float;
 mod focus;
 mod fonts;
 mod geometry;
+mod inline;
 mod menu;
 mod motion;
 mod probe;

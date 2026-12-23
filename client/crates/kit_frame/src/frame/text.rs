@@ -60,7 +60,8 @@ pub fn write_block(
     origin: Vec2,
     look: &BlockLook,
 ) -> u32 {
-    for symbol in &block.symbols {
+    // `kit_ui` draws the symbols that are atlas icons, whose cells it holds.
+    for symbol in block.symbols.iter().filter(|symbol| symbol.art.is_none()) {
         let whole = [(symbol.rect, symbol.color)];
         let discs = if symbol.discs.is_empty() {
             &whole[..]

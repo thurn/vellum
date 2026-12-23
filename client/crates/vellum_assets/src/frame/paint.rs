@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use kit_base::atlas::artwork::PAWPRINT;
 use kit_text::text::fonts::ALL;
 use swash::FontRef;
 use swash::scale::{Render, ScaleContext, Source};
@@ -12,7 +13,9 @@ use tiny_skia::{
     RadialGradient, Shader, SpreadMode, Stroke, Transform,
 };
 
-use super::layout::{Box2, DISC_SCALE, SetGlyph, SetText};
+use crate::svg;
+
+use super::layout::{Box2, DISC_SCALE, PAWPRINT_SCALE, SetGlyph, SetText};
 
 /// An opaque color, 8 bits a channel.
 pub(crate) type Rgb = [u8; 3];
@@ -228,13 +231,18 @@ impl Canvas {
         };
         let left = x.round() as i32 + mask.left;
         let top = y.round() as i32 - mask.top;
+        // A disc or a pawprint is centered on the glyph's own outline, whatever the font's
+        // metrics.
+        let height = mask.coverage.len() as u32 / mask.width.max(1);
+        let center = Point::from_xy(
+            left as f32 + mask.width as f32 / 2.0,
+            top as f32 + height as f32 / 2.0,
+        );
+        if glyph.ink.is_pawprint() {
+            self.pawprint(center, glyph.size * PAWPRINT_SCALE, glyph.ink.color);
+            return;
+        }
         if let Some(disc) = glyph.ink.disc {
-            // The disc is centered on the glyph's own outline, whatever the font's metrics.
-            let height = mask.coverage.len() as u32 / mask.width.max(1);
-            let center = Point::from_xy(
-                left as f32 + mask.width as f32 / 2.0,
-                top as f32 + height as f32 / 2.0,
-            );
             let radius = glyph.size * DISC_SCALE / 2.0;
             if glyph.ink.ringed {
                 let ring = circle(center, radius + glyph.size * 0.06);
@@ -249,6 +257,22 @@ impl Canvas {
             );
         }
         self.blend(&mask, left, top, glyph.ink.color);
+    }
+
+    /// Draws a pawprint in `ink`, in a box `side` pixels square around `center`.
+    fn pawprint(&mut self, center: Point, side: f32, ink: Rgb) {
+        // The path's view box is 24 units square.
+        let scale = side / 24.0;
+        let place = Transform::from_row(
+            scale,
+            0.0,
+            0.0,
+            scale,
+            center.x - side / 2.0,
+            center.y - side / 2.0,
+        );
+        let path = svg::parse(PAWPRINT).and_then(|path| path.transform(place));
+        self.fill(path.as_ref(), Shader::SolidColor(color(ink, 1.0)));
     }
 
     /// Inks `mask`'s coverage in `ink` with its top left corner at (`left`, `top`).

@@ -89,9 +89,11 @@ pub const AIRBEND: IconId = IconId(71);
 pub const MAYHEM: IconId = IconId(72);
 /// A tied parcel, the corner badge of a spell whose gift was promised (`table::badges`).
 pub const GIFT: IconId = IconId(73);
+/// A pawprint, the {P} that a mode of a card costs, drawn in a line of text in the text's color.
+pub const PAWPRINT: IconId = IconId(74);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = GIFT.0 + 1;
+const PAD_FIRST: u16 = PAWPRINT.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 

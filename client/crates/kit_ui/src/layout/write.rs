@@ -629,6 +629,7 @@ impl Layer {
         if missing > 0 {
             builder.undrawn(index, Missing::Glyphs(missing));
         }
+        self.write_inline_icons(block, (origin, tint), index, &look, builder, camera);
     }
 }
 

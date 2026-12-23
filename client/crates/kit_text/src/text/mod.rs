@@ -30,6 +30,7 @@ use parley::{
 
 use fonts::Font;
 pub use glyphs::{Glyphs, blurred as blurred_glyph_key, key as glyph_key};
+use kit_base::atlas::IconId;
 use kit_base::geometry::Rect;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -179,6 +180,9 @@ pub struct Symbol {
     /// For a hybrid symbol, the two smaller discs, each with its color, that overlap inside
     /// `rect` instead of the single disc. Empty for any other symbol.
     pub discs: Vec<(Rect, [u8; 4])>,
+    /// The atlas icon drawn over `rect` in place of any disc, and its color, or `None` for the
+    /// color of the element that shows the text.
+    pub art: Option<(IconId, Option<[u8; 4]>)>,
 }
 
 /// A inline icon of a shaped text, before the text is broken into lines: its disc's color and
@@ -189,6 +193,7 @@ struct ShapedSymbol {
     glyphs: Vec<PlacedGlyph>,
     /// Each disc of a hybrid symbol as its offset and size in ems, and its color.
     discs: Vec<(f32, f32, [u8; 4])>,
+    art: Option<(IconId, Option<[u8; 4]>)>,
 }
 
 /// A text shaped once, with each width it has been broken at.
@@ -447,12 +452,13 @@ impl Text {
             }
             offset - shift
         };
-        // The style in force at a byte of `text`: the last span over it, or the text's own.
-        let style_at = |offset: usize| {
+        // The style and color in force at a byte of `text`: the last span's over it, or the
+        // text's own.
+        let look_at = |offset: usize| {
             (spans.iter().rev())
                 .find(|span| (span.range.start as usize..span.range.end as usize).contains(&offset))
-                .map_or(style, |span| {
-                    font_scale::scaled_style(span.style, font_scale)
+                .map_or((style, None), |span| {
+                    (font_scale::scaled_style(span.style, font_scale), span.color)
                 })
         };
         let mut runs = Vec::with_capacity(spans.len() + tokens.len());
@@ -479,13 +485,15 @@ impl Text {
                 .expect("only a shaper with a resolver has icon ranges");
             let mut symbol = resolve(&text[token.start + 1..token.end - 1]);
             let other = symbol.other.take();
-            let around = style_at(token.start);
+            let (around, color) = look_at(token.start);
+            let art = symbol.art.map(|icon| (icon, color));
             let em = around.size;
             let run = u16::try_from(runs.len() + 1).expect("a text has fewer than 65,536 runs");
-            let (shaped, run_style) = match other {
+            let (mut shaped, run_style) = match other {
                 Some(other) => self.shape_hybrid(symbol, *other, around, run, &mut runs),
                 None => self.shape_symbol(symbol, around, run),
             };
+            shaped.art = art;
             runs.push(run_style);
             shaped_symbols.push(shaped);
             boxes.push(InlineBox {
@@ -561,6 +569,7 @@ impl Text {
                 em,
                 glyphs,
                 discs: Vec::new(),
+                art: None,
             },
             Run {
                 style: glyph_style,
@@ -732,6 +741,7 @@ fn block_of(shaped: &Shaped, faces: &Faces, max_width: Option<f32>, centered: bo
                     height: symbol.em,
                 },
                 color: symbol.color,
+                art: symbol.art,
                 discs: (symbol.discs.iter())
                     .map(|&(offset, size, color)| {
                         let rect = Rect {
