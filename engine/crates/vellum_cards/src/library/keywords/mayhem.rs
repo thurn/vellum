@@ -99,7 +99,7 @@ const fn granted(card: &'static str) -> Action {
 /// takes nothing from the colored part.
 pub const GRANTED_SCENARIOS: &[Scenario] = &[
     Scenario::new("Green Goblin has a discarded card cast for its mana cost less two generic mana")
-        .interaction(&[NOTHING])
+        .interaction(&[NOTHING, names::LLANOWAR_ELVES])
         .hand(P0, &[NOTHING, BEARS])
         // A card nobody discarded lies beside it. XMage records discards only once some card
         // has mayhem, which Green Goblin gives this one before the discard.
@@ -147,7 +147,7 @@ pub const GRANTED_SCENARIOS: &[Scenario] = &[
 /// and a spell an opponent casts from their own graveyard costs what it did.
 pub const REDUCTION_SCENARIOS: &[Scenario] = &[
     Scenario::new("Green Goblin takes no more than two generic mana from a cost")
-        .interaction(&[NOTHING])
+        .interaction(&[NOTHING, names::LLANOWAR_ELVES])
         .hand(P0, &[NOTHING, names::HILL_GIANT])
         .graveyard(P0, &[names::LLANOWAR_ELVES])
         .permanents(
