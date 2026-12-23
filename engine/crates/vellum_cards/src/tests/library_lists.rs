@@ -38,8 +38,9 @@ fn lists(by_card: &str, name: &str) -> bool {
         .any(|token| token == name)
 }
 
-/// A private submodule's scenarios may be re-exported and listed by its parent module
-/// (`library/costs/convoke.rs` by `library/costs.rs`), so its parent's list counts as well.
+/// A private submodule's scenarios may be listed by its parent module, re-exported
+/// (`library/costs/convoke.rs` by `library/costs.rs`) or by path, as `convoke::SCENARIOS`, so
+/// its parent's list counts as well.
 #[test]
 fn every_library_scenario_constant_is_in_a_by_card_list() {
     let root = vellum_test_files::root()
@@ -60,6 +61,7 @@ fn every_library_scenario_constant_is_in_a_by_card_list() {
             dir.with_extension("rs")
         };
         let parent = by_card(&parent);
+        let module = path.file_stem().unwrap().to_str().unwrap();
         for line in text.lines() {
             let Some(rest) = line.split_once("const ").map(|(_, rest)| rest) else {
                 continue;
@@ -70,7 +72,8 @@ fn every_library_scenario_constant_is_in_a_by_card_list() {
             if !ty.trim_start().starts_with("&[Scenario]") || line.starts_with(' ') {
                 continue;
             }
-            if !lists(&own, name) && !lists(&parent, name) {
+            let by_path = format!("{module}::{name}");
+            if !lists(&own, name) && !lists(&parent, name) && !lists(&parent, &by_path) {
                 missing.push(format!(
                     "{}: {name}",
                     path.strip_prefix(&root).unwrap().display()

@@ -49,7 +49,7 @@ const HAND: &[&str] = &[names::PLAINS, props::SORCERY.card, props::VANILLA.card]
 /// The opponent's permanents: one of each kind a target or a sacrifice may want, among them a
 /// tapped creature of mana value 2. No planeswalker: neither oracle's exporter can say which
 /// a creature put onto the battlefield attacking attacks.
-const OPPONENT_PERMANENTS: &[Permanent] = &[
+pub(super) const OPPONENT_PERMANENTS: &[Permanent] = &[
     Permanent::new(props::FLIER.card),
     Permanent::new(props::VANILLA.card).tapped(),
     Permanent::new(props::ARTIFACT.card),

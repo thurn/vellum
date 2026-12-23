@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CounterKind, FaceIx, Filter,
-    Governed, Objects, Players, Stat, StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types,
-    Zone,
+    Governed, Modification, Objects, Players, Stat, StatValue, Subject, Subtype, TriggerEvent,
+    TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -150,6 +150,10 @@ fn turn_up(def: &'static CardDef, this: bool) -> Opening {
 
 /// Keep the source on the battlefield, including it in the count unless the
 /// ability says "other". One matching partner can make an attack legal.
+///
+/// "As long as you control eight or more permanents named [this card], this is a creature"
+/// counts the card's own copies, which no other card can stand for. The copies start tapped,
+/// so the source is the one that attacks once it is a creature.
 pub(in crate::derive) fn counted_permanents(
     def: &'static CardDef,
     place: Place,
@@ -157,7 +161,7 @@ pub(in crate::derive) fn counted_permanents(
     index: usize,
     out: &mut Vec<Opening>,
 ) {
-    let Some(counted) = ability.condition().and_then(controlled_count) else {
+    let Some(counted) = applied_condition(ability).and_then(controlled_count) else {
         return;
     };
     let filter = Filter::All(counted.parts);
@@ -168,13 +172,27 @@ pub(in crate::derive) fn counted_permanents(
             Governed::AttackOrBlock(Objects::This) | Governed::AttackDespiteDefender(Objects::This)
         )
     });
+    let copies = counted.parts.contains(&Filter::Named(def.name))
+        && ability.layer().is_some_and(|layer| {
+            layer.affected == Objects::This
+                && layer
+                    .modifications
+                    .iter()
+                    .any(|m| matches!(m, Modification::AddTypes(t) if t.contains(Types::CREATURE)))
+        });
+    let attacks = attacks || copies;
     if !matches!(step, Some(TriggerEvent::Step(_)))
         && !attacks
         && ability.kind() != AbilityKind::Activated
     {
         return;
     }
-    let Some(partner) = matching_permanent(def, filter, counted.parts) else {
+    let partner = if copies {
+        Some(Permanent::new(def.name).tapped())
+    } else {
+        matching_permanent(def, filter, counted.parts)
+    };
+    let Some(partner) = partner else {
         return;
     };
     let counts = |name| {
@@ -244,6 +262,13 @@ pub(in crate::derive) fn counted_permanents(
         }
         out.push(opening);
     }
+}
+
+/// The ability's condition. A static ability with layer effects keeps it with those effects.
+fn applied_condition(ability: &Ability) -> Option<&'static Condition> {
+    ability
+        .condition()
+        .or_else(|| ability.layer()?.condition.as_ref())
 }
 
 struct ControlledCount {
