@@ -564,16 +564,47 @@ restore the old behavior.
   (3sEoP_s4DQE 54:09.5, 3sEoP_s4DQE 54:10.0).
 - **A Saga's chapters.** A Saga shows its chapters down the left edge and its
   lore count on the right. The current chapter stands out. Each chapter ability
-  shows its numeral at the foot of its stack card. The battlefield card
-  emphasizes the rules text for its current chapter. The stack ability shows a
-  Roman numeral centered at its foot. Fable's chapter II asks "Discard up to two
-  cards?" with "Decline" and "Submit 0". Urza's Saga stands among its
-  controller's lands and taps like one; hovering it shows the card with "2 Lore
-  Counters" beside it. When an opponent's chapter III triggers, the watching
-  player sees its stack card with the numeral III at its foot and then the card
-  it found arrive (GMOLhMTuijg 6:15.0, GMOLhMTuijg 6:26.0, IT6nwh6HtYk 16:49.0,
-  IT6nwh6HtYk 17:39.2, FHDdnadkX70 39:38.0, SswBO8aOOgc 51:32.5, gIhJjyoJ0_M
-  28:12.0, mO8wiR8IHXU 38:48.5).
+  shows its numeral at the foot of its stack card. A Saga that is a creature
+  stands in the creature row with its power and toughness box at the lower
+  right, its lore count first among the counters at the right edge above that
+  box, and its chapters at the left edge, and it attacks and taps as any
+  creature does. The battlefield card emphasizes the rules text for its current
+  chapter. The stack ability shows a Roman numeral centered at its foot. Fable's
+  chapter II asks "Discard up to two cards?" with "Decline" and "Submit 0".
+  Urza's Saga stands among its controller's lands and taps like one; hovering it
+  shows the card with "2 Lore Counters" beside it. When an opponent's chapter
+  III triggers, the watching player sees its stack card with the numeral III at
+  its foot and then the card it found arrive. Summon: Knights of Round stands in
+  the creature row with its power and toughness box at the lower right and its
+  lore count on a disc at the right edge, just below its name. It shows no
+  chapters on the permanent (9NBkUDWlVXc 35:05.0, GMOLhMTuijg 6:15.0,
+  GMOLhMTuijg 6:26.0, IT6nwh6HtYk 16:49.0, IT6nwh6HtYk 17:39.2, FHDdnadkX70
+  39:38.0, SswBO8aOOgc 51:32.5, gIhJjyoJ0_M 28:12.0, mO8wiR8IHXU 38:48.5).
+- **A Saga's scroll.** As a Saga's chapter ability goes on the stack, a closed
+  parchment scroll flares up at the left of the table in the Saga's color and
+  unrolls from its middle, in about 0.7 s, with the Saga's art and its chapters'
+  numerals, after the lore count and the current chapter have changed on the
+  card. The numeral of the chapter on the stack is gold and the others are dark;
+  Arena prints them alike. The scroll stays until the ability leaves the stack,
+  and then burns away from its edges under tendrils of the Saga's color, which
+  leave long streaks, in about 0.8 s. Both players see it. A Saga that has left
+  the battlefield keeps its scroll. Two abilities of one Saga share one scroll
+  with both numerals bright. With several Sagas the scroll is the topmost
+  chapter ability's, also under another spell, and the next one unrolls when the
+  first has burnt. On a phone too it stands at the left edge, in the free place
+  nearest the hand. It covers no card, prompt, text or button, is drawn smaller
+  where there is little room, and is left out where there is none. Baseline and
+  reduced motion fade it in and out. When chapter I of Summon: Knights of Round
+  triggers, the permanent flashes, and two closed rolls of parchment appear at
+  the left of the table under tendrils of green fire. They part from the middle
+  and show columns of writing with the numerals I, II and III in one dark ink,
+  and then the art burns into the empty panel beside them, about 0.8 s after the
+  first fire. The scroll is as tall as the table and covers the lands there. It
+  stays while the ability is on the stack. Then the tendrils return, holes open
+  in the parchment, the last scraps go within 0.4 s, and long level streaks fade
+  in about 0.4 s more. Summon: Esper Maduin's does the same. The fire is the
+  same pale green for these two and for Ifrit, Warden of Inferno, a red Saga
+  (9NBkUDWlVXc 26:35.7, 9NBkUDWlVXc 35:02.4, lWgUE2pJg7o 26:49.0).
 - **A search of three zones that exiles.** A search of a player's graveyard,
   hand and library whose cards are exiled, as Surgical Extraction's, opens one
   browser headed "Exile": every card it can find, from all the zones searched,
@@ -1075,8 +1106,13 @@ restore the old behavior.
   flare. Fable of the Mirror-Breaker dissolves in golden pixels and Reflection
   of Kiki-Jiki appears in the creature row about 0.4 s later. Hovering
   Reflection of Kiki-Jiki shows a second panel headed "Transformed From" with
-  the Saga (FGsR_FGChOU 33:52.2, GMOLhMTuijg 7:27.8, Jid9FrYiQSs 12:33.5,
-  SN9QFe2kM4Y 37:19.0).
+  the Saga. Clive exiles himself with his own ability: it stands on the stack,
+  mana streaks to it, a dark swirl closes over the card for about 0.5 s and a
+  light flies to the exile pile. About 2 s later Ifrit, Warden of Inferno, a
+  Saga, enters the creature row with his first lore counter, and his chapter I
+  goes on the stack at once with its scroll, before its target is chosen
+  (lWgUE2pJg7o 26:44.5, FGsR_FGChOU 33:52.2, GMOLhMTuijg 7:27.8, Jid9FrYiQSs
+  12:33.5, SN9QFe2kM4Y 37:19.0).
 - **Firebending.** Firebending is its own ability on the stack, apart from the
   creature's other attack triggers, and its plate reads only "Firebending 2". As
   it resolves, a fireball leaves the attacking creature and flies to its

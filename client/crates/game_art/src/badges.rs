@@ -414,7 +414,12 @@ pub fn counters(object: &ObjectView) -> impl Iterator<Item = Disc> + '_ {
         .filter(move |counter| Some(counter.kind) != plaqued && counter.count != 0)
         // The station plate counts these.
         .filter(|counter| counter.kind != Counter::Charge || object.station.is_none());
-    loyalty.chain(others).map(|counter| {
+    // A Saga's lore count comes first, so that a Saga that is a creature, whose power and
+    // toughness shorten the column, never loses it to its other counters.
+    let first = move |kind: Counter| object.saga_chapters.is_some() && kind == Counter::Lore;
+    let lore = others.clone().filter(move |counter| first(counter.kind));
+    let others = others.filter(move |counter| !first(counter.kind));
+    loyalty.chain(lore).chain(others).map(|counter| {
         let (ink, sign) = match counter.kind {
             Counter::PlusOne => (color::STAT_UP, Some(Sign::Plus)),
             Counter::MinusOne => (color::STAT_DOWN, Some(Sign::Minus)),

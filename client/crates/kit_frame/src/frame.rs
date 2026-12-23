@@ -84,6 +84,9 @@ pub const ARROW_IDS: u32 = 1 << 22;
 /// element of a card held up to be read, beside the card itself.
 pub const REVEALED_FACE: u32 = 1 << 21;
 
+/// The scroll of the Saga whose chapter ability is on the stack, of which a frame has one.
+pub const CHAPTER_SCROLL: ElementId = ElementId((1 << 23) - 1);
+
 /// The first mark id. Each active mark adds its index among the open spans.
 pub const MARK_IDS: u32 = 1 << 24;
 

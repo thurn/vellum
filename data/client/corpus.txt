@@ -6075,6 +6075,9 @@ saddle
 saga-chapter-one
 saga-chapter-three
 saga-chapter-two
+saga-creature-attack
+saga-creature-chapter-one
+saga-creature-two-chapters
 sakura-tribe-scout/bounced
 sakura-tribe-scout/generated-1-cast-from-hand-next-turn
 sakura-tribe-scout/generated-15-choose-from-hand-with-only-p1-holding-permanent-cards-on-the-battlefield-bounced-0

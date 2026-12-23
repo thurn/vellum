@@ -250,11 +250,61 @@ pub struct Own {
     #[serde(deserialize_with = "nonnegative")]
     pub away_outline: f32,
     pub mythic_stack: MythicStack,
+    pub chapter_scroll: ChapterScroll,
     pub pile_glow: PileGlowTuning,
     pub ambient: AmbientTuning,
     pub wedge: Wedge,
     pub crescent: Crescent,
     pub combat_fx: CombatFx,
+}
+
+/// The scroll that shows a Saga while a chapter ability of it is on the stack (`own.json`'s
+/// `chapter_scroll`). It is a card-shaped picture (`vellum_assets`' `frame/scroll.rs`), so its
+/// shares are of a card's width and height, from the top left corner.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ChapterScroll {
+    /// How long the Enhanced tier takes to unroll it, and to burn it.
+    #[serde(deserialize_with = "positive")]
+    pub unroll_ms: f32,
+    #[serde(deserialize_with = "positive")]
+    pub burn_ms: f32,
+    /// How long it fades in and out in the Baseline tier and with reduced motion.
+    #[serde(deserialize_with = "positive")]
+    pub fade_ms: f32,
+    /// The least size it is drawn at where the table has little room, as a share of the size of
+    /// the stack's front card.
+    #[serde(deserialize_with = "positive")]
+    pub least: f32,
+    /// The share of its opening for which it stays closed under its flare.
+    #[serde(deserialize_with = "interior")]
+    pub closed: f32,
+    /// The room left round it, in logical points.
+    #[serde(deserialize_with = "nonnegative")]
+    pub gap: f32,
+    /// The phase seed of its fire.
+    pub seed: f32,
+    /// How high its lower roll is. Must match `ROLL` in `frame/scroll.rs`.
+    #[serde(deserialize_with = "positive")]
+    pub roll: f32,
+    /// The middle of the first chapter's numeral.
+    pub at: [f32; 2],
+    /// The height of a numeral's plate, as a share of the width.
+    #[serde(deserialize_with = "positive")]
+    pub numeral: f32,
+    /// The most of the step to the next numeral that a plate fills.
+    #[serde(deserialize_with = "positive")]
+    pub fill: f32,
+    /// A plate's padding beside its numeral and its corners' radius, as shares of its height.
+    #[serde(deserialize_with = "positive")]
+    pub padding: f32,
+    #[serde(deserialize_with = "positive")]
+    pub radius: f32,
+    /// How far each numeral lies below the one before, and the most from the first to the last.
+    #[serde(deserialize_with = "positive")]
+    pub step: f32,
+    #[serde(deserialize_with = "positive")]
+    pub span: f32,
 }
 
 /// A looping glow over a pile and the burst that ends it.

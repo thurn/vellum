@@ -12,6 +12,8 @@ pub enum SlotName {
     BugHint,
     BugSheet,
     BugTools,
+    /// Where the scroll of a Saga with a chapter ability on the stack may stand.
+    ChapterScroll,
     CompanionOpponent,
     CompanionYou,
     DesignationOpponent,
@@ -49,10 +51,11 @@ pub enum SlotName {
 
 impl SlotName {
     /// Every slot name, in the order of their spellings.
-    pub const ALL: [Self; 36] = [
+    pub const ALL: [Self; 37] = [
         Self::BugHint,
         Self::BugSheet,
         Self::BugTools,
+        Self::ChapterScroll,
         Self::CompanionOpponent,
         Self::CompanionYou,
         Self::DesignationOpponent,
@@ -95,6 +98,7 @@ impl SlotName {
             Self::BugHint => "bug.hint",
             Self::BugSheet => "bug.sheet",
             Self::BugTools => "bug.tools",
+            Self::ChapterScroll => "chapter.scroll",
             Self::CompanionOpponent => "companion.opponent",
             Self::CompanionYou => "companion.you",
             Self::DesignationOpponent => "designation.opponent",

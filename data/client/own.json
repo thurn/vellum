@@ -26,6 +26,23 @@
     "period_ms": 2600
   },
   "away_outline": 0.035,
+  "chapter_scroll": {
+    "unroll_ms": 650,
+    "burn_ms": 750,
+    "fade_ms": 200,
+    "least": 0.6,
+    "closed": 0.35,
+    "gap": 5,
+    "seed": 0.37,
+    "roll": 0.065,
+    "at": [0.165, 0.2],
+    "numeral": 0.13,
+    "fill": 0.86,
+    "padding": 0.15,
+    "radius": 0.22,
+    "step": 0.29,
+    "span": 0.6
+  },
   "mythic_stack": {
     "pad": 0.22,
     "outro_pad": 0.55,

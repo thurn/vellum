@@ -544,6 +544,24 @@
       "where": ["Fable of the Mirror-Breaker has 3 lore"]
     },
     {
+      "name": "saga-creature-chapter-one",
+      "board": "saga-creature",
+      "until": "first priority decision for seat 0",
+      "where": ["Summon: Shiva has 1 lore"]
+    },
+    {
+      "name": "saga-creature-attack",
+      "board": "saga-creature-attack",
+      "until": "first blocker decision for seat 0",
+      "where": ["attacking"]
+    },
+    {
+      "name": "saga-creature-two-chapters",
+      "board": "saga-creature-two-chapters",
+      "until": "first priority decision for seat 0",
+      "where": ["Summon: Shiva has 2 lore", "2 stack items"]
+    },
+    {
       "name": "stack-counter",
       "board": "stack-counter",
       "until": "first priority decision for seat 0 from turn 4",

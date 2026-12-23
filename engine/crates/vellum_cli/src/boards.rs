@@ -10,6 +10,7 @@ mod costs;
 mod designations;
 mod many;
 mod mayhem;
+mod saga;
 mod script;
 mod shapes;
 mod shared;
@@ -31,6 +32,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     combat::COMBAT,
     commander::COMMANDER,
     stack::STACK,
+    saga::SAGA,
     station::STATION,
     targets::TARGETS,
     choices::CHOICES,

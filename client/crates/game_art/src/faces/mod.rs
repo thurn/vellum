@@ -133,6 +133,9 @@ pub struct Plate {
     pub triggered: bool,
     /// Whether this plate is read inside an ability choice button.
     pub choice: bool,
+    /// Whether the picture is the scroll that shows a Saga while one of its chapter abilities is
+    /// on the stack: its art on parchment, with no plate.
+    pub scroll: bool,
     /// The paragraph of the source's rules text that says the ability.
     pub rules: String,
     /// The ability's own title, drawn in place of the source's name.
@@ -174,6 +177,8 @@ pub struct FaceList {
     /// many paragraphs of that kind come before it (`StackItem::Ability`'s `nth`).
     plates: BTreeMap<(FaceId, bool, u8), FaceId>,
     choice_plates: BTreeMap<(FaceId, u8), FaceId>,
+    /// The scroll of each Saga whose chapter ability has been on the stack, by its source's face.
+    scrolls: Vec<(FaceId, FaceId)>,
     /// Each card's faces in its record's order, by the card's name and the name it was asked
     /// for.
     cards: BTreeMap<String, Vec<FaceId>>,
@@ -268,14 +273,15 @@ impl FaceList {
                     triggered,
                     nth,
                     text,
+                    chapters,
                     ..
-                } => add(self.ability_face(
-                    name,
-                    view.ability_printing(item),
-                    *triggered,
-                    *nth,
-                    text.as_deref(),
-                )),
+                } => {
+                    let printing = view.ability_printing(item);
+                    add(self.ability_face(name, printing, *triggered, *nth, text.as_deref()));
+                    if chapters.is_some() {
+                        add(self.scroll(name, printing));
+                    }
+                }
             }
         }
         for object in (view.objects.iter()).filter(|o| o.zone == ZoneName::Hand || in_hand_fan(o)) {

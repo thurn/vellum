@@ -214,6 +214,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         triggered: true,
         taps_to_pay: None,
         chapter: None,
+        chapters: None,
         crew: None,
         station: false,
         related_object: None,

@@ -147,6 +147,7 @@ fn a_token_a_planeswalker_and_an_ability_plate_draw() {
         source: FaceId(1),
         triggered: false,
         choice: false,
+        scroll: false,
         rules: "+1: Draw a card.".to_owned(),
         title: None,
     });
@@ -176,6 +177,7 @@ fn a_scanned_ability_choice_preserves_the_art_and_covers_the_printed_text() {
         source: FaceId(1),
         triggered: false,
         choice: true,
+        scroll: false,
         rules: "{T}: Draw a card.".to_owned(),
         title: None,
     };
@@ -198,6 +200,66 @@ fn a_scanned_ability_choice_preserves_the_art_and_covers_the_printed_text() {
     assert_ne!(pixel(width / 2, height * 9 / 10), scan);
     assert_eq!(pixel(width / 8, height - 1)[3], 0);
     assert_eq!(pixel(width / 2, height - 2)[3], 255);
+}
+
+/// A Saga's scroll holds its scan's art, cut where that kind of Saga prints it, on parchment with
+/// a margin at the left for the numerals, and nothing outside its rolls.
+#[test]
+fn a_sagas_scroll_holds_the_art_of_its_scan() {
+    let (ordinary, creature) = ((0.1145, 0.8365), (0.2115, 0.755));
+    for (power, (top, bottom)) in [(None, ordinary), (Some("4".to_owned()), creature)] {
+        for size in SIZES {
+            let (width, height) = dimensions(size);
+            let (art, words) = ([20, 200, 40, 255], [240, 20, 220, 255]);
+            let mut scan = Vec::new();
+            for y in 0..height {
+                for x in 0..width {
+                    let at = (x as f32 / width as f32, y as f32 / height as f32);
+                    // A little past the printed edge, which resampling mixes in.
+                    let inside = (0.493..0.930).contains(&at.0)
+                        && (top - 0.01..bottom + 0.01).contains(&at.1);
+                    scan.extend(if inside { art } else { words });
+                }
+            }
+            let mut face = made_up(
+                "Saga",
+                &["U"],
+                FaceText {
+                    type_line: "Enchantment — Saga".to_owned(),
+                    power: power.clone(),
+                    ..FaceText::default()
+                },
+            );
+            face.plate = Some(Plate {
+                source: FaceId(1),
+                triggered: true,
+                choice: false,
+                scroll: true,
+                rules: String::new(),
+                title: None,
+            });
+            let pixels = plate_over(scan, &face, size);
+            let pixel = |x: f32, y: f32| {
+                let (x, y) = ((x * width as f32) as u32, (y * height as f32) as u32);
+                let at = ((y * width + x) * 4) as usize;
+                [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]
+            };
+            assert_eq!(pixel(0.585, 0.5), art, "{size:?}, {power:?}: the art");
+            assert_eq!(pixel(0.005, 0.5)[3], 0, "{size:?}: beside the parchment");
+            let margin = pixel(0.165, 0.5);
+            assert_eq!(margin[3], 255);
+            assert!(
+                margin[..3].iter().all(|&c| c > 150),
+                "parchment: {margin:?}"
+            );
+            let print = pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[0] > 200 && p[1] < 60);
+            assert_eq!(print.count(), 0, "{size:?}: some of the scan's words show");
+        }
+    }
 }
 
 /// The plate's paper at `face`'s full size: the average color of a strip down its left side,
@@ -249,6 +311,7 @@ fn each_frame_family_has_its_own_legible_plate() {
             source: FaceId(1),
             triggered: false,
             choice: false,
+            scroll: false,
             rules: rules.lines().last().unwrap_or_default().to_owned(),
             title: None,
         });
@@ -820,6 +883,7 @@ fn an_ability_s_own_title_is_printed_over_the_scan_s_name() {
         source: FaceId(0),
         triggered: true,
         choice: false,
+        scroll: false,
         rules: "When this dies or is exiled, return it.".to_owned(),
         title: None,
     };

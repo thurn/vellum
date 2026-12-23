@@ -341,6 +341,11 @@
       "max_height": 44,
       "align_y": "center"
     },
+    "chapter.scroll": {
+      "region": "play_area",
+      "inset": [4, 0, 4, 4],
+      "align_y": "end"
+    },
     "log": {
       "region": "log_area",
       "inset": [8, 0, 8, 0]

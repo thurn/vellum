@@ -1,6 +1,7 @@
 //! Chapter progress on a Saga and the chapter numeral on its triggered ability.
 
 use glam::{Affine3A, Vec2};
+use kit_base::data::light::ChapterScroll;
 use kit_base::tokens::{badge, color};
 use kit_frame::frame::FrameBuilder;
 use vellum_protocol::protocol::{Counter, ObjectView};
@@ -65,6 +66,69 @@ impl Badges {
                 numerals,
             };
             if !self.badge(&plate, (None, &label), (card, on), left, builder) {
+                break;
+            }
+        }
+    }
+
+    /// The numerals of a Saga's scroll, down the margin at the left of its art: those of the
+    /// chapters `waiting` on the stack (bit `n` for chapter `n`) in gold, and the others dark.
+    /// Each is written if `seen` says that the point in the middle of it shows.
+    pub(in crate::table) fn write_scroll_numerals(
+        &self,
+        (chapters, waiting): (u8, u32),
+        tuning: &ChapterScroll,
+        on: &On,
+        builder: &mut FrameBuilder,
+        seen: impl Fn(Vec2) -> bool,
+    ) {
+        if !self.shaped() {
+            return;
+        }
+        let card = self.sizes().card.size();
+        let gaps = f32::from(chapters.saturating_sub(1).max(1));
+        let step = tuning.step.min(tuning.span / gaps) * card.y;
+        let height = (tuning.numeral * card.x).min(step * tuning.fill);
+        let mut left = BUDGET;
+        for number in 1..=chapters {
+            let bright = waiting & 1_u32.checked_shl(u32::from(number)).unwrap_or(0) != 0;
+            let (ink, fill, edge) = if bright {
+                (badge::PLAQUE_INK, color::GOLD, badge::PLAQUE_BORDER)
+            } else {
+                (
+                    badge::COUNTER_DISC_INK,
+                    badge::COUNTER_DISC,
+                    badge::COUNTER_DISC_RIM,
+                )
+            };
+            let label = Label::roman(number, ink);
+            let numerals = height * self.tuning().progress.numeral_scale;
+            let at = Vec2::new(
+                (tuning.at[0] - 0.5) * card.x,
+                (0.5 - tuning.at[1]) * card.y - f32::from(number - 1) * step,
+            );
+            if !seen(at) {
+                continue;
+            }
+            let plate = Plate {
+                at,
+                size: Vec2::new(
+                    height.max(self.width(&label, numerals) + 2.0 * tuning.padding * height),
+                    height,
+                ),
+                radius: height * tuning.radius,
+                border: self.tuning().disc.border * self.em(),
+                fill,
+                edge,
+                numerals,
+            };
+            if !self.badge(
+                &plate,
+                (None, &label),
+                (on.pose.upward(), on),
+                &mut left,
+                builder,
+            ) {
                 break;
             }
         }

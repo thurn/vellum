@@ -68,6 +68,11 @@ pub const STACK_COPY_PAD: f32 = 0.14;
 pub const WATER_RING_PAD: f32 = 0.55;
 /// Padding for the field round a stationed permanent, in card widths. Matches `fx/station.wgsl`.
 pub const STATION_FIELD_PAD: f32 = 0.62;
+/// Padding for the fire round a burning scroll, in card widths. Matches `fx/scroll.wgsl`.
+pub const SCROLL_BURN_PAD: f32 = 0.45;
+/// The share of that fire's time in which it has eaten the whole scroll, before its last streaks
+/// have gone. Matches `fx/scroll.wgsl`.
+pub const SCROLL_BURN_CUT: f32 = 0.65;
 /// Duration of a picked card's burst, in nanoseconds (1.1 s).
 pub const SELECT_BURST_NS: u64 = 1_100_000_000;
 /// Duration of the one-shot highlight appear pop, in nanoseconds (400 ms).

@@ -147,6 +147,7 @@
       {"scene": "station-stack", "vfx": "station_unfold"},
       {"scene": "station-threshold", "vfx": "station_fill"}
     ],
+    "saga scroll burning": [{"scene": "saga-chapter-three", "vfx": "scroll_burn"}],
     "spell copy haze": [{"scene": "stack-copy", "vfx": "stack_copy"}],
     "storm count pulse": [{"scene": "storm-nine", "vfx": "pulse_impact"}],
     "castable exile wisps": [{"scene": "exile-cast", "vfx": "dark_wisps"}],

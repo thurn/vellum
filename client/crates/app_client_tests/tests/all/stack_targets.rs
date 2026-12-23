@@ -33,6 +33,7 @@ fn trigger(name: &str) -> StackItem {
         triggered: true,
         taps_to_pay: None,
         chapter: None,
+        chapters: None,
         crew: None,
         station: false,
         related_object: None,

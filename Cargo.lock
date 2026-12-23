@@ -2693,6 +2693,7 @@ name = "game_table_tests"
 version = "0.1.0"
 dependencies = [
  "client_workspace_hack",
+ "game_art",
  "game_table",
  "glam",
  "kit_base",

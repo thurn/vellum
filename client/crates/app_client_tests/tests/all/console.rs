@@ -279,6 +279,7 @@ fn completion_test_page() -> Page {
         triggered: true,
         taps_to_pay: None,
         chapter: None,
+        chapters: None,
         crew: None,
         station: false,
         related_object: None,

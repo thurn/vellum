@@ -2,13 +2,43 @@
 
 use kit_base::atlas::FaceSize;
 use kit_text::text::fonts::Font;
-use tiny_skia::{FillRule, Mask, Path, PathBuilder, Shader, Transform};
+use tiny_skia::{FillRule, Mask, Path, PathBuilder, Pixmap, Shader, Transform};
 
-use super::INK;
 use super::layout::{Box2, Geometry, TextStyle, Typesetter};
-use super::look::{Look, texture};
+use super::look::{Look, family, look, texture};
 use super::paint::{Canvas, Rgb, color, rounded, stops, vertical};
-use crate::faces::Plate;
+use super::scroll::draw_scroll;
+use super::{FRAMES_DRAWN, INK, with_typesetter};
+use crate::encode::dimensions;
+use crate::faces::{MatchFace, Plate};
+
+/// `pixels`, a decoded scan of `face` at `size`, with its plate drawn over its lower half, in
+/// the look of the face's frame family, or for a Saga's scroll the scroll with the scan's art
+/// (`Plate::scroll`). `pixels` unchanged when the face has no plate.
+#[must_use]
+pub fn plate_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
+    let Some(plate) = &face.plate else {
+        return pixels;
+    };
+    FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
+    let (width, height) = dimensions(size);
+    let Some(size_of) = tiny_skia::IntSize::from_wh(width, height) else {
+        return pixels;
+    };
+    // A decoded scan is opaque, so its pixels are already premultiplied.
+    let Some(pixmap) = Pixmap::from_vec(pixels, size_of) else {
+        return Vec::new();
+    };
+    let look = look(family(&face.colors, &face.text));
+    if plate.scroll {
+        return draw_scroll(&pixmap, &face.text, &look, (size, true)).take();
+    }
+    with_typesetter(|text| {
+        let mut canvas = Canvas::new(pixmap);
+        draw_plate(&mut canvas, text, plate, &look, size, true);
+        canvas.pixmap.take()
+    })
+}
 
 /// The plate over the lower half of a face that says one ability: paper tinted like the
 /// source card's frame (`look`), in a band of the frame's color inside a dark line, its label on

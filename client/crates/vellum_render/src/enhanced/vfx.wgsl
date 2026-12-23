@@ -307,6 +307,9 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_STATION_FILL: {
             return shade_station_fill(uv, time_s, seed, aspect, tint);
         }
+        case VFX_SCROLL_BURN: {
+            return shade_scroll_burn(uv, time_s, seed, aspect, tint, style);
+        }
         default: {
             return vec4<f32>(0.0);
         }

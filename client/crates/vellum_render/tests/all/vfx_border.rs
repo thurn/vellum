@@ -174,6 +174,12 @@ impl Sweep {
     }
 }
 
+/// The height over the width of a card's quad padded by `pad` card widths on every side.
+fn card_aspect(pad: f32) -> f32 {
+    let pad = 2.0 * pad * 63.0;
+    (88.0 + pad) / (63.0 + pad)
+}
+
 /// How the all-effects test draws `kind`, with the styles, quad shapes and clocks the client
 /// draws it with, or `None` for a kind whose quad is meant to show an edge.
 fn sweep(kind: Vfx) -> Option<Sweep> {
@@ -278,16 +284,14 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
             let pad = 2.0 * vfx::STACK_COPY_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
         }
-        Vfx::WaterRing => {
-            let pad = 2.0 * vfx::WATER_RING_PAD * 63.0;
-            Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
-        }
+        Vfx::WaterRing => Sweep::looped(1, card_aspect(vfx::WATER_RING_PAD)),
         Vfx::WaterWave => Sweep::once(1, 1.2),
         Vfx::StationField => {
             let pad = 2.0 * vfx::STATION_FIELD_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
         }
         Vfx::StationUnfold | Vfx::StationFill => Sweep::once(1, 1.1),
+        Vfx::ScrollBurn => Sweep::once(2, card_aspect(vfx::SCROLL_BURN_PAD)),
         Vfx::DarkWisps => {
             let pad = 2.0 * vfx::DARK_WISPS_PAD * 63.0;
             Sweep::looped(1, (88.0 + pad) / (63.0 + pad))
