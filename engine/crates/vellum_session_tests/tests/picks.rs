@@ -10,8 +10,8 @@ use crate::play;
 use play::{Play, asked, card, cards, position};
 use vellum_cards::names::{
     COUNTERSPELL, CURRENCY_CONVERTER, FLOODFARM_VERGE, ISLAND, MANA_CRYPT, ORNITHOPTER, OUST,
-    PLAINS, REPRIEVE, SEACHROME_COAST, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE,
-    TEFERI_HERO_OF_DOMINARIA, THUNDERTRAP_TRAINER, TUNDRA,
+    PLAINS, RENT_IS_DUE, REPRIEVE, SEACHROME_COAST, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP,
+    STRIP_MINE, TEFERI_HERO_OF_DOMINARIA, THUNDERTRAP_TRAINER, TUNDRA,
 };
 use vellum_engine::card::{Prompt, Purpose, Shape};
 use vellum_engine::{Bitboard, Decision, DecisionKind, Seat, SlotId as _, TurnStep, Zone, ZoneKey};
@@ -706,4 +706,34 @@ fn keep_by_type_names_the_category_and_submits_one_permanent() {
         ),
         Clicked::Answers(_)
     ));
+}
+
+/// "You may tap two untapped creatures and/or Treasures you control" says how many to tap and
+/// what may be tapped, and one alone can't be submitted.
+#[test]
+fn an_optional_tap_names_how_many_and_what() {
+    let mut play = Play::scenario(
+        &Scenario::new("optional tap")
+            .at(3, P0, TurnStep::PostcombatMain)
+            .battlefield(P0, &[RENT_IS_DUE, ORNITHOPTER, THUNDERTRAP_TRAINER])
+            .library(P0, &[PLAINS; 6])
+            .library(P1, &[PLAINS; 6]),
+    );
+    while !play.decision().prompt.is(Purpose::TapCost) {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let first = play.named(ORNITHOPTER, ZoneName::Battlefield, Side::YOU)[0];
+    let second = play.named(THUNDERTRAP_TRAINER, ZoneName::Battlefield, Side::YOU)[0];
+    let title = "pick tap-cost: Tap two untapped creatures and/or Treasures you control.\n";
+    let asked = play.prompt();
+    assert!(asked.starts_with(title), "{asked}");
+    assert!(asked.contains("picked 0 of 0..2\n"), "{asked}");
+    let asked = play.on(first).expect("one of two leaves the prompt open");
+    assert!(asked.starts_with(title), "{asked}");
+    // Parentheses mark a button that can't be pressed yet.
+    assert!(asked.contains("confirm(Submit 1)"), "{asked}");
+    assert!(play.on(second).is_some(), "two are confirmed by the button");
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    let kept = play.named(RENT_IS_DUE, ZoneName::Battlefield, Side::YOU);
+    assert_eq!(kept.len(), 1, "it is sacrificed unless the two are tapped");
 }
