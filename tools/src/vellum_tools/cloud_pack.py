@@ -12,7 +12,8 @@ with, and the modification time of every tracked file and directory, which unpac
 
 `build` keeps its own clone at `$HOME/cloud-pack/vellum`. The systemd timer runs it one minute
 after the last run ends. The service refreshes the clone before running this file.
-An existing target pack for the tip or a pack uploaded in the last hour defers the build.
+An existing target pack for the tip or a pack whose build started in the last hour defers the
+build.
 
 The pack also holds the count gate's build (`count-gate/`), so that a container's landing runs
 the `counts` checks without compiling the benchmarks, which took 7 minutes on cygnus on
@@ -49,10 +50,11 @@ from typing import TYPE_CHECKING, Any
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
     from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
-    from cloud_builds import recent_target_pack
+    from cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 else:
     from . import oracle_pack
-    from .cloud_builds import PACKED, declared_builds, recent_target_pack
+    from .cloud_builds import PACKED, declared_builds
+    from .cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 
 REPO: Path = Path(__file__).resolve().parents[3]
 # The files the service runs: this one and what it imports.
@@ -87,6 +89,8 @@ GROWTH_LIMIT: float = 1.5
 # less; level 15 took 28 s for 3% more.
 ZSTD: str = "zstd -9 -T0"
 CLEAN_SIZE: Path = CLONE.parent / "clean-bytes"
+# When the build of the last uploaded pack started, by pack name (`recent_target_pack`).
+STARTED: Path = CLONE.parent / "pack-started.json"
 # The ticket a failed run files, or comments on while open, so a stale pack does not go unseen.
 FAILURE_TITLE: str = "Cygnus cannot build or upload the cloud pack"
 OUTPUT_LINES: int = 60
@@ -124,10 +128,6 @@ GATE_COMMAND: str = (
     "from vellum_tools.count_gate import prebuild_command; "
     "print(json.dumps(prebuild_command(Path(sys.argv[1]))))"
 )
-
-
-def pack_name(commit: str) -> str:
-    return f"cloud-target-{commit}.tar.zst"
 
 
 def times(root: Path) -> list[tuple[str, int]]:
@@ -556,10 +556,6 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
     return tuple(f for f in PACKED if folders.get(f))
 
 
-def ignite_name(commit: str) -> str:
-    return f"ignite-linux-{commit}.tar.zst"
-
-
 def upload_ignite(root: Path, commit: str) -> int:
     """Builds the release `ignite` of `commit` apart from the pack, packs it as
     `ignite-linux-<commit>.tar.zst` and uploads it for `tools/cloud/setup.sh`. Returns 0
@@ -629,13 +625,16 @@ def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
 
 def build_once() -> str | None:
     """Publish missing cloud artifacts and return the name of any newly uploaded target pack."""
+    began = time.time()
     try:
         commit = staging_commit()
         name = pack_name(commit)
         stored = artifacts()
         names = {artifact["name"] for artifact in stored}
         existing_pack = (
-            name if name in names else recent_target_pack(stored, time.time())
+            name
+            if name in names
+            else recent_target_pack(stored, began, pack_started(STARTED))
         )
         have_ignite = ignite_name(commit) in names
         if (
@@ -690,6 +689,8 @@ def build_once() -> str | None:
     finally:
         out.unlink(missing_ok=True)
         (CLONE / MANIFEST).unlink(missing_ok=True)
+    # Written only once the hub has the pack, so a round that fails or is cut off defers nothing.
+    STARTED.write_text(json.dumps({name: began}))
     if not have_ignite:
         # The pack is uploaded first because a container gains more from it than from the
         # binary. A failed ignite build must not fail the run, so its result is not checked.

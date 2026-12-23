@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -300,7 +300,7 @@ def fixed_pack_time(monkeypatch: pytest.MonkeyPatch) -> None:
         (None, "", 0, True),
     ],
 )
-def test_build_once_uses_the_upload_time_of_completed_target_packs(
+def test_a_pack_with_no_recorded_start_counts_from_its_upload(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     name: str | None,
@@ -324,6 +324,7 @@ def test_build_once_uses_the_upload_time_of_completed_target_packs(
         return ("target",)
 
     monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
@@ -337,6 +338,59 @@ def test_build_once_uses_the_upload_time_of_completed_target_packs(
     assert cloud_pack.build_once() == (expected if builds else None)
     assert built_at == ([root] if builds else [])
     assert uploaded == ([expected] if builds else [])
+
+
+@pytest.mark.parametrize(
+    ("build_minutes", "minutes_after_upload", "builds"),
+    [
+        # The next run starts a minute after a build that took 2 hours 15 minutes.
+        (135, 1, True),
+        (24, 1, False),
+        (24, 35, False),
+        (24, 36, True),
+    ],
+)
+def test_the_hour_between_packs_counts_from_the_start_of_the_last_build(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    build_minutes: int,
+    minutes_after_upload: int,
+    builds: bool,
+) -> None:
+    root = tmp_path / "vellum"
+    root.mkdir()
+    clock: float = datetime.fromisoformat("2026-12-23T02:56:00Z").timestamp()
+    tip: str = "a" * 40
+    listed: list[dict[str, Any]] = [
+        {"name": cloud_pack.ignite_name(commit * 40)} for commit in "ab"
+    ]
+
+    def run_builds(checkout: Path, cargo_home: Path) -> tuple[str, ...]:
+        nonlocal clock
+        clock += build_minutes * 60
+        return ("target",)
+
+    def upload(name: str, *args: object) -> None:
+        modified = datetime.fromtimestamp(clock, timezone.utc).isoformat()
+        listed.append({"name": name, "modified": modified, "bytes": 1024})
+
+    monkeypatch.setattr(cloud_pack.time, "time", lambda: clock)
+    monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: tip)
+    monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
+    monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
+    monkeypatch.setattr(cloud_pack, "run_builds", run_builds)
+    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "pack", lambda root, out, folders: out.touch())
+    monkeypatch.setattr(cloud_pack, "upload", upload)
+
+    assert cloud_pack.build_once() == cloud_pack.pack_name(tip)
+    clock += minutes_after_upload * 60
+    tip = "b" * 40
+    expected = cloud_pack.pack_name(tip) if builds else None
+    assert cloud_pack.build_once() == expected
 
 
 @pytest.mark.usefixtures("fixed_pack_time")
@@ -371,6 +425,7 @@ def test_recent_target_pack_still_publishes_missing_artifacts(
         return ""
 
     monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(cloud_pack, "artifacts", lambda: listed)
     monkeypatch.setattr(cloud_pack, "git", git)
@@ -444,6 +499,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
             uploaded.append(command[-1])
 
     monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
     monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
@@ -522,6 +578,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     packs: list[tuple[str, ...]] = []
     uploads: list[str] = []
     monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
     monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
     monkeypatch.setattr(
         cloud_pack, "artifacts", lambda: [{"name": cloud_pack.ignite_name(commit)}]
@@ -1038,6 +1095,7 @@ def test_service_refreshes_an_obsolete_script_and_ignite_config(
     home = tmp_path / "home"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setattr(cloud_pack, "CLONE", clone)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
 
     def systemctl(
         command: list[str], **kwargs: Any

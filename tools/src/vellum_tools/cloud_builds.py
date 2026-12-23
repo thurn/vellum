@@ -6,6 +6,7 @@ file beside it, so this file imports nothing of the package's either.
 
 from __future__ import annotations
 
+import json
 import re
 import shlex
 import tomllib
@@ -31,20 +32,44 @@ TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst"
 TARGET_PACK_INTERVAL: int = 60 * 60
 
 
+def pack_name(commit: str) -> str:
+    return f"cloud-target-{commit}.tar.zst"
+
+
+def ignite_name(commit: str) -> str:
+    return f"ignite-linux-{commit}.tar.zst"
+
+
+def pack_started(record: Path) -> dict[str, float]:
+    """When the build of the last uploaded pack started, by pack name, from the file `record`, or
+    nothing when it is missing or unreadable."""
+    try:
+        return {name: float(at) for name, at in json.loads(record.read_text()).items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
 def recent_target_pack(
-    artifacts: Iterable[Mapping[str, Any]], now: float
+    artifacts: Iterable[Mapping[str, Any]], now: float, started: Mapping[str, float]
 ) -> str | None:
-    """Find a completed target pack uploaded within the last hour."""
+    """Find a completed target pack whose build started within the last hour.
+
+    `started` gives the start of each build this machine recorded, by pack name. A pack holds the
+    `staging` tip of that moment, so its age counts from there. Counting from the upload added the
+    whole build to the hour: on 2026-12-22 a build that took 2 hours 15 minutes was followed by an
+    hour's wait, and the next pack's commit was 3 hours newer. A pack with no record counts from
+    its upload."""
     for artifact in artifacts:
         name = artifact["name"]
         if not TARGET_PACK.fullmatch(name) or not artifact.get("bytes"):
             continue
+        begun = started.get(name)
         # The hub's `modified` timestamp records the upload, independent of mirror refreshes.
         modified = artifact.get("modified")
-        if modified:
-            age = now - datetime.fromisoformat(modified).timestamp()
-            if age < TARGET_PACK_INTERVAL:
-                return name
+        if begun is None and modified:
+            begun = datetime.fromisoformat(modified).timestamp()
+        if begun is not None and now - begun < TARGET_PACK_INTERVAL:
+            return name
     return None
 
 
