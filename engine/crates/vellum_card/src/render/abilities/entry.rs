@@ -5,6 +5,7 @@
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
 use crate::ability::{EntryKeyword, devour_of, entry_choice_of};
 use crate::continuous::Replacement;
+use crate::cost::CostPart;
 use crate::effect::KeywordEffect;
 use crate::render::filters::Kind;
 use crate::render::words::{counted, number};
@@ -252,4 +253,34 @@ pub(in crate::render) fn fabricate_choice(count: u8) -> String {
         "1/1 colorless Servo artifact creature tokens",
     );
     format!("put {counters} on it or create {servos}")
+}
+
+/// Whether `trigger` is this object entering or attacking, which Oracle text says as one:
+/// "Whenever this creature enters or attacks".
+pub(super) fn enters_or_attacks(trigger: &crate::Trigger) -> bool {
+    let mut events = trigger.events();
+    let plain = |found: Option<&crate::Trigger>, wanted: crate::Trigger| {
+        found.is_some_and(|found| {
+            found.event == wanted.event
+                && found.whose == wanted.whose
+                && matches!(found.subject, crate::Subject::This)
+        })
+    };
+    plain(events.next(), crate::Trigger::ENTERS)
+        && plain(events.next(), crate::Trigger::ATTACKS)
+        && events.next().is_none()
+}
+
+/// Whether `cost` names the source object, so its effect refers to it as "it".
+pub(super) fn cost_names_this(cost: &crate::cost::Cost) -> bool {
+    cost.parts().iter().any(|part| {
+        matches!(
+            part,
+            CostPart::This(
+                crate::cost::CostAction::Sacrifice
+                    | crate::cost::CostAction::Discard
+                    | crate::cost::CostAction::RemoveCounters(..)
+            )
+        )
+    })
 }

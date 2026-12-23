@@ -112,7 +112,7 @@ impl Ctx {
             AbilityKind::Activated => {
                 let cost = self.cost_text(ability.cost());
                 // A cost that sacrifices, discards, or removes counters from the object names it.
-                self.this_is_it = cost_names_this(ability.cost());
+                self.this_is_it = entry::cost_names_this(ability.cost());
                 let body = self.body(ability.body());
                 self.this_is_it = false;
                 let prefix = if ability.is_channel() {
@@ -188,36 +188,6 @@ const fn condition_names_this(ability: &Ability) -> bool {
         )
 }
 
-/// Whether `cost` names the source object, so its effect refers to it as "it".
-fn cost_names_this(cost: &crate::cost::Cost) -> bool {
-    cost.parts().iter().any(|part| {
-        matches!(
-            part,
-            CostPart::This(
-                crate::cost::CostAction::Sacrifice
-                    | crate::cost::CostAction::Discard
-                    | crate::cost::CostAction::RemoveCounters(..)
-            )
-        )
-    })
-}
-
-/// Whether `trigger` is this object entering or attacking, which Oracle text says as one:
-/// "Whenever this creature enters or attacks".
-fn enters_or_attacks(trigger: &crate::Trigger) -> bool {
-    let mut events = trigger.events();
-    let plain = |found: Option<&crate::Trigger>, wanted: crate::Trigger| {
-        found.is_some_and(|found| {
-            found.event == wanted.event
-                && found.whose == wanted.whose
-                && matches!(found.subject, crate::Subject::This)
-        })
-    };
-    plain(events.next(), crate::Trigger::ENTERS)
-        && plain(events.next(), crate::Trigger::ATTACKS)
-        && events.next().is_none()
-}
-
 impl Ctx {
     /// What a spell or an ability does: its effect's clauses, or a marked placeholder for a
     /// Rust body, which has no text to render.
@@ -230,7 +200,7 @@ impl Ctx {
 
     fn trigger_lead(&mut self, trigger: &crate::Trigger, ability: &Ability) -> String {
         let mut lead = self.trigger_text(trigger);
-        if enters_or_attacks(trigger) {
+        if entry::enters_or_attacks(trigger) {
             lead = format!("whenever {} enters or attacks", self.this);
         } else {
             for other in trigger.events().skip(1) {
