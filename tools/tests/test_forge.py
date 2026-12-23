@@ -5,18 +5,30 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card_store, forge, oracle_summary, paths
+from vellum_tools import (
+    card_store,
+    forge,
+    oracle_runner,
+    oracle_summary,
+    oracles,
+    paths,
+)
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
 from vellum_tools.casting_facts import KEYED
 from vellum_tools.payment_trace import payment_position
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
+    resolve_after_activation,
     resolve_after_cast,
     taps,
 )
 
 Json = dict[str, object]
+
+# The machine's cache, read before `own_cache` gives each test an empty one: the Forge build
+# is there.
+MACHINE_CACHE: Path = paths.cache_root()
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "scenarios-forge.json"
 
@@ -357,6 +369,103 @@ def test_activations_name_forge_abilities() -> None:
         "card": "Jace, Telepath Unbound",
         "ability": "+1:",
     }
+
+
+def test_an_ability_vellum_resolved_as_it_was_activated_is_resolved() -> None:
+    """Vellum gives no priority to a player with nothing left after sacrificing Potion of
+    Healing, so the ability has resolved by the first assertion. Forge still holds it.
+    """
+    entry = dumped()[0]
+    cost = {
+        "mana": "{W}",
+        "parts": [
+            {"action": "Tap", "of": "This"},
+            {"action": "Sacrifice", "of": "This"},
+        ],
+    }
+    ability = {
+        "index": "Own 0",
+        "kind": "Activated",
+        "cost": cost,
+        "instructions": [{"kind": "GainLife", "player": "You", "count": 3}],
+    }
+    cast(Json, entry["cards"])["Potion of Healing"] = {
+        "shape": "Single",
+        "faces": [{"name": "Potion of Healing", "abilities": [ability]}],
+    }
+    entry["actions"] = [
+        {
+            "action": "Activate",
+            "player": 0,
+            "card": "Potion of Healing",
+            "ability": {"Own": 0},
+        },
+        {
+            "action": "Assert",
+            "assertion": {"assert": "Life", "player": 0, "life": 23},
+        },
+    ]
+    priority: Json = {"kind": "Priority", "stack": [], "flips": []}
+    priority |= {"turn": 3, "step": "PrecombatMain"}
+    entry["trace"] = [priority, priority]
+    entry.pop("snapshot", None)
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    replay = steps(scenarios[0])
+    assert [action["op"] for action in replay] == ["activate", "resolve", "assert"]
+    assert replay[1] == {"op": "resolve", "stack": 1, "activation": True}
+
+
+@pytest.mark.parametrize(
+    ("activation", "after"),
+    [
+        ({"op": "activate", "mana": True}, {}),
+        ({"op": "activate"}, {"stack": [{"name": "Potion of Healing"}]}),
+        ({"op": "activate"}, {"kind": "Target"}),
+        ({"op": "activate"}, {"step": "End"}),
+    ],
+)
+def test_an_activation_forge_resolves_itself_gets_no_resolve(
+    activation: Json, after: Json
+) -> None:
+    before: Json = {"kind": "Priority", "turn": 3, "step": "PrecombatMain", "stack": []}
+    assert resolve_after_activation([activation], before, before | after) is None
+
+
+def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A card newer than the pinned Forge has no script, so GameState leaves it out of the
+    opening. That is nothing for Forge to disagree with."""
+    monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
+    try:
+        jar, java = oracles.forge_jar(), oracles.java_home()
+    except oracles.StepFailed as error:
+        pytest.skip(str(error))
+        return
+    scenarios = tmp_path / "scenarios.json"
+    scenario: Json = {
+        "card": "A Card Forge Lacks",
+        "name": "cast from hand",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0hand=A Card Forge Lacks",
+        "steps": [],
+    }
+    scenarios.write_text(json.dumps([scenario]))
+    [result] = oracle_runner.run_forge_harness(
+        java,
+        jar,
+        tmp_path / "harness",
+        oracles.checkout(oracles.FORGE) / "forge-gui",
+        scenarios,
+        tmp_path / "results.json",
+        tmp_path / "harness.log",
+        tmp_path / "harness.jsa",
+    )
+    assert result["status"] == "unsupported"
+    assert (
+        result["reason"] == "the Forge build has no card script for A Card Forge Lacks"
+    )
 
 
 def test_coin_flips_come_from_the_trace() -> None:

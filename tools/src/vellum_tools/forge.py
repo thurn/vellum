@@ -23,6 +23,7 @@ from .forge_payment import (
     record_payment_pick,
     refuse_unexported_pick,
     replays_plan,
+    resolve_after_activation,
     resolve_after_cast,
     resolve_after_choice,
     resolved_in_cast,
@@ -530,6 +531,10 @@ def export(
                         steps.insert(at, replay)
                 if 0 < i < len(trace) and actions[i - 1]["action"] == "Cast":
                     replay = resolve_after_cast(trace[i - 1], position)
+                    if replay is not None:
+                        steps.append(replay)
+                if 0 < i < len(trace) and actions[i - 1]["action"] == "Activate":
+                    replay = resolve_after_activation(steps, trace[i - 1], position)
                     if replay is not None:
                         steps.append(replay)
                 if position.get("kind") == "Priority":

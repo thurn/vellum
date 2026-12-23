@@ -12,6 +12,7 @@ import forge.ai.ComputerUtil;
 import forge.ai.ComputerUtilCost;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
+import forge.StaticData;
 import forge.card.CardStateName;
 import forge.card.ICardFace;
 import forge.deck.Deck;
@@ -455,6 +456,29 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * GameState leaves out a card the Forge build has no script for, such as one of a set
+         * newer than the pinned commit, so no scenario that opens with it can be played.
+         */
+        void refuseMissingCards(List<String> state) {
+            for (String line : state) {
+                if (!line.matches("p\\d(hand|graveyard|exile|library|command|sideboard|battlefield)=.+")) {
+                    continue;
+                }
+                for (String entry : line.substring(line.indexOf('=') + 1).split(";")) {
+                    String name = entry.split("\\|")[0];
+                    if (name.isEmpty() || name.startsWith("t:")) {
+                        continue;
+                    }
+                    StaticData data = StaticData.instance();
+                    data.attemptToLoadCard(name);
+                    if (data.getCommonCards().getCard(name) == null && data.getVariantCards().getCard(name) == null) {
+                        throw new Unsupported("the Forge build has no card script for " + name);
+                    }
+                }
+            }
+        }
+
         JsonObject play() {
             JsonObject result = new JsonObject();
             result.addProperty("card", scenario.get("card").getAsString());
@@ -473,8 +497,10 @@ public final class VellumForgeHarness {
                         rolls.add(roll.getAsJsonObject());
                     }
                 }
+                List<String> state = List.of(scenario.get("state").getAsString().split("\n"));
+                refuseMissingCards(state);
                 Setup setup = new Setup();
-                setup.parse(List.of(scenario.get("state").getAsString().split("\n")));
+                setup.parse(state);
                 setup.apply(game);
                 forgetSetupArrivals();
                 applySickSetup();
@@ -1021,6 +1047,10 @@ public final class VellumForgeHarness {
                         // stack. Stop here with the stack resolved, where the asserts apply.
                         mode = Mode.PLAY;
                         stopped = true;
+                        return priority(player);
+                    }
+                    if (step.has("activation") && game.getStack().size() < step.get("stack").getAsInt()) {
+                        // Forge put nothing on the stack for this activation.
                         return priority(player);
                     }
                     if (game.getStack().isEmpty()) {
