@@ -142,8 +142,8 @@ pub use replay::{failure, replay};
 pub use table::{Entry, Piles, Table, Turn};
 pub use text::wire;
 pub use timing::{
-    Chain, Curve, Edge, OwnStep, OwnTiming, OwnTimings, Phase, Room, StepEffect, StepTiming,
-    case_of, effects_of, mover_of, own_timings, time_script, timing_of, web_slinging,
+    AIRBENT_LIFTS, Chain, Curve, Edge, OwnStep, OwnTiming, OwnTimings, Phase, Room, StepEffect,
+    StepTiming, case_of, effects_of, mover_of, own_timings, time_script, timing_of, web_slinging,
 };
 pub use verb::{Arrow, Mark, Span, Verb};
 

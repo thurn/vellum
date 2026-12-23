@@ -1,0 +1,107 @@
+//! The tooltip above a raised card in the hand fan that the viewer may cast from exile.
+
+use game_table::profiles::Profile;
+use game_table::words::Words;
+use glam::Vec2;
+use kit_base::tokens::{color, size, space, type_style};
+use kit_frame::frame::{Anchor, ElementId, Role};
+use kit_ui::element::{Direction, Element, floats, text};
+use kit_ui::layout::{FloatLook, Layer};
+use kit_ui::widgets::tip_label;
+use vellum_messages::Msg;
+use vellum_protocol::protocol::{CastDuration, ExileCastKind, ObjectView, ZoneName};
+
+use super::view::Inspected;
+
+/// What the tooltip above a raised card in the hand fan says of the effect that lets the
+/// viewer cast it from exile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PermissionTip {
+    /// "May Play Until End of Turn".
+    UntilEndOfTurn,
+    /// What airbend does.
+    Airbend,
+}
+
+impl PermissionTip {
+    /// The tooltip `object` has, if it lies in exile under a permission that has one.
+    pub(super) fn of(object: &ObjectView) -> Option<Self> {
+        if object.zone != ZoneName::Exile {
+            None
+        } else if object.exile_cast_kind == Some(ExileCastKind::Airbend) {
+            Some(Self::Airbend)
+        } else {
+            (object.exile_permission == Some(CastDuration::EndOfTurn))
+                .then_some(Self::UntilEndOfTurn)
+        }
+    }
+
+    /// The tooltip, no wider than `most`.
+    fn panel(self, most: f32, words: &Words) -> Element {
+        match self {
+            Self::UntilEndOfTurn => {
+                let label = words.format(&Msg::hud_inspector_may_play());
+                tip_label(label.clone()).name(&label).max_width(most)
+            }
+            Self::Airbend => {
+                let title = words.format(&Msg::hud_inspector_airbend());
+                let width = size::PROTECTION_TIP_WIDTH.min(most);
+                let mut panel = tip_label(String::new()).width(width).name(&title);
+                panel.role = Role::Region;
+                panel.text = None;
+                panel.style.direction = Direction::Column;
+                panel
+                    .child(text(&title).style(type_style::TIP).color(color::TEXT))
+                    .child(
+                        text(&words.format(&Msg::hud_inspector_airbend_reminder()))
+                            .style(type_style::TIP)
+                            .color(color::TEXT_DIM)
+                            .width(width - 2.0 * size::TIP_PADDING_X),
+                    )
+            }
+        }
+    }
+}
+
+/// Shows the play permission above a raised card without opening a second card face.
+pub(super) fn show_permission_tip(
+    layer: &mut Layer,
+    profile: Profile<'_>,
+    inspected: &Inspected,
+    words: &Words,
+) {
+    let half_width = profile.window().size.width / 2.0;
+    let Some(permission) = inspected.permission_tip else {
+        return;
+    };
+    let mut tip = permission.panel(half_width, words).passes(true);
+    tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
+    layer.float(floats::INSPECTOR, Some(tip));
+    let inward = if inspected.x >= half_width { 1.0 } else { 0.0 };
+    let anchor = Anchor::new(
+        ElementId(u32::from(inspected.slot.0)),
+        Vec2::new(0.5, 0.0),
+        Vec2::new(inward, 1.0),
+        -Vec2::Y * space::S,
+    );
+    layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
+}
+
+/// Adds what the inspector says of an exiled card under its face: when it came to exile and how
+/// it may be cast from there.
+pub(super) fn add_lines(object: &ObjectView, words: &Words, lines: &mut Vec<String>) {
+    if object.zone != ZoneName::Exile {
+        return;
+    }
+    lines.extend(
+        object
+            .entered_exile_this_turn
+            .then(|| words.format(&Msg::hud_inspector_entered_exile())),
+    );
+    let eot = object.exile_permission == Some(CastDuration::EndOfTurn);
+    lines.extend(eot.then(|| words.format(&Msg::hud_inspector_may_play())));
+    if object.exile_cast_kind == Some(ExileCastKind::Airbend) {
+        lines.push(words.format(&Msg::hud_inspector_airbend()));
+        lines.push(words.format(&Msg::hud_inspector_airbend_reminder()));
+    }
+}

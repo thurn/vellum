@@ -211,6 +211,9 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_MILL_END: {
             return shade_mill_end(uv, time_s, seed, aspect, tint);
         }
+        case VFX_WIND_RINGS: {
+            return shade_wind_rings(uv, time_s, seed, aspect, tint);
+        }
         case VFX_CYCLE: {
             return shade_cycle(uv, time_s, seed, aspect, tint);
         }
@@ -407,6 +410,9 @@ fn vfx_bloom_gain(kind: u32, style: u32) -> f32 {
         }
         case VFX_MILL, VFX_MILL_END: {
             return 0.35;
+        }
+        case VFX_WIND_RINGS: {
+            return BLOOM_GAIN_WIND;
         }
         case VFX_CYCLE: {
             return 0.25;

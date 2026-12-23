@@ -1,0 +1,15 @@
+{
+  "name": "airbend",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "vfx",
+      "enhanced_only": true,
+      "vfx": "wind_rings",
+      "size": 4.2,
+      "aspect": 1.0,
+      "tint": [196, 230, 246, 255],
+      "fade": { "from": 0, "by": 1, "start": 0.92 }
+    }
+  ]
+}

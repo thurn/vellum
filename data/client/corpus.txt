@@ -271,6 +271,17 @@ agathas-soul-cauldron/two-cauldrons-lend-only-from-their-own-exiled-cards-pass
 agathas-soul-cauldron/you-may-spend-mana-of-any-color-to-activate-abilities-of-creatures-you-control
 agathas-soul-cauldron/you-may-spend-mana-of-any-color-to-activate-abilities-of-creatures-you-control-next-turn
 agathas-soul-cauldron/you-may-spend-mana-of-any-color-to-activate-abilities-of-creatures-you-control-pass
+airbending-lesson/an-airbent-creature-of-your-own-waits-in-exile-and-is-cast-the-same-turn
+airbending-lesson/generated-1-cast-from-hand
+airbending-lesson/generated-2-cast-from-hand
+airbending-lesson/generated-3-cast-from-hand
+airbending-lesson/generated-4-cast-from-hand-with-filter-partners
+airbending-lesson/generated-5-cast-from-hand-with-filter-partners
+airbending-lesson/generated-6-cast-from-hand-with-filter-partners
+airbending-lesson/generated-7-cast-from-hand-with-filter-partners
+airbending-lesson/generated-8-unavailable-from-hand-without-targets
+airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana
+airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana-0
 ajani-nacatl-pariah/ajani-enters-and-creates-a-21-cat-warrior
 ajani-nacatl-pariah/declining-to-exile-ajani-keeps-the-front-face
 ajani-nacatl-pariah/doubling-season-makes-two-cats-and-two-reflexive-triggers

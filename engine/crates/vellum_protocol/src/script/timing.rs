@@ -234,6 +234,11 @@ fn band_of(act: &Act, found: &Table, before: Option<&Act>) -> Option<u8> {
     Some(Conventions::get().strike_band(power))
 }
 
+/// How far through its step an airbent card leaves the table: until then wind circles it where
+/// it lies, and nothing beside it moves (Arena, `VD56jU2JIbo` 9:38.0 to 9:38.4). The clients'
+/// flight holds the card for the same share (`fly.paths.airbend` in `data/client/verbs.json`).
+pub const AIRBENT_LIFTS: f64 = 0.36;
+
 /// How what the step `act` makes room among goes to its new place. A permanent's row makes
 /// room once it has turned, if it taps or untaps. The cards that stay in a hand go to their
 /// new places in a sixth of a second if `act` takes a card into or out of a hand or the
@@ -245,6 +250,11 @@ fn band_of(act: &Act, found: &Table, before: Option<&Act>) -> Option<u8> {
 fn room_of(act: &Act, found: &Table) -> Room {
     let data = Conventions::get();
     match act {
+        Act::Fly {
+            why: Why::Airbent, ..
+        } => Room::From {
+            share: AIRBENT_LIFTS,
+        },
         Act::Vanish { .. } => Room::Step,
         Act::Tap { .. } => Room::From {
             share: data.turned(),

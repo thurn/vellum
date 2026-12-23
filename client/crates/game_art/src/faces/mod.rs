@@ -10,6 +10,7 @@ mod dynamic;
 mod faceless;
 mod held;
 mod in_view;
+pub use in_view::in_hand_fan;
 mod plates;
 mod rooms;
 
@@ -275,7 +276,7 @@ impl FaceList {
                 )),
             }
         }
-        for object in view.objects.iter().filter(|o| o.zone == ZoneName::Hand) {
+        for object in (view.objects.iter()).filter(|o| o.zone == ZoneName::Hand || in_hand_fan(o)) {
             add(self.find_object(object));
         }
         // A card drawn from the full-size array takes its back from there too, so the card

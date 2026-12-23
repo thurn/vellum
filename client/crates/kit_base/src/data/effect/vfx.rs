@@ -171,6 +171,8 @@ vfx_kinds! {
     Earthbend = 63,
     /// A white web that spreads round a surface, holds, and comes apart thread by thread.
     Web = 64,
+    /// Thin pale rings of wind that circle a card and close round it.
+    WindRings = 65,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

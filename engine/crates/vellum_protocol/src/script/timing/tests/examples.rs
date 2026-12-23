@@ -2,6 +2,7 @@
 //! that distinguish each case in the timing data.
 
 use super::*;
+use crate::protocol::ExileCastKind;
 
 #[allow(clippy::too_many_lines)] // One act per case.
 pub(super) fn individual_acts() -> BTreeSet<String> {
@@ -49,6 +50,14 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         id: Some(1),
     });
     let (you, them) = (Side::YOU, Side::OPPONENT);
+    let mut airbent = Table::empty(20);
+    airbent.objects.insert(
+        ObjectId(1),
+        ObjectView {
+            exile_cast_kind: Some(ExileCastKind::Airbend),
+            ..card(1, ZoneName::Exile, you)
+        },
+    );
     let tapped = ObjectView {
         tapped: true,
         ..card(1, ZoneName::Battlefield, you)
@@ -249,6 +258,22 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             vec![],
         ),
         (
+            "airbent",
+            fly(
+                ZoneName::Battlefield,
+                Why::Airbent,
+                card(1, ZoneName::Exile, you),
+            ),
+            &table,
+            vec![],
+        ),
+        (
+            "airbent card cast",
+            fly(ZoneName::Exile, Why::Cast, card(1, ZoneName::Stack, you)),
+            &airbent,
+            vec![],
+        ),
+        (
             "escape",
             Act::Fly {
                 from: ZoneName::Graveyard,
@@ -418,6 +443,13 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             "warped",
             vanish(object(1), Why::Effect, gone(ZoneName::Exile)),
             &warp_stack,
+            vec![],
+        ),
+        // An airbent token ceases to exist.
+        (
+            "airbent",
+            vanish(object(1), Why::Airbent, None),
+            &table,
             vec![],
         ),
         (

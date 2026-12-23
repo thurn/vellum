@@ -8,10 +8,13 @@
 //! the step's timing then names a `launch` and a `hit` phase, the bolt flies from the step's
 //! cause to the permanent between them, and the permanent is held where it lies until the bolt
 //! lands and fades from then to the step's end.
+//!
+//! An airbent token, which ceases to exist, is lifted by the wind and fades out in the air.
 
 use super::{Interval, StepIn, StepOut};
 use crate::light::{Flow, StreakRun};
-use kit_base::pose::{Curve, Segment, Shape};
+use kit_base::pose::{Curve, Pose, Segment, Shape};
+use vellum_protocol::script::{AIRBENT_LIFTS, Subject};
 
 pub const BUILT: bool = true;
 
@@ -35,6 +38,10 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
     let (Some(subject), Some(from), Some(to)) = (step.subject, step.from, step.to) else {
         return;
     };
+    if step.timing.case.as_deref() == Some("airbent") {
+        blow_away(step, out, (subject, from));
+        return;
+    }
     let mut fades = step.own;
     if let (Some(hit), Some(cause)) = (bolt_lands(step), step.cause) {
         out.streak(StreakRun {
@@ -74,18 +81,54 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
     );
 }
 
+/// How far through the rest of its step a token that is airbent stops rising and fades.
+const RISEN: f64 = 0.4;
+
+/// When an airbent card or token whose step lasts `own` leaves the table: until then it lies
+/// where it was while wind circles it.
+pub(crate) fn lifts(own: Interval) -> u64 {
+    own.from + share(AIRBENT_LIFTS, own.duration())
+}
+
+/// An airbent token or copy of a spell, which ceases to exist as it leaves: it is held while
+/// wind circles it, rises as a card does, and fades out at the top.
+fn blow_away(step: &StepIn<'_>, out: &mut StepOut<'_>, (subject, from): (Subject, Pose)) {
+    let lifts = lifts(step.own);
+    let risen = lifts + share(RISEN, step.own.to - lifts);
+    let top = super::fly::airlifted(step, from);
+    let gone = Pose {
+        opacity: 0.0,
+        ..top
+    };
+    for (from, to, over, curve) in [
+        (from, from, (step.own.from, lifts), Curve::LINEAR),
+        (from, top, (lifts, risen), Curve::EASE_OUT),
+        (top, gone, (risen, step.own.to), Curve::LINEAR),
+    ] {
+        let over = Interval {
+            from: over.0,
+            to: over.1,
+        };
+        out.segment(subject, Segment::between(from, to, over, curve));
+    }
+}
+
+/// `share`, from 0 to 1, of `duration`, a step's length in nanoseconds.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "a share from 0 to 1 of a step that lasts about a second"
+)]
+fn share(share: f64, duration: u64) -> u64 {
+    (share.clamp(0.0, 1.0) * duration as f64) as u64
+}
+
 /// When the bolt that strikes the step's subject first lands, on the script's clock: the step's
 /// `hit` phase, where its timing names a `launch` phase too.
 fn bolt_lands(step: &StepIn<'_>) -> Option<u64> {
     let phases = &step.timing.phases;
     phases.iter().find(|phase| phase.name == "launch")?;
     let hit = phases.iter().find(|phase| phase.name == "hit")?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss,
-        reason = "a share from 0 to 1 of a step that lasts about a second"
-    )]
-    let offset = (hit.at.clamp(0.0, 1.0) * step.own.duration() as f64) as u64;
-    Some(step.own.from + offset)
+    Some(step.own.from + share(hit.at, step.own.duration()))
 }

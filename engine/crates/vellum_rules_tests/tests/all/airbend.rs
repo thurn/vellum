@@ -260,3 +260,46 @@ fn several_are_airbent_at_once_and_the_permission_ends_as_the_card_leaves_exile(
     g.main(g.me);
     assert!(!g.offers_cast(mine), "in hand it costs its mana cost again");
 }
+
+/// "Spells you cast cost {1} less to cast."
+static CHEAPER: RuleChange = RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(1));
+static DISCOUNT: CardDef = card(
+    "Test Discount",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&CHEAPER)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static COSTED: CardTable = CardTable::new(&[&LAND, &AIRBEND, &GIANT, &DISCOUNT]);
+
+/// What the interface shows on the card: {2} less a reduction in force, to its owner alone.
+#[test]
+fn an_airbent_card_shows_its_owner_what_it_costs_now() {
+    let deck: &Decklist = &[
+        (24, "Test Land"),
+        (4, "Test Airbend"),
+        (2, "Test Giant"),
+        (2, "Test Discount"),
+    ];
+    let mut g = Game::with(&COSTED, deck, Profile::EXACT);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    let land = g.give(g.them, LAND.name, Zone::Battlefield);
+    g.current();
+    let shown = |g: &Game, player, slot| vellum_rules::cost_from_exile(&g.s, &g.t, player, slot);
+    assert_eq!(shown(&g, g.them, giant), None, "on the battlefield");
+    resolve(&mut g, AIRBEND.name, Some(giant));
+    resolve(&mut g, AIRBEND.name, Some(land));
+    g.current();
+    let two = ManaCost::generic(2).map_generic(u64::from);
+    assert_eq!(shown(&g, g.them, giant), Some(two));
+    assert_eq!(shown(&g, g.me, giant), None);
+    assert_eq!(shown(&g, g.them, land), None, "a land is never cast");
+
+    g.give(g.them, DISCOUNT.name, Zone::Battlefield);
+    g.current();
+    let one = ManaCost::generic(1).map_generic(u64::from);
+    assert_eq!(shown(&g, g.them, giant), Some(one));
+}

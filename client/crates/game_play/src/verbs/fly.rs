@@ -20,6 +20,8 @@
 //! - Drawn cards follow Arena's six-node local draw spline (`draw.local`) and four-node opponent
 //!   draw spline (`draw.opponent`).
 //! - A card milled from a library to a graveyard arcs toward the table's center (`Path::Mill`).
+//! - An airbent card is held while the wind circles it, rises up the window and swings down to
+//!   its owner's hand fan or exile pile (`paths.airbend`).
 //! - Other flights (such as spells cast from a graveyard or discards) keep a straight or bowed
 //!   path kept inside the window's safe area (`kept_in_window`).
 
@@ -85,6 +87,9 @@ enum Path {
     /// A face-up card exiled from the opponent's hand: shown face up above their hand before
     /// moving small into their exile pile.
     ExileFromHandOpponent,
+    /// A card airbent from the battlefield or the stack: held while wind circles it, then
+    /// lifted up the window and flown to where it lies in exile.
+    Airbend,
 }
 
 /// Whether `act` is a card drawn, or a card flown as one is: the flight from a library to a
@@ -114,6 +119,7 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
         Some("draw" | "fast draw" | "draw of several") => return Path::DrawLocal,
         Some("opponent draw") => return draw_path,
         Some("mill") => return Path::Mill,
+        Some("airbent") => return Path::Airbend,
         Some("attachment joins host") => return Path::Straight { rises: true },
         _ if draws(act) => return draw_path,
         _ => {}
@@ -655,6 +661,34 @@ fn relative_spline(
     ))
 }
 
+/// How high on the window an airbent card may rise: below the opponent's life total, which is
+/// drawn over the table and would cover the card.
+const AIRBEND_TOP: f32 = 0.42;
+
+/// Where on the window the flight of an airbent card that lay at `from` reaches its apex.
+fn airbend_apex(step: &StepIn<'_>, from: Pose) -> Vec2 {
+    let lay = step.places.camera().project(from.position).truncate();
+    let mut apex = lay + step.verbs.fly.paths.airbend.node.ndc;
+    apex.y = apex.y.min(AIRBEND_TOP.max(lay.y));
+    apex
+}
+
+/// Where an airbent token that lay at `from` fades out: at the apex of an airbent card's flight.
+pub(super) fn airlifted(step: &StepIn<'_>, from: Pose) -> Pose {
+    let camera = step.places.camera();
+    let node = &step.verbs.fly.paths.airbend.node;
+    let ndc = airbend_apex(step, from);
+    let depth = camera.depth(from.position);
+    let seen = camera.screen_pose(ndc, depth, node.rotation, 0.1);
+    let top = Pose {
+        position: seen.position,
+        rotation: seen.rotation,
+        scale: from.scale * node.rel_scale,
+        ..from
+    };
+    clamped_to_safe_area(top, camera)
+}
+
 pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
     super::showcase::put_away(step, out);
     let fly = &step.verbs.fly;
@@ -702,6 +736,14 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
             let p = &paths.show_far;
             let mut node = p.node;
             node.ndc.x = step.places.camera().project(from.position).x;
+            apex(p.from_rel_scale, &node, p.curve(), true)
+        }
+        Path::Airbend => {
+            let p = &paths.airbend;
+            let node = ApexNode {
+                ndc: airbend_apex(step, from),
+                ..p.node
+            };
             apex(p.from_rel_scale, &node, p.curve(), true)
         }
         Path::Straight { .. } | Path::Bowed { .. } => None,

@@ -36,6 +36,10 @@ hud-inspector-flanking = Whenever this creature becomes blocked by a creature wi
 hud-inspector-entered-exile = Entered Exile this turn.
 # Composed: as `hud-inspector-level`.
 hud-inspector-may-play = May Play Until End of Turn
+# Arena: VD56jU2JIbo 1:44.0 (the heading of airbend's reminder beside a hovered card).
+hud-inspector-airbend = Airbend
+# Arena: as `hud-inspector-airbend`.
+hud-inspector-airbend-reminder = To airbend a permanent or card, exile it. If a card is exiled this way, its owner may cast it from exile by paying {"{2}"} rather than paying its mana cost.
 # Composed: as `hud-inspector-level`. `$owner` is `hud-notices-you` or `hud-notices-opponent`.
 hud-inspector-owner = Owner: { $owner }
 # Composed: as `hud-inspector-level`. The power and toughness now, after the printed ones, with

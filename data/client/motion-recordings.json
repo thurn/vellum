@@ -50,6 +50,9 @@
     "mill-end": "overlord-of-the-balemurk/balemurk-cast-normally-returns-a-creature-0",
     "shuffle": "ponder/shuffles-after-reordering",
     "gain": "verbs-combat",
+    "airbend": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana",
+    "airbend-trail": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana",
+    "airbend-cast": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana",
     "warp": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile",
     "web": "web-slinging"
   },
@@ -70,6 +73,7 @@
     "exile swirl and flash": [{"scene": "verbs-zones", "vfx": "vanish_spiral"}],
     "warp exile tear": [{"scene": "quantum-riddler/warp-quantum-riddler-and-cast-it-from-exile", "vfx": "warp"}],
     "web-slinging web": [{"scene": "web-slinging", "vfx": "web"}],
+    "airbend wind": [{"scene": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana", "vfx": "wind_rings"}],
     "transformation border flare": [{"scene": "delver-of-secrets/transforming-keeps-the-counter-and-aura", "vfx": "transform_flare"}],
     "summoning sickness swirl": [{"scene": "marks", "vfx": "sickness_smoke"}],
     "castable graveyard wisps": [{"scene": "flashback", "vfx": "violet_wisps"}],

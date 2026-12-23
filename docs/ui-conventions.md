@@ -202,53 +202,53 @@ restore the old behavior.
   graveyard cards. A gap of about one card's spacing separates these cards from
   the cards in your hand, as in Arena; a crowded fan narrows the gap before it
   would scroll a card out of view or add a row. A card on an adventure wears an
-  open-book badge in its top-left corner, and a warped card wears a warp badge;
-  a warped card that cannot be cast until a later turn waits there without the
-  playable outline. A graveyard card wears a solid purple outline just outside
-  its edge in both tiers, with rising pale violet wisps in Enhanced and a
-  breathing violet halo in Baseline. The player asked for the purple outline
-  (Arena marks the card only with violet smoke, leaving the cyan outline for
-  whether it can be played); dark wisps mark an exiled card in Enhanced
-  (breathing halo in Baseline). The cyan outline still shows whether you can
-  play it now. The card flies into the fan when it gains permission (or directly
-  from the library when exiled with permission) and flies back onto its pile
-  when it loses permission. An exiled card that cannot be cast, such as an
-  exiled land, stays in the exile pile. A card stays in the fan without the
-  outline while its permission lasts but it cannot be played now, as a graveyard
-  land does once the turn's land plays are used. A card the opponent may cast or
-  play from their own graveyard, such as a land under Icetill Explorer, lies
-  face up at the end of their hand row, set apart by the same gap, with the same
-  purple outline and violet wisps, and leaves from there when they play it. The
-  opponent's castable exile cards stay on their pile. Hovering an exiled card
-  shows "Entered Exile this turn." when it entered exile on the current turn,
-  and "May Play Until End of Turn" when an until-end-of-turn permission applies.
-  Hovering a playable exiled card in your hand fan shows the permission in a
-  tooltip above the raised card. When Past in Flames or Emry grants permission
-  from the graveyard, the cards fly into the right end of the hand fan wrapped
-  in drifting violet smoke over the cyan playable outline. A gap of about a
-  card's width separates them from the cards in hand: with Icetill Explorer,
-  Forest and Wasteland from the graveyard stand well right of Willowrush Verge.
-  When Ragavan exiles a nonland card, it flies from the opponent's library
-  directly to the right end of the hand row with dark wisps and the cyan
-  outline; an exiled land stays in the opponent's exile pile; hovering a card
-  exiled by the opponent's Ragavan shows "Entered Exile this turn." and "May
-  Play Until End of Turn". After Expressive Iteration, Inti sits at the right of
-  the hand with dark wisps before being cast. A warped Quantum Riddler waits at
-  the right end of the hand row in purple wisps until a later turn, and Brazen
-  Borrower waits there after Petty Theft resolves with a yellow open-book badge
-  at its top-left until its creature half is cast. With Icetill Explorer, the
-  graveyard's lands (Wasteland, Forest) join the right end of the hand fan in
-  violet wisps with the cyan outline, Wasteland returns there as soon as it is
-  sacrificed, and once the turn's land plays are used the lands stay at the end
-  of the fan in wisps without the outline. The opponent's playable graveyard
-  lands lie face up in violet wisps among the face-down cards of their hand at
-  the top of the table, and a land they play from the graveyard leaves from
-  there, turns face up large near the middle and drops into their land row
-  (tovCPHl-gOM 9:07.75, MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y
-  32:13.0, IHPV6yRaFlk 24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0,
-  3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig
-  13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y
-  51:31.9).
+  open-book badge in its top-left corner, a warped card wears a warp badge, and
+  an airbent card wears an airbend badge; a warped card that cannot be cast
+  until a later turn waits there without the playable outline. A graveyard card
+  wears a solid purple outline just outside its edge in both tiers, with rising
+  pale violet wisps in Enhanced and a breathing violet halo in Baseline. The
+  player asked for the purple outline (Arena marks the card only with violet
+  smoke, leaving the cyan outline for whether it can be played); dark wisps mark
+  an exiled card in Enhanced (breathing halo in Baseline). The cyan outline
+  still shows whether you can play it now. The card flies into the fan when it
+  gains permission (or directly from the library when exiled with permission)
+  and flies back onto its pile when it loses permission. An exiled card that
+  cannot be cast, such as an exiled land, stays in the exile pile. A card stays
+  in the fan without the outline while its permission lasts but it cannot be
+  played now, as a graveyard land does once the turn's land plays are used. A
+  card the opponent may cast or play from their own graveyard, such as a land
+  under Icetill Explorer, lies face up at the end of their hand row, set apart
+  by the same gap, with the same purple outline and violet wisps, and leaves
+  from there when they play it. The opponent's castable exile cards stay on
+  their pile. Hovering an exiled card shows "Entered Exile this turn." when it
+  entered exile on the current turn, and "May Play Until End of Turn" when an
+  until-end-of-turn permission applies. Hovering a playable exiled card in your
+  hand fan shows the permission in a tooltip above the raised card. When Past in
+  Flames or Emry grants permission from the graveyard, the cards fly into the
+  right end of the hand fan wrapped in drifting violet smoke over the cyan
+  playable outline. A gap of about a card's width separates them from the cards
+  in hand: with Icetill Explorer, Forest and Wasteland from the graveyard stand
+  well right of Willowrush Verge. When Ragavan exiles a nonland card, it flies
+  from the opponent's library directly to the right end of the hand row with
+  dark wisps and the cyan outline; an exiled land stays in the opponent's exile
+  pile; hovering a card exiled by the opponent's Ragavan shows "Entered Exile
+  this turn." and "May Play Until End of Turn". After Expressive Iteration, Inti
+  sits at the right of the hand with dark wisps before being cast. A warped
+  Quantum Riddler waits at the right end of the hand row in purple wisps until a
+  later turn, and Brazen Borrower waits there after Petty Theft resolves with a
+  yellow open-book badge at its top-left until its creature half is cast. With
+  Icetill Explorer, the graveyard's lands (Wasteland, Forest) join the right end
+  of the hand fan in violet wisps with the cyan outline, Wasteland returns there
+  as soon as it is sacrificed, and once the turn's land plays are used the lands
+  stay at the end of the fan in wisps without the outline. The opponent's
+  playable graveyard lands lie face up in violet wisps among the face-down cards
+  of their hand at the top of the table, and a land they play from the graveyard
+  leaves from there, turns face up large near the middle and drops into their
+  land row (tovCPHl-gOM 9:07.75, MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0,
+  qF4GF-vfc8Y 32:13.0, IHPV6yRaFlk 24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk
+  6:07.0, 3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5,
+  Q-Hlet3WXig 13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50,
+  SN9QFe2kM4Y 51:31.9).
 - **A Class's level.** A Class shows which levels it has reached. On the table
   its numbered badges brighten from the first level through the current one, and
   its inspector names the current level. The level changes when the level
@@ -637,6 +637,27 @@ restore the old behavior.
   its ability on the stack before its three-card graveyard chooser (5UHzpVvUkfI
   47:31.0, RwKoGGUmw2k 39:26.0, RwKoGGUmw2k 1:07:02.25, T83EnnSBzLA 8:57.7,
   9-iWvWANENU 34:25.7, s8bAMcK1U9c 7:32.0, y1U1ASq94mY 17:45.0).
+- **Airbend.** As airbend resolves, rings of wind circle the permanent, which
+  then turns up whole, lifts, tilts and flies off with a white streak behind it,
+  in about 1.4 s. Several leave together. A card you own lands at the right end
+  of your hand's fan, and an opponent's card on their exile pile, where Arena
+  flies it to the edge of their hand. A token fades out at the top of its lift,
+  and a land ends on the pile. A spell airbent from the stack leaves the same
+  way, from its place there, and does not break up as a countered spell does.
+  While the card may be cast from exile it wears a badge of two curling lines of
+  wind in its top-left corner, shows its owner what casting it costs now, and in
+  the fan its hover shows "Airbend" with its reminder above the raised card. An
+  opponent sees the badge and no cost. It leaves for the stack with a short
+  burst of the same wind. White rings close round the permanent, the whole card
+  appears, lifts and swings to its owner's side of the table with a ribbon of
+  wind behind it. The player's own Appa, Steadfast Guardian lands at the right
+  end of the hand, wears a gold badge of three spirals, shows its cost above it,
+  and leaves for the stack in a burst of white wind. The opponent's card ends
+  beside their portrait. The reminder panel reads "Airbend" over "To airbend a
+  permanent or card, exile it. If a card is exiled this way, its owner may cast
+  it from exile by paying {2} rather than paying its mana cost." (VD56jU2JIbo
+  1:44.0, VD56jU2JIbo 9:11.5, VD56jU2JIbo 9:38.0, VD56jU2JIbo 9:39.2,
+  VD56jU2JIbo 16:55.5).
 - **An ability with a reduced activation cost.** The ways chooser shows the land
   face and the Channel ability as separate choices, with Channel above the
   ability. The ability text shows its current activation cost. The other player
@@ -2911,15 +2932,18 @@ plays that timing. `just client check` checks the motion in a recording, and
   it swings down and right past their life badge, then levels out and glides
   back into the land row. Its shadow separates during the swing and fades as the
   card settles. A permanent waits on the stack until the flare of the mana that
-  paid for it has gone, and then leaves. A played land glides from where it is
-  released to its slot in about 0.3 s, gathering speed, and lands with no flash.
-  The opponent's land leaves their hand face up, leans as it moves down and
-  right, and reaches about two thirds of the table's width and three tenths of
-  its height after a quarter second. It levels out, and glides left and up into
-  its slot about 0.6 s after it left, with no flash. The opponent's spell leaves
-  their hand as a card back and is face up when it reaches the stack, about 0.4
-  s; the player's own flies from where it is released in about 0.35 s. A
-  resolving permanent, either player's, is the smaller battlefield card one
+  paid for it has gone, and then leaves. An airbent card is held where it lies
+  while wind circles it, turns up whole, lifts up the screen, tilts, and swings
+  down to the right end of its owner's hand fan, or shrinks onto the opponent's
+  exile pile, with a white streak behind it. A played land glides from where it
+  is released to its slot in about 0.3 s, gathering speed, and lands with no
+  flash. The opponent's land leaves their hand face up, leans as it moves down
+  and right, and reaches about two thirds of the table's width and three tenths
+  of its height after a quarter second. It levels out, and glides left and up
+  into its slot about 0.6 s after it left, with no flash. The opponent's spell
+  leaves their hand as a card back and is face up when it reaches the stack,
+  about 0.4 s; the player's own flies from where it is released in about 0.35 s.
+  A resolving permanent, either player's, is the smaller battlefield card one
   frame after it leaves the stack, rises up the screen by about a fifth of the
   table's height within 0.1 s, crosses to above its slot at that height and
   drops onto it, about 0.5 s in all, and the slot flashes. A drawn card leaves
@@ -2938,7 +2962,9 @@ plays that timing. `just client check` checks the motion in a recording, and
   attachment returns to row), mill as it begins (mill) (on the library),
   mill-end as it ends (mill) (on the library), stack-enter as it ends (own spell
   cast), stack-enter as it ends (opponent spell cast), stack-enter as it ends
-  (exile to stack), settle as it ends (permanent resolves) (into the
+  (exile to stack), airbend as it begins (airbent), airbend-trail as it begins
+  (airbent), airbend-cast as it begins (airbent card cast), stack-enter as it
+  ends (airbent card cast), settle as it ends (permanent resolves) (into the
   battlefield), stack-exit as it begins (permanent resolves), escape as it
   begins (escape), web as it begins (web-slinging return).
 - **appear.** A card comes to be at its place with no flight: a token, the
@@ -2965,10 +2991,11 @@ plays that timing. `just client check` checks the motion in a recording, and
   together. In a run of more than two abilities resolving one after another,
   with no spell cast and no new step of the turn between them, every step after
   the second resolution plays faster, a quarter again faster with each
-  resolution up to twice the usual pace (`chain`). A destroyed permanent falls
-  to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes,
-  and a returned one glows and is gone; none flies to a pile or a hand. A
-  countered spell crumbles on the stack. A resolved instant darkens and
+  resolution up to twice the usual pace (`chain`). An airbent token is held in
+  the wind as a card is, lifts, and fades out in the air. A destroyed permanent
+  falls to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one
+  flashes, and a returned one glows and is gone; none flies to a pile or a hand.
+  A countered spell crumbles on the stack. A resolved instant darkens and
   dissolves there, or shrinks into its graveyard. A finished ability is gone
   between two frames. A spell that targets and destroys a permanent first fires
   a bolt in its colors from the stack: a flash on the spell, about 0.28 s of
@@ -2986,14 +3013,15 @@ plays that timing. `just client check` checks the motion in a recording, and
   it begins (countered), dissolve as it begins (destroyed), death as it begins
   (destroyed), dissolve as it begins (sacrificed), death as it begins
   (sacrificed), dim as it begins (resolved instant or sorcery), blanch as it
-  begins (exiled), warp as it begins (warped), web as it begins (web-slinging
-  token), glow as it begins (bounced), bounce as it begins (bounced), stack-exit
-  as it begins (countered), stack-exit as it begins (resolved instant or
-  sorcery), crew as it begins (crew resolves), water-wave as it begins
-  (waterbend resolves), bolt-birth as it begins (destroyed by spell) (on the
-  spell or ability it comes from), bolt-hit as its bolt lands (destroyed by
-  spell) (in the colors of the spell or ability it comes from), dissolve as its
-  bolt lands (destroyed by spell), death as its bolt lands (destroyed by spell).
+  begins (exiled), warp as it begins (warped), airbend as it begins (airbent),
+  web as it begins (web-slinging token), glow as it begins (bounced), bounce as
+  it begins (bounced), stack-exit as it begins (countered), stack-exit as it
+  begins (resolved instant or sorcery), crew as it begins (crew resolves),
+  water-wave as it begins (waterbend resolves), bolt-birth as it begins
+  (destroyed by spell) (on the spell or ability it comes from), bolt-hit as its
+  bolt lands (destroyed by spell) (in the colors of the spell or ability it
+  comes from), dissolve as its bolt lands (destroyed by spell), death as its
+  bolt lands (destroyed by spell).
 - **emerge.** An ability lifts out of its source and goes on the stack: a small
   copy appears in the middle of its source and travels all but straight to the
   stack, sagging a little toward the middle of the table, and grows as it goes.
@@ -3260,6 +3288,22 @@ says what a player may do; an effect says what just happened, and is gone.
   Riddler as a dark vortex pulls it inward, then collapses into a bright
   white-violet horizontal flash in about one second (EyXrltZ1IBE 5:48.83).
   Vellum: linear.
+- **airbend.** Thin pale rings of wind race round an airbent card where it lies
+  for about half a second, over faint mist, then close to one bright circle at
+  its edge as it leaves the table. Baseline and reduced motion show no rings.
+  Drawn over its card. White rings of wind on wide tilted ellipses sweep round
+  the permanent and close to a bright circle in about 0.4 s, and the whole card
+  then appears in its place and lifts (VD56jU2JIbo 9:13.1, VD56jU2JIbo 9:38.0).
+  Vellum: 560 ms, linear.
+- **airbend-trail.** A white streak follows an airbent card from the table to
+  its owner's hand fan or exile pile. Baseline and reduced motion show the
+  flight without it. Drawn over its card. A white ribbon of wind follows the
+  card's path across the table, a moment behind it (VD56jU2JIbo 9:14.1,
+  VD56jU2JIbo 9:38.8). Vellum: 1400 ms, linear.
+- **airbend-cast.** The same wind in a short burst round an airbent card as it
+  leaves its owner's hand fan or exile pile to be cast. Baseline and reduced
+  motion show no rings. Drawn over its card. White wind bursts from the card as
+  it leaves the hand for the stack (VD56jU2JIbo 9:39.2). Vellum: 320 ms, linear.
 - **web.** A white web is thrown over a creature returned to its owner's hand
   for a web-slinging cost, under a puff of white that clears at once. It stays
   where the creature was while the card flies away, and its threads come apart

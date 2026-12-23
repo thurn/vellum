@@ -4,7 +4,9 @@
 //! Implements: CR 107.3b, CR 118.6, CR 118.6a, CR 118.9a, CR 702.102c, CR 702.103a, CR 702.103d, CR 702.185a
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Castings, Chosen, CostAction, FACE_DOWN, Face, ManaCost, Words};
+use crate::card::{
+    Ability, Castings, Chosen, CostAction, FACE_DOWN, Face, FaceIx, ManaCost, Types, Words,
+};
 use crate::continuous::ability_cost;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -14,6 +16,7 @@ use crate::state::{
     CastStep, Casting, OutletPayment, Pending, RuleKind, StackEntry, StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
+use vellum_card::PermitStatus;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -425,6 +428,43 @@ fn changed_cost_in_hand<L: Layout>(
     let face = s.copiable(slot).face(t);
     let printed = face.cost.map_generic(u64::from);
     let cost = rule_change::spell_cost(s, t, player, slot, face, 0, printed).ok()?;
+    (cost != printed).then_some(cost)
+}
+
+/// What casting the exiled card in `slot` would cost `player` now under the effect that lets
+/// them, when that differs from its mana cost: none when no effect lets them cast it now, and
+/// none for a plotted or foretold card, which its label describes instead.
+/// [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "The total cost is the
+/// mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and
+/// cost increases, and minus all cost reductions." An airbent card's alternative cost is {2}
+/// (see CR 701.65a).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the card in exile shows the cost of its face up, the one the client draws"
+)]
+pub fn cost_from_exile<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<ManaCost<u64>> {
+    if s.object(slot).zone() != Zone::Exile {
+        return None;
+    }
+    let terms = super::start::permission(s, player, slot, FaceIx::FRONT)?.terms;
+    let face = s.copiable(slot).face(t);
+    if terms.status != PermitStatus::None || !face.playable() || face.types.intersects(Types::LAND)
+    {
+        return None;
+    }
+    let printed = face.cost.map_generic(u64::from);
+    let base = if terms.waives_mana_cost() {
+        ManaCost::NONE.map_generic(u64::from)
+    } else {
+        printed
+    };
+    let base = base.map_generic(|n| n.saturating_add(u64::from(terms.generic())));
+    let cost = rule_change::spell_cost(s, t, player, slot, face, 0, base).ok()?;
     (cost != printed).then_some(cost)
 }
 
