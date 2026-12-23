@@ -2022,7 +2022,7 @@ def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
     # ability, so the harness would tap it for mana and have nothing left to crew with.
     pick = {"pick": "Card", "card": "Dawnhart Rejuvenator"}
     paying: Json = {"op": "activate", "player": 0, "taps": ["Dawnhart Rejuvenator"]}
-    answer = {"action": "Answer", "player": 0, "pick": pick}
+    answer: Json = {"action": "Answer", "player": 0, "pick": pick}
     assert record_payment_pick(paying, answer, "crew")
     assert paying["crew"] == [pick]
     assert paying["taps"] == []
