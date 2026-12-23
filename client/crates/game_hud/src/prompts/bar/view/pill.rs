@@ -8,39 +8,9 @@ use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
 use vellum_protocol::prompt::PromptView;
 
+use super::piles::{between_piles, under_piles};
 use super::{PromptSlots, beside, table_rows};
 use crate::hud::placement_scene::{Group, PlacementScene, inset, rect};
-
-/// The space between vertical pile boxes, narrowed around the spell on the stack.
-pub(super) fn split_gap(input: &crate::hud::HudIn, bar: Rect, gap: f32) -> Option<Rect> {
-    let piles = crate::prompts::Piles::of(input.prompt?)?;
-    let boxes =
-        game_table::table::tray_boxes(&piles.held(None), input.profile.tray(), input.window.size);
-    let [first, second] = boxes.as_slice() else {
-        return None;
-    };
-    let top = first.bottom();
-    if second.y <= top {
-        return None;
-    }
-    let (mut left, mut right) = (bar.x, bar.right());
-    for card in input
-        .placement_scene
-        .into_iter()
-        .flat_map(|scene| scene.group(Group::Stack))
-    {
-        if card.y < second.y && card.bottom() > top {
-            let before = card.x - gap;
-            let after = card.right() + gap;
-            if before - left >= right - after {
-                right = right.min(before);
-            } else {
-                left = left.max(after);
-            }
-        }
-    }
-    (right > left).then(|| rect(left, top, right - left, second.y - top))
-}
 
 /// How many lines `subtitle`, if any, at `size` takes in a pill `width` wide. A
 /// long subtitle, such as ward's warning, wraps, and the pill is placed clear of the cards at
@@ -84,12 +54,17 @@ pub(super) fn in_bar(
     asks: &str,
     prompt: &PromptView,
     slots: &PromptSlots<'_>,
-    over: f32,
+    (over, dock_left): (f32, f32),
     (left, right): (f32, f32),
 ) -> Option<(Element, Rect)> {
     (!asks.is_empty()).then(|| {
         let place = PillPlace::beside_controls(slots.held, over, left, right);
-        let controls = beside::Controls { over, left, right };
+        let controls = beside::Controls {
+            over,
+            dock_left,
+            left,
+            right,
+        };
         let (element, bounds) = pill(asks, prompt, place, &controls, slots);
         if let Some(scene) = slots.scene {
             scene.register_prompt_pill(bounds);
@@ -138,19 +113,11 @@ fn pill(
         // the cards at that height.
         height = padding + (height - padding) * slots.font_scale;
     }
+    let subtitle = below_text
+        .as_deref()
+        .map(|text| (text, below_size, below_line));
     let between = matches!(place, PillPlace::Over(_))
-        .then(|| {
-            let subtitle = below_text
-                .as_deref()
-                .map(|text| (text, below_size, below_line));
-            let gap = slots.split_gap?;
-            fit_between(slots, gap, asks, subtitle, (line, padding)).or_else(|| {
-                let full = rect(slots.bar.x, gap.y, slots.bar.width, gap.height);
-                (full.width > gap.width)
-                    .then(|| fit_between(slots, full, asks, subtitle, (line, padding)))
-                    .flatten()
-            })
-        })
+        .then(|| between_piles(slots, asks, subtitle, (line, padding)))
         .flatten();
     height = between.map_or(height, |fit| fit.height);
     let one_line = between.is_some_and(|fit| fit.one_line);
@@ -167,7 +134,14 @@ fn pill(
     let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
     let mut below_scale = 1.0;
-    if between.is_none()
+    let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
+    let under = (between.is_none() && matches!(place, PillPlace::Over(_)))
+        .then(|| under_piles(slots, controls, words, min_width))
+        .flatten();
+    if let Some((placed, scale)) = under {
+        bounds = placed;
+        squeezed = Some(scale);
+    } else if between.is_none()
         && let Some(scene) = slots.scene
     {
         let needed = slots.pill_width(asks);
@@ -184,7 +158,6 @@ fn pill(
                 below_scale = one_line_scale(subtitle, below_size, bounds.width, slots);
             }
         } else {
-            let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
             let least = (slots.word_width(asks), min_width);
             (bounds, squeezed) = on_table(scene, slots, controls, words, (bounds, needed), least);
         }
@@ -210,7 +183,7 @@ fn pill(
     .width(bounds.width)
     // A shrunk subtitle takes less than the lines the estimate allowed for.
     .min_height(match place {
-        _ if between.is_some() || below_scale < 1.0 => line,
+        _ if between.is_some() || under.is_some() || below_scale < 1.0 => line,
         PillPlace::Over(_) => bounds.height,
         _ => height,
     })
@@ -219,7 +192,11 @@ fn pill(
     .radius(line / 2.0)
     .passes(true);
     pill.style.padding = [padding / 2.0, padding, padding / 2.0, padding];
-    pill.anchor = Some(anchor(between, place, squeezed.is_some(), bounds));
+    pill.anchor = Some(if under.is_some() {
+        Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO)
+    } else {
+        anchor(between, place, squeezed.is_some(), bounds)
+    });
     (pill, bounds)
 }
 
@@ -291,16 +268,11 @@ fn on_table(
 ) -> (Rect, Option<f32>) {
     let clear = pill_slot(scene, slots, words, (preferred, needed), word_width);
     if clear.is_none() {
-        let smaller = (slots.metrics.pill_smaller_text)
-            .into_iter()
-            .filter(|scale| *scale < slots.font_scale);
-        let fitted = std::iter::once(slots.font_scale)
-            .chain(smaller)
-            .find_map(|scale| {
-                let least = min_width * scale / slots.font_scale;
-                let room = beside::place(scene, slots, controls, words, (least, scale))?;
-                Some((room, Some(scale)))
-            });
+        let fitted = text_scales(slots).find_map(|scale| {
+            let least = min_width * scale / slots.font_scale;
+            let room = beside::place(scene, slots, controls, words, (least, scale))?;
+            Some((room, Some(scale)))
+        });
         if let Some(fitted) = fitted {
             return fitted;
         }
@@ -375,98 +347,12 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
     }
 }
 
-/// How the pill stands in the gap between two piles.
-#[derive(Clone, Copy)]
-struct Between {
-    gap: Rect,
-    height: f32,
-    /// Whether the words stay on one line, shrunk to the gap's width (`Style::fit`).
-    one_line: bool,
-    /// The font scale the words take where the player's own leaves them too tall.
-    squeezed: Option<f32>,
-}
-
-/// Fit the instruction between vertical piles, clear of their cards and labels. The words must
-/// fit in the space between the two piles' boxes, but the pill's padding, which holds no words,
-/// may run over the empty edges of the boxes. Where enlarged text is too tall for the gap, the
-/// words take the largest smaller scale that fits (`pill_smaller_text`), as they do on the table
-/// (`on_table`). On a landscape phone the boxes of a shared library's top and bottom stand too
-/// close for two lines, and anywhere else the pill would cover the label of the lower pile or
-/// the viewer's life total, so there the words stay on one line, shrunk where they need to be,
-/// but never below the least text size the phone allows.
-fn fit_between(
-    slots: &PromptSlots,
-    gap: Rect,
-    asks: &str,
-    subtitle: Option<(&str, f32, f32)>,
-    (line, padding): (f32, f32),
-) -> Option<Between> {
-    let smaller = (slots.metrics.pill_smaller_text)
-        .into_iter()
-        .filter(|scale| *scale < slots.font_scale);
-    let wrapped = std::iter::once(slots.font_scale)
-        .chain(smaller)
-        .find_map(|scale| {
-            let text_height = wrapped_height(slots, gap, asks, subtitle, (line, padding), scale)?;
-            Some(Between {
-                gap,
-                height: text_height + padding,
-                one_line: false,
-                squeezed: (scale < slots.font_scale).then_some(scale),
-            })
-        });
-    if wrapped.is_some() || subtitle.is_some() {
-        return wrapped;
-    }
-    if gap.width - 2.0 * padding < slots.word_width(asks) {
-        return None;
-    }
-    // A profile that sets no least text size lets the words shrink not at all.
-    let least = if slots.text_points > 0.0 {
-        (slots.text_points / slots.metrics.pill_text).min(1.0)
-    } else {
-        1.0
-    };
-    let shrunk = (slots.pill_width(asks) - 2.0 * padding) * least + 2.0 * padding;
-    (line - padding <= gap.height && shrunk <= gap.width).then_some(Between {
-        gap,
-        height: line,
-        one_line: true,
-        squeezed: None,
-    })
-}
-
-/// How tall the words are at the font scale `scale`, wrapped to the width of `gap`, or none
-/// where a word is wider than the gap or the lines are taller. The boxes' own edges stand clear
-/// of their cards and labels, so the words may take the whole height between them.
-fn wrapped_height(
-    slots: &PromptSlots,
-    gap: Rect,
-    asks: &str,
-    subtitle: Option<(&str, f32, f32)>,
-    (line, padding): (f32, f32),
-    scale: f32,
-) -> Option<f32> {
-    let inner = gap.width - 2.0 * padding;
-    if inner < slots.word_width(asks) * scale / slots.font_scale {
-        return None;
-    }
-    let lines = |words: &str, size: f32| {
-        let wide = slots.metrics.text_width(words, size * scale);
-        (wide / inner).ceil().max(1.0)
-    };
-    let mut height = (line - padding) * scale * lines(asks, slots.metrics.pill_text);
-    if let Some((words, size, below_line)) = subtitle {
-        let longest = words
-            .split_whitespace()
-            .map(|word| slots.metrics.text_width(word, size * scale))
-            .fold(0.0, f32::max);
-        if inner < longest {
-            return None;
-        }
-        height += below_line * scale * lines(words, size);
-    }
-    (height <= gap.height).then_some(height)
+/// The font scales the pill's words may take, the player's own first and then the smaller ones
+/// that the profile allows where the player's leaves no room.
+pub(super) fn text_scales(slots: &PromptSlots<'_>) -> impl Iterator<Item = f32> {
+    let own = slots.font_scale;
+    let smaller = slots.metrics.pill_smaller_text.into_iter();
+    std::iter::once(own).chain(smaller.filter(move |scale| *scale < own))
 }
 
 /// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb

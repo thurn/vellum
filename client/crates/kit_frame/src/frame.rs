@@ -234,6 +234,9 @@ impl StateBits {
     /// layer drew before it. The "reachable" check reads it to find a panel the pointer goes
     /// through drawn over a control, such as a scrim drawn over a prompt's buttons.
     pub const PAINTED: u32 = 1 << 14;
+    /// A `PAINTED` element that draws only a rim, such as the box round a pile in a prompt's
+    /// tray, so what the layer drew before it still shows inside the rim.
+    pub const RIM_ONLY: u32 = 1 << 24;
     /// A table object drawn over the flat layer in a box or tray.
     pub const SHOWN: u32 = 1 << 15;
 

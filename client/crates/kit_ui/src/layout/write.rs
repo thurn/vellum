@@ -187,6 +187,12 @@ impl Layer {
         if panel.is_some() || !element.style.backdrop_filter.is_empty() {
             state.0 |= StateBits::PAINTED;
         }
+        if element.style.backdrop_filter.is_empty()
+            && element.style.surface.is_none()
+            && (panel.as_ref()).is_some_and(Panel::rim_only)
+        {
+            state.0 |= StateBits::RIM_ONLY;
+        }
         let (index, visible) = node.resolve(parent, painted, state, &look, builder);
         let panel = panel.as_ref();
         if builder.looking() {

@@ -16,6 +16,8 @@ const MOST_LINES: usize = 5;
 pub(super) struct Controls {
     /// The height that the controls in the strip begin under.
     pub(super) over: f32,
+    /// Where the dock's buttons begin, or the dock's right end when it holds none.
+    pub(super) dock_left: f32,
     /// How far the controls in the middle band reach in from its left and right ends.
     pub(super) left: f32,
     pub(super) right: f32,

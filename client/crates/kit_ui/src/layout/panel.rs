@@ -131,6 +131,11 @@ impl Legend {
 }
 
 impl Panel {
+    /// Whether the panel has no fill, so that what lies under it shows inside its rim.
+    pub(super) fn rim_only(&self) -> bool {
+        self.tint[3] == 0 && !self.gradients
+    }
+
     /// The box the panel fills when the element's border box is `rect`: the same box, or for a
     /// fieldset the part of it from the legend's middle down.
     fn drawn(&self, rect: Rect) -> Rect {

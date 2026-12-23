@@ -30,7 +30,7 @@ pub(super) struct PromptSlots<'a> {
     pub(super) scene: Option<&'a PlacementScene>,
     pub(super) held: bool,
     pub(super) opening: bool,
-    pub(super) split_gap: Option<Rect>,
+    pub(super) split_gap: Option<super::piles::SplitGap>,
     /// Words the table writes on the shaded table that the pill must stand clear of: the
     /// words for the ends of a pile ordered on the library.
     pub(super) keep_clear: Option<Rect>,
@@ -96,7 +96,7 @@ impl<'a> PromptSlots<'a> {
             scene: input.placement_scene,
             held,
             opening,
-            split_gap: super::pill::split_gap(input, bar, metrics.asked_gap),
+            split_gap: super::piles::split_gap(input, bar, metrics.asked_gap),
             keep_clear: None,
             phase,
             phase_corner: profile.slot(SlotName::PhaseIcon).map(|slot| slot.rect),
