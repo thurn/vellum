@@ -95,6 +95,52 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             },
         );
     }
+    // "During your turn", dropped, and waterbending for the mana value, for nothing instead.
+    if terms.during_your_turn {
+        add(
+            Kind::FreeCast,
+            "on any turn".to_owned(),
+            Effect::PermitCast {
+                player,
+                cards,
+                duration,
+                terms: CastTerms {
+                    during_your_turn: false,
+                    ..terms
+                },
+            },
+        );
+    }
+    if terms.waterbends_mana_value {
+        for (name, changed) in [
+            (
+                "for nothing instead",
+                CastTerms {
+                    waterbends_mana_value: false,
+                    free: true,
+                    ..terms
+                },
+            ),
+            (
+                "for its mana cost",
+                CastTerms {
+                    waterbends_mana_value: false,
+                    ..terms
+                },
+            ),
+        ] {
+            add(
+                Kind::FreeCast,
+                name.to_owned(),
+                Effect::PermitCast {
+                    player,
+                    cards,
+                    duration,
+                    terms: changed,
+                },
+            );
+        }
+    }
     if duration == Duration::EndOfYourNextTurn {
         for other in [Duration::EndOfTurn, Duration::UntilYourNextEndStep] {
             add(

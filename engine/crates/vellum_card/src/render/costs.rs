@@ -56,6 +56,9 @@ impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
+        if ability.least_x() > 0 {
+            text.push_str(" X can't be 0.");
+        }
         match ability.timing() {
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
             Timing::YourTurn => text.push_str(" Activate only during your turn."),

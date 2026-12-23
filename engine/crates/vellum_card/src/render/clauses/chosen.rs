@@ -120,6 +120,39 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Exile up to one noncreature, nonland card from that player's graveyard": you may choose
+    /// a card there, and it is exiled.
+    pub(super) fn up_to_one_exiled(&mut self, choose: &Effect, exile: &Effect) -> Option<String> {
+        let (
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: zone @ crate::Zone::Graveyard,
+                        players,
+                        filter,
+                    },
+                optional: true,
+                hidden: false,
+                ..
+            },
+            Effect::Exile(Objects::Those),
+        ) = (choose, exile)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        Some(self.clause(Players::You, ("exile", "exiles"), |ctx| {
+            let kind = super::super::filters::Kind::Card(None);
+            let card = ctx.noun(*filter, kind).singular(kind);
+            let from = ctx.possessive(**players);
+            let zone = super::super::filters::zone_name(*zone);
+            format!("up to one {card} from {from} {zone}")
+        }))
+    }
+
     /// A player chooses a permanent they control, then sacrifices the chosen permanent.
     pub(super) fn chosen_sacrifice(&mut self, effects: &[Effect]) -> Option<String> {
         let [

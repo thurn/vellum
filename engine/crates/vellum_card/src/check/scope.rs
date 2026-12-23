@@ -438,8 +438,8 @@ impl Scope<'_> {
     }
 
     /// A cost paid as an effect resolves ([`Effect::Unless`]): mana alone, an amount of life
-    /// alone, a discard from hand, or a sacrifice from the battlefield. An object payment
-    /// takes one item accepted by its filter.
+    /// alone, a discard from hand, a sacrifice from the battlefield, or waterbending
+    /// ([`Cost::waterbends`]). A discard or sacrifice takes one item accepted by its filter.
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
         match cost.parts() {
             [] => Ok(()),
@@ -462,6 +462,8 @@ impl Scope<'_> {
             {
                 self.filter(filter)
             }
+            // "Unless you waterbend {2}".
+            _ if cost.waterbends().is_some() => Ok(()),
             _ => Err(Malformed::Cost),
         }
     }

@@ -57,7 +57,7 @@ impl<L: Layout> Payability<L> {
             return self.covers_paying_life(s, t, c, entry, cost);
         }
         if super::super::parts::forbids_mana(t, entry) {
-            return convoke::entry_pays(s, t, c, cost);
+            return convoke::entry_pays(s, t, c, entry, cost);
         }
         // A choice of costs made for `c` is read here: `self` was found before it was.
         let chosen = c
@@ -70,10 +70,8 @@ impl<L: Layout> Payability<L> {
                 None => mana::payable(s, t, c.player, cost, self.exclude, self.paying)?,
             },
         };
-        Ok(
-            available
-                || (t.can(Capability::PaysWithObjects) && convoke::entry_pays(s, t, c, cost)?),
-        )
+        Ok(available
+            || (t.can(Capability::PaysWithObjects) && convoke::entry_pays(s, t, c, entry, cost)?))
     }
 
     /// [`Payability::covers`] for a cost whose Phyrexian symbols are not yet chosen, as X is

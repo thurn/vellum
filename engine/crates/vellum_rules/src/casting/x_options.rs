@@ -44,7 +44,10 @@ pub(super) fn x_options<L: Layout>(
         StackItem::Spell {
             card, face, costs, ..
         } => x_range_start(t.def(card).face(face), costs, c.free()).unwrap_or(0),
-        StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
+        // "X can't be 0" on an ability (see CR 107.3a).
+        StackItem::Activated { .. } | StackItem::Triggered { .. } => {
+            entry.ability_in(t).map_or(0, vellum_card::Ability::least_x)
+        }
     });
     let payability = Payability::of(s, t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
@@ -72,7 +75,7 @@ pub(super) fn x_options<L: Layout>(
         if raise != 0 {
             cost.generic = target_costs::add(cost.generic, raise);
         }
-        payability.covers(s, t, c, entry, cost)
+        payability.covers(s, t, c, &probe, cost)
     };
 
     if t.can(Capability::XTargets)

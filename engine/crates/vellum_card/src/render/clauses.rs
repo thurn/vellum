@@ -172,6 +172,11 @@ impl Ctx {
         let additional = self
             .trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));
+        // "Whenever an opponent draws their second card each turn, you draw two cards."
+        self.state_you |= self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::Draws(_))
+                && trigger.whose == Players::EachOpponent
+        });
         if !additional {
             return self.cards(player, ("draw", "draws"), count);
         }
@@ -484,6 +489,7 @@ impl Ctx {
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))
+            .or_else(|| self.up_to_one_exiled(effect, next))
             .or_else(|| self.exile_two_targets(effect, next))
             .or_else(|| self.chosen_return_to_hand(effect, next))
             .or_else(|| self.chosen_at_random(effect, next))

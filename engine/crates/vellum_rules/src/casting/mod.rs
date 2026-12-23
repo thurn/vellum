@@ -47,6 +47,7 @@ mod strive;
 mod targeted;
 mod targets;
 mod timing;
+mod waterbend;
 mod x_options;
 
 pub(crate) use adventure::finish_adventure;

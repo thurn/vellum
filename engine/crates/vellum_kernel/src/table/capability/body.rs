@@ -153,6 +153,12 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
         }
+        if let Effect::PermitCast { terms, .. } = instruction
+            && terms.waterbends_mana_value
+        {
+            // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
+            walked.set(walked.get() | Capability::PaysWithObjects.bit());
+        }
         if let Effect::Modify { duration, .. }
         | Effect::ChangeText { duration, .. }
         | Effect::ChangeRule { duration, .. }

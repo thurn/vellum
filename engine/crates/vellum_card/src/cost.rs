@@ -200,8 +200,7 @@ pub enum Measure {
     /// pay for the amount of generic mana in the waterbend cost".
     ForGeneric(u8),
     /// [`Measure::ForGeneric`] of the X announced for the spell or ability, as "Waterbend {X}"
-    /// has it ([`CostPart::waterbend_x`]). No payment step reads it yet, so a card table refuses
-    /// a cost with it.
+    /// has it ([`CostPart::waterbend_x`]).
     ForGenericX,
     /// Any number, each rather than one mana of the total cost: one generic mana, or one
     /// colored mana of a color the object has, as convoke's
@@ -289,6 +288,30 @@ impl Cost {
             i += 1;
         }
         Cost { mana, parts, kinds }
+    }
+
+    /// The N of a cost that is "waterbend {N}" and nothing more, as "unless you waterbend {2}"
+    /// and "Ward—Waterbend {4}" have it: N generic mana and [`CostPart::waterbend`] of as much.
+    pub const fn waterbends(&self) -> Option<u8> {
+        let mana = ManaCost {
+            generic: 0,
+            ..self.mana
+        };
+        let mut symbols = 0;
+        let mut i = 0;
+        while i < mana.symbols.len() {
+            symbols += mana.symbols[i] as u16;
+            i += 1;
+        }
+        match self.parts {
+            [part] if symbols == 0 && mana.x == 0 && mana.hybrid.is_empty() => {
+                match part.taps_for_generic() {
+                    Some(n) if n > 0 && n == self.mana.generic => Some(n),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
     }
 
     /// A loyalty ability's cost.

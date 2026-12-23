@@ -248,6 +248,24 @@ impl CostPart {
         )
     }
 
+    /// The most generic mana this part lets its payer tap permanents for, each rather than one
+    /// mana, where it says a number ([`CostPart::waterbend`]).
+    pub const fn taps_for_generic(&self) -> Option<u8> {
+        if let CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::ForGeneric(n),
+                ..
+            },
+        ) = self
+        {
+            Some(*n)
+        } else {
+            None
+        }
+    }
+
     /// "Exile N [filter] cards from your [zone]".
     pub const fn exile(count: u8, zone: Zone, filter: Filter) -> CostPart {
         CostPart::Chosen(

@@ -285,6 +285,10 @@ impl Capability {
             ) {
                 found |= Capability::DesignatedAbilities.bit();
             }
+            // "Waterbend {X}": which X can be paid depends on what can be tapped for it.
+            if a.cost().measure() == Some(vellum_card::Measure::ForGenericX) {
+                found |= Capability::PaysWithObjects.bit();
+            }
             found |= body_capabilities(a.body());
             if let Some(modal) = a.modes() {
                 found |= Capability::ModalSpells.bit();

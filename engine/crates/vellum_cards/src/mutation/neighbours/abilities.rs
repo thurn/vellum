@@ -416,6 +416,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Heroic if changed.trigger().is_some() => changed.heroic(),
         _ => changed,
     };
+    if ability.least_x() > 0 && changed.cost().mana.x > 0 {
+        changed = changed.x_not_zero();
+    }
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }

@@ -12,9 +12,11 @@ use crate::{names, props};
 mod convoke;
 mod cost_slots;
 mod evidence_strive;
+mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
 pub use evidence_strive::{EVIDENCE, STRIVE};
+pub use waterbend::{UNLESS_WATERBEND, WARD_WATERBEND, WATERBEND_INSTEAD, WATERBEND_X};
 
 const THIRST: &str = names::THIRST_FOR_DISCOVERY;
 
@@ -625,4 +627,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::CONSIGN_TO_DUST, STRIVE),
     (names::SAMPLE_COLLECTOR, EVIDENCE),
     (names::SWAMPSNARE_TRAP, LESS_BY_ITS_OWN_TARGET),
+    (names::KATARA_WATER_TRIBES_HOPE, WATERBEND_X),
+    (names::HAMA_THE_BLOODBENDER, WATERBEND_INSTEAD),
+    (names::WATERBENDING_LESSON, UNLESS_WATERBEND),
+    (names::THE_UNAGI_OF_KYOSHI_ISLAND, WARD_WATERBEND),
 ];

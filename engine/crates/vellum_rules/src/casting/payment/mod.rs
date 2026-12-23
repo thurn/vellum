@@ -7,7 +7,8 @@
 //! The cost of a spell or an ability is paid as it is cast or activated, by the engine's
 //! casting steps. What is here is the cost an effect names ([`Effect::Unless`]), which a
 //! player pays or declines in the middle of a resolution: mana ([`may_pay`]), life
-//! ([`may_pay_life`]), or the discard of a card ([`may_discard`]).
+//! ([`may_pay_life`]), the discard of a card ([`may_discard`]), or waterbending
+//! ([`waterbend::may_pay`]).
 
 use vellum_card::{
     Chosen, Cost, CostAction, CostPart, Effect, LibraryPosition, Measure, Objects, Place,
@@ -29,6 +30,8 @@ use crate::profile::Payment;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
+
+use super::waterbend;
 
 mod optional;
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
@@ -229,8 +232,8 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// With no such player, no one pays. The outcome is the effect's, or nothing when the cost
 /// was paid.
 ///
-/// The cost is mana, life, mana and life together, the discard of one card, or the sacrifice
-/// of one or more permanents. A filter describes what a player can discard or sacrifice.
+/// The cost is mana, life, mana and life together, the discard of one card, the sacrifice
+/// of one or more permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard or sacrifice.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,
@@ -283,6 +286,12 @@ pub(crate) fn unless_instruction<L: Layout>(
                 ),
             ],
         ) if cost.mana.is_zero() && *n > 0 => unless_sacrifices(run, player, *filter, *n)?,
+        // "Unless you waterbend {2}" and "Ward—Waterbend {4}".
+        (Some(player), _) if cost.waterbends().is_some() => {
+            let about = unless_about(run, effect);
+            let (game, resolution) = run.resolving();
+            waterbend::may_pay(game, resolution, player, cost.mana, UNLESS, about)?
+        }
         _ => no_primitive(&cost),
     };
     run.carry_out_or_nothing((!paid).then_some(effect))

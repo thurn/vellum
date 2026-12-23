@@ -25,6 +25,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
@@ -32,13 +33,14 @@ use super::convoke;
 use super::costs::{graveyard_start, remember_cost_pick, total_cost};
 use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
 use super::steps::{finish, pay_mana, top};
+use super::waterbend;
 
 mod among;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
 mod decision;
 pub(super) use decision::decision;
-use decision::{after_delve, end_substitutes, pay_with};
+use decision::{after_delve, end_substitutes, next_substitute, pay_with};
 mod eligibility;
 mod materials;
 mod mill;
@@ -68,7 +70,8 @@ use paid::{keeps_paid, keyword_purpose, record_paid};
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
-/// improvise's at theirs ([`convoke::part`]).
+/// improvise's at theirs ([`convoke::part`]), and a casting permission's waterbending at
+/// [`waterbend::PART`].
 fn part_at<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
@@ -114,6 +117,9 @@ fn part_listed<L: Layout>(
     }
     if let Some(part) = convoke::part(index) {
         return Some(part);
+    }
+    if index == waterbend::PART {
+        return Some(&waterbend::WATERBEND);
     }
     let index = usize::from(index);
     let StackItem::Spell {
@@ -180,17 +186,21 @@ fn step_count(count: u64) -> Result<u8, Full> {
 }
 
 /// The part of an ability's cost paid rather than generic mana, with its place among the
-/// parts and the most mana it pays ([`Measure::ForGeneric`]). A card table holds no cost
-/// with two.
+/// parts and the most mana it pays: a number the part says ([`Measure::ForGeneric`]), or the
+/// ability's X, `x` ([`Measure::ForGenericX`]). A card table holds no cost with two.
 pub(super) fn substitute(
     parts: &'static [CostPart],
+    x: u64,
 ) -> Option<(u8, CostAction, &'static Chosen, u8)> {
     parts.iter().zip(0..).find_map(|(part, index)| match part {
         CostPart::Chosen(action, chosen) => match chosen.measure {
             Measure::ForGeneric(n) => Some((index, *action, chosen, n)),
+            // More permanents than a byte counts pay the rest with mana.
+            Measure::ForGenericX => {
+                Some((index, *action, chosen, u8::try_from(x).unwrap_or(u8::MAX)))
+            }
             Measure::Count(_)
             | Measure::TotalPower(_)
-            | Measure::ForGenericX
             | Measure::ForMana
             | Measure::CardTypes(_)
             | Measure::TotalManaValue(_)
@@ -514,7 +524,7 @@ pub(super) fn pay_substitutes<L: Layout>(
                 let cards = delve_candidates(s, t, c.player, itself(entry));
                 Some((DELVE_PART, delve_most(face, costs, cards)))
             } else {
-                convoke::part_of(face).map(|part| (part, u8::MAX))
+                return next_substitute(s, t, sink, c);
             }
         }
         StackItem::Activated { .. } | StackItem::Triggered { .. } => substitute(
@@ -523,6 +533,7 @@ pub(super) fn pay_substitutes<L: Layout>(
                 .expect("an ability's entry")
                 .cost()
                 .parts(),
+            entry.x.to_u64(),
         )
         .map(|(part, _, _, most)| (part, most)),
     };

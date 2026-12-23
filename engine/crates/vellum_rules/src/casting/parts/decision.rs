@@ -7,6 +7,7 @@ use super::{
     StackItem, State, Zone, candidates_through, collapse, collapse_in_order, convoke, event,
     graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
     pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
+    waterbend,
 };
 
 /// The objects the step may choose next, one of each set of interchangeable ones (§7.2).
@@ -197,12 +198,48 @@ pub(super) fn end_substitutes<L: Layout>(
     if paying.part == DELVE_PART {
         return after_delve(s, t, sink, c);
     }
+    if paying.part == waterbend::PART {
+        return after_waterbend(s, t, sink, c);
+    }
     pay_mana(s, t, sink, c)
 }
 
-/// After delve, convoke can pay the remaining mana symbols (see CR 702.51a).
-#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+/// After delve, waterbending and then convoke can pay the remaining mana symbols
+/// (see CR 702.51a).
 pub(super) fn after_delve<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+) -> Result<(), Full> {
+    next_substitute(s, t, sink, c)
+}
+
+/// Turns to the next way a spell's caster may pay its mana with objects: waterbending, where the
+/// permission it is cast by says so (see CR 701.67a), then its own convoke or improvise, and
+/// then the mana itself.
+pub(super) fn next_substitute<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+) -> Result<(), Full> {
+    let most = waterbend::most(s, top(s));
+    if most > 0 {
+        let cost = total_cost(s, t, top(s), &c)?;
+        let left = step_count(convoke::payable_count(waterbend::PART, cost))?.min(most);
+        c.step = CastStep::Objects(PayingObjects::start(waterbend::PART, left));
+        if left > 0 && !substitute_options(s, t, &c)?.is_empty() {
+            s.ask(Pending::Casting(c));
+            return Ok(());
+        }
+    }
+    after_waterbend(s, t, sink, c)
+}
+
+/// After the waterbending, a spell's own convoke or improvise can pay the rest.
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+fn after_waterbend<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -210,12 +247,12 @@ pub(super) fn after_delve<L: Layout>(
 ) -> Result<(), Full> {
     let entry = top(s);
     if let StackItem::Spell { card, face, .. } = entry.item
-        && convoke::part_of(t.def(card).face(face)) == Some(convoke::CONVOKE_PART)
+        && let Some(part) = convoke::part_of(t.def(card).face(face))
     {
         let cost = total_cost(s, t, entry, &c)?;
-        let left = step_count(convoke::payable_count(convoke::CONVOKE_PART, cost))?;
-        if left > 0 && !convoke::options(s, t, &c, entry, cost)?.is_empty() {
-            c.step = CastStep::Objects(PayingObjects::start(convoke::CONVOKE_PART, left));
+        let left = step_count(convoke::payable_count(part, cost))?;
+        c.step = CastStep::Objects(PayingObjects::start(part, left));
+        if left > 0 && !substitute_options(s, t, &c)?.is_empty() {
             s.ask(Pending::Casting(c));
             return Ok(());
         }

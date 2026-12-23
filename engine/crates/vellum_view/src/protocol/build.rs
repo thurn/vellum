@@ -302,7 +302,7 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
                 exile_airbent.insert(slot);
             }
             if terms.player == obs.viewer() {
-                if terms.available_on(obs.turn().number()) {
+                if terms.available_on(obs.turn()) {
                     exile.insert(slot);
                 } else {
                     exile_later.insert(slot);

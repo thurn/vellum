@@ -199,7 +199,8 @@ fn unless_paid<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>, i: usize
     apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
     while let Step::Decide(paying) = next(&mut copy, t, &mut scratch, &mut Replay)
         && paying.player == d.player
-        && paying.prompt.purpose == Purpose::Mana
+        // "Unless you waterbend {2}" taps permanents before the mana is paid.
+        && matches!(paying.prompt.purpose, Purpose::Mana | Purpose::Waterbend)
     {
         apply(&mut copy, t, &mut scratch, &mut Replay, Choice(0));
     }

@@ -533,7 +533,8 @@ impl Ability {
     /// spell or ability unless that player pays [cost].”" The ability holds the cost, which its
     /// effect ([`StackEffect::Ward`]) reads as it resolves: mana (Kappa Cannoneer's "Ward
     /// {4}"), life (Sire of Seven Deaths' "Ward—Pay 7 life."), the discard of a card, the
-    /// sacrifice of one or more permanents, or mana and life together. The definition check
+    /// sacrifice of one or more permanents, mana and life together, or waterbending (The Unagi of
+    /// Kyoshi Island's "Ward—Waterbend {4}."). The definition check
     /// refuses any other cost ([`crate::check::Malformed::WardCost`]).
     ///
     /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a

@@ -8,10 +8,40 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
 use crate::store::Duration;
+use crate::turn::Turn;
 
 #[cfg(doc)]
 use super::Continuous;
 use super::MoveReplacement;
+
+/// The generic mana a [`Permission`] has its player pay rather than the mana cost, and whether
+/// they may tap an artifact or creature rather than pay each of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Instead {
+    pub generic: u8,
+    /// The cost is "waterbend [cost]" (see CR 701.67a).
+    pub waterbends: bool,
+}
+
+impl Instead {
+    /// "By paying {`generic`} rather than its mana cost."
+    #[must_use]
+    pub const fn pay(generic: u8) -> Instead {
+        Instead {
+            generic,
+            waterbends: false,
+        }
+    }
+
+    /// "By waterbending {`generic`} rather than paying its mana cost."
+    #[must_use]
+    pub const fn waterbend(generic: u8) -> Instead {
+        Instead {
+            generic,
+            waterbends: true,
+        }
+    }
+}
 
 /// A permission to cast the affected card from the zone it is in, with the terms a spell
 /// cast under it is cast on
@@ -24,6 +54,10 @@ use super::MoveReplacement;
 /// them on it, a [`Continuous::Cost`] for the increase and a [`Continuous::Move`] for the
 /// replacement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is a separate phrase of the permission's Oracle text"
+)]
 pub struct Permission {
     /// Who may cast the card, which need not be its owner.
     pub player: Seat,
@@ -48,7 +82,9 @@ pub struct Permission {
     /// alternative cost too (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)):
     /// "Some spells have alternative costs." Airbend's is {2} (see CR 701.65a). Never with
     /// `free`.
-    pub instead: Option<u8>,
+    pub instead: Option<Instead>,
+    /// The player may cast the card only during their own turn.
+    pub during_your_turn: bool,
     /// A land card may be played under it as well as a spell cast
     /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
     /// player puts that land onto the battlefield from the zone it was in (usually that
@@ -76,9 +112,16 @@ impl std::hash::Hash for Permission {
         if self.status != PermitStatus::None {
             self.status.hash(h);
         }
-        if let Some(generic) = self.instead {
+        if let Some(Instead {
+            generic,
+            waterbends,
+        }) = self.instead
+        {
             // Apart from the turn above, which is hashed alone too.
-            (generic, "instead").hash(h);
+            (generic, if waterbends { "waterbend" } else { "instead" }).hash(h);
+        }
+        if self.during_your_turn {
+            "during your turn".hash(h);
         }
     }
 }
@@ -95,26 +138,29 @@ impl Permission {
             unavailable_on_turn: None,
             free: false,
             instead: None,
+            during_your_turn: false,
             plays_land: false,
             status: PermitStatus::None,
         }
     }
 
-    /// Whether this permission's casting window has opened.
+    /// Whether this permission's casting window is open on `turn`: it has opened, and the turn
+    /// is the player's own if the permission says "during your turn".
     #[inline]
-    pub fn available_on(self, turn: u16) -> bool {
-        self.unavailable_on_turn != Some(turn)
+    pub fn available_on(self, turn: &Turn) -> bool {
+        self.unavailable_on_turn != Some(turn.number())
+            && (!self.during_your_turn || turn.active() == self.player)
     }
 
-    /// Whether this permission lets its player begin to cast the card now: its window has
-    /// opened ([`Permission::available_on`]), and a plotted card's only at sorcery speed, which
+    /// Whether this permission lets its player begin to cast the card now: its window is
+    /// open ([`Permission::available_on`]), and a plotted card's only at sorcery speed, which
     /// `as_sorcery` says (see [CR 702.170d]): "A plotted card's owner may cast it from exile
     /// without paying its mana cost during their main phase while the stack is empty during
     /// any turn after the turn in which it became plotted."
     ///
     /// [CR 702.170d]: https://yawgatog.com/resources/magic-rules/#R702170d
     #[inline]
-    pub fn available(self, turn: u16, as_sorcery: impl FnOnce() -> bool) -> bool {
+    pub fn available(self, turn: &Turn, as_sorcery: impl FnOnce() -> bool) -> bool {
         self.available_on(turn) && (self.status != PermitStatus::Plotted || as_sorcery())
     }
 
@@ -132,13 +178,28 @@ impl Permission {
     /// (see CR 601.2f), so generic mana paid for either counts alike.
     #[inline]
     pub fn generic(self) -> u8 {
-        self.increase.saturating_add(self.instead.unwrap_or(0))
+        let instead = self.instead.map_or(0, |instead| instead.generic);
+        self.increase.saturating_add(instead)
+    }
+
+    /// How much of [`Permission::generic`] its player may tap artifacts and creatures for
+    /// (see CR 701.67a).
+    #[inline]
+    pub fn waterbend(self) -> u8 {
+        match self.instead {
+            Some(instead) if instead.waterbends => {
+                // The increase's saturation leaves no more than the rest of the byte.
+                self.generic() - self.increase
+            }
+            _ => 0,
+        }
     }
 
     /// Whether this is an airbent card's permission, for {2} rather than its mana cost
     /// (see CR 701.65a).
     pub fn is_airbent(self) -> bool {
-        self.instead.map(vellum_card::ManaCost::generic) == vellum_card::CastTerms::AIRBENT.instead
+        let airbent = vellum_card::CastTerms::AIRBENT.instead;
+        self.instead == airbent.map(|cost| Instead::pay(cost.generic))
     }
 
     /// Whether this permission authorizes casting `face`.

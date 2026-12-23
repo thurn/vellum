@@ -142,7 +142,7 @@ pub enum Malformed {
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take
     /// as an effect resolves. It can take mana alone, life alone, the discard of one card
-    /// from a hand, or the sacrifice of one permanent.
+    /// from a hand, the sacrifice of one permanent, or waterbending ([`crate::Cost::waterbends`]).
     Cost,
     /// [`Effect::Fateseal`] of a number of cards other than one, which is all the engine fateseals.
     Fateseal,
@@ -249,7 +249,7 @@ pub enum Malformed {
     WhileControlled,
     /// [`crate::Duration::WhileSource`] on a spell's or a static ability's instruction, which
     /// has no permanent as its source to follow, or on an instruction other than
-    /// [`Effect::Modify`] and [`Effect::ChangeRule`]; or [`crate::Duration::EndOfCombat`] on
+    /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
     /// [`Effect::PermitCast`].
     WhileSource,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
@@ -297,7 +297,8 @@ pub enum Malformed {
     Strive,
     /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana.
     ManaChange,
-    /// [`crate::CastTerms::instead`] with [`crate::CastTerms::free`], or of a cost that is not
+    /// More than one of [`crate::CastTerms::instead`], [`crate::CastTerms::free`] and
+    /// [`crate::CastTerms::waterbends_mana_value`], or an `instead` of a cost that is not
     /// generic mana alone, the one kind a casting permission keeps.
     CastInstead,
     /// [`crate::Measure::ForGenericX`] ([`crate::CostPart::waterbend_x`]) in a cost whose mana
@@ -380,7 +381,7 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, the discard of one card from hand, or the sacrifice of one permanent: escalate any other cost in `data/card-escalations.json`"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) `CostPart::waterbend(n)` beside n generic mana: escalate any other cost in `data/card-escalations.json`"
             }
             Malformed::Fateseal => {
                 "`Effect::Fateseal` takes only `Amount::Fixed(1)`: escalate any other count in `data/card-escalations.json`"
@@ -483,7 +484,7 @@ impl Malformed {
                 "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::WardCost => {
-                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, one `CostPart::discard`, or one `CostPart::sacrifice` or `CostPart::sacrifice_n`, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
+                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, one `CostPart::discard`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
                 "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, or one `CostPart::collect_evidence(n)` with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
@@ -495,7 +496,7 @@ impl Malformed {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"
             }
             Malformed::WhileSource => {
-                "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify` and `Effect::ChangeRule` in a triggered or activated ability of a permanent, and `Effect::PermitCast` takes neither it nor `Duration::EndOfCombat`"
+                "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` does not take `Duration::EndOfCombat`"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"
@@ -537,7 +538,7 @@ impl Malformed {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
             }
             Malformed::CastInstead => {
-                "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free`, or the colored, hybrid or {X} part of the cost"
+                "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"
             }
             Malformed::GenericX => {
                 "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"
