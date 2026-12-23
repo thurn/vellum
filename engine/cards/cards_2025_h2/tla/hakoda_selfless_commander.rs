@@ -7,7 +7,7 @@
 //! You may cast Ally spells from the top of your library.
 //! Sacrifice Hakoda: Creatures you control get +0/+5 and gain indestructible until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

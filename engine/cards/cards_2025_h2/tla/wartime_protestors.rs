@@ -6,7 +6,7 @@
 //! Whenever another Ally you control enters, put a +1/+1 counter on that creature and it gains
 //! haste until end of turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};

@@ -5,7 +5,7 @@
 //! When this creature enters, tap target creature an opponent controls and put a stun counter on
 //! it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

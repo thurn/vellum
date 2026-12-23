@@ -5,7 +5,7 @@
 //! Suki's power is equal to the number of creatures you control.
 //! Whenever Suki attacks, create a 1/1 white Ally creature token that's tapped and attacking.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Suki, Kyoshi Warrior

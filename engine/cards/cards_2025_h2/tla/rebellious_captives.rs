@@ -7,7 +7,7 @@
 //! When it dies or is exiled, return it to the battlefield tapped. Activate each exhaust ability
 //! only once.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

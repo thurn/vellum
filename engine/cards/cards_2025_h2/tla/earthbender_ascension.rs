@@ -8,7 +8,7 @@
 //! do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you
 //! control. It gains trample until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

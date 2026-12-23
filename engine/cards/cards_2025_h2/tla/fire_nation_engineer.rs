@@ -5,7 +5,7 @@
 //! Raid — At the beginning of your end step, if you attacked this turn, put a +1/+1 counter on
 //! another target creature or Vehicle you control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

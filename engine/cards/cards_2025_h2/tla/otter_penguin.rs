@@ -5,7 +5,7 @@
 //! Whenever you draw your second card each turn, this creature gets +1/+2 until end of turn and
 //! can't be blocked this turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

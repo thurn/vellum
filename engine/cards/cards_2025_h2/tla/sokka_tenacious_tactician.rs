@@ -7,7 +7,7 @@
 //! Other Allies you control have menace and prowess.
 //! Whenever you cast a noncreature spell, create a 1/1 white Ally creature token.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Sokka, Tenacious Tactician

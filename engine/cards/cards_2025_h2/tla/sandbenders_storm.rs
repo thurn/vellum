@@ -7,7 +7,7 @@
 //! • Earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land.
 //! Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

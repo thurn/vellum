@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, create a 2/2 red Soldier creature token with firebending 1.
 //! (Whenever it attacks, add {R}. This mana lasts until end of combat.)
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
