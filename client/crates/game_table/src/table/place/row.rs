@@ -329,12 +329,7 @@ fn lay_row(
     let (zoom, fits) = laid_zoom(known, (layout, fit, side, row), (&groups, &beneath));
     let crowded = pile || !fits && layout.row_zoom.is_some_and(|limits| limits.collapse);
     let (groups, beneath, top, spread) = collapse_crowded(crowded, groups, beneath);
-    // A pile has the whole row to itself, so it is drawn at the row's full size.
-    let zoom = match layout.row_zoom {
-        Some(limits) if top.is_some() && row == RowName::Lands => limits.lands_most.min(1.0),
-        _ if top.is_some() => 1.0,
-        _ => zoom,
-    };
+    let zoom = top.map_or(zoom, |_| pile_zoom(layout, row));
     let (fitted, scale, container) = row_rules((layout, fit), (side, row), (zoom, spread));
     // Every card of a collapsed row's pile lies turned as its top card does, so that none
     // sticks out past the top card's edges and covers the margin a press on it reaches.
@@ -432,16 +427,11 @@ fn lay_row(
         );
     };
     let mut decision = solver::Decision::default();
-    let press = solver::Press {
-        square: layout.strip,
-        target: layout.target,
-        margin: PRESS_MARGIN,
-    };
     let window = solver::arrange_inspected(
         container,
         &inputs,
         offset,
-        (camera, press),
+        (camera, press(layout)),
         project,
         restore,
         capture.then_some(&mut decision),
@@ -451,10 +441,27 @@ fn lay_row(
         rows.battlefield[side_index(side)][row_index(row)] =
             RowDecision::of(&inputs, zoom, row_rules, decision);
     }
-    let rows = &mut placement.rows;
-    rows.collapsed[side_index(side)][row_index(row)] = top.map(|top| top.slot);
-    rows.battlefield[side_index(side)][row_index(row)] = window_of(&window);
+    placement.rows.collapsed[side_index(side)][row_index(row)] = top.map(|top| top.slot);
+    placement.rows.battlefield[side_index(side)][row_index(row)] = window_of(&window);
     window.before + window.after == 0
+}
+
+/// The zoom a collapsed row's pile is drawn at: the row's full size, since the pile has the
+/// whole row to itself.
+fn pile_zoom(layout: &Layout, row: RowName) -> f32 {
+    match layout.row_zoom {
+        Some(limits) if row == RowName::Lands => limits.lands_most.min(1.0),
+        _ => 1.0,
+    }
+}
+
+/// What a finger needs of each of a row's cards.
+fn press(layout: &Layout) -> solver::Press {
+    solver::Press {
+        square: layout.strip,
+        target: layout.target,
+        margin: PRESS_MARGIN,
+    }
 }
 
 /// Which groups of a row the solver's `window` shows.

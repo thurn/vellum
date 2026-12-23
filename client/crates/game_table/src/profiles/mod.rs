@@ -209,7 +209,7 @@ impl<'a> Profile<'a> {
     fn regions_layout(self, seats: usize) -> Layout {
         let table = &self.data.table;
         let mut layout = if let Some(banded) = table.banded {
-            phone::layout(self.data, self.window, banded)
+            phone::layout(self.data, self.window, &banded)
         } else {
             let anchored = table.anchored.as_ref().expect("validated anchored table");
             let mut layout = desktop::reference(self.data, anchored);
@@ -267,7 +267,7 @@ impl<'a> Profile<'a> {
         let tray = phone::tray_in(
             (self.window, self.data),
             &self.bands().expect("validated banded table"),
-            table.banded.expect("validated banded table"),
+            &table.banded.expect("validated banded table"),
             table.bands.expect("validated banded table"),
             (
                 table.tray_tuning,
@@ -531,7 +531,7 @@ impl<'a> Profile<'a> {
         Some(phone::your_library(
             self.window,
             &self.bands()?,
-            banded,
+            &banded,
             table.camera.card,
         ))
     }

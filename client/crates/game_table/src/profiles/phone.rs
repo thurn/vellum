@@ -199,7 +199,7 @@ fn stack_height(camera: &Camera, middle: f32, (width, row_y, target): (f32, f32,
 
 /// Where the viewer's library stands in their strip, in logical points: the first of the piles
 /// that `piles` places, centred on the strip's middle and as tall as a card of its width.
-pub(super) fn your_library(window: Window, bands: &TableBands, data: Banded, card: Card) -> Rect {
+pub(super) fn your_library(window: Window, bands: &TableBands, data: &Banded, card: Card) -> Rect {
     let width = data.piles.you.width;
     let height = width / ratio(card);
     Rect {
@@ -213,7 +213,7 @@ pub(super) fn your_library(window: Window, bands: &TableBands, data: Banded, car
 /// Where each pile lies and how large its cards are, by side, the viewer's first: in each
 /// player's strip from its left, the library first, as the web's `pileSpot` puts them, the
 /// opponent's clear of the top safe inset.
-fn piles(camera: &Camera, bands: &TableBands, data: Banded) -> ([[Vec2; 3]; 2], [f32; 2]) {
+fn piles(camera: &Camera, bands: &TableBands, data: &Banded) -> ([[Vec2; 3]; 2], [f32; 2]) {
     let window = camera.window;
     let inset = window.safe_area;
     let pile_y = [
@@ -239,7 +239,7 @@ fn piles(camera: &Camera, bands: &TableBands, data: Banded) -> ([[Vec2; 3]; 2], 
 /// Where the shared library, graveyard and exile sit on a banded layout: one column at the left
 /// edge, the library on the seam between the two players' creature rows, the graveyard above it
 /// and the exile pile below it, `gap` points apart.
-fn shared_piles(camera: &Camera, bands: &TableBands, data: Banded) -> ([Vec2; 3], f32) {
+fn shared_piles(camera: &Camera, bands: &TableBands, data: &Banded) -> ([Vec2; 3], f32) {
     let window = camera.window;
     let x = window.safe_area.left + data.shared_piles.left;
     let y = bands.middle.middle() + data.shared_piles.y_offset;
@@ -275,7 +275,7 @@ fn your_hand(
     window: Window,
     bands: &TableBands,
     (ceiling, back_left): (f32, Option<f32>),
-    (data, sizes, card): (Banded, Bands, Card),
+    (data, sizes, card): (&Banded, Bands, Card),
 ) -> HandData {
     let width = bands.right - bands.left;
     let wide = hand_width(width, sizes);
@@ -302,7 +302,7 @@ fn your_hand(
 /// The leftmost a card of the viewer's hand above its front row may reach, in logical points
 /// from the window's left edge: a hand gap right of the viewer's third pile. A table with shared
 /// piles leaves this part of the strip empty, so the same line serves it.
-fn back_left(window: Window, data: Banded) -> f32 {
+fn back_left(window: Window, data: &Banded) -> f32 {
     let piles = window.safe_area.left + data.piles.you.x.z + data.piles.you.width / 2.0;
     piles + data.hand.gap
 }
@@ -313,7 +313,7 @@ fn back_left(window: Window, data: Banded) -> f32 {
 /// notch and the status bar, so here they stand 2 points under the strip's top
 /// (`opponent_hand.rise` is -2), which keeps the raised corners of the fan's tilted cards
 /// inside the safe area too.
-fn opponent_hand(window: Window, bands: &TableBands, data: Banded, card: Card) -> HandData {
+fn opponent_hand(window: Window, bands: &TableBands, data: &Banded, card: Card) -> HandData {
     let theirs = data.opponent_hand.width;
     let fan = theirs * (data.opponent_hand.room + 1.0);
     let right = window.size.width - window.safe_area.right - data.opponent_hand.right;
@@ -345,7 +345,7 @@ fn opponent_hand(window: Window, bands: &TableBands, data: Banded, card: Card) -
 pub(super) fn tray_in(
     (window, profile): (Window, &ProfileData),
     bands: &TableBands,
-    data: Banded,
+    data: &Banded,
     sizes: Bands,
     (tuning, card, grid_target): (TrayTuning, Card, f32),
 ) -> TraySpace {
@@ -567,7 +567,7 @@ fn life_anchor(window: Window, y: f32, pool_offset: Vec2) -> PlayerAnchor {
 fn centred_stack(
     camera: &Camera,
     bands: &TableBands,
-    (data, creatures_y, target): (Banded, f32, f32),
+    (data, creatures_y, target): (&Banded, f32, f32),
 ) -> CentredStack {
     let middle = bands.middle.middle();
     let right = bands.right - data.stack.side_right;
@@ -594,7 +594,7 @@ fn centred_stack(
 }
 
 /// Fits the table inside the bands, with its stack between the creatures' rows.
-pub(super) fn layout(profile: &ProfileData, window: Window, data: Banded) -> Layout {
+pub(super) fn layout(profile: &ProfileData, window: Window, data: &Banded) -> Layout {
     let table = &profile.table;
     let sizes = table.bands.expect("validated banded table");
     let area = battlefield_with(window, sizes, table.camera.card);
