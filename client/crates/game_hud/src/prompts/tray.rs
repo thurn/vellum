@@ -19,7 +19,7 @@ use super::{Shown, Steps, begin_spans, end_spans, mark_spans, modal_selection, o
 use game_play::light::Span;
 use game_table::table::{Held, TrayKind};
 use glam::Vec2;
-use kit_base::tokens::color;
+use kit_base::tokens::{color, space};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Anchor, Element, Justify, row, text};
 
@@ -321,6 +321,9 @@ pub(super) fn marks(prompt: Option<Shown<'_>>) -> impl Iterator<Item = Span> + '
     (prompt.into_iter()).flat_map(|shown| mark_spans(shown.prompt))
 }
 
+/// The least space between the two words for a row's ends.
+pub(super) const ENDS_GAP: f32 = space::M;
+
 /// The session's words for the left and right ends of a row the tray holds up (`words.piles`),
 /// written in `style` at the two ends of a strip `width` wide whose top left corner is `at`.
 pub(super) fn ends(
@@ -335,6 +338,7 @@ pub(super) fn ends(
     let mut ends = row()
         .name("ends")
         .width(width)
+        .gap(ENDS_GAP)
         .justify_content(Justify::SpaceBetween);
     ends = ends.child(word(&piles[0])).child(word(&piles[1]));
     ends.anchor = Some(Anchor::Point(at, Vec2::ZERO));

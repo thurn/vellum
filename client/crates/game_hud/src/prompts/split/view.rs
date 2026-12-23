@@ -77,11 +77,19 @@ pub(crate) fn ends_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
     let area = *tray_boxes(&held.held(None), space, size).first()?;
     // Arena's words stand in from the box's ends by about two thirds of the heading's height.
     let inset = space.heading * 0.7 / per_point; // scene-literals: 0.7 heading at SN9QFe2kM4Y 29:18.5.
+    let style = ends_label(input);
+    // Enlarged text can take more room than the box leaves, and then the words run on past its
+    // right end.
+    let words = input.profile.data().hud.floating_prompt.map_or(0.0, |hud| {
+        let words = (prompt.words.piles.iter())
+            .map(|pile| hud.text_width(&input.words.format(pile), style.size * input.font_scale));
+        words.sum::<f32>() + tray::ENDS_GAP
+    });
     Some(Rect {
         x: area.x + inset,
         y: area.bottom() + space.gap / per_point,
-        width: (area.width - 2.0 * inset).max(0.0),
-        height: ends_label(input).size,
+        width: (area.width - 2.0 * inset).max(words),
+        height: style.size * input.font_scale,
     })
 }
 
