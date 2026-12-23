@@ -5,9 +5,9 @@
 //! whenever a rule or effect asks for a mana payment".
 //!
 //! The solver does not plan outlets, so a payment by plan in which the payer controls one
-//! offers the plans that pay the whole cost, then each mana ability of a permanent an outlet
-//! could sacrifice, which adds its mana to the pool first (a tapped permanent can still be
-//! sacrificed), then each outlet. A payment by hand offers the outlets beside its taps. Every
+//! offers the plans that pay the whole cost, then each mana ability that may have to add its
+//! mana to the pool first ([`mana::floats_first`]), then each outlet (a tapped permanent can
+//! still be sacrificed). A payment by hand offers the outlets beside its taps. Every
 //! option is offered only if the rest of the cost is still payable after it, so every sequence
 //! of answers ends with the cost paid. Choosing an outlet asks which permanent it takes, one
 //! for each set of interchangeable permanents, and then which color it adds where it adds any
@@ -146,7 +146,7 @@ impl<L: Layout> Found<'_, L> {
 }
 
 /// Adds to `out` the options of a payment by plan of `cost` beside its plans: each mana
-/// ability of a permanent that an outlet could sacrifice, then each outlet, each only if
+/// ability that may have to go first ([`mana::floats_first`]), then each outlet, each only if
 /// `keeps` says the cost is still payable after it. None of them taps or sacrifices `exclude`.
 /// Each `keeps` may search further outlet activations, so a caller that asks only whether
 /// there is an option ([`Found::First`]) stops at the first.
@@ -169,7 +169,7 @@ fn step_options<L: Layout>(
             let Some(slot) = option.slot() else {
                 continue;
             };
-            if !fodder.contains(slot) {
+            if !mana::floats_first(s, t, slot, fodder) {
                 continue;
             }
             for option in mana::each_kind(s, t, option)? {
