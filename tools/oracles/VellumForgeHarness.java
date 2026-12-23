@@ -965,6 +965,7 @@ public final class VellumForgeHarness {
             boolean mine = head != null && isPriorityStep(head, player);
             boolean stop;
             if (stopped || mine && (op(head).equals("answer") || paysForItself(head)
+                    || holdsPriority(head)
                     || head.has("tap_position") && at(head.getAsJsonObject("tap_position")))) {
                 stop = true;
             } else if (head != null && op(head).equals("resolve")) {
@@ -1085,6 +1086,17 @@ public final class VellumForgeHarness {
                 }
             }
             return false;
+        }
+
+        /**
+         * Whether the step casts or activates while something is on the stack. CR 117.4: "If all
+         * players pass in succession ... the spell or ability on top of the stack resolves", which
+         * a script writes as a `resolve` step, so here Vellum's player acted without passing.
+         * `hasChoice` cannot decide it: Forge's `ComputerUtilCost.canPayCost` can refuse a cost
+         * the player can pay, as {1} with only a Mystic Gate untapped.
+         */
+        boolean holdsPriority(JsonObject step) {
+            return !game.getStack().isEmpty() && (op(step).equals("activate") || op(step).equals("cast"));
         }
 
         boolean isPriorityStep(JsonObject step, Player player) {
