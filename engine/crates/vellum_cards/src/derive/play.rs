@@ -59,6 +59,10 @@ pub(super) enum Stimulus {
     PassPriorityTo(Seat),
     /// Stop here, whatever is on the stack.
     Hold,
+    /// Cast, answering what that asks, and stop with the spell on the stack. A reference
+    /// engine plays on and resolves it, so where resolving asks something, resolve it and
+    /// answer that too: the script must leave no question open.
+    Announce,
     /// Resolve the stack, then stop, without following a delayed trigger to its step.
     Quiet,
     /// Keep this run even if the source acted through a rule or replacement.
@@ -427,6 +431,7 @@ pub(super) fn walk(
         }
         let probe = match (s.stack().is_empty(), pending) {
             (_, Some(Stimulus::Hold)) | (true, Some(Stimulus::Quiet)) => break,
+            (true, Some(Stimulus::Announce)) => Action::pass(P0),
             // Done, unless what was done triggered something not yet on the stack.
             (
                 true,
@@ -450,6 +455,10 @@ pub(super) fn walk(
         let Step::Decide(d) = walk.live.position(probe)? else {
             break;
         };
+        let announcing = matches!(pending, Some(Stimulus::Announce));
+        if announcing && d.kind == DecisionKind::Priority && !resolving_asks(&walk.live)? {
+            break;
+        }
         walk.run.touched |= ours(&walk.live);
         let now = *walk.live.state().turn();
         if now.number() > walk.last_turn {
@@ -523,6 +532,7 @@ pub(super) fn walk(
                     Stimulus::AttackThrough(_)
                     | Stimulus::Respond(_)
                     | Stimulus::Hold
+                    | Stimulus::Announce
                     | Stimulus::Quiet
                     | Stimulus::Keep
                     | Stimulus::Aim(_)
@@ -592,7 +602,9 @@ pub(super) fn walk(
                 d.prompt.counter_cost(),
             );
             let answer = first.take().unwrap_or_else(|| {
-                for other in 1..picks.len() {
+                // The mana is spent already, so an announced spell's other answers test nothing.
+                let others = if announcing { 1 } else { picks.len() };
+                for other in 1..others {
                     if taken.insert((question.clone(), other)) {
                         branches.push((walk.clone(), other));
                     }
@@ -616,6 +628,20 @@ pub(super) fn walk(
         }
     }
     Ok(walk)
+}
+
+/// Whether resolving the top of the stack stops to ask something.
+fn resolving_asks(live: &Live) -> Result<bool, String> {
+    if live.state().stack().is_empty() {
+        return Ok(false);
+    }
+    let mut trial = live.clone();
+    trial.position(Action::Resolve)?;
+    trial.act(Action::Resolve)?;
+    Ok(matches!(
+        trial.position(Action::pass(P0))?,
+        Step::Decide(d) if d.kind != DecisionKind::Priority
+    ))
 }
 
 /// Runs `action`, adding it to `actions`, and whether the game is over after it: an action that ends the game ends

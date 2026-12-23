@@ -116,7 +116,7 @@ fn restricted_spell(
     })?;
     out.label = format!("cast a spell with restricted mana from {}", token.name);
     out.cast(def, P0, spell.name);
-    out.stimuli.push(Stimulus::Hold);
+    out.stimuli.push(Stimulus::Announce);
     Some(out)
 }
 

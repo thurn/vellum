@@ -519,3 +519,31 @@ const SPELLBINDER: Scenario = Scenario::new("Spellbinder's card costs its owner 
         Resolve,
         THEM.controls(Prop::Artifact, 1),
     ]);
+
+#[test]
+fn generated_restricted_mana_scenarios_answer_the_spells_target() {
+    let card = CARDS
+        .get(names::WHITE_LOTUS_HIDEOUT)
+        .expect("White Lotus Hideout is implemented");
+    let generated = vellum_cards::derive::for_card(card);
+    assert!(generated.failures.is_empty(), "{:?}", generated.failures);
+    let casts: Vec<_> = generated
+        .scenarios
+        .iter()
+        .filter(|scenario| scenario.name.contains("spend restricted Blue mana"))
+        .collect();
+    assert!(!casts.is_empty());
+    for scenario in casts {
+        assert!(
+            matches!(
+                scenario.actions.last(),
+                Some(Action::Answer {
+                    kind: DecisionKind::Target,
+                    ..
+                })
+            ),
+            "{:?}",
+            scenario.actions
+        );
+    }
+}
