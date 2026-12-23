@@ -35,6 +35,20 @@ fixed in the same session. Newest first.
   now asked that way only when the effect is itself a discard, and as a yes or
   no otherwise. Guard: `vellum_cards`' `prompts.rs` fails any scenario that
   offers one card in place of one.
+- **"Up to two target cards from a single graveyard" could announce two where no
+  graveyard held two.** The number of targets was counted over every graveyard,
+  and the restriction applied only as each target was picked, so the second pick
+  had no candidate. The count is now the most one graveyard holds, and the first
+  pick comes from a graveyard that holds them all. Guard: Qutrub Forayer's
+  scenario, with cards in both graveyards. A target restriction that depends on
+  the earlier targets has to say how many it allows at the count step
+  (`casting/targets/restricted.rs`).
+
+- **"Target permanent that opponent controls" stayed legal after its controller
+  became the caster.** The one-per-opponent restriction was applied as targets
+  were chosen and not as the ability resolved. It now limits the spec's domain,
+  which both steps read. Guard: none for the class; a restriction belongs in the
+  domain unless it depends on the other targets.
 
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
