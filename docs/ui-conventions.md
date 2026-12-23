@@ -2579,6 +2579,15 @@ recordings do not show them.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.
+- **Suspected and harnessed permanents.** A suspected creature wears a
+  "Suspected" label at the foot of its card, and a harnessed permanent a
+  "Harnessed" one, drawn like the label of a copy, until it leaves the
+  battlefield. The label comes with the light that plays on a permanent an
+  effect changes. Both players see it. Under a suspected creature's inspected
+  card are the abilities it has for as long as it is suspected, "Menace" and
+  "This creature can't block." Under a permanent with an ∞ ability is that
+  ability, dim until the permanent is harnessed and bright from then on. No
+  recording shows suspect or harness.
 - **Suspended cards and time counters.** A suspended card waits in its owner's
   exile face up with its time counters on the card's counter badge, as any
   counters on an exiled card are shown. Suspend is seen only when a cascade

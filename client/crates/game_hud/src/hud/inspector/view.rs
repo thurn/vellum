@@ -19,7 +19,7 @@ use vellum_messages::Msg;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{
-    Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation, PlayerView, RefusalView,
+    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation, PlayerView, RefusalView,
     Side as SeatSide, StackItem, ZoneName,
 };
 
@@ -153,6 +153,8 @@ pub struct CardInputs<'a> {
     refused_by: Option<&'a str>,
     /// The original front face shown beside a transformed permanent, headed "Transformed From".
     transformed_from: Option<(&'a str, FaceId)>,
+    /// The printed ∞ abilities of a permanent ([`infinity_lines`]), a paragraph each.
+    infinity: Vec<&'a str>,
     words: &'a Words,
 }
 
@@ -177,7 +179,7 @@ impl<'a> CardInputs<'a> {
         (inspected, controls): (&'a Inspected, &[Rect]),
         profile: Profile,
         view: &'a PlayerView,
-        faces: &FaceList,
+        faces: &'a FaceList,
         words: &'a Words,
     ) -> Option<Self> {
         let object = view
@@ -214,6 +216,13 @@ impl<'a> CardInputs<'a> {
                 Some((other, faces.find(other)?))
             })
             .flatten();
+        let infinity = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
+            .then(|| faces.get(inspected.face)?.text.rules.as_deref())
+            .flatten()
+            .into_iter()
+            .flat_map(str::lines)
+            .filter(|paragraph| paragraph.starts_with('∞'))
+            .collect();
         let data = profile.data().table.inspector?;
         let area = profile.slot(SlotName::Inspector)?.rect;
         let card = profile.card();
@@ -254,6 +263,7 @@ impl<'a> CardInputs<'a> {
             printed: faces.find(name).and_then(|face| faces.get(face)?.printed),
             refused_by,
             transformed_from,
+            infinity,
             words,
         })
     }
@@ -380,6 +390,26 @@ fn private_note(inner: f32, words: &Words) -> Element {
         )
 }
 
+/// The ∞ abilities the face prints, a line each: dim while the permanent does not have them, and
+/// at full strength once it is harnessed ([CR 702.186b]): "“∞ — [Ability]” means “As long as this
+/// permanent is harnessed, it has [ability].”"
+///
+/// [CR 702.186b]: https://yawgatog.com/resources/magic-rules/#R702186b
+fn infinity_lines(input: &CardInputs<'_>, inner: f32) -> impl Iterator<Item = Element> {
+    let harnessed = (input.object.designations).contains(&DesignationView::Harnessed);
+    let ink = if harnessed {
+        color::TEXT
+    } else {
+        color::TEXT_DIM
+    };
+    input.infinity.iter().map(move |line| {
+        text(line)
+            .style(type_style::BODY)
+            .color(ink)
+            .max_width(inner)
+    })
+}
+
 /// The lines of `state`, each a text `inner` wide at most. A creature can hold the same granted
 /// ability once for each source: when each player controls a permanent that grants it, the
 /// creature has it twice, and each line is shown. Siblings must have distinct names, so the nth
@@ -462,6 +492,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
                 .private
                 .then(|| private_note(inner, input.words)),
         )
+        .children(infinity_lines(input, inner))
         .children(lines)
         .children(
             inspected

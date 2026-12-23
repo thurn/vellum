@@ -50,6 +50,7 @@ pub(super) fn instruction<L: Layout>(
             &[LayerChange::AddKeywords(SUSPECTED_KEYWORDS)],
             Duration::Indefinite,
         )?;
+        super::note_affected(run, became, None);
     }
     Ok(Outcome::acted_on(run.state(), became))
 }

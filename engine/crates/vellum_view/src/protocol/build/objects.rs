@@ -1,7 +1,7 @@
 //! Per-object subviews: hand costs, combat roles, and counters.
 
 use vellum_card::{Amount, Designation, Node, Players};
-use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object, Zone};
+use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object, ObjectMarks, Zone};
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId};
@@ -100,7 +100,7 @@ pub(super) fn counter_views<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -
 
 /// The designations of the permanent in `slot` that the view shows ([`DesignationView`]): a
 /// Class's level, from its memo or 1 without one, when `class` says it is a Class, solved,
-/// monstrous, prepared, earthbent and a battle's protector; none off the battlefield, as
+/// monstrous, saddled, suspected, harnessed, prepared, earthbent and a battle's protector; none off the battlefield, as
 /// `on_battlefield` says. Designations are public.
 pub(super) fn designations<L: Layout>(
     obs: Observation<'_, L>,
@@ -129,9 +129,15 @@ pub(super) fn designations<L: Layout>(
     if memos.iter().any(|memo| memo == Memo::Monstrous) {
         out.push(DesignationView::Monstrous);
     }
-    let saddled = |memo: Memo<L>| matches!(memo, Memo::Marks(m) if m.contains(vellum_engine::state::ObjectMarks::SADDLED));
-    if memos.iter().any(saddled) {
-        out.push(DesignationView::Saddled);
+    let marks = obs.shown().marks(slot);
+    for (mark, view) in [
+        (ObjectMarks::SADDLED, DesignationView::Saddled),
+        (ObjectMarks::SUSPECTED, DesignationView::Suspected),
+        (ObjectMarks::HARNESSED, DesignationView::Harnessed),
+    ] {
+        if marks.contains(mark) {
+            out.push(view);
+        }
     }
     if memos.iter().any(|memo| matches!(memo, Memo::Prepared(_))) {
         out.push(DesignationView::Prepared);

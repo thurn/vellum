@@ -6,13 +6,14 @@ use vellum_card::prelude::{
     modify, permanents, permanents_controlled_by, scry, sequence, you,
 };
 use vellum_cards::names::{
-    BATTLEWISE_VALOR, CHARGE, GLORIOUS_ANTHEM, PLAINS, SWAMP, THE_ELDEST_REBORN,
+    BATTLEWISE_VALOR, CHARGE, GLORIOUS_ANTHEM, J_JONAH_JAMESON, MOUNTAIN, PLAINS, SWAMP,
+    THE_ELDEST_REBORN, THE_SOUL_STONE,
 };
 use vellum_cards::{CARDS, props::Prop};
 use vellum_engine::{CardTable, Seat};
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario, TurnStep, advance_to};
 use vellum_session::protocol::{
-    Candidate, DecisionView, GameEvent, ObjectId, PlayerView, Side, Why, ZoneName,
+    Candidate, DecisionView, DesignationView, GameEvent, ObjectId, PlayerView, Side, Why, ZoneName,
 };
 use vellum_session::script::{Act, AffectTone, Script, Step, Subject};
 use vellum_session::{CandidateIndex, Game, Prepared, SessionId, Status, StopsSetting};
@@ -133,6 +134,76 @@ fn static_and_targeted_stat_changes_have_no_affect_cue() {
             }
         }
     }
+}
+
+/// The view in which `name` first has `designation`, from each seat, with the tone of its cue.
+fn designated(
+    scenario: &Scenario,
+    name: &str,
+    designation: DesignationView,
+    tones: [AffectTone; 2],
+) -> [Vec<String>; 2] {
+    let views = common::views(scenario, |_, _, _| {});
+    [0, 1].map(|seat| {
+        let (view, permanent) = views
+            .iter()
+            .find_map(|views| {
+                let view = &views[seat];
+                let permanent = (view.objects.iter()).find(|card| {
+                    card.name.as_deref() == Some(name) && card.designations.contains(&designation)
+                })?;
+                Some((view, permanent))
+            })
+            .expect("both seats see the designation");
+        let cues: Vec<_> = affects(script(view)).map(|(_, step)| &step.act).collect();
+        assert_eq!(
+            cues,
+            [&Act::Affect {
+                subject: object(permanent.slot),
+                tone: tones[seat],
+            }]
+        );
+        permanent.granted.clone()
+    })
+}
+
+#[test]
+fn both_seats_see_a_permanent_become_suspected_or_harnessed() {
+    const SUSPECT: Scenario = Scenario::new("J. Jonah Jameson suspects an opposing creature")
+        .hand(P0, &[J_JONAH_JAMESON])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[Prop::Vanilla])
+        .actions(&[
+            ME.casts(J_JONAH_JAMESON),
+            Resolve,
+            ME.target_count(1),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+        ]);
+    const HARNESS: Scenario = Scenario::new("The Soul Stone is harnessed")
+        .battlefield(
+            P0,
+            &[
+                SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, THE_SOUL_STONE, Prop::Vanilla,
+            ],
+        )
+        .actions(&[ME.activates(THE_SOUL_STONE, 1), Resolve]);
+    let abilities = designated(
+        &SUSPECT,
+        Prop::Vanilla,
+        DesignationView::Suspected,
+        [AffectTone::Harmful; 2],
+    );
+    for lines in abilities {
+        assert_eq!(lines, ["Menace", "This creature can't block."]);
+    }
+    let abilities = designated(
+        &HARNESS,
+        THE_SOUL_STONE,
+        DesignationView::Harnessed,
+        [AffectTone::Helpful; 2],
+    );
+    assert_eq!(abilities, [const { Vec::<String>::new() }; 2]);
 }
 
 fn prepared(cards: &'static CardTable, scenario: &Scenario, human: Seat) -> Game {

@@ -16,6 +16,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::event::Impact;
 
 /// [`KeywordEffect::Harness`](vellum_card::KeywordEffect::Harness) ([CR 701.64a]): "If this
 /// permanent isn’t harnessed, it becomes harnessed." A source that has left the battlefield is
@@ -35,6 +36,7 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     }
     if !became.is_empty() {
         layers::refresh(game.state, game.table, game.sink)?;
+        super::note_affected(run, became, Some(Impact::Helpful));
     }
     Ok(Outcome::acted_on(game.state, became))
 }
