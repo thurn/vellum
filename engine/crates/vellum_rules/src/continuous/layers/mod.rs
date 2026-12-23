@@ -210,9 +210,14 @@ fn recompute<L: Layout>(
         } else {
             Inputs::NONE
         };
+        let merges = t.can(Capability::Merges);
         s.battlefield().iter().fold(counters, |inputs, &slot| {
             let inputs = inputs.union(s.definition(slot).layer_inputs(t));
-            merged::inputs(&s, t, slot, inputs)
+            if merges {
+                merged::inputs(&s, t, slot, inputs)
+            } else {
+                inputs
+            }
         })
     } else {
         Inputs::NONE

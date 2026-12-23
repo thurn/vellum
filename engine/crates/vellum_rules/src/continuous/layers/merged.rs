@@ -21,7 +21,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{Listens, Replaces};
 use crate::state::{AbilityMask, Flag, State};
 use crate::static_ability::Inputs;
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 
 use super::{Apply, Applying, Listed, list_static};
 
@@ -129,15 +129,14 @@ pub(super) fn masks<L: Layout>(
 }
 
 /// `inputs`, what the static abilities so far read, with what those of the cards under the
-/// merged permanent in `slot` read added, in a game with a card that merges.
+/// merged permanent in `slot` read added. Called only in a game with a card that merges.
+#[cold]
+#[inline(never)]
 pub(super) fn inputs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     inputs: Inputs,
 ) -> Inputs {
-    if !t.can(Capability::Merges) {
-        return inputs;
-    }
     faces(s, t, slot).fold(inputs, |inputs, what| inputs.union(what.layer_inputs(t)))
 }

@@ -137,9 +137,8 @@ fn equivalent<L: Layout>(
         return true;
     }
     let named = *named.get_or_init(|| s.named_apart_from_waiting_triggers());
-    let alike = |x: L::Slot, y: L::Slot| {
-        !named.contains(x) && !named.contains(y) && s.signature(x) == s.signature(y)
-    };
+    let alike =
+        |x: L::Slot, y: L::Slot| !named.contains(x) && !named.contains(y) && s.same_signature(x, y);
     let interchangeable = |&(x, y): &(Option<ObjectRef<L>>, Option<ObjectRef<L>>)| match (x, y) {
         (Some(x), Some(y)) => x == y || alike(x.slot, y.slot),
         _ => x == y,
@@ -207,7 +206,7 @@ pub(crate) fn same_trigger_again<L: Layout>(
         return false;
     };
     let alike = |x: ObjectRef<L>, y: ObjectRef<L>| {
-        x == y || (s.is_current(x) && s.is_current(y) && s.signature(x.slot) == s.signature(y.slot))
+        x == y || (s.is_current(x) && s.is_current(y) && s.same_signature(x.slot, y.slot))
     };
     (a.card, a.face, a.ability, a.controller) == (b.card, b.face, b.ability, b.controller)
         && (top.x, top.words, top.modes) == (beneath.x, beneath.words, beneath.modes)

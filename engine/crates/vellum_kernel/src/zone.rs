@@ -592,6 +592,47 @@ impl<L: Layout> State<L> {
         )
     }
 
+    /// Whether the objects in two slots have one [`State::signature`], read where they are:
+    /// building two signatures copies both objects and their derived characteristics, and
+    /// every list of candidates compares its pairs.
+    pub fn same_signature(&self, a: L::Slot, b: L::Slot) -> bool {
+        // Every field is named, so a new one has to be compared or left out here too.
+        let Object {
+            card,
+            incarnation: _,
+            zone,
+            owner,
+            base_controller,
+            flags,
+            damage,
+            counters,
+            attached_to,
+            timestamp: _,
+            face,
+            combat,
+            battlefield_index: _,
+            multiplicity: _,
+        } = self.object(a);
+        let other = self.object(b);
+        let permanent = self.object(a).on_battlefield();
+        let same = *card == other.card
+            && *zone == other.zone
+            && *flags == other.flags
+            && *owner == other.owner
+            && *base_controller == other.base_controller
+            && *face == other.face
+            && *damage == other.damage
+            && *attached_to == other.attached_to
+            && *combat == other.combat
+            && *counters == other.counters
+            && permanent == other.on_battlefield()
+            && (!permanent
+                || (self.derived(a) == self.derived(b) && self.trackers(a) == self.trackers(b)))
+            && self.stored(a) == self.stored(b);
+        debug_assert_eq!(same, self.signature(a) == self.signature(b));
+        same
+    }
+
     /// An opponent cannot match a face-down cast with a card they saw in a hand
     /// (see CR 708.5). Forget the slot bindings for that hand, as when it moves an
     /// unrevealed card to a library (see CR 402.3).

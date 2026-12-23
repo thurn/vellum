@@ -704,16 +704,6 @@ pub(crate) fn target_raise<L: Layout>(
     Ok(wide(more).saturating_sub(wide(less)))
 }
 
-/// Whether some rule in the game changes what a spell costs by what it targets
-/// ([`target_raise`]).
-#[cold]
-#[inline(never)]
-pub(crate) fn priced_by_targets(t: &GameTable) -> bool {
-    t.rules_of(RuleKind::SpellCost).iter().any(|id| {
-        matches!(t.rule(id).what, Governed::SpellCosts { spells, .. } if spells.reads_spell_targets())
-    })
-}
-
 /// Whether every rule in the game that changes what a spell costs by what it targets can only
 /// raise the cost ([`target_raise`]), so an unpayable partial target choice cannot become
 /// payable by choosing more targets.

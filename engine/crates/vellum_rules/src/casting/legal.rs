@@ -326,8 +326,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     }
     // A spell that costs less for some targets may be payable with those alone, which the check
     // of its targets below finds.
-    let ability = face.spell_ability_with(costs);
-    if !(TARGETS && target_costs::may_fall(t, ability))
+    let may_fall = TARGETS
+        && target_costs::priced(t)
+        && target_costs::may_fall(t, face.spell_ability_with(costs));
+    if !may_fall
         && let Some(refusal) = {
             let x = u64::from(least.unwrap_or(0));
             cost_refusal(x, base(x))
@@ -340,20 +342,23 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     {
         return Some(refusal);
     }
+    if !TARGETS {
+        return None;
+    }
+    let ability = face.spell_ability_with(costs);
     let itself = Itself::casting(slot, face_index);
-    (TARGETS
-        && (!targetable(s, t, ability, player, itself, 0, None)
-            || (!costs.is_empty()
-                && t.can(Capability::ModalSpells)
-                && super::modal::entwine_refused(s, t, face, costs, player, itself))
-            || (target_costs::priced(t)
-                && !target_costs::some_payable(s, t, ability, face, player, itself, 0, |raise| {
-                    let x = u64::from(least.unwrap_or(0));
-                    let mut cost = base(x);
-                    cost.generic = target_costs::add(cost.generic, raise);
-                    Ok(cost_refusal(x, cost).is_none())
-                })
-                .unwrap_or(true))))
+    (!targetable(s, t, ability, player, itself, 0, None)
+        || (!costs.is_empty()
+            && t.can(Capability::ModalSpells)
+            && super::modal::entwine_refused(s, t, face, costs, player, itself))
+        || (target_costs::priced(t)
+            && !target_costs::some_payable(s, t, ability, face, player, itself, 0, |raise| {
+                let x = u64::from(least.unwrap_or(0));
+                let mut cost = base(x);
+                cost.generic = target_costs::add(cost.generic, raise);
+                Ok(cost_refusal(x, cost).is_none())
+            })
+            .unwrap_or(true)))
     .then_some(Refusal::Target)
 }
 

@@ -450,6 +450,7 @@ impl GameTable {
             capabilities,
             rule_changes.of_kind(rule_changes::RuleKind::Player),
         );
+        capabilities |= capability::target_prices(&rule_changes);
         if listens_anywhere.intersects(Listens::LEAVING | EventKind::LeavesGraveyard) {
             capabilities |= Capability::LooksBackOnLeaving.bit();
         }

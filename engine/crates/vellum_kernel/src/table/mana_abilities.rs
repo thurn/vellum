@@ -150,13 +150,19 @@ pub(super) fn chooses_one_kind(a: &Ability) -> bool {
 /// or one with a condition ("Activate only if you control three or
 /// more artifacts") or an activation limit (exhaust, once each turn), which the plan reads before it activates
 /// the ability.
+#[inline]
 pub fn is_planned(a: &Ability) -> bool {
+    // Tested apart, where it is inlined: most abilities a scan reads make no mana.
+    a.kind() == AbilityKind::Mana && plans_mana(a)
+}
+
+/// [`is_planned`] for a mana ability.
+fn plans_mana(a: &Ability) -> bool {
     is_priced(a)
-        || (a.kind() == AbilityKind::Mana
-            && ((a.produces() == vellum_card::ManaSet::NONE && !has_dynamic_kinds(a))
-                || chooses_one_kind(a)
-                || a.condition().is_some()
-                || a.limit() != Limit::None))
+        || (a.produces() == vellum_card::ManaSet::NONE && !has_dynamic_kinds(a))
+        || chooses_one_kind(a)
+        || a.condition().is_some()
+        || a.limit() != Limit::None
 }
 
 /// Whether a mana ability costs a fixed mana price and {T}, with an optional sacrifice of

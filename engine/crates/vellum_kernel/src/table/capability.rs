@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Records which game mechanics the current card pool can use.
 
-use vellum_card::Face;
+use vellum_card::{Face, Governed};
 
 #[cfg(doc)]
 use crate::static_ability::Inputs;
@@ -18,7 +18,7 @@ mod set;
 pub use set::Capabilities;
 
 use crate::event::{EventKind, Listens};
-use crate::rule_changes::Rules;
+use crate::rule_changes::{RuleChanges, RuleKind, Rules};
 
 impl super::GameTable {
     /// Whether rules can change the cost or legality of a spell when its caster chooses X.
@@ -247,8 +247,6 @@ pub enum Capability {
     /// permanent, the rows of the table of grants it has (`vellum_rules`' `trigger`), for the
     /// kinds those abilities listen to ([`super::GameTable::listens_granted`]).
     GrantsTriggers,
-    /// A trigger listens for another ability triggering (see CR 603.3b).
-    AbilityTriggers,
     /// A card has a dies, leaves-the-battlefield or leaves-a-graveyard trigger, which is
     /// matched before the objects move (see CR 603.10a).
     LooksBackOnLeaving,
@@ -553,9 +551,19 @@ pub enum Capability {
     /// A card asks how many turns of the game a player has begun, so each turn that is not the
     /// one the turn order alone would give is noted ([`crate::turn::begun`]).
     TurnsBegun,
+    /// A filter compares with its source's power ([`vellum_card::StatValue::SourcePower`]), so
+    /// choosing a target looks for that comparison in the target's filter. Many more games
+    /// have [`Capability::ReadsSourceStats`], which an amount of the source's own sets too.
+    ComparesSourcePower,
+    /// A rule changes what a spell costs by what it targets
+    /// ([`vellum_card::Filter::Targets`]), as "Spells that target this creature cost {2} more"
+    /// does, so a target choice is checked against what the caster can pay.
+    PricesByTargets,
+    /// A trigger listens for another ability triggering (see CR 603.3b).
+    AbilityTriggers,
 }
 
-const _: () = assert!((Capability::TurnsBegun as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::AbilityTriggers as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()
@@ -577,6 +585,18 @@ pub(super) fn life_gain_rules(capabilities: Capabilities, player_rules: Rules) -
         capabilities.contains(Capability::LifeGained) || !player_rules.is_empty(),
         Capability::LifeGainRules,
     )
+}
+
+/// Whether some rule in the game changes what a spell costs by what it targets, found once here
+/// because every cast the rules list asks.
+pub(super) fn target_prices(changes: &RuleChanges) -> Capabilities {
+    let priced = changes.of_kind(RuleKind::SpellCost).iter().any(|id| {
+        matches!(
+            changes.get(id).what,
+            Governed::SpellCosts { spells, .. } if spells.reads_spell_targets()
+        )
+    });
+    Capabilities::when(priced, Capability::PricesByTargets)
 }
 
 impl super::GameTable {

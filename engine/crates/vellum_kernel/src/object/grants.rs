@@ -210,7 +210,18 @@ impl<L: Layout> GrantRef<L> {
     }
 
     /// The face that printed the grant and its index on that face.
+    #[inline]
     pub fn printed(self, t: &crate::table::GameTable) -> (FaceIx, GrantIx) {
+        if self.grant.index() < t.def(self.card).front().grants.len() {
+            return (FaceIx::FRONT, self.grant);
+        }
+        self.printed_past_front(t)
+    }
+
+    /// [`GrantRef::printed`] for a grant that the front face does not print.
+    #[cold]
+    #[inline(never)]
+    fn printed_past_front(self, t: &crate::table::GameTable) -> (FaceIx, GrantIx) {
         let def = t.def(self.card);
         let mut index = self.grant.index();
         for face in def.face_ixs() {
@@ -227,8 +238,13 @@ impl<L: Layout> GrantRef<L> {
     }
 
     /// The ability printed on the face that supplied the grant.
+    #[inline]
     pub fn ability(self, t: &crate::table::GameTable) -> &'static vellum_card::Ability {
-        let (face, grant) = self.printed(t);
+        // Nearly every grant is printed on a front face.
+        if let Some(ability) = t.def(self.card).front().grants.get(self.grant.index()) {
+            return ability;
+        }
+        let (face, grant) = self.printed_past_front(t);
         &t.def(self.card).face(face).grants[grant.index()]
     }
 }

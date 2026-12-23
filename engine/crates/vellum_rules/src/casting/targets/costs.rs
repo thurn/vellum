@@ -13,7 +13,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Face, SpecIx, TargetSpec, Words};
-use crate::continuous::spell_cost::{priced_by_targets, target_raise, targets_only_raise};
+use crate::continuous::spell_cost::{target_raise, targets_only_raise};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -37,7 +37,7 @@ struct SpecNeed {
 /// target choice is checked against what the caster can pay.
 #[inline]
 pub(in crate::casting) fn priced(t: &GameTable) -> bool {
-    t.can(Capability::ManaValueAmount) && priced_by_targets(t)
+    t.can(Capability::PricesByTargets)
 }
 
 /// Whether a spell with `ability`, which requires a target, may cost less for some targets than

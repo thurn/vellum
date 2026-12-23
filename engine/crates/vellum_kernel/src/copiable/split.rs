@@ -62,12 +62,17 @@ impl<L: Layout> Copiable<L> {
     /// The copiable keyword abilities, including those of both halves where they exist
     /// (see CR 709.4c), merged components (see CR 702.140e), and copy exceptions
     /// (see CR 707.9a).
+    #[inline]
     pub fn keywords(self, t: &GameTable) -> Keywords {
         let keywords = self.face(t).keywords;
         let keywords = self
             .other_half(t)
             .map_or(keywords, |half| keywords.union(half.keywords));
-        self.with_keyword_additions(t, keywords)
+        if self.is_excepted() {
+            self.with_keyword_additions(t, keywords)
+        } else {
+            keywords
+        }
     }
 
     /// Reads copy exceptions and merged components in order. A color exception omits the

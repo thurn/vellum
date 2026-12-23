@@ -44,12 +44,31 @@ pub fn decision<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<Decision<L>, Full> {
-    crate::mana::approximate::take();
-    let d = decision_of(s, t, sink)?;
-    if crate::mana::approximate::take() && std::mem::size_of::<L::Mana>() == 1 {
+    let built = unchecked_decision(s, t, sink);
+    if built.is_ok() && lists_unpriced::<L>() {
         return Err(Full::here());
     }
-    Ok(d)
+    built
+}
+
+/// [`decision`] before its check of what it lists: the caller asks [`lists_unpriced`] next, and
+/// treats the decision as `Full` if it says so. The engine's own loop reads decisions this way
+/// because the check inside [`decision`] makes the compiler copy each one twice.
+#[inline]
+pub(super) fn unchecked_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<Decision<L>, Full> {
+    crate::mana::approximate::take();
+    decision_of(s, t, sink)
+}
+
+/// Whether the decision just built may list a spell on a payability answer that was assumed
+/// ([`crate::mana::approximate`]), in a layout that can still widen.
+#[inline]
+pub(super) fn lists_unpriced<L: Layout>() -> bool {
+    crate::mana::approximate::take() && std::mem::size_of::<L::Mana>() == 1
 }
 
 #[allow(clippy::too_many_lines)]

@@ -68,6 +68,14 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// (see [CR 603.3d](https://yawgatog.com/resources/magic-rules/#R6033d)).
 pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
     let profile = s.profile();
+    // No seat of a game between agents asks for any of these.
+    if (profile.taps_mana)
+        .union(profile.asks_payment)
+        .union(profile.asks_targets)
+        .is_empty()
+    {
+        return false;
+    }
     (profile.taps_mana.contains(d.player)
         && (matches!(
             d.prompt.purpose,

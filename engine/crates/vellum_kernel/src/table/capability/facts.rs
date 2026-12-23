@@ -184,8 +184,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::Stat {
             value: StatValue::SourcePower,
             ..
-        })
-        | Node::Amount(
+        }) => Capability::ReadsSourceStats.bit() | Capability::ComparesSourcePower.bit(),
+        Node::Amount(
             Amount::Power(Objects::This)
             | Amount::Toughness(Objects::This)
             | Amount::Counters(Objects::This, _)

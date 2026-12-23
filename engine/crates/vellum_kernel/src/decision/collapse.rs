@@ -66,7 +66,6 @@ fn collapse_with<L: Layout>(
     slots: impl Iterator<Item = L::Slot>,
     prefer: impl Fn(L::Slot, L::Slot) -> bool,
 ) -> Bitboard<L::Slot> {
-    let signature = |slot: L::Slot| s.signature(slot);
     let known = |slot: L::Slot| {
         matches!(s.object(slot).zone(), Zone::Hand | Zone::Library).then(|| s.who_knows(slot))
     };
@@ -83,13 +82,12 @@ fn collapse_with<L: Layout>(
             continue;
         }
         let named = *named.get_or_init(|| s.named());
-        let own = OnceCell::new();
         if !named.contains(slot)
             && let Some(previous) = kept.iter().find(|&k| {
                 !named.contains(k)
                     && of_card(k)
                     && known(k) == known(slot)
-                    && signature(k) == *own.get_or_init(|| signature(slot))
+                    && s.same_signature(k, slot)
             })
         {
             if !prefer(slot, previous) {

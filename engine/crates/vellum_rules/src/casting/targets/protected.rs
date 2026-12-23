@@ -59,7 +59,13 @@ pub(super) fn targetable_objects<L: Layout>(
         if s.permanent_at(slot).is_none() {
             return true;
         }
-        let keywords = s.keywords(t, slot);
+        let keywords = s.derived(slot).keywords;
+        if !keywords.contains(Keywords::SHROUD)
+            && !keywords.contains(Keywords::HEXPROOF)
+            && keywords.hexproof_colors().is_empty()
+        {
+            return true;
+        }
         if shroud && keywords.contains(Keywords::SHROUD) {
             return false;
         }

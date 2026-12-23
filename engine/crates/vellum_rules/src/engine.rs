@@ -37,6 +37,7 @@ pub use paused::{observe, paused_events, view};
 pub use questions::decision;
 pub use questions::refusal;
 pub(crate) use questions::{controlled, land_face, playable_lands, priority_decision};
+use questions::{lists_unpriced, unchecked_decision};
 use questions::{only_idle, perform_machine};
 
 /// `player` concedes, ending the game, unless it is over already
@@ -265,13 +266,17 @@ fn advance<L: Layout>(
         if t.looks_at_library_top() {
             library_top::look_at_tops(s, t, &mut x.events);
         }
-        let d = match decision(s, t, &mut x.events) {
+        let d = match unchecked_decision(s, t, &mut x.events) {
             Ok(d) => d,
             Err(full) => {
                 stall_full(s, x, full);
                 continue;
             }
         };
+        if lists_unpriced::<L>() {
+            stall_full(s, x, Full::here());
+            continue;
+        }
         debug_assert!(!d.is_empty());
         let priority = d.kind == DecisionKind::Priority;
         let forced = (d.len() == 1 || only_idle(s, t, &d))
@@ -347,7 +352,8 @@ pub fn apply<L: Layout>(
     }
     #[cfg(debug_assertions)]
     assert_sound(s, t, x);
-    match decision(s, t, &mut x.events) {
+    match unchecked_decision(s, t, &mut x.events) {
+        Ok(_) if lists_unpriced::<L>() => stall_full(s, x, Full::here()),
         Ok(d) => {
             debug_assert!(d.accepts(c), "choice out of range: {c:?} for {d:?}");
             stall_if_full(perform(s, t, x, a, &d, c), s, x);

@@ -108,14 +108,17 @@ fn numbers() {
         (Capability::ExcessDamage, 135),
         (Capability::ReadsUnspentMana, 136),
         (Capability::Mayhem, 137),
-        (Capability::PlayedFromElsewhere, 139),
-        (Capability::TurnsBegun, 140),
+        (Capability::PlayedFromElsewhere, 138),
+        (Capability::TurnsBegun, 139),
+        (Capability::ComparesSourcePower, 140),
+        (Capability::PricesByTargets, 141),
+        (Capability::AbilityTriggers, 142),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::TurnsBegun as u32) < Capabilities::BITS);
+    assert!((Capability::AbilityTriggers as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
