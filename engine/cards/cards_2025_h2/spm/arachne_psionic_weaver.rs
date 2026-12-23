@@ -68,6 +68,7 @@ pub mod scenarios {
                 P1,
                 &[Card::LightningBolt, Card::Mountain, Card::GrizzlyBears],
             )
+            .interaction(&[Card::LightningBolt])
             .actions(&[
                 ME.casts(ARACHNE),
                 Resolve,
