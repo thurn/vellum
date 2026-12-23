@@ -74,10 +74,12 @@ fn an_urgent_ticket_goes_one_past_a_full_fleet_while_the_cloud_is_at_its_cap() {
     }
 
     // Two urgent fixes arrive. Each machine takes one past its limit, and only one.
-    let urgent: Vec<TicketId> = ["urgent one", "urgent two"]
+    let mut urgent: Vec<TicketId> = ["urgent one", "urgent two"]
         .into_iter()
         .map(|title| ticket(&mut conn, title, &[], "engine/src/urgent.rs"))
         .collect();
+    // They tie on allocation and age, so the lower of their random ids goes first.
+    urgent.sort_unstable_by(|a, b| a.as_str().cmp(b.as_str()));
     for id in &urgent {
         set_allocation(&conn, id, 1000);
     }
