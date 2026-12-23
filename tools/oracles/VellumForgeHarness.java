@@ -403,6 +403,18 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * GameState moves each setup permanent onto the battlefield, so Forge would count it among
+         * those that entered this turn. Vellum's setup permanents were there before the turn. The
+         * first reset moves the list to last turn's and the second forgets it.
+         */
+        void forgetSetupArrivals() {
+            for (Player owner : game.getPlayers()) {
+                owner.getZone(ZoneType.Battlefield).resetCardsAddedThisTurn();
+                owner.getZone(ZoneType.Battlefield).resetCardsAddedThisTurn();
+            }
+        }
+
         /** Marks setup permanents with `"sick": true` as summoning-sick (CR 302.6). */
         void applySickSetup() {
             if (!scenario.has("sick")) {
@@ -460,6 +472,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(List.of(scenario.get("state").getAsString().split("\n")));
                 setup.apply(game);
+                forgetSetupArrivals();
                 applySickSetup();
                 protectBattles();
                 applyCommanderSetup();

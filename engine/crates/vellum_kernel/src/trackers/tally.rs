@@ -29,6 +29,8 @@ impl Count {
             Tally::ManaSpentOnSpells => Some(Count::ManaSpentOnSpells),
             Tally::PermanentsSacrificed => Some(Count::PermanentsSacrificed),
             Tally::LandsEntered => Some(Count::LandsEntered),
+            Tally::CardsDiscarded => Some(Count::CardsDiscarded),
+            Tally::CreaturesEntered => Some(Count::CreaturesEntered),
             Tally::PermanentsLeft | Tally::DealtDamage => None,
         }
     }
@@ -52,7 +54,9 @@ impl TurnFlag {
             | Tally::Crimes
             | Tally::ManaSpentOnSpells
             | Tally::PermanentsSacrificed
-            | Tally::LandsEntered => None,
+            | Tally::LandsEntered
+            | Tally::CardsDiscarded
+            | Tally::CreaturesEntered => None,
         }
     }
 }

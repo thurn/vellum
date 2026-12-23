@@ -660,17 +660,17 @@ def cast_answers(
             "Warp",
             # The aftermath half is cast by its name from the graveyard, and nothing is asked.
             "Aftermath",
-            # The keyed ways are spell abilities XMage's cast command selects.
+            # These, as overload, are spell abilities that XMage's cast command selects.
+            "Cleave",
             "Spectacle",
             "Surge",
             "WebSlinging",
             "Sneak",
             "JumpStart",
             "Mayhem",
+            "Retrace",
             # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
             "Harmonize",
-            # Cleave, as overload, is a spell ability XMage's cast command selects.
-            "Cleave",
         ):
             answers.append(("", None))
         elif not option["alternative"]:

@@ -1,7 +1,8 @@
 //! Conditions that ask what happened earlier in the turn.
 
-use crate::{ColorWords, Colors, Players};
+use crate::{ColorWords, Colors, Filter, Players, Zone};
 
+use super::super::filters::Kind;
 use super::super::words::{colors as color_names, list};
 use super::Ctx;
 
@@ -13,7 +14,36 @@ impl Ctx {
         colors: Colors,
         positive: bool,
     ) -> String {
-        let (who, verb) = match players {
+        let (who, verb) = self.has_cast(players, positive);
+        let colors = color_names(ColorWords::new(colors).read(&self.words));
+        format!(
+            "{who} {verb} cast a {} spell this turn",
+            list(&colors, "or")
+        )
+    }
+
+    /// "[You've|You haven't|An opponent has] cast a spell [filter] this turn"
+    /// ([`crate::Condition::CastSpellThisTurn`]).
+    pub(super) fn cast_spell_this_turn(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        positive: bool,
+    ) -> String {
+        let (who, verb) = self.has_cast(players, positive);
+        let has_cast = if (players, positive) == (Players::You, true) {
+            "you've".to_owned()
+        } else {
+            format!("{who} {verb}")
+        };
+        let spell = self.noun(filter, Kind::Spell).indefinite(Kind::Spell);
+        format!("{has_cast} cast {spell} this turn")
+    }
+
+    /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and
+    /// "haven't".
+    fn has_cast(&mut self, players: Players, positive: bool) -> (String, &'static str) {
+        match players {
             Players::EachOpponent if positive => ("an opponent".to_owned(), "has"),
             Players::EachOpponent => ("no opponent".to_owned(), "has"),
             Players::EachPlayer if positive => ("a player".to_owned(), "has"),
@@ -31,11 +61,18 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife) => (self.player(other), if positive { "has" } else { "hasn't" }),
-        };
-        let colors = color_names(ColorWords::new(colors).read(&self.words));
-        format!(
-            "{who} {verb} cast a {} spell this turn",
-            list(&colors, "or")
-        )
+        }
+    }
+}
+
+/// The zone a spell was cast from, as "if you cast it from your hand" says it.
+pub(super) const fn cast_zone(zone: Zone) -> &'static str {
+    match zone {
+        Zone::Hand => "your hand",
+        Zone::Graveyard => "your graveyard",
+        Zone::Library => "your library",
+        Zone::Command => "the command zone",
+        Zone::Exile => "exile",
+        Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => "another zone",
     }
 }

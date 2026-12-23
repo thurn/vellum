@@ -22,6 +22,14 @@ pub trait LayerResults {
     /// The number of permanents that pass `filter`, read for the controller of the
     /// permanent with the ability.
     fn count(&self, filter: Filter) -> usize;
+
+    /// The number of permanents that pass `filter`, as [`LayerResults::count`] reads them, but
+    /// the permanent with the ability.
+    fn count_others(&self, filter: Filter) -> usize {
+        self.count(filter) - usize::from(self.is(filter))
+    }
+
+    /// The number of cards in the hand of the controller of the permanent with the ability.
     fn own_hand(&self) -> u32;
 
     /// The controller of the permanent with the ability as the layers so far left it: after

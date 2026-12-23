@@ -10,7 +10,7 @@
 //!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
-use vellum_card::Span;
+use vellum_card::{Filter, Span};
 
 use super::Count;
 use crate::table::{Capability, GameTable};
@@ -46,6 +46,9 @@ pub struct Tallies {
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
+    /// The filters of the spells the cards of the game ask whether a player cast this turn
+    /// ([`Tallies::cast_filters`]).
+    cast_filters: Vec<&'static Filter>,
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
@@ -65,19 +68,22 @@ impl Tallies {
         places: [None; TALLY_PLACES],
         last_turn: Vec::new(),
         layers: false,
+        cast_filters: Vec::new(),
     };
 
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
     /// `reads`. Reading a count of last turn reads it of this turn too, since last turn's is
     /// this turn's as the turn ended. `layers` says whether a static ability reads a tally as
-    /// its layer applies.
+    /// its layer applies, and `cast_filters` are the kinds of spell a card asks about.
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
         layers: bool,
+        cast_filters: Vec<&'static Filter>,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
+        tallies.cast_filters = cast_filters;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -151,6 +157,14 @@ impl Tallies {
     #[inline]
     pub const fn in_layers(&self) -> bool {
         self.layers
+    }
+
+    /// The filters of the spells the cards of the game ask whether a player cast this turn
+    /// (`vellum_card`'s `Condition::CastSpellThisTurn`), each once. A filter's position is its
+    /// bit in [`Count::SpellKindsCast`].
+    #[inline]
+    pub fn cast_filters(&self) -> &[&'static Filter] {
+        &self.cast_filters
     }
 }
 

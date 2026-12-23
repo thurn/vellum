@@ -17,7 +17,7 @@
 //! [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Filter, Modification, Objects, Players, Types, Words, Zone};
+use vellum_card::{Amount, Filter, Modification, Objects, Players, Stat, Types, Words, Zone};
 
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -207,6 +207,19 @@ impl<L: Layout> State<L> {
                 .permanents_passing(t, filter, you, words)
                 .map(|permanent| self.counters_on_each(permanent, kind))
                 .fold(0, usize::saturating_add),
+            Amount::Greatest(
+                Stat::ManaValue,
+                &Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+            ) => {
+                let greatest = self
+                    .permanents_passing(t, filter, you, words)
+                    .map(|permanent| self.mana_value(t, permanent))
+                    .max();
+                usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
+            }
             Amount::Count(objects) => {
                 let (scope, filter) =
                     graveyard_cards(objects).expect("card table checks graveyard amounts");

@@ -100,6 +100,7 @@ impl Ctx {
                 let condition = self.condition(condition);
                 vec![format!("{text} if {condition}")]
             }
+            // See `sets_base_pt_alone` for the exception.
             Some(
                 condition @ Condition::Compare(
                     Amount::UnspentMana(_)
@@ -110,7 +111,7 @@ impl Ctx {
                     _,
                     Amount::Fixed(_),
                 ),
-            ) if ability.layer().is_some() => {
+            ) if (ability.layer()).is_some_and(|layer| !sets_base_pt_alone(layer)) => {
                 vec![format!("{text} as long as {}", self.condition(condition))]
             }
             // "During your turn, this creature has first strike and deathtouch."
@@ -216,6 +217,13 @@ impl Ctx {
         );
         format!("as long as {name} isn't on the battlefield, {text}")
     }
+}
+
+/// Whether all `layer` does is set a base power and toughness, which Oracle text says after a
+/// condition on the cards in a graveyard: "As long as there are eight or more cards in your
+/// graveyard, Doc Ock has base power and toughness 8/8." Any other change comes before it.
+const fn sets_base_pt_alone(layer: &LayerSpec) -> bool {
+    matches!(layer.modifications, [Modification::SetBasePt(..)])
 }
 
 /// Combine the power, toughness and subtype of an added creature type into one noun.

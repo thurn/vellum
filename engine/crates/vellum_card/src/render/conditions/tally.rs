@@ -78,10 +78,11 @@ impl Ctx {
                 return Some(format!("no creatures died {when}"));
             }
             // "No land entered the battlefield under your control this turn".
-            (Tally::LandsEntered, Some(false)) => {
+            (Tally::LandsEntered | Tally::CreaturesEntered, Some(false)) => {
                 let whose = self.possessive(players);
+                let what = entered_noun(tally);
                 return Some(format!(
-                    "no land entered the battlefield under {whose} control {when}"
+                    "no {what} entered the battlefield under {whose} control {when}"
                 ));
             }
             _ => {}
@@ -168,8 +169,10 @@ impl Ctx {
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
-            Tally::LandsEntered => format!(
-                "{many} lands entered the battlefield under {} control {when}",
+            Tally::CardsDiscarded => format!("{who} discarded {many} cards {when}"),
+            Tally::LandsEntered | Tally::CreaturesEntered => format!(
+                "{many} {}s entered the battlefield under {} control {when}",
+                entered_noun(tally),
                 whose(who, you)
             ),
             Tally::PermanentsLeft | Tally::DealtDamage => return None,
@@ -246,9 +249,11 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             let whose = whose(who, you);
             format!("a permanent left the battlefield under {whose} control {when}")
         }
-        Tally::LandsEntered => {
+        Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
+        Tally::LandsEntered | Tally::CreaturesEntered => {
             let whose = whose(who, you);
-            format!("a land entered the battlefield under {whose} control {when}")
+            let what = entered_noun(tally);
+            format!("a {what} entered the battlefield under {whose} control {when}")
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
@@ -268,10 +273,22 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Crimes => "commit a crime",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
         Tally::PermanentsSacrificed => "sacrifice a permanent",
-        Tally::CreaturesDied | Tally::PermanentsLeft | Tally::DealtDamage | Tally::LandsEntered => {
-            return None;
-        }
+        Tally::CardsDiscarded => "discard a card",
+        Tally::CreaturesDied
+        | Tally::PermanentsLeft
+        | Tally::DealtDamage
+        | Tally::LandsEntered
+        | Tally::CreaturesEntered => return None,
     })
+}
+
+/// What a tally of permanents that entered the battlefield counts: "land" or "creature".
+const fn entered_noun(tally: Tally) -> &'static str {
+    if matches!(tally, Tally::LandsEntered) {
+        "land"
+    } else {
+        "creature"
+    }
 }
 
 /// "Your", or "[who]'s", before "control".

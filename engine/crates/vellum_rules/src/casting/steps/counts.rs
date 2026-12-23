@@ -41,6 +41,7 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
     if t.can(Capability::SpellColorsCast) {
         s.note_colors_cast(t, controller, s.colors(t, object.slot));
     }
+    s.note_spell_kinds(t, controller, object.slot)?;
     Ok(())
 }
 

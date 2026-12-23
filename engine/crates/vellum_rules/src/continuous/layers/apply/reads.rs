@@ -5,7 +5,7 @@
 
 use vellum_kernel::static_ability::{self, GraveyardScope};
 
-use vellum_card::Amount;
+use vellum_card::{Amount, Stat};
 
 use super::filter_reads;
 use crate::card::Objects;
@@ -70,7 +70,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => of(amount),
             Amount::Count(&Objects::All { filter, .. })
-            | Amount::Counters(Objects::All { filter, .. }, _) => filter_reads(filter),
+            | Amount::Counters(Objects::All { filter, .. }, _)
+            | Amount::Greatest(Stat::ManaValue, &Objects::All { filter, .. }) => {
+                filter_reads(filter)
+            }
             Amount::Distinct(vellum_card::Quality::Color, &Objects::All { filter, .. }) => {
                 filter_reads(filter).union(Characteristics::COLORS)
             }

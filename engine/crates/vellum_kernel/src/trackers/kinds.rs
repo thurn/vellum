@@ -80,7 +80,8 @@ kinds! {
 
 kinds! {
     /// A kind of count kept for each player: the closed list. Each is how many times
-    /// something the player did happened this turn, and is kept at the place the game's table
+    /// something the player did happened this turn ([`Count::SpellKindsCast`] is a set of bits
+    /// instead), and is kept at the place the game's table
     /// assigns it ([`crate::GameTable::tally_place`]), this turn's and last turn's apart. The
     /// first five are kept when the game's cards have the capability of their own name, the
     /// others where a card of the game reads them. New kinds are appended: the table numbers
@@ -163,6 +164,28 @@ kinds! {
         ///
         /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
         LandsEntered = "lands that entered the battlefield this turn" => None,
+        /// The cards the player discarded this turn (see [CR 701.9a]): "To discard a card, move
+        /// it from its owner's hand to that player's graveyard." A card that a replacement
+        /// effect sent elsewhere was discarded too. Green Goblin, Revenant's "for each card
+        /// you've discarded this turn" reads it.
+        ///
+        /// [CR 701.9a]: https://yawgatog.com/resources/magic-rules/#R7019a
+        CardsDiscarded = "cards discarded this turn" => None,
+        /// The creatures that entered the battlefield under the player's control this turn,
+        /// tokens included (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
+        /// permanent enters the battlefield." Spider-UK's "if two or more creatures entered the
+        /// battlefield under your control this turn" reads it.
+        ///
+        /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+        CreaturesEntered = "creatures that entered the battlefield this turn" => None,
+        /// Which kinds of spell the player cast this turn, of those the cards of the game ask
+        /// about (`vellum_card`'s `Condition::CastSpellThisTurn`): not a count but one bit for
+        /// each filter, by the number the game's table gives it
+        /// ([`crate::trackers::Tallies::cast_filters`]). Each is noted as the spell becomes cast
+        /// (see [CR 601.2i]): "the spell becomes cast."
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        SpellKindsCast = "kinds of spell cast this turn, one bit each" => None,
     }
 }
 

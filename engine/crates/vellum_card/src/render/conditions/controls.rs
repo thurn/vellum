@@ -111,9 +111,10 @@ impl Ctx {
         }
         if let Some(noun) = self.noun_without_you(filter, Kind::Permanent) {
             // "unless you control another Giant" of a card that calls itself "this
-            // creature"; a card that names itself says "a red permanent other than Ajani,
-            // Nacatl Avenger".
-            if other && self.this.starts_with("this ") {
+            // creature", and "as long as you control another Villain" of any card that asks for
+            // a subtype alone; a card that names itself otherwise says "a red permanent other
+            // than Ajani, Nacatl Avenger".
+            if other && (self.this.starts_with("this ") || asks_subtype_alone(filter)) {
                 return Some(format!(
                     "you control another {}",
                     noun.singular(Kind::Permanent)
@@ -134,4 +135,15 @@ impl Ctx {
             None
         }
     }
+}
+
+/// Whether all `filter` asks of a permanent besides who controls it is a subtype.
+fn asks_subtype_alone(filter: Filter) -> bool {
+    let parts = if let Filter::All(filters) = filter {
+        filters
+    } else {
+        &[filter][..]
+    };
+    (parts.iter()).all(|part| matches!(part, Filter::SubtypeWord(_) | Filter::Whose(_)))
+        && (parts.iter()).any(|part| matches!(part, Filter::SubtypeWord(_)))
 }

@@ -62,6 +62,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -76,7 +77,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         Condition::Is(_, filter) => mentions(*filter),
         Condition::Compare(..) => compares(
             condition,
-            &|n| matches!(n, Counted::Permanents(f) if mentions(*f)),
+            &|n| matches!(n, Counted::Permanents(f) | Counted::Others(f) if mentions(*f)),
         ),
         Condition::Not(condition) => condition_reads_filter(condition, mentions),
         Condition::All(conditions) | Condition::Any(conditions) => conditions
@@ -109,6 +110,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -157,7 +159,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::CastSpellOfColor(..) => false,
+        | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..) => false,
     }
 }
 
@@ -197,9 +200,13 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
 
 /// Whether every permanent with the same card, ability and controller gets the same answer to
 /// this state trigger's `condition`: it is [`watched`] and compares no counters, so it reads
-/// only permanents through a filter, a life total or a hand size, all for the controller.
+/// only permanents through a filter, a life total or a hand size, all for the controller. Nor
+/// does it count "another" permanent, which leaves out a different one for each.
 pub fn shared(condition: &Condition) -> bool {
-    watched(condition) && !compares(condition, &|n| matches!(n, Counted::Counters(_)))
+    watched(condition)
+        && !compares(condition, &|n| {
+            matches!(n, Counted::Counters(_) | Counted::Others(_))
+        })
 }
 
 /// Whether a static ability's "as long as" reads the number of `kind` counters on the
@@ -321,6 +328,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -361,6 +369,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                 counted(amount),
                 Some(
                     Counted::Permanents(_)
+                        | Counted::Others(_)
                         | Counted::Hand
                         | Counted::GraveyardCards(_)
                         | Counted::GraveyardTypes(_)
@@ -399,6 +408,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -435,6 +445,9 @@ enum Counted {
     /// The number of permanents the filter accepts, read for the controller of the
     /// permanent with the ability.
     Permanents(Filter),
+    /// The number of permanents the filter accepts but the one with the ability
+    /// ([`Objects::Other`]): "as long as you control another Villain".
+    Others(Filter),
     /// The life total of the controller of the permanent with the ability ("you"), or the
     /// total of their opponents' ("each opponent", which in a two-player game is the one
     /// opponent's).
@@ -463,6 +476,10 @@ fn counted(amount: &Amount) -> Option<Counted> {
             zone: Zone::Battlefield,
             filter,
         }) if read_by_the_layers(*filter) => Some(Counted::Permanents(*filter)),
+        Amount::Count(Objects::Other(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) if read_by_the_layers(*filter) => Some(Counted::Others(*filter)),
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Hand,
             players: Players::You,
@@ -589,9 +606,10 @@ pub fn holds<L: Layout>(
     condition: &Condition,
     results: &impl LayerResults,
 ) -> bool {
+    let wide = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
     let amount = |amount: &Amount| match counted(amount) {
         None if let Some(filter) = different_powers(amount) => {
-            i64::try_from(results.different_powers(filter)).unwrap_or(i64::MAX)
+            wide(results.different_powers(filter))
         }
         Some(Counted::Number(n)) => i64::from(n),
         Some(Counted::Counters(kind)) => {
@@ -599,15 +617,12 @@ pub fn holds<L: Layout>(
             s.counters_of(s.battlefield()[at], kind).to_i64()
         }
         Some(Counted::Hand) => i64::from(results.own_hand()),
-        Some(Counted::GraveyardCards(filter)) => {
-            i64::try_from(results.own_graveyard_cards(filter)).unwrap_or(i64::MAX)
-        }
+        Some(Counted::GraveyardCards(filter)) => wide(results.own_graveyard_cards(filter)),
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
-        Some(Counted::Permanents(filter)) => {
-            i64::try_from(results.count(filter)).unwrap_or(i64::MAX)
-        }
+        Some(Counted::Permanents(filter)) => wide(results.count(filter)),
+        Some(Counted::Others(filter)) => wide(results.count_others(filter)),
         Some(Counted::Life(players)) => {
             use crate::layout::Number as _;
             each_total(s, players, results, |p| p.life().to_i64())
@@ -698,6 +713,7 @@ pub fn holds<L: Layout>(
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)

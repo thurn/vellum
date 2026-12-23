@@ -170,6 +170,15 @@ pub enum Condition {
     /// "If an opponent has cast a blue or black spell this turn": at least one of
     /// the named players cast a spell with any of these colors this turn.
     CastSpellOfColor(Players, Colors),
+    /// "If you've cast a spell with mana value 4 or greater this turn" (Rhino, Barreling
+    /// Brute): at least one of the named players cast a spell this turn that the filter
+    /// accepted as it became cast, whatever happened to the spell afterwards. A spell's mana
+    /// value then includes the value chosen for X ([CR 202.3e]). The filter is read for the
+    /// player who cast the spell and as the card prints it, without the asking object's
+    /// text changes.
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    CastSpellThisTurn(Players, &'static Filter),
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
     /// controller won it ([CR 701.30d]): "A player wins a clash if that player revealed a card
@@ -269,7 +278,8 @@ impl Condition {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::CastSpellOfColor(players, _) => players.needs_a_resolution(),
+            | Condition::CastSpellOfColor(players, _)
+            | Condition::CastSpellThisTurn(players, _) => players.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -327,7 +337,8 @@ impl Condition {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::CastSpellOfColor(players, _) => players.names_paid(),
+            | Condition::CastSpellOfColor(players, _)
+            | Condition::CastSpellThisTurn(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
@@ -397,7 +408,8 @@ impl Condition {
                 | Condition::RingTempted { .. }
                 | Condition::CompletedDungeon(_)
                 | Condition::CompletedDungeonNamed(..)
-                | Condition::CastSpellOfColor(..) => false,
+                | Condition::CastSpellOfColor(..)
+                | Condition::CastSpellThisTurn(..) => false,
             }
     }
 }
