@@ -26,9 +26,14 @@ impl<L: Layout> Relayout for Pending<L> {
             Pending::Discard(count) => Pending::Discard(*count),
             &Pending::LegendRule { kept } => Pending::LegendRule { kept: bits(kept) },
             &Pending::OrderEntered { group } => Pending::OrderEntered { group: bits(group) },
-            &Pending::EnterPayingLife { slot: s, life } => Pending::EnterPayingLife {
+            &Pending::EnterPayingLife {
+                slot: s,
+                life,
+                chosen,
+            } => Pending::EnterPayingLife {
                 slot: slot(s),
                 life,
+                chosen,
             },
             &Pending::EnterChoosing {
                 slot: s,

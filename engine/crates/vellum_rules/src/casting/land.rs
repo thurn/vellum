@@ -8,7 +8,7 @@ use crate::engine::land_face;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
-use crate::layout::Layout;
+use crate::layout::{Layout, index};
 use crate::replacement::{
     self,
     event::{self, Entry, Reason, Sink},
@@ -54,13 +54,107 @@ pub(crate) fn play_land<L: Layout>(
         controller: Some(player),
         ..Entry::default()
     };
-    match crate::replacement::life_to_enter(s, t, slot, entry)? {
-        Some(life) if crate::game::life::can_pay(s, t, player, life) => {
-            s.ask(Pending::EnterPayingLife { slot, life });
+    match life_to_ask(s, t, player, slot, entry)? {
+        // "As this land enters, choose a basic land type. Then you may pay 2 life."
+        Some(_) if t.can(Capability::ChoosesAsEnters) && chooses_only(s, t, slot, entry)? => {
+            choose_or_enter(s, t, sink, slot, false)
+        }
+        Some(life) => {
+            s.ask(Pending::EnterPayingLife {
+                slot,
+                life,
+                chosen: None,
+            });
             Ok(())
         }
-        _ => enter_or_choose(s, t, sink, slot, false),
+        None => enter_or_choose(s, t, sink, slot, false),
     }
+}
+
+/// The life `player` is asked to pay for the land in `slot` so that it doesn't enter tapped, if
+/// it has such an ability and they have that much life (see CR 119.4).
+fn life_to_ask<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<Option<u8>, Full> {
+    Ok(replacement::life_to_enter(s, t, slot, entry)?
+        .filter(|&life| crate::game::life::can_pay(s, t, player, life)))
+}
+
+/// Whether the land in `slot` chooses a value as it enters and has no cost to enter, so that
+/// the value is the first thing it asks for. Out of line: only a game with a card that chooses
+/// as it enters comes here.
+#[cold]
+#[inline(never)]
+fn chooses_only<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<bool, Full> {
+    Ok(replacement::chosen_to_enter(s, t, slot, entry)?.is_some()
+        && replacement::cost_to_enter(s, t, slot, entry, None)?.is_none())
+}
+
+/// Goes on with the land being played once its controller chose the value it asks for, option
+/// `chosen.1` on page `chosen.0` of its catalog: asks for the life it also wants, unless
+/// `pay_life` says that they already agreed to pay it, and otherwise puts it onto the
+/// battlefield.
+#[cold]
+#[inline(never)]
+pub(crate) fn enter_chosen<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    chosen: (u8, u8),
+    pay_life: bool,
+) -> Result<(), Full> {
+    let entry = played(s, t, slot);
+    let player = s.turn().active();
+    if !pay_life
+        && chooses_only(s, t, slot, entry)?
+        && let Some(life) = life_to_ask(s, t, player, slot, entry)?
+    {
+        s.ask(Pending::EnterPayingLife {
+            slot,
+            life,
+            chosen: Some(chosen),
+        });
+        return Ok(());
+    }
+    enter_with_choice(s, t, sink, slot, chosen, pay_life)
+}
+
+/// Puts the land being played onto the battlefield with the value its controller chose. Its
+/// entering asks the same questions again, page by page, of the same candidates: each page
+/// passed over was answered with its last option, "another card", and the last with this
+/// answer.
+#[cold]
+#[inline(never)]
+pub(crate) fn enter_with_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    (page, picked): (u8, u8),
+    pay_life: bool,
+) -> Result<(), Full> {
+    let mut record = [index::<L>(catalog::PAGE); 8];
+    let pages = usize::from(page);
+    let begun = match record.get_mut(pages) {
+        Some(last) => {
+            *last = index::<L>(picked.into());
+            sink.asking.begin(&record[..=pages], false)
+        }
+        None => Err(Full::here()),
+    };
+    let done = begun.and_then(|()| enter_played(s, t, sink, slot, pay_life));
+    sink.asking.end();
+    done
 }
 
 /// Puts the land being played onto the battlefield, or first asks for the cost it enters only
