@@ -1259,5 +1259,22 @@
       "4",
       "permanent"
     ]
+  },
+  "Harnesser of Storms": {
+    "reason": "wording",
+    "note": "\"If you do\" only guards the permission against a declined exile, when there is no \"that card\" to play.",
+    "missing": [],
+    "extra": [
+      "if-done"
+    ]
+  },
+  "Zoraline, Cosmos Caller": {
+    "reason": "wording",
+    "note": "A card returned from your graveyard is yours, so it returns under its owner's control, which is what the renderer prints.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
