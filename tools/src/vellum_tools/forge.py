@@ -56,8 +56,14 @@ from .card_facts import (
     named_cards,
 )
 from .forge_abilities import ability_selector as ability_selector, activate_step
-from .forge_casting import cast_cost, casting_option, placed_face, splices_onto_cast
 from .distribution import add_shares, replays_share
+from .forge_casting import (
+    cast_cost,
+    casting_option,
+    melded,
+    placed_face,
+    splices_onto_cast,
+)
 from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
 
@@ -172,6 +178,7 @@ def state_text(
         permanents = []
         for permanent in cast(list[JsonObject], player["battlefield"]):
             text = permanent_text(permanent, faces, store)
+            text += melded(cards, cast(str, permanent["card"]))
             permanents.append(marker.mark(text, cast(str, permanent["card"])))
         lines.append(f"p{seat}battlefield={';'.join(permanents)}")
     return "\n".join(lines)

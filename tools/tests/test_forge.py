@@ -8,6 +8,7 @@ import pytest
 from vellum_tools import (
     card_store,
     forge,
+    forge_casting,
     forge_positions,
     oracle_runner,
     oracle_summary,
@@ -350,7 +351,8 @@ def test_a_cast_records_the_stack_it_was_held_over() -> None:
     }
     entry["actions"] = [cast_step, cast_step]
     spell = {"name": "Ornithopter", "spell": True, "controller": 0}
-    for stack, held in (([], None), ([spell], 1)):
+    trigger = {"name": "Badgermole Cub", "spell": False, "controller": 0}
+    for stack, held in (([], None), ([spell], 1), ([trigger], 1)):
         entry["trace"] = [
             {"kind": "Priority", "stack": [], "flips": []},
             {"kind": "Priority", "stack": stack, "flips": []},
@@ -360,6 +362,43 @@ def test_a_cast_records_the_stack_it_was_held_over() -> None:
         first, second = steps(scenarios[0])
         assert "held" not in first
         assert second.get("held") == held
+        # A spell Vellum resolved unasked can leave its trigger on the stack: the same size,
+        # so the harness must know that the top is not the spell Forge still has there.
+        assert second.get("held_ability", False) == (stack == [trigger])
+
+
+def test_a_melded_permanent_starts_on_its_melded_face() -> None:
+    """Forge finds Brisela's name on Gisela's card, and placed Gisela herself."""
+    fading: Json = {"shape": "Meld", "faces": [{"name": "Bruna, the Fading Light"}]}
+    broken: Json = {
+        "shape": "Meld",
+        "faces": [
+            {
+                "name": "Gisela, the Broken Blade",
+                "abilities": [
+                    {"kind": "Triggered", "instructions": [{"kind": "Meld"}]}
+                ],
+            }
+        ],
+    }
+    brisela: Json = {
+        "shape": "Melded",
+        "faces": [{"name": "Brisela, Voice of Nightmares"}],
+    }
+    described: Json = {
+        "Brisela, Voice of Nightmares": brisela,
+        "Bruna, the Fading Light": fading,
+        "Gisela, the Broken Blade": broken,
+    }
+    melded = forge_casting.melded
+    cards = Cards(described)
+    assert melded(cards, "Brisela, Voice of Nightmares") == (
+        "|Meld:Bruna^ the Fading Light"
+    )
+    assert melded(cards, "Gisela, the Broken Blade") == ""
+    alone = Cards({"Brisela, Voice of Nightmares": brisela})
+    with pytest.raises(Unsupported, match="starting melded"):
+        melded(alone, "Brisela, Voice of Nightmares")
 
 
 def test_activations_name_forge_abilities() -> None:

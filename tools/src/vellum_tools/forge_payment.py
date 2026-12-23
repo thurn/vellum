@@ -59,10 +59,14 @@ def add_position_details(step: JsonObject, position: JsonObject) -> None:
     of a graveyard cast, the symbol a convoker pays, and how many objects were on the stack as
     a player with priority cast or activated something (`held`). Vellum resolves an object with
     no `Resolve` action when both players could only pass, so `held` leaves that object out.
-    Forge still has it on its stack, and the harness passes until it resolves."""
+    Forge still has it on its stack, and the harness passes until it resolves. The object can
+    put a trigger on the stack in its place, which leaves both stacks the same size, so
+    `held_ability` says that an ability, not a spell, was on top."""
     if step["op"] in ("cast", "activate") and position.get("kind") == "Priority":
-        if held := len(cast(list[JsonObject], position.get("stack", []))):
-            step["held"] = held
+        if stack := cast(list[JsonObject], position.get("stack", [])):
+            step["held"] = len(stack)
+            if not stack[-1].get("spell", True):
+                step["held_ability"] = True
     if step["op"] == "cast" and position.get("cast_from") == "Graveyard":
         step["from_graveyard"] = True
     if step.get("purpose") != "convoke":

@@ -1196,13 +1196,16 @@ public final class VellumForgeHarness {
          * the spell or ability on top of the stack resolves", which a script writes as a `resolve`
          * step, so here the player acted without passing. Vellum also resolves an object with no
          * step when both players could only pass. Forge still has that object, so its stack is
-         * larger than `held` and both players pass here until it resolves.
+         * larger than `held` and both players pass here until it resolves. When that object put
+         * a trigger on Vellum's stack the sizes match, but Forge has the spell on top where
+         * `held_ability` says Vellum had an ability.
          * `hasChoice` cannot decide it: Forge's `ComputerUtilCost.canPayCost` can refuse a cost
          * the player can pay, as {1} with only a Mystic Gate untapped.
          */
         boolean holdsPriority(JsonObject step) {
             return step.has("held") && !game.getStack().isEmpty()
-                    && game.getStack().size() <= step.get("held").getAsInt();
+                    && game.getStack().size() <= step.get("held").getAsInt()
+                    && !(step.has("held_ability") && game.getStack().peekAbility().isSpell());
         }
 
         boolean isPriorityStep(JsonObject step, Player player) {

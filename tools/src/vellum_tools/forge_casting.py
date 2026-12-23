@@ -18,6 +18,23 @@ def placed_face(permanent: dict[str, object]) -> int:
     return setup_face(permanent)
 
 
+def melded(cards: Cards, card: str) -> str:
+    """What a GameState line adds for a permanent that starts melded. Forge finds the melded
+    card's name on the card that melds, and places that card's own front face unless the line
+    says otherwise. The line also names the other card, which leaves the battlefield with it."""
+    if cards.shapes.get(card) != "Melded":
+        return ""
+    others = [
+        name
+        for name, shape in cards.shapes.items()
+        if shape == "Meld" and cards.instruction(name, "Meld") is None
+    ]
+    if len(others) != 1:
+        raise Unsupported(f"{card} starting melded from cards the scenario leaves out")
+    # GameState reads a caret as the comma of the other card's name.
+    return f"|Meld:{others[0].replace(',', '^')}"
+
+
 def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
     """The casting option(s) a Cast's `costs` pays, as the text that names them in Forge:
     its keyword, which is an alternative cost's name and an optional cost's type there.
