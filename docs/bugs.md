@@ -33,6 +33,20 @@ fixed in the same session. Newest first.
   parameter every caller of `legal_modes` has to give, and Appa's generated
   scenarios reach the position.
 
+- **Four crashes that only a fuzzed game reached.** Debug builds stopped on an
+  assertion, and release builds would have read a stale or missing value.
+  Casting Disruptor Flute beside any card with its own cost reduction read the
+  filter of the Flute's battlefield rule before a name was chosen. An expend
+  trigger was matched against stale layer results when a static ability read a
+  tally that the payment changed. Offering a conditional ability of Shard
+  Phoenix from a shared graveyard asked for the controller of a card that has
+  none. Combat damage to a player asked whether the player's life could change
+  just after noting the damage made the layer results stale. Each needed two or
+  three unrelated cards in one game, so no card's own scenarios showed it. The
+  guard is the kernel's debug assertions under the seeded fuzz searches, which
+  found all four, plus a scenario for each in the card files of Disruptor Flute,
+  Junkblade Bruiser and Screaming Nemesis and in
+  `engine/crates/vellum_cards/tests/shared_zones.rs`.
 - **Two cards misplayed with more than one opponent.** In a Commander game,
   Villainous Wrath made the targeted opponent lose life for the creatures of
   every opponent, and Bloodghast had haste only while the life totals of all
