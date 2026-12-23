@@ -1925,6 +1925,7 @@ static WASTES: CardDef = CardDef {
 mod any_color;
 mod granted_sacrifice;
 mod linked_exile;
+mod many_lands;
 
 #[test]
 fn spend_as_any_color_covers_matching_activations_only() {

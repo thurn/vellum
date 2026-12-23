@@ -55,6 +55,21 @@ fixed in the same session. Newest first.
   in `engine/crates/vellum_rules_tests/tests/all/payment/granted_sacrifice.rs`
   now hold a land with "{1}, {T}: Add {G} for each creature you control."
 
+- **Listing payment plans took seconds beside Cabal Coffers and two Mystic
+  Gates.** With a dozen lands under Urborg, Tomb of Yawgmoth, every land makes
+  one of two colors. The fuzzer's reference checks list the plans of several
+  costs at every decision, so one shared-deck game took up to 44 minutes, and
+  two nightly searches reached their 30-minute limit without a result. For each
+  set of priced mana abilities, `rich::plans` tried every choice of lands and
+  colors, although nearly all repeat an outcome it already offered. The plain
+  path stops at `MOST_PLANS_WEIGHED` payments once it has a plan, and this path
+  had no limit. It now applies the same limit to each set of priced abilities,
+  as does the look-ahead for a human's payment, which runs the same search.
+  Guard: `plans_beside_many_two_color_lands_and_priced_abilities_are_listed` in
+  `vellum_rules_tests/tests/all/payment/many_lands.rs` lists plans on a larger
+  such board, which took over 40 seconds without the limit and takes under two
+  with it. No check fails on a search that is only slow.
+
 - **Conceding during a cast, a combat declaration or a resolution crashed the
   game.** In a game of three to six players, a player conceded while a question
   was open: choosing a target, a blocker, how to divide combat damage, or what

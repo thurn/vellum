@@ -19,7 +19,7 @@ use super::{KINDS, Taps};
 /// kept a single decision of a four-player Commander game running for minutes. Every plan
 /// weighed is a legal payment, so stopping early only leaves a better-rated plan of the
 /// same outcome unseen; it never makes a payable cost look unpayable.
-pub(super) const MOST_PLANS_WEIGHED: u32 = 4_096;
+pub(in crate::mana) const MOST_PLANS_WEIGHED: u32 = 4_096;
 
 /// One way to pay a cost: the floating mana spent by kind, how many sources of each class
 /// are tapped, and the mana left floating afterwards.

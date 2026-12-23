@@ -26,7 +26,7 @@ use super::remembered::Paying;
 use super::sources::{Class, Sources};
 pub(super) use super::units::fixed_units;
 use super::{CLASSES, KINDS, Taps, units::Supply, units::sum_mana};
-use choice::MOST_PLANS_WEIGHED;
+pub(super) use choice::MOST_PLANS_WEIGHED;
 pub(super) use choice::RankedPlans;
 use choice::Rating;
 pub use choice::{Plan, PlanRef, Plans};

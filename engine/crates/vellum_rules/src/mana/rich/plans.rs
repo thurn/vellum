@@ -28,7 +28,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::super::remembered::Paying;
-use super::super::solver::{Plan, PlanRef, RankedPlans};
+use super::super::solver::{MOST_PLANS_WEIGHED, Plan, PlanRef, RankedPlans};
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 use super::walk::{
@@ -85,8 +85,7 @@ pub(in crate::mana) fn plans<L: Layout>(
             player,
             cost,
             sources,
-            by_outcome,
-            tap_alternatives,
+            (by_outcome, tap_alternatives, !out.plans().is_empty()),
             &mut |entry, sequence, extra_used, full, stop| {
                 // Whether the plan is wasteful costs far more to ask than the rest, so it is
                 // asked last.
@@ -101,7 +100,7 @@ pub(in crate::mana) fn plans<L: Layout>(
                     .enumerate()
                     .find(|&(_, q)| sources.outcome(q) == outcome);
                 if same.is_some_and(|(_, q)| plan_taps(candidate) >= plan_taps(q)) {
-                    return;
+                    return false;
                 }
                 // The counting waste test reads a counted source as it is before the payment.
                 let wasteful = if recount::applies(sources) {
@@ -118,10 +117,10 @@ pub(in crate::mana) fn plans<L: Layout>(
                 };
                 let Ok(wasteful) = wasteful else {
                     *full = true;
-                    return;
+                    return false;
                 };
                 if wasteful || !accepted(candidate) {
-                    return;
+                    return false;
                 }
                 // An exhaust mana ability is spent only where no plan that keeps it pays.
                 if super::spends_limited(&sources.extras, Some(sequence))
@@ -130,16 +129,18 @@ pub(in crate::mana) fn plans<L: Layout>(
                         .iter()
                         .any(|q| !super::spends_limited(&sources.extras, q.sequence))
                 {
-                    return;
+                    return false;
                 }
                 let sequence = std::mem::take(sequence);
                 if let Some((pos, _)) = same {
                     out.replace_rich(pos, entry, sequence);
                 } else if out.push_rich(entry, sequence).is_err() {
                     *full = true;
+                    return false;
                 } else if greedy {
                     *stop = true;
                 }
+                true
             },
         )
     };
@@ -151,7 +152,9 @@ pub(in crate::mana) fn plans<L: Layout>(
 }
 
 /// Calls `on_plan` with each non-wasteful rich plan paying `cost` from `player`'s pool and
-/// `sources`. Stops early if `on_plan` returns `false`.
+/// `sources`. Stops early if `on_plan` returns `false`. `has_plan` says
+/// the caller already has a plan to offer, so the search weighs a bounded number of others
+/// ([`PlanSearch::enough`]). A caller asking whether any plan pays has none.
 #[cold]
 #[inline(never)]
 pub(in crate::mana) fn each_plan<L: Layout>(
@@ -160,7 +163,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
-    _greedy: bool,
+    has_plan: bool,
     on_plan: &mut impl FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
 ) -> Result<(), Full> {
     let init_pool = s.player(player).mana().amounts();
@@ -170,8 +173,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
         player,
         cost,
         sources,
-        false,
-        true,
+        (false, true, has_plan),
         &mut |entry, sequence, extra_used, full, stop| {
             let Ok(wasteful) = is_wasteful(
                 init_pool,
@@ -182,19 +184,22 @@ pub(in crate::mana) fn each_plan<L: Layout>(
                 cost,
             ) else {
                 *full = true;
-                return;
+                return false;
             };
             if (!wasteful || recount::applies(sources)) && !on_plan(entry, std::mem::take(sequence))
             {
                 *stop = true;
             }
+            !wasteful
         },
     )
 }
 
 /// Calls `on_plan` with the candidate plans paying `cost` from `player`'s pool and `sources`.
 /// Under `by_outcome`, `on_plan` judges a candidate by what [`judged_key`] reads alone, so
-/// only the first candidate of each key is offered (see [`PlanSearch::judged`]).
+/// only the first candidate of each key is offered (see [`PlanSearch::judged`]). `on_plan`
+/// returns whether it kept the candidate, and `has_plan` says the caller already has a plan to
+/// offer: with either, the search weighs a bounded number of others ([`PlanSearch::enough`]).
 #[allow(clippy::too_many_arguments)]
 fn run_search<L: Layout>(
     s: &State<L>,
@@ -202,9 +207,8 @@ fn run_search<L: Layout>(
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
-    by_outcome: bool,
-    tap_alternatives: bool,
-    on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
+    (by_outcome, tap_alternatives, has_plan): (bool, bool, bool),
+    on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool,
 ) -> Result<(), Full> {
     if sources.extras.is_empty() || !pays_as_counted(s, player, cost, sources)? {
         return Ok(());
@@ -238,7 +242,6 @@ fn run_search<L: Layout>(
             .then(|| symbol_kinds(cost) | cost.hybrid.colors()),
     };
     options.retain(|o| !only_wasteful(o, sources, &spare));
-    for _ in 0..options.len() {}
     let recounts = recount::applies(sources);
     let mut ctx = PlanSearch {
         board: (s, t, player),
@@ -255,6 +258,8 @@ fn run_search<L: Layout>(
         tap_alternatives,
         full: false,
         stop: false,
+        has_plan,
+        weighed: 0,
         judged: (by_outcome && !sources.has_memory() && !recounts).then(BTreeSet::new),
         key: Vec::new(),
     };
@@ -277,7 +282,7 @@ pub(super) struct Priced<M> {
 struct PlanSearch<
     'a,
     L: Layout,
-    F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
+    F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool,
 > {
     board: (&'a State<L>, &'a GameTable, Seat),
     /// Whether each candidate is tried on a copy of the board ([`recount::applies`]).
@@ -295,6 +300,10 @@ struct PlanSearch<
     tap_alternatives: bool,
     full: bool,
     stop: bool,
+    /// Whether there is a plan to offer, the caller's or one of this search.
+    has_plan: bool,
+    /// How many payments the search has weighed for the current priced activations.
+    weighed: u32,
     /// The keys ([`judged_key`]) of the candidates of the current priced activations already
     /// offered to `on_plan`, where it judges each by its key alone: with no mana that
     /// remembers, a candidate's outcome ([`Sources::outcome`]) reads only the sources it taps,
@@ -335,11 +344,21 @@ fn judged_key<L: Layout>(key: &mut Vec<u64>, ch: &Chosen<L>, left: &[L::Mana; KI
     }
 }
 
-impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool)>
+impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool) -> bool>
     PlanSearch<'_, L, F>
 {
     fn done(&self) -> bool {
         self.stop || self.full
+    }
+
+    /// Whether to weigh no more payments with the current priced activations: there is a plan
+    /// to offer, and [`MOST_PLANS_WEIGHED`] were weighed. The ways to choose lands and their
+    /// colors grow exponentially, and nearly all repeat an outcome already offered: with two
+    /// Mystic Gates and Cabal Coffers beside a dozen lands under Urborg, Tomb of Yawgmoth,
+    /// listing the plans of the costs in a hand took seconds at every decision. Each set of
+    /// priced activations has its own limit, so one with many payments hides no other's.
+    fn enough(&self) -> bool {
+        self.has_plan && self.weighed >= MOST_PLANS_WEIGHED
     }
 
     /// Plans for the priced activations `chosen`, indices into `options` in order, and for
@@ -415,14 +434,19 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 *p = sum;
             }
         }
+        self.weighed = 0;
         let walk = Walk::new(walk_cost, pool, self.sources, free, self.tap_alternatives);
         walk.each(used.clone(), &mut |ch, pool| {
             if chosen.is_empty() && ch.steps.is_empty() {
                 // A payment with no extra activation is the plain path's plan.
                 return Some(true);
             }
+            self.weighed += 1;
+            if self.enough() {
+                return Some(false);
+            }
             if self.only_judged(ch, spends) {
-                return Some(!self.done());
+                return Some(true);
             }
             let paid = if chosen.is_empty() {
                 self.pay_cost(ch, pool, [0; KINDS], &ch.steps)
@@ -431,7 +455,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 let mut paid = false;
                 loop {
                     paid |= self.order(ch, &order);
-                    if self.done() || !next_permutation(&mut order) {
+                    if self.done() || self.enough() || !next_permutation(&mut order) {
                         break;
                     }
                 }
@@ -508,7 +532,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
             });
             self.pay_prices(ch, rest, after, next_res, steps, paid);
             steps.pop();
-            Ok(!self.done())
+            Ok(!self.done() && !self.enough())
         });
         self.full |= payments.is_err();
     }
@@ -520,6 +544,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         extra_restricted: [u32; KINDS],
         steps: &[Step<L::Mana>],
     ) -> bool {
+        self.weighed += 1;
         let (rest, restricted_spend) = if self.sources.has_memory() {
             let mut units = restricted_units(self.sources, ch, &extra_restricted);
             for (k, &n) in pool.iter().enumerate() {
@@ -579,7 +604,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
             }
         }
         // The walk began from the members the priced activations use.
-        (self.on_plan)(
+        self.has_plan |= (self.on_plan)(
             found,
             &mut self.sequence,
             &ch.extra_used,

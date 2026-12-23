@@ -213,7 +213,7 @@ pub(super) fn pays_with_sources<L: Layout>(
         return Ok(true);
     }
     let mut pays = false;
-    each_plan(s, t, player, cost, sources, true, &mut |_, _| {
+    each_plan(s, t, player, cost, sources, false, &mut |_, _| {
         pays = true;
         false
     })?;
