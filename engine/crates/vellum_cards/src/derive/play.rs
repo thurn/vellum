@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use vellum_engine::card::{Ability, CardDef, FaceIx, TargetKind, TriggerEvent};
 
-use vellum_card::{Players, Seat};
+use vellum_card::{Players, Purpose, Seat};
 use vellum_engine::{CardTable, Decision, DecisionKind, Opt, Outcome, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, Ending, Live, P0, Pick, Scenario};
 
@@ -569,6 +569,9 @@ pub(super) fn walk(
                 // Copies of the same named trigger may still be indistinguishable.
                 picks.extend(walk.live.picks(&d).first().map(|&(_, action)| action));
                 ordered_by_name = true;
+            } else if picks.is_empty() && d.prompt.purpose == Purpose::LegendRule {
+                // Two copies of one legendary partner are alike, so either is kept.
+                picks.extend(walk.live.picks(&d).first().map(|&(_, action)| action));
             } else if ordered_by_name {
                 walk.run.unordered = true;
             }
