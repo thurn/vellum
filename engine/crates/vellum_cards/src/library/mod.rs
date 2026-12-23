@@ -39,6 +39,7 @@ mod elves;
 pub mod emblems;
 pub mod expend;
 pub mod first_time;
+pub mod given_rules;
 pub(crate) mod interactions;
 pub mod keywords;
 pub mod layer_amounts;
@@ -131,6 +132,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     emblems::BY_CARD,
     expend::BY_CARD,
     first_time::BY_CARD,
+    given_rules::BY_CARD,
     interactions::BY_CARD,
     layer_amounts::BY_CARD,
     library::BY_CARD,

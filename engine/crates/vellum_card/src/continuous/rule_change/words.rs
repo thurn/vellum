@@ -118,6 +118,9 @@ pub(super) fn combat_words(what: Governed) -> String {
             }
         },
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
+        Governed::AttacksOthersIfAble(_) => {
+            "whom creatures attack another player rather than, each combat if able".to_owned()
+        }
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()
         }
@@ -150,6 +153,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AttackOrBlock(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
+        | Governed::CounterAny
         | Governed::PreventDamage
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)

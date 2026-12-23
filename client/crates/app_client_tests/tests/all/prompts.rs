@@ -775,6 +775,7 @@ fn colors(chosen: Option<u16>) -> PromptView {
         )],
         ShapeBody::Catalog {
             entries: entries.map(Msg::literal).to_vec(),
+            about: Vec::new(),
             mana: None,
             chosen,
         },
@@ -874,6 +875,7 @@ fn card_names(chosen: Option<u16>) -> PromptView {
         )],
         ShapeBody::Catalog {
             entries: entries.map(Msg::literal).to_vec(),
+            about: Vec::new(),
             mana: None,
             chosen,
         },
@@ -1014,6 +1016,7 @@ fn magical_hack_word_catalog_has_no_search_field() {
             entries: ["Plains", "Island", "Swamp", "Mountain", "Forest"]
                 .map(Msg::literal)
                 .to_vec(),
+            about: Vec::new(),
             mana: None,
             chosen: None,
         },

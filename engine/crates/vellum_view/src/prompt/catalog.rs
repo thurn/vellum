@@ -4,7 +4,7 @@
 //! in its catalog), and the prompt lists the entries in the decision's order under the names
 //! its candidates are labeled with ("Red", "Goblin", "Another card").
 
-use vellum_engine::card::{ChosenKind, ManaColor, Purpose};
+use vellum_engine::card::{Ability, ChosenKind, ManaColor, Purpose, Rewrite};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::layout::Queue;
 use vellum_engine::{Layout, Opt};
@@ -14,7 +14,7 @@ use vellum_protocol::prompt::ManaSelection;
 use super::held::{Clicked, Run, Step, Table, labelled, options};
 use super::{ButtonId, Click, PromptView, ShapeBody};
 use crate::prompt::wording::counted;
-use crate::protocol::{Candidate, DecisionView, Mana};
+use crate::protocol::{Candidate, DecisionView, Mana, ObjectId, Side, ZoneName};
 
 /// The state of a prompt of the catalog shape.
 #[derive(Clone, Debug)]
@@ -27,6 +27,8 @@ pub struct Catalog {
     /// The candidate that declines an optional mana choice.
     decline: Option<u16>,
     mana: Option<ManaSelection>,
+    /// The cards of the hands looked at before a choice of a card type (`looked_at`).
+    about: Vec<ObjectId>,
     /// The confirm button's words, `{picked}` still to fill.
     confirm: Msg,
 }
@@ -67,6 +69,7 @@ impl Catalog {
             chosen: None,
             decline,
             mana,
+            about: looked_at(table),
             confirm: decision.prompt.words.confirm.clone(),
         })
     }
@@ -128,10 +131,39 @@ impl Catalog {
             entries: (self.entries.iter())
                 .map(|(name, _)| name.clone())
                 .collect(),
+            about: self.about.clone(),
             chosen: self.chosen,
             mana: self.mana.clone(),
         };
     }
+}
+
+/// The cards in opponents' hands that the viewer looked at to choose a card type, where the
+/// permanent entering says to look first ([`Rewrite::LookAtHand`]): the cards the viewer knows.
+fn looked_at<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
+    if table.record.purpose != Purpose::CardType {
+        return Vec::new();
+    }
+    let looks = (table.d.and_then(|d| d.about.sole())).is_some_and(|slot| {
+        let face = table.shown.definition(slot).face(table.t);
+        (face.abilities.iter().filter_map(Ability::replacement))
+            .any(|replacement| matches!(replacement.rewrite, Rewrite::LookAtHand(_)))
+    });
+    if !looks {
+        return Vec::new();
+    }
+    let in_hand = || (table.view.objects.iter()).filter(|o| o.zone == ZoneName::Hand);
+    // The viewer knows every card of a hand they looked at, which leaves out an opponent of
+    // whose hand they know only a card returned to it.
+    let whole = |owner| {
+        in_hand()
+            .filter(|o| o.owner == owner)
+            .all(|o| o.name.is_some())
+    };
+    in_hand()
+        .filter(|o| o.owner != Side::YOU && whole(o.owner))
+        .map(|o| o.slot)
+        .collect()
 }
 
 /// Reads only the viewer's current mana options and any preceding choices in this run.

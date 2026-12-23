@@ -132,7 +132,7 @@ pub(crate) fn entering_player<L: Layout>(
     reason = "one exhaustive match, a line per rewrite of entering"
 )]
 pub(super) fn entering<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
@@ -224,6 +224,7 @@ pub(super) fn entering<L: Layout>(
                 }
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
+            Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -359,6 +360,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Sunburst
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
@@ -499,6 +501,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Sunburst
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

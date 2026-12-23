@@ -12,11 +12,13 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, Act, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
-    Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Governed, Limit, Objects, Players, Replaced, Rewrite, Subject, Trigger, TriggerEvent, Zone,
+    ZoneSet,
 };
 
 use crate::event::{EventKind, Listens};
 use crate::filter::reads;
+use crate::rule_changes::RuleKind;
 
 mod classify;
 pub use classify::{
@@ -651,12 +653,14 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks.
+/// replacement and rule masks. Two of those are read of the permanent instead: the choice of
+/// an additional counter as it enters, and a combat rule about itself.
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 pub fn read_when_granted(ability: &Ability) -> bool {
     match ability.kind() {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
+        AbilityKind::Static if ability.rule().is_some() => combat_rule_of_its_own(ability),
         // A granted effect on objects in every zone would leave the battlefield's layers for
         // reads the kernel makes from the face of the permanent with it (`crate::query::zone_characteristics`),
         // and the granted one is on no face.
@@ -670,7 +674,6 @@ pub fn read_when_granted(ability: &Ability) -> bool {
             ability
                 .layer()
                 .is_some_and(|spec| !matches!(spec.affected, vellum_card::Objects::Everywhere(_)))
-                && ability.rule().is_none()
                 && ability.replacement().is_none()
         }
         // An Aura's enchant ability is what its spell ability targets. See CR 702.5a:
@@ -681,8 +684,30 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Spell => !ability.targets().is_empty(),
         AbilityKind::Mana => crate::table::is_simple(ability),
         AbilityKind::Triggered => granted_kind(ability).is_some(),
-        AbilityKind::Replacement | AbilityKind::ManaChange => false,
+        // Riot, and any other "you may have this enter with an additional counter", is found
+        // among the abilities the entering permanent would have on the battlefield (see
+        // CR 614.12).
+        AbilityKind::Replacement => ability.replacement().is_some_and(|r| {
+            matches!(
+                (r.replaces, r.rewrite),
+                (Replaced::ThisEnters, Rewrite::MayAddCounter { .. })
+            )
+        }),
+        AbilityKind::ManaChange => false,
     }
+}
+
+/// Whether `ability` is a static ability that only changes a combat rule for the creature with
+/// it, as "This creature attacks each combat if able." does. The declarations of attackers and
+/// blockers read such a rule from the abilities the creature has, granted ones among them
+/// (the rules' `object_rules`).
+fn combat_rule_of_its_own(ability: &Ability) -> bool {
+    let of_this = ability.rule().is_some_and(|rule| {
+        rule.what.about() == Some(Objects::This)
+            && RuleKind::of(rule)
+                .is_ok_and(|kind| RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind))
+    });
+    of_this && ability.layer().is_none() && ability.replacement().is_none()
 }
 
 #[cfg(test)]

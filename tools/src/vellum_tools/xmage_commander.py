@@ -12,9 +12,13 @@ generated test method (`seats_annotation`)."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
+from .xmage_java import java_string
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
 
 PLAYERS = ("playerA", "playerB", "playerC", "playerD", "playerE", "playerF")
 # The life total each player starts a Commander game with (CR 903.7), which XMage's
@@ -157,3 +161,15 @@ def commander_assertion(
     if what == "Left":
         return f"assertLeftGame({player(a['player'])}, {str(a['left']).lower()})"
     return None
+
+
+def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -> None:
+    """Name the opponent whose hand a permanent looks at as it enters.
+
+    XMage has the player choose that opponent, even when there is only one, before it asks for
+    the card type.
+    """
+    text = exporter.cards.oracle.get(source or "", "")
+    if "enters, look at an opponent's hand" in text:
+        opponent = "PlayerB" if who == "playerA" else "PlayerA"
+        exporter.emit(f"setChoice({who}, {java_string(opponent)});")

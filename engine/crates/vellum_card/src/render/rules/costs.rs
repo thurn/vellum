@@ -49,6 +49,10 @@ impl Ctx {
             let mut noun = self.noun(Filter::Any, Kind::Spell);
             noun.prepend_suffix("with the chosen name".to_owned());
             noun
+        } else if spells == Filter::Chosen(crate::ChosenKind::CardType) {
+            let mut noun = self.noun(Filter::Any, Kind::Spell);
+            noun.prepend_suffix("of the chosen type".to_owned());
+            noun
         } else {
             self.noun(spells, Kind::Spell)
         };

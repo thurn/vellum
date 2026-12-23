@@ -3,10 +3,10 @@
 //! and graft's move. Each reads only what every player sees.
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::{Rewrite, Types};
+use vellum_engine::card::{Ability, Rewrite, Types};
 use vellum_engine::decision::Decision;
 use vellum_engine::observation::Observation;
-use vellum_engine::table::GameTable;
+use vellum_engine::table::{Capability, GameTable};
 use vellum_engine::{Layout, Seat, TurnStep};
 
 /// Whether `me` takes the additional counter the entering permanent `d` is about offers
@@ -30,17 +30,41 @@ pub(in crate::rollout) fn take_counter<L: Layout>(
         return true;
     };
     let face = t.def(card).face(obs.object(slot).face());
-    let hasty = face.abilities.iter().any(|a| {
-        a.replacement().is_some_and(|r| {
-            matches!(r.rewrite, Rewrite::MayAddCounter { otherwise, .. } if !otherwise.is_empty())
-        })
-    });
+    let hasty = face.abilities.iter().any(gives_haste_instead)
+        || (t.can(Capability::GrantsEntryChoice) && riot_is_granted(t, obs, me));
     let turn = obs.turn();
     let attacks_now = hasty
         && face.types.contains(Types::CREATURE)
         && turn.active() == me
         && turn.step() == TurnStep::PrecombatMain;
     !attacks_now || blockers_untapped(obs, me)
+}
+
+/// Whether `ability` offers a counter as its permanent enters and gives keywords instead, as
+/// riot gives haste.
+fn gives_haste_instead(ability: &Ability) -> bool {
+    ability.replacement().is_some_and(
+        |r| matches!(r.rewrite, Rewrite::MayAddCounter { otherwise, .. } if !otherwise.is_empty()),
+    )
+}
+
+/// Whether a permanent `me` controls has an ability that grants riot, as "Other Spiders you
+/// control have riot." does. The entering permanent's own face doesn't show a granted riot.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the abilities a permanent's printed face grants"
+)]
+fn riot_is_granted<L: Layout>(t: &GameTable, obs: Observation<'_, L>, me: Seat) -> bool {
+    obs.battlefield().iter().any(|&slot| {
+        obs.controller(slot) == me
+            && obs.card(slot).is_some_and(|card| {
+                t.def(card)
+                    .face(obs.object(slot).face())
+                    .grants
+                    .iter()
+                    .any(gives_haste_instead)
+            })
+    })
 }
 
 /// Whether an opponent of `me` controls an untapped creature.

@@ -1,8 +1,8 @@
 //! Small rule-change neighbour tables split out of `continuous.rs`.
 
 use vellum_card::{
-    Ability, AbilitySources, Added, DamageMatch, Filter, Governed, ManaChange, ManaColor,
-    PlayerRules, Recipients, Replaced, Tapped, Types, Zone,
+    Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
+    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, Types, Zone,
 };
 
 use super::{Kind, Neighbours, costs, filters, leak};
@@ -268,4 +268,20 @@ pub(super) fn lands_from_the_other_zone(zone: Zone) -> Neighbours<Governed> {
         Zone::Library
     };
     vec![(format!("from {other:?}"), Governed::PlayLandsFrom(other))]
+}
+
+/// The neighbour of a value a permanent chooses as it enters: of a player, an opponent; of an
+/// opponent, a player; and of a card type among some, any card type at all.
+pub(super) fn chosen_kind(
+    kind: ChosenKind,
+    among: Option<&'static Filter>,
+) -> Option<(&'static str, Rewrite)> {
+    match (kind, among) {
+        (ChosenKind::Player, _) => Some(("Opponent", Rewrite::Choose(ChosenKind::Opponent, among))),
+        (ChosenKind::Opponent, _) => Some(("Player", Rewrite::Choose(ChosenKind::Player, among))),
+        (ChosenKind::CardType, Some(_)) => {
+            Some(("any card type", Rewrite::Choose(ChosenKind::CardType, None)))
+        }
+        _ => None,
+    }
 }

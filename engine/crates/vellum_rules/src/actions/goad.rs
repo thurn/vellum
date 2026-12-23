@@ -13,7 +13,7 @@ use vellum_card::{GOADED, Objects};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::combat::attacks_player;
+use crate::combat::{attacks_others, attacks_player};
 use crate::continuous::combat_rules::{attack_cost, combat_rules_on};
 use crate::continuous::start;
 use crate::decision::{OPTIONS, Opt};
@@ -145,7 +145,8 @@ fn of_a_player<L: Layout>(
 
 /// Keeps of the targets offered to `attacker` those that obey the most of its requirements to
 /// attack a player: to attack a player other than a goader ([CR 701.15b]), and to attack some
-/// players this turn (`combat::attacks_player`). A planeswalker or a battle obeys none of them,
+/// players this turn (`combat::attacks_player`) or a player other than an effect's own
+/// (`combat::attacks_others`). A planeswalker or a battle obeys none of them,
 /// since attacking it is attacking no player. Nothing changes for a creature with neither.
 ///
 /// `Opt::Defender(None)` is the defending player of a game of two, the one each player has.
@@ -164,8 +165,14 @@ pub(crate) fn keep_targets<L: Layout>(
 ) -> Result<(), Full> {
     let goaders = goaders_of(s, t, attacker);
     let rules = combat_rules_on(s, t, attacker);
-    let toward = |player| attacks_player::obeyed_by(s, t, attacker, rules, player);
-    if goaders.is_empty() && attacks_player::count(t, rules) == 0 {
+    let toward = |player| {
+        attacks_player::obeyed_by(s, t, attacker, rules, player)
+            + attacks_others::obeyed_by(s, t, attacker, player)
+    };
+    if goaders.is_empty()
+        && attacks_player::count(t, rules) == 0
+        && attacks_others::count(s, t, attacker) == 0
+    {
         return Ok(());
     }
     if s.defending_players().count() > 1 {

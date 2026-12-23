@@ -18,8 +18,8 @@
 //! Implements: none. Builds and decodes catalog decisions.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{ChosenKind, Filter};
-use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_card::{ChosenKind, Filter, Types};
+use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
@@ -32,8 +32,9 @@ use crate::table::GameTable;
 
 /// The page from the `start`th value on of the question that asks `player` for the value of
 /// `kind` the permanent in `slot` chooses as it enters ([`vellum_card::Rewrite::Choose`]), and
-/// whether a later page follows it ([`page`]). With `among`, only the names of cards that
-/// filter accepts are offered, as "choose a nonland card name" says
+/// whether a later page follows it ([`page`]). With `among`, only the card types that filter
+/// accepts are offered, as "choose a card type other than creature" says, or the names of cards
+/// it accepts, as "choose a nonland card name" says
 /// ([`crate::interpret::named::card_kind_passes`]), with the purpose a resolution's choice of
 /// such a name has.
 pub(crate) fn entering_page<L: Layout>(
@@ -53,11 +54,29 @@ pub(crate) fn entering_page<L: Layout>(
             |_| true,
             start,
         ),
+        Some(&filter) if kind == ChosenKind::CardType => {
+            let prompt = Prompt::new(kind.purpose());
+            let keep = |n| card_type_passes(filter, CARD_TYPES[usize::from(n)].0);
+            page(t, player, kind, (prompt, about), keep, start)
+        }
         Some(&filter) => {
             let prompt = Prompt::new(Purpose::CardNameOfKind);
             let keep = |n| crate::interpret::named::card_kind_passes(t, filter, n, player);
             page(t, player, kind, (prompt, about), keep, start)
         }
+    }
+}
+
+/// Whether a choice of a card type among those `filter` accepts offers `card_type`, as "choose a
+/// card type other than creature" offers every other one. The card table accepts only a filter
+/// of card types here (`vellum_kernel`'s `replacement::check`).
+fn card_type_passes(filter: Filter, card_type: Types) -> bool {
+    if let Filter::Not(&Filter::Types(types)) = filter {
+        !types.intersects(card_type)
+    } else if let Filter::Types(types) = filter {
+        types.intersects(card_type)
+    } else {
+        unreachable!("a choice of a card type among card types")
     }
 }
 

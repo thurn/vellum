@@ -241,6 +241,7 @@ fn naming() -> Client {
         }],
         ShapeBody::Catalog {
             entries: entries.map(Msg::literal).to_vec(),
+            about: Vec::new(),
             mana: None,
             chosen: None,
         },

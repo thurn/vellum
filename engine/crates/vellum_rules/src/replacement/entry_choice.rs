@@ -23,7 +23,7 @@
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
+use crate::card::{Ability, AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::filter::Evaluate;
@@ -33,7 +33,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -390,13 +390,79 @@ fn question<L: Layout>(
     Ok(Decision::options(player, DecisionKind::YesNo, list, prompt).about(Bitboard::single(slot)))
 }
 
-/// Applies a [`Rewrite::MayAddCounter`] replacement to `m`, a move onto the battlefield whose
-/// other replacements have applied. Its controller answers [`question`] through the record of
-/// answers ([`answer`]). On a yes, the counter meets the replacement effects of counters as the
+/// How many choices of an additional counter one permanent may be asked as it enters before the
+/// game continues in the `Large` state representation, whose lists grow.
+const MOST_COUNTERS: usize = 4;
+
+/// The choices of an additional counter the permanent `m` moves has as it enters
+/// ([`Rewrite::MayAddCounter`]), each the kind of counter and the keywords it gains otherwise:
+/// its own, and then those other permanents would grant it on the battlefield, as "Other
+/// Spiders you control have riot." grants an entering Spider riot (see [CR 614.12]): "Some
+/// replacement effects modify how a permanent enters the battlefield. ... To determine which
+/// replacement effects apply and how they apply, check the characteristics of the permanent as
+/// it would exist on the battlefield, taking into account ... continuous effects that already
+/// exist and would apply to the permanent." The state as it would be with the object entered is
+/// made only in a game with a card that grants such a choice.
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
+fn counter_choices<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    m: &Move<L>,
+) -> Result<L::Queue<Option<(CounterKind, Keywords)>, MOST_COUNTERS>, Full> {
+    let mut found: L::Queue<Option<(CounterKind, Keywords)>, MOST_COUNTERS> = Default::default();
+    let choice = |a: &Ability| {
+        let r = a.replacement()?;
+        match (r.replaces, r.rewrite) {
+            (Replaced::ThisEnters, Rewrite::MayAddCounter { kind, otherwise }) => {
+                Some((kind, otherwise))
+            }
+            _ => None,
+        }
+    };
+    let copied = selected_copy(sink, m.slot);
+    let face = entering_values(s, t, m.slot, m.entry, copied).face(t);
+    if face.abilities.iter().any(|a| choice(a).is_some()) {
+        let lost = layers::lost_entering(s, t, m.slot, m.entry, face, copied)?;
+        for (n, ability) in (0u8..).zip(face.abilities) {
+            if let Some(own) = choice(ability)
+                && !lost.contains(AbilityIx::new(n))
+            {
+                crate::coverage::hit(ability);
+                found.push(Some(own))?;
+            }
+        }
+    }
+    if t.can(Capability::GrantsEntryChoice) {
+        layers::entered(s, t, m.slot, m.entry, copied, |entered| {
+            for (_, ability) in entered.granted_abilities(t, m.slot) {
+                if let Some(granted) = choice(ability) {
+                    crate::coverage::hit(ability);
+                    found.push(Some(granted))?;
+                }
+            }
+            Ok(())
+        })??;
+    }
+    Ok(found)
+}
+
+/// Applies the [`Rewrite::MayAddCounter`] replacements of `m`, a move onto the battlefield whose
+/// other replacements have applied ([`counter_choices`]). Its controller answers a [`question`]
+/// for each, through the record of answers ([`answer`]), because each instance of riot works
+/// separately ([CR 702.136b]): "If a permanent has multiple instances of riot, each works
+/// separately." On a yes, the counter meets the replacement effects of counters as the
 /// permanent's other entering counters do, and joins any it already enters with of that kind.
 /// On a no, the permanent arrives with the keywords the replacement gives otherwise, haste for
 /// riot (CR 702.136a: "If you don't, it gains haste."). Out of line: only a game with a card
 /// that chooses as it enters comes here.
+///
+/// [CR 702.136b]: https://yawgatog.com/resources/magic-rules/#R702136b
 #[cold]
 #[inline(never)]
 pub(crate) fn adding_counter<L: Layout>(
@@ -405,62 +471,34 @@ pub(crate) fn adding_counter<L: Layout>(
     sink: &mut Sink<L>,
     mut m: Move<L>,
 ) -> Result<Move<L>, Full> {
-    let Some((kind, otherwise)) = own_choice(s, t, sink, &m, |rewrite| {
-        if let Rewrite::MayAddCounter { kind, otherwise } = rewrite {
-            Some((kind, otherwise))
-        } else {
-            None
-        }
-    })?
-    else {
-        return Ok(m);
-    };
+    let choices = counter_choices(s, t, sink, &m)?;
     let player = super::entering_player(s, m.slot, m.entry.controller);
-    let d = question(player, m.slot, kind)?;
-    if d.candidates.option(answer(s, sink, &d)?) != Some(Opt::Yes) {
-        if !otherwise.is_empty() {
-            m.entry.otherwise = super::event::Otherwise::Gains;
+    for &(kind, otherwise) in choices.iter().flatten() {
+        let d = question(player, m.slot, kind)?;
+        if d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes) {
+            add_entering(s, t, sink, &mut m, player, kind, L::Count::ONE)?;
+        } else {
+            m.entry.otherwise = m.entry.otherwise.union(otherwise);
         }
-        return Ok(m);
     }
-    add_entering(s, t, sink, &mut m, player, kind, L::Count::ONE)?;
     Ok(m)
 }
 
-/// Has the permanent that just arrived, whose controller declined its additional counter, gain
-/// the keywords its replacement gives otherwise for as long as it stays on the battlefield: an
-/// effect of its own card that a change of control does not end. Riot's haste (see CR 702.136a)
-/// lasts indefinitely, as Burning-Tree Vandal's rulings say. Out of line: only a permanent
-/// that declined riot's counter comes here.
+/// Has the permanent that just arrived, whose controller declined an additional counter, gain
+/// `keywords`, what its replacement gives otherwise, for as long as it stays on the
+/// battlefield: an effect of its own card that a change of control does not end. Riot's haste
+/// (see CR 702.136a) lasts indefinitely, as Burning-Tree Vandal's rulings say. Out of line:
+/// only a permanent that declined riot's counter comes here.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face the permanent entered with, before any copy effect starts"
-)]
 pub(crate) fn gain_otherwise<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     permanent: vellum_kernel::reference::Permanent<L>,
+    keywords: Keywords,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    let (card, face) = s.definition(slot).record(t);
-    let keywords = t
-        .def(card)
-        .face(face)
-        .abilities
-        .iter()
-        .filter_map(|a| {
-            if let Rewrite::MayAddCounter { otherwise, .. } = a.replacement()?.rewrite {
-                Some(otherwise)
-            } else {
-                None
-            }
-        })
-        .fold(Keywords::NONE, Keywords::union);
-    if keywords.is_empty() {
-        return Ok(());
-    }
+    let (card, _) = s.definition(slot).record(t);
     let one = s.permanents_in(Bitboard::single(slot));
     s.start_effect_on_set(
         card,

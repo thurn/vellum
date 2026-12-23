@@ -349,12 +349,7 @@ impl Measure {
                     json!([about.len(), captions])
                 }
             }
-            ShapeBody::Catalog {
-                mana: Some(mana), ..
-            } => json!(mana),
-            ShapeBody::Catalog {
-                entries, chosen, ..
-            } => json!([entries.len(), chosen.is_some()]),
+            ShapeBody::Catalog { .. } => catalog(body),
             ShapeBody::Divide {
                 total,
                 left,
@@ -686,4 +681,24 @@ fn script_shape(script: &Script, words: &mut Words) -> Value {
         beats,
         timing
     ])
+}
+
+/// A list's signature: its mana wheel, or how many entries it has, whether one is chosen, and
+/// how many cards the prompt holds up over it, if any.
+fn catalog(body: &ShapeBody) -> Value {
+    match body {
+        ShapeBody::Catalog {
+            mana: Some(mana), ..
+        } => json!(mana),
+        ShapeBody::Catalog {
+            entries,
+            about,
+            chosen,
+            ..
+        } if !about.is_empty() => json!([entries.len(), chosen.is_some(), about.len()]),
+        ShapeBody::Catalog {
+            entries, chosen, ..
+        } => json!([entries.len(), chosen.is_some()]),
+        _ => Value::Null,
+    }
 }

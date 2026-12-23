@@ -1,4 +1,4 @@
-//! Rules that protect spells controlled by an affected player.
+//! Rules that protect spells and abilities controlled by an affected player.
 //!
 //! Implements: none. Reads rule changes when a spell would be countered.
 
@@ -7,7 +7,9 @@ use vellum_card::{Filter, Governed, Objects, RuleChange, Words};
 use vellum_kernel::effects::{Affects, Payload};
 use vellum_kernel::reference::Spell;
 
-use super::{Evaluate, GameTable, Layout, Rules, Seat, State, filter, maker_of, player_rules_of};
+use super::{
+    Evaluate, GameTable, Layout, RuleKind, Rules, Seat, State, filter, maker_of, player_rules_of,
+};
 
 /// Whether a rule protects the spell as it exists on the stack (see CR 701.6a).
 pub(super) fn protects_spell<L: Layout>(
@@ -23,10 +25,13 @@ pub(super) fn protects_spell<L: Layout>(
     }
 
     let matches = |rule: &RuleChange, you, words: &Words| {
-        let Governed::Counter(Objects::All { filter, .. }) = rule.what else {
-            unreachable!("a rule that protects a player's spells");
-        };
-        matches_spell(filter, s, t, spell, you, words)
+        if let Governed::CounterAny = rule.what {
+            true
+        } else if let Governed::Counter(Objects::All { filter, .. }) = rule.what {
+            matches_spell(filter, s, t, spell, you, words)
+        } else {
+            unreachable!("a rule that protects a player's spells")
+        }
     };
     s.effects().iter().any(|effect| {
         matches!(effect.payload, Payload::Rule(id)
@@ -49,6 +54,18 @@ pub(super) fn protects_spell<L: Layout>(
             maker.is_some()
         })
     })
+}
+
+/// Whether a rule in force keeps the abilities `controller` controls from being countered, as
+/// "Spells and abilities can't be countered." does (see CR 701.6a). The layers give the rules
+/// in force only from permanents that have their abilities, and this one reads nothing of the
+/// ability.
+#[inline]
+pub(crate) fn protects_abilities<L: Layout>(s: &State<L>, t: &GameTable, controller: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::SpellsCantBeCountered);
+    !of_kind.is_empty()
+        && (s.rules_for(controller).common(of_kind).iter())
+            .any(|id| matches!(t.rule(id).what, Governed::CounterAny))
 }
 
 /// Read color from the spell's derived characteristics, including effects that reach the

@@ -25,6 +25,7 @@ use vellum_kernel::reference::Permanent;
 mod assignment;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
+pub(crate) mod attacks_others;
 pub(crate) mod attacks_player;
 mod banding;
 pub(crate) mod battles;
@@ -241,6 +242,7 @@ pub fn attack_decision<L: Layout>(
             && t.can(Capability::CombatRequirements)
             && !(t.rules_of(crate::state::RuleKind::Goaded))
                 .union(t.rules_of(crate::state::RuleKind::MustAttack))
+                .union(t.rules_of(crate::state::RuleKind::AttacksOthers))
                 .is_empty()
         {
             crate::actions::goad::keep_targets(s, t, attacker, &mut list)?;

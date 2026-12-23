@@ -1,7 +1,7 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, ChosenKind, CounterKind, Draws, Duration, Filter, Governed, LayerSpec,
+    Ability, AbilitySources, CounterKind, Draws, Duration, Filter, Governed, LayerSpec,
     Modification, Objects, Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
@@ -382,18 +382,16 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
                 )
             }));
         }
-        Rewrite::Choose(ChosenKind::Player, filter) => out.push((
-            "replacement rewrite",
-            Kind::ReplacementRewrite,
-            "Opponent".to_owned(),
-            rewrite(Rewrite::Choose(ChosenKind::Opponent, filter)),
-        )),
-        Rewrite::Choose(ChosenKind::Opponent, filter) => out.push((
-            "replacement rewrite",
-            Kind::ReplacementRewrite,
-            "Player".to_owned(),
-            rewrite(Rewrite::Choose(ChosenKind::Player, filter)),
-        )),
+        Rewrite::Choose(kind, among) => {
+            if let Some((name, other)) = small::chosen_kind(kind, among) {
+                out.push((
+                    "replacement rewrite",
+                    Kind::ReplacementRewrite,
+                    name.to_owned(),
+                    rewrite(other),
+                ));
+            }
+        }
         _ => {}
     }
     if let Rewrite::EntersTappedUnlessYouControl(n, filter) = replacement.rewrite {
@@ -606,6 +604,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .into_iter()
         .map(|(name, o)| (name, G::Counter(o)))
         .collect(),
+        // The spells alone, so that an ability can be countered.
+        G::CounterAny => vec![(
+            "any spell".to_owned(),
+            G::Counter(Objects::All {
+                zone: Zone::Stack,
+                filter: Filter::Any,
+            }),
+        )],
         G::Counter(o @ Objects::All { .. }) => {
             let mut out = objects_of(o, G::Counter);
             out.push((
@@ -768,6 +774,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)
+        | G::AttacksOthersIfAble(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }
         | G::AttackCost(_)) => combat_neighbours(what, is_static),

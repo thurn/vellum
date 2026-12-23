@@ -5,7 +5,7 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{number, ordinal, with_article};
 use crate::ability::Ability;
-use crate::continuous::{Draws, Replaced, Replacement, Rewrite};
+use crate::continuous::{ChosenKind, Draws, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -92,6 +92,16 @@ impl Ctx {
                 "if you don't, it enters tapped".to_owned(),
             ],
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
+            (_, Rewrite::LookAtHand(players)) => {
+                vec![format!("as {this} enters, {}", self.look_at_hand(players))]
+            }
+            // "As this creature enters, choose a card type other than creature".
+            (_, Rewrite::Choose(ChosenKind::CardType, Some(among))) => {
+                vec![format!(
+                    "as {this} enters, choose {}",
+                    card_type_among(among)
+                )]
+            }
             // "As this creature enters, choose a nonland card name", as Meddling Mage says.
             (_, Rewrite::Choose(_, Some(among))) => {
                 let kind = Kind::Card(None);
@@ -495,6 +505,38 @@ impl Ctx {
         Some(super::abilities::sentences(&[text]))
     }
 
+    /// "Look at an opponent's hand", of one player of several.
+    fn look_at_hand(&mut self, players: Players) -> String {
+        let whose = if players == Players::EachOpponent {
+            "an opponent's".to_owned()
+        } else {
+            self.possessive(players).clone()
+        };
+        format!("look at {whose} hand")
+    }
+
+    /// "As this creature enters, look at an opponent's hand, then choose a card type other
+    /// than creature": a look at a hand and, in the same paragraph after it, a choice, both as
+    /// the permanent enters.
+    pub(super) fn looks_then_chooses(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (Rewrite::LookAtHand(_), Rewrite::Choose(..)) = (
+            before.replacement()?.rewrite,
+            ability.replacement()?.rewrite,
+        ) else {
+            return None;
+        };
+        let look = self.replacement(before).pop()?;
+        let choose = self.replacement(ability).pop()?;
+        let choose = choose.strip_prefix(&format!("as {} enters, ", self.this))?;
+        Some(super::abilities::sentences(&[format!(
+            "{look}, then {choose}"
+        )]))
+    }
+
     /// "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it
     /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
     /// "enters tapped unless you pay life" replacement.
@@ -609,10 +651,22 @@ impl Count {
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::RevealAndShuffleIntoLibrary => Count::Plus(0),
         }
+    }
+}
+
+/// The card types a choice of one offers: "a card type other than creature", or "a card type"
+/// of a filter that leaves out none in those words.
+fn card_type_among(among: &Filter) -> String {
+    if let Filter::Not(&Filter::Types(types)) = *among {
+        let left_out = super::words::types(types).join(" or ");
+        format!("a card type other than {left_out}")
+    } else {
+        "a card type".to_owned()
     }
 }
 

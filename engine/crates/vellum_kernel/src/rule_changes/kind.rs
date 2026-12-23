@@ -198,7 +198,8 @@ pub enum RuleKind {
     ///
     /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
     PlayLandsFrom,
-    /// Spells controlled by an affected player can't be countered (see CR 701.6a).
+    /// Spells controlled by an affected player can't be countered, nor abilities if the rule
+    /// is [`Governed::CounterAny`] (see CR 701.6a).
     SpellsCantBeCountered,
     /// Some players can't cast matching spells from particular zones (see CR 601.3).
     CantCastFromZone,
@@ -282,6 +283,14 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CastExiledWithThis,
+    /// The creatures a filter accepts attack each combat if able, and attack a player other
+    /// than the player this applies to if able (see [CR 508.1d]): "The active player checks
+    /// each creature they control to see whether it's affected by any requirements". Only a
+    /// resolving effect starts it, on that player, and the declaration of attackers finds
+    /// the creatures ([`Governed::AttacksOthersIfAble`]).
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    AttacksOthers,
 }
 
 impl RuleKind {
@@ -289,7 +298,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CastExiledWithThis as usize + 1;
+    pub(super) const COUNT: usize = Self::AttacksOthers as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -496,6 +505,7 @@ impl RuleKind {
                 }
                 for_players(RuleKind::SpellsCantBeCountered)
             }
+            (Governed::CounterAny, When::Never) => for_players(RuleKind::SpellsCantBeCountered),
             (Governed::PreventDamage, When::Never)
                 if matches!(rule.players, Players::EachPlayer) =>
             {
@@ -521,6 +531,7 @@ impl RuleKind {
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
+                | Governed::AttacksOthersIfAble(_)
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }
@@ -569,6 +580,7 @@ impl RuleKind {
                 | Governed::AlternativeCost { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::Player(_)
+                | Governed::CounterAny
                 | Governed::PreventDamage
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)

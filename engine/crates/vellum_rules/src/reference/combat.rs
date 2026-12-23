@@ -125,7 +125,8 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
 /// The requirements to attack a player the creature in `slot`, whose combat rules are `on`,
 /// obeys by attacking, less those to attack some players its `MustAttack` count has: for each
 /// goader, one to attack and one to attack a player other than that goader (see CR 701.15b,
-/// see CR 701.15c), and each to attack some players this turn (see CR 508.1d). Attacking a
+/// see CR 701.15c), the same two for each effect that makes them of every creature, and each
+/// to attack some players this turn (see CR 508.1d). Attacking a
 /// player it costs nothing to attack obeys those that name that player.
 fn goad_requirements<L: Layout>(
     s: &State<L>,
@@ -139,11 +140,14 @@ fn goad_requirements<L: Layout>(
     let obeyed = (s.defending_players().in_seat_order())
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
         .map(|p| {
-            goaders.without(p).count() + crate::combat::attacks_player::obeyed_by(s, t, slot, on, p)
+            goaders.without(p).count()
+                + crate::combat::attacks_player::obeyed_by(s, t, slot, on, p)
+                + crate::combat::attacks_others::obeyed_by(s, t, slot, p)
         })
         .max()
         .unwrap_or(0);
-    (goaders.count() + obeyed - toward) as usize
+    let others = crate::combat::attacks_others::count(s, t, slot);
+    (goaders.count() + others + obeyed - toward) as usize
 }
 
 /// Enumerates all subsets of `eligible` (as bitmasks) that form a legal attack declaration

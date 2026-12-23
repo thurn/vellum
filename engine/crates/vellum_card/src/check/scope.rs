@@ -162,6 +162,7 @@ impl Scope<'_> {
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary => Ok(()),

@@ -5,9 +5,12 @@
 //! apart. P0 is the active player in every game.
 
 use vellum_card::effect::build::{
-    create_attacking_tokens, each_opponent, for_each_player, that_player, you,
+    change_rule, create_attacking_tokens, each_opponent, for_each_player, permanents, that_player,
+    you,
 };
-use vellum_card::{Amount, Effect, Players, SpecIx, Trigger};
+use vellum_card::{
+    Amount, Duration, Effect, Filter, Governed, Players, RuleChange, SpecIx, Trigger, When,
+};
 
 use crate::LAND;
 use crate::facade::card::{Ability, CardDef, Cost, Face, Objects, TargetSpec, Types};
@@ -78,6 +81,26 @@ static GOADER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Until your next turn, each creature attacks each combat if able and attacks a player other
+/// than you if able."
+static ATTACKS_OTHERS: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttacksOthersIfAble(permanents(Filter::Types(Types::CREATURE))),
+    when: When::AsUsual,
+};
+static RIOTOUS: Effect = change_rule(&ATTACKS_OTHERS, Duration::UntilYourNextTurn);
+/// "{0}: Until your next turn, each creature attacks ..."
+static INCITE: Ability = Ability::activated(Cost::NONE).effect(&RIOTOUS);
+
+static INCITER: CardDef = vellum_card::card(
+    "Test Inciter",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[INCITE],
+        ..Face::EMPTY
+    }],
+);
+
 static HUMAN: CardDef = CardDef {
     name: "Test Human",
     shape: vellum_card::definition::Shape::Single,
@@ -129,7 +152,7 @@ static BATTLE: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &RAIDER, &GOADER, &BANNER, &WALKER, &BATTLE, &HUMAN,
+    &LAND, &BEAR, &RAIDER, &GOADER, &INCITER, &BANNER, &WALKER, &BATTLE, &HUMAN,
 ]);
 
 const DECK: &Decklist = &[
@@ -137,6 +160,7 @@ const DECK: &Decklist = &[
     (4, "Test Bear"),
     (2, "Test Raider"),
     (1, "Test Goader"),
+    (1, "Test Inciter"),
     (1, "Test Banner"),
     (1, "Test Walker"),
     (1, "Test Battle"),
@@ -250,8 +274,8 @@ impl Pod {
     }
 
     /// Resolves the activated ability `ability` of `source`, controlled by its owner, with
-    /// `target` its one object target.
-    fn resolve(&mut self, source: Slot, ability: &'static Ability, target: Slot) {
+    /// `target`, if any, its one object target.
+    fn resolve(&mut self, source: Slot, ability: &'static Ability, target: Option<Slot>) {
         let source = self.s.object_ref(source);
         let mut entry = StackEntry::<Large>::new(StackItem::Activated {
             of: AbilityRef {
@@ -264,9 +288,11 @@ impl Pod {
             modes: vellum_card::ModePicks::default(),
             paid: None,
         });
-        entry
-            .targets
-            .push(Target::object(SpecIx::new(0), self.s.object_ref(target)));
+        if let Some(target) = target {
+            entry
+                .targets
+                .push(Target::object(SpecIx::new(0), self.s.object_ref(target)));
+        }
         let legal = crate::facade::stack::resolve::legal_targets(&self.s, &self.t, &entry, ability);
         let mut resolution = Resolution::new(entry, ability, legal, None);
         let mut game = Game::new(&mut self.s, &self.t, &mut self.x.events);
@@ -387,47 +413,71 @@ fn defending_player_in_an_attack_trigger_is_the_player_attacked() {
     }
 }
 
+/// The players P2's bear may attack in a game of four in which P2 is active, after `require`
+/// makes the bear attack.
+fn aims_of_a_required_bear(require: impl Fn(&mut Pod, Slot)) -> Vec<Opt<Large>> {
+    let mut g = pod_from(4, Seat::P2);
+    let bear = g.put(Seat::P2, "Test Bear");
+    // A second creature that can attack keeps the declaration open after the bear's target is
+    // chosen.
+    g.put(Seat::P2, "Test Raider");
+    require(&mut g, bear);
+    // The bear attacks if able, so the engine may declare it without asking.
+    let mut d = g.decide();
+    while d.kind == DecisionKind::Priority {
+        g.pick(&d, Opt::Pass);
+        d = g.decide();
+    }
+    if d.kind == DecisionKind::Attacker {
+        g.pick(&d, Opt::attack(bear));
+    }
+    match g.decide() {
+        aim if aim.kind == DecisionKind::AttackTarget => aim.candidates.options().collect(),
+        // One player left is applied without asking.
+        _ => vec![Opt::AttackPlayer(
+            g.s.defending_player(bear).expect("attacking a player"),
+        )],
+    }
+}
+
+/// Two sets of players who each make the bear attack a player other than them if able, and
+/// the players left for it to attack. P2 is active, so the defending players in turn order are
+/// P3, P0 and P1.
+const REQUIRED_BY: [(&[Seat], &[Seat]); 2] = [
+    (&[Seat::P1], &[Seat::P3, Seat::P0]),
+    (&[Seat::P0, Seat::P1], &[Seat::P3]),
+];
+
 /// CR 701.15b with CR 802.3a: a goaded creature attacks a player other than each goader if
 /// able, so of three defending players it may attack the two who didn't goad it, and only the
-/// one left once a second player goads it too. P2 is active, so the defending players in turn
-/// order are P3, P0 and P1.
+/// one left once a second player goads it too.
 #[test]
 fn a_goaded_creature_attacks_a_player_other_than_its_goaders() {
-    for (goaders, expected) in [
-        (&[Seat::P1][..], &[Seat::P3, Seat::P0][..]),
-        (&[Seat::P0, Seat::P1][..], &[Seat::P3][..]),
-    ] {
-        let mut g = pod_from(4, Seat::P2);
-        let bear = g.put(Seat::P2, "Test Bear");
-        // A second creature that can attack keeps the declaration open after the bear's
-        // target is chosen.
-        g.put(Seat::P2, "Test Raider");
-        for &goader in goaders {
-            let source = g.put(goader, "Test Goader");
-            g.resolve(source, &GOAD, bear);
-        }
-        // It attacks if able, and is the only creature that can, so the engine may declare it
-        // without asking.
-        let mut d = g.decide();
-        while d.kind == DecisionKind::Priority {
-            g.pick(&d, Opt::Pass);
-            d = g.decide();
-        }
-        if d.kind == DecisionKind::Attacker {
-            g.pick(&d, Opt::attack(bear));
-        }
-        let offered: Vec<_> = match g.decide() {
-            aim if aim.kind == DecisionKind::AttackTarget => aim.candidates.options().collect(),
-            // One player left is applied without asking.
-            d => {
-                assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
-                vec![Opt::AttackPlayer(
-                    g.s.defending_player(bear).expect("attacking a player"),
-                )]
+    for (goaders, expected) in REQUIRED_BY {
+        let offered = aims_of_a_required_bear(|g, bear| {
+            for &goader in goaders {
+                let source = g.put(goader, "Test Goader");
+                g.resolve(source, &GOAD, Some(bear));
             }
-        };
+        });
         let expected: Vec<_> = expected.iter().map(|&p| Opt::AttackPlayer(p)).collect();
         assert_eq!(offered, expected, "goaded by {goaders:?}");
+    }
+}
+
+/// CR 508.1d with CR 802.3a: an effect that has each creature attack a player other than its
+/// controller if able leaves the same players to attack as goad does.
+#[test]
+fn each_creature_attacks_a_player_other_than_the_effects_controllers() {
+    for (inciters, expected) in REQUIRED_BY {
+        let offered = aims_of_a_required_bear(|g, _| {
+            for &inciter in inciters {
+                let source = g.put(inciter, "Test Inciter");
+                g.resolve(source, &INCITE, None);
+            }
+        });
+        let expected: Vec<_> = expected.iter().map(|&p| Opt::AttackPlayer(p)).collect();
+        assert_eq!(offered, expected, "required by {inciters:?}");
     }
 }
 

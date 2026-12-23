@@ -630,6 +630,7 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     if let Some(text) = (ctx.layer_and_rule(before, ability))
         .or_else(|| ctx.enters_tapped_with_counters(before, ability))
         .or_else(|| ctx.chooses_then_may_pay_life(before, ability))
+        .or_else(|| ctx.looks_then_chooses(before, ability))
     {
         return Some(text);
     }

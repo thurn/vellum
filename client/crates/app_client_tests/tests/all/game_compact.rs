@@ -610,6 +610,7 @@ fn a_fading_notice_pill_stays_under_a_stacked_prompt_button() {
                 entries: ["White", "Blue", "Black", "Red", "Green"]
                     .map(vellum_messages::Msg::literal)
                     .to_vec(),
+                about: Vec::new(),
                 mana: None,
                 chosen: None,
             },

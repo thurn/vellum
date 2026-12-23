@@ -21,7 +21,7 @@
 //! order a2 a1 #7                    order: first to last
 //! pile bottom "Bottom": #31         split: a pile, the top first
 //! pile hand "Hand" exactly 2 closed: #32 #33
-//! about #12                         yes or no, mode: the cards it is about, if any
+//! about #12                         yes or no, mode, catalog: the cards it is about, if any
 //! number 2 of 0 1 2 3 ({2}{U})      number: the value, the values, what it means
 //! catalog White | Blue* | Black     catalog: the entries, the chosen one starred
 //! divide 5, 2 left: #4=2 #6=1       divide: the amount, what is left, each share
@@ -231,8 +231,14 @@ impl Display for ShapeBody {
             }
             ShapeBody::Number { .. } => number(f, self),
             ShapeBody::Catalog {
-                entries, chosen, ..
+                entries,
+                about,
+                chosen,
+                ..
             } => {
+                if !about.is_empty() {
+                    writeln!(f, "about{}", cards(about))?;
+                }
                 f.write_str("catalog")?;
                 for (i, entry) in entries.iter().enumerate() {
                     let star = if *chosen == u16::try_from(i).ok() {

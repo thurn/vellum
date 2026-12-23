@@ -2,9 +2,10 @@
 //! ([`super::Rewrite::ForEach`]): devour's sacrifice and amplify's reveal, and the
 //! constructors of the replacements that choose as their permanent enters.
 
-use super::{Replacement, Rewrite};
+use super::{ChosenKind, Replacement, Rewrite};
 use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
+use crate::effect::Players;
 use crate::filter::Filter;
 
 /// The action a [`super::Rewrite::ForEach`] replacement has its controller take with each
@@ -37,6 +38,24 @@ pub enum EntryAction {
 }
 
 impl Replacement {
+    /// "As this enters, choose a nonland card name": a card name, offered only among the names
+    /// of cards `among` accepts, as Meddling Mage and Nevermore say. The permanent remembers
+    /// the name for as long as it stays ([`Replacement::choose_as_enters`]).
+    pub const fn choose_name_as_enters_among(among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::Choose(ChosenKind::CardName, Some(among)))
+    }
+
+    /// "As this enters, choose a card type other than creature": a card type, offered only
+    /// among those `among` accepts, a filter of card types and nothing else. The permanent
+    /// remembers the type for as long as it stays ([`Replacement::choose_as_enters`]).
+    pub const fn choose_card_type_as_enters_among(among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
+    }
+
+    /// "As this enters, look at an opponent's hand" ([`Rewrite::LookAtHand`]).
+    pub const LOOK_AT_OPPONENTS_HAND: Replacement =
+        Replacement::this_enters(Rewrite::LookAtHand(Players::EachOpponent));
+
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
     /// one sacrificed this way." A card with devour [quality] keeps it in a static and hands it
