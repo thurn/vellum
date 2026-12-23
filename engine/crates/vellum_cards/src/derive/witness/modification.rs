@@ -278,7 +278,7 @@ fn attacking_modify_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
 }
 
 /// Color-specific combat attacker, blocker and noncreature removal spell for protection checks.
-const PROTECTION_CASES: &[(Colors, &str, &str, &str, &str, &str, bool)] = &[
+pub(super) const PROTECTION_CASES: &[(Colors, &str, &str, &str, &str, &str, bool)] = &[
     (
         Colors::WHITE,
         "white",

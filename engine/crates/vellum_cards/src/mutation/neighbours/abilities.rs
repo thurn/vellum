@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Malformed, ManaSet, Modal, Mode, ModeCount, Subject, Timing, Trigger, TriggerEvent, Types,
-    ZoneSet,
+    Governed, Malformed, ManaSet, Modal, Mode, ModeCount, Players, Subject, Timing, Trigger,
+    TriggerEvent, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -131,7 +131,9 @@ fn own_neighbours(
         AbilityKind::Static | AbilityKind::Replacement | AbilityKind::ManaChange => {
             let found = at_node(at_ability, || continuous::abilities(ability));
             for (field, kind, name, changed) in found {
-                add(field, kind, name, preserve(ability, changed));
+                if !face.is_some_and(|face| same_own_cost(ability, &changed, face)) {
+                    add(field, kind, name, preserve(ability, changed));
+                }
             }
         }
     }
@@ -386,6 +388,45 @@ pub(super) fn mana_ability(
         changed = changed.spent_only(restriction);
     }
     preserve(ability, changed)
+}
+
+/// Whether `changed` always changes what `face`'s own spell costs as `ability` does. A static
+/// ability that works only on the stack, as affinity does ([CR 702.41a]: "a static ability that
+/// functions while the spell with affinity is on the stack"), is read for its own spell alone,
+/// whose caster is its controller. So a rule for "each player" is a rule for "you" there, and a
+/// filter of spells that accepts this spell is one that accepts every spell. A rule for each
+/// opponent, or a filter that refuses this spell, still leaves the cost unreduced.
+///
+/// [CR 702.41a]: https://yawgatog.com/resources/magic-rules/#R70241a
+fn same_own_cost(ability: &Ability, changed: &Ability, face: &Face) -> bool {
+    let (Some(rule), Some(other)) = (ability.rule(), changed.rule()) else {
+        return false;
+    };
+    let (
+        Governed::SpellCosts {
+            spells,
+            change,
+            nth,
+        },
+        Governed::SpellCosts {
+            spells: other_spells,
+            change: other_change,
+            nth: other_nth,
+        },
+    ) = (rule.what, other.what)
+    else {
+        return false;
+    };
+    let same_caster = other.players == rule.players
+        || (rule.players == Players::You && other.players == Players::EachPlayer);
+    let same_spell = other_spells == spells
+        || (spells == Filter::Any
+            && matches!(other_spells, Filter::Types(types) if face.types.intersects(types)));
+    ability.zones() == ZoneSet::STACK
+        && change == other_change
+        && nth == other_nth
+        && same_caster
+        && same_spell
 }
 
 /// A kind's constructor builds its derived fields again. Carry over the other fields

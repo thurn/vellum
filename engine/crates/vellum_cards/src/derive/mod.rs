@@ -266,6 +266,12 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generator.followed_positions();
     generator.late_openings();
     witness::condition_contrasts(&mut generator);
+    for opening in witness::expiry::openings(def)
+        .into_iter()
+        .chain(witness::standing::openings(def))
+    {
+        generator.play_recipe(&opening);
+    }
     generated
 }
 

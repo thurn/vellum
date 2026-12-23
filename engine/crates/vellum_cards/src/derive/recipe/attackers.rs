@@ -6,6 +6,11 @@ use vellum_engine::{TurnStep, Zone};
 use super::{CombatAction, Recipe};
 use crate::derive::position::Place;
 
+/// [`attacker_target_recipes`] of the spell ability `spell`.
+pub(in crate::derive) fn attacker_targets(place: Place, spell: &Ability) -> Vec<Recipe> {
+    attacker_target_recipes(place, spell, 0).collect()
+}
+
 /// Try a spell or activated ability that targets an attacker or a blocker during each
 /// player's combat.
 /// For a prevention shield, observe the game after combat damage has been dealt.
