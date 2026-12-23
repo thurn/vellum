@@ -61,7 +61,7 @@ const MUST_PRESS: [&str; 6] = [
     "Multiplayer",
     "Host game",
     "Add seat",
-    "Join",
+    "Join game",
     "Settings",
 ];
 

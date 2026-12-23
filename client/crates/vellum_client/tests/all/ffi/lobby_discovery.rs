@@ -327,8 +327,8 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
         app.shows("Multiplayer")
     });
     client_b.open_invite(&invite);
-    client_b.wait_for("Client B Join button", |app| app.shows("Join"));
-    client_b.click("Join");
+    client_b.wait_for("Client B Join button", |app| app.shows("Join game"));
+    client_b.click("Join game");
 
     client_b.wait_for("Client B in the invited room", |app| {
         app.shows("Ready") && !app.shows("Host game")

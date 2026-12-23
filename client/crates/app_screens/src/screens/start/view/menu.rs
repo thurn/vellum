@@ -335,32 +335,53 @@ fn count_row(
     group
 }
 
-fn join_row(card: Card, state: &State, input: &Inputs) -> Element {
+fn invite_entry(card: Card, state: &State, input: &Inputs) -> Element {
     let words = input.words;
-    // On a narrow card leave room for the hint at 150% without shrinking the Play target.
-    let (hint, spacing) = if card.stacked() {
-        (Msg::screen_invite_short(), space::S)
+    let heading = row()
+        .align_items(Align::Center)
+        .gap(space::L)
+        .shrink(0.0)
+        .child(preferences::rule().grow(1.0))
+        .child(
+            text(&words.format(&Msg::screen_join_label()))
+                .style(type_style::LABEL)
+                .text_align(TextAlign::Center)
+                .color(color::HEADING)
+                .min_width(0.0),
+        )
+        .child(preferences::rule().grow(1.0));
+    let hint = if card.stacked() {
+        Msg::screen_invite_short()
     } else {
-        (Msg::screen_invite_placeholder(), space::M)
+        Msg::screen_invite_placeholder()
     };
     let invite = FieldState {
         placeholder: words.format(&hint),
         ..input.fields.get(INVITE)
     };
-    let submit = amethyst::icon(icons::PLAY, &words.format(&Msg::screen_join()))
+    // Reserve the mark's space inside the field so a tap on it still focuses the input.
+    let mut field = amethyst::text_field(INVITE, &invite).min_height(size::ICON_BUTTON);
+    field.style.padding[3] = space::M + size::CHECK + space::M;
+    let link = amethyst::form::mark(icons::LINK, size::CHECK)
+        .position(Position::Absolute)
+        .inset([None, None, None, Some(space::M)])
+        .color(color::SILVER);
+    let submit = card
+        .action(&words.format(&Msg::screen_join_game()))
+        .min_height(size::ICON_BUTTON)
         .enabled(!state.multiplayer.invite.trim().is_empty())
         .on_press(Message::Join);
-    row()
+    column()
         .name("invite entry")
         .shrink(0.0)
-        .align_items(Align::Center)
-        .gap(spacing)
-        .child(room::label(&words.format(&Msg::screen_join_label())).shrink(0.0))
+        .gap(space::L)
+        .child(heading)
         .child(
-            amethyst::text_field(INVITE, &invite)
-                .padding(spacing)
-                .grow(1.0)
-                .basis(0.0),
+            column()
+                .shrink(0.0)
+                .justify_content(Justify::Center)
+                .child(field)
+                .child(link),
         )
         .child(submit)
 }
@@ -380,13 +401,16 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
             .on_press(Message::ResumeHosted)
     });
     let host = card
-        .action(&words.format(&Page::HostGame.title()))
+        .primary_button(&words.format(&Page::HostGame.title()))
+        .align_self(Align::Stretch)
+        .shrink(0.0)
+        .style(type_style::ACTION)
         .min_height(size::ICON_BUTTON)
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
     card.body()
         .gap(space::L)
         .child(host)
-        .child(join_row(card, state, input))
+        .child(invite_entry(card, state, input))
         .children(rejoin)
         .children(resume)
         .children(open_games(card, state, input))

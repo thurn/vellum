@@ -505,7 +505,7 @@ fn tapping_join_with_the_ios_keyboard_open_joins_on_the_first_tap() {
     requests(&mut page);
     page.take_commands();
 
-    let join = page.find("button \"Join\"").rect().centre();
+    let join = page.find("button \"Join game\"").rect().centre();
     page.give_input(touch(PointerPhase::Down, join));
     let down_requests = requests(&mut page);
     if down_requests

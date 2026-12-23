@@ -486,8 +486,11 @@ screen-lobby = { $host } · { $format }
 # Composed: the room description and available seats in a room for more than two players.
 screen-lobby-seats = { $lobby } · { $count } open
 
-# Composed: the label beside the invite field on the Multiplayer page.
-screen-join-label = Join:
+# Composed: the heading above the invite field on the Multiplayer page.
+screen-join-label = Have an invite?
+
+# Composed: the button that joins the game named by the invite field.
+screen-join-game = Join game
 
 # Composed: the placeholder of the field that takes an invite link or its code.
 screen-invite-placeholder = Invite link or code
@@ -495,7 +498,7 @@ screen-invite-placeholder = Invite link or code
 # Composed: the shorter placeholder for the invite field on a narrow card.
 screen-invite-short = Invite
 
-# Composed: the button that joins an open room or the game named by the invite field.
+# Composed: the button that joins an open room in the Open games list.
 screen-join = Join
 
 # Composed: what other players see when the player's name is empty.

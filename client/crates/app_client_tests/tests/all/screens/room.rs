@@ -114,7 +114,7 @@ fn pasting_an_invite_enables_join_and_sends_the_link_to_the_host() {
     let mut page = multiplayer();
     assert!(page.try_find("button \"Paste\"").is_err());
     assert!(
-        page.find("button \"Join\"")
+        page.find("button \"Join game\"")
             .states()
             .has(StateBits::DISABLED)
     );
@@ -125,7 +125,7 @@ fn pasting_an_invite_enables_join_and_sends_the_link_to_the_host() {
     page.give_input(Input::Device(DeviceInput::Paste(INVITE.to_owned())));
     page.still();
     assert_eq!(page.field("invite").text, INVITE);
-    page.press("button \"Join\"");
+    page.press("button \"Join game\"");
     page.still();
     assert_eq!(
         page.take_commands(),
@@ -192,7 +192,7 @@ fn discovery_updates_the_open_page_and_join_uses_the_selected_lobby() {
 
     page.give_input(Input::Lobbies(Vec::new()));
     assert!(page.try_find("text \"Open games\"").is_err());
-    page.find("text \"Join:\"");
+    page.find("text \"Have an invite?\"");
 
     page.give_input(Input::Lobbies(offers));
     page.still();
@@ -458,10 +458,10 @@ fn two_seat_room_top_aligns_roster_and_sizes_start_button_comfortably() {
     page.find("button \"Add AI\"");
 }
 
-// Generic UI checks verify overlap and reachability, not that Host game stays
-// balanced with the Join row instead of scaling into a giant navigation strip.
+// The generic checks allow controls with different widths and heights. The three
+// Multiplayer controls should form one column at the top of the menu body.
 #[test]
-fn multiplayer_controls_balance_host_with_the_join_row_across_sizes() {
+fn multiplayer_controls_stack_at_the_same_size_across_windows() {
     for (width, height, scale, bottom) in [
         (2560.0, 1440.0, 1.5, 0.0),
         (1180.0, 820.0, 2.0, 25.0),
@@ -479,12 +479,14 @@ fn multiplayer_controls_balance_host_with_the_join_row_across_sizes() {
             size_class: None,
         });
         page.still();
+        let body = page.find("region \"menu body\"").rect();
         let host = page.find("button \"Host game\"").rect();
+        assert!((0.0..=20.0).contains(&(host.y - body.y)));
         let field = page.find("field \"invite\"").rect();
-        let join = page.find("button \"Join\"").rect();
+        let join = page.find("button \"Join game\"").rect();
         assert!(
             (host.height - join.height).abs() <= 4.0,
-            "Host game ({host:?}) should match the Join row ({join:?}) at {width}x{height}@{scale}",
+            "Host game ({host:?}) should match Join game ({join:?}) at {width}x{height}@{scale}",
         );
         assert!(
             (host.height - field.height).abs() <= 4.0,
@@ -492,7 +494,13 @@ fn multiplayer_controls_balance_host_with_the_join_row_across_sizes() {
         );
         assert!(host.height >= 40.0 && join.height >= 40.0);
 
-        // Rejoin, Resume and Open games sit cleanly below the Join row.
+        assert!(host.bottom() < field.y && field.bottom() < join.y);
+        for control in [field, join] {
+            assert!((host.x - control.x).abs() <= 1.0);
+            assert!((host.width - control.width).abs() <= 1.0);
+        }
+
+        // Rejoin, Resume and Open games follow the invite controls.
         page.give_input(Input::Multiplayer {
             rejoin: Some("Sam".into()),
             resumable: true,
@@ -574,13 +582,13 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
     page.still();
 
     let field_rect = page.find("field \"invite\"").rect();
-    let join_rect = page.find("button \"Join\"").rect();
+    let join_rect = page.find("button \"Join game\"").rect();
     assert!(
         (field_rect.height - before_height).abs() <= 1.0,
         "a single-line invite field should not wrap taller: {before_height} -> {}",
         field_rect.height
     );
-    assert!(field_rect.right() < join_rect.x);
+    assert!(field_rect.bottom() < join_rect.y);
 
     assert_invite_contained(&mut page, "pasted at end");
     page.key(KeyCode::Home);
@@ -623,7 +631,7 @@ fn long_invite_stays_inside_the_field_while_scrolling_editing_and_joining() {
     page.key(KeyCode::Escape);
     page.still();
     assert_invite_contained(&mut page, "unfocused with full invite");
-    page.press("button \"Join\"");
+    page.press("button \"Join game\"");
     page.still();
     assert_eq!(
         page.take_commands(),

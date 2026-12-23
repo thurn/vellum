@@ -16,7 +16,7 @@ fn paste(page: &mut Page, text: &str) {
 fn assert_invite(page: &mut Page, text: &str) {
     assert_eq!(page.field("invite").text, text);
     assert_eq!(
-        page.find("button \"Join\"")
+        page.find("button \"Join game\"")
             .states()
             .has(StateBits::DISABLED),
         text.is_empty()
@@ -35,7 +35,7 @@ fn returning_from_a_finished_room_clears_a_confirmed_invite() {
     let mut page = multiplayer();
     let code = INVITE.split_once('#').unwrap().1;
     paste(&mut page, code);
-    page.press("button \"Join\"");
+    page.press("button \"Join game\"");
     page.still();
     assert_invite(&mut page, code);
 
@@ -62,7 +62,7 @@ fn returning_from_a_finished_room_clears_a_confirmed_invite() {
 fn refused_invite_stays_editable_after_back() {
     let mut page = multiplayer();
     paste(&mut page, INVITE);
-    page.press("button \"Join\"");
+    page.press("button \"Join game\"");
     page.still();
 
     page.give_input(Input::Failure(Failure::RoomFull));

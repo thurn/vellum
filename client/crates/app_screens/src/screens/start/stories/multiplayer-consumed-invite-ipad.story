@@ -12,7 +12,7 @@ action press button "Multiplayer"
 action still
 action type field "invite" "AQBkZWFkYmVlZmRlYWRiZWVmZGVhZGJlZWZkZWFkYmVlZg"
 action still
-action press region "invite entry" > button "Join"
+action press region "invite entry" > button "Join game"
 action still
 action press button "close"
 action still

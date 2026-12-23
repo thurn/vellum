@@ -12,7 +12,7 @@ pub(super) struct Multiplayer {
     /// The player's name as the name field of their own seat holds it. Empty shows as
     /// "Player".
     pub(super) name: String,
-    /// The invite link or code in the Join row.
+    /// The invite link or code on the Multiplayer page.
     pub(super) invite: String,
     /// The open rooms currently offered by known peers.
     pub(super) lobbies: Vec<LobbyOffer>,
