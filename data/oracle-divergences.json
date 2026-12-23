@@ -922,5 +922,12 @@
     "scenario": "An ability whose X can't be 0 needs something to pay 1 with",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "Forge offers the ability although Katara is tapped and nothing else can pay for the least X the ability allows, which is 1."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Avatar Destiny",
+    "scenario": "An Aura returns its own card when the enchanted creature dies",
+    "cr": "CR 110.5b (https://yawgatog.com/resources/magic-rules/#R1105b): \"Permanents enter the battlefield untapped, unflipped, face up, and phased in unless a spell or ability says otherwise.\"",
+    "reason": "XMage puts the milled creature card onto the battlefield tapped, though the card doesn't say so."
   }
 ]

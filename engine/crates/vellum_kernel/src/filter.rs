@@ -13,8 +13,8 @@ use vellum_card::{
 };
 
 pub(crate) use self::combined::passes_so_far;
-pub use self::combined::targets_match;
 use self::combined::{combined, unblocked};
+pub use self::combined::{creature_types, targets_match};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::Layout;

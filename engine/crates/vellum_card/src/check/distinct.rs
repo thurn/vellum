@@ -3,7 +3,8 @@
 
 use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind};
-use crate::target::TargetSpec;
+use crate::effect::{Amount, Quality};
+use crate::target::{TargetKind, TargetSpec};
 
 /// The most specs one ability or mode may link by distinctness, so that the rules check
 /// whether they can all be filled over at most sixteen subsets of them.
@@ -35,6 +36,9 @@ const fn specs(targets: &[TargetSpec], spell: bool) -> Checked {
         if spell && targets[i].other {
             return Err(Malformed::OtherOnSpell);
         }
+        if !together(&targets[i]) {
+            return Err(Malformed::TargetsTogether);
+        }
         if targets[i].distinct {
             if i == 0 {
                 return Err(Malformed::DistinctFirst);
@@ -46,4 +50,32 @@ const fn specs(targets: &[TargetSpec], spell: bool) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether the rules can compare the targets of `spec` with each other as it asks
+/// ([`Malformed::TargetsTogether`]).
+const fn together(spec: &TargetSpec) -> bool {
+    let shares = match spec.sharing {
+        None => true,
+        Some(Quality::CreatureType) => {
+            matches!(spec.kind, TargetKind::Permanent) && spec.count > 1 && !spec.optional
+        }
+        Some(
+            Quality::CardType
+            | Quality::BasicLandType
+            | Quality::Color
+            | Quality::Power
+            | Quality::Name,
+        ) => false,
+    };
+    let totals = match spec.total {
+        None => true,
+        Some((_, amount)) => {
+            matches!(spec.kind, TargetKind::Permanent | TargetKind::GraveyardCard)
+                && spec.optional
+                && spec.minimum == 0
+                && matches!(amount, Amount::Fixed(_) | Amount::X | Amount::Carried)
+        }
+    };
+    shares && totals
 }

@@ -561,9 +561,17 @@ pub enum Capability {
     PricesByTargets,
     /// A trigger listens for another ability triggering (see CR 603.3b).
     AbilityTriggers,
+    /// A granted ability names the permanent that granted it (`vellum_card`'s
+    /// `Objects::Granter`), as Trusty Boomerang's does, so activating one keeps that permanent
+    /// and two grants of it are two candidates.
+    ReadsGranter,
+    /// A target spec compares its targets' creature types with each other
+    /// ([`vellum_card::TargetSpec::sharing`]), so a target of one that leaves the battlefield
+    /// keeps its last-known information.
+    SharingTargets,
 }
 
-const _: () = assert!((Capability::AbilityTriggers as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::SharingTargets as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

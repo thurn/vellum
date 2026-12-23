@@ -28,6 +28,12 @@ prompt-discard-cards =
 # client: picked
 prompt-submit = Submit { $picked }
 
+# Composed: no recording shows targets with a limit on their total ("any number of target
+# creature cards with total mana value X or less"). Submit counts that total, as it counts the
+# selected power of a crew payment (RwKoGGUmw2k 23:09.0), over the limit. Creatures kept with
+# a limit on their total power use it too (Submit on pE4XSNi-nZc 28:21.5).
+prompt-submit-total = Submit { $have }/{ $limit }
+
 # Arena: GMOLhMTuijg 6:26.0 ("Discard up to one card?", with "Decline").
 prompt-discard-optional =
     .title =

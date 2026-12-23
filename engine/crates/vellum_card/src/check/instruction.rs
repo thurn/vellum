@@ -60,15 +60,15 @@ const fn die_table(sides: u8, results: &[crate::DieResult]) -> Result<(), Malfor
 }
 
 /// Whether an [`Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, N life alone or with mana, N of the payer's own
-/// counters with no mana, collecting evidence N with no mana, or tapping N permanents with no
-/// mana.
+/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
+/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
+/// permanents with no mana.
 const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     use crate::cost::CostPart;
     let no_mana = super::no_mana(cost);
     match cost.parts() {
         [] => Ok(()),
-        [CostPart::Life(n)] if *n > 0 => Ok(()),
+        [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [

@@ -32,6 +32,8 @@ impl GraveyardScope {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)

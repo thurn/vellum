@@ -16,6 +16,7 @@ mod aggregate;
 mod counted;
 mod players;
 mod quantity;
+mod triggered;
 mod zones;
 
 pub(super) use aggregate::with_different;
@@ -29,19 +30,6 @@ impl Ctx {
             counter.name(),
             self.each_of(on)
         )
-    }
-
-    /// Oracle says "That opponent may put an artifact ... card from their hand onto the
-    /// battlefield" after "target permanent an opponent controls", though it says "That player
-    /// may search" after the same target ([`Ctx::player`]): `clause`, said of `player`, with
-    /// "that opponent" where `player` is the controller of such a target.
-    pub(super) fn opponent_wording(player: Players, clause: String) -> String {
-        match clause.strip_prefix("that player ") {
-            Some(rest) if matches!(player, Players::ControllerOf(_)) => {
-                format!("that opponent {rest}")
-            }
-            _ => clause,
-        }
     }
 
     /// The `n`th target: its phrase the first time it is said, `None` after.
@@ -91,17 +79,10 @@ impl Ctx {
                 .map_or("the card", |each| each.reference)
                 .to_owned(),
             Objects::TriggeredOn => self.triggered_on(),
-            // "When this creature dies, put it on the bottom of its owner's library."
-            Objects::TriggeredOnIn(Zone::Graveyard)
-                if self.trigger.is_some_and(|trigger| {
-                    trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
-                }) =>
-            {
-                "it".to_owned()
-            }
-            Objects::TriggeredOnIn(zone) => {
-                format!("{} from {}", self.triggered_on(), owners_zone(zone))
-            }
+            Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::ThisIn(_) => "this card".to_owned(),
+            // The granting card names itself (see CR 201.5a).
+            Objects::Granter => self.name.clone(),
             Objects::ExiledWithThis => format!("the cards exiled with {}", self.this),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
@@ -241,6 +222,8 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::Pair
@@ -299,6 +282,8 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -380,6 +365,8 @@ impl Ctx {
             | Objects::AttachedTo
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -425,6 +412,8 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::Paid(_)
@@ -767,11 +756,6 @@ impl Ctx {
             }
         }
     }
-}
-
-/// "Your graveyard": a zone of the controller's own, where a card they own is.
-fn owners_zone(zone: Zone) -> String {
-    format!("your {}", zone_name(zone))
 }
 
 /// Whether the filter says whose zone a card is in, so the zone is said with it.

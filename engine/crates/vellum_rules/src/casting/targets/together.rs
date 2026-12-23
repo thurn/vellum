@@ -1,0 +1,328 @@
+//! Targets of one instance of the word "target" that are compared with each other: "that
+//! share a creature type" ([`TargetSpec::sharing`]) and "with total mana value X or less"
+//! ([`TargetSpec::total_at_most`]).
+//!
+//! A target is offered only while the targets after it can still be chosen beside it, so a
+//! spell or ability is never left with a target it can't choose (see CR 601.2c). What the
+//! targets have in common is asked again as the spell or ability resolves (see CR 608.2b).
+//! Everything here is out of line and runs only for an ability with such a spec.
+//!
+//! Implements: none. Applies the parent module's rules on choosing and checking targets.
+
+use vellum_card::{Amount, Stat, TargetSpec};
+use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::filter::creature_types;
+use vellum_kernel::subtypes::GameSubtypes;
+
+use crate::bitboard::Bitboard;
+use crate::layout::{Layout, Queue as _};
+use crate::state::{
+    CastStep, Casting, ObjectRef, Pending, StackEntry, State, Target, TargetPlace, placed,
+};
+use crate::table::GameTable;
+
+use super::TargetSet;
+
+/// Whether the targets of `spec` are compared with each other.
+#[inline]
+pub(super) const fn compared(spec: &TargetSpec) -> bool {
+    spec.sharing.is_some() || spec.total.is_some()
+}
+
+/// Whether `need` of `objects` share a creature type, so that the spell can be cast or the
+/// ability activated.
+#[cold]
+#[inline(never)]
+pub(super) fn enough_share<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Bitboard<L::Slot>,
+    need: u64,
+) -> bool {
+    let mut enough = false;
+    each_group(s, t, objects, &[], |group| {
+        enough |= s.count_objects(group) >= need;
+    });
+    enough
+}
+
+/// Calls `found` with the members of `objects` that have each creature type every one of
+/// `chosen` has, one type at a time.
+///
+/// A changeling has every creature type, numbered by the game or not (see CR 702.73a), so two
+/// of them share one even in a game whose cards name none.
+fn each_group<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Bitboard<L::Slot>,
+    chosen: &[GameSubtypes],
+    mut found: impl FnMut(Bitboard<L::Slot>),
+) {
+    if chosen.iter().all(|types| types.every_creature_type()) {
+        found(objects.filter(|slot| creature_types(s, t, slot).every_creature_type()));
+    }
+    for (n, _) in t.subtypes().creature_types() {
+        if chosen.iter().all(|types| types.has_creature_type(n)) {
+            found(objects.filter(|slot| creature_types(s, t, slot).has_creature_type(n)));
+        }
+    }
+}
+
+/// The creature types of each of `targets`, read of a target that has left the
+/// battlefield as it last existed there: Secret Tunnel's ruling, "If one of the two creatures
+/// leaves the battlefield before Secret Tunnel's ability resolves, the other still can't be
+/// blocked this turn as long as it has a creature type that the other card had as it left the
+/// battlefield."
+fn types_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    targets: impl Iterator<Item = ObjectRef<L>>,
+) -> Vec<GameSubtypes> {
+    targets
+        .map(|target| {
+            if s.is_current(target) {
+                creature_types(s, t, target.slot)
+            } else {
+                s.last_known(target)
+                    .map_or(GameSubtypes::NONE, |row| row.derived.subtypes)
+            }
+        })
+        .collect()
+}
+
+/// Whether one creature type is in every set of `types`.
+fn one_in_all(t: &GameTable, types: &[GameSubtypes]) -> bool {
+    types.iter().all(|types| types.every_creature_type())
+        || (t.subtypes().creature_types())
+            .any(|(n, _)| types.iter().all(|types| types.has_creature_type(n)))
+}
+
+/// The limit on the total of `spec`'s targets, for the spell or ability `entry`: a fixed
+/// number, the X announced, or the number a triggered ability carries, which the load check
+/// takes and no other (`vellum_card`'s `Malformed::TargetsTogether`).
+fn limit<L: Layout>(entry: &StackEntry<L>, amount: &Amount) -> i64 {
+    let count = |n: L::Count| i64::try_from(n.to_u64()).unwrap_or(i64::MAX);
+    if let Amount::Fixed(n) = *amount {
+        i64::from(n)
+    } else if matches!(amount, Amount::X) {
+        count(entry.x)
+    } else {
+        debug_assert!(matches!(amount, Amount::Carried));
+        entry.info().map_or(0, |info| count(info.amount))
+    }
+}
+
+/// What is left of the limit once the targets chosen for `c.spec` are counted.
+fn room<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    (stat, amount): (Stat, &Amount),
+    chosen: impl Iterator<Item = Target<L>>,
+) -> i64 {
+    chosen
+        .filter_map(|target| s.current(target.as_object()?))
+        .fold(limit(entry, amount), |room, object| {
+            room.saturating_sub(s.filter_stat(t, object.reference().slot, stat))
+        })
+}
+
+/// The numbers of `objects`, from the smallest, one for each object of a stack of tokens up to
+/// `most` in all.
+fn numbers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Bitboard<L::Slot>,
+    stat: Stat,
+    most: usize,
+) -> Vec<i64> {
+    let mut numbers = Vec::new();
+    for slot in objects.sorted(|slot| slot) {
+        let copies = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
+        numbers.extend(std::iter::repeat_n(
+            s.filter_stat(t, slot, stat),
+            copies.min(most),
+        ));
+    }
+    numbers.sort_unstable();
+    numbers
+}
+
+/// The most targets of a spec with a total that can be chosen together from `objects`, before
+/// any is (see CR 601.2c: "the player announces how many targets they will choose before they
+/// announce those targets"): as many of the smallest as fit.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn most<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    total: (Stat, &Amount),
+    objects: Bitboard<L::Slot>,
+) -> u64 {
+    let mut room = room(s, t, entry, total, std::iter::empty());
+    let mut most = 0;
+    for number in numbers(s, t, objects, total.0, usize::from(u8::MAX)) {
+        room = room.saturating_sub(number);
+        if room < 0 {
+            break;
+        }
+        most += 1;
+    }
+    most
+}
+
+/// Narrows `set`, the options for the next target of `spec`, to those that can stand beside
+/// the targets already chosen for it and leave enough others for the targets still to choose.
+#[cold]
+#[inline(never)]
+pub(super) fn announce<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    spec: &TargetSpec,
+    set: &mut TargetSet<L>,
+) {
+    let CastStep::Target { left } = c.step else {
+        return;
+    };
+    let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
+    if spec.sharing.is_some() {
+        let types = types_of(s, t, chosen().filter_map(Target::as_object));
+        let mut found = Bitboard::EMPTY;
+        each_group(s, t, set.objects, &types, |group| {
+            if s.count_objects(group) >= left.into() {
+                found |= group;
+            }
+        });
+        set.objects = found;
+    }
+    if let Some((stat, amount)) = spec.total {
+        let room = room(s, t, entry, (stat, amount), chosen());
+        let after = usize::from(left.saturating_sub(1));
+        let numbers = numbers(s, t, set.objects, stat, after + 1);
+        set.objects = set.objects.filter(|slot| {
+            let own = s.filter_stat(t, slot, stat);
+            // The smallest others, one of this object's own number left out.
+            let mut skipped = false;
+            let others = numbers.iter().filter(|&&number| {
+                let own_number = !skipped && number == own;
+                skipped |= own_number;
+                !own_number
+            });
+            let least = (others.take(after)).fold(own, |sum, &number| sum.saturating_add(number));
+            least <= room
+        });
+    }
+}
+
+/// Narrows `set`, the new targets the target at `place` of `entry` may have, to those that can
+/// stand beside the other targets of its spec (see CR 115.7a, and see CR 707.10c, whose new
+/// targets "must be legal").
+#[cold]
+#[inline(never)]
+pub(super) fn change<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: &TargetSpec,
+    place: TargetPlace,
+    set: &mut TargetSet<L>,
+) {
+    let own = entry.targets.as_slice()[place.index()].spec();
+    let others = || {
+        placed(entry.targets.as_slice())
+            .filter(move |&(other, target)| other != place && target.spec() == own)
+            .map(|(_, target)| target)
+    };
+    if spec.sharing.is_some() {
+        let types = types_of(s, t, others().filter_map(Target::as_object));
+        set.objects = set.objects.filter(|slot| {
+            let mut all = types.clone();
+            all.push(creature_types(s, t, slot));
+            one_in_all(t, &all)
+        });
+    }
+    if let Some((stat, amount)) = spec.total {
+        let room = room(s, t, entry, (stat, amount), others());
+        set.objects = (set.objects).filter(|slot| s.filter_stat(t, slot, stat) <= room);
+    }
+}
+
+/// Whether the targets of `entry` for the spec `target` was chosen for are still what the spec
+/// asks them to be to each other, as `entry` resolves (see [CR 608.2b]): "Other changes to the
+/// game state may cause a target to no longer be legal; for example, its characteristics may
+/// have changed". Two creatures that no longer share a creature type are both illegal, while
+/// one whose partner has left is compared with what that was.
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+pub(super) fn still_legal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: &TargetSpec,
+    target: Target<L>,
+) -> bool {
+    let all = || (entry.targets.iter().copied()).filter(|other| other.spec() == target.spec());
+    let shares = spec.sharing.is_none()
+        || one_in_all(t, &types_of(s, t, all().filter_map(Target::as_object)));
+    shares
+        && spec
+            .total
+            .is_none_or(|total| room(s, t, entry, total, all()) >= 0)
+}
+
+/// What the targets being chosen may be together, for a prompt that takes them in one go:
+/// which of those offered can stand beside the ones already picked.
+#[derive(Clone, Debug)]
+pub struct Together<L: Layout> {
+    /// The objects offered that share a creature type, a set for each type, where the targets
+    /// must share one: every pick must be in one set.
+    pub sharing: Option<Vec<Bitboard<L::Slot>>>,
+    /// The limit on the total of the targets, where they have one.
+    pub total: Option<Total<L>>,
+}
+
+/// A limit on the total of the targets being chosen.
+#[derive(Clone, Debug)]
+pub struct Total<L: Layout> {
+    /// What is left of it for the targets still to choose.
+    pub limit: i64,
+    /// What each object offered counts for it.
+    pub counts: Vec<(L::Slot, i64)>,
+}
+
+/// [`Together`] for the targets the spell or ability being announced asks for now, if they are
+/// compared with each other.
+pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Together<L>> {
+    let Pending::Casting(c) = s.pending() else {
+        return None;
+    };
+    if !matches!(c.step, CastStep::TargetCount | CastStep::Target { .. }) {
+        return None;
+    }
+    let entry = s.stack().last()?;
+    let spec = super::target_spec(s, t, entry, c.spec).filter(|spec| compared(spec))?;
+    let objects = super::target_options(s, t, c).objects;
+    let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
+    Some(Together {
+        sharing: spec.sharing.map(|_| {
+            let types = types_of(s, t, chosen().filter_map(Target::as_object));
+            let mut groups = Vec::new();
+            each_group(s, t, objects, &types, |group| groups.push(group));
+            groups
+        }),
+        total: spec.total.map(|total| {
+            let counts = (objects.sorted(|slot| slot).into_iter())
+                .map(|slot| (slot, s.filter_stat(t, slot, total.0)))
+                .collect();
+            Total {
+                limit: room(s, t, entry, total, chosen()),
+                counts,
+            }
+        }),
+    })
+}

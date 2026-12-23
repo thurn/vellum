@@ -141,8 +141,9 @@ pub(crate) fn number_among<L: Layout>(
 
 /// Asks `player` for one of `numbers`, the values a [`Shape::Number`] prompt offers, as how
 /// many counters to pay for [`Purpose::PayAnyCounters`]. It is asked as the decision a
-/// Phyrexian cost's number is ([`DecisionKind::Mode`] with [`Opt::Number`] options), and a
-/// list too long for `Small` moves the game to `Large`.
+/// Phyrexian cost's number is ([`DecisionKind::Mode`] with [`Opt::Number`] options), or for
+/// [`Purpose::X`] as the X of a spell is ([`DecisionKind::X`]), and a list too long for
+/// `Small` moves the game to `Large`.
 pub(crate) fn number<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -152,7 +153,12 @@ pub(crate) fn number<L: Layout>(
 ) -> Result<L::Count, Stop> {
     debug_assert_eq!(prompt.purpose.shape(), Shape::Number);
     let list = option_list::<L>(numbers.into_iter().map(Opt::Number))?;
-    let d = Decision::options(player, DecisionKind::Mode, list, prompt);
+    let kind = if prompt.purpose == Purpose::X {
+        DecisionKind::X
+    } else {
+        DecisionKind::Mode
+    };
+    let d = Decision::options(player, kind, list, prompt);
     let c = resolution.answer_with_ability(game, &d)?;
     let Some(Opt::Number(number)) = d.candidates.option(c) else {
         unreachable!("a number is answered with one of its numbers")

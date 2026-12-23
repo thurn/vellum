@@ -4818,6 +4818,16 @@
     },
     {
       "kind": "not-seen",
+      "name": "Targets that share a creature type",
+      "rule": "Each target picked takes the outline from every creature that shares no creature type with all of those picked, and unpicking it gives the outline back."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Targets with a limit on their total",
+      "rule": "Targets with a limit on their total mana value or power are picked in one prompt. Submit counts what the picks come to over the limit, as “Submit 2/5”, the way it counts the selected power of a crew payment. A card that would take the total past the limit loses its outline."
+    },
+    {
+      "kind": "not-seen",
       "name": "Text-changed cards",
       "rule": "A spell or permanent whose text or type line was changed by a text-changing effect keeps its printed card's scan, unchanged, on the table and in the zoom view, and is never redrawn. It shows a \"Text changed\" tag on the table. Its new type line and rules text are shown outside the card: in the lines under the card in the inspector, and on the ability plate of any ability it puts on the stack."
     },

@@ -92,6 +92,8 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::LastOfThose
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::ThisIn(_)
+        | Objects::Granter
         | Objects::Carried
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis

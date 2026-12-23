@@ -53,6 +53,20 @@
       "clicks": ["Brainstorm", "Counterspell"]
     },
     {
+      "name": "targets-sharing-a-type",
+      "board": "targets-sharing-a-type",
+      "until": "first target decision for seat 0",
+      "where": ["prompt target"],
+      "clicks": ["Llanowar Elves"]
+    },
+    {
+      "name": "targets-with-a-total",
+      "board": "targets-with-a-total",
+      "until": "first targetCount decision for seat 0",
+      "where": ["prompt target"],
+      "clicks": ["Ornithopter", "Watchwolf"]
+    },
+    {
       "name": "strive-payment",
       "board": "strive-payment",
       "stops": { "autoTap": false },

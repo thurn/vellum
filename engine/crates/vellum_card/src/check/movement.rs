@@ -170,7 +170,7 @@ impl Moved {
     const fn bit(objects: &Objects) -> u32 {
         match objects {
             Objects::Target(target) if target.index() < 28 => 1 << target.index(),
-            Objects::This => Moved::THIS,
+            Objects::This | Objects::ThisIn(_) => Moved::THIS,
             Objects::AttachedTo => Moved::ATTACHED_TO,
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => Moved::TRIGGERED_ON,
             Objects::Carried | Objects::CarriedYouControl => Moved::CARRIED,
@@ -179,6 +179,7 @@ impl Moved {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -209,6 +210,8 @@ impl Moved {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -263,6 +266,8 @@ impl super::Scope<'_> {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)

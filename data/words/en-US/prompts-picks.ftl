@@ -650,10 +650,8 @@ prompt-zones-browser =
     .confirm = Done
     .counted = Done { $count }/{ $most }
 
-# Composed: from the power instruction and Submit on pE4XSNi-nZc 28:21.5.
+# Composed: from the power instruction on pE4XSNi-nZc 28:21.5. Submit is `prompt-submit-total`.
 prompt-keep-power = Choose creatures to keep with total power { $limit } or less.
-# Composed: Submit with the total power picked and the limit, as `prompt-keep-power` says.
-prompt-submit-power = Submit { $power }/{ $limit }
 
 # Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.

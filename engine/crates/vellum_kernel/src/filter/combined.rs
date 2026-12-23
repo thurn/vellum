@@ -170,7 +170,7 @@ fn shares_creature_type<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, x
 
 /// The subtypes of the object in `slot` by the game's numbers: a permanent's after the layers,
 /// and elsewhere its face's, through the effects that reach other zones where the game has one.
-fn creature_types<L: Layout>(
+pub fn creature_types<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

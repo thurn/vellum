@@ -8,6 +8,7 @@ use vellum_kernel::chosen::ChosenValue;
 
 use super::Scene;
 use crate::PlayerSet;
+use crate::ids::Seat;
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
@@ -132,12 +133,16 @@ impl<L: Layout> Scene<'_, L> {
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
             // to the player who discarded the card, and a combat damage trigger to the recipient
             // player or the controller of the recipient planeswalker.
-            Players::ThatPlayer => PlayerSet::only(
-                self.registers
-                    .that_player
-                    .unwrap_or(self.subject.info.player()),
-            ),
+            Players::ThatPlayer => PlayerSet::only(self.that_player()),
         }
+    }
+
+    /// "That player": the player an instruction is being done for, or the player the
+    /// ability's event was about.
+    pub(crate) fn that_player(&self) -> Seat {
+        self.registers
+            .that_player
+            .unwrap_or(self.subject.info.player())
     }
 
     /// Every player whose life total equals the greatest life total among players in the game.

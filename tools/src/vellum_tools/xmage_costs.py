@@ -7,8 +7,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Cards, Json
-from .mana_symbols import equip_line
+from .card_facts import EFFECT_WORDS, Cards, Json
+from .mana_symbols import SELF_REFERENCE, cost_text, equip_line
 from . import xmage_classes
 
 if TYPE_CHECKING:
@@ -47,10 +47,34 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     if keyword := ability.get("graveyard_keyword"):
         cost = cast(Json, ability.get("cost", {}))
         return f"{keyword} {cost.get('mana', '')}"
-    text = cards.ability_text(card, how, index)
+    text = cards.ability_text(card, how, index) or granted_text(
+        cards, card, how, ability
+    )
     if text is not None and text.startswith("Equip "):
         return equip_line(cards.paragraphs(cards.written_on(card, how)), text) or text
     return text
+
+
+def granted_text(cards: Cards, card: str, how: str, ability: Json) -> str | None:
+    """The start of the text of an ability one card grants, which its Oracle text says in
+    quotation marks: `Equipped creature has "{1}, {T}: Tap target creature. ..."`. XMage's
+    rule text of the granted ability is what the marks enclose."""
+    if how != "Granted" or ability.get("kind") != "Activated":
+        return None
+    cost = cast(Json, ability.get("cost", {}))
+    text = cost_text(ability, cost, cast(list[Json], cost.get("parts", [])))
+    if text is None or not text.endswith(":"):
+        return None
+    quoted = [
+        p.partition(f'"{text} ')[2]
+        for p in cards.paragraphs(cards.written_on(card, how))
+        if f'"{text} ' in p
+    ]
+    if len(quoted) != 1:
+        return None
+    effect = SELF_REFERENCE.split(quoted[0], maxsplit=1)[0]
+    first = effect.partition(". ")[0].rstrip('."')
+    return " ".join([text, *first.split()[:EFFECT_WORDS]])
 
 
 def unasked_soulshift_yes(oracle: str) -> bool:

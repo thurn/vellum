@@ -196,6 +196,26 @@ impl Ability {
         }
     }
 
+    /// Whether its effect names the permanent that granted it ([`Objects::Granter`]).
+    pub fn names_granter(&self) -> bool {
+        self.names(|objects| matches!(objects, Objects::Granter))
+    }
+
+    /// Whether its effect names what its source is attached to ([`Objects::AttachedTo`]).
+    pub fn names_attached(&self) -> bool {
+        self.names(|objects| matches!(objects, Objects::AttachedTo))
+    }
+
+    fn names(&self, which: impl Fn(&Objects) -> bool) -> bool {
+        let mut found = false;
+        self.walk(&mut |node| {
+            if let crate::Node::Objects(objects) = node {
+                found |= which(objects);
+            }
+        });
+        found
+    }
+
     /// Whether its effect or its intervening "if" reads what its cost took
     /// ([`Objects::Paid`]). A Rust body names nothing of the vocabulary.
     pub const fn names_paid(&self) -> bool {

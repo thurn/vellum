@@ -134,7 +134,8 @@ impl Ctx {
         } else {
             Kind::Permanent
         };
-        let noun = self.noun(spec.filter, kind);
+        let mut noun = self.noun(spec.filter, kind);
+        self.together(&mut noun, spec);
         let other = if spec.other || spec.distinct {
             "other "
         } else {
@@ -147,6 +148,11 @@ impl Ctx {
                 "one"
             };
             return format!("{count} {other}{target_word}{}", noun.singular(kind));
+        }
+        // "Two target creatures": a spec that takes exactly so many, of which `total` are left.
+        if !spec.optional && spec.count > 1 {
+            let count = number(total);
+            return format!("{count} {other}{target_word}{}", noun.plural(kind));
         }
         let count = if let Some(limit) = limit {
             format!("up to {limit}")

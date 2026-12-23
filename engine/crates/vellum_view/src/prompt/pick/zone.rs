@@ -9,6 +9,7 @@
 use std::collections::VecDeque;
 
 use vellum_engine::card::{Measure, Place, Purpose};
+use vellum_engine::state::Pending;
 use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
 
@@ -79,10 +80,7 @@ impl Objects {
         let all = u16::try_from(takes.len()).unwrap_or(u16::MAX);
         // A cost that asks for card types among the cards takes any number of them.
         let types_need = types_asked(table).filter(|_| exile_cost && in_graveyard);
-        let resolving = matches!(
-            table.s.pending(),
-            vellum_engine::state::Pending::Resolving(_)
-        );
+        let resolving = matches!(table.s.pending(), Pending::Resolving(_));
         let evidence =
             super::super::open::evidence_needed(table.record, table.shown, table.t, resolving)
                 .filter(|_| in_graveyard)
@@ -124,6 +122,7 @@ impl Objects {
         };
         let eligible: Vec<_> = takes.iter().copied().map(card).collect();
         Some(Objects {
+            together: None,
             purpose,
             title: if types_need.is_some() {
                 Msg::prompt_exile_card_types_title()

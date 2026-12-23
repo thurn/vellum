@@ -55,12 +55,14 @@ pub mod modal_triggers;
 pub mod modified;
 pub mod multiplayer;
 pub mod paid;
+pub mod references;
 pub mod replacement;
 pub mod retarget;
 pub mod roles;
 pub mod shared;
 pub mod tallies;
 pub mod targets_filter;
+pub mod targets_together;
 pub mod tokens;
 pub mod trigger_events;
 pub mod triggers;
@@ -136,6 +138,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modified::BY_CARD,
     multiplayer::BY_CARD,
     paid::BY_CARD,
+    references::BY_CARD,
     replacement::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
@@ -143,6 +146,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     turn_history::BY_CARD,
     targets_filter::BY_CARD,
+    targets_together::BY_CARD,
     tokens::BY_CARD,
     triggers::BY_CARD,
     turn::BY_CARD,

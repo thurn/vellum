@@ -351,6 +351,20 @@ pub fn render_ability_read(ability: &Ability, words: &Words) -> String {
     ctx.paragraph(ability)
 }
 
+/// An ability that `face` of `def` grants, as the object that has it reads. "This creature" in it
+/// is that object, so only a name in it is the granting card's (see CR 201.5a).
+pub fn render_granted_ability(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    words: &Words,
+) -> String {
+    let mut ctx = Ctx::bare(ability.kind());
+    def.face_name(face).clone_into(&mut ctx.name);
+    ctx.words = *words;
+    ctx.paragraph(ability)
+}
+
 /// One ability of a face of `def` as its rules text, the way [`render_face`] writes it.
 pub fn render_ability_of(def: &CardDef, face: FaceIx, ability: &Ability) -> String {
     render_ability_of_read(def, face, ability, &Words::NONE)

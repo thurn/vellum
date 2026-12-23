@@ -151,11 +151,37 @@ pub(super) fn target_neighbours(
                 })
             })
             .filter(|changed| !super::recording() || valid(*changed).is_ok());
+        // What the targets must be together, each dropped alone.
+        let apart = [
+            (spec.sharing.is_some()).then_some((
+                "sharing nothing",
+                TargetSpec {
+                    sharing: None,
+                    ..*spec
+                },
+            )),
+            (spec.total.is_some()).then_some((
+                "with any total",
+                TargetSpec {
+                    total: None,
+                    ..*spec
+                },
+            )),
+        ];
+        let apart = apart.into_iter().flatten();
         record(
             &node,
             || what("TargetSpec", spec),
-            count + usize::from(optional.is_some()),
+            count + usize::from(optional.is_some()) + apart.clone().count(),
         );
+        out.extend(apart.map(|(name, changed)| {
+            (
+                node.clone(),
+                super::Kind::TargetFilter,
+                name.to_owned(),
+                replace(changed),
+            )
+        }));
         if let Some(changed) = optional {
             out.push((
                 node,

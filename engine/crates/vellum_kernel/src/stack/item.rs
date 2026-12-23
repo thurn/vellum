@@ -51,7 +51,8 @@ pub enum StackItem<L: Layout = Small> {
     /// sacrificed or tapped to pay it (see [CR 608.2k]): "If an ability's effect refers to a
     /// specific untargeted object that has been previously referred to by that ability's cost
     /// or trigger condition, it still affects that object even if the object has changed
-    /// characteristics." `None` for every other ability.
+    /// characteristics." For an ability that names the permanent that granted it
+    /// ([`vellum_card::Objects::Granter`]), that permanent. `None` for every other ability.
     ///
     /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
     ///

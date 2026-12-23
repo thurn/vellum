@@ -88,6 +88,14 @@ pub enum Malformed {
     /// ability ([`crate::Ability::exert`]) linked to one not written with
     /// [`crate::Trigger::REFLEXIVE`].
     Delayed,
+    /// [`Objects::Granter`] in an ability that is not activated, or beside what its cost took
+    /// ([`Objects::Paid`]): the engine keeps one object as an ability is activated.
+    Granter,
+    /// Targets compared with each other in a way the rules do not read:
+    /// [`crate::TargetSpec::sharing`] of anything but [`crate::Quality::CreatureType`] of a
+    /// fixed number of permanents, or [`crate::TargetSpec::total_at_most`] of a fixed number
+    /// of targets, of players or spells, or of an amount not known as the targets are chosen.
+    TargetsTogether,
     /// A batched trigger must listen for a supported zone change with a plural subject, or for
     /// counters put.
     BatchedTrigger,
@@ -418,6 +426,12 @@ impl Malformed {
             }
             Malformed::AttacksWithFilter => {
                 "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""
+            }
+            Malformed::Granter => {
+                "`Objects::Granter` works only in an activated ability the face grants (`.grants(...)`) whose effect does not also name `Objects::Paid`"
+            }
+            Malformed::TargetsTogether => {
+                "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents, and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`"
             }
             Malformed::BatchedTrigger => {
                 "a batched trigger needs a filtered subject and a supported zone-change event"

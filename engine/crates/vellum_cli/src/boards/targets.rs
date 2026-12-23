@@ -1,10 +1,12 @@
 //! Boards that choose targets, and the arrows drawn to them.
 
 use vellum_card_names::names::{
-    ANIMATE_DEAD, COUNTERSPELL, FORK, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
-    JACE_WIELDER_OF_MYSTERIES, KAPPA_CANNONEER, LIGHTNING_BOLT, MANA_CRYPT, MOUNTAIN, OUST, PLAINS,
-    REPRIEVE, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SWAMP, TEFERI_HERO_OF_DOMINARIA,
-    TEFERI_TIME_RAVELER, THE_ONE_RING, THIRST_FOR_DISCOVERY, TORMODS_CRYPT, TRINKET_MAGE,
+    ADELINE_RESPLENDENT_CATHAR, ANIMATE_DEAD, CHAMELEON_COLOSSUS, COUNTERSPELL, ELVISH_VISIONARY,
+    FOREST, FORK, GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    JACE_WIELDER_OF_MYSTERIES, KAPPA_CANNONEER, LIGHTNING_BOLT, LLANOWAR_ELVES, MANA_CRYPT,
+    MOUNTAIN, ORNITHOPTER, OUST, PLAINS, REPRIEVE, SECRET_TUNNEL, SNAPCASTER_MAGE,
+    STAFF_OF_THE_STORYTELLER, STOCK_UP, SWAMP, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER,
+    THE_ONE_RING, THE_RISE_OF_SOZIN, THIRST_FOR_DISCOVERY, TORMODS_CRYPT, TRINKET_MAGE, WATCHWOLF,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -234,5 +236,57 @@ pub(super) const TARGETS: &[Scenario] = &[
             Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
             Action::cast(P0, FORK),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        ]),
+    // Each target chosen leaves only what can stand beside it: a creature that shares a type
+    // with it, or a card that keeps the total within X.
+    Scenario::new("targets-sharing-a-type")
+        .battlefield(
+            P0,
+            &[
+                SECRET_TUNNEL,
+                FOREST,
+                FOREST,
+                FOREST,
+                FOREST,
+                LLANOWAR_ELVES,
+                ELVISH_VISIONARY,
+                GRIZZLY_BEARS,
+                WATCHWOLF,
+                CHAMELEON_COLOSSUS,
+            ],
+        )
+        .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::activate(P0, SECRET_TUNNEL, 2)]),
+    Scenario::new("targets-with-a-total")
+        .permanents(P0, &[Permanent::new(THE_RISE_OF_SOZIN).transformed()])
+        .battlefield(P0, &[SWAMP; 2])
+        .graveyard(
+            P1,
+            &[
+                ORNITHOPTER,
+                GRIZZLY_BEARS,
+                WATCHWOLF,
+                CHAMELEON_COLOSSUS,
+                ADELINE_RESPLENDENT_CATHAR,
+            ],
+        )
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::pass(P0),
+            Action::choose(P0, DecisionKind::Attacker, "Fire Lord Sozin"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::CombatDamage,
+            },
+            Action::Resolve,
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::answer(P0, DecisionKind::X, Pick::Number { n: 5 }),
         ]),
 ];

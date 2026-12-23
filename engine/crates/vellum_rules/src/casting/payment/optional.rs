@@ -4,7 +4,9 @@
 //! Each cost an [`vellum_card::Effect::MayPay`] or an [`vellum_card::Effect::MayPayAnyCounters`]
 //! offers, by its shape.
 //!
-//! Implements: none. CR 118.12 belongs to the parent module.
+//! CR 118.12 belongs to the parent module.
+//!
+//! Implements: CR 107.3f
 
 use vellum_card::{Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -18,6 +20,7 @@ use crate::fixed::Full;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
+use crate::mana;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
@@ -42,6 +45,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let none = Bitboard::EMPTY;
     let paid = match *cost.parts() {
+        [] if cost.mana.x > 0 => return may_pay_x(run, player, cost.mana),
         [] => may_pay(
             game,
             resolution,
@@ -133,6 +137,76 @@ fn may_tap<L: Layout>(
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?
+    })
+}
+
+/// "You may pay {X}" as the effect resolves: `player` says whether to pay, and then chooses X
+/// as they do ([CR 107.3f]): "If the value of X isn't defined, the controller of the spell or
+/// ability chooses the value of X at the appropriate time (either as it's put on the stack or
+/// as it resolves)." X is any number they can pay for (see CR 118.3), and 0 is one: paying {0}
+/// is still paying (see [CR 118.5]): "Some costs are represented by {0}, or are reduced to {0}.
+/// The action necessary for a player to pay such a cost is the player's acknowledgment that
+/// they are paying it." The outcome's count is X, which the next instruction reads as
+/// [`vellum_card::Amount::ThatMany`].
+///
+/// [CR 107.3f]: https://yawgatog.com/resources/magic-rules/#R1073f
+/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+#[cold]
+#[inline(never)]
+fn may_pay_x<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+    cost: vellum_card::ManaCost,
+) -> Result<Outcome<L>, Stop> {
+    let (game, resolution) = run.resolving();
+    let none = Bitboard::EMPTY;
+    let options = crate::casting::x_options::affordable_x_options::<L>(0, |x| {
+        // A cost keeps its generic part in a byte.
+        if u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
+            return Ok(false);
+        }
+        mana::payable(
+            game.state,
+            game.table,
+            player,
+            cost.with_x(x),
+            none,
+            mana::Paying::NOTHING,
+        )
+    })?;
+    if options.is_empty()
+        || !choices::yes_no(
+            game,
+            resolution,
+            player,
+            Prompt::new(Purpose::MayPay).cost(cost),
+            none,
+        )?
+    {
+        return Ok(Outcome::NOTHING);
+    }
+    let x = choices::number(
+        game,
+        resolution,
+        player,
+        options.iter().filter_map(|option| {
+            if let Opt::Number(x) = *option {
+                Some(x)
+            } else {
+                None
+            }
+        }),
+        Prompt::new(Purpose::X),
+    )?;
+    super::pay(game, resolution, player, cost.with_x(x.to_u64()))?;
+    game.sink
+        .note(crate::replacement::event::Event::ResolutionPayment {
+            player,
+            item: resolution.entry.clone(),
+        });
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of_count(none, x)
     })
 }
 

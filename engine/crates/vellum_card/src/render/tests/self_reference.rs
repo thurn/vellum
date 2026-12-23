@@ -152,3 +152,23 @@ fn self_counters_keep_the_sources_name_after_an_intervening_condition() {
         "Whenever this permanent deals combat damage to a player, if you control an artifact, put a +1/+1 counter on this permanent."
     );
 }
+
+/// An ability that a permanent grants names that permanent, whichever object has the ability:
+/// Trusty Boomerang's "Return Trusty Boomerang to its owner's hand."
+#[test]
+fn a_granted_ability_says_the_name_of_what_granted_it() {
+    use crate::cost::{Cost, CostPart};
+    use crate::effect::build::granter;
+    static GRANTED: Ability = Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+        .effect(&return_to_hand(granter()));
+    static BOOMERANG: CardDef = one_face("Trusty Boomerang", &[Face::EMPTY.types(Types::ARTIFACT)]);
+    assert_eq!(
+        crate::render::render_granted_ability(
+            &BOOMERANG,
+            crate::FaceIx::FRONT,
+            &GRANTED,
+            &crate::Words::NONE,
+        ),
+        "{1}, {T}: Return Trusty Boomerang to its owner's hand."
+    );
+}

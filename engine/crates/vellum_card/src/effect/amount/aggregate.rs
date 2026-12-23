@@ -19,6 +19,12 @@ pub enum Quality {
     ///
     /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
     BasicLandType,
+    /// Creature types ([CR 205.3m]): "Creatures and kindreds share their lists of subtypes;
+    /// these subtypes are called creature types." A changeling has every one. Targets "that
+    /// share a creature type" compare it ([`crate::TargetSpec::sharing`]).
+    ///
+    /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
+    CreatureType,
     /// Colors: white, blue, black, red and green, as "the number of colors among permanents
     /// you control" (Bloom Hulk-style counts, Moonveil Regent). Colorless is no color.
     Color,

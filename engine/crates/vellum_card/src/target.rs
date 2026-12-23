@@ -1,8 +1,8 @@
 //! Targets: what one instance of the word "target" may choose.
 
 use crate::characteristics::Types;
-use crate::effect::Players;
-use crate::filter::Filter;
+use crate::effect::{Amount, Players, Quality};
+use crate::filter::{Filter, Stat};
 
 /// What kind of thing a target is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -178,6 +178,12 @@ pub struct TargetSpec {
     /// "[Target permanent] that player controls": only one the player its triggered ability
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
+    /// "That share a creature type": only targets that all have one value of this quality in
+    /// common ([`TargetSpec::sharing`]).
+    pub sharing: Option<Quality>,
+    /// "With total mana value X or less": only targets whose numbers add up to no more than
+    /// the amount ([`TargetSpec::total_at_most`]).
+    pub total: Option<(Stat, &'static Amount)>,
 }
 
 impl TargetSpec {
@@ -196,6 +202,8 @@ impl TargetSpec {
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
+            sharing: None,
+            total: None,
         }
     }
 
@@ -212,6 +220,14 @@ impl TargetSpec {
         TargetSpec {
             count,
             ..TargetSpec::up_to_one(kind, filter)
+        }
+    }
+
+    /// "[Count] target", exactly that many: "two target creatures".
+    pub const fn exactly(count: u8, kind: TargetKind, filter: Filter) -> TargetSpec {
+        TargetSpec {
+            count,
+            ..TargetSpec::one(kind, filter)
         }
     }
 
@@ -378,7 +394,8 @@ impl TargetSpec {
     }
 
     /// The same spec for "[target permanent] that player controls" or "defending player
-    /// controls": only a permanent the player its triggered ability carries controls, as that
+    /// controls", or for "[target card] from that player's graveyard": only a permanent the
+    /// player its triggered ability carries controls, or a card in their graveyard, as that
     /// player is when the targets are chosen and as the ability resolves. That is the
     /// defending player of an attack trigger (see CR 508.5) and the player of a trigger on an
     /// event about a player. Frenzied Trapbreaker's "destroy target artifact or enchantment
@@ -389,6 +406,42 @@ impl TargetSpec {
     pub const fn that_player_controls(self) -> TargetSpec {
         TargetSpec {
             whose_carried: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "that share a creature type": every target chosen for it has one
+    /// value of `quality` in common, as Secret Tunnel's "two target creatures you control that
+    /// share a creature type". Each target after the first is chosen among those that share
+    /// one with the targets before it (see [CR 601.2c]): "The player announces their choice of
+    /// an appropriate object or player for each target the spell requires." It is asked again
+    /// as the ability resolves (see [CR 608.2b]): "Other changes to the game state may cause a
+    /// target to no longer be legal; for example, its characteristics may have changed". A
+    /// target that has left the battlefield is compared as it last existed there. The load
+    /// check takes [`Quality::CreatureType`] of a fixed number of permanents.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn sharing(self, quality: Quality) -> TargetSpec {
+        TargetSpec {
+            sharing: Some(quality),
+            ..self
+        }
+    }
+
+    /// The same spec for "with total [stat] [amount] or less": the targets chosen for it have
+    /// numbers that add up to no more than `amount`, as Fire Lord Sozin's "any number of target
+    /// creature cards with total mana value X or less". A target is offered only while it fits
+    /// beside those already chosen (see [CR 601.2c]). The load check takes a variable number of
+    /// targets and an amount known before they are chosen: a fixed number, the X announced, or
+    /// the number a triggered ability carries ([`Amount::Carried`]).
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn total_at_most(self, stat: Stat, amount: &'static Amount) -> TargetSpec {
+        TargetSpec {
+            total: Some((stat, amount)),
             ..self
         }
     }

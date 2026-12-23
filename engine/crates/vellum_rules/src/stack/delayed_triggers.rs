@@ -206,6 +206,8 @@ pub(crate) fn reflexive<L: Layout>(
         // to date first, as `Run::remember` does before it reads a controller.
         layers::refresh(game.state, game.table, game.sink)?;
     }
+    let theirs =
+        (trigger::ability(game.table, &of).targets().iter()).any(|spec| spec.whose_carried);
     let occurrences = match condition {
         // A condition naming what the previous instruction acted on describes an event for
         // each matching object. Token-creation replacements can change that set or its size.
@@ -224,6 +226,14 @@ pub(crate) fn reflexive<L: Layout>(
             ..TriggerInfo::default()
         },
         _ => TriggerInfo::default(),
+    };
+    // "From that player's graveyard" in a reflexive ability's target names the player of the
+    // ability that made it, who is kept only where a target asks.
+    let info = if occurrences > 0 && theirs {
+        let player = run.scene().that_player();
+        TriggerInfo::new(info.object, player, info.amount)
+    } else {
+        info
     };
     let game = run.game();
     for _ in 0..occurrences {

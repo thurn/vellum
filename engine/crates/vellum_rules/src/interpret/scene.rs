@@ -6,7 +6,7 @@
 //! nothing, so the same reader serves an ability as it triggers, where there is no
 //! resolution yet, and as it resolves.
 //!
-//! Implements: CR 107.1a, CR 107.1b, CR 400.7e, CR 608.2h
+//! Implements: CR 107.1a, CR 107.1b, CR 400.7e, CR 400.7f, CR 608.2h
 
 mod amounts;
 mod carried;
@@ -261,6 +261,29 @@ impl<L: Layout> Scene<'_, L> {
         self.s.current(object).map(Current::reference)
     }
 
+    /// What the ability's source was attached to as it left the battlefield, if that is still
+    /// the object it was (see CR 608.2h, see CR 400.7).
+    #[cold]
+    #[inline(never)]
+    fn departed_attached_to(&self) -> Option<L::Slot> {
+        let host = self.s.last_known(self.subject.of.source?)?.attached_to()?;
+        self.s.current(host).map(|host| host.reference().slot)
+    }
+
+    /// "This card" in `zone` ([`Objects::ThisIn`]): the ability's source while it is there, or
+    /// the new object it became by moving there ([CR 400.7f]): "It can also find the new object
+    /// that each Aura enchanting it became in its owner's graveyard as a result of being put
+    /// there as a state-based action for not being attached to a permanent." That is the slot's
+    /// next incarnation; a card that has moved again since is a later one and is not found.
+    ///
+    /// [CR 400.7f]: https://yawgatog.com/resources/magic-rules/#R4007f
+    fn this_in(&self, zone: Zone) -> Bitboard<L::Slot> {
+        self.subject
+            .of
+            .source
+            .map_or(Bitboard::EMPTY, |source| self.found_in(source, zone))
+    }
+
     pub(crate) fn words(&self) -> Words {
         self.direct_words.unwrap_or_else(|| {
             self.s
@@ -280,17 +303,23 @@ impl<L: Layout> Scene<'_, L> {
     ///
     /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
     fn triggered_on_in(&self, zone: Zone) -> Bitboard<L::Slot> {
+        self.subject
+            .info
+            .object
+            .map_or(Bitboard::EMPTY, |object| self.found_in(object, zone))
+    }
+
+    /// `left` itself if it is current and in `zone`, or the new object it became by moving
+    /// there, if that is a public zone and it is still there.
+    fn found_in(&self, left: ObjectRef<L>, zone: Zone) -> Bitboard<L::Slot> {
         let s = self.s;
-        if let Some(object) = self.triggered_on() {
-            return if s.object(object.slot).zone() == zone {
-                Bitboard::single(object.slot)
+        if s.is_current(left) {
+            return if s.object(left.slot).zone() == zone {
+                Bitboard::single(left.slot)
             } else {
                 Bitboard::EMPTY
             };
         }
-        let Some(left) = self.subject.info.object else {
-            return Bitboard::EMPTY;
-        };
         let now = s.object(left.slot);
         let became = zone.is_public()
             && now.zone() == zone
@@ -323,6 +352,8 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis
@@ -417,12 +448,13 @@ impl<L: Layout> Scene<'_, L> {
                 .map(|object| object.reference().slot)
                 .collect(),
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
-            // Asked of the source where it is now: once it has left the battlefield it is
-            // attached to nothing.
-            Objects::AttachedTo => self
-                .source()
-                .and_then(|source| s.object(source.slot).attached_to())
-                .map_or(Bitboard::EMPTY, Bitboard::single),
+            // Asked of the source where it is now, and of one that has left the battlefield as
+            // it left.
+            Objects::AttachedTo => match self.source() {
+                Some(source) => s.object(source.slot).attached_to(),
+                None => self.departed_attached_to(),
+            }
+            .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::Those => self.registers.outcome.objects,
             Objects::Each => self
                 .registers
@@ -443,6 +475,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::ThisIn(zone) => self.this_in(zone),
             // See CR 607.2a: cards exiled with or put onto the battlefield with this object,
             // whether or not this object is still current (see CR 400.7).
             Objects::ExiledWithThis => (self.subject.of.source)
@@ -466,7 +499,8 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 608.2k: what the cost took, while it is the object it was (see CR 400.7).
             // One that has left is read from its last-known row ([`Scene::departed_paid`]).
-            Objects::Paid(_) => self
+            // What granted the ability is kept in the same place (see CR 201.5a).
+            Objects::Paid(_) | Objects::Granter => self
                 .paid_object()
                 .and_then(|paid| s.current(paid))
                 .map_or(Bitboard::EMPTY, |paid| {

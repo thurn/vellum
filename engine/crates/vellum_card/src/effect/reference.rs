@@ -30,7 +30,11 @@ pub enum Objects {
     /// The object this one is attached to: "enchanted creature", "equipped creature"
     /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): "The object or
     /// player an Aura is attached to is called enchanted." Nothing while this is attached to
-    /// nothing, or is no longer on the battlefield.
+    /// nothing. Of an activated or triggered ability whose source has left the battlefield,
+    /// as Path to Redemption's "Sacrifice this Aura: Exile enchanted creature", what the
+    /// source was attached to as it left
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer
+    /// in that zone ... the effect uses the object's last known information."
     AttachedTo,
     /// What the instruction before acted on: "it", "them", "that card", "those tokens" (the
     /// [module](crate::effect) says which instruction that is).
@@ -56,6 +60,26 @@ pub enum Objects {
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)) is not in the
     /// graveyard, and this is nothing.
     TriggeredOnIn(Zone),
+    /// "This card" in its owner's `zone`: the object the ability is on while it is there, or
+    /// the new object it became by moving there, as an Aura put into the graveyard once the
+    /// creature it enchanted has died ([CR 400.7f]): "Abilities that trigger when an enchanted
+    /// permanent leaves the battlefield can find the new object that each Aura enchanting that
+    /// permanent became in its owner's graveyard if it was put into that graveyard at the same
+    /// time the enchanted permanent left the battlefield." Nothing once the card has moved
+    /// again. Avatar Destiny returns itself with it.
+    ///
+    /// [CR 400.7f]: https://yawgatog.com/resources/magic-rules/#R4007f
+    ThisIn(Zone),
+    /// The permanent whose static ability gave this activated ability to the object it is on,
+    /// as an Equipment names itself in the ability it grants ([CR 201.5a]): "If an ability's
+    /// effect grants another ability to an object, and that second ability refers to that
+    /// first ability's source by name, the name refers only to the specific object which is
+    /// that first ability's source." Trusty Boomerang's "Return Trusty Boomerang to its
+    /// owner's hand". Kept as the ability is activated, and nothing once that permanent has
+    /// left the battlefield or where no permanent granted the ability.
+    ///
+    /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
+    Granter,
     /// "The cards exiled with this": those in exile that an ability of this object exiled,
     /// linked to it ([`crate::Effect::ExileLinked`];
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
@@ -199,6 +223,8 @@ impl Objects {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -356,6 +382,8 @@ impl Objects {
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::LibraryTop { .. }

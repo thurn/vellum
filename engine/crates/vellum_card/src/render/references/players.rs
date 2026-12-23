@@ -7,6 +7,19 @@ use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
+    /// Oracle says "That opponent may put an artifact ... card from their hand onto the
+    /// battlefield" after "target permanent an opponent controls", though it says "That player
+    /// may search" after the same target ([`Ctx::player`]): `clause`, said of `player`, with
+    /// "that opponent" where `player` is the controller of such a target.
+    pub(in crate::render) fn opponent_wording(player: Players, clause: String) -> String {
+        match clause.strip_prefix("that player ") {
+            Some(rest) if matches!(player, Players::ControllerOf(_)) => {
+                format!("that opponent {rest}")
+            }
+            _ => clause,
+        }
+    }
+
     /// A player as the subject or object of a clause: "you", "each opponent", "target
     /// player" the first time and "that player" after, "its controller".
     pub(in super::super) fn player(&mut self, players: Players) -> String {

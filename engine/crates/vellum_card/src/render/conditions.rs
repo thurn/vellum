@@ -221,6 +221,8 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -682,6 +684,8 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::LastOfThose
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::ThisIn(_)
+        | Objects::Granter
         | Objects::ExiledWithThis
         | Objects::Pair
         | Objects::And(..)

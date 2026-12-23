@@ -140,3 +140,15 @@ fn a_target_prompt_names_a_fixed_limit() {
     let up_to_x = TargetSpec::up_to_x(TargetKind::Permanent, Filter::Types(Types::CREATURE));
     assert_eq!(prompt(up_to_x, 3), "up to 3 creatures");
 }
+
+/// The target prompt for an exact number of targets that must share a creature type, as Secret
+/// Tunnel's "Two target creatures you control that share a creature type" asks for.
+#[test]
+fn an_exact_number_of_targets_is_not_offered_as_a_range() {
+    let target = TargetSpec::exactly(2, TargetKind::Permanent, Filter::Types(Types::CREATURE))
+        .sharing(crate::Quality::CreatureType);
+    assert_eq!(
+        crate::render::render_divided_recipients(target, 2, &crate::Words::NONE, false),
+        "two creatures that share a creature type"
+    );
+}

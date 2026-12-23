@@ -16,6 +16,8 @@ use crate::table::GameTable;
 /// [CR 113.2c]): "If an object has multiple instances of the same ability, each
 /// instance functions independently." Activating one is activating the same ability as the other,
 /// so the two are one candidate, the first granted with that wording ([`State::first_grant_instance`]).
+/// An ability that names what granted it ([`vellum_card::Objects::Granter`]) does something else
+/// for each, so each is a candidate.
 ///
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
@@ -43,7 +45,8 @@ pub(super) fn granted<'a, L: Layout>(
         while !selected.is_empty() {
             let at = selected.lowest();
             selected = selected.without_lowest();
-            if s.first_grant_at(at, activations) {
+            if s.first_grant_at(at, activations) || names_granter(t, s.grant_rows()[at].ability(t))
+            {
                 let earlier = L::AbilityMask::from_bits(held.bits() & ((1 << at) - 1));
                 let k = u8::try_from(earlier.count()).expect("grant rows under 256");
                 let ability = s.grant_rows()[at].ability(t);
@@ -64,7 +67,9 @@ pub(super) fn granted<'a, L: Layout>(
         .flatten()
         .filter(|&(_, a)| a.kind() == AbilityKind::Activated)
         .filter(move |&(ability, a)| match ability {
-            ObjectAbility::Granted(k) => s.first_grant_instance(slot, k),
+            ObjectAbility::Granted(k) => {
+                s.first_grant_instance(slot, k) || names_granter(t, Some(a))
+            }
             ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
                 crate::objects::designation::available(s, slot, a)
             }
@@ -72,6 +77,12 @@ pub(super) fn granted<'a, L: Layout>(
         })
         .map(|(ability, a)| (ability, Some(a)));
     printed.chain(others)
+}
+
+/// Whether `ability` names the permanent that granted it.
+#[inline]
+fn names_granter(t: &GameTable, ability: Option<&Ability>) -> bool {
+    t.can(crate::table::Capability::ReadsGranter) && ability.is_some_and(Ability::names_granter)
 }
 
 /// Rows that can supply an activated ability. A lent row can supply one as its source zone

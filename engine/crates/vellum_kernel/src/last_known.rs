@@ -538,6 +538,10 @@ impl<L: Layout> State<L> {
                     entry.source() == Some(r)
                         || entry.info().is_some_and(|i| i.object == Some(r))
                         || entry.paid() == Some(r)
+                        || entry
+                            .targets
+                            .iter()
+                            .any(|target| target.as_object() == Some(r))
                 })
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();

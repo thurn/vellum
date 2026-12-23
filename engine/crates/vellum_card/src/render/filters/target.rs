@@ -2,7 +2,8 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
-use super::{Filter, Kind, TargetKind, TargetSpec, Zone, in_stack, list};
+use super::{Filter, Kind, Noun, TargetKind, TargetSpec, Zone, in_stack, list};
+use crate::effect::Amount;
 
 impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
@@ -62,7 +63,10 @@ impl Ctx {
             ("", list(&each, "or"))
         } else {
             let mut noun = self.noun(spec.filter, kind);
-            if spec.whose_carried {
+            self.together(&mut noun, spec);
+            if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {
+                noun.suffix("from that player's graveyard".to_owned());
+            } else if spec.whose_carried {
                 // The player an attack trigger carries is the defending player (see CR 508.5).
                 let attacks = self
                     .trigger
@@ -113,6 +117,23 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{abilities}{single}")
+    }
+
+    /// What the targets of `spec` must be to each other, after what each must be: "that share a
+    /// creature type", "with total mana value X or less".
+    pub(super) fn together(&mut self, noun: &mut Noun, spec: TargetSpec) {
+        if let Some(quality) = spec.sharing {
+            noun.suffix(format!("that share a {}", quality.singular()));
+        }
+        if let Some((stat, amount)) = spec.total {
+            // The number a reflexive ability carries is the X its player just paid.
+            let amount = if matches!(amount, Amount::Carried) {
+                "X".to_owned()
+            } else {
+                self.amount(*amount)
+            };
+            noun.suffix(format!("with total {} {amount} or less", stat.name()));
+        }
     }
 
     /// What the word "target" may choose, without the word: "creature or Vehicle", as an

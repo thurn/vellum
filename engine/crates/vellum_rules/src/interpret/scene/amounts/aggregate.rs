@@ -80,6 +80,23 @@ impl<L: Layout> Scene<'_, L> {
                 });
                 types.0.count_ones().into()
             }
+            // See CR 205.3m. A changeling has every creature type, those the game's cards never
+            // name included.
+            Quality::CreatureType => {
+                let types: Vec<_> = slots
+                    .sorted(|slot| slot)
+                    .into_iter()
+                    .map(|slot| vellum_kernel::filter::creature_types(self.s, self.t, slot))
+                    .collect();
+                if types.iter().any(|types| types.every_creature_type()) {
+                    let every = vellum_card::Subtypes::every(Types::CREATURE.union(Types::KINDRED));
+                    every.iter().count().try_into().unwrap_or(i64::MAX)
+                } else {
+                    let had = (self.t.subtypes().creature_types())
+                        .filter(|&(n, _)| types.iter().any(|types| types.has_creature_type(n)));
+                    had.count().try_into().unwrap_or(i64::MAX)
+                }
+            }
             // See CR 105.1: the five colors; colorless is none.
             Quality::Color => {
                 let colors = slots.fold(Colors::NONE, |colors, slot| {

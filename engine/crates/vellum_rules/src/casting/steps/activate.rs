@@ -8,7 +8,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityRef, CastKind, CastStep, Casting, StackEntry, StackItem, State, Tracker, Zone,
+    AbilityRef, CastKind, CastStep, Casting, GrantSource, ObjectRef, StackEntry, StackItem, State,
+    Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::AbilityKey;
@@ -67,7 +68,7 @@ pub(crate) fn begin_activate<L: Layout>(
                 controller: player.into(),
             },
             modes: vellum_card::ModePicks::default(),
-            paid: None,
+            paid: granter(s, t, slot, ability, a),
         }),
         Some(captured),
     )?;
@@ -89,4 +90,31 @@ pub(crate) fn begin_activate<L: Layout>(
         phyrexian::settle(s, t, &mut c)?;
     }
     advance(s, t, sink, c)
+}
+
+/// The permanent whose static ability granted `a`, the `ability` of the object in `slot`, where
+/// its effect names that permanent ([`vellum_card::Objects::Granter`]). It is kept as the
+/// ability is activated, since the ability is on the stack independently of what gave it
+/// (see [CR 201.5a]): "the name refers only to the specific object which is that first
+/// ability's source."
+///
+/// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
+#[inline]
+fn granter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &crate::card::Ability,
+) -> Option<ObjectRef<L>> {
+    if !t.can(Capability::ReadsGranter) || !a.names_granter() {
+        return None;
+    }
+    let ObjectAbility::Granted(k) = ability else {
+        return None;
+    };
+    match s.granted_row(slot, k)?.1.source {
+        GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
+        GrantSource::Effect(_) => None,
+    }
 }

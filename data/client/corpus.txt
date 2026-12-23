@@ -6518,6 +6518,8 @@ target-own-asks
 target-player
 target-up-to-one
 target-ward-asks
+targets-sharing-a-type
+targets-with-a-total
 tarmogoyf/counts-card-types-not-cards
 tarmogoyf/counts-the-instant-that-damaged-it
 tarmogoyf/dies-to-damage-that-adds-no-card-type

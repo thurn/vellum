@@ -408,6 +408,12 @@ impl Ctx {
             );
             let names: Vec<String> = zones.iter().map(|&z| zone_name(z).to_owned()).collect();
             let cards = c.count_of(count, &one, &many);
+            // The searcher needn't find what a hidden zone holds (see CR 701.23b).
+            let cards = if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX) {
+                format!("up to {cards}")
+            } else {
+                cards
+            };
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle

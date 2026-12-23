@@ -91,7 +91,7 @@ pub use attack_keywords::trigger_keyword_label;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
     render_activation_of, render_cast_choice, render_casting_option, render_chosen_modes,
-    render_face, render_face_read, render_mode,
+    render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,
@@ -248,6 +248,23 @@ enum Attached {
     Neither,
 }
 
+/// The card type `filter`, what an Aura may enchant, asks for: on its own, or with what else it
+/// asks for, as "creature you control" does.
+fn enchanted_type(filter: crate::Filter) -> Option<Types> {
+    let parts = if let crate::Filter::All(parts) = filter {
+        parts
+    } else {
+        &[filter]
+    };
+    parts.iter().find_map(|part| {
+        if let crate::Filter::Types(types) = part {
+            Some(*types)
+        } else {
+            None
+        }
+    })
+}
+
 impl Ctx {
     /// A rendering of an ability of `face`, named `name`.
     fn of_face(face: &'static Face, name: &str) -> Ctx {
@@ -261,12 +278,12 @@ impl Ctx {
             } else {
                 face.enchant_spec()
             };
-            let noun = match enchant.map(|spec| spec.filter) {
-                Some(crate::Filter::Types(types)) if types == Types::CREATURE => "creature",
-                Some(crate::Filter::Types(types)) if types == Types::LAND => "land",
-                Some(crate::Filter::Types(types)) if types == Types::ARTIFACT => "artifact",
-                Some(crate::Filter::Types(types)) if types == Types::ENCHANTMENT => "enchantment",
-                Some(crate::Filter::Types(types)) if types == Types::PLANESWALKER => "planeswalker",
+            let noun = match enchant.and_then(|spec| enchanted_type(spec.filter)) {
+                Some(Types::CREATURE) => "creature",
+                Some(Types::LAND) => "land",
+                Some(Types::ARTIFACT) => "artifact",
+                Some(Types::ENCHANTMENT) => "enchantment",
+                Some(Types::PLANESWALKER) => "planeswalker",
                 _ => "permanent",
             };
             let card = enchant.is_some_and(|spec| spec.kind == crate::TargetKind::GraveyardCard);

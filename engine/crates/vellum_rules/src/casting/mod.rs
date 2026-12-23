@@ -73,9 +73,10 @@ pub(crate) use spent::{
 pub(crate) use stack::{finish_resolving, leave_stack, unstack};
 pub(crate) use start::search_cast_options;
 pub(crate) use steps::{
-    begin_activate, begin_cast, decision, from_elsewhere, note_played, perform,
+    begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,
 };
 pub(crate) use targeted::{targeted, top_targeted};
+pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
     Itself, TargetSet, changed_targets, new_targets, player_matches, spells, still_legal,
     still_legal_for_spec, target_trigger,

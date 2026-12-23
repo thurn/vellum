@@ -14,7 +14,7 @@ use super::subject::MatchSubject;
 use super::{ability, enqueue, of_permanent, other_zones};
 use crate::card::{Ability, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, Listens, Reason};
 use crate::state::{
     AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
@@ -45,6 +45,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
         Capability::ReadsSourceStats,
+        Capability::SharingTargets,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -66,6 +67,9 @@ pub(crate) fn match_look_back<L: Layout>(
         }
         if t.can(Capability::ReadsSourceStats) {
             keep_source_stats(s, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::SharingTargets) {
+            keep_sharing_targets(s, t, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsSaddled) {
             keep_saddled_sources(s, leaving.map(to))?;
@@ -310,7 +314,8 @@ fn keep_paid_objects<L: Layout>(
 }
 
 /// Keeps the last-known information of a departing source whose ability is waiting or on the
-/// stack, in a game where an ability reads its source's power, toughness or counters.
+/// stack, in a game where an ability reads its source's power, toughness or counters, or what
+/// its source was attached to.
 /// An upkeep trigger can still be waiting when the legend rule puts its source into the
 /// graveyard. See [CR 608.2h]: "if it's no longer in that zone ... the effect uses the object's
 /// last known information."
@@ -332,6 +337,34 @@ fn keep_source_stats<L: Layout>(
                 .iter()
                 .any(|pending| pending.of.source == source)
         {
+            s.record_last_known(permanent)?;
+        }
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of each departing target of an ability on the stack whose
+/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]): the other target
+/// is legal while it has a type this one had as it left (see CR 608.2b).
+#[cold]
+#[inline(never)]
+fn keep_sharing_targets<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let object = Some(permanent.into());
+        if s.stack().iter().any(|entry| {
+            entry.targets.iter().any(|target| {
+                target.as_object() == object
+                    && crate::casting::target_spec(s, t, entry, target.spec())
+                        .is_some_and(|spec| spec.sharing.is_some())
+            })
+        }) {
             s.record_last_known(permanent)?;
         }
     }

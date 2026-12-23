@@ -75,6 +75,9 @@ impl Ability {
     pub fn walk(&self, visit: Visit) {
         for spec in self.targets() {
             spec.filter.walk(visit);
+            if let Some((_, amount)) = spec.total {
+                amount.walk(visit);
+            }
         }
         if let Some(amount) = self.cost_reduction() {
             amount.walk(visit);

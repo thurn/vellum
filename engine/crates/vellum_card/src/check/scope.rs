@@ -258,6 +258,8 @@ impl Scope<'_> {
             | Objects::LastOfThose
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -455,6 +457,7 @@ impl Scope<'_> {
     pub(super) const fn objects(self, objects: &Objects) -> Checked {
         match objects {
             Objects::This
+            | Objects::ThisIn(_)
             | Objects::AttachedTo
             | Objects::Pair
             | Objects::ExiledWithThis
@@ -464,7 +467,19 @@ impl Scope<'_> {
             {
                 Err(Malformed::CastCondition)
             }
+            // An activated ability keeps one object as it is activated: what gave it, or what
+            // its cost took.
+            Objects::Granter => {
+                if matches!(self.ability.kind(), crate::AbilityKind::Activated)
+                    && !self.ability.names_paid()
+                {
+                    Ok(())
+                } else {
+                    Err(Malformed::Granter)
+                }
+            }
             Objects::This
+            | Objects::ThisIn(_)
             | Objects::AttachedTo
             | Objects::Those
             | Objects::LastOfThose

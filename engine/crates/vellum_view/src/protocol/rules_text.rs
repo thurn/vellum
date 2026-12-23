@@ -13,8 +13,8 @@
 
 use vellum_card::CastNumber;
 use vellum_card::render::{
-    render_ability, render_ability_of, render_ability_of_read, render_ability_read,
-    render_casting_option, render_chosen_modes, render_face_read, render_mode,
+    render_ability_of, render_ability_of_read, render_casting_option, render_chosen_modes,
+    render_face_read, render_granted_ability, render_mode,
 };
 use vellum_card_store::STORE;
 use vellum_engine::card::{
@@ -196,7 +196,7 @@ pub(super) fn unprinted(
     if matches!(a, FaceAbility::Grant(_)) {
         // The granting card prints the ability in quotation marks inside its own paragraph,
         // and the object that has it prints nothing for it.
-        return Some(render_ability(ability));
+        return Some(render_granted_ability(def, face, ability, &Words::NONE));
     }
     let printed = printed_text(def.face_name(face));
     // A delayed triggered ability is printed inside the paragraph of the ability that makes
@@ -229,7 +229,7 @@ pub(super) fn unprinted_read(
     let def = t.def(card);
     let ability = def.face(face).ability(a);
     if matches!(a, FaceAbility::Grant(_)) {
-        return Some(render_ability_read(ability, words));
+        return Some(render_granted_ability(def, face, ability, words));
     }
     Some(render_ability_of_read(def, face, ability, words))
 }
@@ -677,6 +677,7 @@ mod tests {
     #[test]
     fn typecycling_reminder_identifies_the_activated_paragraph() {
         use vellum_card::effect::build::typecycling_search;
+        use vellum_card::render::render_ability;
         use vellum_card::{Ability, Filter, ManaCost, Subtype};
 
         const ABILITY: Ability = Ability::typecycling(

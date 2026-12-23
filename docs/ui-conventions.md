@@ -2543,6 +2543,14 @@ recordings do not show them.
   casts it, so no recording shows the counters ticking down.
 - **Taking back one mode.** The recordings only show cancelling the whole cast.
   Cancel discards the picks and returns the spell to hand.
+- **Targets that share a creature type.** Each target picked takes the outline
+  from every creature that shares no creature type with all of those picked, and
+  unpicking it gives the outline back.
+- **Targets with a limit on their total.** Targets with a limit on their total
+  mana value or power are picked in one prompt. Submit counts what the picks
+  come to over the limit, as “Submit 2/5”, the way it counts the selected power
+  of a crew payment. A card that would take the total past the limit loses its
+  outline.
 - **Text-changed cards.** A spell or permanent whose text or type line was
   changed by a text-changing effect keeps its printed card's scan, unchanged, on
   the table and in the zoom view, and is never redrawn. It shows a "Text

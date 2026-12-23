@@ -51,6 +51,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Spider-Verse is a permanent, so asking about it in place of the copy gives every copy haste. A permanent spell's copy has it either way, and haste changes nothing about an instant or sorcery spell",
     ),
     (
+        "Avatar Destiny",
+        "ability 2, step 2",
+        "under owners",
+        "the creature card comes from the library of the player who controls the trigger, and every card in a player's library is one they own",
+    ),
+    (
         "Shelldock Isle",
         "ability 3",
         "Players::EachOpponent",

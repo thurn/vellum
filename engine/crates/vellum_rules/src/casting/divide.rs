@@ -96,6 +96,14 @@ pub(super) fn target_count_decision<L: Layout>(
     let carried = (spec.up_to_carried.then(|| entry.info()).flatten())
         .map_or(0, |i| i.amount.to_u8_saturating());
     let up_to = spec.most(entry.x.to_u8_saturating(), carried);
+    // "With total mana value X or less": as many as fit together.
+    let candidates = match spec.total {
+        Some(total) => {
+            let objects = super::targets::target_options(s, t, c).objects;
+            super::targets::together::most(s, t, entry, total, objects)
+        }
+        None => candidates,
+    };
     let candidates = u8::try_from(candidates).unwrap_or(u8::MAX);
     let mut most = candidates.min(up_to);
     let min = if spec.up_to_x && matches!(division(s, t, entry, c.spec), Some((_, DividedTotal::X)))

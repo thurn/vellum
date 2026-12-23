@@ -26,6 +26,18 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::XTargets.bit();
     }
+    if ability.targets().iter().any(|spec| spec.sharing.is_some()) {
+        found |= Capability::SharingTargets.bit();
+    }
+    // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
+    // once that has left (see CR 608.2h).
+    if matches!(
+        ability.kind(),
+        AbilityKind::Activated | AbilityKind::Triggered
+    ) && ability.names_attached()
+    {
+        found |= Capability::ReadsSourceStats.bit();
+    }
     if ability.cost_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
@@ -205,6 +217,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),
+        Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_)) | Node::Players(Players::Chosen) => {

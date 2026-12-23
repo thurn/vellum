@@ -220,7 +220,7 @@ pub(super) fn top<L: Layout>(s: &State<L>) -> &StackEntry<L> {
 }
 
 /// The target specs of the spell or ability being cast.
-pub(super) fn target_spec<L: Layout>(
+pub(crate) fn target_spec<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,

@@ -83,6 +83,8 @@ impl Objects {
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis

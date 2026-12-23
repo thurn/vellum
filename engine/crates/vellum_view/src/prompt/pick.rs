@@ -8,11 +8,13 @@
 
 mod damage;
 mod evidence;
+mod labels;
 mod limits;
 mod offered;
 mod priority;
 mod tabs;
 mod target_words;
+mod together;
 mod types;
 mod untap;
 mod zone;
@@ -27,7 +29,6 @@ use self::priority::Priority;
 use self::tabs::Tabs;
 use self::zone::target_tray;
 use super::held::{Clicked, Run, Step, Table, Want, labelled, offered};
-use super::wording::counted;
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
 use crate::protocol::{Candidate, DecisionView, ObjectView, Side, ZoneName};
@@ -160,6 +161,8 @@ pub struct Objects {
     types_need: Option<u8>,
     evidence: Option<evidence::Evidence>,
     limit: limits::Limit,
+    /// For targets compared with each other: what they may be together.
+    together: Option<together::Together>,
     least: u16,
     most: u16,
     picked: Vec<Subject>,
@@ -184,7 +187,7 @@ pub struct Objects {
     /// each while it is the one picked. Empty where a click on one answers.
     aimed: Vec<(Subject, Msg)>,
     /// The buttons' words, with the number picked and the number it takes still to add
-    /// ([`counted`]).
+    /// ([`super::wording::counted`]).
     confirm: Msg,
     several: Msg,
     decline: Msg,
@@ -231,6 +234,7 @@ impl Objects {
         let prompt = &decision.prompt;
         let counted = prompt.part == PartName::Count;
         let (mut eligible, counts) = offered_targets(decision);
+        let together = together::Together::open(table, &eligible);
         let retarget = prompt.purpose == Purpose::Retarget;
         with_stand_ins(table, &mut eligible);
         let all = u16::try_from(eligible.len()).unwrap_or(u16::MAX);
@@ -311,6 +315,7 @@ impl Objects {
             types_need: None,
             evidence: None,
             limit: limits::Limit::None,
+            together,
             least,
             most,
             picked: Vec::new(),
@@ -389,6 +394,7 @@ impl Objects {
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,
+            together: None,
             least: if ends || whether { 0 } else { most },
             most,
             picked,
@@ -477,38 +483,6 @@ impl Objects {
         }
     }
 
-    /// What the button that answers with what is picked says with `picked` of them picked.
-    fn confirm_label(&self, picked: usize) -> Msg {
-        if let Some((total, limit)) = self.limit.power(&self.picked) {
-            return Msg::prompt_submit_power(total, limit);
-        }
-        // A browser of one zone at a time may have words of its own.
-        if let Some(words) = (self.tabs.as_ref()).and_then(|tabs| tabs.confirm(picked, self.most)) {
-            return words;
-        }
-        let words = if self.most > 1 && !self.several.is_empty() {
-            &self.several
-        } else {
-            &self.confirm
-        };
-        counted(words, picked, self.most)
-    }
-
-    /// What the button that answers with nothing says: where it is a submit, with none picked,
-    /// which its message carries.
-    fn decline_label(&self) -> Msg {
-        self.decline.clone()
-    }
-
-    /// Arena uses one button when Submit also answers with nothing ("Untap up to two
-    /// lands.", `gIhJjyoJ0_M 20:07.0`).
-    fn submits_none(&self) -> bool {
-        !self.may_target
-            && self.declines()
-            && !self.answers_by_click()
-            && counted(&self.confirm, 0, 0) == counted(&self.decline, 0, 0)
-    }
-
     /// Whether what is picked answers the prompt.
     fn ready(&self) -> bool {
         if let Some((total, limit)) = self.limit.power(&self.picked) {
@@ -553,6 +527,7 @@ impl Objects {
             return Clicked::Changed;
         }
         if self.limit.blocked(&self.picked).any(|id| card(id) == on)
+            || self.ruled_out(on)
             || self.blocked_by_types().any(|slot| card(slot) == on)
             || self
                 .evidence
@@ -691,6 +666,7 @@ impl Objects {
             .chain(self.limit.blocked(&self.picked))
             .chain(self.blocked_by_types())
             .chain(self.blocked_by_evidence())
+            .chain(self.blocked_by_total())
             .collect();
         if let Some(need) = self.types_need {
             view.subtitle = Msg::prompt_exile_card_types_progress(
@@ -711,6 +687,9 @@ impl Objects {
                         on,
                         mark: Mark::Blocked,
                     });
+                }
+                if self.ruled_out(on) {
+                    return None;
                 }
                 // One that a click picks again is outlined as one still to pick.
                 let selected = (self.picked.contains(&on)

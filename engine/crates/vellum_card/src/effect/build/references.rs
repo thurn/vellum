@@ -36,6 +36,17 @@ pub const fn that_card_from_your_graveyard() -> Objects {
     Objects::TriggeredOnIn(Zone::Graveyard)
 }
 
+/// "This card", in its owner's graveyard: [`Objects::ThisIn`], for an Aura's "when enchanted
+/// creature dies, return this card to its owner's hand".
+pub const fn this_card_in_graveyard() -> Objects {
+    Objects::ThisIn(Zone::Graveyard)
+}
+
+/// The permanent that granted this ability, said by its name: [`Objects::Granter`].
+pub const fn granter() -> Objects {
+    Objects::Granter
+}
+
 /// "The cards exiled with this": [`Objects::ExiledWithThis`].
 pub const fn exiled_with_this() -> Objects {
     Objects::ExiledWithThis

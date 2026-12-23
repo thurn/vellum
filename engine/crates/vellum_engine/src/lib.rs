@@ -50,7 +50,7 @@ pub use vellum_kernel::invariants::{At, Violation};
 pub use vellum_kernel::{CombatPosition, Placement, StepPosition, StepTarget, TurnPhase};
 pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::{
-    AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, activation_mana, apply,
+    AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together, activation_mana, apply,
     apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,
     castable_from_graveyard, check_references, check_state_based_actions,
     choosing_emerge_sacrifice, chosen_cost_being_paid, concede, converge_x, cost_alternatives,
@@ -59,7 +59,8 @@ pub use vellum_rules::{
     mana_before_parts, mana_contribution, miracle_payable, next, next_in_step, next_within,
     observe, paused_events, payable_responses, phyrexian_least_life, pointless, position_key,
     preferred_damage, protected_from_everything, rederive, refusal, saga_chapters,
-    stays_tapped_in_untap, target_takes, target_tone, view, wins_instead_of_drawing,
+    stays_tapped_in_untap, target_takes, target_tone, targets_together, view,
+    wins_instead_of_drawing,
 };
 
 /// Read-only queries for an omniscient snapshot.

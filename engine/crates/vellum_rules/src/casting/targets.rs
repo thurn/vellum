@@ -5,7 +5,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Abilities, Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
+use crate::card::{Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::{self, Evaluate, Filter};
@@ -19,18 +19,24 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
+mod carried;
 mod change;
 pub(super) mod costs;
 pub(super) mod distinct;
 mod face_down;
+mod on_stack;
 mod protected;
 mod takes;
+pub(super) mod together;
 pub(super) mod x;
 
 pub(crate) use change::{changed_targets, new_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
+pub(crate) use on_stack::spells;
 pub use takes::{target_takes, target_tone};
 
+use carried::controlled_by_carried;
+use on_stack::{abilities, ability_domain};
 use protected::{player_targetable, targetable_objects, targetable_players};
 
 use super::steps::{ability_event, advance, target_spec, top};
@@ -207,60 +213,6 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
         | TargetKind::SpellOrTriggeredAbility
         | TargetKind::SpellOrAbility => false,
     }
-}
-
-/// What a spec that targets abilities of `kinds` chooses from, for `itself`: out of line, so
-/// that a game without such a spec runs the object and player paths as before.
-#[cold]
-#[inline(never)]
-fn ability_domain<L: Layout>(s: &State<L>, kind: TargetKind, itself: Itself<L>) -> TargetSet<L> {
-    let kinds = kind.abilities().expect("an ability");
-    let below = s.stack().len() - usize::from(itself.on_stack);
-    TargetSet {
-        objects: Bitboard::EMPTY,
-        players: PlayerSet::NOBODY,
-        abilities: abilities(s, kinds, below),
-    }
-}
-
-/// The members of `within` that `carried`, the player a triggered ability carries, controls.
-#[cold]
-#[inline(never)]
-fn controlled_by_carried<L: Layout>(
-    s: &State<L>,
-    within: Bitboard<L::Slot>,
-    carried: Option<Seat>,
-) -> Bitboard<L::Slot> {
-    match carried {
-        Some(player) => within.filter(|slot| s.controller(slot) == player),
-        None => Bitboard::EMPTY,
-    }
-}
-
-/// The activated and triggered abilities of `kinds` on the stack below `below`, by place
-/// ([`TargetSet::abilities`]). Mana abilities never go on the stack (see CR 605.3b).
-fn abilities<L: Layout>(s: &State<L>, kinds: Abilities, below: usize) -> u64 {
-    let mut places = 0;
-    for (place, entry) in s.stack().iter().enumerate().take(below.min(64)) {
-        let triggered = match entry.item {
-            StackItem::Spell { .. } => continue,
-            StackItem::Activated { .. } => false,
-            StackItem::Triggered { .. } => true,
-        };
-        if kinds.include(triggered) {
-            places |= 1 << place;
-        }
-    }
-    places
-}
-
-/// The spells that have entries in the stack list, as objects.
-pub(crate) fn spells<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
-    s.stack()
-        .iter()
-        .filter_map(StackEntry::spell)
-        .map(|r| r.slot)
-        .collect()
 }
 
 /// The targets a spec can choose with the supplied word map. An ability's source, which
@@ -445,6 +397,10 @@ pub(super) fn enough_candidates<L: Layout>(
     source: Option<ObjectRef<L>>,
     words: impl FnOnce() -> Words,
 ) -> bool {
+    if spec.sharing.is_some() {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        return together::enough_share(s, t, set.objects, spec.required().into());
+    }
     let TargetSet {
         objects,
         players,
@@ -620,6 +576,7 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
     entry_candidates(s, t, entry, spec, itself)
         .objects
         .contains(r.slot)
+        && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
 }
 
 /// [`still_legal`] for an ability target: out of line, as [`ability_domain`] is.
@@ -748,6 +705,9 @@ pub(super) fn target_options<L: Layout>(
     }
     if spec.distinct || later {
         distinct::announce(s, t, entry, c.spec, itself, &mut set);
+    }
+    if together::compared(spec) {
+        together::announce(s, t, c, entry, spec, &mut set);
     }
     if costs::priced(t) {
         // A table too small to try a choice offers the targets as they are.

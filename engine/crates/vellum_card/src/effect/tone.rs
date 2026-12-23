@@ -601,6 +601,8 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::ThisIn(_)
+        | Objects::Granter
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }
         | Objects::ExceptThose(_)

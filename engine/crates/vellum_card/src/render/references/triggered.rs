@@ -1,0 +1,27 @@
+//! The object a trigger is about, in the zone it went to: "that card from your
+//! graveyard".
+
+use super::super::Ctx;
+use super::super::filters::zone_name;
+use crate::ids::Zone;
+use crate::trigger::{Subject, TriggerEvent};
+
+impl Ctx {
+    /// The object of the trigger, where it went: "that card from your graveyard".
+    pub(super) fn triggered_on_in(&self, zone: Zone) -> String {
+        // "When this creature dies, put it on the bottom of its owner's library."
+        if zone == Zone::Graveyard
+            && self.trigger.is_some_and(|trigger| {
+                trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
+            })
+        {
+            return "it".to_owned();
+        }
+        format!("{} from {}", self.triggered_on(), owners_zone(zone))
+    }
+}
+
+/// "Your graveyard": a zone of the controller's own, where a card they own is.
+fn owners_zone(zone: Zone) -> String {
+    format!("your {}", zone_name(zone))
+}

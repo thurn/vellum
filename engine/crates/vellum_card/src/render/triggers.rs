@@ -515,7 +515,10 @@ impl Ctx {
                 self.this.clone(),
             ),
             Subject::AttachedTo => (
-                if trigger.event == TriggerEvent::DiesOrExiled {
+                if trigger.event == TriggerEvent::DiesOrExiled
+                    || (trigger.event == TriggerEvent::Dies
+                        && matches!(self.attached, super::Attached::Aura { .. }))
+                {
                     "when"
                 } else {
                     "whenever"

@@ -13446,6 +13446,22 @@
     }
   ],
   "Seasoned Cryomancer": [],
+  "Secret Tunnel": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "cd47f11797c0",
+      "scenario": [
+        "A target that shared a type with one that left still can't be blocked"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "810a9ad0efba",
+      "scenario": [
+        "Two target creatures that share a creature type leave out one that doesn't"
+      ]
+    }
+  ],
   "Seedglaive Mentor": [
     {
       "published_at": "2024-07-26",
@@ -15579,6 +15595,43 @@
       "published_at": "2023-06-16",
       "hash": "f86c9bce6731",
       "covered": "PlayerRules::PROTECTION_FROM_EVERYTHING"
+    }
+  ],
+  "The Rise of Sozin // Fire Lord Sozin": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "04652fabafd9",
+      "scenario": [
+        "Targets with a total mana value of X or less stop at X"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5d89cd40ff06",
+      "scenario": [
+        "The Saga exiles nothing when the opponent has no card with the chosen name"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "117c434698d5",
+      "scenario": [
+        "The Saga exiles the cards with the chosen name and no permanent"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "aa89125f98fb",
+      "scenario": [
+        "The Saga exiles the cards with the chosen name and no permanent"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "99417a78e3be",
+      "scenario": [
+        "The Saga may exile fewer than four cards with the chosen name"
+      ]
     }
   ],
   "The Tabernacle at Pendrell Vale": [],

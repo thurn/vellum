@@ -325,6 +325,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                     "card types, not basic land types".to_owned(),
                     Amount::Distinct(Quality::CardType, which),
                 )],
+                Quality::CreatureType => {
+                    vec![("count, not creature types".to_owned(), Amount::Count(which))]
+                }
                 Quality::CardType | Quality::Color => Vec::new(),
             };
             out.extend(

@@ -772,5 +772,12 @@
       "zone"
     ],
     "order": "airbend, exile -> airbend, exile, exile"
+  },
+  "Avatar Destiny": {
+    "reason": "wording",
+    "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence, and \"a number of cards\" for \"cards\". The same two cards move, and nothing happens between the two returns.",
+    "diff": [
+      "Avatar Destiny: when enchanted creature dies , mill {+a number of+} cards equal to its power {+. you may put a creature card from among them onto the battlefield under your control+} . return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
+    ]
   }
 }

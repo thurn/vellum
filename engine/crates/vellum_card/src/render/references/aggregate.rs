@@ -9,11 +9,7 @@ use crate::filter::{Filter, Stat};
 impl Ctx {
     /// "The greatest power among creatures you control" ([`crate::Amount::Greatest`]).
     pub(super) fn greatest(&mut self, stat: Stat, objects: Objects) -> String {
-        let stat = match stat {
-            Stat::Power => "power",
-            Stat::Toughness => "toughness",
-            Stat::ManaValue => "mana value",
-        };
+        let stat = stat.name();
         format!(
             "the greatest {stat} among {}",
             self.counted_objects(objects)
@@ -61,6 +57,7 @@ impl Ctx {
         let quality = match quality {
             Quality::CardType => "card types",
             Quality::BasicLandType => "basic land types",
+            Quality::CreatureType => "creature types",
             Quality::Color => "colors",
             Quality::Power => "different powers",
             Quality::Name => "different names",
@@ -79,6 +76,31 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
     match quality {
         Quality::Power => Some("powers"),
         Quality::Name => Some("names"),
-        Quality::CardType | Quality::BasicLandType | Quality::Color => None,
+        Quality::CardType | Quality::BasicLandType | Quality::CreatureType | Quality::Color => None,
+    }
+}
+
+impl Stat {
+    /// The number's name: "power", "mana value".
+    pub(in crate::render) const fn name(self) -> &'static str {
+        match self {
+            Stat::Power => "power",
+            Stat::Toughness => "toughness",
+            Stat::ManaValue => "mana value",
+        }
+    }
+}
+
+impl Quality {
+    /// One value of it: "creature type".
+    pub(in crate::render) const fn singular(self) -> &'static str {
+        match self {
+            Quality::CardType => "card type",
+            Quality::BasicLandType => "basic land type",
+            Quality::CreatureType => "creature type",
+            Quality::Color => "color",
+            Quality::Power => "power",
+            Quality::Name => "name",
+        }
     }
 }

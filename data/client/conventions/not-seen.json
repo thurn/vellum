@@ -14,6 +14,18 @@
       ],
       "shows": "The graveyard picker shows Collect evidence 3 and Mana value 3/3 after Brainstorm and Counterspell are selected."
     },
+    "Targets that share a creature type": {
+      "recording": "targets-sharing-a-type",
+      "at": "end",
+      "do": ["press card \"Llanowar Elves\""],
+      "shows": "With Llanowar Elves picked, only Elvish Visionary and Chameleon Colossus keep the outline of a target."
+    },
+    "Targets with a limit on their total": {
+      "recording": "targets-with-a-total",
+      "at": "end",
+      "do": ["press card \"Ornithopter\"", "press card \"Watchwolf\""],
+      "shows": "Submit counts the total mana value picked against X, as Submit 2/5."
+    },
     "Distributing counters": {
       "recording": "abzan-charm/puts-one-counter-on-each-of-two-creatures",
       "at": "end",

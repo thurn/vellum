@@ -3288,6 +3288,13 @@ public final class VellumForgeHarness {
 
         @Override
         public void playSpellAbilityNoStack(SpellAbility ability, boolean canSetupTargets) {
+            // "You may pay {X}" as a trigger resolves: Vellum's player chooses X as they pay.
+            if (ability.getPayCosts() != null && ability.getPayCosts().hasXInAnyCostPart()) {
+                JsonObject x = run.takeFollowing(player, Set.of("X"));
+                if (x != null) {
+                    ability.setXManaCostPaid(x.get("n").getAsInt());
+                }
+            }
             if (ability.getPayCosts() != null && run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
                 Cost payment = ability.getPayCosts().copy();
                 payment.getCostParts().replaceAll(part -> part instanceof CostDiscard discard

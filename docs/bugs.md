@@ -107,6 +107,14 @@ fixed in the same session. Newest first.
   rules library casts Swampsnare Trap with two Swamps beside a creature with
   flying and one without.
 
+- **Path to Redemption, sacrificed for its own ability, exiled nothing.** "Exile
+  enchanted creature" read what the Aura was attached to where it was, and an
+  Aura sacrificed as a cost is in the graveyard, attached to nothing. The engine
+  now keeps the last known information of a source whose ability on the stack
+  names what it was attached to, and reads the attachment from it (CR 608.2h).
+  The guard is the rules scenario "An Aura sacrificed for its ability exiles the
+  creature it was on", which XMage and Forge also play.
+
 - **Slimefoot's controller gained only one life when Deafening Clarion killed
   Slimefoot and a Saproling together.** The engine could forget Slimefoot's
   granted lifelink and ignored it once Slimefoot left the battlefield. Damage
