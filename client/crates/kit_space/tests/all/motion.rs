@@ -132,6 +132,33 @@ fn a_card_held_within_its_steps_act_is_paused() {
     assert!(!track.paused(700 * MS), "after the last move");
 }
 
+/// An attacker that strikes two blockers in turn begins its second strike while the first still
+/// holds it against its blocker. The second drops the first's way back, and until it begins the
+/// attacker is paused, not at rest over the blocker. After the second strike it is at rest.
+#[test]
+fn a_card_held_where_a_later_step_cuts_its_act_short_is_paused() {
+    let of = |number, mut segment: Segment| {
+        segment.step = Some(StepTime {
+            number,
+            follows: Follows::Start,
+        });
+        segment
+    };
+    let mut track = Track::default();
+    track
+        .push(of(1, segment(0, 100 * MS, at(0.0), at(1.0))), 0)
+        .unwrap();
+    track
+        .push(of(1, segment(300 * MS, 100 * MS, at(1.0), at(0.0))), 0)
+        .unwrap();
+    assert!(track.cut_after(200 * MS), "the way back is dropped");
+    track.append(of(2, segment(200 * MS, 100 * MS, at(1.0), at(2.0))));
+    track.append(of(3, segment(500 * MS, 100 * MS, at(2.0), at(3.0))));
+    assert!(track.paused(150 * MS), "held against the first blocker");
+    assert!(!track.paused(400 * MS), "between step 2 and step 3");
+    assert!(!track.paused(700 * MS), "after the last move");
+}
+
 /// A card that vanishes (a countered spell crumbling under the spell that countered it) stays
 /// where it was until its step ends, so it keeps its depth among the cards round it and is
 /// not drawn over them as a card carried across the table is. Its segment still ends at the

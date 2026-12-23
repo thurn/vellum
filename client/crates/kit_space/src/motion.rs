@@ -123,7 +123,9 @@ impl Track {
     /// Whether a step's own act holds the object still at `t` between two of the segments it
     /// moves the object along, for example when a motion pauses before continuing.
     /// Checks for settled objects skip it because its motion is still underway. A pause between two steps, or after a
-    /// step's last move, does not count.
+    /// step's last move, does not count, unless the later step cut the earlier one's act short
+    /// (`Track::cut_after`): an attacker that strikes two blockers in turn is held against the
+    /// first until it goes for the second.
     #[must_use]
     pub fn paused(&self, t: u64) -> bool {
         let segments = self.segments();
@@ -133,9 +135,15 @@ impl Track {
                 && before
                     .step
                     .is_some_and(|step| step.follows == Follows::Start)
-                && segments
-                    .iter()
-                    .any(|after| t < after.start && after.moves() && after.step == before.step)
+                && if before.cut {
+                    (segments.iter())
+                        .find(|after| after.start >= before.end() && after.moves())
+                        .is_some_and(|after| t < after.start)
+                } else {
+                    (segments.iter()).any(|after| {
+                        t < after.start && after.moves() && after.step == before.step
+                    })
+                }
         })
     }
 
@@ -272,13 +280,21 @@ impl Track {
         }
     }
 
-    /// Drops every segment that begins after `t`, and says whether there was one.
+    /// Drops every segment that begins after `t`, and says whether there was one. Where that
+    /// drops the rest of an act under way, the last move left is marked `Segment::cut`.
     pub fn cut_after(&mut self, t: u64) -> bool {
         if self.segments().last().is_none_or(|last| last.start <= t) {
             return false;
         }
-        self.segments
-            .truncate(self.segments.partition_point(|s| s.start <= t));
+        let kept = self.segments.partition_point(|s| s.start <= t);
+        let dropped = |step| (self.segments[kept..].iter()).any(|s| s.moves() && s.step == step);
+        let interrupted = (self.segments[..kept].iter())
+            .rposition(Segment::moves)
+            .filter(|&last| self.segments[last].step.is_some_and(|step| dropped(Some(step))));
+        if let Some(last) = interrupted {
+            self.segments[last].cut = true;
+        }
+        self.segments.truncate(kept);
         true
     }
 
