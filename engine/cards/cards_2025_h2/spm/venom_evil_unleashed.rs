@@ -6,6 +6,7 @@
 //! {2}{B}, Exile this card from your graveyard: Put two +1/+1 counters on target creature. It gains
 //! deathtouch until end of turn. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

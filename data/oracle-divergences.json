@@ -845,5 +845,12 @@
     "scenario": "Only the chosen creature dying this turn causes earthbending",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage creates the delayed ability without copying the targeted creature. When that creature dies, XMage never puts the earthbend ability on the stack. Forge and Vellum both let the player choose a land and earthbend it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Molten Man, Inferno Incarnate",
+    "scenario": "generated 9: target the source with removal from hand",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "XMage's MoltenManInfernoIncarnate gives the leaves-the-battlefield ability SacrificeEffect, which makes a targeted player sacrifice. The ability has no target, so nobody sacrifices a land; the printed ability tells its controller to."
   }
 ]

@@ -6,6 +6,7 @@
 //! Dinosaur Formula — {1}{R}, Discard this card: Until end of turn, target creature you control
 //! gets +3/+1 and becomes a Dinosaur in addition to its other types.
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
