@@ -435,7 +435,8 @@ def queue_answer(
     elif kind == "ChooseUpTo" and (
         # A granted ability's scry is named for the card that grants it, whose own
         # abilities don't say it scries, so the decision's purpose says it too.
-        purpose == "scry" or exporter.cards.scries(resolving)
+        purpose == "scry"
+        or exporter.cards.scries(resolving)
     ):
         if exporter.scry is None:
             exporter.scry = (who, [], [])

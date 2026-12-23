@@ -3440,7 +3440,7 @@ def test_ability_text_stops_before_card_self_reference(
             "{T}:",
         ),
         (
-            '''Equipped creature has "{T}: Scry 1." (To scry, look at a card.)''',
+            """Equipped creature has "{T}: Scry 1." (To scry, look at a card.)""",
             "{T}: Scry 1",
         ),
     ],
