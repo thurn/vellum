@@ -47,21 +47,22 @@ DESIGNATIONS = ("Monarch", "Initiative", "CitysBlessing")
 # (neither of which is a target in either engine).
 CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 
-# The keywords an effect offers as a choice, by their bit in Vellum's `Keywords`.
+# The keywords an effect offers as a choice, by their bit in Vellum's `Keywords`, as rules
+# text writes them within a sentence.
 CHOSEN_KEYWORDS = {
-    0: "First strike",
-    1: "Flash",
-    2: "Haste",
-    6: "Hexproof",
-    8: "Flying",
-    9: "Reach",
-    10: "Vigilance",
-    11: "Trample",
-    12: "Lifelink",
-    13: "Indestructible",
-    15: "Double strike",
-    22: "Menace",
-    23: "Deathtouch",
+    0: "first strike",
+    1: "flash",
+    2: "haste",
+    6: "hexproof",
+    8: "flying",
+    9: "reach",
+    10: "vigilance",
+    11: "trample",
+    12: "lifelink",
+    13: "indestructible",
+    15: "double strike",
+    22: "menace",
+    23: "deathtouch",
 }
 # Separate from sacrifice picks: the answer is a permanent that stays on the battlefield.
 KEEP_BY_TYPE = "keep-by-type"

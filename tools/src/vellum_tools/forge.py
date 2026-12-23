@@ -303,7 +303,10 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         elif purpose == "distribute-counters":
             answer_kind = "DistributeCounters"
         elif purpose == "choose-keyword":
-            pick = {"pick": "Named", "name": CHOSEN_KEYWORDS[cast(int, pick["n"])]}
+            pick = {
+                "pick": "Named",
+                "name": CHOSEN_KEYWORDS[cast(int, pick["n"])].capitalize(),
+            }
         return {
             "op": "answer",
             "player": action["player"],

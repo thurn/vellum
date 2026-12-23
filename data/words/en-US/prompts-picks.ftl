@@ -125,6 +125,10 @@ prompt-remove-counter-kind =
 # Composed: an option of `prompt-remove-counter-kind`. `$counter` is the counter's name ("+1/+1").
 prompt-remove-counter-kind-option = { $counter } counter
 
+# Composed: the recordings show no choice between keywords an effect gives, as Manifold Mouse's
+# trigger asks. `$keyword` is the keyword as a card prints it ("Double strike").
+prompt-choose-keyword-option = { $keyword }
+
 # Arena: 0VsYGs88NXA 40:00.5, 4NAmeM3Eoj4 32:52.0 ("Choose One" over "Click an option below to
 # select it.", the options of Lion Sash's two halves and of Arena of Glory's exert cost).
 prompt-cost-choice =

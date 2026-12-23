@@ -11,11 +11,11 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 
 /// [`vellum_card::Effect::ModifyByChoice`]. The controller chooses one of the keywords as the
-/// effect is applied ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an
+/// effect is applied (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an
 /// effect of a spell or ability offers any choices other than choices already made as part of
 /// casting the spell, activating the ability, or otherwise putting the spell or ability on the
 /// stack, the player announces these while applying the effect." With nothing to give it to, no
-/// one is asked ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect
+/// one is asked (see [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect
 /// attempts to do something impossible, it does only as much as possible."
 #[cold]
 #[inline(never)]

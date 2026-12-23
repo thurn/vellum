@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
-    CHOSEN_KEYWORDS,
     KEEP_BY_TYPE,
     SEARCH_PURPOSES,
     Cards,
@@ -28,6 +27,7 @@ from . import (
     xmage_guards,
     xmage_piles,
 )
+from .xmage_choices import choose_keyword, choose_player, combination
 from .xmage_optional import (
     forced_to_discard_next,
     may_discard,
@@ -157,9 +157,7 @@ def queue_answer(
         exporter.emit(f'setChoice({who}, "X={n}");')
         return
     if action.get("purpose", p.purpose) == "choose-keyword":
-        # XMage's `GainsChoiceOfAbilitiesEffect` offers each ability by its rules text.
-        name = CHOSEN_KEYWORDS[cast(int, pick["n"])].lower()
-        exporter.emit(f"setChoice({who}, {java_string(name)});")
+        choose_keyword(exporter, who, cast(int, pick["n"]))
         return
     if action.get("purpose", p.purpose) == "cost-choice":
         # XMage's OrCost asks `chooseUse` between its first two payable costs, yes for the
@@ -578,37 +576,24 @@ def queue_answer(
         action.get("purpose", p.purpose) in ("color", "mana-color") and what == "Number"
     ):
         color = cast(int, pick["n"])
-        # XMage asks a combination of some colors for the amount of each of those alone.
         offered = exporter.cards.combination_colors(resolving)
-        if offered and p.mana_choices_remaining is not None:
-            exporter.mana_distribution.append(color)
-            if p.mana_choices_remaining == 1:
-                amounts = ", ".join(
-                    str(exporter.mana_distribution.count(n)) for n in offered
-                )
-                exporter.emit(f"setChoiceAmount({who}, {amounts});")
-                exporter.mana_distribution.clear()
-        elif p.purpose == "mana-color" and p.mana_choices_remaining is None:
-            exporter.emit(f"setManaColorChoice({who}, {color});")
-        elif p.mana_choices_remaining is None:
-            # XMage names an ordinary color choice; Vellum numbers it as CR 105.1 does.
-            exporter.emit(f"setChoice({who}, {java_string(COLORS[color])});")
-        elif p.mana_choices_remaining == 1 and not exporter.mana_distribution:
+        if p.mana_choices_remaining is None:
+            if p.purpose == "mana-color":
+                exporter.emit(f"setManaColorChoice({who}, {color});")
+            else:
+                # XMage names an ordinary color choice; Vellum numbers it as CR 105.1 does.
+                exporter.emit(f"setChoice({who}, {java_string(COLORS[color])});")
+        elif (
+            not offered
+            and p.mana_choices_remaining == 1
+            and not exporter.mana_distribution
+        ):
             exporter.emit(f"setManaColorChoice({who}, {color});")
         else:
-            exporter.mana_distribution.append(color)
-            if p.mana_choices_remaining == 1:
-                amounts = ", ".join(
-                    str(exporter.mana_distribution.count(n)) for n in range(len(COLORS))
-                )
-                exporter.emit(f"setChoiceAmount({who}, {amounts});")
-                exporter.mana_distribution.clear()
+            offered = offered or list(range(len(COLORS)))
+            combination(exporter, who, p, offered, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
-        # XMage's `ChoosePlayerEffect` and `ChooseOpponentEffect` choose a player that is no
-        # target, which its test player takes from the choice queue by name ("PlayerB").
-        variable = exporter.player(pick["player"])
-        name = variable[0].upper() + variable[1:]
-        exporter.emit(f"setChoice({who}, {java_string(name)});")
+        choose_player(exporter, who, pick["player"])
     elif purpose_of(action, p) == "parity" and what == "Named":
         # XMage asks "Odd or even?" (`chooseUse`), yes for odd.
         exporter.emit(
