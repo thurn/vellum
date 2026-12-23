@@ -27,7 +27,6 @@ mod freeze;
 mod occupancy;
 mod reclaim;
 
-#[cfg(test)]
 pub(super) use cleanup::CLOUD_HEADROOM_BYTES;
 pub(super) use cleanup::CleanupLock;
 pub(crate) use occupancy::caller_processes;

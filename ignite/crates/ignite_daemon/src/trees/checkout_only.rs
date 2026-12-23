@@ -18,6 +18,7 @@ use ignite_core::manifest::Manifest;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::trees as store;
 
+use super::slots::CLOUD_HEADROOM_BYTES;
 use super::{Kind, TreeConfig, Trees, store_error};
 
 /// The tree ID of the main checkout when it is the machine's one tree.
@@ -51,6 +52,7 @@ impl TreeConfig {
                 .and_then(|cloud| super::OutsideReclaim::new(&cloud.outside_reclaim))
                 .into(),
             checkout_only: true,
+            checkout_headroom: CLOUD_HEADROOM_BYTES,
         }
     }
 }

@@ -141,6 +141,10 @@ pub struct TreeConfig {
     /// The main checkout is the one ticket tree and there are no others (see
     /// [`TreeConfig::checkout_only`]).
     pub checkout_only: bool,
+    /// The free disk space below which a build in the one tree of a
+    /// [`TreeConfig::checkout_only`] machine first reclaims outputs. The test fixture sets it
+    /// to zero, so that how full the disk under a test is cannot remove the fixture's outputs.
+    pub checkout_headroom: u64,
 }
 
 impl TreeConfig {
@@ -173,6 +177,7 @@ impl TreeConfig {
             compiled_outputs: Self::compiled_outputs(manifest).into(),
             outside_reclaim: None.into(),
             checkout_only: false,
+            checkout_headroom: 0,
         }
     }
 

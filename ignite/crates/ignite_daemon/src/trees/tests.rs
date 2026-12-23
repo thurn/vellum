@@ -159,6 +159,7 @@ impl Fixture {
             landing_trees,
             outside_reclaim: None.into(),
             checkout_only,
+            checkout_headroom: 0,
             keep: vec!["out".to_owned()].into(),
             prebuild: vec!["bin".to_owned()].into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),

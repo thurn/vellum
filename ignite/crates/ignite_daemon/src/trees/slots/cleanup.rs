@@ -36,7 +36,7 @@ impl Trees {
                 tree,
                 ceiling,
                 available,
-                CLOUD_HEADROOM_BYTES,
+                self.inner.config.checkout_headroom,
                 stopped,
             );
         }

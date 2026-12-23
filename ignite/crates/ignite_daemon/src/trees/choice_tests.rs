@@ -66,6 +66,7 @@ fn config(products: &[(&str, &str)]) -> TreeConfig {
         family_prebuilds: BTreeMap::new().into(),
         outside_reclaim: None.into(),
         checkout_only: false,
+        checkout_headroom: 0,
     }
 }
 
@@ -163,6 +164,7 @@ fn lease_prebuild_products_prefers_workspace_local_outputs_over_shared_root_targ
         family_prebuilds: BTreeMap::new().into(),
         outside_reclaim: None.into(),
         checkout_only: false,
+        checkout_headroom: 0,
     };
     let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
     assert_eq!(
@@ -247,6 +249,7 @@ inputs = ["**"]
         prebuild_outputs: outputs.into(),
         outside_reclaim: None.into(),
         checkout_only: false,
+        checkout_headroom: 0,
     };
     let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
     let families = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
