@@ -1533,9 +1533,10 @@ restore the old behavior.
 - **The opponent's choice of top or bottom.** When the opponent puts a card on
   the top or the bottom of their library by their own choice (Subtlety's "their
   choice of the top or bottom"), a pill beside that library reads "Top" or
-  "Bottom" as the card goes there, and fades as a scry's pill does. Your own
-  choice gets none. Arena shows no words: the card only goes to the library
-  (iRr-GeSF0lI 1:01:07.5) (by-6dw5).
+  "Bottom", or "Second from Top" where the card offers that place (Lost Days),
+  as the card goes there, and fades as a scry's pill does. Your own choice gets
+  none. Arena shows no words: the card only goes to the library (iRr-GeSF0lI
+  1:01:07.5) (by-6dw5).
 - **Undo.** Every answer can be undone, across turns and prompts, the cast and
   its payment together (by-2ml, by-96t, by-pwe).
 - **Updating the app.** The Amethyst menu reserves a line inside the card for

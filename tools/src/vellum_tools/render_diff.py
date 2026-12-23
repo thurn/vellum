@@ -31,7 +31,10 @@ from typing import cast
 
 from . import card, card_store, paths, workspace
 from .render_phrases import (
+    count_bonus_as_x,
     join_life_and_tokens,
+    name_card_cast_free,
+    name_lone_attacker,
     put_count_before_duration,
     unify_nonlegendary_copy,
 )
@@ -521,6 +524,9 @@ NORMALIZATIONS: list[Normalization] = [
     say_what_self_has,
     trail_condition,
     pluralize_each,
+    name_lone_attacker,
+    name_card_cast_free,
+    count_bonus_as_x,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,

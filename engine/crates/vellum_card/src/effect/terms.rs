@@ -33,8 +33,12 @@ pub enum TimeOfDay {
 /// What stops an [`Effect::ExileUntil`] instruction.
 #[derive(Clone, Copy, Debug)]
 pub enum ExileMatch {
-    /// Stop at a card accepted by `filter` with mana value less than `below` (see CR 702.85a).
-    ManaValueBelow { filter: Filter, below: Amount },
+    /// Stop at a card accepted by `filter`: "until you exile a nonland card". With `below`, its
+    /// mana value must also be less than that amount (see CR 702.85a).
+    Card {
+        filter: Filter,
+        below: Option<Amount>,
+    },
     /// Exile the spell that caused the cast trigger first, if it is still on the stack.
     /// Stop at a card sharing at least one card type with that spell, using its last known
     /// types if it already left the stack. The original spell joins the instruction's outcome
@@ -92,6 +96,10 @@ pub enum LibraryPosition {
     /// "On their choice of the top or bottom of": each card's owner chooses as the
     /// instruction is reached (CR 608.2d).
     TopOrBottom,
+    /// "Nth from the top or on the bottom", as Lost Days' "second from the top or on the
+    /// bottom": each card's owner chooses as the instruction is reached (CR 608.2d). A library
+    /// too short for the first place takes the card on its bottom, as [`Self::FromTop`] does.
+    FromTopOrBottom(u8),
     /// "Nth from the top", the top card being first
     /// ([CR 401.7](https://yawgatog.com/resources/magic-rules/#R4017)): "If an effect causes
     /// a player to put a card into a library 'Nth from the top,' and that library has fewer

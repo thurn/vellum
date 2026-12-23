@@ -215,16 +215,6 @@
       "otherwise"
     ]
   },
-  "Springleaf Drum": {
-    "reason": "wording",
-    "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints.",
-    "missing": [
-      "control",
-      "untapped",
-      "you"
-    ],
-    "extra": []
-  },
   "Suki, Courageous Rescuer": {
     "reason": "wording",
     "note": "\"If it's your turn\" for \"during your turn\": the turn cannot change while the ability is on the stack, so it triggers and resolves in the same cases.",
@@ -258,15 +248,6 @@
     "extra": [
       "1"
     ]
-  },
-  "Urza, Lord High Artificer": {
-    "reason": "wording",
-    "note": "A tap cost can only tap an untapped permanent that its payer controls, which the renderer does not say.",
-    "missing": [
-      "control",
-      "untapped"
-    ],
-    "extra": []
   },
   "Overlord of the Balemurk": {
     "reason": "wording",
@@ -588,13 +569,6 @@
     "note": "Oracle says \"return this card from your graveyard to the battlefield with a finality counter on it\"; the ability works only from the graveyard, and the renderer says \"return ~ to the battlefield under your control with a finality counter on it\". The card's owner is its controller either way.",
     "diff": [
       "Wolfbat: whenever you draw your second card each turn , you may pay {B} . if you do , return ~ [-from your graveyard-] to the battlefield {+under your control+} with a finality counter on it ."
-    ]
-  },
-  "Azula, On the Hunt": {
-    "reason": "wording",
-    "note": "Oracle joins the two instructions with \"and\"; the renderer says them as two sentences. Same life loss, then the same Clue token.",
-    "diff": [
-      "Azula, On the Hunt: whenever ~ attacks , you lose 1 life [-and-] {+.+} create a Clue token ."
     ]
   },
   "Combustion Technique": {

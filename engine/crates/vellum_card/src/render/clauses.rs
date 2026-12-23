@@ -16,6 +16,7 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 mod chosen;
 mod exile;
 mod instead;
+mod named_x;
 mod subject;
 mod unless;
 
@@ -359,42 +360,6 @@ impl Ctx {
         }
     }
 
-    /// An optional cast from the cards the previous instruction made available.
-    pub(super) fn cast_offer(
-        &mut self,
-        player: Players,
-        card: Objects,
-        free: bool,
-        free_below: Option<Amount>,
-    ) -> Vec<String> {
-        self.may = true;
-        vec![self.clause(player, ("cast", "casts"), |c| {
-            let name = c.objects(card);
-            let mut cast = if matches!(card, Objects::ExceptThose(&Objects::ExiledWithThis)) {
-                format!("a spell from among {name}")
-            } else if card == Objects::ExiledWithThis && c.linked_this_way {
-                "a spell from among cards exiled this way".to_owned()
-            } else {
-                name
-            };
-            if free {
-                cast.push_str(" without paying its mana cost");
-            }
-            match free_below {
-                // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
-                // the largest mana value allowed.
-                Some(Amount::Fixed(below)) if below > 0 => {
-                    format!("{cast} if that spell's mana value is {} or less", below - 1)
-                }
-                Some(below) => {
-                    let limit = c.amount(below);
-                    format!("{cast} if the resulting spell's mana value is less than {limit}")
-                }
-                None => cast,
-            }
-        })]
-    }
-
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
@@ -402,6 +367,7 @@ impl Ctx {
             .optional_cost(effects)
             .or_else(|| Self::choose_exiled_to_play(effects))
             .or_else(|| self.exile_until_then_bottom(effects))
+            .or_else(|| self.counters_named_x(effects))
             .or_else(|| self.exile_run(effects))
         {
             return clauses;
@@ -527,6 +493,9 @@ impl Ctx {
         is_first_clause: bool,
     ) -> Vec<String> {
         if is_first_clause && let Some(clauses) = self.first_trigger_instruction(effect) {
+            return clauses;
+        }
+        if let Some(clauses) = self.after_choice(previous, effect) {
             return clauses;
         }
         match (previous, effect) {

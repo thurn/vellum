@@ -3651,7 +3651,7 @@
     {
       "kind": "no-equivalent",
       "name": "The opponent's choice of top or bottom",
-      "rule": "When the opponent puts a card on the top or the bottom of their library by their own choice (Subtlety's \"their choice of the top or bottom\"), a pill beside that library reads \"Top\" or \"Bottom\" as the card goes there, and fades as a scry's pill does. Your own choice gets none. Arena shows no words: the card only goes to the library (iRr-GeSF0lI 1:01:07.5).",
+      "rule": "When the opponent puts a card on the top or the bottom of their library by their own choice (Subtlety's \"their choice of the top or bottom\"), a pill beside that library reads \"Top\" or \"Bottom\", or \"Second from Top\" where the card offers that place (Lost Days), as the card goes there, and fades as a scry's pill does. Your own choice gets none. Arena shows no words: the card only goes to the library (iRr-GeSF0lI 1:01:07.5).",
       "reports": [
         "by-6dw5"
       ]

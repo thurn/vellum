@@ -75,10 +75,11 @@ pub enum GameEvent {
         top: u32,
         graveyard: u32,
     },
-    /// A player put a card on the top or the bottom of their library by their own choice.
+    /// A player put a card in their library by their own choice, `from_top` cards down (1 is
+    /// the top) or on the bottom (`None`).
     TopOrBottom {
         player: Side,
-        top: bool,
+        from_top: Option<u8>,
     },
     /// A player chose a value (a card name, a color, a creature type, etc.) while applying
     /// an effect.

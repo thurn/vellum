@@ -91,14 +91,14 @@ pub enum Event<L: Layout = Small> {
         top: L::Count,
         graveyard: L::Count,
     },
-    /// A player put a card on the top (`top`) or the bottom of their library by their own
-    /// choice (see [CR 608.2d]): "the player announces these while applying the effect." The
+    /// A player put a card in their library by their own choice, `from_top` cards down (1 is
+    /// the top) or on the bottom (`None`) (see [CR 608.2d]): "the player announces these while applying the effect." The
     /// public result of the choice, without the card's identity.
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     TopOrBottom {
         player: Seat,
-        top: bool,
+        from_top: Option<u8>,
     },
     /// A player chose a value (card name, color, creature type) while applying an effect
     /// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)).

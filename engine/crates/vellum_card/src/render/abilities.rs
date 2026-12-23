@@ -173,6 +173,23 @@ impl Ctx {
     }
 }
 
+/// Whether an intervening "if" about this object leaves "it" for the instruction after: "At the
+/// beginning of your draw step, if this artifact is tapped, it deals 1 damage to you", "if Katara
+/// is tapped, put a +1/+1 counter on her."
+const fn condition_names_this(ability: &Ability) -> bool {
+    matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
+        && matches!(
+            ability.body(),
+            Behavior::Data(
+                Effect::DealDamage { .. }
+                    | Effect::AddCounters {
+                        objects: Objects::This,
+                        ..
+                    }
+            )
+        )
+}
+
 /// Whether `cost` names the source object, so its effect refers to it as "it".
 fn cost_names_this(cost: &crate::cost::Cost) -> bool {
     cost.parts().iter().any(|part| {
@@ -285,10 +302,7 @@ impl Ctx {
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::Attacks)
                 && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            // "At the beginning of your draw step, if this artifact is tapped, it deals 1 damage
-            // to you."
-            || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
-                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            || condition_names_this(ability)
             // "When this Spacecraft enters, it deals damage equal to ...", and "When this
             // creature dies, it deals damage equal to its power ...", where no intervening "if"
             // has called it "it" already.

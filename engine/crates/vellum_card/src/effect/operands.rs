@@ -385,9 +385,10 @@ impl Effect {
             Effect::ExileUntil {
                 player, matching, ..
             } => match matching {
-                super::ExileMatch::ManaValueBelow { filter, below } => Operands::of_players(player)
-                    .amount(below)
-                    .filter(Some(filter)),
+                super::ExileMatch::Card { filter, below } => Operands {
+                    amount: below.as_ref(),
+                    ..Operands::of_players(player).filter(Some(filter))
+                },
                 super::ExileMatch::SharesTypeWithTriggeringSpell => Operands::of_players(player),
             },
             Effect::Dig {

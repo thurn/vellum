@@ -18,7 +18,12 @@ hud-notices-scry = Scry: { $top } top, { $bottom } bottom.
 # Composed: as `hud-notices-scry`, after a surveil.
 hud-notices-surveil = Surveil: { $top } top, { $graveyard } graveyard.
 # Composed: the pill that says which end of their library the opponent put a card on.
-hud-notices-top = Top
+hud-notices-top =
+    { $n ->
+        [1] Top
+        [2] Second from Top
+       *[other] { $n } from Top
+    }
 # Composed: as `hud-notices-top`.
 hud-notices-bottom = Bottom
 

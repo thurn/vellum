@@ -48,6 +48,9 @@ impl Ctx {
             Tally::ManaSpentOnSpells => {
                 format!("the amount of mana {who} spent to cast spells {when}")
             }
+            Tally::PermanentsSacrificed if players == Players::You => {
+                format!("the number of permanents you've sacrificed {when}")
+            }
             Tally::PermanentsSacrificed => {
                 let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
                 format!("the number of permanents {who}{sacrificed} {when}")

@@ -148,7 +148,7 @@ fn announcements_pass_over_the_table_but_a_coin_is_waited_for() {
         },
         Notice::TopOrBottom {
             player: Side::OPPONENT,
-            top: false,
+            from_top: None,
         },
         Notice::Chosen {
             player: Side::OPPONENT,

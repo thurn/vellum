@@ -38,6 +38,7 @@ mod self_reference;
 mod statics;
 mod then_joins;
 mod trigger_wordings;
+mod triggers_and_effects;
 mod turn_points;
 mod upkeep;
 mod ward;

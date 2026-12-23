@@ -115,7 +115,7 @@ impl Ability {
     /// not yet taken the indicated action that turn." Taking the action (answering yes, or
     /// paying) is recorded on the ability's object, which keeps it from triggering again that
     /// turn; declining records nothing. Its effect must offer a choice (`Effect::May`,
-    /// `Effect::MayPay` or `Effect::MayPayAnyCounters`).
+    /// `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`).
     ///
     /// # Panics
     ///

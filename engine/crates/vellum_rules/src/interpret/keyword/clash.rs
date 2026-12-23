@@ -70,7 +70,10 @@ pub(super) fn instruction<L: Layout>(
             top_or_bottom,
             Bitboard::single(slot),
         )?;
-        game.sink.note(Event::TopOrBottom { player, top });
+        game.sink.note(Event::TopOrBottom {
+            player,
+            from_top: top.then_some(1),
+        });
         if !top {
             bottom.insert(slot);
         }

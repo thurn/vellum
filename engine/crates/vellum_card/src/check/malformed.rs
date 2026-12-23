@@ -424,7 +424,7 @@ impl Malformed {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
             }
             Malformed::DoOnceWithoutChoice => {
-                "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay` or `Effect::MayPayAnyCounters`"
+                "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`"
             }
             Malformed::TriggeredOn => {
                 "`Objects::TriggeredOn` and `Amount::TimesResolvedThisTurn` need a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"

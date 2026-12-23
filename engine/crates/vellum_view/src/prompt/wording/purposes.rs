@@ -64,7 +64,11 @@ impl Holes<'_> {
                     Msg::prompt_top_or_bottom_unnamed,
                     Msg::prompt_top_or_bottom_title,
                 ),
-                yes: Msg::prompt_answer_top(),
+                yes: if count > 1 {
+                    Msg::prompt_answer_from_top(count)
+                } else {
+                    Msg::prompt_answer_top()
+                },
                 no: Msg::prompt_answer_bottom(),
                 ..Said::default()
             },

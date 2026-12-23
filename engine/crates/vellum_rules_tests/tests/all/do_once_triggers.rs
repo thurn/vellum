@@ -15,7 +15,7 @@ use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// An instant card of `colors` with no mana cost and `abilities`.
 macro_rules! instant {
@@ -78,6 +78,28 @@ static COUNTER: CardDef = instant!(
         .target(&TargetSpec::spell())
         .effect(&counter(target()))]
 );
+/// "Whenever you cast a spell that's one or more colors, you may cast a colorless spell from
+/// your hand without paying its mana cost. Do this only once each turn."
+static FREE_CASTER: CardDef = card(
+    "Test Free Caster",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[
+            Ability::triggered(&const { Trigger::casts(Players::You, Filter::Colored) })
+                .effect(
+                    &const {
+                        may_cast_free(
+                            Players::You,
+                            cards_in(vellum_card::Zone::Hand, &Players::You, Filter::Colorless),
+                        )
+                    },
+                )
+                .do_only_once_each_turn(),
+        ],
+        ..Face::EMPTY
+    }],
+);
 /// "Do this only once each turn" with nothing to decline: refused. Built without `card`,
 /// whose check would refuse it as it compiles.
 static REFUSED: CardDef = CardDef {
@@ -99,6 +121,7 @@ static REFUSED: CardDef = CardDef {
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &CORNUCOPIA,
+    &FREE_CASTER,
     &RED,
     &RED_GREEN,
     &COLORLESS,
@@ -109,6 +132,7 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (20, LAND.name),
     (2, CORNUCOPIA.name),
+    (1, FREE_CASTER.name),
     (4, RED.name),
     (2, RED_GREEN.name),
     (2, COLORLESS.name),
@@ -273,4 +297,46 @@ fn a_two_color_spell_gives_two_life() {
 fn do_once_needs_a_choice() {
     assert_eq!(REFUSED.check(), Err(Malformed::DoOnceWithoutChoice));
     assert_eq!(CORNUCOPIA.check(), Ok(()));
+}
+
+/// Casts a red spell of mine and takes or declines the free cast its trigger offers. Returns
+/// whether the cast was offered.
+fn offered_cast(g: &mut Game, take: bool) -> bool {
+    cast_mine(g, RED.name, None);
+    let mut offered = false;
+    for _ in 0..64 {
+        if g.s.stack().is_empty() && g.s.triggers().is_empty() {
+            return offered;
+        }
+        let d = g.current();
+        let pass = index_of(&d, Opt::Pass).expect("a pass");
+        if d.kind == DecisionKind::CastOffer {
+            offered = true;
+            let cast = Choice(1);
+            g.choose(if take { cast } else { pass });
+        } else {
+            g.choose(pass);
+        }
+    }
+    panic!("the stack never emptied");
+}
+
+/// CR 603.2h: "This ability triggers only if its source's controller has not yet taken the
+/// indicated action that turn." A cast offered and declined is no action taken.
+#[test]
+fn a_free_cast_is_taken_once_and_declining_it_takes_nothing() {
+    let mut g = game();
+    g.give(g.me, FREE_CASTER.name, Zone::Battlefield);
+    let free = [(); 2].map(|()| g.give(g.me, COLORLESS.name, Zone::Hand));
+    let in_hand = |g: &Game| {
+        free.iter()
+            .filter(|&&s| g.s.object(s).zone() == Zone::Hand)
+            .count()
+    };
+    assert!(offered_cast(&mut g, false));
+    assert_eq!(in_hand(&g), 2);
+    assert!(offered_cast(&mut g, true), "declining took no action");
+    assert_eq!(in_hand(&g), 1);
+    assert!(!offered_cast(&mut g, true), "the cast was the action");
+    assert_eq!(in_hand(&g), 1);
 }

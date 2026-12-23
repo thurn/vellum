@@ -133,7 +133,7 @@ impl<L: Layout> Relayout for Event<L> {
                 top: number(top),
                 graveyard: number(graveyard),
             },
-            &Event::TopOrBottom { player, top } => Event::TopOrBottom { player, top },
+            &Event::TopOrBottom { player, from_top } => Event::TopOrBottom { player, from_top },
             &Event::ValueChosen { player, value } => Event::ValueChosen {
                 player,
                 value: value.relayout(),

@@ -97,22 +97,24 @@ pub(crate) fn until_instruction<L: Layout>(
     };
     let mut original = None;
     let (cards, found) = match matching {
-        ExileMatch::ManaValueBelow { filter, below } => {
-            let below = run.scene().value(below)?;
+        ExileMatch::Card { filter, below } => {
+            let below = below.map(|below| run.scene().value(below)).transpose()?;
             let (game, resolving) = run.resolving();
             let words = resolving.words(game);
             let you = resolving.entry.controller();
             let x = resolving.entry.x;
             from_top_until(game, player, |game, slot| {
-                i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX) < below
-                    && filter.matches_x(
-                        game.state,
-                        game.table,
-                        slot,
-                        you,
-                        &words,
-                        vellum_kernel::UnsignedNumber::to_u32_saturating(x),
-                    )
+                below.is_none_or(|below| {
+                    i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX)
+                        < below
+                }) && filter.matches_x(
+                    game.state,
+                    game.table,
+                    slot,
+                    you,
+                    &words,
+                    vellum_kernel::UnsignedNumber::to_u32_saturating(x),
+                )
             })?
         }
         ExileMatch::SharesTypeWithTriggeringSpell => {

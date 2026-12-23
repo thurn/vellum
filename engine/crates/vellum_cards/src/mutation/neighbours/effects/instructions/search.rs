@@ -124,18 +124,20 @@ fn exile_until(
             },
         );
     }
-    if let ExileMatch::ManaValueBelow { filter, below } = matching {
+    if let ExileMatch::Card { filter, below } = matching {
         let with = |filter, below| Effect::ExileUntil {
             player,
-            matching: ExileMatch::ManaValueBelow { filter, below },
+            matching: ExileMatch::Card { filter, below },
             when_found,
         };
         for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(with(f, below)))
         {
             add(Kind::SearchFilter, name, with(changed, below));
         }
-        for (name, changed) in amounts_matching(below, &|b| accepted(with(filter, b))) {
-            add(Kind::Amount, name, with(filter, changed));
+        if let Some(below) = below {
+            for (name, changed) in amounts_matching(below, &|b| accepted(with(filter, Some(b)))) {
+                add(Kind::Amount, name, with(filter, Some(changed)));
+            }
         }
     }
 }

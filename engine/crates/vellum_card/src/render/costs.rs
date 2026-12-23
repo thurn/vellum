@@ -2,7 +2,7 @@
 //! or after "as an additional cost to cast this spell".
 
 use super::Ctx;
-use super::filters::{Kind, zone_name};
+use super::filters::{Kind, Noun, zone_name};
 use super::words::{
     capitalized, counted, list, mana_text, mana_text_in_pair_order, number, with_article,
 };
@@ -377,7 +377,17 @@ impl Ctx {
             | Zone::Merged
             | Zone::Command => String::new(),
         };
-        let things = self.chosen_things(chosen, kind)?;
+        let mut noun = self.noun(chosen.filter, kind);
+        // "Tap an untapped Ally you control": a player pays with a permanent they control that
+        // can still be tapped (see CR 118.3).
+        if matches!(chosen.measure, Measure::Count(_)) {
+            if action == CostAction::Tap {
+                noun.of_yours("untapped");
+            } else if action == CostAction::Untap {
+                noun.of_yours("tapped");
+            }
+        }
+        let things = Self::chosen_nouns(chosen, &noun, kind)?;
         if action == CostAction::ReturnToHand {
             let hand = if chosen.measure == Measure::Count(1) {
                 "its owner's hand"
@@ -438,6 +448,12 @@ impl Ctx {
 
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
         let noun = self.noun(chosen.filter, kind);
+        Self::chosen_nouns(chosen, &noun, kind)
+    }
+
+    /// As many of `noun` as `chosen` measures: "a creature", "another creature", "two other
+    /// creatures".
+    fn chosen_nouns(chosen: Chosen, noun: &Noun, kind: Kind) -> Option<String> {
         Some(match chosen.measure {
             Measure::Count(1) if chosen.other => format!("another {}", noun.singular(kind)),
             Measure::Count(1) => noun.indefinite(kind),

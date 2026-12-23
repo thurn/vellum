@@ -206,9 +206,9 @@ fn library_event<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> GameEvent 
             top: u32::try_from(vellum_engine::Number::to_i64(top)).unwrap_or(u32::MAX),
             graveyard: u32::try_from(vellum_engine::Number::to_i64(graveyard)).unwrap_or(u32::MAX),
         },
-        Event::TopOrBottom { player, top } => GameEvent::TopOrBottom {
+        Event::TopOrBottom { player, from_top } => GameEvent::TopOrBottom {
             player: side(player),
-            top,
+            from_top,
         },
         Event::LibraryShuffled { player } => GameEvent::LibraryShuffled {
             player: side(player),

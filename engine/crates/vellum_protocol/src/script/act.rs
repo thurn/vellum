@@ -356,9 +356,10 @@ pub enum Notice {
         top: u32,
         graveyard: u32,
     },
-    /// "Top" or "Bottom": the end of their library the opponent chose for a card, beside that
+    /// "Top", "Second from Top" or "Bottom": where in their library the opponent chose to put a
+    /// card, `from_top` cards down (1 is the top) or on the bottom (`None`), beside that
     /// library. Never the viewer's own choice, which they just made.
-    TopOrBottom { player: Side, top: bool },
+    TopOrBottom { player: Side, from_top: Option<u8> },
     /// A value (such as a card name) a player chose while resolving a spell or ability, shown
     /// in a pill beside their life total.
     Chosen { player: Side, value: String },

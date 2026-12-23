@@ -157,6 +157,43 @@ def test_count_one_card_in_graveyard_reads_a_card_as_one_or_more() -> None:
         assert render_diff.count_one_card_in_graveyard(apart, PLAIN) == apart
 
 
+def test_name_lone_attacker_writes_it_for_that_creature() -> None:
+    text = "whenever a creature you control attacks alone, that creature gets +1/+1."
+    assert render_phrases.name_lone_attacker(text, PLAIN) == (
+        "whenever a creature you control attacks alone, it gets +1/+1."
+    )
+    apart = "whenever a creature you control attacks, that creature gets +1/+1."
+    assert render_phrases.name_lone_attacker(apart, PLAIN) == apart
+
+
+def test_name_card_cast_free_writes_that_card_for_it() -> None:
+    text = "You may cast it without paying its mana cost."
+    assert render_phrases.name_card_cast_free(text, PLAIN) == (
+        "You may cast that card without paying its mana cost."
+    )
+    # A cast that is paid for, or by another player, is another offer.
+    for apart in ("You may cast it.", "They may cast it without paying its mana cost."):
+        assert render_phrases.name_card_cast_free(apart, PLAIN) == apart
+
+
+def test_count_bonus_as_x_says_one_bonus_per_object_one_way() -> None:
+    texts = [
+        "~ gets +X/+X until end of turn, where X is the number of creatures you control.",
+        "~ gets +1/+1 for each creature you control until end of turn.",
+        "~ gets +1/+1 until end of turn for each creature you control.",
+    ]
+    assert len({render_phrases.count_bonus_as_x(text, PLAIN) for text in texts}) == 1
+    # Another size, another count or no duration is another bonus.
+    for apart in (
+        "~ gets +2/+2 until end of turn for each creature you control.",
+        "~ gets +1/+1 until end of turn for each land you control.",
+        "~ gets +1/+1 for each creature you control.",
+    ):
+        assert render_phrases.count_bonus_as_x(
+            apart, PLAIN
+        ) != render_phrases.count_bonus_as_x(texts[0], PLAIN)
+
+
 def test_sort_mana_choices_puts_a_choice_in_color_order() -> None:
     assert render_diff.sort_mana_choices("{T}: Add {G}, {W}, or {U}.", PLAIN) == (
         "{T}: Add {W}, {U}, or {G}."

@@ -2,13 +2,38 @@
 //! or less", "with a basic land type", "a green or white creature" and "an attacking or
 //! blocking creature".
 
-use super::{Ctx, Noun};
+use super::{Ctx, Kind, Noun};
 use crate::BasicLandTypes;
-use crate::effect::Comparison;
+use crate::effect::{Comparison, Objects};
 use crate::filter::{Filter, Stat};
 use crate::render::words::{colors, list};
 
+/// "Other": every object but this one.
+const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
+
+/// Whether `filter` says "other" among what else it says.
+pub(super) fn leaves_out_this(filter: Filter) -> bool {
+    matches!(filter, Filter::All(parts) if parts.contains(&OTHER))
+}
+
 impl Ctx {
+    /// One of several alternatives as a noun phrase of its own. An alternative that leaves out
+    /// this object says "other": "another creature you control or a land you control".
+    pub(super) fn alternative(&mut self, filter: Filter, kind: Kind) -> Noun {
+        let Filter::All(parts) = filter else {
+            return self.noun(filter, kind);
+        };
+        if kind != Kind::Permanent || !leaves_out_this(filter) {
+            return self.noun(filter, kind);
+        }
+        let mut noun = Noun::default();
+        for &part in parts.iter().filter(|&&part| part != OTHER) {
+            self.add(&mut noun, part, kind);
+        }
+        noun.adjectives.insert(0, "other".to_owned());
+        noun
+    }
+
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {

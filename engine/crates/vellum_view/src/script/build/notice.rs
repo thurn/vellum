@@ -46,8 +46,8 @@ pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
             graveyard,
         }),
         // The viewer's own choice needs no telling.
-        GameEvent::TopOrBottom { player, top } if player != Side::YOU => {
-            Some(Notice::TopOrBottom { player, top })
+        GameEvent::TopOrBottom { player, from_top } if player != Side::YOU => {
+            Some(Notice::TopOrBottom { player, from_top })
         }
         GameEvent::ValueChosen { player, ref value } => Some(Notice::Chosen {
             player,

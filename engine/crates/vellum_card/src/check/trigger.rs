@@ -69,12 +69,15 @@ pub(super) const fn check(ability: &Ability) -> Checked {
 }
 
 /// Whether `effect` offers its controller an action to take or decline: an `Effect::May`, an
-/// `Effect::MayPay` or an `Effect::MayPayAnyCounters`, alone or among the instructions of a
+/// `Effect::MayPay`, an `Effect::MayPayAnyCounters` or an `Effect::MayCast`, alone or among the instructions of a
 /// sequence or a branch of an "if".
 const fn offers_choice(effect: &Effect) -> bool {
     if matches!(
         effect,
-        Effect::May { .. } | Effect::MayPay { .. } | Effect::MayPayAnyCounters { .. }
+        Effect::May { .. }
+            | Effect::MayPay { .. }
+            | Effect::MayPayAnyCounters { .. }
+            | Effect::MayCast { .. }
     ) {
         return true;
     }

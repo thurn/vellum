@@ -118,6 +118,16 @@ pub(super) struct Noun {
 }
 
 impl Noun {
+    /// Says that it is `state` ("untapped") and that you control it, where the filter did not.
+    pub(super) fn of_yours(&mut self, state: &str) {
+        if !self.adjectives.iter().any(|adjective| adjective == state) {
+            self.adjectives.insert(0, state.to_owned());
+        }
+        if !self.suffixes.iter().any(|s| s.text(false) == "you control") {
+            self.before_with("you control".to_owned());
+        }
+    }
+
     /// Places a suffix before any `"with ..."` clause, so `"on the battlefield"` sits
     /// between `"creature"` (or `"creature you control"`) and `"with mana value ..."`.
     pub(super) fn before_with(&mut self, text: String) {
@@ -256,7 +266,7 @@ impl Ctx {
     }
 
     /// Adds what `filter` says to `noun`: each entry's template.
-    fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
+    pub(super) fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
         match filter {
             // The zone of `Filter::InZone` is the noun's own ("card in your graveyard"), which
             // `Filter::Whose` says.
@@ -407,8 +417,11 @@ impl Ctx {
                 kinds.extend(one.kinds);
             }
             noun.kind_or_adjective(kinds);
-        } else if Noun::head(kind).is_some() && kind != Kind::Player {
-            noun.alternatives = filters.iter().map(|&f| self.noun(f, kind)).collect();
+        } else if (Noun::head(kind).is_some() && kind != Kind::Player)
+            || (kind == Kind::Permanent
+                && filters.iter().any(|&f| alternatives::leaves_out_this(f)))
+        {
+            noun.alternatives = filters.iter().map(|&f| self.alternative(f, kind)).collect();
         } else {
             let each: Vec<String> = filters
                 .iter()
@@ -736,6 +749,9 @@ impl Noun {
             return words.join(" ");
         }
         let phrase = self.singular(kind);
+        if phrase.starts_with("other ") {
+            return format!("an{phrase}");
+        }
         format!("{} {phrase}", article(&phrase))
     }
 }

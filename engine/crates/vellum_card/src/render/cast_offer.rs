@@ -1,0 +1,149 @@
+//! The offer to cast a card as an ability resolves ([`crate::Effect::MayCast`]): "you may cast
+//! that card without paying its mana cost", "you may cast a noncreature spell from your hand".
+
+use super::filters::{Kind, zone_name};
+use super::{Ctx, EachObject};
+use crate::effect::{Amount, Condition, Effect, LibraryPosition, Objects, Players};
+use crate::filter::Filter;
+
+/// How text names the one card an exile-until instruction stopped at.
+pub(super) const FOUND_CARD: &str = "that card";
+
+impl Ctx {
+    /// "You may cast [card]", without paying its mana cost where `free`, and only within the
+    /// mana value `free_below` sets.
+    pub(super) fn cast_offer(
+        &mut self,
+        player: Players,
+        card: Objects,
+        free: bool,
+        free_below: Option<Amount>,
+    ) -> Vec<String> {
+        self.may = true;
+        vec![self.clause(player, ("cast", "casts"), |c| {
+            let mut cast = c.spell_offered(card);
+            if free {
+                cast.push_str(" without paying its mana cost");
+            }
+            match free_below {
+                // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
+                // the largest mana value allowed.
+                Some(Amount::Fixed(below)) if below > 0 => {
+                    format!("{cast} if that spell's mana value is {} or less", below - 1)
+                }
+                Some(below) => {
+                    let limit = c.amount(below);
+                    format!("{cast} if the spell's mana value is less than {limit}")
+                }
+                None => cast,
+            }
+        })]
+    }
+
+    /// What is cast: one card by its name in the text, or of a group of cards one spell, "a
+    /// noncreature spell from your hand", "an Ally spell from among cards you own exiled with
+    /// this creature" (see CR 601.2a).
+    fn spell_offered(&mut self, card: Objects) -> String {
+        if card == Objects::ExceptThose(&Objects::ExiledWithThis) {
+            return format!("a spell from among {}", self.objects(card));
+        }
+        if card == Objects::ExiledWithThis && self.linked_this_way {
+            return "a spell from among cards exiled this way".to_owned();
+        }
+        if let Objects::InZoneOf {
+            zone,
+            players,
+            filter,
+        } = card
+        {
+            let spell = self.noun(filter, Kind::Spell).indefinite(Kind::Spell);
+            let owner = self.possessive(*players);
+            return format!("{spell} from {owner} {}", zone_name(zone));
+        }
+        if let Objects::Matching(&Objects::ExiledWithThis, filter) = card {
+            let (filters, yours) = without_owned(filter);
+            let spell = self.spell_of(filters);
+            let own = if yours { " you own" } else { "" };
+            let this = self.objects(Objects::This);
+            return format!("{spell} from among cards{own} exiled with {this}");
+        }
+        self.objects(card)
+    }
+
+    /// "An Ally spell": one spell that passes every one of `filters`.
+    fn spell_of(&mut self, filters: Vec<Filter>) -> String {
+        let mut noun = self.noun(Filter::Any, Kind::Spell);
+        for filter in filters {
+            self.add(&mut noun, filter, Kind::Spell);
+        }
+        noun.indefinite(Kind::Spell)
+    }
+
+    /// An instruction whose words depend on an optional cast or an owner's choice before it.
+    pub(super) fn after_choice(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        // "If you don't cast that card this way, put it into your hand": the cast was offered
+        // only within a mana value, so "if you don't" could be of an offer never made.
+        if let (
+            Some(Effect::MayCast {
+                card,
+                free_below: Some(_),
+                ..
+            }),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ) = (previous, effect)
+        {
+            return Some(self.unless_cast(*card, then));
+        }
+        // "The owner of target creature puts it into their library second from the top or on the
+        // bottom. You create a Clue token."
+        if let Some(Effect::PutIntoLibrary {
+            position: LibraryPosition::FromTopOrBottom(_),
+            ..
+        }) = previous
+        {
+            self.state_you = true;
+            return Some(self.effect(effect));
+        }
+        None
+    }
+
+    /// "If you don't cast that card this way, put it into your hand."
+    fn unless_cast(&mut self, card: Objects, then: &Effect) -> Vec<String> {
+        let named = self.objects(card);
+        // The condition has named the card, so the instruction says "it".
+        let yours = self.each.as_ref().is_some_and(|each| each.yours);
+        let saved = self.each.replace(EachObject {
+            yours,
+            reference: "it",
+        });
+        let mut clauses = self.effect(then);
+        self.each = saved;
+        super::clauses::prefix(
+            &mut clauses,
+            &format!("if you don't cast {named} this way, "),
+        );
+        clauses
+    }
+}
+
+/// The parts of `filter` other than "you own", and whether it has that part.
+fn without_owned(filter: Filter) -> (Vec<Filter>, bool) {
+    const YOU_OWN: Filter = Filter::Owned(&Players::You);
+    let parts = if let Filter::All(parts) = filter {
+        parts.to_vec()
+    } else {
+        vec![filter]
+    };
+    let count = parts.len();
+    let rest: Vec<Filter> = parts.into_iter().filter(|&part| part != YOU_OWN).collect();
+    let yours = rest.len() < count;
+    (rest, yours)
+}
