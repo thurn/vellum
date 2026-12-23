@@ -512,16 +512,17 @@ fn apply_operation(
             }
             _ => None,
         };
-        // Replaying a repair onto staging leaves the train ref alone, so a platform whose poll
-        // cannot take the replay's lease verifies the train head meanwhile. On 2026-12-17 a
-        // repair generation got no macos round for over half an hour while a Linux host gated
-        // the replay, and upkeep froze landings.
+        // Replaying a repair onto staging leaves the train ref alone, so a platform that has not
+        // finished the head is offered its verification as well as the replay, and verifies
+        // first. On 2026-12-17 a repair generation got no macos round for over half an hour
+        // while a Linux host gated the replay, and on 2026-12-23 train 32 got no verdict for 24
+        // minutes because its only verifier gated the replay itself. A replay whose push has
+        // begun leaves an unfinished effect, which is observed before anything is verified.
         let may_verify = matches!(pending, None | Some(Operation::Propagate(_)));
         if let Some(op) = pending {
             response.recovery = offer_recovery(tx, record, op, machine, now)?;
         }
         if may_verify
-            && response.recovery.is_none()
             && let Action::Poll {
                 remote, platform, ..
             } = action

@@ -50,6 +50,7 @@ use lease::VerifyNotice;
 pub(crate) use lease::verifying;
 pub(super) use lease::{Claim, train_moved};
 pub(super) use propagate::PropagateRaces;
+use propagate::copy_waits;
 pub(super) use relist::distinct_keys;
 use relist::relist;
 pub(super) use spent::Spent;
@@ -314,7 +315,12 @@ impl TipVerifier {
             }
             return Ok(None);
         }
-        if let Some(operation) = response.recovery {
+        // The staging copy of a repair does not change the train, so it waits until this
+        // platform has nothing to verify at the head (see `propagate`).
+        if !(copy_waits(&response)
+            && self.verification_wanted(ctx, &reply, &response, respect_idle))
+            && let Some(operation) = response.recovery
+        {
             return Ok(Some(Selected::train(record.pin.clone(), Some(operation))));
         }
         // A repair or staging adaptation is written by a worker, not a verifier, so the sweep

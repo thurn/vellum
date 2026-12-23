@@ -3365,5 +3365,10 @@
     "label": "A release train's repair ticket and its brief tell the worker to run only the checks that hold the train and then land. On December 23 the worker of train 32's repair ran every lint, format and source family by hand for 22 minutes before landing.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's repaired head is verified before the repair's copy for `staging` is gated, and the copy's gate ends as soon as `staging` moves or the train needs the machine. On December 23 train 32 had no verdict on its repaired head from 10:11 to about 10:35 AM Pacific, while jarvis gated two copies of the repair that `staging` had already left behind.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

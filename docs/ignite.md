@@ -5474,6 +5474,28 @@ finished repair waited for train 27 to accept it, the train shipped first, and
 upkeep closed the ticket. Another worker then spent 73 minutes on the same
 failure on train 28.
 
+After a repair lands on the train, the order is:
+
+1. Each platform verifies the repaired head first. The hub offers a platform
+   that still needs to verify it both that work and the copy of the repair for
+   `staging`, and the platform takes the verification.
+2. A canonical host with nothing to verify there, because it has finished, is
+   waiting to retry, or is outside the roster, gates the copy meanwhile. A
+   machine runs one round at a time, so the copy uses only cores that no round
+   of the train wants. If the push of a copy has begun, a host first finds out
+   whether it arrived.
+3. The copy's gate ends as soon as its result is of no use: when `staging` moves
+   from the commit the copy was built on, or when the train needs that machine,
+   such as for a newer repair. `staging` moving counts as a lost race, and after
+   two in a row the repair gets an adaptation ticket. The train needing the
+   machine does not count, and the copy is gated again later.
+4. The train is promoted only when every platform has passed and each repair is
+   on `staging` or has an adaptation ticket.
+
+Until 2026-12-23 the copy came first. Release train 32 took a repair at 10:11 AM
+Pacific, and its only verifier gated copies of it until about 10:35 AM, so the
+repaired head had no verdict for 24 minutes.
+
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
 exists. A conflict becomes a durable P0 adaptation task for the author, and

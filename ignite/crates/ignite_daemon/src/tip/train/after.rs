@@ -57,7 +57,8 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
 use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::CulpritSearch;
-use ignite_core::tipround::shared::train::{Action, Phase, Pin, VERDICT_BOUND_HOURS};
+use ignite_core::tipround::shared::Reply;
+use ignite_core::tipround::shared::train::{Action, Phase, Pin, Response, VERDICT_BOUND_HOURS};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
@@ -165,9 +166,16 @@ impl TipVerifier {
     /// that is not a canonical host is needed when the hub has a portable batch for it, which
     /// the hub has then leased to it, and the next round resumes that lease.
     pub(in crate::tip) fn train_waiting(&self, ctx: &Context) -> Option<Commit> {
-        let Some(platform) = self.canonical_platform(ctx) else {
+        if self.canonical_platform(ctx).is_none() {
             return self.portable_candidate(ctx).map(|selected| selected.commit);
-        };
+        }
+        self.train_needs(ctx, true)
+    }
+
+    /// The head of a train that this canonical platform must cut or verify now, or, with
+    /// `recovery`, that waits for any recovery the hub offers this machine.
+    pub(super) fn train_needs(&self, ctx: &Context, recovery: bool) -> Option<Commit> {
+        let platform = self.canonical_platform(ctx)?;
         let poll = || -> Result<Option<Commit>> {
             let repository = &ctx.config.repository;
             let master = ctx.git.tip(&repository.master)?;
@@ -195,17 +203,36 @@ impl TipVerifier {
                 return Ok(None);
             };
             let head = record.pin.head.clone();
-            let wanted = response.recovery.is_some()
+            let wanted = (recovery && response.recovery.is_some())
                 || record.phase == Phase::Preparing
-                || (record.phase == Phase::Verifying
-                    && response.status.rollback.is_none()
-                    && reply.selected.as_ref() == Some(&head)
-                    && !self.train_idle_for(record, &response, ctx.clock.now()));
+                || self.verification_wanted(ctx, &reply, &response, true);
             Ok(wanted.then_some(head))
         };
         poll().unwrap_or_else(|error| {
-            eprintln!("ignite: the deferred sweep could not ask the hub about trains: {error}");
+            eprintln!("ignite: could not ask the hub whether a train needs this machine: {error}");
             None
+        })
+    }
+
+    /// Whether the hub's answer to a poll asks this platform to verify the train's head, and
+    /// nothing holds that verification: neither an exclusion that conflicted at the head nor,
+    /// with `respect_idle`, a backoff after a round without progress.
+    pub(super) fn verification_wanted(
+        &self,
+        ctx: &Context,
+        reply: &Reply,
+        response: &Response,
+        respect_idle: bool,
+    ) -> bool {
+        response.status.active.as_ref().is_some_and(|record| {
+            record.phase == Phase::Verifying
+                && response.status.rollback.is_none()
+                && reply.selected.as_ref() == Some(&record.pin.head)
+                && record
+                    .exclusion_conflict
+                    .as_ref()
+                    .is_none_or(|c| c.head != record.pin.head)
+                && !(respect_idle && self.train_idle_for(record, response, ctx.clock.now()))
         })
     }
 

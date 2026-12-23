@@ -70,7 +70,7 @@ impl Fleet {
 fn repaired() -> Fleet {
     let fleet = propagation::queued();
     propagation::replay(&fleet, CUT, COPY);
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.copy(), TipOutcome::Recovered);
     fleet.world.work.add_landing("COPY", &[COPY], &["src/a"]);
     fleet.history(BASE, FIX, &[CUT, "dddd003", FIX]);
     fleet.history(FIX, COPY, &[COPY]);
@@ -268,7 +268,7 @@ fn awaiting_adaptation() -> (Fleet, TicketId) {
     let fleet = propagation::queued();
     propagation::replay(&fleet, CUT, COPY);
     *fleet.world.work.gate_fails.lock().unwrap() = true;
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.copy(), TipOutcome::Recovered);
     let BranchDisposition::Adaptation(owner) = fleet.decisions().remove(0).staging else {
         panic!()
     };
