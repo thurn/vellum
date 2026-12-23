@@ -341,6 +341,8 @@ pub const PROTECTOR_LEAVES: &[Scenario] = &[STOCKED
         concedes(P1),
         advance_to(1, TurnStep::PostcombatMain),
         Player(P0).counters(SIEGE, CounterKind::Defense, 1),
+        advance_to(2, TurnStep::BeginningOfCombat),
+        Player(P2).passes(),
         Player(P2).done_attacking(),
         advance_to(3, TurnStep::BeginningOfCombat),
         Player(P0).passes(),
