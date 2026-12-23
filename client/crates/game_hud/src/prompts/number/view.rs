@@ -300,7 +300,7 @@ fn cost_row(symbols: &[CostSymbol]) -> Controls {
             };
             phyrexian += 1;
             let shown = if paid.life {
-                "{P}".to_owned()
+                "{H}".to_owned()
             } else {
                 symbol.symbol.replace("/P}", "}")
             };

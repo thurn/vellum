@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use kit_base::tokens::symbol;
 use kit_base::typography::fonts::Font;
 use kit_text::text::InlineIcon;
+use kit_ui::widgets::icons::PAWPRINT;
 
 /// Looks up a mana symbol or a card type icon by name. Unknown symbols show their own letters.
 #[must_use]
@@ -16,6 +17,16 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
             ..icon(first)
         };
     }
+    // A pawprint is not mana: it has no disc, and takes the color of the words around it.
+    if name == "P" {
+        return InlineIcon {
+            glyph: (Cow::Borrowed(""), None),
+            background: [0; 4],
+            ink: symbol::INK,
+            other: None,
+            art: Some(PAWPRINT),
+        };
+    }
     let (background, ink) = colors(name);
     InlineIcon {
         glyph: code(name).map_or_else(
@@ -25,15 +36,16 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
         background,
         ink,
         other: None,
+        art: None,
     }
 }
 
 /// The Mana font's character for `symbol`, if the font supplies a glyph. A Phyrexian symbol
-/// ("P", or "B/P" of a color) is the font's Phyrexian glyph, as its `ms-p` class draws it.
+/// ("H", or "B/P" of a color) is the font's Phyrexian glyph, as its `ms-p` class draws it.
 #[must_use]
 fn code(symbol: &str) -> Option<char> {
     let point = match symbol {
-        "P" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
+        "H" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
         "type:Artifact" => 0xe61e,
         "type:Battle" => 0xe9d1,
         "type:Creature" => 0xe61f,
@@ -77,7 +89,15 @@ fn colors(symbol: &str) -> ([u8; 4], [u8; 4]) {
 
 #[cfg(test)]
 mod tests {
-    use super::code;
+    use super::{PAWPRINT, code, icon};
+
+    /// {P} was a Phyrexian symbol on a gray disc, as {B/P} is on a black one.
+    #[test]
+    fn a_pawprint_is_an_icon_and_a_phyrexian_symbol_is_not() {
+        assert_eq!(icon("P").art, Some(PAWPRINT));
+        assert_eq!(icon("B/P").art, None);
+        assert_eq!(code("P"), None);
+    }
 
     #[test]
     fn card_type_icons_have_their_own_names() {
@@ -93,6 +113,6 @@ mod tests {
         assert_eq!(code("16"), None);
         assert_eq!(code("W/U"), None);
         assert_eq!(code("B/P"), Some('\u{e618}'));
-        assert_eq!(code("P"), Some('\u{e618}'));
+        assert_eq!(code("H"), Some('\u{e618}'));
     }
 }

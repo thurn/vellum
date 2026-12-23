@@ -1,13 +1,13 @@
 //! SVG paths, colors and view boxes for the icons shared by the flat layer.
 
 use kit_base::atlas::IconId;
-use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
+use kit_base::atlas::artwork::{Artwork, Fill, Outline, PAWPRINT as PAWPRINT_PATH, Shape};
 
 use crate::widgets::icons::{
     ACCESSIBILITY, AIRBEND, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE,
     CHAIN, CHIP, CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE,
     GEAR, GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MAYHEM, MENU, MINUS, MONITOR,
-    MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
+    MONSTROUS, PASS_ON, PAWPRINT, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
     SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
     WEB, WHOLE, WRENCH,
 };
@@ -189,7 +189,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 73] = [
+const WIDGETS: [Artwork; 74] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -754,6 +754,7 @@ const WIDGETS: [Artwork; 73] = [
             stroked("M9 4 L7.5 9.5 L12 20.5 L16.5 9.5 L15 4", 1.5),
         ],
     ),
+    button(PAWPRINT, &[filled(PAWPRINT_PATH)]),
     button(PLAY, &[filled("M6 3 L21 12 L6 21 Z")]),
     Artwork {
         icon: CARET_RIGHT,

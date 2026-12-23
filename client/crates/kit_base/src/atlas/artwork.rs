@@ -4,6 +4,14 @@ use glam::Vec2;
 
 use super::{IconCell, IconId};
 
+/// A pawprint, a pad under four toes, as one path in a view box 24 units square. The icon atlas
+/// and Vellum's drawn card faces both draw a card's {P} from it.
+pub const PAWPRINT: &str = "M12 10.8 C15.2 10.8 18.6 15.3 18.6 18.6 C18.6 21 16.6 22 14.8 21.5 C13.6 21.1 12.9 20.9 12 20.9 C11.1 20.9 10.4 21.1 9.2 21.5 C7.4 22 5.4 21 5.4 18.6 C5.4 15.3 8.8 10.8 12 10.8 Z \
+     M2.03 11.65 A2.2 3 -20 1 1 6.17 10.15 A2.2 3 -20 1 1 2.03 11.65 Z \
+     M17.83 10.15 A2.2 3 20 1 1 21.97 11.65 A2.2 3 20 1 1 17.83 10.15 Z \
+     M6.6 5.5 A2.3 3.3 0 1 1 11.2 5.5 A2.3 3.3 0 1 1 6.6 5.5 Z \
+     M12.8 5.5 A2.3 3.3 0 1 1 17.4 5.5 A2.3 3.3 0 1 1 12.8 5.5 Z";
+
 /// One icon's artwork.
 #[derive(Clone, Copy, Debug)]
 pub struct Artwork {

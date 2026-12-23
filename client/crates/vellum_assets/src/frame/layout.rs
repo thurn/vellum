@@ -219,6 +219,13 @@ pub(crate) struct Ink {
     part: Part,
 }
 
+impl Ink {
+    /// Whether a pawprint is drawn in the glyph's place.
+    pub(crate) fn is_pawprint(self) -> bool {
+        self.part == Part::Pawprint
+    }
+}
+
 /// The part of a mana symbol's box that one glyph and its disc fill. The two halves of a hybrid
 /// symbol are smaller discs along the box's diagonal, as `kit_text` draws them in a prompt.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -229,13 +236,16 @@ enum Part {
     First,
     /// The lower right half of a hybrid symbol.
     Second,
+    /// A pawprint, which has no disc and is drawn from its own path in the text's color. Its
+    /// glyph only keeps its place in the line.
+    Pawprint,
 }
 
 impl Part {
     /// The size of the part's glyph and disc as a share of a whole symbol's.
     fn scale(self) -> f32 {
         match self {
-            Self::Whole => 1.0,
+            Self::Whole | Self::Pawprint => 1.0,
             Self::First | Self::Second => HYBRID_SIZE,
         }
     }
@@ -246,6 +256,7 @@ impl Part {
         match self {
             Self::Whole => DISC_SCALE - 1.0,
             Self::First | Self::Second => DISC_SCALE / 2.0 - 1.0,
+            Self::Pawprint => PAWPRINT_SCALE - 1.0,
         }
     }
 
@@ -262,6 +273,7 @@ impl Part {
         match self {
             Self::Whole => (inset, 0.0),
             Self::First => (inset, raise - off),
+            Self::Pawprint => ((PAWPRINT_SCALE - 1.0) / 2.0, 0.0),
             // The pen has already moved half the box's width past the first half.
             Self::Second => (inset + 2.0 * off - DISC_SCALE / 2.0, raise + off),
         }
@@ -291,10 +303,10 @@ pub(crate) struct SetText {
 }
 
 /// The mana symbols' code points in the Mana font, which `ui/src/components/Mana.tsx` uses too.
-/// A Phyrexian symbol ("P", or "B/P" of a color) is the font's Phyrexian glyph.
+/// A Phyrexian symbol ("H", or "B/P" of a color) is the font's Phyrexian glyph.
 fn mana_code(symbol: &str) -> Option<char> {
     let code = match symbol {
-        "P" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
+        "H" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
         "W" => 0xe600,
         "U" => 0xe601,
         "B" => 0xe602,
@@ -332,13 +344,16 @@ fn disc_color(symbol: &str) -> [u8; 3] {
 const SYMBOL_INK: [u8; 3] = [0x16, 0x14, 0x12];
 
 /// Each mana symbol of a text, or each half of a hybrid one: its byte range, its disc's color
-/// and the part of the symbol's box it fills.
-type Symbols = Vec<(Range<usize>, [u8; 3], Part)>;
+/// and the part of the symbol's box it fills. A pawprint has no disc.
+type Symbols = Vec<(Range<usize>, Option<[u8; 3]>, Part)>;
 
 /// The glyphs that draw `symbol`, each with its disc's color: one for most symbols, and one for
 /// each half of a hybrid symbol such as "B/R" or "2/W". `None` if the font lacks one of them.
-fn symbol_parts(symbol: &str) -> Option<Vec<(char, [u8; 3], Part)>> {
-    let part = |name: &str, part| Some((mana_code(name)?, disc_color(name), part));
+fn symbol_parts(symbol: &str) -> Option<Vec<(char, Option<[u8; 3]>, Part)>> {
+    if symbol == "P" {
+        return Some(vec![(mana_code("H")?, None, Part::Pawprint)]);
+    }
+    let part = |name: &str, part| Some((mana_code(name)?, Some(disc_color(name)), part));
     match symbol.split_once('/').filter(|(_, half)| *half != "P") {
         Some((first, second)) => Some(vec![part(first, Part::First)?, part(second, Part::Second)?]),
         None => Some(vec![part(symbol, Part::Whole)?]),
@@ -380,6 +395,8 @@ pub(crate) const SYMBOL_SCALE: f32 = 0.82;
 /// A symbol's disc as a multiple of its glyph's size: `.mana-symbol` is `1.25em` wide in an
 /// element whose font is `0.82em`.
 pub(crate) const DISC_SCALE: f32 = 1.25 / SYMBOL_SCALE;
+/// The side of a pawprint's box as a multiple of its glyph's size.
+pub(crate) const PAWPRINT_SCALE: f32 = 1.2;
 /// How far above the baseline the middle of the Mana font's symbols is, in ems.
 const GLYPH_MIDDLE: f32 = 0.417;
 
@@ -548,9 +565,9 @@ impl Typesetter {
             );
             builder.push(
                 StyleProperty::Brush(Ink {
-                    color: SYMBOL_INK,
+                    color: disc.map_or(style.color, |_| SYMBOL_INK),
                     weight: 400.0,
-                    disc: Some(*disc),
+                    disc: *disc,
                     ringed,
                     part: *part,
                 }),
@@ -638,7 +655,7 @@ fn set_text(layout: &Layout<Ink>, faces: &Faces) -> SetText {
             let font = faces.file(run.run().font());
             let size = run.run().font_size();
             let ink = run.style().brush;
-            let shift = if ink.disc.is_some() {
+            let shift = if ink.disc.is_some() || ink.is_pawprint() {
                 ink.part.shift()
             } else {
                 (0.0, 0.0)

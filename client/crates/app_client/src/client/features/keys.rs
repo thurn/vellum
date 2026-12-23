@@ -188,6 +188,42 @@ impl Client {
 }
 
 impl Client {
+    /// What the number key `number` does while the open chooser holds its picks against a budget:
+    /// it picks the mode in that place, as a press on its card would, or nothing where that mode
+    /// cannot be picked. `None` for any other prompt, when the key goes to a group of targets.
+    pub(in crate::client) fn pick_mode(&self, number: u8) -> Option<KeyResponse<Action>> {
+        use vellum_protocol::prompt::{ButtonId, ShapeBody};
+
+        let prompts = &self.features.prompts;
+        if self.features.screen != Screen::Game
+            || self.features.sheet.is_some()
+            || prompts.browser_hidden()
+        {
+            return None;
+        }
+        let ShapeBody::Mode {
+            selection: Some(selection),
+            ..
+        } = &prompts.current()?.body
+        else {
+            return None;
+        };
+        let left = selection.pawprints_left()?;
+        let picked = (self.show.settled() && !prompts.waiting_for_reply())
+            .then(|| {
+                let place = usize::from(number).checked_sub(1)?;
+                let option = selection.options.get(place)?;
+                let index = option.candidate?;
+                (option.pawprints.unwrap_or(0) <= left).then_some(ButtonId::Option { index })
+            })
+            .flatten();
+        Some(picked.map_or(KeyResponse::Handled, |button| {
+            KeyResponse::Action(Action::new(bar::Message::Button(button)))
+        }))
+    }
+}
+
+impl Client {
     /// Whether the screen `screen` is shown and takes keys: it is the current screen, and
     /// neither the settings, the game menu nor the bug report has taken its place, and the
     /// Analytics prompt is not waiting for an answer over it.

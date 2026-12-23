@@ -218,6 +218,9 @@ impl Client {
                 )
             }
             Nav::Group(number) => {
+                if let Some(response) = self.pick_mode(number) {
+                    return Some(response);
+                }
                 let walks = self.walks_groups();
                 handled(
                     walks

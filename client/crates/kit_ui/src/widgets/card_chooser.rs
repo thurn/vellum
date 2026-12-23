@@ -6,6 +6,10 @@ use kit_base::tokens::{color, ratio, shadow, size, space, type_style};
 use kit_base::typography::TypeStyle;
 use kit_frame::frame::Role;
 
+mod pile;
+
+pub use pile::Picks;
+
 use super::list;
 use crate::element::{
     Align, Anchor, Direction, Element, Filter, Justify, LayerDepth, Position, Shadow, Shown,
@@ -473,7 +477,7 @@ impl Panel {
     pub fn face_choices<T: Clone + PartialEq + std::fmt::Debug + 'static>(
         self,
         choices: &[(Choice<'_>, Option<T>)],
-        picked: Option<&[u8]>,
+        picked: Option<Picks<'_, T>>,
         geometry: Grid,
         actions: impl IntoIterator<Item = Element>,
     ) -> Element {
@@ -512,42 +516,62 @@ impl Panel {
         } else {
             gap
         };
+        let stacked = heading
+            + rows as f32 * (height + badge_height + gap)
+            + picked.map_or(0.0, |_| height * pick_scale + gap)
+            + gap
+            + self.button_height;
         let mut options = column().name("modes").gap(gap).align_items(Align::Center);
         for line in choices.chunks(columns) {
             options = options.child(row().gap(column_gap).children(line.iter().map(
                 |(choice, action)| grid_button(*choice, action.as_ref(), tile, badge_height),
             )));
         }
-        let picks = picked.map(|counts| {
-            let wide = width * pick_scale;
-            let tall = height * pick_scale;
-            row()
-                .name("picked modes")
-                .width(self.area.width)
-                .height(tall)
-                .gap(gap)
-                .children(
-                    choices
-                        .iter()
-                        .zip(counts)
-                        .flat_map(|((choice, _), &count)| {
-                            std::iter::repeat_n(*choice, usize::from(count))
-                        })
-                        .enumerate()
-                        .map(|(i, choice)| picked_card(choice, wide, tall, i + 1)),
-                )
-        });
-        let stacked = heading
-            + rows as f32 * (height + badge_height + gap)
-            + picked.map_or(0.0, |_| height * pick_scale + gap)
-            + gap
-            + self.button_height;
+        let wide = width * pick_scale;
+        let tall = height * pick_scale;
+        #[expect(clippy::cast_precision_loss, reason = "at most four columns")]
+        let across = columns as f32 * (width + column_gap) - column_gap;
+        let pile = picked
+            .filter(|picks| picks.take_back.is_some())
+            .map(|picks| self.pile_place(picks.most, wide, (across, stacked), geometry.min_width));
+        let picks = picked.map(
+            |Picks {
+                 counts, take_back, ..
+             }| {
+                if let Some((take_back, place)) = take_back.zip(pile) {
+                    return pile::pile(choices, counts, take_back, (wide, tall), place.step);
+                }
+                row()
+                    .name("picked modes")
+                    .width(self.area.width)
+                    .height(tall)
+                    .gap(gap)
+                    .children(
+                        choices
+                            .iter()
+                            .zip(counts)
+                            .flat_map(|((choice, _), &count)| {
+                                std::iter::repeat_n(*choice, usize::from(count))
+                            })
+                            .enumerate()
+                            .map(|(i, choice)| pile::picked_card(choice, wide, tall, i + 1)),
+                    )
+            },
+        );
         // The width the thumbnails take side by side, for where they stand beside the choices.
-        let thumbnails = picked.map_or(0, |counts| counts.iter().map(|&n| usize::from(n)).sum());
+        let thumbnails = picked.map_or(0, |picks| {
+            picks.counts.iter().map(|&n| usize::from(n)).sum()
+        });
         #[expect(clippy::cast_precision_loss, reason = "a few thumbnails")]
-        let beside =
-            (thumbnails > 0).then_some(thumbnails as f32 * (width * pick_scale + gap) - gap);
-        let mut body = self.arrange(options, picks, actions, (stacked, beside));
+        let beside = (thumbnails > 0).then_some(match pile {
+            Some(place) => wide + (thumbnails - 1) as f32 * place.step,
+            None => thumbnails as f32 * (wide + gap) - gap,
+        });
+        let mut body = if pile.is_some_and(|place| place.beside_actions) {
+            self.pile_beside_actions(options, picks, actions, tall)
+        } else {
+            self.arrange(options, picks, actions, (stacked, beside))
+        };
         body.layer_depth = LayerDepth::AboveCards;
         body
     }
@@ -625,28 +649,4 @@ fn grid_button<T: Clone + PartialEq + std::fmt::Debug + 'static>(
         button = button.on_press(action.clone());
     }
     button
-}
-
-fn picked_card(choice: Choice<'_>, width: f32, height: f32, pick: usize) -> Element {
-    let mut card = Element {
-        shows: choice.face,
-        ..Element::new(Role::Region)
-    }
-    .name(&format!("{} ({pick})", choice.label))
-    .width(width)
-    .height(height)
-    .shrink(0.0)
-    .border((color::GOLD, size::ORDER_ITEM_RING))
-    .radius(width * ratio::WAY_FACE_RADIUS)
-    .passes(true);
-    if choice.face.is_none() {
-        card = card.background(color::PANEL).child(caption_text(
-            choice.label,
-            type_style::WAY_CAPTION,
-            width,
-            1.0,
-            true,
-        ));
-    }
-    card
 }

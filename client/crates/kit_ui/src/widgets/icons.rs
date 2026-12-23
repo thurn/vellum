@@ -87,9 +87,11 @@ pub const AIRBEND: IconId = IconId(71);
 /// A jagged crown, the corner badge of a card cast, or castable, for its mayhem cost
 /// (`table::badges`).
 pub const MAYHEM: IconId = IconId(72);
+/// A pawprint, the {P} that a mode of a card costs, drawn in a line of text in the text's color.
+pub const PAWPRINT: IconId = IconId(73);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = MAYHEM.0 + 1;
+const PAD_FIRST: u16 = PAWPRINT.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 

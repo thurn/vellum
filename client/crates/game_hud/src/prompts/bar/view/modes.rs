@@ -1,16 +1,18 @@
 //! Adapts the spell's modes and the profile's chooser space to the card chooser.
 
+use std::borrow::Cow;
+
 use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
 use kit_base::pose::Curve;
 use kit_base::tokens::{badge, color, ratio, size, space, type_style};
-use kit_ui::element::{Align, Element, Justify, Shown, Timing, column, row, text};
+use kit_ui::element::{Align, Element, Justify, Shown, Span, Timing, column, row, text};
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::{
     button,
-    card_chooser::{Choice, Grid, Panel, captions},
+    card_chooser::{Choice, Grid, Panel, Picks, captions},
 };
-use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptView, Purpose};
+use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 
 use super::{Message, PromptSlots};
@@ -36,10 +38,16 @@ pub(super) fn view(
             .iter()
             .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
             .map(|action| {
-                slots.map_or_else(
+                let action = &budget_action(action, selection);
+                let shown = slots.map_or_else(
                     || super::super::heading::action_button(action, words, false),
                     |slots| slots.button(action),
-                )
+                );
+                if action.id == ButtonId::Confirm {
+                    spent_pawprints(shown, selection)
+                } else {
+                    shown
+                }
             })
             .collect();
         if prompt.is(Purpose::RemoveCounterKind) {
@@ -52,6 +60,7 @@ pub(super) fn view(
             );
         }
         let costs = mode_costs(selection);
+        let left = selection.pawprints_left();
         let choices: Vec<_> = selection
             .options
             .iter()
@@ -60,12 +69,17 @@ pub(super) fn view(
             .zip(&selection.picked)
             .zip(mode::modal_faces(prompt, selection, input))
             .map(|((((option, cost), label), picked), face)| {
+                // A mode that costs more pawprints than are left is dimmed as one with no legal
+                // target is (sPb-ekv9d1c 1:12:43.0).
+                let open = option
+                    .candidate
+                    .filter(|_| left.is_none_or(|left| option.pawprints.unwrap_or(0) <= left));
                 let room = mode::venture_card(prompt, option, input).and_then(|(_, room)| room);
                 (
                     Choice {
                         label,
                         face: face.map(|face| Shown::Face(face, FaceSize::Full)),
-                        enabled: option.candidate.is_some(),
+                        enabled: open.is_some(),
                         badge: cost.as_deref().or(room),
                         name: option.name.as_deref().filter(|_| cost.is_some()),
                         // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
@@ -73,7 +87,7 @@ pub(super) fn view(
                             && *picked != 0
                         {
                             Some(color::GOLD)
-                        } else if prompt.is(Purpose::Modes) && option.candidate.is_some() {
+                        } else if prompt.is(Purpose::Modes) && open.is_some() {
                             Some(color::CYAN)
                         } else {
                             None
@@ -85,17 +99,29 @@ pub(super) fn view(
                             .zip(input.faces)
                             .and_then(|((face, room), faces)| faces.room_area(face, room)),
                     },
-                    option
-                        .candidate
-                        .map(|index| Message::Button(ButtonId::Option { index })),
+                    open.map(|index| Message::Button(ButtonId::Option { index })),
                 )
             })
             .collect();
         let grid = grid(input);
         // A range marks the selected faces in place. Only sequential picks need a
         // second row of thumbnails, which can include repeats.
-        let picks = (!selection.range && prompt.count.unwrap_or(1) > 1)
-            .then_some(selection.picked.as_slice());
+        let take_back: Option<Vec<_>> = selection.budget.map(|_| {
+            (selection.options.iter())
+                .map(|option| {
+                    Some(Message::Button(ButtonId::Unpick {
+                        index: option.candidate?,
+                    }))
+                })
+                .collect()
+        });
+        let picks = (selection.budget.is_some()
+            || !selection.range && prompt.count.unwrap_or(1) > 1)
+            .then_some(Picks {
+                counts: &selection.picked,
+                take_back: take_back.as_deref(),
+                most: selection.budget.unwrap_or(0),
+            });
         if let Some(slots) =
             slots.filter(|slots| picks.is_none() && lists_words(&choices, slots, &panel, grid))
         {
@@ -245,8 +271,46 @@ fn counter_badge(prompt: &PromptView, input: &HudIn<'_>, index: u16) -> Option<E
 /// (`iRr-GeSF0lI 24:13.0`), and "+ {0}" above a free tier's (`9NBkUDWlVXc 32:15.7`).
 fn mode_costs(selection: &ModeSelection) -> Vec<Option<String>> {
     (selection.options.iter())
-        .map(|option| Some(format!("+ {}", option.additional_cost.as_deref()?)))
+        .map(|option| match option.pawprints {
+            Some(pawprints) => Some(PAWPRINT.repeat(usize::from(pawprints))),
+            None => Some(format!("+ {}", option.additional_cost.as_deref()?)),
+        })
         .collect()
+}
+
+/// A pawprint as card text writes it.
+const PAWPRINT: &str = "{P}";
+/// How many bytes of text [`PAWPRINT`] takes.
+const PAWPRINT_BYTES: u8 = 3;
+
+/// `action` as the chooser of `selection` shows it. The button of a budget of pawprints is an
+/// ordinary one until a pawprint is spent, and can be pressed all the same (sPb-ekv9d1c
+/// 1:12:42.0 and 1:12:43.0), so the confirm key presses it either way.
+fn budget_action<'a>(action: &'a PromptButton, selection: &ModeSelection) -> Cow<'a, PromptButton> {
+    if action.id == ButtonId::Confirm && selection.budget.is_some() {
+        Cow::Owned(PromptButton {
+            primary: selection.pawprints_left() != selection.budget,
+            ..action.clone()
+        })
+    } else {
+        Cow::Borrowed(action)
+    }
+}
+
+/// Shows the budget of `selection` on `button` in place of its word: a pawprint for each it
+/// holds, those spent bright, from the left. A chooser with no budget keeps its word.
+fn spent_pawprints(mut button: Element, selection: &ModeSelection) -> Element {
+    let Some((budget, left)) = selection.budget.zip(selection.pawprints_left()) else {
+        return button;
+    };
+    let bytes = |pawprints: u8| u32::from(pawprints) * u32::from(PAWPRINT_BYTES);
+    button.text = Some(PAWPRINT.repeat(usize::from(budget)));
+    button.spans = vec![Span {
+        range: bytes(budget - left)..bytes(budget),
+        style: button.style.text,
+        color: Some(color::PAWPRINT_UNSPENT),
+    }];
+    button
 }
 
 /// Whether the phone lists `choices` as the text chooser does, each as wide as its column and
