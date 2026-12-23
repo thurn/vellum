@@ -1588,6 +1588,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Aang, at the Crossroads",
+    "scenario": "generated 191: take the last of 5 cards looked at from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the card to take even when only one of the cards looked at can be taken. Vellum takes it once the player says yes, so the exporter has no answer to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
     "card": "The Legend of Kyoshi",
     "scenario": "generated 14: spend White mana on the battlefield transformed",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
@@ -1710,6 +1717,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Pictures of Spider-Man",
+    "scenario": "generated 36: take the last of 5 cards looked at from hand",
+    "gap": "XMage asks whether to take a card before asking which. The exporter answers a choice to take none by skipping the second question, which XMage then never asks. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
     "card": "Bagel and Schmear",
     "scenario": "generated 10: activate ability 0 on the battlefield with filter partners",
     "gap": "XMage names the activated ability by its ability word, so the exporter's activate command for \"{W}, {T}, Sacrifice\" does not find it."
@@ -1779,6 +1792,13 @@
     "card": "Web of Life and Destiny",
     "scenario": "generated 19: to BeginningOfCombat of turn 3 on the battlefield with three creatures among the top six cards",
     "gap": "XMage reports a missing TARGET def for the beginning-of-combat trigger that looks at the top cards. The exporter writes no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Web of Life and Destiny",
+    "scenario": "generated 63: take the last of 5 cards looked at on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step BEGIN_COMBAT, PlayerA",
+    "gap": "XMage asks for the card to take even when only one of the cards looked at can be taken. Vellum takes it once the player says yes, so the exporter has no answer to queue. Forge plays the scenario successfully."
   },
   {
     "oracle": "xmage",
