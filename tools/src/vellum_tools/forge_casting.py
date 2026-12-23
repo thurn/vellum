@@ -21,7 +21,8 @@ def placed_face(permanent: dict[str, object]) -> int:
 def melded(cards: Cards, card: str) -> str:
     """What a GameState line adds for a permanent that starts melded. Forge finds the melded
     card's name on the card that melds, and places that card's own front face unless the line
-    says otherwise. The line also names the other card, which leaves the battlefield with it."""
+    says otherwise. The line also names the other card, which leaves the battlefield with it.
+    """
     if cards.shapes.get(card) != "Melded":
         return ""
     others = [
