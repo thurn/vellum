@@ -2021,5 +2021,11 @@
     "card": "Ragnarok, Divine Deliverance",
     "scenario": "Ragnarok melds, dies, destroys and returns",
     "gap": "XMage does not meld Vanille and Fang under the exporter's commands: the optional payment at the first main phase goes unanswered, so no Ragnarok appears."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retrieve the Esper",
+    "scenario": "generated 2: cast with options 1 from the graveyard",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
   }
 ]

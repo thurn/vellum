@@ -545,9 +545,8 @@
   },
   "Watery Grasp": {
     "reason": "wording",
-    "note": "Oracle says the enchanted creature doesn't untap during its controller's untap step, and its owner shuffles it into their library; the renderer says \"your\" for a static lock the kernel holds against the creature's controller, and \"shuffle enchanted creature into its owner's library\" with the owner as the shuffling player.",
+    "note": "Oracle says the enchanted creature's owner shuffles it into their library; the renderer says \"shuffle enchanted creature into its owner's library\" with the owner as the shuffling player.",
     "diff": [
-      "Watery Grasp: enchanted creature doesn't untap during [-its controller's-] {+your+} untap step .",
       "Watery Grasp: waterbend {5} : {+shuffle+} enchanted [-creature's owner shuffles it-] {+creature+} into [-their-] {+its owner's+} library ."
     ]
   },
@@ -914,16 +913,6 @@
       "artifact"
     ]
   },
-  "Tractor Beam": {
-    "reason": "wording",
-    "note": "Oracle says \"its controller's untap step\"; the renderer says \"your\", because the same Aura gives you control of the permanent. The rule change stops the permanent untapping whoever controls it.",
-    "missing": [
-      "controller"
-    ],
-    "extra": [
-      "your"
-    ]
-  },
   "Fell Gravship": {
     "reason": "wording",
     "note": "The mandatory choice after milling is a card among those in your graveyard, and returning it to its owner's hand returns it to your hand.",
@@ -994,5 +983,16 @@
       "least"
     ],
     "extra": []
+  },
+  "Retrieve the Esper": {
+    "reason": "wording",
+    "note": "Oracle says \"if this spell was cast from a graveyard\"; the renderer says \"if you cast it from your graveyard\". The condition reads only the zone the spell was cast from, and only its caster puts the counters.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "you",
+      "your"
+    ]
   }
 }
