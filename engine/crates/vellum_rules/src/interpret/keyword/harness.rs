@@ -38,5 +38,5 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
         layers::refresh(game.state, game.table, game.sink)?;
         super::note_affected(run, became, Some(Impact::Helpful));
     }
-    Ok(Outcome::acted_on(game.state, became))
+    Ok(Outcome::acted_on(run.state(), became))
 }
