@@ -374,6 +374,7 @@ fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
         let Governed::AlternativeCost {
             spells,
             from,
+            nth,
             own_turn,
             ..
         } = rule.what
@@ -383,8 +384,8 @@ fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
         (!AS_INSTANT || rule.when == When::AsInstant)
             && from.is_none_or(|from| from == zone)
             && (!own_turn || s.turn().active() == player)
-            && spell_cost::would_be_the_nth(s, t, id, player)
             && rule_change::accepts(spells, face, 0)
+            && (nth.is_none() || spell_cost::would_be_the_nth(s, t, id, player))
     })
 }
 
