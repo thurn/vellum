@@ -453,19 +453,27 @@ pub fn cost_from_exile<L: Layout>(
     if s.object(slot).zone() != Zone::Exile {
         return None;
     }
-    let terms = super::start::permission(s, player, slot, FaceIx::FRONT)?.terms;
     let face = s.copiable(slot).face(t);
-    if terms.status != PermitStatus::None || !face.playable() || face.types.intersects(Types::LAND)
-    {
+    if !face.playable() || face.types.intersects(Types::LAND) {
         return None;
     }
     let printed = face.cost.map_generic(u64::from);
-    let base = if terms.waives_mana_cost() {
-        ManaCost::NONE.map_generic(u64::from)
+    let base = if let Some(permit) = super::start::permission(s, player, slot, FaceIx::FRONT) {
+        let terms = permit.terms;
+        if terms.status != PermitStatus::None {
+            return None;
+        }
+        let base = if terms.waives_mana_cost() {
+            ManaCost::NONE.map_generic(u64::from)
+        } else {
+            printed
+        };
+        base.map_generic(|n| n.saturating_add(u64::from(terms.generic())))
     } else {
+        // The permanent that exiled the card lets it be cast for its mana cost.
+        super::exiled::permission(s, t, player, slot)?;
         printed
     };
-    let base = base.map_generic(|n| n.saturating_add(u64::from(terms.generic())));
     let cost = rule_change::spell_cost(s, t, player, slot, face, 0, base).ok()?;
     (cost != printed).then_some(cost)
 }

@@ -20,6 +20,7 @@
 
 use vellum_protocol::protocol::{CardType, ObjectId, ObjectView, PlayerView, ZoneName};
 
+use super::castable::in_hand_fan;
 use super::{Group, Zones};
 
 /// The slot of the permanent `object` lies under, if it lies under one, finding objects by
@@ -27,13 +28,15 @@ use super::{Group, Zones};
 /// battlefield and attached to nothing: for a card in the merged zone, its merged permanent;
 /// for a card in exile, the permanent that exiled it until it leaves, and then the one whose
 /// abilities find it "exiled with" it; for a permanent, the one it is attached to, if that is
-/// not a land.
+/// not a land. An exiled card the viewer may cast lies under none: it is in their hand row
+/// ([`in_hand_fan`]) while they may, even if the permanent that exiled it is what lets them.
 pub fn host_slot<'a>(
     object: &ObjectView,
     find: impl Fn(ObjectId) -> Option<&'a ObjectView>,
 ) -> Option<ObjectId> {
     let holders = match object.zone {
         ZoneName::Merged => [object.part_of, None],
+        ZoneName::Exile if in_hand_fan(object) => return None,
         ZoneName::Exile => [object.exiled_by, object.exiled_with],
         ZoneName::Battlefield => [object.attached_to, None],
         _ => return None,

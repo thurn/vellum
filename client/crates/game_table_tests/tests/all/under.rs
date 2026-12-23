@@ -83,6 +83,43 @@ fn held_and_attached_cards_lie_under_their_permanent_in_its_row() {
 }
 
 #[test]
+fn an_exiled_card_the_viewer_may_cast_is_in_their_hand_row_not_under_its_permanent() {
+    let mut builder = ViewBuilder::sample();
+    let host = creature(&mut builder, Side::YOU, "Azula, Cunning Usurper");
+    let castable = {
+        let card = builder.card(ZoneName::Exile, Side::OPPONENT, "Geist of the Moors");
+        card.exiled_with = Some(host);
+        card.castable_from_exile = true;
+        card.slot
+    };
+    let held = {
+        let card = builder.card(ZoneName::Exile, Side::OPPONENT, "Forest");
+        card.exiled_with = Some(host);
+        card.slot
+    };
+    let in_hand = builder.card(ZoneName::Hand, Side::YOU, "Island").slot;
+    let view = builder.build();
+    let placement = placed(&view);
+    let position = |slot| {
+        let rest = placement.get(slot).expect("every card has a place");
+        rest.pose.position
+    };
+    assert!(
+        (position(castable).y - position(in_hand).y).abs()
+            < (position(castable).y - position(host).y).abs(),
+        "the castable card is in the hand's row, not its permanent's"
+    );
+    assert!(
+        position(castable).x > position(in_hand).x,
+        "it lies at the right end of the hand"
+    );
+    assert!(
+        position(held).x < position(host).x,
+        "a card that can't be cast stays under the permanent"
+    );
+}
+
+#[test]
 fn a_card_whose_permanent_left_is_in_its_pile_again() {
     let mut builder = ViewBuilder::sample();
     let host = {

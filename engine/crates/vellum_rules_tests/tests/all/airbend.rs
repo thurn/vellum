@@ -465,3 +465,52 @@ fn an_airbent_card_shows_its_owner_what_it_costs_now() {
     let one = ManaCost::generic(1).map_generic(u64::from);
     assert_eq!(shown(&g, g.them, giant), Some(one));
 }
+
+/// An enchantment that exiles each creature as it enters and lets its controller cast them.
+static KEEPER: CardDef = card(
+    "Test Keeper",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            when_enters(&exile_linked(permanents(Filter::Types(Types::CREATURE)))),
+            Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::CastExiledWithThis {
+                    flash: false,
+                    any_mana: false,
+                },
+                when: When::AsUsual,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static KEPT: CardTable = CardTable::new(&[&LAND, &KEEPER, &GIANT, &DISCOUNT]);
+
+/// A card that the permanent that exiled it lets a player cast costs its mana cost, less a
+/// reduction in force, for that player alone.
+#[test]
+fn a_card_cast_from_exile_for_its_mana_cost_shows_a_reduction() {
+    let deck: &Decklist = &[
+        (24, "Test Land"),
+        (4, "Test Keeper"),
+        (2, "Test Giant"),
+        (2, "Test Discount"),
+    ];
+    let mut g = Game::with(&KEPT, deck, Profile::EXACT);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    resolve(&mut g, KEEPER.name, None);
+    g.pass_both();
+    g.current();
+    assert_eq!(g.s.object(giant).zone(), Zone::Exile);
+    let shown = |g: &Game, player, slot| vellum_rules::cost_from_exile(&g.s, &g.t, player, slot);
+    assert_eq!(shown(&g, g.me, giant), None, "its printed cost");
+
+    g.give(g.me, DISCOUNT.name, Zone::Battlefield);
+    g.current();
+    let less = ManaCost::new(4, [2, 0, 0, 0, 0, 0]).map_generic(u64::from);
+    assert_eq!(shown(&g, g.me, giant), Some(less));
+    assert_eq!(shown(&g, g.them, giant), None);
+}
