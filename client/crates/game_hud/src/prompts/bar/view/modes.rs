@@ -8,7 +8,7 @@ use kit_ui::element::{Align, Element, Justify, Shown, Timing, column, row, text}
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::{
     button,
-    card_chooser::{Choice, Grid, Panel},
+    card_chooser::{Choice, Grid, Panel, captions},
 };
 use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
@@ -24,7 +24,8 @@ pub(super) fn view(
     slots: Option<&PromptSlots<'_>>,
     input: &HudIn<'_>,
 ) -> Element {
-    let panel = panel(slots, input);
+    let shared = modal_selection(prompt).and_then(|selection| selection.shared.as_deref());
+    let panel = panel(slots, input).noting(shared);
     let words = input.words;
     let choices = if let Some(selection) = modal_selection(prompt) {
         let labels: Vec<String> = (selection.options.iter())
@@ -46,6 +47,7 @@ pub(super) fn view(
             return panel.view(
                 asks,
                 &words.format(&prompt.subtitle),
+                shared,
                 with_actions(panel, lines, actions),
             );
         }
@@ -65,6 +67,7 @@ pub(super) fn view(
                         face: face.map(|face| Shown::Face(face, FaceSize::Full)),
                         enabled: option.candidate.is_some(),
                         badge: cost.as_deref().or(room),
+                        name: option.name.as_deref().filter(|_| cost.is_some()),
                         // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
                         ring: if (selection.range || option.additional_cost.is_some())
                             && *picked != 0
@@ -96,18 +99,8 @@ pub(super) fn view(
         if let Some(slots) =
             slots.filter(|slots| picks.is_none() && lists_words(&choices, slots, &panel, grid))
         {
-            let lines = panel.text_choices(choices.iter().map(|(choice, action)| {
-                let mut line = slots.sized(button(choice.label).enabled(choice.enabled));
-                if let Some(action) = action {
-                    line = line.on_press(*action);
-                }
-                (line, choice.label, choice.enabled)
-            }));
-            return panel.view(
-                asks,
-                &words.format(&prompt.subtitle),
-                with_actions(panel, lines, actions),
-            );
+            let lines = listed_choices(panel, &choices, slots, actions);
+            return panel.view(asks, &words.format(&prompt.subtitle), shared, lines);
         }
         panel.face_choices(&choices, picks, grid, actions)
     } else {
@@ -120,7 +113,38 @@ pub(super) fn view(
                 .map(|(b, label)| (slots.button(b), label.as_str(), b.enabled)),
         )
     };
-    panel.view(asks, &words.format(&prompt.subtitle), choices)
+    panel.view(asks, &words.format(&prompt.subtitle), shared, choices)
+}
+
+/// The choices as buttons of words, with `actions` below them. A phone held sideways has no
+/// height for a note, the choices and Cancel, so there the actions stand beside the choices.
+fn listed_choices(
+    panel: Panel,
+    choices: &[(Choice<'_>, Option<Message>)],
+    slots: &PromptSlots<'_>,
+    actions: Vec<Element>,
+) -> Element {
+    let beside = panel.landscape && panel.note_height > 0.0;
+    let mut room = panel;
+    if beside {
+        room.area.width -= size::BUTTON_WIDTH + panel.gap;
+    }
+    let lines = room.text_choices(choices.iter().map(|(choice, action)| {
+        let mut line = slots.sized(button(choice.label).enabled(choice.enabled));
+        if let Some(action) = action {
+            line = line.on_press(*action);
+        }
+        (line, choice.label, choice.enabled)
+    }));
+    if !beside {
+        return with_actions(panel, lines, actions);
+    }
+    row()
+        .gap(panel.gap)
+        .align_items(Align::Center)
+        .justify_content(Justify::Center)
+        .child(lines)
+        .children(actions)
 }
 
 fn grid(input: &HudIn<'_>) -> Grid {
@@ -217,18 +241,11 @@ fn counter_badge(prompt: &PromptView, input: &HudIn<'_>, index: u16) -> Option<E
     )
 }
 
-/// Each mode's additional cost as its badge reads. A spree mode's cost reads "+ {1}{U}" above
-/// its face (`iRr-GeSF0lI 24:13.0`).
+/// Each mode's additional cost as its badge reads: "+ {1}{U}" above a spree mode's face
+/// (`iRr-GeSF0lI 24:13.0`), and "+ {0}" above a free tier's (`9NBkUDWlVXc 32:15.7`).
 fn mode_costs(selection: &ModeSelection) -> Vec<Option<String>> {
     (selection.options.iter())
-        .map(|option| {
-            let cost = option.additional_cost.as_deref()?;
-            Some(if selection.spree.is_some() {
-                format!("+ {cost}")
-            } else {
-                cost.to_owned()
-            })
-        })
+        .map(|option| Some(format!("+ {}", option.additional_cost.as_deref()?)))
         .collect()
 }
 
@@ -246,11 +263,14 @@ fn lists_words<T>(
     if (choices.iter()).all(|(choice, _)| choice.face.is_none() && choice.badge.is_none()) {
         return true;
     }
-    let width = panel.face_width(choices.len(), false, grid, true);
+    let lines = captions(choices.iter().map(|(choice, _)| choice));
+    let width = panel.face_width(choices.len(), false, grid, lines);
+    let wide = |words: &str, pad: f32| {
+        slots.metrics.text_width(words, slots.text_points) + 2.0 * pad > width
+    };
     choices.iter().any(|(choice, _)| {
-        choice.badge.is_some_and(|badge| {
-            slots.metrics.text_width(badge, slots.text_points) + 2.0 * space::S > width
-        })
+        choice.badge.is_some_and(|badge| wide(badge, space::S))
+            || choice.name.is_some_and(|name| wide(name, 0.0))
     })
 }
 
@@ -276,6 +296,8 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
             subtitle_size: None,
             font_scale: input.font_scale,
             button_height: size::BUTTON_HEIGHT,
+            note_size: type_style::BODY.size,
+            note_height: 0.0,
         };
     };
     let gap = slots.metrics.gap;
@@ -337,5 +359,8 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
         subtitle_size,
         font_scale: input.font_scale,
         button_height: slots.dock.height,
+        // A long sentence leaves the choices more room at the least size a phone allows.
+        note_size: slots.text_points,
+        note_height: 0.0,
     }
 }

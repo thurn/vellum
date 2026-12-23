@@ -19,6 +19,8 @@ pub struct Choice<'a> {
     pub face: Option<Shown>,
     pub enabled: bool,
     pub badge: Option<&'a str>,
+    /// The choice's own name, above its badge: a tier's, as "Fira" over "+ {2}".
+    pub name: Option<&'a str>,
     /// The rim and halo around a face, absent when it has no highlight.
     pub ring: Option<[u8; 4]>,
     /// The part of the face that the choice stands for, outlined over it, as shares of the
@@ -94,6 +96,7 @@ pub fn card_button<'a>(
         face,
         enabled,
         badge,
+        name,
         ring,
         mark,
     } = choice;
@@ -139,6 +142,11 @@ pub fn card_button<'a>(
         badge.style.fit = true;
         badge
     });
+    let name = name.map(|name| {
+        let mut name = caption_text(name, type_style::WAY_CAPTION, share, scale, enabled);
+        name.style.fit = true;
+        name
+    });
     let mut button = Element::new(Role::Button);
     button.style.direction = Direction::Column;
     button
@@ -147,6 +155,7 @@ pub fn card_button<'a>(
         .border(([0; 4], 0.0))
         .align_items(Align::Center)
         .children(caption_above)
+        .children(name)
         .children(badge)
         .children(face)
         .children(caption_below)
@@ -244,6 +253,16 @@ fn caption_text(words: &str, style: TypeStyle, share: f32, scale: f32, enabled: 
         })
 }
 
+/// How many caption lines stand over each face of a row, so that every face starts at the same
+/// height: a name and a badge, a badge alone, or none.
+#[must_use]
+pub fn captions<'a>(choices: impl Iterator<Item = &'a Choice<'a>>) -> u8 {
+    choices
+        .map(|choice| u8::from(choice.name.is_some()) + u8::from(choice.badge.is_some()))
+        .max()
+        .unwrap_or(0)
+}
+
 /// The space, text sizes and action height for a panel of choices.
 #[derive(Clone, Copy)]
 pub struct Panel {
@@ -254,6 +273,10 @@ pub struct Panel {
     pub font_scale: f32,
     pub button_height: f32,
     pub landscape: bool,
+    /// The type size of the heading's note, a sentence of the card.
+    pub note_size: f32,
+    /// The height the heading's note takes under the subtitle, or zero without a note.
+    pub note_height: f32,
 }
 
 impl Panel {
@@ -268,9 +291,33 @@ impl Panel {
         }
     }
 
-    /// Puts the heading and choices together in the panel's space.
+    /// Leaves room in the heading for `note`, which [`Self::view`] writes under the subtitle.
+    /// The words wrap over the panel's width.
     #[must_use]
-    pub fn view(self, title: &str, subtitle: &str, choices: Element) -> Element {
+    pub fn noting(self, note: Option<&str>) -> Self {
+        let style = type_style::BODY;
+        let size = self.note_size * self.font_scale;
+        let room = (self.area.width - 2.0 * self.gap).max(size);
+        #[expect(clippy::cast_precision_loss, reason = "a sentence of a card")]
+        let lines = note.map_or(0.0, |note| {
+            (note.chars().count() as f32 * size * ratio::TEXT_ADVANCE / room).ceil()
+        });
+        Self {
+            note_height: lines * size * style.line_height,
+            ..self
+        }
+    }
+
+    /// Puts the heading and choices together in the panel's space. `note` is what every choice
+    /// has in common, under the subtitle.
+    #[must_use]
+    pub fn view(
+        self,
+        title: &str,
+        subtitle: &str,
+        note: Option<&str>,
+        choices: Element,
+    ) -> Element {
         let label = |words, style| {
             text(words)
                 .style(style)
@@ -296,6 +343,15 @@ impl Panel {
                     subtitle,
                     TypeStyle {
                         size: self.subtitle_size(),
+                        ..type_style::BODY
+                    },
+                )
+            }))
+            .children(note.map(|note| {
+                label(
+                    note,
+                    TypeStyle {
+                        size: self.note_size,
                         ..type_style::BODY
                     },
                 )
@@ -325,7 +381,10 @@ impl Panel {
         choices: impl Iterator<Item = (Element, &'a str, bool)>,
     ) -> Element {
         let gap = self.gap;
-        let width = if self.landscape {
+        // Choices that complete the note's sentence are a few words each, so they stand side by
+        // side on an upright phone too, where the note leaves no height for a column of them.
+        let across = self.landscape || self.note_height > 0.0;
+        let width = if across {
             let columns = size::MODE_LANDSCAPE_COLUMNS;
             (self.area.width - (columns - 1.0) * gap) / columns
         } else {
@@ -358,7 +417,7 @@ impl Panel {
         let mut choices = list("modes", buttons)
             .gap(gap)
             .align_items(Align::Stretch)
-            .justify_content(if self.landscape {
+            .justify_content(if across {
                 Justify::Center
             } else {
                 Justify::Start
@@ -366,7 +425,7 @@ impl Panel {
             .min_height(0.0)
             .shrink(1.0);
         choices.layer_depth = LayerDepth::AboveCards;
-        if self.landscape {
+        if across {
             choices.style.direction = Direction::Row;
             choices.style.wrap = true;
         }
@@ -374,9 +433,9 @@ impl Panel {
     }
 
     /// How wide [`Self::face_choices`] draws each of `count` faces, `picked` where the
-    /// player picks several and `badged` where any face wears a badge.
+    /// player picks several and `captions` the lines over each ([`captions`]).
     #[must_use]
-    pub fn face_width(&self, count: usize, picked: bool, geometry: Grid, badged: bool) -> f32 {
+    pub fn face_width(&self, count: usize, picked: bool, geometry: Grid, captions: u8) -> f32 {
         let columns = count.clamp(1, 4);
         let rows = count.div_ceil(columns).max(1);
         let gap = self.gap;
@@ -391,7 +450,7 @@ impl Panel {
             - heading
             - self.button_height
             - gap * (rows as f32 + footer_gaps + 2.0)
-            - self.badge_height(badged) * rows as f32)
+            - self.caption_height(captions) * rows as f32)
             / (rows as f32 + pick_scale);
         ((self.area.width - gap * (columns as f32 - 1.0)) / columns as f32)
             .min(height_per_row / geometry.aspect)
@@ -406,14 +465,17 @@ impl Panel {
         (self.title_size * type_style::TITLE.line_height
             + subtitle_lines * self.subtitle_size() * type_style::BODY.line_height)
             * self.font_scale
+            + self.note_height
     }
 
-    /// How tall a row's badges stand over its faces: none where no face wears one.
-    fn badge_height(&self, badged: bool) -> f32 {
-        if badged {
-            line_height(type_style::WAY_CAPTION) * self.font_scale + 2.0 * space::S
-        } else {
+    /// How tall a row's captions stand over its faces: `lines` of them, the last a padded
+    /// badge, or none.
+    fn caption_height(&self, lines: u8) -> f32 {
+        if lines == 0 {
             0.0
+        } else {
+            f32::from(lines) * line_height(type_style::WAY_CAPTION) * self.font_scale
+                + 2.0 * space::S
         }
     }
 
@@ -435,14 +497,9 @@ impl Panel {
         } else {
             0.0
         };
-        let badge_height =
-            self.badge_height(choices.iter().any(|(choice, _)| choice.badge.is_some()));
-        let width = self.face_width(
-            choices.len(),
-            picked.is_some(),
-            geometry,
-            badge_height > 0.0,
-        );
+        let captions = captions(choices.iter().map(|(choice, _)| choice));
+        let badge_height = self.caption_height(captions);
+        let width = self.face_width(choices.len(), picked.is_some(), geometry, captions);
         let height = width * geometry.aspect;
         let tile = Tile {
             width,

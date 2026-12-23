@@ -281,13 +281,11 @@ fn show_modes<L: Layout>(
                     candidate: candidates[usize::from(index)],
                     additional_cost: (modal.tiered || !mode.cost.is_empty())
                         .then(|| mana_text(mode.cost)),
-                    name: mode
-                        .label
-                        .filter(|_| !modal.tiered && mode.cost.is_empty())
-                        .map(str::to_owned),
+                    name: mode.label.map(str::to_owned),
                 })
                 .collect(),
             spree,
+            shared: None,
             range: range && !single,
             optional: modal.choose.up_to.is_some(),
         }),
@@ -355,6 +353,7 @@ fn show_choices<L: Layout>(
             picked: vec![0; options.len()],
             options,
             spree: None,
+            shared: None,
             range: false,
             optional: false,
         }),

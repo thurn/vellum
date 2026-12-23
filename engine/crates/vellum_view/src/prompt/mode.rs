@@ -18,7 +18,7 @@ use vellum_engine::card::{ManaCost, Part, Purpose};
 use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
-use super::wording::{cast_caption, counted, improvise_caption, keyword_caption};
+use super::wording::{cast_caption, improvise_caption, keyword_caption};
 use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{HandKeyword, ObjectId, mana_text};
@@ -34,8 +34,6 @@ pub struct Mode {
     about: Vec<ObjectId>,
     buttons: Vec<PromptButton>,
     confirm: Option<u16>,
-    /// A single costed choice waits for confirmation before the engine advances the cast.
-    stage_pick: bool,
     /// A spree spell's chooser, and that of a spell choosing "one or both" or "one or more",
     /// holds every mode picked, each press toggling one, and answers them all with its Pay or
     /// Done button.
@@ -178,14 +176,6 @@ impl Mode {
         } else {
             Vec::new()
         };
-        let stage_pick = purpose == Purpose::Modes
-            && decision.prompt.count == Some(1)
-            && selection.as_ref().is_some_and(|selection| {
-                selection
-                    .options
-                    .iter()
-                    .any(|option| option.additional_cost.is_some())
-            });
         let spree = purpose == Purpose::Modes
             && selection
                 .as_ref()
@@ -199,9 +189,6 @@ impl Mode {
             );
             None
         } else if end.is_some() {
-            if stage_pick {
-                buttons.push(staged_submit(false));
-            }
             push_mode_actions(&mut buttons, pass, decision.cancellable, words)
         } else {
             None
@@ -211,7 +198,6 @@ impl Mode {
             about: decision.prompt.about.clone(),
             buttons,
             confirm,
-            stage_pick,
             spree,
             selection,
             displays,
@@ -298,7 +284,6 @@ impl Mode {
             answers: Purpose::Priority,
             about: vec![slot],
             confirm: None,
-            stage_pick: false,
             spree: false,
             selection: None,
             displays,
@@ -317,7 +302,6 @@ impl Mode {
             answers: Purpose::Improvise,
             about: vec![slot],
             confirm: None,
-            stage_pick: false,
             spree: false,
             selection: None,
             displays: vec![WayDisplay {
@@ -352,31 +336,16 @@ impl Mode {
         }
     }
 
-    /// What a click did to a mode prompt that lies over no other.
+    /// What a click did to a mode prompt that lies over no other. Where exactly one mode is
+    /// chosen, a press on it answers the decision and the cast goes on, for a tier as for a
+    /// mode with no cost (`9NBkUDWlVXc` 32:16.0); only the modes of spree and of a range wait
+    /// for a button.
     pub fn clicked(&mut self, click: Click) -> Clicked {
         if self.spree
             && let Some(selection) = &mut self.selection
             && let Click::Button { button } = click
         {
             return spree_clicked(selection, &mut self.buttons, button);
-        }
-        if self.stage_pick
-            && let Click::Button {
-                button: ButtonId::Option { index },
-            } = click
-            && let Some(selection) = &mut self.selection
-            && let Some(mode) = selection
-                .options
-                .iter()
-                .position(|o| o.candidate == Some(index))
-        {
-            self.confirm = (self.confirm != Some(index)).then_some(index);
-            selection.picked.fill(0);
-            selection.picked[mode] = u8::from(self.confirm.is_some());
-            if let Some(submit) = self.buttons.iter_mut().find(|b| b.id == ButtonId::Confirm) {
-                *submit = staged_submit(self.confirm.is_some());
-            }
-            return Clicked::Changed;
         }
         match self.click(click) {
             Chosen::Answers(run) => Clicked::Answers(run),
@@ -535,15 +504,6 @@ fn spree_pay(selection: Option<&ModeSelection>) -> PromptButton {
     labelled(
         ButtonId::Confirm,
         Msg::prompt_pay_cost_yes(mana_text(total)),
-        picked,
-        true,
-    )
-}
-
-fn staged_submit(picked: bool) -> PromptButton {
-    labelled(
-        ButtonId::Confirm,
-        counted(&Msg::prompt_submit(), usize::from(picked), 1),
         picked,
         true,
     )

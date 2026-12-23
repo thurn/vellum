@@ -276,6 +276,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                             })
                             .collect(),
                         spree: None,
+                        shared: None,
                         range: false,
                         optional: false,
                     }),
@@ -487,6 +488,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                     },
                 ],
                 spree: None,
+                shared: None,
                 range: false,
                 optional: false,
             }),

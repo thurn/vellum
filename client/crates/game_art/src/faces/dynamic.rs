@@ -209,10 +209,8 @@ impl FaceList {
                     continue;
                 };
                 let type_line = object.type_line.as_deref();
-                added |= self.add_text_face(
-                    base,
-                    Changed::mode(type_line, label, option.name.as_deref()),
-                );
+                added |=
+                    self.add_text_face(base, Changed::mode(type_line, label, option.card_title()));
             }
         }
         if let Status::Deciding { decision } = &view.status {

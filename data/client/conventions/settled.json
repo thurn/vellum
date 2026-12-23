@@ -317,9 +317,24 @@
       "shows": "card \"Lightning Bolt\" stack interactive moving faded(50%)"
     },
     "Costed modes": {
-      "recording": "fire-magic/fire-is-the-only-tier-with-one-mountain",
+      "recording": "three-steps-ahead/copies-an-artifact-or-creature-you-control",
       "at": "prompt:1",
-      "shows": "text \"{0}\""
+      "shows": "text \"+ {3}\""
+    },
+    "Tiered modes": {
+      "recording": "fire-magic/firaga-costs-six-mana-and-deals-three-to-each-creature-0",
+      "at": "end",
+      "shows": "text \"+ {5}\""
+    },
+    "Words: Tiered": {
+      "recording": "fire-magic/firaga-costs-six-mana-and-deals-three-to-each-creature-0",
+      "at": "end",
+      "shows": "text \"Choose an additional cost.\""
+    },
+    "Job select": {
+      "recording": "warriors-sword/arrives-with-a-hero-warrior-it-is-attached-to",
+      "at": "end",
+      "shows": "The Equipment is attached to its Hero Warrior token."
     },
     "Additional costs": {
       "recording": "gurmag-angler/the-caster-chooses-which-cards-to-exile-0",

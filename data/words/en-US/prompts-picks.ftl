@@ -93,11 +93,11 @@ prompt-spree =
     .title = Spree
     .subtitle = Choose one or more additional costs
 
-# Composed: Tiered chooses one additional cost. Arena's Spree uses "Choose one or more
-# additional costs" (iRr-GeSF0lI 24:13.0, 36:28.5).
+# Arena: 9NBkUDWlVXc 32:15.7, SKdweFR8E9s 1:13:03.3 (the heading and instruction over a tiered
+# spell's modes).
 prompt-tiered =
     .title = Tiered
-    .subtitle = Choose one additional cost
+    .subtitle = Choose an additional cost.
 
 # Composed: the recordings show no dungeon.
 prompt-dungeon =

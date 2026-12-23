@@ -68,8 +68,7 @@ pub use said::Said;
 pub use said::{counted, mode_subtitle};
 pub(super) use ways::{cast_caption, improvise_caption, improvise_mana_label, keyword_caption};
 
-/// Tiered's rules name and its single-choice instruction, adapted from Arena's Spree chooser
-/// (`iRr-GeSF0lI 24:13.0, 36:28.5`).
+/// Tiered's heading and instruction (`9NBkUDWlVXc 32:15.7`, `SKdweFR8E9s 1:13:03.3`).
 pub(super) fn tiered_words() -> (Msg, Msg) {
     (Msg::prompt_tiered_title(), Msg::prompt_tiered_subtitle())
 }
