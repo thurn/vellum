@@ -199,7 +199,7 @@ fn emit_sacrifice_contrasts(
         }
         short.fund(def, &res);
         prepare_non_stack_targets(&mut short, def, place, ability);
-        if let Some(card) = admit_card {
+        if let Some(card) = admit_card.filter(|_| fodders > 0) {
             admit_fodder(&mut short, def, fodder, card);
         }
         short.stimuli = vec![

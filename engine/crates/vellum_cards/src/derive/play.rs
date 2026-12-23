@@ -18,6 +18,7 @@ use crate::props;
 mod activations;
 mod names;
 mod openings;
+mod silent;
 
 use names::{is, label, names_card};
 use openings::{battlefield_openings, face_up_openings};
@@ -320,14 +321,11 @@ impl Walk {
         prelude: &[Action],
     ) -> Result<Walk, String> {
         let mut live = Live::new(cards, start).map_err(|f| f.message)?;
-        for &action in prelude {
-            live.act(action)
-                .map_err(|e| format!("the witness's prelude: {e}"))?;
-        }
+        let ran = silent::prelude(&mut live, prelude)?;
         Ok(Walk {
             live,
             run: Run {
-                actions: prelude.to_vec(),
+                actions: ran,
                 touched: false,
                 unordered: false,
                 unavailable: false,
@@ -428,7 +426,7 @@ pub(super) fn walk(
     branches: &mut Vec<(Walk, usize)>,
 ) -> Result<Walk, String> {
     let ours = |live: &Live| touch::ours(live, def);
-    let mut ordered_by_name = false;
+    let (mut ordered_by_name, retried) = (false, first.is_some());
     for _ in 0..MOST_ACTIONS {
         let s = walk.live.state();
         if s.outcome().is_some() || s.turn().number() > walk.last_turn {
@@ -585,6 +583,8 @@ pub(super) fn walk(
             } else if picks.is_empty() && d.prompt.purpose == Purpose::LegendRule {
                 // Two copies of one legendary partner are alike, so either is kept.
                 picks.extend(walk.live.picks(&d).first().map(|&(_, action)| action));
+            } else if picks.is_empty() && d.kind == DecisionKind::Target {
+                picks.extend(silent::one_of_alike(&mut walk, &d));
             } else if ordered_by_name {
                 walk.run.unordered = true;
             }
@@ -645,7 +645,7 @@ pub(super) fn walk(
         {
             walk.trigger_order.push((card, ability));
         }
-        if act(&mut walk.live, &mut walk.run.actions, action)? {
+        if silent::act_in_run(&mut walk, action, retried)? {
             break;
         }
     }
