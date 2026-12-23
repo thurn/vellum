@@ -104,6 +104,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(Prop::Vanilla),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(18),
             ]),
