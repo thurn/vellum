@@ -99,6 +99,14 @@ impl Scope<'_> {
             };
         }
         if let Governed::SpellCosts {
+            change: SpellCost::LessMana(mana),
+            ..
+        } = rule.what
+            && (mana.x != 0 || !mana.hybrid.is_empty())
+        {
+            return Err(Malformed::ReductionSymbols);
+        }
+        if let Governed::SpellCosts {
             spells,
             change: SpellCost::MoreBy(amount),
         } = rule.what

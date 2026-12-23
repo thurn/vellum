@@ -54,7 +54,7 @@ from .card_facts import (
     payment_position,
 )
 from . import xmage_counters, xmage_start
-from .xmage_start import life_setup
+from .xmage_start import declined_transforms, life_setup
 from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
 from .xmage_meld import meld_partner
@@ -359,6 +359,7 @@ class Exporter:
                 self.setup, self.first_turn, self.player, self.cards
             )
         )
+        self.lines.extend(declined_transforms(self.setup, self.player, self.cards))
         self.cards.refuse_identical_damage_replacements(self.setup)
         for seat, setup in enumerate(cast(list[Json], self.setup["players"])):
             who = self.player(seat)

@@ -471,6 +471,15 @@ pub enum SpellCost {
     /// [`Less`]: SpellCost::Less
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     LessBy(&'static Amount),
+    /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
+    /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
+    /// reduced by an amount of colored mana that exceeds its mana component of that color, the
+    /// cost's mana component of that color is reduced to nothing and the cost's generic mana
+    /// component is reduced by the difference." The reduction has no {X}, hybrid or Phyrexian
+    /// symbol. Aang, Master of Elements's.
+    ///
+    /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
+    LessMana(&'static ManaCost),
     /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
     /// the total mana, X counted at its value, applied after every increase and reduction,
     /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total

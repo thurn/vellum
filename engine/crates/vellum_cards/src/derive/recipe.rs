@@ -334,21 +334,11 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
         TriggerEvent::RingTempts => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.
-        TriggerEvent::Acts(acts) => [
-            Act::Scry,
-            Act::Surveil,
-            Act::SearchOwnLibrary,
-            Act::Crews,
-            Act::Saddles,
-            Act::BecomesCrewed,
-            Act::BecomesSaddled,
-            Act::DayNightChanges,
-            Act::Airbends,
-        ]
-        .into_iter()
-        .filter(|&act| acts.has(act))
-        .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
-        .collect(),
+        TriggerEvent::Acts(acts) => acts::ALL
+            .into_iter()
+            .filter(|&act| acts.has(act))
+            .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
+            .collect(),
         TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
@@ -598,6 +588,7 @@ fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
                 SpellCost::More(n) | SpellCost::AtLeast(n) => n,
                 SpellCost::Less(_)
                 | SpellCost::LessBy(_)
+                | SpellCost::LessMana(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::PerExtraTarget(_) => 0,
             };

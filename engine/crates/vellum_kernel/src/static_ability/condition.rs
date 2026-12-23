@@ -55,6 +55,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::WasControlledBy(..)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
@@ -104,6 +105,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::WasControlledBy(..)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
@@ -155,6 +157,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::WonFlip
         | Condition::WonClash
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
@@ -328,6 +331,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::SpentMana(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
@@ -411,6 +415,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::WasControlledBy(..)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
@@ -728,6 +733,7 @@ pub fn holds<L: Layout>(
         | Condition::SpentMana(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }

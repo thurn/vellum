@@ -126,8 +126,9 @@ pub(super) fn paid_removal(
 }
 
 /// `player` performs `act` with a spell of their own: Era of Enlightenment's first chapter
-/// scries 2 as it enters, Consider surveils 1, Demonic Tutor searches their library and
-/// Airbending Lesson airbends a vanilla creature of theirs. `None` for an act no spell performs.
+/// scries 2 as it enters, Consider surveils 1, Demonic Tutor searches their library, Airbending
+/// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. `None` for
+/// an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -139,13 +140,13 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             names::DEMONIC_TUTOR,
         ),
         Act::Airbends => ("airbend", names::PLAINS, 3, names::AIRBENDING_LESSON),
+        Act::Earthbends => ("earthbend", names::FOREST, 4, names::EARTHBENDING_LESSON),
         Act::Crews
         | Act::Saddles
         | Act::BecomesCrewed
         | Act::BecomesSaddled
         | Act::DayNightChanges
         | Act::Expend
-        | Act::Earthbends
         | Act::Firebends
         | Act::Waterbends => return None,
     };

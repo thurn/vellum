@@ -493,6 +493,16 @@ impl GameTable {
             tally_layers,
             cast_filters,
         );
+        // The acts of bending are noted for a card that asks for them later in the turn, whether
+        // or not any card triggers on one.
+        let listens_anywhere = if (tallies
+            .place(crate::trackers::Count::Bends, vellum_card::Span::ThisTurn))
+        .is_some()
+        {
+            listens_anywhere | EventKind::Acted
+        } else {
+            listens_anywhere
+        };
         let mut table = Self {
             format,
             cards,

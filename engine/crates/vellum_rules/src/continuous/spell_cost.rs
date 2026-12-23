@@ -21,6 +21,9 @@ use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
+mod changes;
+use changes::CostChanges;
+
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
 /// leave it, as "Noncreature spells cost {1} more to cast." does. `spell` is the card being
@@ -46,7 +49,7 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
 
 /// Active spell-cost rule changes for one player in one state, cached once per decision.
 pub(crate) struct SpellCosts<L: Layout> {
-    any: (u64, u64, u8),
+    any: CostChanges,
     active: [Option<(RuleId, L::Slot)>; 8],
     len: u8,
     overflow: bool,
@@ -58,7 +61,7 @@ impl<L: Layout> SpellCosts<L> {
     #[inline(never)]
     pub(crate) fn of(s: &State<L>, t: &GameTable, player: Seat) -> Self {
         let rules = t.rules_of(RuleKind::SpellCost);
-        let (mut any, mut active, mut len) = ((0u64, 0u64, 0u8), [None; 8], 0usize);
+        let (mut any, mut active, mut len) = (CostChanges::default(), [None; 8], 0usize);
         if rules.is_empty() || first_spell_has_no_tax(s, t, player, rules) {
             return SpellCosts {
                 any,
@@ -95,7 +98,7 @@ impl<L: Layout> SpellCosts<L> {
                     )
                 {
                     // See CR 601.2f and see CR 601.2i: the new spell has yet to become cast.
-                    any.0 += *spells_cast.get_or_insert_with(|| {
+                    any.more += *spells_cast.get_or_insert_with(|| {
                         u64::from(
                             s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
                                 .to_u32_saturating(),
@@ -115,7 +118,7 @@ impl<L: Layout> SpellCosts<L> {
                 if matches!(spells, Filter::Any)
                     && !matches!(change, SpellCost::LessBy(_) | SpellCost::MoreBy(_))
                 {
-                    add_cost_change(change, 0, &mut any.0, &mut any.1, &mut any.2);
+                    any.add(change, 0);
                 } else {
                     active[len] = Some((id, slot));
                     len += 1;
@@ -179,15 +182,13 @@ impl<L: Layout> SpellCosts<L> {
             let rules = t.rules_of(RuleKind::SpellCost);
             return changed_cost(s, t, rules, player, spell, face, x, cost);
         }
-        let (mut more, mut less, mut floor) = self.any;
+        let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
-        if self.len == 0 && (more | less | u64::from(floor)) == 0 && !own {
+        if self.len == 0 && changes.is_none() && !own {
             return Ok(cost);
         }
         if own {
-            own_changes(
-                s, t, player, spell, face, x, &mut more, &mut less, &mut floor,
-            )?;
+            own_changes(s, t, player, spell, face, x, &mut changes)?;
         }
         for (id, source) in self.active[..usize::from(self.len)].iter().flatten() {
             let Governed::SpellCosts { spells, change } = t.rule(*id).what else {
@@ -209,12 +210,13 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::More(_)
                     | SpellCost::Less(_)
                     | SpellCost::AtLeast(_)
+                    | SpellCost::LessMana(_)
                     | SpellCost::PerExtraTarget(_) => 0,
                 };
-                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+                changes.add(change, by);
             }
         }
-        Ok(apply_cost_changes(cost, more, less, floor))
+        Ok(changes.apply(cost))
     }
 }
 
@@ -236,7 +238,9 @@ fn last_drop_in_filter(
             let before = accepts(whole, face, x - 1);
             let after = accepts(whole, face, x);
             match change {
-                SpellCost::Less(_) | SpellCost::LessBy(_) => (!before && after).then_some(x),
+                SpellCost::Less(_) | SpellCost::LessBy(_) | SpellCost::LessMana(_) => {
+                    (!before && after).then_some(x)
+                }
                 SpellCost::More(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::AtLeast(_)
@@ -319,24 +323,6 @@ fn has_chosen_name<L: Layout>(
         })
 }
 
-/// Adds a change to the totals of increases, reductions and the greatest floor. `by` is the
-/// evaluated dynamic amount, found by the caller.
-#[inline]
-fn add_cost_change(change: SpellCost, by: u32, more: &mut u64, less: &mut u64, floor: &mut u8) {
-    // At most one byte per rule per permanent, of which the slot pool has at most 512, and
-    // a count of at most `u32::MAX` for each.
-    match change {
-        SpellCost::More(n) => *more += u64::from(n),
-        SpellCost::MoreBy(_) => *more += u64::from(by),
-        SpellCost::Less(n) => *less += u64::from(n),
-        SpellCost::LessBy(_) => *less += u64::from(by),
-        SpellCost::AtLeast(n) => *floor = (*floor).max(n),
-        // Strive's colored increase is added with the spell's other costs, before the rule
-        // changes (`casting::strive`), so it counts 0 here.
-        SpellCost::PerExtraTarget(_) => {}
-    }
-}
-
 /// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's
 /// controller as "you", and a tax reads the spell's caster.
 #[inline]
@@ -361,6 +347,7 @@ fn count_of<L: Layout>(
         SpellCost::More(_)
         | SpellCost::Less(_)
         | SpellCost::AtLeast(_)
+        | SpellCost::LessMana(_)
         | SpellCost::PerExtraTarget(_) => Ok(0),
     }
 }
@@ -387,9 +374,7 @@ fn own_changes<L: Layout>(
     spell: L::Slot,
     face: &Face,
     x: u64,
-    more: &mut u64,
-    less: &mut u64,
-    floor: &mut u8,
+    changes: &mut CostChanges,
 ) -> Result<(), Full> {
     for ability in face.abilities {
         let Some(rule) = ability.rule() else {
@@ -415,22 +400,9 @@ fn own_changes<L: Layout>(
         #[cfg(debug_assertions)]
         crate::coverage::hit(ability);
         let by = count_of(s, t, spell, player, player, change)?;
-        add_cost_change(change, by, more, less, floor);
+        changes.add(change, by);
     }
     Ok(())
-}
-
-#[inline]
-fn apply_cost_changes<S: SymbolCount>(
-    mut cost: ManaCost<u64, S>,
-    more: u64,
-    less: u64,
-    floor: u8,
-) -> ManaCost<u64, S> {
-    // Generic cost floors at zero. The minimum applies after all increases and reductions.
-    let floor = u64::from(floor).saturating_sub(cost.payment_symbols());
-    cost.generic = (cost.generic + more).saturating_sub(less).max(floor);
-    cost
 }
 
 #[inline]
@@ -485,8 +457,8 @@ fn first_spell_has_no_tax<L: Layout>(
 /// reductions apply, the player may apply them in any order. If the mana component of the
 /// total cost is reduced to nothing by cost reduction effects, it is considered to be {0}.
 /// It can't be reduced to less than {0}." Then the greatest floor: "Once the total cost is
-/// determined, any effects that directly affect the total cost are applied." A reduction leaves
-/// colored and hybrid symbols as they are (see [CR 118.7a]): "Effects that reduce a cost by an
+/// determined, any effects that directly affect the total cost are applied." A reduction
+/// by generic mana leaves colored and hybrid symbols as they are (see [CR 118.7a]): "Effects that reduce a cost by an
 /// amount of generic mana affect only the generic mana component of that cost. They can't affect
 /// the colored or colorless mana components of that cost."
 ///
@@ -506,14 +478,12 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     x: u64,
     cost: ManaCost<u64, S>,
 ) -> Result<ManaCost<u64, S>, Full> {
-    let (mut more, mut less, mut floor) = (0u64, 0u64, 0u8);
+    let mut changes = CostChanges::default();
     if t.can(Capability::SelfCostReduction) {
-        own_changes(
-            s, t, player, spell, face, x, &mut more, &mut less, &mut floor,
-        )?;
+        own_changes(s, t, player, spell, face, x, &mut changes)?;
     }
     if first_spell_has_no_tax(s, t, player, rules) {
-        return Ok(apply_cost_changes(cost, more, less, floor));
+        return Ok(changes.apply(cost));
     }
     let mut matching = Rules::NONE;
     for id in rules.iter() {
@@ -528,7 +498,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         }
     }
     if matching.is_empty() {
-        return Ok(apply_cost_changes(cost, more, less, floor));
+        return Ok(changes.apply(cost));
     }
     let merges = t.can(Capability::Merges);
     let lost = s.any_abilities_lost();
@@ -550,11 +520,11 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = count_of(s, t, slot, d.controller, player, change)?;
-                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+                changes.add(change, by);
             }
         }
     }
-    Ok(apply_cost_changes(cost, more, less, floor))
+    Ok(changes.apply(cost))
 }
 
 /// The targets chosen so far for `spell`, if it is on the stack being cast or cast: none
@@ -664,7 +634,7 @@ pub(crate) fn target_raise<L: Layout>(
     x: u64,
     targets: &[Target<L>],
 ) -> Result<i64, Full> {
-    let (mut more, mut less, mut floor) = (0u64, 0u64, 0u8);
+    let mut changes = CostChanges::default();
     if t.can(Capability::SelfCostReduction)
         && let Some(spell) = spell
     {
@@ -678,7 +648,7 @@ pub(crate) fn target_raise<L: Layout>(
                 && interpret::condition_holds_for(s, t, spell, player, ability)
             {
                 let by = count_of(s, t, spell, player, player, change)?;
-                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+                changes.add(change, by);
             }
         }
     }
@@ -696,12 +666,12 @@ pub(crate) fn target_raise<L: Layout>(
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = count_of(s, t, slot, d.controller, player, change)?;
-                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+                changes.add(change, by);
             }
         }
     }
     let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-    Ok(wide(more).saturating_sub(wide(less)))
+    Ok(wide(changes.more).saturating_sub(wide(changes.less_in_all())))
 }
 
 /// Whether every rule in the game that changes what a spell costs by what it targets can only

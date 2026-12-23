@@ -117,3 +117,38 @@ def test_an_optional_trigger_of_the_start_step_is_declined() -> None:
     ]
     assert declined("Optional", "Upkeep") == []
     assert declined("Required", "PrecombatMain") == []
+
+
+class Transformer:
+    """A card store whose card asks at each upkeep whether to transform its back face."""
+
+    faces = {"Aang": [{"name": "Aang"}, {"name": "Master"}]}
+    oracle = {
+        "Aang": "Flying",
+        "Master": "Flying\nAt the beginning of each upkeep, you may transform Master.",
+    }
+
+    def abilities(self, card: str, face: int = 0) -> list[Json]:
+        asks: Json = {"kind": "Transform", "objects": "This", "may": True}
+        upkeep: Json = {"trigger_step": "Upkeep", "instructions": [asks]}
+        return [upkeep] if face == 1 else []
+
+
+@pytest.mark.parametrize(
+    ("step", "face", "declined"),
+    [("PrecombatMain", 1, 1), ("PrecombatMain", 0, 0), ("Upkeep", 1, 0)],
+)
+def test_an_upkeep_before_the_start_declines_to_transform(
+    step: str, face: int, declined: int
+) -> None:
+    """XMage plays the start turn's upkeep, which the setup of a later step has passed."""
+    setup: Json = {
+        "step": step,
+        "players": [
+            {"battlefield": []},
+            {"battlefield": [{"card": "Aang", "face": face}]},
+        ],
+    }
+    player = ["playerA", "playerB"].__getitem__
+    found = xmage_start.declined_transforms(setup, player, cast(Cards, Transformer()))
+    assert found == ["setChoice(playerB, false);"] * declined

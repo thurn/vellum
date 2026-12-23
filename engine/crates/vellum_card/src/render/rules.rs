@@ -509,6 +509,11 @@ impl Ctx {
                 let less = self.less_by(*amount, "cast");
                 format!("{} cost {less}", noun.plural(Kind::Spell))
             }
+            SpellCost::LessMana(mana) => format!(
+                "{} cost {} less to cast",
+                noun.plural(Kind::Spell),
+                super::words::mana_text(*mana)
+            ),
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!(
@@ -601,6 +606,10 @@ impl Ctx {
             SpellCost::LessBy(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
             }
+            SpellCost::LessMana(mana) => format!(
+                "this spell costs {} less to cast",
+                super::words::mana_text(*mana)
+            ),
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")

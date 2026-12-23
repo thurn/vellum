@@ -178,6 +178,13 @@ impl<L: Layout> Scene<'_, L> {
                             .is_zero()
                     })
             }
+            // Whether each of the players has done every way of bending this turn, noted in a
+            // game with a card that asks (`vellum_kernel`'s `Count::Bends`).
+            Condition::BentAll(players) => self.every(players, |s, player| {
+                s.counted(self.t, Count::Bends, vellum_card::Span::ThisTurn, player)
+                    .to_i64()
+                    == i64::from(vellum_card::Act::ALL_BENDS)
+            }),
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
             // See CR 506.2: "that player, planeswalkers they control, and battles they

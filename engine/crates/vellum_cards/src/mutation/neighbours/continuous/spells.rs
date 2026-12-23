@@ -43,12 +43,28 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                 )
             })
             .collect(),
+        // One symbol of each type fewer.
+        SpellCost::LessMana(less) => (0..less.symbols.len())
+            .filter(|&i| less.symbols[i] > 0)
+            .map(|i| {
+                let mut fewer = *less;
+                fewer.symbols[i] -= 1;
+                (
+                    format!("one {:?} less", vellum_card::ManaColor::ALL[i]),
+                    Governed::SpellCosts {
+                        spells,
+                        change: SpellCost::LessMana(leak(fewer)),
+                    },
+                )
+            })
+            .collect(),
         SpellCost::More(n) | SpellCost::Less(n) | SpellCost::AtLeast(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
                 SpellCost::Less(_) => SpellCost::Less,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessBy(_)
+                | SpellCost::LessMana(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };

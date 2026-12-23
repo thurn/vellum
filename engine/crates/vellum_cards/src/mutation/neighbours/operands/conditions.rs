@@ -100,6 +100,7 @@ fn player_condition_parts(
         Condition::DrewInDrawStep(who) => {
             player_condition(who, Condition::DrewInDrawStep, rebuild, valid)
         }
+        Condition::BentAll(who) => player_condition(who, Condition::BentAll, rebuild, valid),
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
         }

@@ -652,6 +652,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::WonFlip
         | Condition::WonClash
         | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
         | Condition::TurnOf(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }

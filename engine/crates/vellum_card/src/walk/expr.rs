@@ -226,6 +226,7 @@ impl Condition {
                 ..
             }
             | Condition::DrewInDrawStep(players)
+            | Condition::BentAll(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)

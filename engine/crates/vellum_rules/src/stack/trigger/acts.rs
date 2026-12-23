@@ -1,6 +1,6 @@
 //! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils or searches
 //! their library; a creature crews a Vehicle or saddles a Mount; a Vehicle or Mount becomes
-//! crewed or saddled; day becomes night or night becomes day. No
+//! crewed or saddled; day becomes night or night becomes day; a player bends. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
 //! here, once the act is done, in a game whose cards listen for acts.
 //!
@@ -12,13 +12,15 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{StackEntry, State};
+use crate::state::{Count, StackEntry, State};
 use crate::table::GameTable;
+use vellum_card::Span;
 use vellum_kernel::Number as _;
 
 /// Matches `player` performing `act`, a player's act with no object, against the act triggers
 /// of the game. Its callers test first that a card of the game listens for acts
-/// (`EventKind::Acted`), so a game without one pays that test alone.
+/// (`EventKind::Acted`), so a game without one pays that test alone. A way of bending is first
+/// noted for the turn (`Count::Bends`), so that an ability it triggers finds it done.
 #[cold]
 #[inline(never)]
 pub(crate) fn player_acted<L: Layout>(
@@ -27,6 +29,12 @@ pub(crate) fn player_acted<L: Layout>(
     player: Seat,
     act: Act,
 ) -> Result<(), Full> {
+    if let Some(bend) = act.bend_bit() {
+        let done = s.counted(t, Count::Bends, Span::ThisTurn, player);
+        if done.to_i64() & i64::from(bend) == 0 {
+            s.count_by(t, Count::Bends, player, L::Count::from(bend))?;
+        }
+    }
     match_kind(
         s,
         t,
@@ -135,17 +143,24 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
 /// The ability of `entry` has just resolved: if it is a crew ability, its Vehicle becomes
 /// crewed (see [CR 702.122e]: "'Whenever [this Vehicle] becomes crewed' means 'Whenever a crew
 /// ability of [this Vehicle] resolves.'"). A saddle ability's Mount becomes saddled the same way
-/// (see CR 702.171b). Its callers test first that a card of the game listens for acts.
+/// (see CR 702.171b). If it is a firebending ability, its controller firebends
+/// (see [CR 702.189b]): "An ability that triggers whenever a player firebends triggers whenever a
+/// firebending ability they control resolves." Its callers test first that a card of the game
+/// listens for acts.
 ///
 /// [CR 702.122e]: https://yawgatog.com/resources/magic-rules/#R702122e
+/// [CR 702.189b]: https://yawgatog.com/resources/magic-rules/#R702189b
 #[cold]
 #[inline(never)]
-pub(crate) fn mount_resolved<L: Layout>(
+pub(crate) fn act_resolved<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     ability: &Ability,
 ) -> Result<(), Full> {
+    if ability.is_firebending() {
+        return player_acted(s, t, entry.controller(), Act::Firebends);
+    }
     let Some(act) = mount_act(ability, Act::BecomesCrewed, Act::BecomesSaddled) else {
         return Ok(());
     };

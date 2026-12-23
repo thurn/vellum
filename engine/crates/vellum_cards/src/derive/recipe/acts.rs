@@ -1,6 +1,7 @@
 //! Openings in which a permanent acts or day and night change: a creature crews Smuggler's
 //! Copter or saddles Caustic Bronco, the card's own crew or saddle ability resolves, and day
-//! becomes night as the opponent's turn begins after a turn without spells (see CR 502.2).
+//! becomes night as the opponent's turn begins after a turn without spells (see CR 502.2). And
+//! the ways a player bends without a spell: Giant Koi's waterbend and Fire Sages's firebending.
 
 use vellum_card::{Act, Acts, CardDef, Seat, TimeOfDay};
 use vellum_engine::TurnStep;
@@ -8,10 +9,26 @@ use vellum_scenario::{Action, P0};
 
 use super::Opening;
 use crate::derive::play::Stimulus;
-use crate::derive::position::{LAST_TURN, Place};
+use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
-/// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act,
+/// Each act that some opening performs, here or in [`super::spells::act`].
+pub(super) const ALL: [Act; 12] = [
+    Act::Scry,
+    Act::Surveil,
+    Act::SearchOwnLibrary,
+    Act::Crews,
+    Act::Saddles,
+    Act::BecomesCrewed,
+    Act::BecomesSaddled,
+    Act::DayNightChanges,
+    Act::Airbends,
+    Act::Earthbends,
+    Act::Firebends,
+    Act::Waterbends,
+];
+
+/// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
 /// which a spell performs ([`super::spells::act`]).
 ///
 /// A permanent's acts are played by player 0 only. The opponent starts with creatures of their
@@ -48,15 +65,31 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
                 .push(Stimulus::PassUntil(LAST_TURN, TurnStep::Upkeep));
             Some(out)
         }
+        // Giant Koi's first ability is waterbend {3}, paid with three Islands or by tapping.
+        Act::Waterbends => {
+            let mut out = activate_other(def, place, player, ("waterbend", names::GIANT_KOI, 0));
+            for _ in 0..3 {
+                out.permanent(player, names::ISLAND);
+            }
+            Some(out)
+        }
+        // Fire Sages has firebending 1 and attacks.
+        Act::Firebends => {
+            let mut out = Opening::new(def, place, "firebend");
+            out.permanent(player, names::FIRE_SAGES);
+            out.admit(def, names::FIRE_SAGES);
+            let turn = if player == P0 { TURN } else { LAST_TURN };
+            out.stimuli
+                .push(Stimulus::PassUntil(turn, TurnStep::EndOfCombat));
+            out.stimuli.push(Stimulus::Keep);
+            Some(out)
+        }
         Act::Scry
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend
         | Act::Airbends
-        // No rule raises the other bending acts yet.
-        | Act::Earthbends
-        | Act::Firebends
-        | Act::Waterbends => None,
+        | Act::Earthbends => None,
     }
 }
 

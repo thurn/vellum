@@ -295,6 +295,9 @@ pub enum Malformed {
     /// works on the stack, for its caster and every spell (strive's, [`crate::Ability::strive`]):
     /// its colored increase is added only to the spell's own total cost.
     Strive,
+    /// A [`crate::SpellCost::LessMana`] with an {X}, hybrid or Phyrexian symbol, whose choice
+    /// as the reduction applies (see CR 118.7e) no player is asked.
+    ReductionSymbols,
     /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana.
     ManaChange,
     /// More than one of [`crate::CastTerms::instead`], [`crate::CastTerms::free`] and
@@ -536,6 +539,9 @@ impl Malformed {
             }
             Malformed::Strive => {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
+            }
+            Malformed::ReductionSymbols => {
+                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone: escalate a reduction with an {X}, hybrid or Phyrexian symbol in `data/card-escalations.json`"
             }
             Malformed::CastInstead => {
                 "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"

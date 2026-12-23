@@ -64,6 +64,11 @@ pub enum Condition {
     ///
     /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
     DrewInDrawStep(Players),
+    /// "If [player] has done all four this turn", of the four ways of bending
+    /// ([`crate::Acts::BENDS`]): there is such a player, and every one has waterbent, earthbent,
+    /// firebent and airbent this turn, whatever was on the battlefield as they did. Avatar
+    /// Aang's.
+    BentAll(Players),
     /// "If it's your turn", "if it's [player]'s turn": the active player ([CR 102.1]: "The
     /// active player is the player whose turn it is.") is one of `players`.
     ///
@@ -280,6 +285,7 @@ impl Condition {
             },
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
             Condition::DrewInDrawStep(players)
+            | Condition::BentAll(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -340,6 +346,7 @@ impl Condition {
                 None => false,
             },
             Condition::DrewInDrawStep(players)
+            | Condition::BentAll(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -411,6 +418,7 @@ impl Condition {
                 | Condition::WonClash
                 | Condition::MeldPair(_)
                 | Condition::DrewInDrawStep(_)
+                | Condition::BentAll(_)
                 | Condition::TurnOf(_)
                 | Condition::BeenAttackedThisStep(_)
                 | Condition::During { .. }

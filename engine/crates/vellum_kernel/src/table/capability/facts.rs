@@ -335,6 +335,10 @@ fn tally_reader<'a>(
             if !reads.contains(&read) {
                 reads.push(read);
             }
+        } else if let Node::Condition(Condition::BentAll(_)) = node {
+            if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
+                reads.push((Count::Bends, Span::ThisTurn));
+            }
         } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
             *seen = true;
             if flagged != Some(core::ptr::from_ref(amount))

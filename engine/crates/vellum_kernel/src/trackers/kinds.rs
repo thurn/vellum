@@ -186,6 +186,11 @@ kinds! {
         ///
         /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
         SpellKindsCast = "kinds of spell cast this turn, one bit each" => None,
+        /// The ways of bending the player has done this turn, as the sum of their
+        /// `vellum_card::Act::bend_bit`s, so one place holds the set of all four. Each is added
+        /// once a turn (`vellum_rules`' `player_acted`). `vellum_card`'s `Condition::BentAll`
+        /// reads it.
+        Bends = "ways of bending this turn, as a set of bits" => None,
     }
 }
 

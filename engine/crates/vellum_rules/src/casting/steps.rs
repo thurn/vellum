@@ -581,6 +581,9 @@ pub(super) fn finish<L: Layout>(
     if asks_crime(t) {
         top_crime(s, t)?;
     }
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        parts::waterbent(s, t, &c)?;
+    }
     Ok(())
 }
 

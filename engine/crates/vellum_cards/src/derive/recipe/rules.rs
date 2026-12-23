@@ -378,6 +378,7 @@ fn cost_openings(
 ) -> Vec<Opening> {
     let generic = match change {
         SpellCost::Less(n) => n.saturating_add(1),
+        SpellCost::LessMana(_) => 1,
         _ => 0,
     };
     let other = Filter::Not(Box::leak(Box::new(spells)));

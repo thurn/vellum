@@ -9,6 +9,7 @@ pub mod actions;
 pub mod aggregates;
 pub mod attached_bans;
 pub mod attackers_count;
+pub mod bending;
 pub mod block_triggers;
 pub mod casting;
 pub mod choices;
@@ -93,6 +94,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     aggregates::BY_CARD,
     attached_bans::BY_CARD,
     attackers_count::BY_CARD,
+    bending::BY_CARD,
     block_triggers::BY_CARD,
     casting::BY_CARD,
     choices::BY_CARD,

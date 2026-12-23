@@ -1994,6 +1994,71 @@
       "covered": "Governed::CastFromLibraryTop"
     }
   ],
+  "Avatar Aang // Aang, Master of Elements": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "2740f9dc72da",
+      "covered": "Effect::AddManaUntilEndOfCombat"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "8fb0f3d0c784",
+      "covered": "Ability::firebending"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "34aa1afcd8e4",
+      "covered": "Ability::firebending"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "889b8c10da1e",
+      "covered": "RuleChange::spell_costs"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "48a3344dab8e",
+      "covered": "Act::Earthbends"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "40c5b808e69f",
+      "covered": "Effect::AddManaUntilEndOfCombat"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "87b40a513534",
+      "scenario": [
+        "The fourth way of bending in a turn transforms Avatar Aang"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2ed9c15fe0aa",
+      "covered": "Ability::firebending"
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "c09a8a64aca5",
+      "scenario": [
+        "The fourth way of bending in a turn transforms Avatar Aang"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "6233043a5fe1",
+      "scenario": [
+        "Waterbending, earthbending and firebending each draw Avatar Aang a card"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "44da57744f32",
+      "scenario": [
+        "Waterbending, earthbending and firebending each draw Avatar Aang a card"
+      ]
+    }
+  ],
   "Axgard Braggart": [
     {
       "published_at": "2021-02-05",

@@ -233,6 +233,21 @@ impl CostPart {
         )
     }
 
+    /// Whether it is the part of a waterbend cost paid by tapping ([`CostPart::waterbend`],
+    /// [`CostPart::waterbend_x`]), so the cost it is in is a waterbend cost.
+    pub const fn is_waterbend(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    measure: Measure::ForGeneric(_) | Measure::ForGenericX,
+                    ..
+                },
+            )
+        )
+    }
+
     /// The part of "Waterbend {X}" paid by tapping (CR 701.67a): [`CostPart::waterbend`]'s, for
     /// as much generic mana as the X announced for the spell or ability. It stands beside a
     /// mana cost with {X}.

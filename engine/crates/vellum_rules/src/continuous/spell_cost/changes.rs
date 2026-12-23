@@ -1,0 +1,206 @@
+//! The increases, reductions and minimum of a spell's total cost, added up and then applied
+//! together.
+//!
+//! Implements: CR 118.7b, CR 118.7c, CR 118.7d
+
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_card::{ManaCost, SpellCost};
+
+/// What the rule changes found so far do to the total cost of one spell.
+#[derive(Clone, Copy, Default)]
+pub(super) struct CostChanges {
+    /// The generic mana of the increases.
+    pub(super) more: u64,
+    /// The generic mana of the reductions.
+    pub(super) less: u64,
+    /// The mana of the reductions with symbols ([`SpellCost::LessMana`]): a count of
+    /// [`SYMBOL_BITS`] for each [`vellum_card::ManaColor`] index. One number, so that a game
+    /// with no such reduction only tests it for zero.
+    less_symbols: u128,
+    /// The greatest minimum.
+    floor: u8,
+}
+
+/// The bits of one count of [`CostChanges::less_symbols`]. A rule adds at most one byte to a
+/// count, so 4,096 rules fit, more than the permanents of a game have.
+const SYMBOL_BITS: usize = 20;
+
+impl CostChanges {
+    /// Whether they leave every cost as it is.
+    #[inline]
+    pub(super) fn is_none(&self) -> bool {
+        (self.more | self.less | u64::from(self.floor)) == 0 && self.less_symbols == 0
+    }
+
+    /// Adds a change. `by` is the evaluated dynamic amount, found by the caller.
+    #[inline]
+    pub(super) fn add(&mut self, change: SpellCost, by: u32) {
+        // At most one byte per rule per permanent, of which the slot pool has at most 512, and
+        // a count of at most `u32::MAX` for each.
+        match change {
+            SpellCost::More(n) => self.more += u64::from(n),
+            SpellCost::MoreBy(_) => self.more += u64::from(by),
+            SpellCost::Less(n) => self.less += u64::from(n),
+            SpellCost::LessBy(_) => self.less += u64::from(by),
+            SpellCost::LessMana(mana) => self.add_mana(mana),
+            SpellCost::AtLeast(n) => self.floor = self.floor.max(n),
+            // Strive's colored increase is added with the spell's other costs, before the rule
+            // changes (`casting::strive`), so it counts 0 here.
+            SpellCost::PerExtraTarget(_) => {}
+        }
+    }
+
+    /// Adds a reduction by `mana`.
+    #[cold]
+    #[inline(never)]
+    fn add_mana(&mut self, mana: &ManaCost) {
+        self.less += u64::from(mana.generic);
+        for (color, n) in mana.symbols.into_iter().enumerate() {
+            self.less_symbols += u128::from(n) << (color * SYMBOL_BITS);
+        }
+    }
+
+    /// The symbols of the reductions, by [`vellum_card::ManaColor`] index.
+    fn symbols(&self) -> [u64; 6] {
+        core::array::from_fn(|color| {
+            let count = self.less_symbols >> (color * SYMBOL_BITS);
+            (count & ((1 << SYMBOL_BITS) - 1)) as u64
+        })
+    }
+
+    /// All the mana of the reductions, whatever its type.
+    pub(super) fn less_in_all(&self) -> u64 {
+        self.less + self.symbols().iter().sum::<u64>()
+    }
+
+    /// `cost` with the changes made.
+    #[inline]
+    pub(super) fn apply<S: SymbolCount>(&self, mut cost: ManaCost<u64, S>) -> ManaCost<u64, S> {
+        let mut less = self.less;
+        if self.less_symbols != 0 {
+            less += take_symbols(&mut cost, self.symbols());
+        }
+        // Generic cost floors at zero. The minimum applies after all increases and reductions.
+        let floor = u64::from(self.floor).saturating_sub(cost.payment_symbols());
+        cost.generic = (cost.generic + self.more).saturating_sub(less).max(floor);
+        cost
+    }
+}
+
+/// Takes the symbols `left` from the symbols of `cost`, and returns how many are left over to
+/// reduce its generic mana ([CR 118.7c]): "If a cost is reduced by an amount of colored mana
+/// that exceeds its mana component of that color, the cost's mana component of that color is
+/// reduced to nothing and the cost's generic mana component is reduced by the difference." With
+/// none of that color in the cost, the whole amount is left over ([CR 118.7b]): "If a cost is
+/// reduced by an amount of colored or colorless mana, but the cost doesn't require mana of that
+/// type, the cost is reduced by that amount of generic mana." Colorless mana is the same
+/// ([CR 118.7d]): "If a cost is reduced by an amount of colorless mana that exceeds its colorless
+/// mana component, the cost's colorless mana component is reduced to nothing and the cost's
+/// generic mana component is reduced by the difference."
+///
+/// A hybrid symbol is reduced as whichever half the caster would announce (see CR 601.2b), so
+/// a color left over takes a hybrid symbol with that half before any generic mana, which
+/// leaves the caster the cost that is easiest to pay.
+///
+/// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
+/// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
+/// [CR 118.7d]: https://yawgatog.com/resources/magic-rules/#R1187d
+#[cold]
+#[inline(never)]
+fn take_symbols<S: SymbolCount>(cost: &mut ManaCost<u64, S>, mut left: [u64; 6]) -> u64 {
+    let phyrexian = cost.phyrexian_color();
+    for (symbols, left) in cost.symbols.iter_mut().zip(&mut left) {
+        let taken = (*left).min((*symbols).into());
+        *symbols -= S::try_from(taken).unwrap_or(S::NO_SYMBOLS);
+        *left -= taken;
+    }
+    // A Phyrexian symbol is also one of its color's symbols, so no more are left than those.
+    if let Some(color) = phyrexian {
+        let symbols: u64 = cost.symbols[color].into();
+        let kept = u64::from(cost.phyrexian()).min(symbols);
+        cost.hybrid = (cost.hybrid).with_phyrexian(u8::try_from(kept).unwrap_or(u8::MAX));
+    }
+    while let Some((color, pair)) = next_hybrid(cost, &left) {
+        cost.hybrid = cost.hybrid.without_one(pair);
+        left[color] -= 1;
+    }
+    left.iter().sum()
+}
+
+/// The next hybrid symbol to reduce, and the color that reduces it: the color left over that the
+/// fewest hybrid symbols have as a half goes first, so that it isn't left with none.
+fn next_hybrid<S: SymbolCount>(cost: &ManaCost<u64, S>, left: &[u64; 6]) -> Option<(usize, u8)> {
+    let halves = |color: usize| {
+        let with_it = move |&(pair, _): &(u8, u64)| pair & (1 << color) != 0;
+        cost.hybrid.pairs().filter(with_it)
+    };
+    let color = (0..5)
+        .filter(|&color| left[color] > 0 && halves(color).next().is_some())
+        .min_by_key(|&color| halves(color).map(|(_, n)| n).sum::<u64>())?;
+    // Of its symbols, one whose other half has no color left over to reduce it, if any.
+    halves(color)
+        .map(|(pair, _)| pair)
+        .min_by_key(|pair| {
+            (0..5).any(|other| other != color && pair & (1 << other) != 0 && left[other] > 0)
+        })
+        .map(|pair| (color, pair))
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_card::mana;
+
+    use super::*;
+
+    /// `cost` reduced by `less`, both in mana notation.
+    fn reduced(cost: &str, less: &'static ManaCost) -> ManaCost<u64> {
+        let mut changes = CostChanges::default();
+        changes.add(SpellCost::LessMana(less), 0);
+        changes.apply(mana(cost).map_generic(u64::from))
+    }
+
+    static FIVE: ManaCost = mana("{W}{U}{B}{R}{G}");
+
+    #[test]
+    fn a_color_reduces_its_symbols_and_the_rest_reduces_generic_mana() {
+        for (cost, left) in [
+            ("{4}{W}", "{0}"),
+            ("{3}{W}{W}", "{W}"),
+            ("{U}{U}{U}", "{U}{U}"),
+            ("{7}", "{2}"),
+            ("{6}{C}", "{1}{C}"),
+        ] {
+            let left = mana(left).map_generic(u64::from);
+            assert_eq!(reduced(cost, &FIVE), left, "{cost}");
+        }
+    }
+
+    #[test]
+    fn a_color_left_over_reduces_a_hybrid_symbol_before_generic_mana() {
+        for (cost, left) in [
+            ("{4}{W/U}{W/U}", "{1}"),
+            ("{W/U}{W/U}{W/U}", "{W/U}"),
+            ("{2}{W}{W/U}{U/B}", "{0}"),
+            ("{W/U}{U/B}{W/B}", "{0}"),
+        ] {
+            let left = mana(left).map_generic(u64::from);
+            assert_eq!(reduced(cost, &FIVE), left, "{cost}");
+        }
+    }
+
+    #[test]
+    fn a_phyrexian_symbol_is_reduced_as_its_color() {
+        assert_eq!(reduced("{B/P}", &FIVE).total(0), 0);
+        assert_eq!(reduced("{B/P}", &FIVE).phyrexian(), 0);
+        assert_eq!(reduced("{1}{B/P}{B/P}", &FIVE).phyrexian(), 1);
+    }
+
+    #[test]
+    fn an_increase_comes_before_the_reduction() {
+        let mut changes = CostChanges::default();
+        changes.add(SpellCost::LessMana(&FIVE), 0);
+        changes.add(SpellCost::More(3), 0);
+        let cost = changes.apply(mana("{2}{W}").map_generic(u64::from));
+        assert_eq!(cost, mana("{1}").map_generic(u64::from));
+    }
+}

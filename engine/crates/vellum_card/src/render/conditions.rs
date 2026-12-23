@@ -89,6 +89,7 @@ impl Ctx {
                     format!("{what} has the chosen name")
                 }
             }
+            Condition::BentAll(players) => self.done_all_four(players, true),
             Condition::DrewInDrawStep(players) => format!(
                 "{} drew a card in their draw step this turn",
                 self.player(players)
@@ -305,6 +306,7 @@ impl Ctx {
             }
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => "you lose".to_owned(),
+            Condition::BentAll(players) => self.done_all_four(players, false),
             Condition::DrewInDrawStep(players) => format!(
                 "{} didn't draw a card in their draw step this turn",
                 self.player(players)

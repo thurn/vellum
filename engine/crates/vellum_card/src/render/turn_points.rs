@@ -80,6 +80,18 @@ impl Ctx {
         format!("{subject} been attacked this step")
     }
 
+    /// "You've done all four this turn", of the four ways of bending the ability named before
+    /// ([`crate::Condition::BentAll`]).
+    pub(super) fn done_all_four(&mut self, players: Players, holds: bool) -> String {
+        let subject = match (players == Players::You, holds) {
+            (true, true) => "you've".to_owned(),
+            (true, false) => "you haven't".to_owned(),
+            (false, true) => format!("{} has", self.player(players)),
+            (false, false) => format!("{} hasn't", self.player(players)),
+        };
+        format!("{subject} done all four this turn")
+    }
+
     /// The phrase after "Activate only" of a condition that says only when in a turn, or none
     /// for any other condition:
     ///

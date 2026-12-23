@@ -169,3 +169,43 @@ def decline_start_triggers(
         and a.get("trigger_step") == start
         and any(i.get("may") for i in cast(list[Json], a.get("instructions", []))[:1])
     ]
+
+
+def declined_transforms(
+    setup: Json, player: Callable[[int], str], cards: Cards
+) -> list[str]:
+    """A no for each permanent of the setup that asks at each upkeep whether to transform it, as
+    Aang, Master of Elements does. XMage plays the start turn from its untap step, so it asks
+    this at the upkeep that Vellum's setup has passed, and a no leaves the permanent as the
+    setup has it. Transforming itself is always possible, so XMage always asks.
+    """
+    if ORDER.index(cast(str, setup["step"])) <= ORDER.index("Upkeep"):
+        return []
+    return [
+        f"setChoice({player(seat)}, false);"
+        for seat, each in enumerate(cast(list[Json], setup["players"]))
+        for permanent in cast(list[Json], each.get("battlefield", []))
+        if asks_to_transform_at_each_upkeep(permanent, cards)
+    ]
+
+
+def asks_to_transform_at_each_upkeep(permanent: Json, cards: Cards) -> bool:
+    """Whether the face of `permanent` that is up says "At the beginning of each upkeep, you may
+    transform" itself."""
+    card, face = cast(str, permanent["card"]), cast(int, permanent.get("face", 0))
+    # Each face has its own Oracle text, by the face's name.
+    names = [cast(str, f["name"]) for f in cards.faces.get(card, [])[face : face + 1]]
+    return bool(
+        re.search(
+            r"^At the beginning of each upkeep, you may transform ",
+            cards.oracle.get(names[0] if names else card, ""),
+            re.M,
+        )
+    ) and any(
+        a.get("trigger_step") == "Upkeep"
+        and any(
+            i["kind"] == "Transform" and i.get("may")
+            for i in cast(list[Json], a.get("instructions", []))
+        )
+        for a in cards.abilities(card, face)
+    )

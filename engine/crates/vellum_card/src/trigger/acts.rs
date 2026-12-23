@@ -101,19 +101,55 @@ crate::bit_kinds! {
         /// A player airbends ([CR 701.65b]): "An ability that triggers whenever a player airbends
         /// triggers when that player exiles one or more objects as a result of an instruction to
         /// airbend." Avatar Aang's "whenever you waterbend, earthbend, firebend, or airbend"
-        /// listens for this act and the three after it, none of which the rules raise yet.
+        /// listens for this act and the three after it. The rules don't raise this one yet.
         ///
         /// [CR 701.65b]: https://yawgatog.com/resources/magic-rules/#R70165b
         Airbends,
-        /// A player earthbends (see CR 701.66b).
+        /// A player earthbends ([CR 701.66b]): "An ability that triggers whenever a player
+        /// earthbends triggers when the delayed triggered ability described in rule 701.66a is
+        /// created."
+        ///
+        /// [CR 701.66b]: https://yawgatog.com/resources/magic-rules/#R70166b
         Earthbends,
-        /// A player firebends (see CR 702.189b).
+        /// A player firebends ([CR 702.189b]): "An ability that triggers whenever a player
+        /// firebends triggers whenever a firebending ability they control resolves."
+        ///
+        /// [CR 702.189b]: https://yawgatog.com/resources/magic-rules/#R702189b
         Firebends,
-        /// A player waterbends (see CR 701.67c).
+        /// A player waterbends ([CR 701.67c]): "An ability that triggers whenever a player
+        /// waterbends triggers whenever that player pays a waterbend cost, regardless of how
+        /// they paid that cost."
+        ///
+        /// [CR 701.67c]: https://yawgatog.com/resources/magic-rules/#R70167c
         Waterbends,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u16;
+}
+
+impl Act {
+    /// The bit of a way of bending in the set of those a player has done this turn, which
+    /// [`crate::Condition::BentAll`] asks to be [`Act::ALL_BENDS`]. None for any other act.
+    pub const fn bend_bit(self) -> Option<u8> {
+        match self {
+            Act::Airbends => Some(1),
+            Act::Earthbends => Some(1 << 1),
+            Act::Firebends => Some(1 << 2),
+            Act::Waterbends => Some(1 << 3),
+            Act::Scry
+            | Act::Surveil
+            | Act::SearchOwnLibrary
+            | Act::Crews
+            | Act::Saddles
+            | Act::BecomesCrewed
+            | Act::BecomesSaddled
+            | Act::DayNightChanges
+            | Act::Expend => None,
+        }
+    }
+
+    /// Every [`Act::bend_bit`].
+    pub const ALL_BENDS: u8 = 0b1111;
 }
 
 /// The acts a [`TriggerEvent::Acts`] trigger listens for, any one of them: "whenever you scry

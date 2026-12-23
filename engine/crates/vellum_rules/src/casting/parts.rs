@@ -1,7 +1,7 @@
 //! Paying the parts of a cost that are not mana (CR 601.2h): what is done to the object the
 //! cost is on, and the one step in which a player chooses the objects a part is paid with.
 //!
-//! Implements: CR 118.1, CR 606.4
+//! Implements: CR 118.1, CR 606.4, CR 701.67c
 //!
 //! [CR 118.1](https://yawgatog.com/resources/magic-rules/#R1181): "To pay a cost, a player
 //! carries out the instructions specified by the spell, ability, or effect that contains that
@@ -9,7 +9,7 @@
 //! here (`vellum_kernel`'s `payable`), so every other arm is unreachable.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Chosen, CostAction, CostPart, Face, Measure, Prompt, Purpose};
+use crate::card::{Act, Castings, Chosen, CostAction, CostPart, Face, Measure, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, collapse_in_order};
 use crate::fixed::Full;
@@ -135,6 +135,30 @@ fn part_listed<L: Layout>(
         return None;
     }
     moving::ordered_parts(face, costs).nth(index)
+}
+
+/// The spell or ability on top of the stack has just been paid for as the casting `c`: if a
+/// waterbend cost was part of its total cost, its player waterbends ([CR 701.67c]): "An ability
+/// that triggers whenever a player waterbends triggers whenever that player pays a waterbend
+/// cost, regardless of how they paid that cost." So mana alone will do. Its caller tests first
+/// that a card of the game listens for acts.
+///
+/// [CR 701.67c]: https://yawgatog.com/resources/magic-rules/#R70167c
+#[cold]
+#[inline(never)]
+pub(super) fn waterbent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<(), Full> {
+    let entry = top(s);
+    let waterbends = (0..DELVE_PART)
+        .map_while(|index| part_paid(t, entry, c, index))
+        .any(|paid| matches!(paid, Paid::Part(part) if part.is_waterbend()));
+    if waterbends {
+        crate::stack::trigger::player_acted(s, t, c.player, Act::Waterbends)?;
+    }
+    Ok(())
 }
 
 /// The object the cost of `entry` is on: the spell's card, or the ability's source.
