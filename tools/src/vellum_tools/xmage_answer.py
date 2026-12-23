@@ -204,14 +204,22 @@ def queue_answer(
         # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
         # and then, if nothing was found there, whether to search the graveyard.
         zone = cast(int, pick["n"])
+        exporter.searching_zones = zone
         if zone == 1:
             exporter.emit(f"setChoice({who}, false);")
         exporter.emit(f"setChoice({who}, true);")
         return
-    if purpose == "dig-alternate" and card is not None:
-        # `MemoriesReturningEffect` chooses each card with a `TargetCard`.
-        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
-        return
+    if purpose == "search" and exporter.searching_zones is not None:
+        # XMage takes a card searched for in a library from the target queue, and one
+        # chosen in the graveyard from the choice queue.
+        zone, exporter.searching_zones = exporter.searching_zones, None
+        if zone != 1 and card is not None:
+            exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+            return
+        if zone == 0:
+            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+            exporter.emit(f"setChoice({who}, false);")
+            return
     mode = printed_mode(action)
     if mode is not None:
         # XMage numbers only the modes that haven't been chosen, where the ability says so.
@@ -540,6 +548,14 @@ def queue_answer(
         ):
             # Vellum answered silently because there is no target. XMage's `canChoose` then
             # says no even for "up to one", so XMage drops the trigger without asking.
+            pass
+        elif (
+            n == 0
+            and "purpose" in action
+            and "for each opponent," in exporter.faces.oracle.get(source or "", "").lower()
+        ):
+            # Vellum answered silently because no opponent has a candidate. XMage's
+            # targets, one for each opponent, then ask nothing either.
             pass
         # XMage removes the target of "up to X target" when X is 0, so it asks nothing.
         elif n == 0 and (most > 0 or exporter.announced_x != 0):
