@@ -8,7 +8,7 @@ use vellum_words::Words;
 
 use super::{
     Does, Holes, PassLeads, Said, cancel_word, class_level, counted, end_words, modal_target_title,
-    pass_words, pile_word,
+    pass_words, pile_word, range_words,
 };
 use crate::protocol::Step;
 
@@ -299,6 +299,24 @@ fn declaring_buttons_count_with_a_plural() {
     assert_eq!(english(&cancel_word(Purpose::Attack)), "Cancel Attacks");
     assert_eq!(english(&cancel_word(Purpose::Block)), "Cancel Blocks");
     assert_eq!(english(&cancel_word(Purpose::Crew)), "Cancel");
+}
+
+/// The chooser of an ability that chooses "up to" a number of modes says the number, and the one
+/// of a spell that chooses "one or more" keeps Arena's "Choose Options" (`E5Hzcz9AWLk` 25:44.5).
+#[test]
+fn a_range_of_modes_up_to_a_number_says_the_number() {
+    let words = |up_to| {
+        let (title, subtitle) = range_words(up_to);
+        (english(&title), english(&subtitle))
+    };
+    for (up_to, title) in [
+        (None, "Choose Options"),
+        (Some(1), "Choose Up To One"),
+        (Some(2), "Choose Up To Two"),
+        (Some(3), "Choose Up To 3"),
+    ] {
+        assert_eq!(words(up_to), (title.into(), "Choose options.".into()));
+    }
 }
 
 /// A mode's target title names what it targets, and which of the targets it is where there is

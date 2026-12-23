@@ -851,14 +851,16 @@ restore the old behavior.
   Submit 1 after the choice (jD7VqaT8VC8 16:32.5, jD7VqaT8VC8 49:29.0,
   RwKoGGUmw2k 32:17.5).
 - **Choosing a range of modes.** When several modes can be chosen, Choose
-  Options appears above Choose options. The player toggles the modes in place
-  and presses Done. Done is disabled until the first pick. When only one mode is
-  legal, Choose One appears with Cancel and picking the available mode goes
-  straight to targets. Only the caster sees the chooser. Farewell offers four
-  modes with Done and Cancel. Overwhelming Surge shows a dimmed artifact mode
-  and a glowing creature mode. The caster goes straight to targeting a creature.
-  The other seat sees the spell on the stack (E5Hzcz9AWLk 25:44.5, krskVfn2v5Q
-  16:53.0, krskVfn2v5Q 38:51.5, IEXcjBn3BXk 22:48.5, SswBO8aOOgc 29:24.5).
+  Options appears above Choose options. An ability that chooses "up to" a number
+  says the number in the heading instead, as in Choose Up To Two. The player
+  toggles the modes in place and presses Done. Done is disabled until the first
+  pick. When only one mode is legal, Choose One appears with Cancel and picking
+  the available mode goes straight to targets. Only the caster sees the chooser.
+  Farewell offers four modes with Done and Cancel. Overwhelming Surge shows a
+  dimmed artifact mode and a glowing creature mode. The caster goes straight to
+  targeting a creature. The other seat sees the spell on the stack (E5Hzcz9AWLk
+  25:44.5, krskVfn2v5Q 16:53.0, krskVfn2v5Q 38:51.5, IEXcjBn3BXk 22:48.5,
+  SswBO8aOOgc 29:24.5).
 - **Choosing a replicate count.** Choose options. appears across the table. The
   stepper starts at Replicate 0 and updates the amount on the confirm button.
   The outer steps change the amount by five where available. Cancel remains a
