@@ -7,11 +7,11 @@
 
 pub mod cli;
 pub mod corpus;
-pub mod full_pack;
 pub mod data;
 pub mod faults;
 pub mod fixture_file;
 pub mod font_scale;
+pub mod full_pack;
 pub mod gate;
 pub mod limits;
 pub mod locale;

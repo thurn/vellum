@@ -583,8 +583,8 @@ pub(crate) fn update_for(
 #[doc(hidden)]
 pub mod internal_tests {
     use super::{
-        BTreeSet, Sha256, matches_prefix, merge_for,
-        name_every_card, resolve, shape_digest, stale_warning, stand_ins_for_played,
+        BTreeSet, Sha256, matches_prefix, merge_for, name_every_card, resolve, shape_digest,
+        stale_warning, stand_ins_for_played,
     };
 
     fn set(items: &[&str]) -> BTreeSet<String> {

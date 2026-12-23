@@ -11,9 +11,9 @@ use vellum_cli::{Catalog, fixture};
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::{Seat, card_records};
 
-use vellum_inspect::{corpus, full_pack};
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
+use vellum_inspect::{corpus, full_pack};
 
 /// Every implemented card and what is built from their files, which the recorders play with.
 /// This program links the cards and hands them to `vellum_cli`'s library, which names no card

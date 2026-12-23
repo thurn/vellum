@@ -83,10 +83,7 @@ pub mod internal_tests {
         };
         let before = hash(r#"{"entries": {"A": {"recording": "only/named"}, "B": {"open": "x"}}}"#);
         assert_eq!(corpus::names(&root).unwrap(), set(&["listed/one"]));
-        assert_eq!(
-            names(&root).unwrap(),
-            set(&["listed/one", "only/named"])
-        );
+        assert_eq!(names(&root).unwrap(), set(&["listed/one", "only/named"]));
         assert_ne!(before, hash(r#"{"entries": {}}"#));
         fs::remove_dir_all(&root).unwrap();
     }
