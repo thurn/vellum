@@ -517,16 +517,6 @@
       "3"
     ]
   },
-  "Fancy Footwork": {
-    "reason": "wording",
-    "note": "The renderer says \"up to two\" for a range whose minimum is one, so zero targets still cannot be chosen.",
-    "missing": [
-      "1"
-    ],
-    "extra": [
-      "up"
-    ]
-  },
   "Zuko's Conviction": {
     "reason": "wording",
     "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
