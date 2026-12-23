@@ -1037,14 +1037,16 @@ restore the old behavior.
   between hosts when it is moved, and settles upright behind the left edge of
   the creature from either seat. When the creature leaves, the Equipment slides
   from where the creature stood back to its controller's row. An Aura settles
-  behind the left edge of the permanent it enchants in the same way. The first
-  equip takes about half a second. Moving between hosts and returning to the
-  artifact row each take about a sixth of a second. A narrow left strip stays
-  visible when the host turns. Animate Dead settles behind the left edge of the
-  creature it returned, both on the streamer's side (Fallen Shinobi) and on the
-  opponent's (Atraxa, Grand Unifier) (Qrd11-wXZrk 16:00.80, krskVfn2v5Q
-  45:41.84, IHPV6yRaFlk 37:43.70, WCknTZNbraE 29:26.00, krskVfn2v5Q 24:58.00,
-  0VsYGs88NXA 18:31.00).
+  behind the left edge of the permanent it enchants, a land included, in the
+  same way. The first equip takes about half a second. Moving between hosts and
+  returning to the artifact row each take about a sixth of a second. A narrow
+  left strip stays visible when the host turns. Animate Dead settles behind the
+  left edge of the creature it returned, both on the streamer's side (Fallen
+  Shinobi) and on the opponent's (Atraxa, Grand Unifier). The opponent's Utopia
+  Sprawl flies from the stack onto their tapped Forest and settles behind its
+  left edge in the lands row (Qrd11-wXZrk 16:00.80, krskVfn2v5Q 45:41.84,
+  IHPV6yRaFlk 37:43.70, WCknTZNbraE 29:26.00, krskVfn2v5Q 24:58.00, 0VsYGs88NXA
+  18:31.00, gh2t8ZP9wXM 30:39.33).
 - **Exerting an attacker.** Clicking an attacker with exert under "Choose
   attackers." offers "Attack" and "Exert" with "View Battlefield" to cancel.
   Clicking Glorybringer in "Choose attackers." opens "Attack" and "Exert" above

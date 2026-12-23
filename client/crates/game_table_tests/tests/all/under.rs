@@ -82,6 +82,39 @@ fn held_and_attached_cards_lie_under_their_permanent_in_its_row() {
     assert!(z(held) < z(host) && z(aura) < z(host), "both lie under it");
 }
 
+/// The generic interface checks accept an Aura that stands alone in its controller's row, so
+/// only its place beside the land shows whether a player can tell which land is enchanted.
+#[test]
+fn an_aura_on_a_land_lies_under_that_land_whoever_controls_it() {
+    for side in [Side::YOU, Side::OPPONENT] {
+        for caster in [Side::YOU, Side::OPPONENT] {
+            let mut builder = ViewBuilder::sample();
+            let [enchanted, other] = [(); 2].map(|()| {
+                let card = builder.card(ZoneName::Battlefield, side, "Forest");
+                card.types = vec![CardType::Land];
+                card.slot
+            });
+            let aura = {
+                let card = builder.card(ZoneName::Battlefield, caster, "Wild Growth");
+                card.types = vec![CardType::Enchantment];
+                card.attached_to = Some(enchanted);
+                card.slot
+            };
+            let view = builder.build();
+            let placement = placed(&view);
+            let rest = |slot| placement.get(slot).expect("every card has a place");
+            assert_eq!(rest(aura).place, rest(enchanted).place);
+            let at = |slot| rest(slot).pose.position;
+            assert!(at(aura).x < at(enchanted).x, "it peeks out to the left");
+            assert!(at(aura).z < at(enchanted).z, "it lies under the land");
+            assert!(
+                (at(other).x - at(enchanted).x).abs() > 1e-3,
+                "the enchanted land stands apart from its twin"
+            );
+        }
+    }
+}
+
 #[test]
 fn an_exiled_card_the_viewer_may_cast_is_in_their_hand_row_not_under_its_permanent() {
     let mut builder = ViewBuilder::sample();

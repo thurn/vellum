@@ -7,8 +7,9 @@
 //! - the cards a permanent holds in exile: one exiled until the permanent leaves ([CR 610.3]),
 //!   or one the permanent's abilities find "exiled with" it ([CR 607.2a]) (`held` in
 //!   `ui/src/game/zoneViews.ts`).
-//! - the Auras and Equipment attached to it ([CR 301.5]), whoever controls them, unless it is a
-//!   land or is attached to something itself (`attachments` in `ui/src/game/zoneViews.ts`).
+//! - the Auras and Equipment attached to it ([CR 301.5]), whoever controls them, unless it is
+//!   attached to something itself. A land holds its Auras as a creature does, so that both
+//!   players can tell which land is enchanted.
 //!
 //! A card under a permanent is in that permanent's row and on its side of the table, and is
 //! in no group of its own.
@@ -18,7 +19,7 @@
 //! [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
 //! [CR 301.5]: https://yawgatog.com/resources/magic-rules/#R3015
 
-use vellum_protocol::protocol::{CardType, ObjectId, ObjectView, PlayerView, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, ZoneName};
 
 use super::castable::in_hand_fan;
 use super::{Group, Zones};
@@ -27,8 +28,7 @@ use super::{Group, Zones};
 /// slot with `find`. It is the first of the permanents `object` could lie under that is on the
 /// battlefield and attached to nothing: for a card in the merged zone, its merged permanent;
 /// for a card in exile, the permanent that exiled it until it leaves, and then the one whose
-/// abilities find it "exiled with" it; for a permanent, the one it is attached to, if that is
-/// not a land. An exiled card the viewer may cast lies under none: it is in their hand row
+/// abilities find it "exiled with" it; for a permanent, the one it is attached to. An exiled card the viewer may cast lies under none: it is in their hand row
 /// ([`in_hand_fan`]) while they may, even if the permanent that exiled it is what lets them.
 pub fn host_slot<'a>(
     object: &ObjectView,
@@ -42,11 +42,8 @@ pub fn host_slot<'a>(
         _ => return None,
     };
     holders.into_iter().flatten().find(|&slot| {
-        find(slot).is_some_and(|host| {
-            host.zone == ZoneName::Battlefield
-                && host.attached_to.is_none()
-                && !(object.zone == ZoneName::Battlefield && host.types.contains(&CardType::Land))
-        })
+        find(slot)
+            .is_some_and(|host| host.zone == ZoneName::Battlefield && host.attached_to.is_none())
     })
 }
 

@@ -2413,9 +2413,9 @@
     {
       "kind": "settled",
       "name": "Equipment",
-      "rule": "Equipment rises from its row when it first attaches, slides between hosts when it is moved, and settles upright behind the left edge of the creature from either seat. When the creature leaves, the Equipment slides from where the creature stood back to its controller's row. An Aura settles behind the left edge of the permanent it enchants in the same way.",
+      "rule": "Equipment rises from its row when it first attaches, slides between hosts when it is moved, and settles upright behind the left edge of the creature from either seat. When the creature leaves, the Equipment slides from where the creature stood back to its controller's row. An Aura settles behind the left edge of the permanent it enchants, a land included, in the same way.",
       "arena": {
-        "does": "The first equip takes about half a second. Moving between hosts and returning to the artifact row each take about a sixth of a second. A narrow left strip stays visible when the host turns. Animate Dead settles behind the left edge of the creature it returned, both on the streamer's side (Fallen Shinobi) and on the opponent's (Atraxa, Grand Unifier).",
+        "does": "The first equip takes about half a second. Moving between hosts and returning to the artifact row each take about a sixth of a second. A narrow left strip stays visible when the host turns. Animate Dead settles behind the left edge of the creature it returned, both on the streamer's side (Fallen Shinobi) and on the opponent's (Atraxa, Grand Unifier). The opponent's Utopia Sprawl flies from the stack onto their tapped Forest and settles behind its left edge in the lands row.",
         "evidence": [
           {
             "recording": "Qrd11-wXZrk",
@@ -2440,6 +2440,10 @@
           {
             "recording": "0VsYGs88NXA",
             "time": "18:31.00"
+          },
+          {
+            "recording": "gh2t8ZP9wXM",
+            "time": "30:39.33"
           }
         ]
       }
