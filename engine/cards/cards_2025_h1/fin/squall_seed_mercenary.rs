@@ -7,6 +7,7 @@
 //! Whenever Squall deals combat damage to a player, return target permanent card with mana value 3
 //! or less from your graveyard to the battlefield.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Menace (This creature can't be blocked except by two or more creatures.)
 //! Xande gets +1/+1 for each noncreature, nonland card in your graveyard.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

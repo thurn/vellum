@@ -6,6 +6,7 @@
 //! stack, including this card. The player whose turn it is discards down to their maximum hand
 //! size. Damage wears off, and "this turn" and "until end of turn" effects end.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

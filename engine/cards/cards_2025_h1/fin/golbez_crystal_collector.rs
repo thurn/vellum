@@ -7,6 +7,7 @@
 //! card from your graveyard to your hand. Then if you control eight or more artifacts, each
 //! opponent loses life equal to that card's power.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

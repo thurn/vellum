@@ -8,6 +8,7 @@
 //! • Magic — Destroy target creature with power 4 or greater.
 //! • Item — You gain 4 life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
