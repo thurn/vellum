@@ -10,6 +10,7 @@ use vellum_card::effect::build::{add_counters, this};
 use vellum_card::mana::mana;
 use vellum_card::prelude::firebending;
 use vellum_card::{CounterKind, Governed, PlayerRules, Players, RuleChange, When};
+use vellum_kernel::PlayerSet;
 use vellum_kernel::fixed::Full;
 
 use super::LAND;
@@ -354,6 +355,40 @@ fn firebending_uses_the_stack() {
     g.pending = Some(d);
     g.resolve();
     assert_eq!(red(&g.s, me), 3);
+}
+
+/// Under a human's smart stops, the attacker's controller is asked again in the declare
+/// attackers step once firebending has resolved, and may spend the mana on an ability of theirs
+/// before blockers are declared ([CR 117.3b]): "The active player receives priority after a
+/// spell or ability (other than a mana ability) resolves."
+///
+/// [CR 117.3b]: https://yawgatog.com/resources/magic-rules/#R1173b
+#[test]
+fn smart_stops_offer_an_ability_firebending_mana_pays_for_before_blocks() {
+    let mut g = Game::new();
+    let me = g.me;
+    let zuko = g.put(me, FIREBENDER.name);
+    g.attack(&[zuko]);
+    let human = PlayerSet::only(me);
+    g.s.set_profile(Profile {
+        quiet_pointless: human,
+        taps_mana: human,
+        asks_targets: human,
+        ..Profile::SMART
+    });
+    g.resolve();
+    let d = g.decide();
+    assert_eq!(g.s.turn().step(), TurnStep::DeclareAttackers, "{d:?}");
+    assert_eq!((d.kind, d.player), (DecisionKind::Priority, me), "{d:?}");
+    g.choose(
+        &d,
+        Opt::Activate {
+            slot: zuko,
+            ability: ObjectAbility::own(1),
+        },
+    );
+    g.resolve();
+    assert_eq!(g.s.power(&g.t, zuko), 5);
 }
 
 /// The kept mana pays for an ability in a later step of combat: the declare blockers step.
