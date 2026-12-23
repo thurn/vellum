@@ -656,8 +656,7 @@ impl Ctx {
                 cards,
                 duration,
                 terms,
-            } => self
-                .play_those_under_yours(player, cards, duration, terms)
+            } => Self::play_those_under_yours(player, cards, duration, terms)
                 .unwrap_or_else(|| self.permit_cast(player, cards, duration, terms)),
             Effect::MayCast {
                 player,

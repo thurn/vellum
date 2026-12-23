@@ -12,7 +12,6 @@ impl Ctx {
     /// "Until end of turn, you may play the card you own exiled this way and each other card
     /// exiled this way with lesser mana value than it without paying their mana costs."
     pub(super) fn play_those_under_yours(
-        &mut self,
         player: Players,
         cards: Objects,
         duration: Duration,
