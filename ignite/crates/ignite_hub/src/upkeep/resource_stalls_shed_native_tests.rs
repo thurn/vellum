@@ -388,6 +388,7 @@ fn one_sweep_of_many_failures_shares_one_owner_and_gate_until_every_check_passes
     let id = owner.as_str();
     let repair = ticket(&conn, id);
     assert_eq!(repair.title, "Repair 37 frames checks on macos");
+    assert!(repair.labels.contains(&"tier:light".into()));
     assert_eq!(checks_of(&conn, id), all);
     for name in &all {
         assert!(

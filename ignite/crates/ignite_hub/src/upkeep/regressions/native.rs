@@ -285,7 +285,8 @@ fn own(
             labels: Some(vec![
                 HUB_LABEL.into(),
                 LABEL.into(),
-                "tier:high".into(),
+                // Most of these end with a fix that had already landed.
+                "tier:light".into(),
                 format!("check:{}", first.failure.key.check.family()),
             ]),
             ..TicketFields::default()

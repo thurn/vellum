@@ -3305,5 +3305,10 @@
     "label": "A landing gated on the exact tip takes a turn as long as its last pass needs: 1.25 times that pass, from 8 to 15 minutes, and no turn when the pass took over 15 minutes. On December 23 `TEPKA` lost two turns of 8 minutes in a cloud container, though its passes before them had taken 13 to 14 and 12 minutes, and held `staging` for 16 minutes while other landings waited.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Ignite files the repair ticket of a failed scheduled sweep at tier:light instead of tier:high. Of the first 44 that closed, about 35 found that a fix had already landed.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]
