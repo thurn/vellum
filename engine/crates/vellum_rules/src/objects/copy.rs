@@ -90,16 +90,11 @@ pub(crate) fn instruction<L: Layout>(
     // spell or ability making the copy (see CR 612.1), as they are now.
     let addition = except.map(|ix| Addition::new(entry.card(), entry.face(), ix));
     let words = run.state().entry_words(entry);
-    let departed = match spells {
-        Objects::This => (entry.source())
-            .filter(|&source| run.state().spell(source).is_none())
-            .and_then(|source| run.state().departed_spell(source))
-            .cloned(),
-        // "Whenever you cast a spell, copy it": the spell may have been countered in response.
-        Objects::TriggeredOn => (entry.info().and_then(|info| info.object))
-            .filter(|&spell| run.state().spell(spell).is_none())
-            .and_then(|spell| run.state().departed_spell(spell))
-            .cloned(),
+    // The ability's own spell, or the one whose cast made it trigger ("whenever you cast a
+    // spell, copy it"), may have been countered in response.
+    let spell = match spells {
+        Objects::This => entry.source(),
+        Objects::TriggeredOn => entry.info().and_then(|info| info.object),
         Objects::Target(_)
         | Objects::AttachedTo
         | Objects::Those
@@ -130,6 +125,10 @@ pub(crate) fn instruction<L: Layout>(
         | Objects::Paid(_)
         | Objects::Other(_) => None,
     };
+    let departed = spell
+        .filter(|&spell| run.state().spell(spell).is_none())
+        .and_then(|spell| run.state().departed_spell(spell))
+        .cloned();
     let copies = Copies {
         count,
         controller,
