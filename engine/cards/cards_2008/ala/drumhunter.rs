@@ -1,0 +1,32 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Drumhunter {3}{G}
+//! Creature — Human Druid Warrior, 2/2
+//!
+//! At the beginning of your end step, if you control a creature with power 5 or greater, you may
+//! draw a card.
+//! {T}: Add {C}.
+// End of the generated card header.
+// Phase draft d0e1e76014ae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Drumhunter
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&Condition::Compare(
+                Amount::Count(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                        Filter::InZone(Zone::Battlefield),
+                        power_at_least(5),
+                    ]),
+                }),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ))
+            .effect(&may(you(), &draw(you(), 1))),
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+    ])
+    .card();

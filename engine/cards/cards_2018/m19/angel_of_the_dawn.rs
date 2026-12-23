@@ -1,0 +1,25 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Angel of the Dawn {4}{W}
+//! Creature — Angel, 3/3
+//!
+//! Flying
+//! When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.
+// End of the generated card header.
+// Phase draft c24bef80c1aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::AngelOfTheDawn
+    .keywords(Keywords::FLYING)
+    .abilities(&[when_enters(&modify(
+        permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        &[
+            Modification::ModifyPt(1, 1),
+            Modification::AddKeywords(Keywords::VIGILANCE),
+        ],
+        Duration::EndOfTurn,
+    ))])
+    .card();
