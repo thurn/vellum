@@ -488,7 +488,7 @@ pub const ONE_LOW_OPPONENT: &[Scenario] = &[
             Player(P1).life(38),
         ]),
     POD.titled("no haste while every opponent has more than 10 life")
-        .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+        .interaction(&[ADELINE, URZA, REKI])
         .life(P2, 11)
         .permanents(P0, &[Permanent::new(names::BLOODGHAST).sick()])
         .battlefield(P0, &[names::GRIZZLY_BEARS])

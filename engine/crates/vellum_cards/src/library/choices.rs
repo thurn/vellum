@@ -137,11 +137,7 @@ pub const DISTINCT_TARGETS: &[Scenario] =
 /// choose from and a creature whose mana value is too low.
 const fn yangchen(title: &'static str) -> Scenario {
     Scenario::new(title)
-        .interaction(&[
-            names::SERRA_ANGEL,
-            names::AIR_ELEMENTAL,
-            names::GRIZZLY_BEARS,
-        ])
+        .interaction(&[names::SERRA_ANGEL, names::AIR_ELEMENTAL])
         .battlefield(P0, &[names::PLAINS; 5])
         .hand(P0, &[names::THE_LEGEND_OF_YANGCHEN])
         .battlefield(
@@ -187,7 +183,6 @@ pub const STARTING_WITH_YOU: &[Scenario] = &[
         .interaction(&[
             names::SERRA_ANGEL,
             names::AIR_ELEMENTAL,
-            names::GRIZZLY_BEARS,
             names::VEDALKEN_ORRERY,
         ])
         .at(2, P1, TurnStep::PrecombatMain)
