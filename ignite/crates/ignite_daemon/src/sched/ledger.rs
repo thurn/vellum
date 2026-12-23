@@ -15,6 +15,7 @@ use super::measured::{GrantUse, Pressure};
 use super::{Grant, GrantRequest, Limits, Urgency};
 
 mod admission;
+mod alone;
 mod observe;
 mod order;
 mod reserve;
@@ -55,6 +56,8 @@ struct Held {
     /// For a grant with a cores file, the cores it asked for, capped at two thirds of the
     /// machine, which it grows to; `None` for a grant that does not grow.
     grows_to: Option<u32>,
+    /// The cores it takes beyond that while nothing else wants them (`ledger/alone.rs`).
+    alone_to: Option<u32>,
     shrinks: bool,
     /// Granted after the last memory reading, so that reading does not yet show its memory.
     unseen_memory: bool,
@@ -231,6 +234,7 @@ impl Ledger {
                 resources,
                 memory_mb,
                 grows_to,
+                alone_to: None,
                 shrinks,
                 unseen_memory: false,
                 stopping: false,
@@ -309,7 +313,7 @@ impl Ledger {
                     .extend(left.iter().map(|&id| (id, reason.clone())));
             }
             let grants = self.fill(&picked, available, &from_reserve);
-            let reclaimable = self.reclaimable(class);
+            let reclaimable = self.reclaimable(class) + self.beyond_shares();
             for (id, (cores, reserved)) in picked.into_iter().zip(grants) {
                 // The requests ahead of it in the order took every usable core.
                 if cores + reserved == 0 {
@@ -368,10 +372,10 @@ impl Ledger {
         if let Some(class) = highest_waiting {
             step.resized.extend(self.shrink_to_share(class, now));
         }
+        self.resize_alone(&waiting_for_cores, pressed, &mut step.resized);
         // When grants that lent cores use them again, the machine is over: `idle` work gives
         // them back first.
-        let over =
-            (self.outside_cores() + self.committed_cores()).saturating_sub(self.limits.cores);
+        let over = self.over();
         step.stop = self.stop_idle(wanted_by_blocked.saturating_sub(free).max(over));
         step.stop.extend(self.stop_idle_holding_wanted_resources());
         if self.draining {

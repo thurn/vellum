@@ -396,6 +396,9 @@ outputs = ["target", "engine/target/debug"]
 compiles = true
 dir = "engine"
 build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.rust clippy build {packages}"
+# Python runs Cargo here, which follows the growing grant through its jobserver. This also lets
+# the build take every core of a cloud container while it runs there alone.
+grows = true
 inputs = [
   "engine/.cargo/config.toml",
   ".cargo/config.toml",

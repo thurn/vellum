@@ -144,6 +144,7 @@ fn a_restarted_daemon_registers_the_grants_of_commands_still_running() {
         reserved: 0,
         tip_build: 0,
         floor: Floor::default(),
+        one_session: false,
         resources: BTreeMap::from([("oracle".to_owned(), 1)]),
     };
     let scheduler = Arc::new(Scheduler::new(
@@ -204,6 +205,7 @@ fn an_adopted_grant_keeps_growing_through_its_cores_file() {
         reserved: 0,
         tip_build: 0,
         floor: Floor::default(),
+        one_session: false,
         resources: BTreeMap::new(),
     };
     let scheduler = Arc::new(Scheduler::new(

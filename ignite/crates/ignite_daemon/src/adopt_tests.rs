@@ -287,6 +287,7 @@ fn a_restart_ends_the_command_of_a_dead_verb_and_keeps_the_live_ones() {
             reserved: 0,
             tip_build: 0,
             floor: ignite_core::capacity::Floor::default(),
+            one_session: false,
             resources: std::collections::BTreeMap::new(),
         },
         Arc::new(ignite_core::fakes::FakeClock::new(

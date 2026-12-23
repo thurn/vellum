@@ -33,6 +33,7 @@ fn admission_queue(
             reserved: 0,
             tip_build: 0,
             floor: Floor::default(),
+            one_session: false,
             resources: BTreeMap::new(),
         },
         clock,

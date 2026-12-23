@@ -317,7 +317,7 @@ fn machinery(base: &Base) -> Result<Machinery> {
                 manifest: base.live.clone(),
                 checks: base.config.repository.checks.clone(),
                 records: base.options.home.root.join("records"),
-                cores: base.limits.max_per_command(),
+                cores: base.limits.max_alone(),
                 class: Class::Agent,
                 ignite: base.options.ignite.clone(),
                 shims: base.options.home.root.join("shims"),
@@ -462,7 +462,8 @@ fn read(mut options: DaemonOptions, session: &CloudSessionFile) -> Result<(Base,
     client.restart_window = std::time::Duration::ZERO;
     let hub: Arc<dyn Hub> = cloud.clone();
     let derived = derive_for_cloud(&facts, &declared);
-    let limits = Limits::for_machine(&config, &declared, &manifest, &facts, &derived);
+    let limits =
+        Limits::for_machine(&config, &declared, &manifest, &facts, &derived).for_one_session();
     let base = Base {
         options,
         config,

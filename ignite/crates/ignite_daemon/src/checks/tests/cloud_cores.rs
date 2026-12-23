@@ -5,8 +5,10 @@
 //! neither of which a container ever runs, so land work got 1 core. Its `client-tests`,
 //! `rust-tests` and `client` builds then ran one after another on that core.
 
-use ignite_core::capacity::{MachineFacts, derive_for_cloud};
-use ignite_core::config::{Config, Os};
+use std::collections::BTreeMap;
+
+use ignite_core::capacity::{MachineFacts, derive_for, derive_for_cloud};
+use ignite_core::config::{Config, Machine, Os};
 use ignite_core::manifest::Manifest;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
@@ -57,7 +59,7 @@ fn cloud_limits() -> Limits {
     let manifest = Manifest::default();
     let machine = config.cloud_machine("cloud-session", &manifest).unwrap();
     let derived = derive_for_cloud(&CONTAINER, &machine);
-    Limits::for_machine(&config, &machine, &manifest, &CONTAINER, &derived)
+    Limits::for_machine(&config, &machine, &manifest, &CONTAINER, &derived).for_one_session()
 }
 
 fn build(cores: u32) -> GrantRequest {
@@ -82,15 +84,129 @@ fn a_cloud_session_keeps_no_cores_back_for_tip_or_express_work() {
     assert_eq!(limits.max_per_command(), 2);
 }
 
+/// A Cargo build that only compiles, asking for the cores `BuildSettings::cores` gives it.
+fn compile(class: Class, limits: &Limits) -> GrantRequest {
+    GrantRequest {
+        class,
+        shrinks: true,
+        cores_file: Some("/runs/build/cores".into()),
+        ..build(limits.max_alone())
+    }
+}
+
+/// Steps the ledger once a second from `from` for ten seconds, and returns the size each grant
+/// ended with, in the order they were made.
+fn settle(ledger: &mut Ledger, from: i64, sizes: &mut BTreeMap<u64, u32>) -> Vec<u32> {
+    for second in from..from + 10 {
+        let step = ledger.step(at(second));
+        sizes.extend(step.granted.iter().map(|g| (g.id, g.cores)));
+        sizes.extend(step.resized);
+        assert!(sizes.values().sum::<u32>() <= 4, "at {second} s: {sizes:?}");
+    }
+    sizes.values().copied().collect()
+}
+
+fn at(second: i64) -> Timestamp {
+    Timestamp::from_millis(T0.millis() + second * 1000)
+}
+
+#[test]
+fn a_lone_build_in_a_container_gets_every_core_at_once() {
+    let limits = cloud_limits();
+    let mut ledger = Ledger::new(limits.clone());
+    let id = ledger.enqueue(compile(Class::Land, &limits), T0);
+    let step = ledger.step(T0);
+    assert_eq!(step.granted.len(), 1);
+    assert_eq!(step.resized, [(id, 4)]);
+}
+
 #[test]
 fn two_land_builds_in_a_container_run_at_once_on_two_cores_each() {
     let limits = cloud_limits();
-    let per_build = limits.max_per_command();
-    let mut ledger = Ledger::new(limits);
-    ledger.enqueue(build(per_build), T0);
-    ledger.enqueue(build(per_build), T0);
-    let granted: Vec<u32> = ledger.step(T0).granted.iter().map(|g| g.cores).collect();
+    let mut ledger = Ledger::new(limits.clone());
+    ledger.enqueue(compile(Class::Land, &limits), T0);
+    ledger.enqueue(compile(Class::Land, &limits), T0);
+    let step = ledger.step(T0);
+    let granted: Vec<u32> = step.granted.iter().map(|g| g.cores).collect();
     assert_eq!(granted, [2, 2]);
+    assert!(step.resized.is_empty());
+}
+
+/// Whatever the classes of the two, the build that had the container to itself gives back two
+/// cores, and takes them again when the other ends.
+#[test]
+fn a_second_build_in_a_container_leaves_both_with_two_cores() {
+    for (first, second) in [
+        (Class::Land, Class::Land),
+        (Class::Land, Class::Agent),
+        (Class::Agent, Class::Agent),
+    ] {
+        let limits = cloud_limits();
+        let mut ledger = Ledger::new(limits.clone());
+        let mut sizes = BTreeMap::new();
+        ledger.enqueue(compile(first, &limits), T0);
+        assert_eq!(settle(&mut ledger, 0, &mut sizes), [4]);
+        let late = ledger.enqueue(compile(second, &limits), at(10));
+        assert_eq!(
+            settle(&mut ledger, 10, &mut sizes),
+            [2, 2],
+            "{first:?}, {second:?}"
+        );
+        ledger.release(late);
+        sizes.remove(&late);
+        assert_eq!(settle(&mut ledger, 20, &mut sizes), [4]);
+    }
+}
+
+/// A test run keeps the thread count it starts with, so it waits the two seconds a lone build
+/// takes to give back both cores instead of starting on the first.
+#[test]
+fn tests_that_start_beside_a_lone_build_get_two_cores() {
+    let limits = cloud_limits();
+    let mut ledger = Ledger::new(limits.clone());
+    ledger.enqueue(compile(Class::Land, &limits), T0);
+    ledger.step(T0);
+    ledger.enqueue(build(4), at(1));
+    let granted: Vec<u32> = (1..5)
+        .flat_map(|second| ledger.step(at(second)).granted)
+        .map(|g| g.cores)
+        .collect();
+    assert_eq!(granted, [2]);
+}
+
+#[test]
+fn a_command_that_cannot_give_cores_back_keeps_to_two_in_a_container() {
+    let mut ledger = Ledger::new(cloud_limits());
+    ledger.enqueue(build(4), T0);
+    let step = ledger.step(T0);
+    assert_eq!(step.granted[0].cores, 2);
+    assert!(step.resized.is_empty());
+}
+
+#[test]
+fn a_lone_build_on_a_fleet_machine_keeps_to_two_thirds() {
+    let config = config();
+    let manifest = Manifest::default();
+    let machine = Machine::default();
+    let facts = MachineFacts {
+        logical_cores: 18,
+        physical_cores: 18,
+        ..CONTAINER
+    };
+    let derived = derive_for(&facts, &machine);
+    let limits = Limits::for_machine(&config, &machine, &manifest, &facts, &derived);
+    assert_eq!(limits.max_alone(), limits.max_per_command());
+    let mut ledger = Ledger::new(limits.clone());
+    ledger.enqueue(
+        GrantRequest {
+            cores: 18,
+            ..compile(Class::Land, &limits)
+        },
+        T0,
+    );
+    let step = ledger.step(T0);
+    assert_eq!(step.granted[0].cores, limits.cores * 2 / 3);
+    assert!(step.resized.is_empty());
 }
 
 #[test]

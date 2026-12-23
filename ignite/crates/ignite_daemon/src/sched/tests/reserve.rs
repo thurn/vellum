@@ -208,6 +208,7 @@ fn a_landing_loan_still_requires_free_resources_and_memory() {
 fn a_running_landing_and_ordinary_tip_requests_cannot_borrow_more_cores() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
+        one_session: false,
         ..with_reserve()
     });
     ledger.enqueue(ask(Class::Land, 16), T0);
@@ -271,6 +272,7 @@ fn a_shrinking_tip_build_gives_no_cores_back_to_landings() {
 fn a_tip_build_is_granted_cores_before_waiting_agent_and_landing_builds() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
+        one_session: false,
         ..with_reserve()
     });
     ledger.enqueue(ask(Class::Agent, 16), T0);
@@ -385,6 +387,7 @@ fn the_express_lane_borrows_the_idle_reserve_and_a_tip_build_still_gets_it() {
 fn without_a_reserve_a_tip_build_is_served_first_from_the_shared_cores() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
+        one_session: false,
         ..limits()
     });
     ledger.enqueue(ask(Class::Land, 16), T0);
@@ -402,6 +405,7 @@ fn without_a_reserve_a_tip_build_is_served_first_from_the_shared_cores() {
 fn master_blocking_work_follows_tip_builds_and_goes_ahead_of_older_agent_work() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
+        one_session: false,
         ..with_reserve()
     });
     let running = ledger.enqueue(ask(Class::Agent, 16), T0);

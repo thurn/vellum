@@ -1058,6 +1058,7 @@ fn a_probe_on_a_machine_whose_cores_are_all_granted_starts_at_once() {
             reserved: 0,
             tip_build: 0,
             floor: ignite_core::capacity::Floor::default(),
+            one_session: false,
             resources: std::collections::BTreeMap::new(),
         },
         rig.clock.clone(),

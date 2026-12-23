@@ -3240,5 +3240,10 @@
     "label": "The random scenario audit (`oracle-generated`) plays a batch in chunks on as many engines at once as it holds cores, and loads XMage's test classes from a jar so that the JVM can write its class archive. A batch used about 1.2 of a cloud container's 4 cores, and about 2.8 in a measured batch of 4,933 checks with this change.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A build that runs alone in a cloud container takes all 4 of its cores, and gives back all but 2 while another command waits. None of the 515 cloud builds longer than two minutes in the 24 hours to 3:30 AM Pacific on December 23 averaged more than 2.1 cores, and cloud landings spent 16.9 hours in such builds with nothing else running.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

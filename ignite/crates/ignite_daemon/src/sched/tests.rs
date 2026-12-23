@@ -27,6 +27,7 @@ fn limits() -> Limits {
         reserved: 0,
         tip_build: 0,
         floor: Floor { batch: 8, tip: 2 },
+        one_session: false,
         resources: BTreeMap::from([("oracle".to_owned(), 1), ("browser-pages".to_owned(), 3)]),
     }
 }

@@ -41,6 +41,7 @@ fn scheduler() -> Arc<Scheduler> {
             reserved: 0,
             tip_build: 0,
             floor: Floor::default(),
+            one_session: false,
             resources: BTreeMap::from([("pages".to_owned(), 1)]),
         },
         Arc::new(FakeClock::new(Timestamp::EPOCH)),

@@ -165,6 +165,7 @@ impl Ledger {
                 resources: Vec::new(),
                 memory_mb: None,
                 grows_to: None,
+                alone_to: None,
                 shrinks: false,
                 unseen_memory: false,
                 stopping: false,
@@ -296,6 +297,7 @@ impl Ledger {
                 .cores
                 .clamp(1, self.limits.max_for(&waiter.request))
         });
+        let alone_to = self.limits.alone_to(&waiter.request);
         self.held.insert(
             waiter.id,
             Held {
@@ -305,6 +307,7 @@ impl Ledger {
                 resources: waiter.request.resources.clone(),
                 memory_mb: waiter.request.memory_mb,
                 grows_to,
+                alone_to,
                 shrinks: waiter.request.shrinks,
                 unseen_memory: true,
                 stopping: false,

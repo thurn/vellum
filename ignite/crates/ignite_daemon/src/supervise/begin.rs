@@ -123,7 +123,7 @@ impl SupervisedLauncher {
         let jobserver = cores_file
             .filter(|_| jobserver::AVAILABLE)
             .zip(self.scheduler.as_ref())
-            .map(|(file, scheduler)| (file, scheduler.status().max_per_command));
+            .map(|(file, scheduler)| (file, scheduler.max_alone()));
         let file = GrantFile {
             class: spec.class,
             cores: grant.cores,

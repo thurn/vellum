@@ -1,0 +1,149 @@
+//! A build that runs alone in a cloud container takes the cores nothing else wants.
+//!
+//! One command holds at most two thirds of a machine's shared cores, so that other sessions'
+//! commands can start. A container runs one session, and two thirds of its 4 cores is 2: in the
+//! 24 hours to 3:30 AM Pacific on 2026-12-23, none of the 515 cloud builds longer than two minutes
+//! averaged more than 2.1 cores, though nothing else ran beside most of them. So where
+//! [`Limits::one_session`] is set:
+//!
+//! - A build is granted cores up to two thirds, as anywhere. In the same step, if no request
+//!   waits for cores and no grant is short of its own two thirds, it takes the free ones too.
+//! - While a request of any class but `idle` waits for cores, or a grant is short, each such
+//!   build gives one core back on each step until it is down to two thirds. So a second build
+//!   leaves both with 2 of 4 cores.
+//!
+//! Only a command that can return a core while it runs takes part: one that shrinks or rereads
+//! its cores file.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use ignite_core::protocol::Class;
+
+use super::{GrantRequest, Held, Ledger, Limits, share};
+
+impl Limits {
+    /// These limits for a machine that runs one session's commands and nobody else's.
+    #[must_use]
+    pub fn for_one_session(self) -> Self {
+        Self {
+            one_session: true,
+            ..self
+        }
+    }
+
+    /// The most cores a build may hold while nothing else wants them: every shared core where
+    /// one session has the machine to itself, and [`Limits::max_per_command`] elsewhere.
+    pub fn max_alone(&self) -> u32 {
+        if self.one_session {
+            self.cores.max(1)
+        } else {
+            self.max_per_command()
+        }
+    }
+
+    /// The cores `request` may grow to while nothing else wants them, if that is more than it
+    /// may hold otherwise.
+    pub(super) fn alone_to(&self, request: &GrantRequest) -> Option<u32> {
+        let returns = request.cores_file.is_some() && (request.shrinks || request.grows);
+        let most = request.cores.min(self.max_alone());
+        (returns
+            && request.class != Class::Idle
+            && request.reserve.is_none()
+            && most > self.max_for(request))
+        .then_some(most)
+    }
+}
+
+impl Ledger {
+    /// Lets an adopted grant that asked for `asked` cores keep, grow to and give back the cores
+    /// beyond two thirds.
+    pub(in crate::sched) fn adopt_alone(&mut self, id: u64, asked: u32) {
+        let most = asked.min(self.limits.max_alone());
+        if most > self.limits.max_per_command()
+            && let Some(held) = self.held.get_mut(&id)
+            && held.class != Class::Idle
+        {
+            held.alone_to = Some(most);
+        }
+    }
+
+    /// The cores `held` has beyond what one command may hold beside others.
+    fn beyond_share(&self, held: &Held) -> u32 {
+        if held.alone_to.is_some() && !held.stopping {
+            held.cores.saturating_sub(self.limits.max_per_command())
+        } else {
+            0
+        }
+    }
+
+    /// The cores in use, by grants and by processes outside Ignite, past those shared.
+    pub(super) fn over(&self) -> u32 {
+        (self.outside_cores() + self.committed_cores()).saturating_sub(self.limits.cores)
+    }
+
+    /// The cores lone builds would give back to a request that waits.
+    pub(super) fn beyond_shares(&self) -> u32 {
+        self.held.values().map(|h| self.beyond_share(h)).sum()
+    }
+
+    /// Shares the cores left free among the builds that may hold more than two thirds, or, while
+    /// another command wants cores, takes one back from each that does. `waiting` holds the
+    /// requests left waiting for cores, and `resized` the grants this step already changed, to
+    /// which it adds the ones it changes.
+    pub(super) fn resize_alone(
+        &mut self,
+        waiting: &BTreeSet<u64>,
+        pressed: bool,
+        resized: &mut Vec<(u64, u32)>,
+    ) {
+        if !self.limits.one_session {
+            return;
+        }
+        let wanted = self
+            .waiting
+            .iter()
+            .any(|w| waiting.contains(&w.id) && w.request.class != Class::Idle)
+            || self
+                .held
+                .values()
+                .any(|h| h.class != Class::Idle && h.grows_to.is_some_and(|to| h.cores < to));
+        let committed = self.committed_cores();
+        let changes: BTreeMap<u64, u32> = if wanted || committed > self.limits.cores {
+            self.held
+                .iter()
+                .filter(|(id, h)| {
+                    self.beyond_share(h) > 0 && !resized.iter().any(|(done, _)| done == *id)
+                })
+                .map(|(&id, h)| (id, h.cores - 1))
+                .collect()
+        } else if pressed {
+            BTreeMap::new()
+        } else {
+            let free = self
+                .limits
+                .cores
+                .saturating_sub(self.outside_cores() + committed);
+            let (ids, wants): (Vec<u64>, Vec<u32>) = self
+                .held
+                .iter()
+                .filter(|(_, h)| !h.stopping)
+                .filter_map(|(&id, h)| Some((id, h.alone_to?.saturating_sub(h.cores))))
+                .filter(|&(_, missing)| missing > 0)
+                .unzip();
+            ids.into_iter()
+                .zip(share(&wants, free))
+                .filter(|&(_, extra)| extra > 0)
+                .map(|(id, extra)| (id, self.held[&id].cores + extra))
+                .collect()
+        };
+        for (id, &cores) in &changes {
+            let held = self.held.get_mut(id).expect("a resized grant is held");
+            if cores > held.cores {
+                // A grant that grew counts all its cores until its use at the new size is known.
+                held.usage.reset();
+            }
+            held.cores = cores;
+        }
+        resized.extend(changes);
+    }
+}

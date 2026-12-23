@@ -561,6 +561,7 @@ fn scheduler_prebuild_pressure_gates_when_cores_are_queued_or_saturated() {
         reserved: 0,
         tip_build: 0,
         floor: Floor { batch: 0, tip: 0 },
+        one_session: false,
         resources: BTreeMap::new(),
     };
     let scheduler = Arc::new(Scheduler::new(limits, clock, Arc::new(Native)));

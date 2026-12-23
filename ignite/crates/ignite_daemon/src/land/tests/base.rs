@@ -208,6 +208,7 @@ fn closing_a_regression_stops_its_waiting_probe_and_returns_its_tree_and_cores()
             reserved: 0,
             tip_build: 0,
             floor: Floor::default(),
+            one_session: false,
             resources: [("probe".to_owned(), 1)].into(),
         },
         world.clock.clone(),

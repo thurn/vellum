@@ -1331,6 +1331,7 @@ fn train_resource_setup(
         reserved: 4,
         tip_build: 4,
         floor: Floor { batch: 4, tip: 2 },
+        one_session: false,
         resources: BTreeMap::from([("bench-vm".to_owned(), 1)]),
     };
     let scheduler = Arc::new(crate::sched::Scheduler::new(

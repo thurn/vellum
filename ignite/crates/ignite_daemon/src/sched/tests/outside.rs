@@ -83,6 +83,7 @@ fn the_busy_fraction_is_read_against_every_logical_core() {
         reserved: 12,
         tip_build: 0,
         floor: Floor::default(),
+        one_session: false,
         resources: BTreeMap::new(),
     });
     ledger.observe(Some(0.75), None);

@@ -460,6 +460,7 @@ fn cloud_launch_e2e_a_launch_turn_runs_while_every_core_is_granted() {
             reserved: 0,
             tip_build: 0,
             floor: ignite_core::capacity::Floor::default(),
+            one_session: false,
             resources: BTreeMap::new(),
         },
         Arc::new(FakeClock::new(Timestamp::from_millis(START))),

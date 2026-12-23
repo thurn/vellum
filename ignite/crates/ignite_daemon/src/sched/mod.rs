@@ -16,7 +16,8 @@
 //!   `land` behind tip builds, may take every shared core and never give cores back. An
 //!   emergency is an incident or justiciar ticket, or a tip round's work before `master` moves
 //!   while `master` lags (`supervise/priority.rs`).
-//! - One command takes at most two thirds of the cores. Among requests of equal priority,
+//! - One command takes at most two thirds of the cores, except that a build alone in a cloud
+//!   container takes them all until another command wants some (`ledger/alone.rs`). Among requests of equal priority,
 //!   those that waited [`AGED_SECONDS`] go first, then the smallest. Each gets what it asked
 //!   for before the next gets anything (see `ledger/order.rs`).
 //! - `tip` and `batch` have derived floors that higher classes cannot take while the class
@@ -216,6 +217,8 @@ pub struct Limits {
     /// The reserved cores for tip-round build checks.
     pub tip_build: u32,
     pub floor: Floor,
+    /// One session has the machine to itself, as in a cloud container ([`Limits::max_alone`]).
+    pub one_session: bool,
     /// Each resource's capacity.
     pub resources: BTreeMap<String, u32>,
 }
@@ -270,6 +273,7 @@ impl Limits {
             reserved: cores.saturating_sub(handed_out),
             tip_build,
             floor: derived.floor,
+            one_session: false,
             resources,
         }
     }
@@ -634,6 +638,11 @@ impl Scheduler {
                 grows_to,
                 shrinks,
             );
+            if let Some(follow) = &adoption.follow
+                && (follow.shrinks || adoption.cores > max)
+            {
+                state.ledger.adopt_alone(id, follow.asked);
+            }
             if let Some(reserve) = adoption.reserve {
                 state.ledger.adopt_reserved(id, reserve);
             }
@@ -668,6 +677,11 @@ impl Scheduler {
 
     pub fn status(&self) -> Status {
         self.lock().ledger.status()
+    }
+
+    /// The most cores a command may ever hold ([`Limits::max_alone`]).
+    pub(crate) fn max_alone(&self) -> u32 {
+        self.lock().ledger.limits().max_alone()
     }
 
     pub(crate) fn shared_cores(&self) -> u32 {
