@@ -778,15 +778,21 @@ fn choosing_up_to_a_number_of_modes_stops_at_the_number() {
     let modes: Vec<_> = (selection.options.iter())
         .map(|o| o.candidate.expect("every mode is legal"))
         .collect();
-    let none = play.prompt();
-    let one = play.press(option(modes[0])).unwrap();
-    assert_ne!(one, none);
-    let two = play.press(option(modes[1])).unwrap();
-    assert_ne!(two, one);
-    // A third is one more than the ability may choose.
-    assert_eq!(play.press(option(modes[2])).as_deref(), Some(two.as_str()));
-    assert_eq!(play.press(option(modes[1])).as_deref(), Some(one.as_str()));
-    assert_eq!(play.press(option(modes[0])).as_deref(), Some(none.as_str()));
+    let mut picked_after = |mode: usize| {
+        play.press(option(modes[mode]));
+        match &play.decision().prompt.body {
+            ShapeBody::Mode {
+                selection: Some(selection),
+                ..
+            } => selection.picked.clone(),
+            _ => panic!("the modes should stay open: {}", play.prompt()),
+        }
+    };
+    assert_eq!(picked_after(0), [1, 0, 0]);
+    assert_eq!(picked_after(1), [1, 1, 0]);
+    assert_eq!(picked_after(2), [1, 1, 0]);
+    assert_eq!(picked_after(1), [1, 0, 0]);
+    assert_eq!(picked_after(0), [0, 0, 0]);
     // Done with no mode picked removes the ability from the stack (see CR 603.3c).
     assert_eq!(play.press(ButtonId::Confirm), None);
     assert!(!play.decision().prompt.is(Purpose::Modes));
