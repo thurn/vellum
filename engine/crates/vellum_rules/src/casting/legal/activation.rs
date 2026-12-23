@@ -304,18 +304,18 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
         None
     };
     let tapped = a.cost().chooses().then(|| {
-        a.cost().parts().iter().find_map(|part| match part {
-            CostPart::Chosen(CostAction::Tap, chosen)
-                if let Measure::Count(n) = chosen.measure =>
-            {
-                let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
-                let words = s.ability_words(slot, ability);
-                let action = CostAction::Tap;
-                let able =
-                    parts::candidates_through(s, t, player, slot, action, &chosen, words);
-                Some((able, u16::from(n)))
-            }
-            _ => None,
+        a.cost().parts().iter().find_map(|part| {
+            let CostPart::Chosen(CostAction::Tap, chosen) = part else {
+                return None;
+            };
+            let Measure::Count(n) = chosen.measure else {
+                return None;
+            };
+            let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
+            let words = s.ability_words(slot, ability);
+            let action = CostAction::Tap;
+            let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
+            Some((able, u16::from(n)))
         })
     });
     now.funds(s, t).is_some_and(|funds| {

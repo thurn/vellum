@@ -702,3 +702,50 @@ fn mutants_change_only_what_a_game_reads() {
             .any(|m| m.starts_with("granted ability"))
     );
 }
+
+/// Shark Typhoon's token is made by an instruction that sizes it, so a mutant of the token
+/// has to replace it there as well as in what the card lists, or a game's table lacks the
+/// token the mutant creates.
+#[test]
+fn a_mutant_of_a_sized_token_creates_the_altered_token() {
+    let typhoon = CARDS
+        .get(crate::names::SHARK_TYPHOON)
+        .expect("Shark Typhoon has a file");
+    let shark = typhoon.tokens[0];
+    let altered: Vec<_> = mutants(typhoon)
+        .into_iter()
+        .filter(|m| !std::ptr::eq(m.def.tokens[0], shark))
+        .collect();
+    assert!(!altered.is_empty());
+    for mutant in altered {
+        mutant.def.creates(&mut |made| {
+            assert!(
+                std::ptr::eq(made, mutant.def.tokens[0]),
+                "{}: {}",
+                mutant.node,
+                mutant.neighbour
+            );
+        });
+    }
+}
+
+/// An Archaeological Dig that adds any color but white, or colorless: asked which color, it
+/// offers only the colors it names, so a scenario that wants white fails rather than asking
+/// the engine for mana no ability makes.
+#[test]
+fn a_mana_ability_asks_only_for_the_colors_it_names() {
+    let dig = CARDS
+        .get(crate::names::ARCHAEOLOGICAL_DIG)
+        .expect("Archaeological Dig has a file");
+    let whiteless = mutants(dig)
+        .into_iter()
+        .find(|m| m.neighbour == "White to Colorless")
+        .expect("a mutant of the colors it makes");
+    let table = cards_with_mutant(whiteless.def);
+    let scenarios = crate::derive::of_card(dig);
+    let failed = scenarios
+        .iter()
+        .filter(|scenario| result(table, scenario).is_err())
+        .count();
+    assert!(failed > 0);
+}
