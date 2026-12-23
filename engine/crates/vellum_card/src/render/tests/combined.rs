@@ -335,3 +335,14 @@ fn a_permanent_that_becomes_a_new_creature_type_is_one_sentence() {
         "Target Forest becomes a 4/5 Treefolk creature until end of turn. It's still a land."
     );
 }
+
+/// Starting Town.
+#[test]
+fn a_land_says_on_which_turns_it_enters_untapped() {
+    static ABILITIES: [Ability; 1] = [Ability::replacing(&Replacement::ENTERS_TAPPED)
+        .only_if(&Condition::NOT_IN_YOUR_FIRST_THREE_TURNS)];
+    assert_eq!(
+        text(Types::LAND, &ABILITIES),
+        "This land enters tapped unless it's your first, second, or third turn of the game."
+    );
+}
