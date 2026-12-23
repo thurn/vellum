@@ -105,6 +105,14 @@
       "battlefield"
     ]
   },
+  "Hunter's Talent": {
+    "reason": "wording",
+    "note": "The renderer names the Class where Oracle refers to it as this Class; both identify the source of the enters trigger.",
+    "missing": [
+      "class"
+    ],
+    "extra": []
+  },
   "Illvoi Infiltrator": {
     "reason": "wording",
     "note": "A static restriction that applies \"if\" you have cast two spells applies exactly as long as you have.",
