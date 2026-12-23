@@ -417,7 +417,9 @@ delay the date that counts. In the first three sets, 11 sweeps filed 33 faults, 
 which two were P1, and most were in shared code and not in the set's cards.
 
 - **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
-  lists from both seats on desktop and phone, and asks the questions of section 2. It is
+  lists from both seats on desktop and phone, and asks the questions of section 2. It
+  reads them as text with one command for all its cards,
+  `just client spec <card> <card>... --layout both`, never one command per card. It is
   `tier:light`, because most of it is looking. It fixes what comes from a card's own files
   or its words. It files each fault in shared prompt, layout or animation code as a
   ticket under the Proven epic, with the card, the moment, the seat, what is

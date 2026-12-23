@@ -3400,5 +3400,10 @@
     "label": "The join of `staging` with a shipped release train ends its gate as soon as `staging` moves, waits for the `staging` lease ahead of every landing, and gates again while it holds the lease. Its gate may take the last free landing tree at once. On December 23 the join of train 32 could begin at 11:45 AM Pacific and finished at 11:59 AM, because landings moved `staging` or held its lease during its gates and it waited 5 minutes for a landing tree.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just client spec` takes several cards and both layouts, and describes all their moments in one process of the client's program. Before, it started `just`, Python and the client for every `info`, `tree` and `check`, and on December 23 a sweep of 45 cards wrote 54 of its 90 files in an hour.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

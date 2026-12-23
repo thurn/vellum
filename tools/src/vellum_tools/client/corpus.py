@@ -143,12 +143,12 @@ def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
 
 
 def card_selection(arguments: list[str]) -> tuple[str, ...]:
-    """The recorder's `--cards` arguments for a corpus command that names two or more cards
-    (`corpus --update island/ swamp/`), or nothing. The recorder's `--prefix` takes one prefix, and
+    """The recorder's `--cards` arguments for a `corpus` or `describe` command that names two or
+    more cards (`corpus --update island/ swamp/`), or nothing. The recorder's `--prefix` takes one prefix, and
     recording the whole catalog in its place takes most of an hour."""
     command, *rest = arguments or [""]
     prefixes = [arg.removesuffix("/") for arg in rest if not arg.startswith("--")]
-    if command != "corpus" or len(prefixes) < 2:
+    if command not in ("corpus", "describe") or len(prefixes) < 2:
         return ()
     names = {slug(name): name for name in card_files.implemented()}
     if not names.keys() >= set(prefixes):
