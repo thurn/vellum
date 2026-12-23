@@ -337,7 +337,8 @@ def drafted(name: str) -> str:
     if "mode" in raw:
         # Phase's envelope fields are stripped first, as the drafter does.
         context = render_diff.context_of(name, [name], False)
-        (trigger,) = shapes.card({"triggers": [raw]}, [], context)["triggers"]
+        entry: Any = shapes.card({"triggers": [raw]}, [], context)
+        (trigger,) = entry["triggers"]
         (ability,) = phase_draft.triggers.abilities(trigger, build)
     else:
         ability = phase_draft.ability(raw, build)
