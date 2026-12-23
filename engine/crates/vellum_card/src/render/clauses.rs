@@ -401,6 +401,7 @@ impl Ctx {
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.look_and_take(effects))
+            .or_else(|| self.repeat_on_exiled(effects))
             .or_else(|| self.each_player_steps(effects))
             .or_else(|| self.chosen_then_exiled(effects))
             .or_else(|| self.each_chooses_and_exiles(effects))

@@ -257,14 +257,6 @@
       "1"
     ]
   },
-  "Overlord of the Balemurk": {
-    "reason": "wording",
-    "note": "The optional choice is made after milling and returns the chosen card from its owner's graveyard to that owner's hand. The renderer separates the ordered instructions.",
-    "missing": [],
-    "extra": [
-      "owner"
-    ]
-  },
   "Palace Jailer": {
     "reason": "wording",
     "note": "The renderer says \"until an opponent becomes the monarch\" as the delayed return of the exiled card to its owner at that moment.",
@@ -1002,20 +994,5 @@
       "least"
     ],
     "extra": []
-  },
-  "Triple Triad": {
-    "reason": "wording",
-    "note": "The rendered permission names the card you own exiled this way and each other card with mana value less than that of the card you own, which is the Oracle text's set.",
-    "missing": [
-      "end",
-      "exiled",
-      "lesser",
-      "other",
-      "until"
-    ],
-    "extra": [
-      "among",
-      "less"
-    ]
   }
 }
