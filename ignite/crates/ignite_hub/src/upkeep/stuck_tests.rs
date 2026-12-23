@@ -628,7 +628,9 @@ fn a_working_session_with_no_recent_command_is_asked_to_stop_at_six_hours() {
     let ordered = stops(&conn);
     assert_eq!(ordered.len(), 1);
     assert!(
-        ordered[0].reason.contains("6 hours and has run no command"),
+        ordered[0]
+            .reason
+            .contains("no command through Ignite and no transcript line"),
         "{}",
         ordered[0].reason
     );

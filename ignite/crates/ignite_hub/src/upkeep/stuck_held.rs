@@ -22,13 +22,16 @@
 //! A claim is not stale either while its machine started or finished a batch of the nightly
 //! audit the ticket holds within the last 30 minutes ([`auditing`]).
 //!
-//! A session is active when its worker is `working` and the hub saw it running a command or
-//! received a command record within the last 30 minutes. A cloud session, which has no worker
-//! row, is active when the hub received a command record or a transcript line from it within
-//! the last 30 minutes. On a slow machine a card's landing
-//! gate alone can run for hours, so an active session is never stopped. After a day it appears
-//! as one card in the dashboard's attention section ([`active_held`]) until the claim ends,
-//! which still shows a session that loops.
+//! A session is active when its worker is `working` and, within the last 30 minutes, the hub saw
+//! it running an Ignite command or received a command record or a transcript line from it. A
+//! cloud session, which has no worker row, is active when the hub received a command record or a
+//! transcript line from it within the last 30 minutes. Transcript lines count because a command
+//! that does not go through Ignite leaves no record. On 2026-12-23 a local worker was stopped
+//! after 6.4 hours of work, 15 minutes into the last such command before its landing.
+//!
+//! On a slow machine a landing gate alone can run for hours, so an active session is never
+//! stopped. After a day it appears as one card in the dashboard's attention section
+//! ([`active_held`]) until the claim ends, which still shows a session that loops.
 
 use std::collections::BTreeSet;
 
@@ -108,8 +111,8 @@ impl Held {
                 format!("{session} has held the ticket for {hours} hours and is still active")
             }
             HeldFor::Inactive => format!(
-                "{session} has held the ticket for {hours} hours and has run no command for \
-                 over 30 minutes"
+                "{session} has held the ticket for {hours} hours, and for over 30 minutes the \
+                 hub has seen no command through Ignite and no transcript line from it"
             ),
             HeldFor::Stopped => format!(
                 "{session} has held the ticket for {minutes} min and its title starts with \
@@ -368,9 +371,11 @@ fn auditing(conn: &Connection, machine: &str, ticket: &str, now: Timestamp) -> R
     )?)
 }
 
-/// Whether the worker holding `ticket` is working and had command activity within
-/// [`STOPPED_SECONDS`]. A daemon can finish a detached verb before its worker collects the
-/// result, and `ignite run` has no command record, so keep counting the last live heartbeat.
+/// Whether the worker holding `ticket` is working and ran an Ignite command or wrote a transcript
+/// line within [`STOPPED_SECONDS`]. A daemon can finish a detached verb before its worker collects
+/// the result, and `ignite run` has no command record, so keep counting the last live heartbeat.
+/// The daemon sends a CLI worker's transcript lines while its turn runs, so they show activity
+/// that never goes through Ignite.
 fn active(
     conn: &Connection,
     session: &str,
@@ -397,7 +402,9 @@ fn active(
         "SELECT EXISTS (SELECT 1 FROM workers
          WHERE session = ?1 AND ticket = ?2 AND state = 'working'
            AND (last_running_at >= ?3
-                OR EXISTS (SELECT 1 FROM records WHERE session = ?1 AND at >= ?3)))",
+                OR EXISTS (SELECT 1 FROM records WHERE session = ?1 AND at >= ?3)
+                OR EXISTS (SELECT 1 FROM transcript_lines
+                           WHERE session = ?1 AND COALESCE(at, stored_at) >= ?3)))",
         params![session, ticket, cutoff.to_string()],
         |row| row.get(0),
     )?)

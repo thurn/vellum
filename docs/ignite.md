@@ -8273,16 +8273,19 @@ through the release ref.
   refusals in a row reached only jarvis's daemon log.
 - Upkeep files nothing for a ticket held in progress too long. When the holding
   session's title starts with ⛔ or the daemon has reported it idle for 30
-  minutes, or the ticket has been held for six hours while its session runs no
-  commands, upkeep asks the holding daemon to stop the session, as
+  minutes, or the ticket has been held for six hours while its session is not
+  active, upkeep asks the holding daemon to stop the session, as
   `ignite pool stop` does: the daemon saves the tree's work on the remote and
   releases the ticket with a comment. If the claim names no machine, or is still
-  held 30 minutes after the request, the hub releases it itself. A session that
-  is still running commands is never stopped; after a day its ticket appears as
-  one card in the dashboard's attention section until the claim ends. A session
-  whose machine started or finished a batch of the ticket's nightly audit in the
-  last 30 minutes, or started one in the last hour that is still open, counts as
-  running commands.
+  held 30 minutes after the request, the hub releases it itself. A session is
+  active when the hub has seen a command through Ignite or a transcript line
+  from it in the last 30 minutes. The transcript counts because a command run
+  without Ignite leaves no record, and a worker waiting on a long one used to be
+  stopped just before it landed. An active session is never stopped; after a day
+  its ticket appears as one card in the dashboard's attention section until the
+  claim ends. A session whose machine started or finished a batch of the
+  ticket's nightly audit in the last 30 minutes, or started one in the last hour
+  that is still open, also counts as active.
 - With release trains enabled, upkeep checks for a missed cut or an overdue
   train as described in [Release train recovery](#release-train-recovery). With
   trains off, candidate verification with revert-first uses candidate incidents.
