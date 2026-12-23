@@ -1118,7 +1118,10 @@
     {
       "published_at": "2025-10-02",
       "hash": "9a870cce59bd",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Walking Ballista is cast with X 0 and dies",
+        "An airbent Thieving Skydiver may still be kicked for X 2"
+      ]
     },
     {
       "published_at": "2025-10-02",
@@ -1130,17 +1133,26 @@
     {
       "published_at": "2025-10-02",
       "hash": "2a7215bde5cb",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent token ceases to exist"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "e63ee3f841ba",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Urborg Emissary is kicked for {2} and its kicker",
+        "An airbent Grief is offered for {2} but not for its evoke cost"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "5b43b74d4d75",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent manifested land can't be played from exile",
+        "An airbent Mutavault can't be played from exile",
+        "An airbent earthbent land returns to the battlefield tapped"
+      ]
     }
   ],
   "Ajani's Pridemate": [
@@ -1546,22 +1558,34 @@
     {
       "published_at": "2025-10-02",
       "hash": "9a870cce59bd",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Walking Ballista is cast with X 0 and dies",
+        "An airbent Thieving Skydiver may still be kicked for X 2"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "5b43b74d4d75",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent manifested land can't be played from exile",
+        "An airbent Mutavault can't be played from exile",
+        "An airbent earthbent land returns to the battlefield tapped"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "e63ee3f841ba",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Urborg Emissary is kicked for {2} and its kicker",
+        "An airbent Grief is offered for {2} but not for its evoke cost"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "2a7215bde5cb",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent token ceases to exist"
+      ]
     }
   ],
   "Arbor Colossus": [
@@ -1692,7 +1716,11 @@
     {
       "published_at": "2022-10-14",
       "hash": "515ae1e55096",
-      "covered": "Effect::MayCast"
+      "scenario": [
+        "Arcane Proxy's free copy of Into the Roil may be kicked",
+        "Arcane Proxy's free copy of Village Rites still needs a sacrifice",
+        "Arcane Proxy's free copy of Damn can't be overloaded"
+      ]
     },
     {
       "published_at": "2022-10-14",
@@ -1726,7 +1754,9 @@
     {
       "published_at": "2022-10-14",
       "hash": "9849632f5219",
-      "untestable": "It needs a card that changes which spells may be cast by their color, as Chandra, Dressed to Kill does, and none is implemented. A prototyped cast is checked as the prototyped face, as the free cast from exile shows."
+      "scenario": [
+        "Llawan stops a blue prototyped Proxy and not a colorless one"
+      ]
     },
     {
       "published_at": "2022-10-14",
@@ -1763,7 +1793,9 @@
     {
       "published_at": "2014-02-01",
       "hash": "73b0dd67e3a9",
-      "covered": "Modification::CantHaveKeywords"
+      "scenario": [
+        "Archetype of Courage takes first strike from a creature that enters later"
+      ]
     },
     {
       "published_at": "2014-02-01",
@@ -1784,7 +1816,10 @@
     {
       "published_at": "2022-06-10",
       "hash": "55f8e0ccb101",
-      "covered": "Act::SearchOwnLibrary"
+      "scenario": [
+        "Archivist of Oghma ignores its controller searching an opponent's library",
+        "Archivist of Oghma ignores an opponent searching its controller's library"
+      ]
     },
     {
       "published_at": "2022-06-10",
@@ -1815,7 +1850,10 @@
     {
       "published_at": "2022-09-09",
       "hash": "38f8e7c4cd40",
-      "covered": "Ability::enlist"
+      "scenario": [
+        "One creature can't be enlisted by two attackers",
+        "An attacker enlists one creature though two could be tapped"
+      ]
     },
     {
       "published_at": "2022-09-09",
@@ -1846,7 +1884,9 @@
     {
       "published_at": "2022-10-14",
       "hash": "b1f80d546797",
-      "untestable": "Needs an effect that creates a copy of a Powerstone token, such as Mechanized Production, which is not implemented. Argothian Opportunist itself creates it tapped."
+      "scenario": [
+        "A token copy of a tapped Powerstone token enters untapped"
+      ]
     },
     {
       "published_at": "2022-10-14",
@@ -1860,14 +1900,18 @@
     {
       "published_at": "2024-11-08",
       "hash": "753d0fafec82",
-      "covered": "TriggerEvent::PlayerAttacks"
+      "scenario": [
+        "Armasaur Guide's counter is still added after the Guide leaves combat"
+      ]
     }
   ],
   "Arrogant Poet": [
     {
       "published_at": "2021-04-16",
       "hash": "26b799e71d4b",
-      "covered": "Effect::MayPay"
+      "scenario": [
+        "Arrogant Poet already flies when an opponent can first respond to the payment"
+      ]
     }
   ],
   "Ashmouth Hound": [

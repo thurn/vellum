@@ -971,5 +971,12 @@
     "scenario": "Black Cat exiles the one card left in the library",
     "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
     "reason": "XMage asks for exactly two cards and exiles none when the library holds only one. Exiling two cards is impossible, so the player exiles the one there is."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archivist of Oghma",
+    "scenario": "Archivist of Oghma sees an opponent extract from their own library",
+    "cr": "CR 701.23a (https://yawgatog.com/resources/magic-rules/#R70123a): \"To search for a card in a zone, look at all cards in that zone (even if it's a hidden zone) and find a card that matches the given description.\"",
+    "reason": "XMage's shared effect for searching a graveyard, hand and library for a card name looks through the library without recording that a library was searched, so Archivist of Oghma's ability does not trigger. Surgical Extraction tells its controller to search the library, and Vellum and Forge trigger the ability."
   }
 ]

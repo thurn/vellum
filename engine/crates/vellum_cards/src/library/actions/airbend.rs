@@ -1,10 +1,11 @@
 //! Airbend ([CR 701.65](https://yawgatog.com/resources/magic-rules/#R70165)).
 
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_card::{Castings, CounterKind, FaceIx};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
-use crate::names;
+use crate::{names, props};
 
 const LESSON: &str = names::AIRBENDING_LESSON;
 const AANG: &str = names::AANG_SWIFT_SAVIOR;
@@ -146,7 +147,255 @@ pub const SEVERAL: &[Scenario] =
             ]),
     ];
 
+const PLAINS: Permanent = Permanent::new(names::PLAINS);
+const ISLAND: Permanent = Permanent::new(names::ISLAND);
+
+/// P0 airbends their own permanent among `permanents` with three Plains, and may then cast it
+/// from exile with the Islands. `others` are the cards the scenario is about besides the Lesson.
+const fn airbent(others: &'static [&'static str], permanents: &'static [Permanent]) -> Scenario {
+    Scenario::setup()
+        .interaction(others)
+        .permanents(P0, permanents)
+        .hand(P0, &[LESSON])
+        .library(P0, &[names::PLAINS; 2])
+}
+
+/// Casts `card` from exile with its kicker.
+const fn kicked(card: &'static str) -> Action {
+    Action::Cast {
+        player: P0,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    }
+}
+
+/// {2} is an alternative cost ([CR 118.9]). An additional cost is paid on top of it
+/// ([CR 118.9d]): "If an alternative cost is being paid to cast a spell, any additional costs,
+/// cost increases, and cost reductions that affect that spell are applied to that alternative
+/// cost." X in the mana cost is 0 ([CR 107.3b]), and X in a kicker is still the caster's to
+/// choose. A second alternative cost can't be paid ([CR 118.9a]): "Only one alternative cost
+/// can be applied to any one spell as it's being cast."
+///
+/// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+/// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+/// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
+/// [CR 118.9d]: https://yawgatog.com/resources/magic-rules/#R1189d
+pub const COSTS: &[Scenario] = &[
+    airbent(
+        &[names::WALKING_BALLISTA],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::WALKING_BALLISTA).counters(CounterKind::PlusOne, 2),
+        ],
+    )
+    .titled("An airbent Walking Ballista is cast with X 0 and dies")
+    .actions(&[
+        ME.casts(LESSON),
+        Resolve,
+        ME.has(Zone::Exile, names::WALKING_BALLISTA, 1),
+        ME.casts(names::WALKING_BALLISTA),
+        ME.tapped(names::ISLAND, 2),
+        Resolve,
+        ME.has(Zone::Graveyard, names::WALKING_BALLISTA, 1),
+    ]),
+    airbent(
+        &[names::URBORG_EMISSARY],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::URBORG_EMISSARY),
+        ],
+    )
+    .titled("An airbent Urborg Emissary is kicked for {2} and its kicker")
+    .actions(&[
+        ME.casts(LESSON),
+        Resolve,
+        kicked(names::URBORG_EMISSARY),
+        ME.tapped(names::ISLAND, 4),
+        Resolve,
+        ME.targets(names::PLAINS),
+        Resolve,
+        // The card drawn and the land returned.
+        ME.has(Zone::Hand, names::PLAINS, 2),
+        ME.controls(names::URBORG_EMISSARY, 1),
+    ]),
+    airbent(
+        &[names::MYR_RETRIEVER],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::THIEVING_SKYDIVER),
+        ],
+    )
+    .titled("An airbent Thieving Skydiver may still be kicked for X 2")
+    .battlefield(P1, &[names::MYR_RETRIEVER])
+    .actions(&[
+        ME.casts(LESSON),
+        ME.targets(names::THIEVING_SKYDIVER),
+        Resolve,
+        kicked(names::THIEVING_SKYDIVER),
+        ME.x(2),
+        ME.tapped(names::ISLAND, 4),
+        Resolve,
+        Resolve,
+        ME.controls(names::MYR_RETRIEVER, 1),
+    ]),
+    airbent(
+        &[names::GRIEF],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::GRIEF),
+        ],
+    )
+    .titled("An airbent Grief is offered for {2} but not for its evoke cost")
+    .hand(P0, &[LESSON, props::FLASH_CREATURE.card])
+    .actions(&[
+        ME.casts(LESSON),
+        Resolve,
+        ME.has(Zone::Exile, names::GRIEF, 1),
+        // Passing, playing the Plains that was drawn, and casting Grief for {2}. The black
+        // card in hand could pay for its evoke.
+        ME.deciding(DecisionKind::Priority, 3),
+    ]),
+];
+
+/// A token exiled ceases to exist ([CR 111.7]): "A token that's in a zone other than the
+/// battlefield ceases to exist." A face-down land is a creature and no land while it is on the
+/// battlefield, and a land card in exile, which can't be cast.
+///
+/// [CR 111.7]: https://yawgatog.com/resources/magic-rules/#R1117
+pub const NO_SPELL: &[Scenario] = &[
+    Scenario::new("An airbent token ceases to exist")
+        .interaction(&[names::ARGIVIAN_CAVALIER])
+        .battlefield(P0, &[names::PLAINS; 6])
+        .hand(P0, &[names::ARGIVIAN_CAVALIER, LESSON])
+        .library(P0, &[names::PLAINS; 2])
+        .actions(&[
+            ME.casts(names::ARGIVIAN_CAVALIER),
+            Resolve,
+            Resolve,
+            ME.casts(LESSON),
+            ME.targets("Soldier Token"),
+            Resolve,
+            ME.controls("Soldier Token", 0),
+            ME.has_cards(Zone::Exile, 0),
+            ME.has(Zone::Hand, names::PLAINS, 1),
+        ]),
+    Scenario::new("An airbent manifested land can't be played from exile")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .hand(P0, &[LESSON])
+        .library(P0, &[names::PLAINS; 2])
+        .permanents(P1, &[Permanent::new(names::MOUNTAIN).manifested()])
+        .battlefield(P1, &[names::ISLAND; 2])
+        .library(P1, &[names::PLAINS; 2])
+        .actions(&[
+            ME.casts(LESSON),
+            Resolve,
+            THEM.has(Zone::Exile, names::MOUNTAIN, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            // Passing, and playing the Plains that was drawn.
+            THEM.deciding(DecisionKind::Priority, 2),
+        ]),
+];
+
+/// An animated land is a creature that Aang, Swift Savior can airbend. Its owner can't play it
+/// from exile, since airbending lets them cast it and a land can't be cast ([CR 305.9]): "If an
+/// object is both a land and another card type, it can be played only as a land. It can't be
+/// cast as a spell." An earthbent land returns to the battlefield tapped.
+///
+/// [CR 305.9]: https://yawgatog.com/resources/magic-rules/#R3059
+pub const LANDS: &[Scenario] = &[
+    Scenario::new("An airbent Mutavault can't be played from exile")
+        .interaction(&[names::MUTAVAULT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::PLAINS, names::ISLAND, names::ISLAND])
+        .hand(P0, &[AANG])
+        .battlefield(
+            P1,
+            &[
+                names::MUTAVAULT,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P1, &[names::PLAINS])
+        .actions(&[
+            THEM.activates(names::MUTAVAULT, 1),
+            Resolve,
+            THEM.creature(names::MUTAVAULT, true),
+            THEM.passes(),
+            ME.casts(AANG),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            THEM.has(Zone::Exile, names::MUTAVAULT, 1),
+            // Passing, and playing the Plains.
+            THEM.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("An airbent earthbent land returns to the battlefield tapped")
+        .interaction(&[names::EARTHBENDING_LESSON])
+        .battlefield(
+            P0,
+            &[
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::PLAINS,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::EARTHBENDING_LESSON, AANG])
+        .library(P0, &[names::PLAINS; 2])
+        .library(P1, &[names::PLAINS; 2])
+        .actions(&[
+            ME.casts(names::EARTHBENDING_LESSON),
+            ME.targets(names::FOREST),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(AANG),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Exile, names::FOREST, 0),
+            ME.controls(names::FOREST, 4),
+            ME.creature(names::FOREST, false),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(LESSON, SCENARIOS), (AANG, SPELLS), (APPA, SEVERAL)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (LESSON, SCENARIOS),
+    (LESSON, COSTS),
+    (LESSON, NO_SPELL),
+    (AANG, SPELLS),
+    (AANG, LANDS),
+    (APPA, SEVERAL),
+];
