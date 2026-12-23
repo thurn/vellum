@@ -7,6 +7,7 @@
 //! opponent.
 //! {5}{R}: Put two +1/+1 counters on this creature. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

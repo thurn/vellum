@@ -5,7 +5,7 @@
 //! Until end of turn, target creature you control gains indestructible and "Whenever this creature
 //! is dealt damage, put that many +1/+1 counters on it."
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! When this artifact enters, it deals 5 damage to target creature.
 //! {1}{R}, Discard this card: Destroy target artifact.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! As an additional cost to cast this spell, discard a card or pay {2}.
 //! Pumpkin Bombardment deals 3 damage to target creature.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
