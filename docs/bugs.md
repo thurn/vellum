@@ -38,6 +38,7 @@ fixed in the same session. Newest first.
   settles both questions. Guard: the tests in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
   have a player concede at each of them.
+
 - **A payment with Phyrexian Altar and Gaea's Cradle could offer no option and
   panic.** A player with one creature could cast Culling Drone ({1}{B}) by
   tapping Gaea's Cradle and then sacrificing the creature, so the spell was
