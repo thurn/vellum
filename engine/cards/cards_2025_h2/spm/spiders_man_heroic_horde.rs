@@ -7,7 +7,7 @@
 //! When Spiders-Man enters, if they were cast using web-slinging, you gain 3 life and create two
 //! 2/1 green Spider creature tokens with reach.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

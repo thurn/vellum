@@ -7,7 +7,7 @@
 //! All creatures get -2/-2 until end of turn. If this spell's mayhem cost was paid, creatures your
 //! opponents control get -2/-2 until end of turn instead.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

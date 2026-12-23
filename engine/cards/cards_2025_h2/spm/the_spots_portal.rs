@@ -5,7 +5,7 @@
 //! Put target creature on the bottom of its owner's library. You lose 2 life unless you control a
 //! Villain.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

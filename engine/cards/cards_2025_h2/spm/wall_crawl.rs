@@ -6,7 +6,7 @@
 //! 1 life for each Spider you control.
 //! Spiders you control get +1/+1 and can't be blocked by creatures with defender.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

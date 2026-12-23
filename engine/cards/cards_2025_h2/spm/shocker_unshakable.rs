@@ -6,7 +6,7 @@
 //! Vibro-Shock Gauntlets — When Shocker enters, he deals 2 damage to target creature and 2 damage
 //! to that creature's controller.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

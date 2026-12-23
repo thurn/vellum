@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, target non-Equipment artifact you control becomes an
 //! artifact creature with base power and toughness 3/3 until end of turn. Untap it.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

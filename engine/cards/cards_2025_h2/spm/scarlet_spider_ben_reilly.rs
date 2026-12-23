@@ -8,7 +8,7 @@
 //! Sensational Save — If Scarlet Spider was cast using web-slinging, he enters with X +1/+1
 //! counters on him, where X is the mana value of the returned creature.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
