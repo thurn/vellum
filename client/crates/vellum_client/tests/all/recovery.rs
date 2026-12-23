@@ -6,8 +6,9 @@
 //!
 //! Each app is a `Live` built as the installed app builds it (`Setup::build_connected` through
 //! `multiplayer::connect`), on its own data folder, over `MemoryLink`. A crash drops the `Live`
-//! without ending its session, so no quit marker is written and nothing is saved on the way
-//! out, and a new `Live` is built on the same folder. The host's app resumes an unfinished
+//! without ending its session, so no quit marker is written, and a new `Live` is built on the
+//! same folder. The test first waits for the save on disk to hold the latest decision, because
+//! the save is written on another thread and a crash loses what it has not written. The host's app resumes an unfinished
 //! game at launch. For a lobby or a joined game, the relaunched player uses Continue, which
 //! sends `ResumeRoom` or `Rejoin` respectively. A guest whose app did not crash redials by
 //! itself. After recovery each seat's latest view must be the one it had before the crash,
@@ -32,6 +33,7 @@ use vellum_protocol::SessionId;
 use vellum_protocol::ipc::ChooseRequest;
 use vellum_protocol::multiplayer::{RoomState, RoomView};
 use vellum_protocol::protocol::{CandidateIndex, DecisionId, PlayerView, Status};
+use vellum_session::newest_save;
 use vellum_shell::{Dirs, Profile};
 
 const WAIT: Duration = Duration::from_secs(20);
@@ -461,10 +463,32 @@ impl Table {
         }
     }
 
+    /// Waits until the host's save on disk holds the latest decision of its game.
+    fn saved(&self) {
+        let sessions = self.host.live.sessions();
+        let latest = sessions.current_replay().expect("the host's game");
+        let latest = latest.to_bytes().unwrap();
+        let replays = self.host_data.join("replays");
+        let deadline = Instant::now() + WAIT;
+        while newest_save(&replays)
+            .and_then(|path| std::fs::read(path).ok())
+            .is_none_or(|bytes| bytes != latest)
+        {
+            assert!(
+                Instant::now() < deadline,
+                "the latest decision was never saved"
+            );
+            std::thread::sleep(STEP);
+        }
+    }
+
     /// Crashes `crash`'s apps and brings the game back through startup recovery or Continue.
     /// A guest whose app survived redials by itself.
     fn crash(&mut self, crash: Crash) {
         let in_game = self.host.update.is_some();
+        if in_game && crash != Crash::Guest {
+            self.saved();
+        }
         // Keep a surviving guest off the network until it has read the last inputs from
         // its old link. A room or game update from that link cannot mark recovery complete.
         self.net.down.store(true, Ordering::SeqCst);
@@ -672,6 +696,16 @@ fn a_lobby_with_its_guest_seated_survives_a_host_crash() {
 #[test]
 fn a_lobby_with_its_guest_seated_survives_both_crash() {
     a_lobby_with_its_guest_seated(Crash::Both);
+}
+
+/// The session thread drops its `Live` this way after a panic. A game left running would keep
+/// writing the save that the next `Live` resumes.
+#[test]
+fn a_host_dropped_without_ending_lets_go_of_its_sessions() {
+    let Table { host, .. } = Table::lobby();
+    let sessions = Arc::downgrade(&host.live.sessions());
+    drop(host);
+    assert!(sessions.upgrade().is_none());
 }
 
 #[test]

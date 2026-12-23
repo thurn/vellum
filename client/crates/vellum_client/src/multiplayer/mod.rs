@@ -123,6 +123,16 @@ impl Default for Hosts {
     }
 }
 
+impl Drop for Hosts {
+    /// The sessions hold the room through the callbacks that send it their views, and the room
+    /// holds the sessions. Ending the room breaks that cycle. Otherwise a `Live` dropped without
+    /// `Session::end`, as after its thread panicked, would leave its game running, and that game
+    /// could still write the save that the next `Live` resumes.
+    fn drop(&mut self) {
+        self.end();
+    }
+}
+
 /// Where the game's views reach the room hosted now: the host's own views, from the sessions'
 /// callback, and each guest seat's (`Sessions::set_seat_views`).
 #[derive(Clone, Default)]

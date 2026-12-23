@@ -169,7 +169,12 @@ fn error_events(hooks: &Hooks) -> Vec<serde_json::Map<String, serde_json::Value>
 
 #[test]
 fn two_failed_writes_in_one_run_send_one_save_failed_event() {
-    let _guard = super::write_failures::hook_lock();
+    // Failed writes go to the run that started last in the process, which would be another
+    // test's if that test started one now.
+    if !super::close::isolated("telemetry::two_failed_writes_in_one_run_send_one_save_failed_event")
+    {
+        return;
+    }
     let data = data_dir("save-failed");
     let settings = logs_on();
     let mut hooks = Hooks::start(data.0.clone(), Some(&settings), unreachable());
@@ -345,7 +350,12 @@ fn assert_stall_envelope(bytes: &[u8]) {
 
 #[test]
 fn error_events_carry_only_a_kind_and_a_code_beside_the_common_properties() {
-    let _guard = super::write_failures::hook_lock();
+    // As in `two_failed_writes_in_one_run_send_one_save_failed_event`.
+    if !super::close::isolated(
+        "telemetry::error_events_carry_only_a_kind_and_a_code_beside_the_common_properties",
+    ) {
+        return;
+    }
     let data = data_dir("keys");
     let settings = logs_on();
     let mut hooks = Hooks::start(data.0.clone(), Some(&settings), unreachable());

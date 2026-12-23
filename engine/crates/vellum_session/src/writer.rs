@@ -10,11 +10,12 @@
 //! Each save keeps [`GENERATIONS`] rolling generations on disk (`<name>.json`, `<name>.1.json`
 //! and `<name>.2.json`). Each write stages the new bytes to `<name>.partial`, fsyncs the file,
 //! rotates any existing generations, renames the partial file into place, and fsyncs the folder
-//! so that a crash or power loss loses at most one decision.
+//! so that a crash or power loss never leaves a save half written.
 //!
-//! Between flushes the file on disk can be one decision behind what the player sees. A process
-//! killed in that window resumes the game one decision earlier, and the player answers that
-//! decision again. [`ReplayWriter::flush`] closes the window: the game calls it at its end and
+//! Between flushes the file on disk can be behind what the player sees by every decision made
+//! since the write in progress began: usually one, and several when the disk is slow. A process
+//! killed in that window resumes the game at the last decision written, and the player answers
+//! the later ones again. [`ReplayWriter::flush`] closes the window: the game calls it at its end and
 //! when its thread ends. Dropping a session closes the writer to new submissions before
 //! flushing, unless a pending concession still needs to save its result. A suspended phone
 //! needs nothing more, because the writer writes each submitted file at once.

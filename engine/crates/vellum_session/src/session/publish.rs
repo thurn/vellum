@@ -53,7 +53,7 @@ pub(super) fn publish_view(
         && decides
     {
         // The writer thread writes the file while the view goes out, so the file on disk can
-        // be a decision behind until the next flush (see `crate::writer`).
+        // be some decisions behind until the next flush (see `crate::writer`).
         let submitted = match game.replay().to_bytes() {
             Ok(bytes) => writer.submit(path, bytes, completion.take()),
             Err(e) => {
