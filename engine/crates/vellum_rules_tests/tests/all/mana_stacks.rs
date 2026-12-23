@@ -342,7 +342,7 @@ fn a_stack_of_tokens_pays_a_spell_through_two_activations() {
         }
         let tapped: u64 = (large.battlefield().iter())
             .filter(|&&slot| large.object(slot).is_tapped())
-            .map(|&slot| u64::from(large.multiplicity(slot)))
+            .map(|&slot| large.multiplicity(slot))
             .sum();
         assert_eq!(tapped, 4, "{count} tokens");
     }
