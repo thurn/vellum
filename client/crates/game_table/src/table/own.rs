@@ -350,13 +350,13 @@ pub(super) fn stack_rim(
 /// tiers.
 pub(super) fn promised_gift(
     (look, own): (&Look, &Own),
-    (now, band): (u64, PaintBand),
+    band: PaintBand,
     builder: &mut FrameBuilder,
 ) {
     let opacity = look.pose.opacity.clamp(0.0, 1.0);
     if opacity > 0.0 {
-        let light = (now, band.records(Band::Glows), opacity);
-        stack_rim(color::GIFT, (look, own), light, builder);
+        let grow = own.mythic_stack.rim.outer;
+        solid_outline((color::GIFT, opacity, grow), (look, own), band, builder);
     }
 }
 
@@ -467,16 +467,31 @@ fn graveyard_outline((look, own): (&Look, &Own), band: PaintBand, builder: &mut 
     if opacity <= 0.0 {
         return;
     }
+    let outline = (color::AWAY_OUTLINE, opacity, own.away_outline);
+    solid_outline(outline, (look, own), band, builder);
+}
+
+/// Rings a card with one outline of `tint`, `grow` card widths past its edge.
+fn solid_outline(
+    (tint, opacity, grow): ([u8; 4], f32, f32),
+    (look, own): (&Look, &Own),
+    band: PaintBand,
+    builder: &mut FrameBuilder,
+) {
     let card = builder.card();
-    let half = card / 2.0 + Vec2::splat(own.away_outline * card.x);
+    let half = card / 2.0 + Vec2::splat(grow * card.x);
     let transform = look.pose.upward()
         * Affine3A::from_scale_rotation_translation(
             sprites::outline_size(half).extend(1.0),
             Quat::IDENTITY,
             Vec3::Z * own.lift,
         );
-    let tint = with_opacity(color::AWAY_OUTLINE, opacity);
-    let draw = Draw::glow(transform, tint, sprites::OUTLINE, 0.0);
+    let draw = Draw::glow(
+        transform,
+        with_opacity(tint, opacity),
+        sprites::OUTLINE,
+        0.0,
+    );
     builder.draw(band.records(Band::Glows), draw);
 }
 

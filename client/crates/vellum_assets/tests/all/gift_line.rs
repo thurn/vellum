@@ -15,12 +15,13 @@ fn darkest(pixels: &[u8], width: usize) -> [u8; 2] {
     })
 }
 
-/// Arena dims "Gift a Food" and keeps the rest of the text dark (`yL8aHeztXdY 20:17.0`), over a
+/// Arena dims "Gift a Food" with its mana symbols and keeps the rest of the text dark (`yL8aHeztXdY 20:17.0`), over a
 /// scan and on Vellum's own frame.
 #[test]
 fn the_line_of_a_gift_that_was_not_promised_is_dimmed() {
     let size = FaceSize::Full;
-    let gift = "Gift a Food and as many more words as it takes to fill three lines of this box";
+    let gift =
+        "Gift a Food {2} {T} and as many more words as it takes to fill three lines of this box";
     let rest =
         "Destroy target creature. If the gift was not promised, you lose two life and so on.";
     let text = FaceText {

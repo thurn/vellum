@@ -159,7 +159,7 @@ impl Table {
             builder,
         );
         if spell.cast_for == Some(PaidCost::Gift) {
-            own::promised_gift((&look, &self.data.own), (dress.now, band), builder);
+            own::promised_gift((&look, &self.data.own), band, builder);
         }
         let rings = (spell.waterbends, field);
         self.write_rings((slot, rings), &look, (dress.now, band), builder);

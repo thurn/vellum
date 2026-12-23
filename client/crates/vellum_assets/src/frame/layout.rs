@@ -21,6 +21,7 @@ use parley::{
     PositionedLayoutItem, StyleProperty,
 };
 
+use super::paint::mix;
 use crate::encode::dimensions;
 
 /// A rectangle in texture pixels, from its top left corner.
@@ -618,6 +619,19 @@ impl Typesetter {
             );
         }
         set
+    }
+}
+
+impl SetText {
+    /// Leaves the mana symbols and their discs a share `kept` of their colors over `paper`. The
+    /// words around them take their color from the text's style.
+    pub(crate) fn fade_symbols(&mut self, kept: f32, paper: [u8; 3]) {
+        for glyph in &mut self.glyphs {
+            if let Some(disc) = &mut glyph.ink.disc {
+                *disc = mix(*disc, kept, paper);
+                glyph.ink.color = mix(glyph.ink.color, kept, paper);
+            }
+        }
     }
 }
 
