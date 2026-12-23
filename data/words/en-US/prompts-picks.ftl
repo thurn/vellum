@@ -338,12 +338,12 @@ prompt-take-by-type =
 # "(Marsh Flats) Search for a Plains or Swamp card." 4NAmeM3Eoj4 4:14.0 shows the same
 # heading over "(Scalding Tarn) Search for an Island or Mountain card." Both offer Decline.
 # Vellum leaves out the "(Source)" prefix (UI Conventions 14).
+# Composed: `.several` and `.up-to-several`, a search for several cards, which says how many
+# with the cards in the plural. `.up-to-*` is a search that may find fewer.
 prompt-search =
     .title = Search for { $what }.
     .unnamed = Search for a card.
     .up-to-one = Choose Up To One
-    # Composed: a search for several cards says how many, with the cards in the plural.
-    # `.up-to-*` is a search that may find fewer.
     .several = Search for { prompt-number-word } { $what }.
     .several-unnamed = Search for { prompt-number-word } cards.
     .up-to-several = Search for up to { prompt-number-word } { $what }.
