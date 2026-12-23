@@ -882,6 +882,45 @@ fn an_adopted_tip_round_that_makes_no_progress_is_ended_and_a_new_round_starts()
     assert_eq!(row.state, "incomplete");
 }
 
+/// On 2026-12-22 a sweep at `master` ran for three hours on cygnus, its commands finishing all
+/// along, and the daemon asked for a justiciar because the tip loop had finished no round.
+#[test]
+fn a_tip_loop_whose_round_keeps_working_for_hours_is_not_stuck() {
+    let machine = TipMachine::new("long-working-tip-round");
+    let (ctx, tip) = (
+        machine.threads.ctx.clone(),
+        machine.git.tip("staging").unwrap(),
+    );
+    let (server, tips) = machine.daemon();
+    machine.switch.set(Some(server));
+    let mut tips = tips.poll_every(Duration::from_millis(20));
+    let health = crate::loop_health::LoopHealth::new(machine.clock.clone());
+    let ticker = health.register("ignite-tip", Duration::from_hours(3));
+    let waiting = std::thread::spawn(move || {
+        ticker.round(|| tips.turn(&ctx, 0).map_err(|error| error.to_string()))
+    });
+    assert!(until(|| machine.commands.begun() == 1));
+
+    for hour in 1..=5 {
+        machine.clock.advance(3600.0);
+        assert!(
+            until(|| health.reports()[0]
+                .doing
+                .as_ref()
+                .and_then(|doing| doing.progress_age_s)
+                .is_some_and(|age| age < 1.0)),
+            "the loop saw its round working in hour {hour}"
+        );
+        assert_eq!(health.problems(), Vec::<String>::new(), "hour {hour}");
+    }
+
+    machine.commands.finish_all();
+    assert_eq!(
+        waiting.join().unwrap(),
+        Some(Some((tip, TipOutcome::Verified)))
+    );
+}
+
 /// On 2026-11-26 a tip round hung under its own daemon for 48 minutes on jarvis (and 65 minutes
 /// on cygnus) before an unrelated daemon upgrade adopted it. A started tip round that makes no
 /// progress for the stall limit is now ended by the same daemon, and the loop starts a new round.

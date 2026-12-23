@@ -28,7 +28,7 @@ pub const MAX_CONSECUTIVE_ERRORS: u32 = 20;
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoopReport {
     pub name: String,
-    /// The longest time without a finished round that is still healthy.
+    /// The longest time without a finished round, or progress in one, that is still healthy.
     pub stall_after_s: f64,
     /// A round has started and not yet ended.
     pub in_round: bool,
@@ -50,7 +50,8 @@ pub struct LoopReport {
 }
 
 impl LoopReport {
-    /// Time without a finished round, excluding time the round in progress spent queued for cores.
+    /// Time without a finished round or progress in one, excluding time the round in progress
+    /// spent queued for cores.
     fn quiet_seconds(&self) -> f64 {
         // Time the round in progress spent in the scheduler's queue for cores does not count:
         // work of a higher class held them, so the loop was behind, not stuck. On 2026-11-20
@@ -60,7 +61,19 @@ impl LoopReport {
             (true, Some(doing)) => doing.cores_waited_s,
             _ => 0.0,
         };
-        self.awake_since_progress_s - behind
+        let unfinished = self.awake_since_progress_s - behind;
+        self.round_progress_s()
+            .map_or(unfinished, |age| age.min(unfinished))
+    }
+
+    /// Seconds since the round in progress recorded that it got further, if it ever did. On
+    /// 2026-12-22 cygnus's tip loop was reported stuck because a sweep of 351,577 checks at
+    /// `master` had run for three hours, although its commands were finishing all along.
+    fn round_progress_s(&self) -> Option<f64> {
+        self.doing
+            .as_ref()
+            .filter(|_| self.in_round)
+            .and_then(|doing| doing.progress_age_s)
     }
 
     /// Why the loop is unhealthy, or `None` if it is healthy.
@@ -68,9 +81,13 @@ impl LoopReport {
         let quiet = self.quiet_seconds();
         if quiet > self.stall_after_s {
             return Some(format!(
-                "the {} loop has not finished a round for {} (it should finish one at least \
-                 every {}){}",
+                "the {} loop has not {} for {} (it should at least every {}){}",
                 self.name,
+                if self.round_progress_s().is_some() {
+                    "finished a round or made progress in one"
+                } else {
+                    "finished a round"
+                },
                 span(quiet),
                 span(self.stall_after_s),
                 match (self.in_round, &self.doing) {
@@ -468,6 +485,29 @@ mod tests {
         clock.advance(11_000.0);
         assert_eq!(health.problems().len(), 1);
         ticker.round(|| Ok::<_, String>(()));
+        assert!(health.problems().is_empty());
+    }
+
+    #[test]
+    fn a_long_round_is_a_problem_only_once_it_stops_making_progress() {
+        let (clock, health) = health();
+        let ticker = health.register("ignite-tip", Duration::from_hours(3));
+        ticker.round(|| {
+            for _ in 0..5 {
+                clock.advance(3600.0);
+                crate::steps::progressed();
+            }
+            clock.advance(3600.0);
+            assert_eq!(health.problems(), Vec::<String>::new());
+            clock.advance(2.5 * 3600.0);
+            let problems = health.problems();
+            assert_eq!(problems.len(), 1);
+            assert!(
+                problems[0].contains("made progress in one for 3.5 h"),
+                "{problems:?}"
+            );
+            Ok::<_, String>(())
+        });
         assert!(health.problems().is_empty());
     }
 

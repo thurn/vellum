@@ -410,6 +410,7 @@ impl TipLoop {
         let handles = self.server.handles();
         let mut interrupted = None;
         let mut train_moved = false;
+        let mut progress_at = self.server.verb_last_progress(handle);
         let grace_file = self
             .server
             .verb_folder(handle)
@@ -419,6 +420,13 @@ impl TipLoop {
             match handles.wait_for(handle, wait, None) {
                 Waited::Running(_) => {
                     wait = self.poll_every;
+                    // A sweep at `master` can take hours, so the loop is stuck only when the
+                    // round it waits for stops making progress.
+                    let latest = self.server.verb_last_progress(handle);
+                    if latest != progress_at {
+                        progress_at = latest;
+                        crate::steps::progressed();
+                    }
                     if interrupted.is_none()
                         && let Some(pin) = pin
                         && let Some(by) = super::train::train_moved(ctx, pin)

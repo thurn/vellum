@@ -21,6 +21,9 @@ pub struct View {
     pub age_s: f64,
     pub step: Option<String>,
     pub step_age_s: Option<f64>,
+    /// Seconds since the work last recorded that it got further, if it ever did (see
+    /// [`super::progressed`]).
+    pub progress_age_s: Option<f64>,
     pub waiting_for: Option<String>,
     pub waiting_s: Option<f64>,
     /// What the work waits for is cores in the scheduler's queue, which work of a higher class

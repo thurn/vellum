@@ -74,11 +74,13 @@ mod admission;
 mod failed;
 mod gate;
 mod own_stop;
+mod progress;
 pub(crate) mod timing;
 mod view;
 pub mod waited;
 
 pub use failed::{line as failed_line, note_failed};
+pub use progress::progressed;
 pub use view::View;
 pub use waited::Waiting;
 
@@ -136,6 +138,8 @@ struct State {
     work: Work,
     handle: Option<Handle>,
     step: Option<(String, Timestamp)>,
+    /// When the work last recorded that it got further (see [`progressed`]).
+    progressed_at: Option<Timestamp>,
     /// What the work waits for, innermost last.
     waits: Vec<Wait>,
     next_wait: u64,
@@ -202,6 +206,7 @@ impl Activity {
                 work,
                 handle: None,
                 step: None,
+                progressed_at: None,
                 waits: Vec::new(),
                 next_wait: 0,
                 cores_waited_s: 0.0,
@@ -558,6 +563,7 @@ impl Activity {
             age_s: now.seconds_since(self.started),
             step: state.step.as_ref().map(|(text, _)| text.clone()),
             step_age_s: state.step.as_ref().map(|(_, at)| now.seconds_since(*at)),
+            progress_age_s: state.progressed_at.map(|at| now.seconds_since(at)),
             waiting_for: wait.map(|wait| wait.what.clone()),
             waiting_s: wait.map(|wait| now.seconds_since(wait.at)),
             waiting_for_cores: wait.is_some_and(|wait| wait.cores),
