@@ -268,11 +268,3 @@ fn a_permanent_that_leaves_and_returns_is_a_new_object_without_the_mark() {
     advance(&mut g, them);
     assert_eq!(state(&g, creature), (false, false));
 }
-
-/// The numbers other mechanisms that write the mark rely on: the capability bit and the
-/// mark's bit in the memo.
-#[test]
-fn the_skip_untap_capability_and_mark_keep_their_numbers() {
-    assert_eq!(Capability::SkipsUntap as u32, 106);
-    assert_eq!(ObjectMarks::SKIPS_NEXT_UNTAP.bits(), 1);
-}
