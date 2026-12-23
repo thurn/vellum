@@ -1791,5 +1791,11 @@
     "card": "Waterbending Lesson",
     "scenario": "One creature can't waterbend {2}, so the card is discarded",
     "gap": "XMage asks whether to pay a cost of mana even when the player cannot pay for it. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Notion Thief",
+    "scenario": "two opponents' Notion Thieves pass a third player's draw along once each",
+    "gap": "The scenario picks a replacement by the name Notion Thief, which both players' permanents have, so XMage's test player may apply the other one first."
   }
 ]
