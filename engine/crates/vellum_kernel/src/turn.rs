@@ -302,6 +302,9 @@ impl<L: Layout> State<L> {
             } else {
                 self.turn.after_extra = None;
                 self.turn.active = self.next_player(regular);
+                if !self.phased_out().is_empty() && self.has_departures() {
+                    self.pass_departed_turns(regular, self.turn.active)?;
+                }
             }
         }
         self.turn.controller = self.effects.take_control(self.turn.active);

@@ -32,12 +32,11 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
     .battlefield(P1, &[names::ISLAND])
     .battlefield(P2, &[names::ISLAND, names::ISLAND])
     .actions(&[
-        advance_to(1, TurnStep::PrecombatMain),
         Player(P0).targets_player(Player(P1)),
         Resolve,
         chooses_red(),
         Player(P0).mana(ManaColor::Red, 1),
-        advance_to(4, TurnStep::PrecombatMain),
+        advance_to(3, TurnStep::End),
         Player(P0).targets_player(Player(P2)),
         Resolve,
         chooses_red(),
@@ -108,8 +107,8 @@ pub const TWO_THIEVES: &[Scenario] = &[STOCKED
         Player(P2).activates(JACE, 0),
         Resolve,
         Player(P2).chooses(DecisionKind::ChooseObject, THIEF),
-        Player(P0).has_cards(Zone::Hand, 0),
-        Player(P1).has(Zone::Hand, names::ISLAND, 1),
+        Player(P0).has(Zone::Hand, names::PLAINS, 1),
+        Player(P1).has_cards(Zone::Hand, 0),
         Player(P2).has_cards(Zone::Hand, 0),
     ])];
 
@@ -122,10 +121,11 @@ pub const TRIBUTE_CHOICE: &[Scenario] = &[STOCKED
     .interaction(&[ADELINE, URZA, REKI])
     .hand(P0, &[BRUTE])
     .battlefield(P0, &[names::MOUNTAIN; 6])
+    // P2 could respond with the Bolt, so they are asked while the spell is on the stack.
+    .hand(P2, &[BOLT])
+    .battlefield(P2, &[names::MOUNTAIN])
     .actions(&[
         Player(P0).casts(BRUTE),
-        Player(P0).passes(),
-        Player(P1).passes(),
         stack(1),
         Player(P2).passes(),
         Player(P0).chooses_player(Player(P2)),
@@ -184,7 +184,6 @@ pub const COMMANDER_WITHOUT_ABILITIES: &[Scenario] = &[STOCKED
     .battlefield(P1, &[names::HUMILITY, names::MOUNTAIN])
     .hand(P1, &[BOLT])
     .actions(&[
-        Player(P0).passes(),
         Player(P1).casts(BOLT),
         Player(P1).targets(GUT),
         Resolve,
@@ -199,6 +198,7 @@ pub const COMMANDER_COMPANION: &[Scenario] = &[STOCKED
     .titled("a Commander player may have a companion")
     .interaction(&[URZA, REKI, names::RAGAVAN_NIMBLE_PILFERER])
     .command_zone(P0, &[names::RAGAVAN_NIMBLE_PILFERER])
+    .sideboard(P0, &[LURRUS])
     .companion(P0, LURRUS)
     .battlefield(P0, &[names::PLAINS; 6])
     .actions(&[

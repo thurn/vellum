@@ -264,7 +264,9 @@ pub(crate) fn state_actions<L: Layout>(
         let attacked = s.battlefield().iter().any(|&attacker| {
             s.object(attacker).attack_target() == Some(AttackTarget::Battle(slot))
         });
-        let needs = match protector {
+        // A protector who left the game is no "player in the game designated as its
+        // protector", so an attacked battle keeps them until the attack is over (CR 704.5x).
+        let needs = match protector.filter(|&player| s.players().contains(player)) {
             None => !attacked,
             Some(player) => !may_protect(s, t, slot, player),
         };
