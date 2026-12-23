@@ -174,8 +174,10 @@ parent. The Playable epic has:
 
 The Proven epic has a `common` section of its own, because a label does not
 resolve in a grandparent: the table of debts above, that a landed Phase draft's
-`phase-draft` line is no debt to settle, and that a ticket works one word at a
-time over all its cards, since one gap in a script often settles ten.
+`phase-draft` line is no debt to settle, that the UI sweeps settle `ui` and the
+debt tickets leave it to them, and that a ticket works one word at a time over all
+its cards, since one gap in a script often settles ten. Its `sweep` section, for the
+UI sweeps (`design:sweep`), holds the CPU and UI rules and the Arena recordings.
 
 **The interface contract of a mechanic** is what lets the engine ticket and the
 UI ticket run at once. For each decision it gives the `Purpose`, the options and
@@ -316,7 +318,7 @@ wreck the game, such as paying life to death.
 > check was skipped or loosened. Each real gap becomes a scenario with its fix. The
 > landing note says what the review found.
 
-**UI** (`common`).
+**UI** (`common`, and `sweep` in the Proven epic).
 
 > Fixing the interface of an older card is in scope when this work shows a problem
 > with it. A fault in a shared prompt or layout is fixed in the shared code, not on
@@ -341,8 +343,6 @@ Children of the Playable epic, in the order they can start:
 | Clause groups | foundation, only if they use its types | sonnet, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
 | Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
-| UI sweeps | the card tickets they look at, and the leftovers for the last one | light | 40 to 60 cards each |
-| Videos | sweeps and mechanic UI tickets | light | one, on a Mac |
 
 - **Batches are themed**, such as removal, or creatures with an enters trigger, so
   that one vocabulary search serves the whole batch. Name every card. No card is in
@@ -385,8 +385,7 @@ Children of the Playable epic, in the order they can start:
   each other.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
-- **Keep the critical path at five**: foundation, mechanic, its cards, leftovers, last
-  sweep. Every other sweep waits only for the tickets it looks at. Land the
+- **Keep the critical path at four**: foundation, mechanic, its cards, leftovers. Land the
   foundation small, since most of the graph waits for it. Accept merge conflicts
   rather than adding an edge. An edge needs a result, not a shared file.
 - **A card with two new mechanics** goes with the one that lands last.
@@ -397,11 +396,31 @@ Children of the Playable epic, in the order they can start:
 - **UI depth.** A headline mechanic's UI ticket films Arena's clips and Vellum side by
   side from both seats and both layouts, and fixes the largest difference first, for
   at most four rounds. Any other UI ticket gets one round.
+
+Children of the Proven epic, which depends on the Playable epic:
+
+1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
+   settles everything but `ui` that `just set debt` lists for its cards. Beside them:
+   - UI sweeps, one `tier:light` ticket per 40 to 60 cards (below).
+   - One ticket that runs the full window matrix over the set's recordings and fixes
+     what it finds.
+   - Two `tier:light` tickets for the two runs of random games, which follow
+     `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run depends on
+     the first, because it uses other seeds.
+2. Round two: one ticket for what is left, after all of round one and the sweeps.
+3. Round three: one ticket after that. It lists what still remains, with the reason, on
+   the top epic, and closes. A remainder is not a failure.
+4. Videos: one `tier:light` ticket, after the sweeps and the mechanic UI tickets.
+
+Never file a sweep or a run of random games under the Playable epic, where it would
+delay the date that counts. In the first three sets, 11 sweeps filed 33 faults, of
+which two were P1, and most were in shared code and not in the set's cards.
+
 - **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
   lists from both seats on desktop and phone, and asks the questions of section 2. It is
   `tier:light`, because most of it is looking. It fixes what comes from a card's own files
   or its words. It files each fault in shared prompt, layout or animation code as a
-  ticket under the Playable epic, with the card, the moment, the seat, what is
+  ticket under the Proven epic, with the card, the moment, the seat, what is
   wrong and an estimate, and searches the epic's open tickets first. Before it files, it
   spends a few minutes finding the cause in the code. A fault that meets the
   `ignite` skill's definition of a small interface fault gets the `sonnet` labels, and its
@@ -414,19 +433,6 @@ Children of the Playable epic, in the order they can start:
 - **Videos** runs `just video retire <ids>` with exactly the ids that you added, and is
   left out when you added none. It needs a source Mac, so label it
   `machine:jarvis` or `machine:multivac`.
-
-Children of the Proven epic, which depends on the Playable epic:
-
-1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
-   settles everything `just set debt` lists for its cards. Beside them, one ticket
-   that runs the full window matrix over the set's recordings and fixes what it
-   finds, and two `tier:light` tickets for the two runs of random games, which
-   follow `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run
-   depends on the first, because it uses other seeds. Never file a run under the
-   Playable epic, where its CPU time would delay the date that counts.
-2. Round two: one ticket for what is left, after all of round one.
-3. Round three: one ticket after that. It lists what still remains, with the reason, on
-   the top epic, and closes. A remainder is not a failure.
 
 Labels: `set-epic` on the top epic, with the set's code in its title, such as
 `Implement The Hobbit (hob)`. The vizier and the Phase epic find the sets by that
@@ -442,10 +448,17 @@ size the leftovers ticket for that. Put the likely follow-ups of the sweeps in `
 Acceptance of the Playable epic, for the hub to measure:
 
 - `just set debt <code>` lists no `unwritten` card, except those named in the epic with
-  their reason, and none that owes `ui`. Waiting for Phase is not a reason.
+  their reason. Waiting for Phase is not a reason.
 - `just count-gate` passes with no bar raised by 1% or more.
 - A game that plays a card of each headline mechanic from a client built as the installed
   app builds it (see the `ignite` skill, "The graph").
+
+Acceptance of the Proven epic:
+
+- The three rounds are done, and the last lists what remains, with the reasons.
+- The two runs of random games left no failure without a fix or a ticket.
+- The UI sweeps are done, and `just set debt <code>` lists no card that owes `ui`, except
+  those that round three names with their reason.
 
 ## 4. File it
 
