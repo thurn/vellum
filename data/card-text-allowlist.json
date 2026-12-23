@@ -931,5 +931,14 @@
     "extra": [
       "your"
     ]
+  },
+  "Fell Gravship": {
+    "reason": "wording",
+    "note": "The mandatory choice after milling is a card among those in your graveyard, and returning it to its owner's hand returns it to your hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

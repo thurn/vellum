@@ -1895,5 +1895,17 @@
     "card": "Terrapact Intimidator",
     "scenario": "generated 6: create Lander Token and activate its ability 0 from hand",
     "gap": "The Forge harness does not answer the opponent's choice whether to have you create the tokens, and the game ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Larval Scoutlander",
+    "scenario": "generated 21: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks for the optional sacrifice of a land or Lander as a target choice, and the exporter's answer for it does not match the prompt, so the choice is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Seriema",
+    "scenario": "generated 4: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks an extra choice while the enters trigger searches for a legendary creature card, and the exporter has no answer for it."
   }
 ]
