@@ -37,6 +37,7 @@ static EXTRACTION: CardDef = CardDef {
                 filter: Filter::SameNameAs(&THAT_CARD),
                 count: Amount::Fixed(u8::MAX),
                 found: Found::Exile,
+                either: false,
             })])],
 };
 
