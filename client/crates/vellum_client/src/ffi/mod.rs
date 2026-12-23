@@ -15,6 +15,7 @@
 #[cfg(target_os = "android")]
 mod android;
 mod exports;
+mod library_log;
 mod new;
 mod request_kinds;
 #[cfg(test)]
@@ -31,6 +32,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
+use library_log::LibraryLog;
 use vellum_host::NativeSurface;
 
 pub use exports::*;
@@ -66,44 +68,13 @@ fn report(message: &str) {
     });
 }
 
-/// Writes the warnings and errors of the libraries that report through the `log` crate (wgpu
-/// among them) to `wgpu.log` in the app's data folder: a phone shows no standard error.
-struct LibraryLog(PathBuf);
-
-impl log::Log for LibraryLog {
-    fn enabled(&self, metadata: &log::Metadata) -> bool {
-        metadata.level() <= log::Level::Warn
-    }
-
-    fn log(&self, record: &log::Record) {
-        if !self.enabled(record.metadata()) {
-            return;
-        }
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.0)
-        {
-            let _ = writeln!(
-                file,
-                "{} {}: {}",
-                record.level(),
-                record.target(),
-                record.args()
-            );
-        }
-    }
-
-    fn flush(&self) {}
-}
-
 /// Sends errors and panics to the error log in `data_dir`, and libraries' warnings to
-/// `wgpu.log` beside it, once. It runs before the live feed starts telemetry, so the crash
+/// `wgpu.log` beside it and to the journal, once. It runs before the live feed starts telemetry, so the crash
 /// reporter's panic hook runs first and then calls these (`app::telemetry`).
 fn log_errors_in(data_dir: &Path) {
     crate::app::telemetry::process_started();
     if ERRORS.set(data_dir.join("vellum.log")).is_ok() {
-        let logger = Box::new(LibraryLog(data_dir.join("wgpu.log")));
+        let logger = Box::new(LibraryLog::new(data_dir.join("wgpu.log")));
         if log::set_boxed_logger(logger).is_ok() {
             log::set_max_level(log::LevelFilter::Warn);
         }
