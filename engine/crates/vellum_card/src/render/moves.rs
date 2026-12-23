@@ -406,6 +406,7 @@ impl Ctx {
     /// "Search its owner's graveyard, hand, and library for any number of cards with the same
     /// name as that card and exile them. Then that player shuffles." A search of the
     /// searcher's own zones reads as [`Ctx::search`] does: "exile them, then shuffle".
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn search_zones(
         &mut self,
         searcher: Players,

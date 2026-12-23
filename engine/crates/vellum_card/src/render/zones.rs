@@ -117,14 +117,7 @@ impl Ctx {
         rest: LibraryRest,
     ) -> Vec<String> {
         if matches!(take, Taken::None) && top == 0 && rest == LibraryRest::Top {
-            let looks = self.clause(player, ("look", "looks"), |c| {
-                let put = c.verb("put", "puts");
-                format!(
-                    "at {}, then {put} them back in any order",
-                    c.top_cards(player, look)
-                )
-            });
-            return vec![looks];
+            return self.look_and_put_back(player, look);
         }
         if matches!(take, Taken::Alternate { .. }) {
             return self.dig_alternate(player, look);
@@ -226,6 +219,17 @@ impl Ctx {
             })
         };
         vec![looks, takes, rest_clause]
+    }
+
+    /// "Look at the top three cards of your library, then put them back in any order."
+    fn look_and_put_back(&mut self, player: Players, look: Amount) -> Vec<String> {
+        vec![self.clause(player, ("look", "looks"), |c| {
+            let put = c.verb("put", "puts");
+            format!(
+                "at {}, then {put} them back in any order",
+                c.top_cards(player, look)
+            )
+        })]
     }
 
     /// "Reveal the top five cards of your library. Put one of them into your hand. Then choose
