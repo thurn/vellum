@@ -5,7 +5,7 @@
 //! Target opponent loses life equal to the number of creatures they control. Then destroy all
 //! creatures.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! • Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.
 //! • Destroy target creature with power 4 or greater.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

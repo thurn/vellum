@@ -5,7 +5,7 @@
 //! This spell costs {2} less to cast if you control a Villain.
 //! Destroy target creature. You gain 2 life.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

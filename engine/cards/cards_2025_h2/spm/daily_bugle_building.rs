@@ -7,7 +7,7 @@
 //! Smear Campaign — {1}, {T}: Target legendary creature gains menace until end of turn. Activate
 //! only as a sorcery.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

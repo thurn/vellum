@@ -5,6 +5,7 @@
 //! Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you
 //! control to its owner's hand.)
 // End of the generated card header.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
