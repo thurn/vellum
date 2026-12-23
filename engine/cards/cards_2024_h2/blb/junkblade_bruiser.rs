@@ -30,12 +30,20 @@ pub mod scenarios {
         "Junkblade Bruiser sees the fourth mana spent while a static ability reads a tally",
     )
     .interaction(&[Card::FoggySwampHunters])
-    .battlefield(P0, &[Card::JunkbladeBruiser, Card::FoggySwampHunters])
-    .battlefield(P0, &[Card::Mountain; 4])
+    .battlefield(
+        P0,
+        &[
+            Card::JunkbladeBruiser,
+            Card::FoggySwampHunters,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
     .hand(P0, &[Card::HillGiant])
     .actions(&[
         ME.casts(Card::HillGiant),
-        Resolve,
         Resolve,
         ME.pt(Card::JunkbladeBruiser, 6, 6),
     ])];

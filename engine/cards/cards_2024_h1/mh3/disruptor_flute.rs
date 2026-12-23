@@ -61,7 +61,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(FLUTE),
                 Resolve,
-                ME.names(Card::Plains),
+                ME.names(Card::Island),
                 ME.controls(FLUTE, 1),
             ]),
         Scenario::new("The named spell's tax combines with Helm's reduction for each player")
