@@ -317,6 +317,9 @@
       "tools/tests/fixtures/phase-draft-card.json",
       "tools/tests/fixtures/phase-draft.json"
     ],
+    "tools/tests/test_draft_scope.py": [
+      "ignite/checks/rules.toml"
+    ],
     "tools/tests/test_fonts.py": [
       "tools/cloud/setup.sh"
     ],

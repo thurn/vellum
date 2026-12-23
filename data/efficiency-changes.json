@@ -3210,5 +3210,10 @@
     "label": "A scheduled sweep that runs as idle work is stopped when an overdue sweep is due. One that waited for cores had kept four day-overdue sweeps on cygnus from starting for 53 minutes, and each such stall files a P0 ticket.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "An engine landing's `source:phase-drafts` check builds nothing. After any change to the card vocabulary it drafted all 5,327 unread Phase drafts again and compiled every card to render the few they borrow from, which took 4 to 12 minutes on a 4-core cloud container in 62 landing runs in six hours.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

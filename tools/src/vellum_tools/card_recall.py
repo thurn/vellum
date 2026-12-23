@@ -22,9 +22,11 @@ unchanged, rewritten, withdrawn and edited, and exits 2 when any file was edited
 nothing and exits 1 when the pinned Phase data or the rendered cards the drafter borrows from
 are unavailable, since a draft made without them would differ for that reason alone.
 
-`problems` is the `phase-drafts` check of `ignite/checks/rules.toml`: every marked file must
-be what the current translator drafts. In a landing it drafts only the files whose inputs the
-landing changes (`draft_scope.affected`), and the `phase-drafts-daily` family drafts them all.
+`problems` is behind three checks of `ignite/checks/rules.toml`: every marked file must be what
+the current translator drafts. In a landing they draft only the files whose inputs the landing
+changes (`draft_scope.affected`). `phase-drafts` makes the drafts that need no rendered card, so
+it builds nothing, and leaves the few that borrow an ability to `borrowed-drafts`, which has the
+binary that renders cards. The `phase-drafts-daily` family drafts every file.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 
 from . import (
@@ -39,6 +42,7 @@ from . import (
     card_files,
     card_store,
     draft,
+    draft_borrow,
     draft_scope,
     paths,
     phase_coverage,
@@ -59,18 +63,50 @@ class Unavailable(Exception):
     """An input of the drafter is missing, so no draft made now can be trusted."""
 
 
-def drafter(sources: card.Sources, audit: bool = True) -> draft.Drafter:
+class Borrows(Exception):
+    """The draft has a clause to borrow, and its drafter lends none."""
+
+
+class Part(Enum):
+    """Which of the picked drafts `problems` makes."""
+
+    ALL = "all"
+    # Those with no clause to borrow, which need no rendered card.
+    TRANSLATED = "translated"
+    # Those with one.
+    BORROWED = "borrowed"
+
+
+class Translator(draft.Drafter):
+    """A drafter that renders no card: it raises `Borrows` for a draft with a clause that
+    Phase does not translate."""
+
+    @property
+    def fallback(self) -> tuple[draft_borrow.Candidate, ...]:  # type: ignore[override]
+        raise Borrows
+
+
+def drafter(
+    sources: card.Sources,
+    audit: bool = True,
+    binary: Path | None = None,
+    lends: bool = True,
+) -> draft.Drafter:
     """A drafter that raises `Unavailable` instead of drafting without the pinned Phase data
     or without the rendered cards it borrows abilities from. Without `audit`, which only the
-    `agree` step reads, it renders cards only when a draft has a clause to borrow."""
+    `agree` step reads, it renders cards only when a draft has a clause to borrow. It renders
+    them with `binary`, a built `vellum_scenario`, or builds one when given none. When it does
+    not lend, it raises `Borrows` for such a draft instead."""
 
     def render(names: list[str]) -> render_diff.Rendered | str:
-        result = render_diff.rendered(names)
+        if binary is not None and not binary.is_file():
+            raise Unavailable(f"the cards could not be rendered: no {binary}")
+        result = render_diff.rendered(names, binary)
         if isinstance(result, str):
             raise Unavailable(f"the cards could not be rendered: {result}")
         return result
 
-    found = draft.Drafter(sources, render, audit)
+    found = (draft.Drafter if lends else Translator)(sources, render, audit)
     if isinstance(found.phase, str):
         raise Unavailable(found.phase)
     return found
@@ -101,10 +137,14 @@ class Redraft:
 
 
 def redraft(
-    found: dict[str, Path], sources: card.Sources, make: draft.Drafter
+    found: dict[str, Path],
+    sources: card.Sources,
+    make: draft.Drafter,
+    left: list[str] | None = None,
 ) -> list[Redraft]:
     """Each marked file with what the current translator drafts for its card. It writes
-    nothing, so an `Unavailable` raised here leaves the tree as it was."""
+    nothing, so an `Unavailable` raised here leaves the tree as it was. The cards whose draft
+    raises `Borrows` are added to `left` instead."""
     out: list[Redraft] = []
     complete: list[tuple[int, Json, draft.Draft]] = []
     with card_store.Store(sources.store) as store:
@@ -113,7 +153,13 @@ def redraft(
             if record is None:
                 out.append(Redraft(name, path, None, None, None))
                 continue
-            proposal = make.draft(record)
+            try:
+                proposal = make.draft(record)
+            except Borrows:
+                if left is None:
+                    raise
+                left.append(name)
+                continue
             if proposal.complete:
                 complete.append((len(out), record, proposal))
             out.append(Redraft(name, path, record, proposal, None))
@@ -123,6 +169,21 @@ def redraft(
         )
         for (index, _, _), content in zip(complete, formatted, strict=True):
             out[index].text = content
+    return out
+
+
+def borrowers(
+    found: dict[str, Path], sources: card.Sources, make: draft.Drafter
+) -> dict[str, Path]:
+    """The marked files whose drafts have a clause to borrow, by a drafter that lends none."""
+    out: dict[str, Path] = {}
+    with card_store.Store(sources.store) as store:
+        for name, path in found.items():
+            if record := store.card(name):
+                try:
+                    make.draft(record)
+                except Borrows:
+                    out[name] = path
     return out
 
 
@@ -241,12 +302,15 @@ def problems(
     make: Callable[[card.Sources], draft.Drafter] | None = None,
     scope: Callable[[dict[str, Path]], draft_scope.Scope] | None = None,
     say: Callable[[str], None] = lambda line: None,
+    part: Part = Part.ALL,
+    binary: Path | None = None,
 ) -> list[str]:
-    """The `phase-drafts` check: each marked file someone edited without deleting its line,
-    and each untouched one the current translator drafts differently. `scope` picks, from the
-    marked files by card name, those to draft again; without it, all are. The hand edits are
-    looked for in every file, which costs one hash each. `say` is told how many drafts were
-    made and how many were skipped. Raises `Unavailable` when it cannot draft."""
+    """Each marked file someone edited without deleting its line, and each untouched one the
+    current translator drafts differently. `scope` picks, from the marked files by card name,
+    those to draft again; without it, all are. Of those, `part` says which to make. The hand
+    edits are looked for in every file, which costs one hash each. `say` is told how many
+    drafts were made and how many were skipped. `binary` renders the cards a draft borrows
+    from. Raises `Unavailable` when it cannot draft."""
     found = marked(sources)
     if not found:
         return []
@@ -261,19 +325,35 @@ def problems(
         if name not in edited and (picked.names is None or name in picked.names)
     }
     skipped = len(found) - len(edited) - len(rest)
-    say(f"made {len(rest)} drafts and skipped {skipped}: {picked.reason}")
-    if rest:
-        making = drafter(sources, audit=False) if make is None else make(sources)
-        for d in redraft(rest, sources, making):
-            if not d.unchanged:
-                said = (
-                    "drafts it differently"
-                    if d.text
-                    else f"has no complete draft ({d.reason()})"
-                )
-                out.append(
-                    f"{where(d.path)}:{line_of(d.path)}: {RECALL}: the translator now {said}"
-                )
+
+    def making(lends: bool) -> draft.Drafter:
+        if make is not None:
+            return make(sources)
+        return drafter(sources, audit=False, binary=binary, lends=lends)
+
+    if rest and part is Part.BORROWED:
+        borrowing = borrowers(rest, sources, making(lends=False))
+        skipped += len(rest) - len(borrowing)
+        rest = borrowing
+    left: list[str] = []
+    drafts = (
+        redraft(rest, sources, making(lends=part is not Part.TRANSLATED), left)
+        if rest
+        else []
+    )
+    say(f"made {len(drafts)} drafts and skipped {skipped}: {picked.reason}")
+    if left:
+        say(f"left {len(left)} drafts that borrow an ability to `borrowed-drafts`")
+    for d in drafts:
+        if not d.unchanged:
+            said = (
+                "drafts it differently"
+                if d.text
+                else f"has no complete draft ({d.reason()})"
+            )
+            out.append(
+                f"{where(d.path)}:{line_of(d.path)}: {RECALL}: the translator now {said}"
+            )
     return out
 
 

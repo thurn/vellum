@@ -1,19 +1,26 @@
 """Which unread Phase drafts the `phase-drafts` check makes again after a change, on a small git
 repository with a fake drafter: nothing is built and no card is rendered."""
 
+import json
 import subprocess
+import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from vellum_tools import (
+    card,
     card_check,
     card_recall,
     card_store,
     draft,
     draft_scope,
     paths,
+    phase_data,
+    render_diff,
     set_groups,
+    system,
 )
 from vellum_tools.card_ingest import driver
 from vellum_tools.ignite import rules
@@ -97,9 +104,18 @@ class Tree:
         # The cards drafted by the last check, and what the translator drafts for each card.
         self.made: list[str] = []
         self.expression = "Printed::Bear.card()"
-        monkeypatch.setattr(card_recall, "drafter", lambda sources, audit: self)
+        # The cards whose drafts have a clause to borrow, and whether the drafter lends.
+        self.borrowing: set[str] = set()
+        self.lends = True
+        monkeypatch.setattr(card_recall, "drafter", self.drafter)
+
+    def drafter(self, sources: object, lends: bool = True, **_: object) -> "Tree":
+        self.lends = lends
+        return self
 
     def draft(self, record: card_store.Json) -> draft.Draft:
+        if record["name"] in self.borrowing and not self.lends:
+            raise card_recall.Borrows
         self.made.append(str(record["name"]))
         return draft.Draft(self.expression)
 
@@ -224,7 +240,7 @@ def test_a_changed_store_row_redrafts_its_card_and_what_borrows_from_it(
 
 @pytest.mark.parametrize(
     "changed",
-    [TRANSLATOR, "data/phase-data.json", "engine/crates/vellum_card/src/a.rs"],
+    [TRANSLATOR, "data/phase-data.json"],
 )
 def test_a_change_to_what_every_draft_reads_redrafts_them_all(
     tree: Tree, changed: str
@@ -234,6 +250,91 @@ def test_a_change_to_what_every_draft_reads_redrafts_them_all(
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text("changed\n")
     assert tree.redrafted(base) == sorted(DRAFTS)
+
+
+@pytest.mark.parametrize("crate", ["vellum_card", "vellum_cards"])
+def test_a_vocabulary_change_drafts_nothing_and_builds_nothing(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch, crate: str
+) -> None:
+    file = tree.root / f"engine/crates/{crate}/src/effect.rs"
+    file.parent.mkdir(parents=True)
+    file.write_text("// the vocabulary\n")
+    tree.borrowing = {BORROWS}
+    base = commit(tree.root)
+    file.write_text("// the vocabulary and a new entry\n")
+    programs: list[str] = []
+    run: Callable[..., object] = subprocess.run
+
+    def spy(command: list[str], **options: object) -> object:
+        programs.append(Path(command[0]).name)
+        return run(command, **options)
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    for name in ("phase-drafts", "borrowed-drafts"):
+        assert tree.check(base, name)["outcome"] == "pass"
+        assert tree.made == [], name
+    assert set(programs) == {"git"}
+    assert tree.check(base, "every-draft")["outcome"] == "pass"
+    assert sorted(tree.made) == sorted(DRAFTS), "the daily family drafts every file"
+
+
+def test_a_draft_that_borrows_is_left_to_the_family_that_has_the_binary(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tree.borrowing = {BORROWS}
+    base = commit(tree.root)
+    (tree.root / TRANSLATOR).write_text("# a newer translator\n")
+    assert tree.redrafted(base) == [ALONE, TOKENS]
+    assert "left 1 drafts that borrow an ability" in capsys.readouterr().err
+    tree.expression = "Printed::New.card()"
+    result = tree.check(base, "borrowed-drafts")
+    assert result["outcome"] == "fail" and card_recall.RECALL in str(result["message"])
+    # Its first pass, which finds what borrows, drafts the others and compares none.
+    assert "borrowing_bear.rs" in str(result["message"])
+    assert "lonely_bear.rs" not in str(result["message"])
+    # A landing whose drafts have nothing to borrow makes none here.
+    git(tree.root, "checkout", "--quiet", TRANSLATOR)
+    file = path(tree.root, ALONE)
+    file.write_text(
+        driver.text(creature(ALONE, TEXTS[ALONE]), draft.Draft("Printed::New.card()"))
+    )
+    capsys.readouterr()
+    assert tree.check(base, "borrowed-drafts")["outcome"] == "pass"
+    assert "made 0 drafts" in capsys.readouterr().err
+
+
+def test_a_borrowed_card_is_rendered_by_the_built_binary_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real drafter, with a card for which Phase has no entry."""
+    root = tmp_path / "tree"
+    (root / "data").mkdir(parents=True)
+    store(root, {LENDER: CLAUSE})
+    lender = path(root, LENDER)
+    lender.parent.mkdir(parents=True)
+    lender.write_text(hand_written("when_enters(&draw(1))"))
+    sources = card.Sources(
+        store=root / draft_scope.STORE, cards=root / draft_scope.CARDS
+    )
+    monkeypatch.setattr(phase_data, "read", lambda: {})
+    binary = root / system.exe(Path("vellum_scenario"))
+    asked: list[Path | None] = []
+
+    def rendered(names: list[str], built: Path | None = None) -> render_diff.Rendered:
+        asked.append(built)
+        return [(n, [render_diff.Face(n, CLAUSE)]) for n in names]
+
+    monkeypatch.setattr(render_diff, "rendered", rendered)
+    record = creature(BORROWS, CLAUSE)
+    with pytest.raises(card_recall.Borrows):
+        card_recall.drafter(sources, audit=False, lends=False).draft(record)
+    lending = card_recall.drafter(sources, audit=False, binary=binary)
+    with pytest.raises(card_recall.Unavailable, match="could not be rendered"):
+        lending.draft(record)
+    assert asked == [], "without the binary nothing is built in its place"
+    binary.write_text("")
+    assert "when_enters(&draw(1))" in lending.draft(record).expression
+    assert asked == [binary]
 
 
 def test_every_draft_is_made_without_a_base_at_a_tip_and_daily(tree: Tree) -> None:
@@ -263,11 +364,32 @@ def test_what_a_landing_leaves_alone_is_its_own_change_not_stagings(tree: Tree) 
     assert tree.redrafted(staging) == []
 
 
-def test_the_check_is_keyed_by_everything_it_compares() -> None:
+def test_a_landing_must_draft_what_borrows_for_each_path_that_selects_drafts() -> None:
+    manifest = (paths.REPO / "ignite/checks/rules.toml").read_text()
+    families = tomllib.loads(manifest)["family"]
+    family = families["phase-drafts-borrowed"]
+    assert family["always"]
+    assert family["always_when"] == [
+        draft_scope.STORE,
+        f"{draft_scope.CARDS}/**",
+        *(f"{s}**" if s.endswith("/") else s for s in draft_scope.SHARED),
+    ]
+    for name in ("phase-drafts-borrowed", "phase-drafts-daily"):
+        assert "engine-bins" in families[name]["needs"]
+        # Listing one of them must not wait for the build.
+        assert families[name]["list_needs"] == ["python-env"]
+    assert "needs" not in families["source"]
+
+
+@pytest.mark.parametrize(
+    "check", ["source:phase-drafts", "phase-drafts-borrowed:borrowed-drafts"]
+)
+def test_the_check_is_keyed_by_everything_it_compares(check: str) -> None:
     """A path whose change selects drafts must also run the check, or its cached pass would
     answer for the change."""
-    families = rules.listing("source", paths.REPO)
-    inputs = next(e for e in families if e["check"] == "source:phase-drafts")["inputs"]
+    listed = rules.listing(check.partition(":")[0], paths.REPO)
+    inputs = next(e for e in listed if e["check"] == check)["inputs"]
+    assert "vellum_card" not in json.dumps(inputs), "no check here reads the vocabulary"
     # The family's own inputs cover the whole of tools/src/vellum_tools.
     covered = [
         str(i).removesuffix("**") for i in [*inputs, "tools/src/vellum_tools/**"]

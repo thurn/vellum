@@ -1,4 +1,5 @@
-"""Which unread Phase drafts a change can alter, for the `phase-drafts` check of a landing.
+"""Which unread Phase drafts a change can alter, for the `phase-drafts` and `borrowed-drafts`
+checks of a landing.
 
 A Phase draft is a card file `just card ingest` wrote and nobody has read (`card_ingest/marker.py`).
 Its text depends on four things, and `affected` compares each between a base commit and the
@@ -12,11 +13,16 @@ working tree:
    added, removed or edited can change exactly the drafts whose own text says all of its
    clauses, and those are redrafted. Comparing the texts needs no list of who borrowed from whom,
    and unlike such a list it also finds the draft that would borrow from a card added now.
-4. Everything else the drafter reads (`SHARED`): the translator, the Phase pin, the vocabulary.
-   Every draft is redrafted when any of it differs.
+4. Everything else the drafter reads (`SHARED`): the translator and the Phase pin. Every draft is
+   redrafted when any of it differs.
 
-A draft that none of these select has the same inputs as at the base, where it was checked. The
-`phase-drafts-daily` family still redrafts every file once every 24 hours.
+A draft that none of these select has the same inputs as at the base, where it was checked, with
+one exception. A borrowed card must render as its Oracle text, and how a card renders also depends
+on the vocabulary and the renderer (`engine/crates/vellum_card/src/` and
+`engine/crates/vellum_cards/src/`). A change there selects no draft: nearly every engine landing
+makes one, few drafts borrow, and to look compiled every card in the landing. The
+`phase-drafts-daily` family redrafts every file once every 24 hours, so it finds a draft that such
+a change alters.
 """
 
 from __future__ import annotations
@@ -43,8 +49,6 @@ SHARED: tuple[str, ...] = (
     "data/catalogs.json",
     "data/phase-data.json",
     "data/set-groups.json",
-    "engine/crates/vellum_card/src/",
-    "engine/crates/vellum_cards/src/",
     "rustfmt.toml",
     f"{TOOLS}/card_ingest/",
     f"{TOOLS}/phase_draft/",

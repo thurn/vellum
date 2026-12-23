@@ -405,6 +405,7 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
         "source",
         "markdown",
         "repository",
+        "phase-drafts-borrowed",
         "phase-drafts-daily",
     ):
         assert rules.main(["list", family]) == 0
@@ -598,7 +599,7 @@ def drafted_tree(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         def draft(self, record: card_store.Json) -> draft.Draft:
             return draft.Draft("Printed::B.card()")
 
-    monkeypatch.setattr(card_recall, "drafter", lambda sources, audit: Drafter())
+    monkeypatch.setattr(card_recall, "drafter", lambda sources, **_: Drafter())
     return path
 
 
@@ -636,7 +637,7 @@ def test_phase_drafts_has_no_verdict_without_the_phase_data(
     root = repository(tmp_path)
     drafted_tree(root, monkeypatch)
 
-    def unavailable(sources: object, audit: bool) -> None:
+    def unavailable(sources: object, **_: object) -> None:
         raise card_recall.Unavailable("Phase data unavailable: offline")
 
     monkeypatch.setattr(card_recall, "drafter", unavailable)
@@ -747,7 +748,7 @@ def test_phase_drafts_batches_rustfmt_and_falls_back_on_error(
         def draft(self, record: card_store.Json) -> draft.Draft:
             return proposals[str(record["name"])]
 
-    monkeypatch.setattr(card_recall, "drafter", lambda sources, audit: Drafter())
+    monkeypatch.setattr(card_recall, "drafter", lambda sources, **_: Drafter())
 
     real_command: Callable[..., object] = card_check.command
     rustfmt_calls: list[list[str]] = []

@@ -1,5 +1,6 @@
 """Ignite's source-rule and repository checks: the `commit`, `source`, `markdown` and
-`repository` families of `ignite/checks/rules.toml`, and its daily `phase-drafts-daily`.
+`repository` families of `ignite/checks/rules.toml`, and its two families of Phase drafts,
+`phase-drafts-borrowed` and `phase-drafts-daily`.
 
 Two commands, both run from the checkout's root:
 
@@ -280,23 +281,31 @@ def phase_drafts_check(root: Path) -> list[str]:
     """Every card file `just card ingest` wrote and nobody has read is what the current
     translator and Phase pin draft. It drafts only the files whose inputs changed since the
     tree left `IGNITE_BASE`, and every file without a base or in tip verification
-    (`draft_scope.affected`)."""
-    return phase_drafts(root, os.environ.get("IGNITE_BASE"))
+    (`draft_scope.affected`). It leaves the drafts that borrow an ability from a hand-written
+    card to `borrowed_drafts_check`, since rendering a card needs a build."""
+    return phase_drafts(root, os.environ.get("IGNITE_BASE"), "translated")
+
+
+def borrowed_drafts_check(root: Path) -> list[str]:
+    """What `phase_drafts_check` holds, for the drafts it leaves."""
+    return phase_drafts(root, os.environ.get("IGNITE_BASE"), "borrowed")
 
 
 def every_phase_draft_check(root: Path) -> list[str]:
-    """What `phase_drafts_check` holds, with every file drafted again whatever changed."""
-    return phase_drafts(root, None)
+    """What the two checks above hold, with every file drafted again whatever changed."""
+    return phase_drafts(root, None, "all")
 
 
-def phase_drafts(root: Path, base: str | None) -> list[str]:
+def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
     """The problems of `card_recall.problems`, with how many files it drafted on standard
-    error. A tree with no unread draft passes without drafting anything. A machine without
-    the pinned Phase JSON, or one that cannot render the cards a draft borrows from, has no
-    verdict."""
+    error. A tree with no unread draft passes without drafting anything. The cards a draft
+    borrows from are rendered by the binary of the `engine-bins` product, which the families
+    that borrow need, and never by a build of the check's own. A machine without the pinned
+    Phase JSON or that binary has no verdict."""
     # Imported here: drafting pulls in the translator, which no other check of the family
     # needs on every run.
-    from .. import card, card_recall, draft_scope
+    from .. import card, card_recall, draft_scope, system
+    from .rust import SCENARIO_BINARY
 
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
@@ -308,6 +317,8 @@ def phase_drafts(root: Path, base: str | None) -> list[str]:
             sources,
             scope=lambda found: draft_scope.affected(root, base, found),
             say=lambda line: print(f"phase-drafts: {line}", file=sys.stderr),
+            part=card_recall.Part(part),
+            binary=system.exe(root / "engine" / SCENARIO_BINARY),
         )
     except card_recall.Unavailable as reason:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
@@ -390,8 +401,6 @@ PHASE_DRAFT_INPUTS: tuple[str, ...] = (
     "data/card-store.tsv",
     "data/set-groups.json",
     "data/phase-data.json",
-    "engine/crates/vellum_card/src/**",
-    "engine/crates/vellum_cards/src/**",
     "rustfmt.toml",
     "tools/src/vellum_tools/phase_draft/**",
     "tools/src/vellum_tools/card_ingest/**",
@@ -588,6 +597,12 @@ CHECKS: tuple[Check, ...] = (
         "phase-drafts",
         "source",
         phase_drafts_check,
+        PHASE_DRAFT_INPUTS,
+    ),
+    Check(
+        "borrowed-drafts",
+        "phase-drafts-borrowed",
+        borrowed_drafts_check,
         PHASE_DRAFT_INPUTS,
     ),
     Check(

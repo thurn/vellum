@@ -30,14 +30,15 @@ inputs = [
 # It downloads the Scryfall rulings when its cache file is missing.
 # The phase-drafts check holds each card file `just card ingest` wrote, and nobody has read, to
 # what the current translator drafts. A tree with no such file passes at once. Otherwise it
-# needs the pinned Phase JSON (downloaded into the cache when missing) and, for the abilities
-# the drafter borrows, a build that renders cards, as card-text does; without them it reports
-# incomplete, never failed.
+# needs the pinned Phase JSON (downloaded into the cache when missing); without it the check
+# reports incomplete, never failed. It leaves the drafts that borrow an ability from a
+# hand-written card to `phase-drafts-borrowed`, because rendering that card needs a build and
+# this family builds nothing.
 # In a landing it drafts only the files whose inputs the landing changes
 # (tools/src/vellum_tools/draft_scope.py): the edited drafts, the drafts of changed card store
 # rows, and the drafts that could borrow an ability from a changed hand-written card. A change to
-# the translator, the Phase pin or the vocabulary drafts them all, as does a run without
-# IGNITE_BASE and a tip verification that runs the check. A tip verification that finds the
+# the translator or the Phase pin drafts them all, as does a run without
+# IGNITE_BASE and a tip verification that runs the check. A change to the vocabulary drafts none. A tip verification that finds the
 # landing's own pass in the cache reuses it, so `phase-drafts-daily` drafts every file each day.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
@@ -60,11 +61,67 @@ inputs = [
   "tools/src/vellum_tools/**",
 ]
 
-# The phase-drafts check of `source` over every file, whatever changed. A landing's pass covers
-# only the drafts it could change, and tip verification reuses that pass when the tip has the
-# same inputs, so this family is what drafts every file again once every 24 hours. On
-# 2026-12-22 all 5,327 drafts took 31 CPU-seconds on a 4-core container, and about 15,000 are
-# expected.
+# The phase-drafts check of `source` for the drafts that borrow an ability from a hand-written
+# card: 45 of the 5,327 on 2026-12-23. The drafter must see the card rendered, with the
+# `vellum_scenario` binary of `engine-bins`. The check once ran `cargo run` itself, inside
+# `source`, after every change to the vocabulary: 172 s and 455 CPU-seconds on a 20-core machine.
+# A landing must pass it when it touches a path of `always_when`, the paths that can select a
+# draft (`draft_scope.affected`). The `oracle` family builds `engine-bins` for every edited card
+# file already, so a card landing builds nothing more. A change to the vocabulary is not among
+# them, and `phase-drafts-daily` finds a draft that it alters.
+[family.phase-drafts-borrowed]
+stage = "gate"
+cpu_minutes = 0.25
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env", "engine-bins"]
+# The one check and its input patterns are constants.
+list_needs = ["python-env"]
+always = true
+# `STORE`, `CARDS` and `SHARED` of draft_scope.py; test_draft_scope.py holds this list to them.
+always_when = [
+  "data/card-store.tsv",
+  "engine/cards/**",
+  "data/catalogs.json",
+  "data/phase-data.json",
+  "data/set-groups.json",
+  "rustfmt.toml",
+  "tools/src/vellum_tools/card_ingest/**",
+  "tools/src/vellum_tools/phase_draft/**",
+  "tools/src/vellum_tools/card.py",
+  "tools/src/vellum_tools/card_check.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_header.py",
+  "tools/src/vellum_tools/card_new.py",
+  "tools/src/vellum_tools/card_recall.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/catalogs.py",
+  "tools/src/vellum_tools/draft.py",
+  "tools/src/vellum_tools/draft_borrow.py",
+  "tools/src/vellum_tools/draft_faces.py",
+  "tools/src/vellum_tools/draft_reading.py",
+  "tools/src/vellum_tools/draft_scope.py",
+  "tools/src/vellum_tools/phase_data.py",
+  "tools/src/vellum_tools/render_diff.py",
+  "tools/src/vellum_tools/render_phrases.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/store_cards.py",
+]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-borrowed"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-borrowed {checks}"
+inputs = [
+  "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/**",
+]
+
+# The two checks above over every file, whatever changed. A landing's pass covers only the drafts
+# it could change, and tip verification reuses that pass when the tip has the same inputs, so this
+# family is what drafts every file again once every 24 hours. It is also what finds a draft that a
+# change to the vocabulary or the renderer alters, by changing how a borrowed card renders: no
+# landing drafts for such a change. On 2026-12-22 all 5,327 drafts took 31 CPU-seconds on a 4-core
+# container, and about 15,000 are expected.
 [family.phase-drafts-daily]
 stage = "nightly"
 cpu_minutes = 1.0
@@ -73,6 +130,8 @@ schedule_hours = 24
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
+needs = ["python-env", "engine-bins"]
+list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-daily"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-daily {checks}"
 inputs = [
