@@ -247,7 +247,7 @@ impl Mode {
         let has_special = keywords.iter().any(|keyword| keyword.is_special_action());
         // The dimmed face that promises no gift stands beside the one that does without a label,
         // as it does when it can be cast.
-        let gives = offered.iter().any(|o| o.gives());
+        let gives = offered.iter().any(Offered::gives);
         let displays = ways
             .iter()
             .zip(&buttons)
