@@ -155,6 +155,8 @@ class Exporter:
         self.hidden_picks = 0
         # After a yes to a `Cards.may_choose` ability's question: the command for the card chosen.
         self.may_choose: str | None = None
+        # The zones of a "library and/or graveyard" search whose pick is still to come.
+        self.searching_zones: int | None = None
         # The cards Vellum has picked so far to collect evidence as an ability resolves.
         self.evidence_picks = 0
         # The counters an activation takes from among permanents, and the picks so far.

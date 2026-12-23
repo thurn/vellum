@@ -2033,5 +2033,11 @@
     "card": "Spider-Woman, Stunning Savior",
     "scenario": "generated 3: return a creature from exile on the battlefield",
     "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sorceress's Schemes",
+    "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
+    "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
   }
 ]
