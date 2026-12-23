@@ -37,6 +37,7 @@ mod multiplayer;
 mod multiplayer_discover;
 mod multiplayer_guest;
 mod multiplayer_host;
+mod multiplayer_join;
 #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod native_crash;
 mod nav_game;

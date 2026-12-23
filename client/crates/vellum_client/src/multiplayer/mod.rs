@@ -10,8 +10,8 @@ pub mod peers;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
+use app_client::{Input, JoinFailure};
 use app_screens::screens::start::Continuable;
 use vellum_host::Inbox;
 use vellum_protocol::{GameUpdate, SessionId};
@@ -23,6 +23,7 @@ pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
 pub use peers::{MAX_PEERS, Peer, Peers};
 
+use crate::cards::CardFeed;
 use crate::session::{Live, Session};
 use host::Room;
 
@@ -37,11 +38,24 @@ pub(crate) struct Joining {
 
 impl Joining {
     /// The reply to `command` when it joins a game or is for the game joined, or `None` for
-    /// the local session to answer it.
-    pub(crate) fn run(&mut self, inbox: &Inbox, command: &SessionCommand) -> Option<Reply> {
+    /// the local session to answer it, as it does while a join is still in progress. `local` is
+    /// the feed of the local games, whose cards a joined game replaces.
+    pub(crate) fn run(
+        &mut self,
+        inbox: &Inbox,
+        local: &CardFeed,
+        command: &SessionCommand,
+    ) -> Option<Reply> {
         let (text, name) = match command {
             SessionCommand::Join { invite, name } => (Some(invite.as_str()), name.as_str()),
             SessionCommand::Rejoin { name } => (None, name.as_str()),
+            // With no join in progress there is nothing to cancel.
+            SessionCommand::CancelJoin => {
+                return Some(match &mut self.remote {
+                    Some(remote) => remote.run(SessionCommand::CancelJoin),
+                    None => Reply::Done(Ok(())),
+                });
+            }
             _ => {
                 return match &mut self.remote {
                     Some(remote) if remote.is_joined() => Some(remote.run(command.clone())),
@@ -52,6 +66,8 @@ impl Joining {
         let Some(make) = &mut self.make else {
             return Some(Reply::Done(Err(SessionError::Disconnected)));
         };
+        // The new join replaces the last one, even when it fails at once.
+        self.remote = None;
         let mut guest = make();
         guest.name = if name.trim().is_empty() {
             "Player".to_owned()
@@ -59,14 +75,14 @@ impl Joining {
             name.trim().to_owned()
         };
         // Rejoin joins the invite that `last.json` keeps, as `Join` joins the one it carries.
-        let text = match text {
-            Some(text) => text.to_owned(),
-            None => match guest.data.as_deref().and_then(Last::read) {
-                Some(last) => last.invite,
-                None => return Some(Reply::Done(Err(SessionError::BadInvite))),
-            },
+        let saved = || Some(Last::read(guest.data.as_deref()?)?.invite);
+        let Some(text) = text.map(str::to_owned).or_else(saved) else {
+            guest::join_failed(inbox, JoinFailure::BadInvite, None);
+            return Some(Reply::Done(Ok(())));
         };
-        let remote = Remote::new(guest, inbox.clone()).watched(self.watch.clone());
+        let remote = Remote::new(guest, inbox.clone())
+            .watched(self.watch.clone())
+            .replacing(local.clone());
         let remote = self.remote.insert(remote);
         Some(remote.run(SessionCommand::Join {
             invite: text,
@@ -359,10 +375,6 @@ impl Live {
         if let &SessionCommand::WatchLobbies(watch) = command {
             return Some(self.watch_lobbies(watch));
         }
-        // A join is not yet cancelable: the dial runs to its end.
-        if *command == SessionCommand::CancelJoin {
-            return Some(Reply::Done(Ok(())));
-        }
         // An invite to the room this app hosts is not dialed: a guest of one's own room would
         // be a second player in it. The host sees its room instead.
         if let SessionCommand::Join { invite, .. } = command
@@ -371,6 +383,7 @@ impl Live {
             && hosting.owns(&invite)
         {
             self.discovery.stop();
+            self.joining.end();
             hosting.show();
             return Some(Reply::Done(Ok(())));
         }
@@ -379,11 +392,9 @@ impl Live {
             SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
         ) {
             self.discovery.stop();
-            // The joined game's feed replaces the client's face list.
-            self.cards.forget();
         }
         let inbox = self.inbox();
-        if let Some(reply) = self.joining.run(&inbox, command) {
+        if let Some(reply) = self.joining.run(&inbox, &self.cards, command) {
             return Some(reply);
         }
         self.host(command)

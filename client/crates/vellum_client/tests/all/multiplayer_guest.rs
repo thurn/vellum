@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use app_client::command::{Reply, SessionCommand, SessionError};
 use app_client::driver::Recording;
-use app_client::{Failure, Input};
+use app_client::{Failure, Input, JoinState};
 use game_art::faces::FaceList;
 use game_probe::story::{Body, Story};
 use vellum_client::multiplayer::guest::PINGS;
@@ -98,7 +98,7 @@ fn guest(window: Duration) -> (Remote, Receiver<Input>, FakeHost, tempfile::Temp
     (remote, inputs, host, data)
 }
 
-fn room(guest_connected: bool) -> RoomView {
+pub(super) fn room(guest_connected: bool) -> RoomView {
     let seat = |player, connected| SeatView {
         player,
         deck: None,
@@ -130,6 +130,7 @@ fn joined(remote: &mut Remote, inputs: &Receiver<Input>, host: &FakeHost) -> Con
         name: String::new(),
     });
     assert_eq!(reply, Reply::Done(Ok(())));
+    assert_eq!(next(inputs), Input::Joining(JoinState::Connecting));
     let connection = host.accept();
     let welcome = Message::Welcome {
         seat: 1,
@@ -506,6 +507,7 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
         name: String::new(),
     });
     assert_eq!(reply, Reply::Done(Ok(())));
+    assert_eq!(next(&inputs), Input::Joining(JoinState::Connecting));
     let connection = host.accept();
     connection
         .outbox()
@@ -523,13 +525,6 @@ fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
     );
     std::thread::sleep(Duration::from_millis(50));
     assert_eq!(host.dials.load(Ordering::SeqCst), 1);
-    assert_eq!(
-        remote.run(SessionCommand::Join {
-            invite: "not an invite".into(),
-            name: String::new(),
-        }),
-        Reply::Done(Err(SessionError::BadInvite))
-    );
 }
 
 #[test]

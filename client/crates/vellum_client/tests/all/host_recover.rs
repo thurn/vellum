@@ -202,7 +202,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
     let mut host = host(&host_data, None);
     host.open(2);
     let links = host.links.clone();
-    let (sender, _inputs) = channel();
+    let (sender, inputs) = channel();
     let dirs = Dirs::new(&guest_data, guest_data.join("logs"), &Profile::default());
     let folder = guest_data.clone();
     let mut guest = Live::new(Some(dirs), Inbox::new(sender, || true)).joining_as(move || {
@@ -236,7 +236,8 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
         name: "Bo".into(),
     };
     assert_eq!(guest.run(join), Reply::Done(Ok(())));
-    host.room(|room| room.seats[1].connected);
+    // The guest has joined once its own client is shown the room.
+    while !matches!(inputs.recv_timeout(WAIT).expect("the room"), Input::Room(_)) {}
 
     let (console, _inputs) = console(&guest, &guest_data);
     for line in ["rewind decision 1", "resume"] {

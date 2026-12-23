@@ -6,7 +6,10 @@
 //! one with a seat command equivalent to the host and waiting for the host's reply. It
 //! refuses the rest, such as starting a game, without asking the host.
 //!
-//! One thread per connection reads the host's messages. A `Welcome` or `Room` becomes
+//! One thread per join ([`reader`]) dials the host and reads its messages, so the session thread
+//! answers other commands meanwhile. Until the host's first `Welcome` it dials every
+//! [`Timing::retry`] for [`Timing::first`] and then fails the join (`Input::Joining`), and
+//! `SessionCommand::CancelJoin` stops it. A `Welcome` or `Room` becomes
 //! `Input::Room`, an `Update` becomes `Input::Update`, and a `Refused` becomes a failure
 //! notice, after which the guest does not try again. When the link drops, the room shows the
 //! guest disconnected, and the thread dials the host again every [`Timing::retry`] for
@@ -16,25 +19,26 @@
 //! The last invite and the host's name are kept in `<data>/multiplayer/last.json` when the
 //! host welcomes the guest, so that the Multiplayer page can offer to rejoin.
 
+mod reader;
+
 use std::hash::{BuildHasher, RandomState};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::cards::CardFeed;
 use app_client::command::{Reply, SessionCommand, SessionError};
-use app_client::{Failure, Input};
+use app_client::{Input, JoinFailure, JoinState};
 use serde::{Deserialize, Serialize};
 use vellum_host::{Handle, Inbox, spawn_named};
-use vellum_link::{Beat, Connection, Invite, Link, LinkError, Outbox, PING_INTERVAL, Pings};
+use vellum_link::{Beat, Invite, Link, LinkError, Outbox, PING_INTERVAL, Pings};
 use vellum_protocol::ipc::{
     CancelRequest, ConcedeRequest, PassOnRequest, SetStopsRequest, UndoRequest,
 };
-use vellum_protocol::multiplayer::{
-    Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
-};
+use vellum_protocol::multiplayer::{Message, SeatCommand, SeatReply};
+
+use reader::{Answer, Event, Reader};
 
 /// Opens a link to the host an invite names, authenticated with this install's guest key.
 pub type Dial = Box<dyn FnMut(&Invite) -> Result<Box<dyn Link>, LinkError> + Send>;
@@ -53,7 +57,7 @@ pub const PINGS: Pings<Message> = Pings {
 /// How a guest waits on its host. Tests shorten these.
 #[derive(Clone, Copy, Debug)]
 pub struct Timing {
-    /// How long a join dials the host before it fails. Nothing reads it yet: a join dials once.
+    /// How long a join waits for the host's `Welcome`, dialing every `retry`, before it fails.
     pub first: Duration,
     /// How long after a failed dial the guest dials again.
     pub retry: Duration,
@@ -161,19 +165,49 @@ impl Last {
     }
 }
 
-/// What the reading thread tells the command that waits for a reply.
-enum Answer {
-    Reply(u64, SeatReply),
-    /// The link dropped, so no reply to a command sent before it will come.
-    Down,
+/// Where a join stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    /// The host has not welcomed the guest yet.
+    Joining,
+    /// The host has welcomed the guest, who is connected or reconnecting.
+    Joined,
+    /// The join failed or was cancelled, or the host refused the guest.
+    Over,
 }
 
-/// What the reading thread waits for while the link is down.
-enum Event {
-    /// The session left the game.
-    Stop,
-    /// A dial on its own thread finished.
-    Dialed(Result<Connection<Message>, SessionError>),
+/// The stage of one join, shared by the session, the thread that reads the host's messages and
+/// the console. Whoever moves it out of `Stage::Joining` tells the client how the join ended,
+/// so a join that ends as the player cancels it is reported once.
+struct Phase(Mutex<Stage>);
+
+impl Phase {
+    fn is(&self, stage: Stage) -> bool {
+        *lock(&self.0) == stage
+    }
+
+    /// Moves from stage `from` to `to`. False, changing nothing, at any other stage.
+    fn advance(&self, from: Stage, to: Stage) -> bool {
+        let mut stage = lock(&self.0);
+        let moves = *stage == from;
+        if moves {
+            *stage = to;
+        }
+        moves
+    }
+}
+
+/// Tells the client that a join failed, and writes why to the journal.
+pub(super) fn join_failed(inbox: &Inbox, failure: JoinFailure, error: Option<&LinkError>) {
+    vellum_session::journal::warn(
+        "multiplayer",
+        "a join failed",
+        serde_json::json!({
+            "failure": format!("{failure:?}"),
+            "error": error.map(ToString::to_string),
+        }),
+    );
+    inbox.send(Input::Joining(JoinState::Failed(failure)));
 }
 
 /// The guest's session. It answers commands through the host while it is joined to a game.
@@ -187,13 +221,16 @@ pub struct Remote {
     next: u64,
     /// Shows the console whether this session is joined.
     watch: JoinedWatch,
+    /// The feed of this app's own games, which forgets what the client was given once the
+    /// joined game's cards replace it.
+    local: Option<CardFeed>,
 }
 
 /// Whether a guest session is joined to a game another player's app hosts, read by threads
 /// that have no access to the session, such as the console's: a guest's console refuses to
 /// rewind or resume, because only the host's app runs the game.
 #[derive(Clone, Default)]
-pub struct JoinedWatch(Arc<Mutex<Option<Arc<AtomicBool>>>>);
+pub struct JoinedWatch(Arc<Mutex<Option<Arc<Phase>>>>);
 
 impl JoinedWatch {
     /// Whether the session is joined, connected or reconnecting.
@@ -201,33 +238,56 @@ impl JoinedWatch {
     pub fn is_joined(&self) -> bool {
         lock(&self.0)
             .as_ref()
-            .is_some_and(|over| !over.load(Ordering::SeqCst))
+            .is_some_and(|phase| phase.is(Stage::Joined))
     }
 
-    /// Records the joined game whose end `over` marks, or with `None` that none is joined.
-    fn set(&self, over: Option<Arc<AtomicBool>>) {
-        *lock(&self.0) = over;
+    /// Records the join whose stage `phase` holds, or with `None` that there is none.
+    fn set(&self, phase: Option<Arc<Phase>>) {
+        *lock(&self.0) = phase;
     }
 }
 
-/// A game this guest has joined, and the thread that reads the host's messages.
+/// A game this guest is joining or has joined, and the thread that dials the host and reads its
+/// messages.
 struct Joined {
     /// Where commands go, or `None` while the link is down.
     outbox: Arc<Mutex<Option<Outbox<Message>>>>,
     answers: Receiver<Answer>,
-    /// Set by the reading thread before it raises the notice that ends the game (the host
-    /// refused the guest, or stayed out of reach past the window), so whoever handles the
-    /// notice already sees the session as no longer joined.
-    over: Arc<AtomicBool>,
+    /// Moved by the reading thread before it tells the client of the change, so whoever handles
+    /// the room or the notice already sees the session as joined or no longer joined.
+    phase: Arc<Phase>,
     /// Sending `Event::Stop` (or dropping it) tells the reading thread to stop dialing.
     stop: Option<Sender<Event>>,
     thread: Option<Handle<()>>,
     watch: JoinedWatch,
 }
 
+impl Joined {
+    /// Ends the join if it is still in progress, without waiting for its thread, which from then
+    /// on tells the client nothing. False, doing nothing, once the join has ended.
+    fn abandon(&mut self) -> bool {
+        if !self.phase.advance(Stage::Joining, Stage::Over) {
+            return false;
+        }
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(Event::Stop);
+        }
+        // The host may have seated the guest already, and keeps the seat of one whose link only
+        // drops. Saying `Leave` can wait on the network, so nothing waits for it.
+        if let Some(outbox) = lock(&self.outbox).take() {
+            spawn_named("multiplayer-leave", move || {
+                let _ = outbox.finish(&Message::Leave);
+            });
+        }
+        self.thread = None;
+        true
+    }
+}
+
 impl Drop for Joined {
     fn drop(&mut self) {
         self.watch.set(None);
+        self.abandon();
         // A dial may still be running on its own thread, so send the stop explicitly: the
         // reading thread hears it at once and drops the connection that dial hands back.
         if let Some(stop) = self.stop.take() {
@@ -254,6 +314,7 @@ impl Remote {
             joined: None,
             next: 0,
             watch: JoinedWatch::default(),
+            local: None,
         }
     }
 
@@ -264,6 +325,14 @@ impl Remote {
         self
     }
 
+    /// The same session, which makes `local` forget what the client was given when the host
+    /// welcomes the guest, because the joined game's cards then replace the client's face list.
+    #[must_use]
+    pub fn replacing(mut self, local: CardFeed) -> Self {
+        self.local = Some(local);
+        self
+    }
+
     /// The same session, which joins the game `invite` names on `begin`.
     #[must_use]
     pub fn joining(mut self, invite: Invite) -> Self {
@@ -271,51 +340,62 @@ impl Remote {
         self
     }
 
-    /// Whether this session has joined a game, connected or reconnecting.
+    /// Whether the host has welcomed this session to a game, connected or reconnecting.
     #[must_use]
     pub fn is_joined(&self) -> bool {
         self.joined.as_ref().is_some_and(|joined| {
-            !joined.over.load(Ordering::SeqCst)
+            joined.phase.is(Stage::Joined)
                 && joined.thread.as_ref().is_some_and(|t| !t.is_finished())
         })
     }
 
-    /// Dials the host `invite` names and says hello, leaving any game joined before.
-    fn join(&mut self, invite: Invite) -> Result<(), SessionError> {
+    /// Starts to join the game `invite` names, leaving any game joined before and replacing any
+    /// join in progress. The dialing runs on the reading thread, which tells the client how it
+    /// ends.
+    fn join(&mut self, invite: Invite) {
         self.joined = None;
+        self.inbox.send(Input::Joining(JoinState::Connecting));
         // Every dial of this press of Join, the redials too, says the same `attempt`.
         let attempt = format!("{:08x}", RandomState::new().hash_one(()) as u32);
-        let connection = connect(&self.guest, &invite, &attempt)?;
         let (stop, stopped) = mpsc::channel();
-        let stop_in = stop.clone();
-        let outbox = Arc::new(Mutex::new(Some(connection.outbox())));
         let (answers_in, answers) = mpsc::channel();
-        let over = Arc::new(AtomicBool::new(false));
+        let outbox = Arc::new(Mutex::new(None));
+        let phase = Arc::new(Phase(Mutex::new(Stage::Joining)));
         let reader = Reader {
             inbox: self.inbox.clone(),
             // Each join starts a feed afresh, so a game played before does not leave its faces.
             cards: CardFeed::new(self.inbox.clone()),
+            local: self.local.clone(),
             guest: Arc::clone(&self.guest),
             invite,
             attempt,
             outbox: Arc::clone(&outbox),
             answers: answers_in,
-            over: Arc::clone(&over),
+            phase: Arc::clone(&phase),
             stopped,
-            stop: stop_in,
+            stop: stop.clone(),
             room: None,
+            first: None,
         };
-        let thread = spawn_named("multiplayer-guest", move || reader.run(connection));
-        self.watch.set(Some(Arc::clone(&over)));
+        let thread = spawn_named("multiplayer-guest", move || reader.run());
+        self.watch.set(Some(Arc::clone(&phase)));
         self.joined = Some(Joined {
             outbox,
             answers,
-            over,
+            phase,
             stop: Some(stop),
             thread: Some(thread),
             watch: self.watch.clone(),
         });
-        Ok(())
+    }
+
+    /// Stops the join in progress, if there is one. A host that has already welcomed the guest
+    /// keeps them: the client is shown that room.
+    fn cancel_join(&mut self) {
+        if self.joined.as_mut().is_some_and(Joined::abandon) {
+            self.joined = None;
+            self.inbox.send(Input::Joining(JoinState::Cancelled));
+        }
     }
 
     /// Sends the host `message`, which it answers with the room rather than a reply.
@@ -355,26 +435,28 @@ impl Remote {
 
 impl crate::session::Session for Remote {
     fn begin(&mut self) {
-        if let Some(invite) = self.invite
-            && let Err(error) = self.join(invite)
-        {
-            vellum_session::journal::warn(
-                "multiplayer",
-                "the host could not be reached",
-                serde_json::json!({ "error": error.to_string() }),
-            );
-            self.inbox.send(Input::Failure(Failure::HostLost));
+        if let Some(invite) = self.invite {
+            self.join(invite);
         }
     }
 
     fn run(&mut self, command: SessionCommand) -> Reply {
         let Some(seat) = seat_command(&command) else {
             return match command {
-                SessionCommand::Join { invite, .. } => Reply::Done(
-                    Invite::parse(&invite)
-                        .map_err(|_| SessionError::BadInvite)
-                        .and_then(|invite| self.join(invite)),
-                ),
+                SessionCommand::Join { invite, .. } => {
+                    match Invite::parse(&invite) {
+                        Ok(invite) => self.join(invite),
+                        Err(error) => {
+                            self.joined = None;
+                            join_failed(&self.inbox, JoinFailure::BadInvite, Some(&error));
+                        }
+                    }
+                    Reply::Done(Ok(()))
+                }
+                SessionCommand::CancelJoin => {
+                    self.cancel_join();
+                    Reply::Done(Ok(()))
+                }
                 SessionCommand::PickDeck(deck) => {
                     Reply::Done(self.tell(&Message::PickDeck { deck }))
                 }
@@ -485,235 +567,6 @@ fn decided(decision: vellum_protocol::DecisionId, error: SessionError) -> Reply 
     Reply::DecisionAction {
         decision,
         result: Err(error),
-    }
-}
-
-/// Dials the host `invite` names and sends `Hello`. The guest's lock is held only to read its
-/// settings, never while the dial runs.
-fn connect(
-    guest: &Mutex<Guest>,
-    invite: &Invite,
-    attempt: &str,
-) -> Result<Connection<Message>, SessionError> {
-    let (dial, ping, hello) = {
-        let guest = lock(guest);
-        let hello = Message::Hello {
-            wire: vellum_protocol::WIRE_HASH.to_owned(),
-            version: guest.version.clone(),
-            name: guest.name.clone(),
-            attempt: attempt.to_owned(),
-            relay: None,
-        };
-        (Arc::clone(&guest.dial), guest.timing.ping, hello)
-    };
-    let link = (lock(&dial))(invite).map_err(|_| SessionError::Disconnected)?;
-    let connection = Connection::new(link, PINGS, ping).map_err(|_| SessionError::Disconnected)?;
-    connection
-        .outbox()
-        .send(&hello)
-        .map_err(|_| SessionError::Disconnected)?;
-    Ok(connection)
-}
-
-/// The thread that reads the host's messages, and dials again when the link drops.
-struct Reader {
-    inbox: Inbox,
-    /// Gives the client the records of the cards each view names. A guest knows no decklists,
-    /// so it feeds by name; the host's views are the only source of what the cards are.
-    cards: CardFeed,
-    guest: Arc<Mutex<Guest>>,
-    invite: Invite,
-    /// The `attempt` of the `Hello` of every dial.
-    attempt: String,
-    outbox: Arc<Mutex<Option<Outbox<Message>>>>,
-    answers: Sender<Answer>,
-    /// Set before the notice that ends the game, as `Joined::over` says.
-    over: Arc<AtomicBool>,
-    /// Disconnects when the session leaves the game.
-    stopped: Receiver<Event>,
-    /// A sender into `stopped`, which a dial thread hands its connection back on.
-    stop: Sender<Event>,
-    /// The room as the host last showed it.
-    room: Option<RoomView>,
-}
-
-impl Reader {
-    fn run(mut self, mut connection: Connection<Message>) {
-        loop {
-            match self.read(&mut connection) {
-                Ok(()) => return,
-                Err(error) => {
-                    drop(connection);
-                    lock(&self.outbox).take();
-                    let _ = self.answers.send(Answer::Down);
-                    if self.leaving() {
-                        return;
-                    }
-                    vellum_session::journal::warn(
-                        "multiplayer",
-                        "the link to the host dropped",
-                        serde_json::json!({ "error": error.to_string() }),
-                    );
-                    let Some(next) = self.redial() else {
-                        return;
-                    };
-                    connection = next;
-                }
-            }
-        }
-    }
-
-    /// Reads the host's messages until the host refuses the guest (`Ok`) or the link drops.
-    fn read(&mut self, connection: &mut Connection<Message>) -> Result<(), LinkError> {
-        loop {
-            match connection.receive()? {
-                Message::Welcome { seat: _, room } | Message::Room(room) => {
-                    self.remember(&room);
-                    self.show(room);
-                }
-                Message::Update(update) => {
-                    // Without the records, every card of the view draws as the card back.
-                    self.cards.give(*update);
-                }
-                Message::Reply { n, reply } => {
-                    let _ = self.answers.send(Answer::Reply(n, reply));
-                }
-                Message::Refused(refusal) => {
-                    self.over.store(true, Ordering::SeqCst);
-                    self.refused();
-                    self.inbox.send(Input::Failure(match refusal {
-                        Refusal::Mismatch { .. } => Failure::VersionMismatch,
-                        Refusal::Full => Failure::RoomFull,
-                        Refusal::Started => Failure::GameStarted,
-                    }));
-                    return Ok(());
-                }
-                // What only a guest sends, or probe traffic, which a seated guest ignores.
-                Message::Hello { .. }
-                | Message::Probe { .. }
-                | Message::Lobby(_)
-                | Message::PickDeck { .. }
-                | Message::Ready(_)
-                | Message::Rename { .. }
-                | Message::Leave
-                | Message::Command { .. }
-                | Message::Ping { .. }
-                | Message::Pong { .. } => {}
-            }
-        }
-    }
-
-    fn show(&mut self, room: RoomView) {
-        self.room = Some(room.clone());
-        self.inbox.send(Input::Room(room));
-    }
-
-    /// Keeps the invite, the host's name and whether the room's game is over in `last.json`.
-    fn remember(&self, room: &RoomView) {
-        let Some(data) = lock(&self.guest).data.clone() else {
-            return;
-        };
-        let host = room
-            .seats
-            .iter()
-            .find_map(|seat| match &seat.player {
-                SeatPlayer::Host { name } => Some(name.clone()),
-                _ => None,
-            })
-            .unwrap_or_default();
-        let mut last = Last {
-            invite: self.invite.code(),
-            host: host.clone(),
-            updated: String::new(),
-            over: room.state == RoomState::Over,
-        };
-        if let Err(error) = last.write(&data) {
-            vellum_session::journal::warn(
-                "multiplayer",
-                "the last invite could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
-            );
-        }
-        if let Err(error) =
-            super::peers::Peers::record(&data, self.invite.key, &host, Some(self.invite.relay))
-        {
-            vellum_session::journal::warn(
-                "multiplayer",
-                "the peer history could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
-            );
-        }
-    }
-
-    /// Marks the game in `last.json` over when it is the one whose host refused this guest, so
-    /// that Continue no longer offers it.
-    fn refused(&self) {
-        let Some(data) = lock(&self.guest).data.clone() else {
-            return;
-        };
-        let Some(mut last) = Last::read(&data).filter(|last| last.invite == self.invite.code())
-        else {
-            return;
-        };
-        last.over = true;
-        if let Err(error) = last.write(&data) {
-            vellum_session::journal::warn(
-                "multiplayer",
-                "the refused game could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
-            );
-        }
-    }
-
-    /// Shows the guest disconnected and dials every `retry` until the `window` has passed,
-    /// when it shows the notice once and dials every `slow` with no end. `None` when the
-    /// session leaves.
-    fn redial(&mut self) -> Option<Connection<Message>> {
-        if let Some(mut room) = self.room.take() {
-            if let Some(seat) = room.seats.get_mut(usize::from(room.you)) {
-                seat.connected = false;
-            }
-            self.show(room);
-        }
-        let timing = lock(&self.guest).timing;
-        let deadline = Instant::now() + timing.window;
-        let mut noticed = false;
-        loop {
-            if !noticed && Instant::now() >= deadline {
-                noticed = true;
-                self.inbox.send(Input::Failure(Failure::HostLost));
-            }
-            let wait = if noticed { timing.slow } else { timing.retry };
-            match self.stopped.recv_timeout(wait) {
-                Err(RecvTimeoutError::Timeout) => {}
-                Ok(Event::Stop) | Err(RecvTimeoutError::Disconnected) => return None,
-                Ok(Event::Dialed(_)) => continue,
-            }
-            // The dial runs on its own thread, so a slow one never keeps this thread from
-            // hearing the stop. A connection that arrives after the stop is dropped with
-            // the channel.
-            let (guest, invite, done) = (Arc::clone(&self.guest), self.invite, self.stop.clone());
-            let attempt = self.attempt.clone();
-            spawn_named("multiplayer-dial", move || {
-                let _ = done.send(Event::Dialed(connect(&guest, &invite, &attempt)));
-            });
-            match self.stopped.recv() {
-                Ok(Event::Dialed(Ok(connection))) => {
-                    *lock(&self.outbox) = Some(connection.outbox());
-                    return Some(connection);
-                }
-                Ok(Event::Dialed(Err(_))) => {}
-                Ok(Event::Stop) | Err(_) => return None,
-            }
-        }
-    }
-
-    /// Whether the session has left the game, so a dropped link is not dialed again.
-    fn leaving(&self) -> bool {
-        matches!(
-            self.stopped.try_recv(),
-            Ok(Event::Stop) | Err(mpsc::TryRecvError::Disconnected)
-        )
     }
 }
 

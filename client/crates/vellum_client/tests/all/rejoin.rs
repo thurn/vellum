@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use app_client::Input;
-use app_client::command::{Reply, SessionCommand, SessionError};
+use app_client::command::{Reply, SessionCommand};
 use app_screens::screens::start::Continuable;
 use vellum_client::multiplayer::guest::PINGS;
 use vellum_client::multiplayer::{Guest, Last};
@@ -88,19 +88,6 @@ fn rejoin_dials_the_invite_in_last_json_under_the_players_name() {
         other => panic!("the guest's first message is {other:?}"),
     }
     assert_eq!(*dialed.lock().unwrap(), vec![INVITE]);
-}
-
-#[test]
-fn rejoin_without_a_last_game_is_a_bad_invite() {
-    let data = tempfile::tempdir().unwrap();
-    let App {
-        mut live, dialed, ..
-    } = app(data.path());
-    let reply = live.run(SessionCommand::Rejoin {
-        name: String::new(),
-    });
-    assert_eq!(reply, Reply::Done(Err(SessionError::BadInvite)));
-    assert!(dialed.lock().unwrap().is_empty());
 }
 
 #[test]

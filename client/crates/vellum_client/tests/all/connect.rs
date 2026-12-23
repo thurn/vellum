@@ -62,7 +62,7 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
         })
     };
     let (host_sender, host_inputs) = channel();
-    let (guest_sender, _guest_inputs) = channel();
+    let (guest_sender, guest_inputs) = channel();
     let host_data = data.path().join("host");
     let guest_data = data.path().join("guest");
     let mut host =
@@ -113,9 +113,11 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
         name: "Bo".into(),
     });
     assert!(matches!(joined, Reply::Done(Ok(()))), "{joined:?}");
+    // The guest's client is shown the room once the host has welcomed it.
+    wait_invite(&guest_inputs);
 }
 
-/// The invite of the first room the host's client is shown.
+/// The invite of the first room the app's client is shown.
 fn wait_invite(inputs: &Receiver<Input>) -> String {
     let deadline = Instant::now() + WAIT;
     loop {
@@ -123,7 +125,7 @@ fn wait_invite(inputs: &Receiver<Input>) -> String {
         match inputs.recv_timeout(left) {
             Ok(Input::Room(room)) if !room.invite.is_empty() => return room.invite,
             Ok(_) => {}
-            Err(error) => panic!("the host was never shown its room: {error}"),
+            Err(error) => panic!("the app was never shown the room: {error}"),
         }
     }
 }
