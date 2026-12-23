@@ -2111,5 +2111,23 @@
     "card": "Firion, Wild Rose Warrior",
     "scenario": "Firion's token copy equips for {2} less and is sacrificed at the next upkeep",
     "gap": "The exporter names an equip ability by its printed cost, {1}, and Forge offers the token's at the reduced cost, so the harness does not find it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mind Spiral",
+    "scenario": "generated 5: cast with options 1 from hand",
+    "gap": "Forge never asks the script for the creature that a promised gift makes the spell target, so the game runs on past that answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sazacap's Brew",
+    "scenario": "generated 13: cast with options 1 from hand with filter partners",
+    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sazacap's Brew",
+    "scenario": "generated 23: cast with options 1 and on to the next upkeep from hand with filter partners",
+    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
   }
 ]
