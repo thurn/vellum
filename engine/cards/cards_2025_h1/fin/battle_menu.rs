@@ -19,13 +19,20 @@ pub static CARD: CardDef = Printed::BattleMenu
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(&create_tokens(you(), &KNIGHT, 1), &[]).costed(ManaCost::NONE, Some("Attack")),
         Mode::new(
-            &modify(target(), &[Modification::ModifyPt(0, 4)], Duration::EndOfTurn),
+            &modify(
+                target(),
+                &[Modification::ModifyPt(0, 4)],
+                Duration::EndOfTurn,
+            ),
             &[TargetSpec::creature()],
         )
         .costed(ManaCost::NONE, Some("Ability")),
         Mode::new(
             &destroy(target()),
-            &[TargetSpec::permanent(Filter::All(&[creature(), power_at_least(4)]))],
+            &[TargetSpec::permanent(Filter::All(&[
+                creature(),
+                power_at_least(4),
+            ]))],
         )
         .costed(ManaCost::NONE, Some("Magic")),
         Mode::new(&gain_life(you(), 4), &[]).costed(ManaCost::NONE, Some("Item")),

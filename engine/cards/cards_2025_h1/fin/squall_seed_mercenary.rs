@@ -9,6 +9,8 @@
 // End of the generated card header.
 // Provisional (rulings, ui): `just set debt` says what is left to settle.
 
+#![allow(clippy::doc_markdown, reason = "SeeD is a word of the card's name")]
+
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SquallSeedMercenary

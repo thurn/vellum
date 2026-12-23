@@ -15,7 +15,10 @@ pub static CARD: CardDef = Printed::SeymourFlux
             may_pay_cost(you(), Cost::of(ManaCost::NONE, &[CostPart::Life(1)])),
             if_then(
                 if_you_do(),
-                &sequence(&[draw(you(), 1), add_counters(this(), CounterKind::PlusOne, 1)]),
+                &sequence(&[
+                    draw(you(), 1),
+                    add_counters(this(), CounterKind::PlusOne, 1),
+                ]),
             ),
         ])),
     ])

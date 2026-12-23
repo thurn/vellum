@@ -25,7 +25,10 @@ pub static CARD: CardDef = Printed::CloudOfDarkness
         ])))
         .effect(&modify(
             target(),
-            &[Modification::minus_pt_by(&PERMANENT_CARDS, &PERMANENT_CARDS)],
+            &[Modification::minus_pt_by(
+                &PERMANENT_CARDS,
+                &PERMANENT_CARDS,
+            )],
             Duration::EndOfTurn,
         ))])
     .flavor_words(&[FlavorWord::new(0, "Particle Beam")])
