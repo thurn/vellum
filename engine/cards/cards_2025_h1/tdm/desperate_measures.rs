@@ -5,6 +5,7 @@
 //! Target creature gets +1/-1 until end of turn. When it dies under your control this turn, draw
 //! two cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

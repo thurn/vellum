@@ -95,13 +95,17 @@ const EXILED_AS_A_COST: &[Scenario] =
     ];
 
 /// "Activate ... only if a card left your graveyard this turn": a card that left another
-/// player's graveyard does not count.
+/// player's graveyard does not count. The artifact is cast in the main phase because XMage would
+/// ask for its surveil at the upkeep before.
 const LEFT_THIS_TURN: &[Scenario] = &[
     Scenario::new("Essence Anchor makes a token once a card has left your graveyard")
         .interaction(&[CRYPT])
-        .battlefield(P0, &[ANCHOR, CRYPT])
+        .battlefield(P0, &[CRYPT, names::ISLAND, names::ISLAND, names::ISLAND])
+        .hand(P0, &[ANCHOR])
         .graveyard(P0, &[names::SWAMP])
         .actions(&[
+            ME.casts(ANCHOR),
+            Resolve,
             ME.can_activate(ANCHOR, false),
             ME.activates(CRYPT, 0),
             ME.targets_player(ME),
@@ -113,9 +117,12 @@ const LEFT_THIS_TURN: &[Scenario] = &[
         ]),
     Scenario::new("Essence Anchor does not count a card that left another graveyard")
         .interaction(&[CRYPT])
-        .battlefield(P0, &[ANCHOR, CRYPT])
+        .battlefield(P0, &[CRYPT, names::ISLAND, names::ISLAND, names::ISLAND])
+        .hand(P0, &[ANCHOR])
         .graveyard(P1, &[names::SWAMP])
         .actions(&[
+            ME.casts(ANCHOR),
+            Resolve,
             ME.activates(CRYPT, 0),
             ME.targets_player(THEM),
             Resolve,
@@ -205,15 +212,28 @@ const FIRST_COUNTERS: &[Scenario] = &[
 /// ability, a creature spell on the stack is one, and a noncreature spell is not.
 const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
     Scenario::new("Surrak, Elusive Hunter draws as your creature spell is targeted")
-        .battlefield(P0, &[SURRAK, names::ISLAND, names::ISLAND])
-        .hand(P0, &[ELK])
+        .battlefield(
+            P0,
+            &[
+                SURRAK,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        // The second card is a spell its caster could cast over the trigger, so the trigger
+        // waits on the stack.
+        .hand(P0, &[ELK, COUNTER])
         .library(P0, &[names::SWAMP; 3])
         .battlefield(P1, &[names::ISLAND, names::ISLAND])
         .hand(P1, &[COUNTER])
         .actions(&[
             ME.casts(ELK),
+            ME.passes(),
             THEM.casts(COUNTER),
-            // Nobody can respond to the draw, so it has resolved over the two spells.
+            stack(3),
+            Resolve,
             ME.has(Zone::Hand, names::SWAMP, 1),
             stack(2),
             Resolve,
@@ -242,7 +262,6 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
             THEM.casts(names::FROST_BREATH),
             THEM.target_count(2),
             THEM.targets(SURRAK),
-            THEM.targets(ELK),
             ME.chooses(DecisionKind::TriggerOrder, SURRAK),
             stack(3),
             Resolve,
