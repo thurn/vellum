@@ -6287,6 +6287,12 @@ through the commits that added or deleted one, so the history is complete from
 the first view. A path the files had before a directory move stays in the list,
 or the move would look like new cards.
 
+Some cards need no file. `[cards.fileless]` names a command that prints how many
+there were at each moment, which the page adds to the count of files, and the
+files that answer depends on. The hub runs the command at the first view and
+again when one of those files changes. If it fails, the page shows the count of
+files and the error.
+
 On the private listener, a person edits a ticket from its page. The public
 listener shows no edit controls and refuses every write.
 

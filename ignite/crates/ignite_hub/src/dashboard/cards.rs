@@ -96,7 +96,14 @@ pub(crate) fn options(
                 .iter()
                 .find(|offered| Some(offered.key) == range)
                 .unwrap_or(&RANGES[DEFAULT]);
-            content(root, &history, range, now)
+            let missing = history.missing.as_ref().map_or_else(String::new, |error| {
+                format!(
+                    "<p class=\"c-eff-stale\">Cards without a file are missing from these \
+                     numbers: {}</p>",
+                    esc(error)
+                )
+            });
+            missing + &content(root, &history, range, now)
         }
         Err(error) => c::empty(&format!("The card files could not be read: {error}")),
     };
@@ -114,12 +121,12 @@ fn content(root: &str, history: &History, range: &Range, now: Timestamp) -> Stri
             }
         })
         .collect();
-    let gained = history.total - points[0].cards;
+    let gained = history.total() - points[0].cards;
     format!(
         "<div class=\"c-cards-head\"><div class=\"c-eff-headline\">\
          <span class=\"c-eff-value\">{}</span>\
          <span class=\"c-eff-change\">{} in the last {}</span></div>{}</div>{}{}",
-        number(history.total),
+        number(history.total()),
         signed(gained),
         range.label,
         control(root, range),

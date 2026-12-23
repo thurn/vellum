@@ -7,7 +7,7 @@ use std::process::Command;
 
 use rusqlite::Connection;
 
-use ignite_core::cards::Cards;
+use ignite_core::cards::{Cards, Fileless};
 use ignite_core::time::Timestamp;
 use ignite_hub::card_counts::CardFiles;
 use ignite_hub::dashboard::serve::{Site, serve_with};
@@ -57,6 +57,10 @@ impl Repo {
     }
 
     fn files(&self) -> CardFiles {
+        self.files_and(None)
+    }
+
+    fn files_and(&self, fileless: Option<Fileless>) -> CardFiles {
         CardFiles::new(
             self.0.clone(),
             "origin".to_owned(),
@@ -66,6 +70,7 @@ impl Repo {
                     ":(glob)new/*/*.rs".to_owned(),
                     ":(glob)old/*/*.rs".to_owned(),
                 ],
+                fileless,
                 note: "One file per card.".to_owned(),
             },
         )
@@ -162,4 +167,47 @@ fn a_hub_without_card_files_says_so_and_every_page_links_it() {
     let page = page(&conn, None, None);
     assert!(page.contains("No card files are configured"), "{page}");
     assert!(page.contains("href=\"/cards\""));
+}
+
+#[test]
+fn cards_without_a_file_are_added_as_the_command_counts_them() {
+    let repo = Repo::new("fileless");
+    let counts = |now: u32| {
+        format!(
+            r#"[{{"at": "2026-11-01T00:00:00Z", "count": 10}},
+                {{"at": "2026-12-05T12:00:00Z", "count": {now}}}]"#
+        )
+    };
+    repo.add("new/lea/a.rs");
+    fs::write(repo.0.join("counts.json"), counts(30)).unwrap();
+    repo.land("2026-11-01T12:00:00Z");
+    // `git show` stands in for the repository's script: it reads the counts at the tip.
+    let words = |all: &[&str]| all.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
+    let files = repo.files_and(Some(Fileless {
+        command: words(&["git", "show", "{tip}:counts.json"]),
+        inputs: words(&["counts.json"]),
+    }));
+    let conn = hub::open_in_memory().unwrap();
+    let week = page(&conn, Some(&files), None);
+    assert!(
+        week.contains("<span class=\"c-eff-value\">31</span>"),
+        "{week}"
+    );
+    assert!(week.contains("+20 in the last 7 days"));
+    assert!(week.contains("Sun Nov 29 4:00 AM: 11 cards"));
+
+    // The command runs again once a file it depends on changes.
+    fs::write(repo.0.join("counts.json"), counts(40)).unwrap();
+    repo.land("2026-12-06T11:00:00Z");
+    assert!(page(&conn, Some(&files), None).contains(">41</span>"));
+
+    // When it fails, the page still counts the files and says what is missing.
+    fs::remove_file(repo.0.join("counts.json")).unwrap();
+    repo.land("2026-12-06T11:30:00Z");
+    let failed = page(&conn, Some(&files), None);
+    assert!(
+        failed.contains("<span class=\"c-eff-value\">1</span>"),
+        "{failed}"
+    );
+    assert!(failed.contains("Cards without a file are missing"));
 }

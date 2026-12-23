@@ -30,6 +30,13 @@ pub fn at(repo: &Path, commit: &Commit, pathspecs: &[String]) -> Result<usize> {
     Ok(names.split('\0').filter(|name| !name.is_empty()).count())
 }
 
+/// Whether any file matching `pathspecs` differs between two commits.
+pub fn differ(repo: &Path, old: &Commit, new: &Commit, pathspecs: &[String]) -> Result<bool> {
+    let mut args = vec!["diff", "--name-only", old.as_str(), new.as_str(), "--"];
+    args.extend(pathspecs.iter().map(String::as_str));
+    Ok(!cmd::run(repo, args)?.is_empty())
+}
+
 /// Every change to the number of files matching `pathspecs` that `tip`'s first-parent history
 /// made after `since`, newest first. A merge counts as the change it made to its first parent.
 pub fn changes(

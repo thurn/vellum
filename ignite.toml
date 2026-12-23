@@ -264,12 +264,24 @@ url = "https://cache.playvellum.com"
 command = ["tools/cloud/r2_put.sh", "{file}", "{name}"]
 refresh_hours = { cloud-target = 18, ignite-linux = 144 }
 
-# What the dashboard's Cards page (`/cards`) counts: one file per card. The page rebuilds the
-# count's history from `staging`'s commits, so the paths the files had before a move stay listed:
-# without `rust/cards`, the rename of 2026-11-23 would look like 167 new cards.
+# What the dashboard's Cards page (`/cards`) counts: one file per card, and the cards that need no
+# file. The page rebuilds the count's history from `staging`'s commits, so the paths the files had
+# before a move stay listed: without `rust/cards`, the rename of 2026-11-23 would look like 167 new
+# cards.
 [cards]
 files = [":(glob)engine/cards/*/*/*.rs", ":(glob)rust/cards/*/*/*.rs"]
-note = "Cards with a definition file on staging. Creatures with only keyword abilities need no file and are not counted."
+note = "Every card the engine can play on staging."
+
+# Creatures with only keyword abilities are built from the card store and have no file. The script
+# takes about 2 s, so it runs again only when the store, the keywords or its own rule changes.
+[cards.fileless]
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.fileless_history", "{tip}"]
+inputs = [
+  "data/card-store.tsv",
+  "engine/crates/vellum_card/src/characteristics.rs",
+  "tools/src/vellum_tools/store_cards.py",
+  "tools/src/vellum_tools/fileless_history.py",
+]
 
 # The install and publish buttons in the dashboard's Builds dialog (docs/ignite.md, "Dashboard actions").
 # Each install makes a release build from the newest commit on `staging` on jarvis, where the
