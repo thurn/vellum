@@ -226,3 +226,26 @@ def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
     assert not needs(owes.format("proof, oracle-gap, ui"))
     assert needs(owes.format("no-oracle, ui"))
     assert needs(marker.line("static CARD: u8 = 0;\n"))
+
+
+def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
+    oracle = (
+        "Target creature gets -2/-2 until end of turn.\nVoid — That creature gets "
+        "-10/-10 until end of turn instead if a nonland permanent left the "
+        "battlefield this turn or a spell was warped this turn."
+    )
+    rendered = (
+        "If a nonland permanent left the battlefield this turn or a spell was warped "
+        "this turn, target creature gets -10/-10 until end of turn. Otherwise, it "
+        "gets -2/-2 until end of turn."
+    )
+    diff = render_diff.compare(
+        "Bear",
+        [Face("Bear", oracle, spell=True)],
+        [Face("Bear", rendered, spell=True)],
+    )
+    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    other = compared(
+        "Draw a card.", "If you control a Swamp, scry 1. Otherwise, draw a card."
+    )
+    assert card_text.problems({"Bear": other}, {}, {}, ())
