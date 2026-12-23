@@ -23,18 +23,14 @@ use vellum_engine::{
 use vellum_exhaust::{Bounds, exhaust, exhaust_position, invariants};
 use vellum_scenario::{Action, LayoutComparison, Live, P0, P1, Scenario, outcome_with};
 
+mod every_scenario;
 mod payment;
 
-/// The default bounds: the whole corpus in a few seconds of a debug build.
+/// The default bounds, which each part of [`every_scenario`] searches in seconds of a debug build.
 const BOUNDS: Bounds = Bounds {
     depth: 3,
     nodes: 400,
 };
-
-/// Scenarios whose search finds a known rules bug too large to fix where it was found, each
-/// with the bead that fixes it. The test prints them, and fails once one passes, so the list
-/// stays current.
-const SKIPPED: &[(&str, &str)] = &[];
 
 /// The variable `name`, if it is set and not empty.
 fn var(name: &str) -> Option<String> {
@@ -55,51 +51,11 @@ fn bounds() -> Bounds {
     }
 }
 
-/// The scenarios to search: every card's, hand-written and generated
-/// ([`vellum_cards::derive`]), and the rules library's scenarios of the shared-deck format by
-/// the card that has the effect, so that the search also starts from positions with one shared
-/// library and graveyard; or those of the one card `VELLUM_EXHAUST_CARD` names, by its whole name
-/// (`Fire // Ice`) or by the name of one face (`Fire`), which is all a card file's header holds.
-fn scenarios() -> Vec<(&'static str, &'static Scenario)> {
-    scenarios_for(var("VELLUM_EXHAUST_CARD").as_deref())
-}
-
-fn scenarios_for(card: Option<&str>) -> Vec<(&'static str, &'static Scenario)> {
-    let mut chosen = Vec::new();
-    let wanted = |name: &str| {
-        card.is_none_or(|c| {
-            c.eq_ignore_ascii_case(name)
-                || name.split(" // ").any(|face| c.eq_ignore_ascii_case(face))
-        })
-    };
-    for &(name, scenarios) in vellum_cards::scenarios()
-        .iter()
-        .chain(vellum_cards::derive::all())
-        .chain(payment::scenarios())
-    {
-        if wanted(name) {
-            chosen.extend(scenarios.iter().map(|scenario| (name, scenario)));
-        }
-    }
-    for (name, scenarios) in vellum_cards::library::by_card() {
-        if wanted(name) {
-            chosen.extend(
-                scenarios
-                    .iter()
-                    .filter(|scenario| scenario.setup.shared.is_some())
-                    .map(|scenario| (name, scenario)),
-            );
-        }
-    }
-    assert!(!chosen.is_empty(), "no card named {card:?}");
-    chosen
-}
-
-/// Checks the invariants from each scenario, prints what it covered, and returns the failures.
-fn search(scenarios: &[(&str, &'static Scenario)], bounds: Bounds) -> Vec<String> {
+/// Checks the invariants from each scenario on `threads` threads, prints what it covered, and
+/// returns the failures.
+fn search(scenarios: &[(&str, &'static Scenario)], bounds: Bounds, threads: usize) -> Vec<String> {
     let (mut nodes, mut capped, mut failures) = (0, Vec::new(), Vec::new());
     // The scenarios shared among threads, the results kept in their order.
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
     let chunk = scenarios.len().div_ceil(threads).max(1);
     let results: Vec<_> = std::thread::scope(|scope| {
         let handles: Vec<_> = scenarios
@@ -146,31 +102,6 @@ fn search(scenarios: &[(&str, &'static Scenario)], bounds: Bounds) -> Vec<String
         println!("  capped: {c}");
     }
     failures
-}
-
-#[test]
-fn every_scenario_keeps_the_invariants_to_a_depth() {
-    let bounds = bounds();
-    let failures = search(&scenarios(), bounds);
-    let mut unexpected = Vec::new();
-    for failure in &failures {
-        if SKIPPED
-            .iter()
-            .any(|(name, _)| failure.contains(&format!("// {name}:")))
-        {
-            println!("skipped, a known bug:\n{failure}");
-        } else {
-            unexpected.push(failure.as_str());
-        }
-    }
-    for (name, bead) in SKIPPED {
-        println!("skipping {name} ({bead})");
-        assert!(
-            failures.iter().any(|f| f.contains(&format!("// {name}:"))),
-            "{name} passes now: take it off the skip list"
-        );
-    }
-    assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
 }
 
 /// The scenario runner's profile, which the search plays under: the exact profile, with

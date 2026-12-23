@@ -633,7 +633,7 @@ mod tests {
 
     #[test]
     fn competing_mana_uses_are_exercised() {
-        let temple_scenarios = super::super::scenarios_for(Some(names::SVYELUNITE_TEMPLE));
+        let temple_scenarios = super::super::every_scenario::scenarios_of(names::SVYELUNITE_TEMPLE);
         let with_yavimaya = find_scenario(
             &temple_scenarios,
             "payment: Svyelunite Temple beside tapped Yavimaya, Cradle of Growth pays for Lord of Atlantis",
@@ -645,7 +645,8 @@ mod tests {
         assert_svyelunite_cast_and_references(with_yavimaya);
         assert_svyelunite_cast_and_references(without_yavimaya);
 
-        let spider_scenarios = super::super::scenarios_for(Some(names::SPIDER_MAN_WEB_SLINGER));
+        let spider_scenarios =
+            super::super::every_scenario::scenarios_of(names::SPIDER_MAN_WEB_SLINGER);
         let existing_direct = find_scenario(
             &spider_scenarios,
             "untapping the only tapped creature for {W} cannot pay web-slinging",
