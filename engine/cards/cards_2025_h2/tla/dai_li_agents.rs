@@ -8,7 +8,7 @@
 //! Whenever this creature attacks, each opponent loses X life and you gain X life, where X is the
 //! number of creatures you control with +1/+1 counters on them.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

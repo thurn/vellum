@@ -5,7 +5,7 @@
 //! When this enchantment enters, creatures you control get +2/+2 until end of turn.
 //! Whenever one or more Allies you control deal combat damage to a player, draw a card.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

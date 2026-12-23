@@ -7,7 +7,7 @@
 //! in your graveyard, create a token that's a copy of Ran and Shaw, except it's not legendary.
 //! {3}{R}: Dragons you control get +2/+0 until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

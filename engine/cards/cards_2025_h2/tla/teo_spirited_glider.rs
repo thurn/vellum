@@ -6,7 +6,7 @@
 //! Whenever one or more creatures you control with flying attack, draw a card, then discard a card.
 //! When you discard a nonland card this way, put a +1/+1 counter on target creature you control.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

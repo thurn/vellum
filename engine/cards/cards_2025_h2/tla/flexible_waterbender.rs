@@ -6,7 +6,7 @@
 //! Waterbend {3}: This creature has base power and toughness 5/2 until end of turn. (While paying a
 //! waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

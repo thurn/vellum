@@ -7,7 +7,7 @@
 //! Equipped creature gets +1/+0.
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kyoshi Battle Fan

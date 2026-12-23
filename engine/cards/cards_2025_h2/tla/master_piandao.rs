@@ -7,7 +7,7 @@
 //! Ally, Equipment, or Lesson card from among them and put it into your hand. Put the rest on the
 //! bottom of your library in a random order.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

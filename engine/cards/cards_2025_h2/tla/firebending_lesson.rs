@@ -6,7 +6,7 @@
 //! Firebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5
 //! damage to that creature instead.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

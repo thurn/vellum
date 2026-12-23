@@ -7,7 +7,7 @@
 //! the battlefield tapped.)
 //! Creatures you control with +1/+1 counters on them have trample.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

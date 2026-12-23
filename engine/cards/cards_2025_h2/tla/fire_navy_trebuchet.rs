@@ -7,7 +7,7 @@
 //! Ballistic Boulder that's tapped and attacking. Sacrifice that token at the beginning of the next
 //! end step.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,3 +25,28 @@ pub static CARD: CardDef = Printed::FireNavyTrebuchet
     ])
     .card()
     .creating(&[&BOULDER]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TREBUCHET: &str = Card::FireNavyTrebuchet;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("attacking makes a Boulder that is sacrificed at the end step")
+                .battlefield(P0, &[TREBUCHET, BEARS])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(BEARS),
+                    Resolve,
+                    ME.controls("Ballistic Boulder", 1),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls("Ballistic Boulder", 0),
+                    THEM.life(16),
+                ]),
+        ];
+}

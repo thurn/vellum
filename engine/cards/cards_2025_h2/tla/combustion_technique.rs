@@ -5,7 +5,7 @@
 //! Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard
 //! to target creature. If that creature would die this turn, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
