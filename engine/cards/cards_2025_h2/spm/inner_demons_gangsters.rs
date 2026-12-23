@@ -30,18 +30,19 @@ pub mod scenarios {
 
     const GANGSTERS: &str = Card::InnerDemonsGangsters;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Inner Demons Gangsters grows once for each card discarded")
-            .battlefield(P0, &[GANGSTERS])
-            .hand(P0, &[Card::Swamp, Card::Island])
-            .actions(&[
-                ME.activates(GANGSTERS, 0),
-                Resolve,
-                ME.pt(GANGSTERS, 4, 4),
-                ME.activates(GANGSTERS, 0),
-                Resolve,
-                ME.pt(GANGSTERS, 5, 4),
-                ME.can_activate(GANGSTERS, false),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Inner Demons Gangsters grows once for each card discarded")
+                .battlefield(P0, &[GANGSTERS])
+                .hand(P0, &[Card::Swamp, Card::Island])
+                .actions(&[
+                    ME.activates(GANGSTERS, 0),
+                    Resolve,
+                    ME.pt(GANGSTERS, 4, 4),
+                    ME.activates(GANGSTERS, 0),
+                    Resolve,
+                    ME.pt(GANGSTERS, 5, 4),
+                    ME.can_activate(GANGSTERS, false),
+                ]),
+        ];
 }
