@@ -3236,21 +3236,20 @@ The steps, in order:
    the replay stores no verdict, because a landing that reused it would not run
    the check. The base counts as older too when it was the tip, a check fails
    there, and `staging` moves during the comparison and touches an input of the
-   check. The landing used to run the check again at each new tip, up to 5 times,
-   inside the same pass. On 2026-12-23 two cloud landings did that with one test
-   for up to 95 minutes, and no pass comment showed it. When the hub records
-   every such failure as a regression whose
-   first bad commit is in the base and whose fix landed after it and is on the
-   tip, the landing skips the comparison at the base, which would build the base
-   only to find the failures there. The landing used to rebase the ticket tree
-   onto the tip and run the whole gate there. In the two hours to 5:50 AM
-   Pacific on 2026-12-23 that ended the first pass of five cloud landings, and
-   each then compiled again whatever had landed since its base. It still does so
-   when the gate leaves checks incomplete at an older base, or when the change
-   edits the failing check's own file. While the gate runs, the landing watches
-   the `staging` tip (see
-   [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
-   verdict matches the key, the landing looks for the last verdict that this
+   check. The landing used to run the check again at each new tip, up to 5
+   times, inside the same pass. On 2026-12-23 two cloud landings did that with
+   one test for up to 95 minutes, and no pass comment showed it. When the hub
+   records every such failure as a regression whose first bad commit is in the
+   base and whose fix landed after it and is on the tip, the landing skips the
+   comparison at the base, which would build the base only to find the failures
+   there. The landing used to rebase the ticket tree onto the tip and run the
+   whole gate there. In the two hours to 5:50 AM Pacific on 2026-12-23 that
+   ended the first pass of five cloud landings, and each then compiled again
+   whatever had landed since its base. It still does so when the gate leaves
+   checks incomplete at an older base, or when the change edits the failing
+   check's own file. While the gate runs, the landing watches the `staging` tip
+   (see [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When
+   no verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
    base, when all of these hold: the verdict is still fresh; its base is no
    older than `max_base_age_hours`; the change touches the same files before and
@@ -3294,9 +3293,9 @@ The steps, in order:
    because the tip round that finds it reverts the landing that broke it. A new
    failure or an incomplete result refuses the push and names the check. A check
    that also fails on the candidate's parent is attributed to staging as in the
-   regular gate. It can be filed only while `staging` has not moved in a way that
-   may have fixed it. When `staging` moves first, the pass is lost, and the next
-   passes run that check on the `staging` commit before the replay (see
+   regular gate. It can be filed only while `staging` has not moved in a way
+   that may have fixed it. When `staging` moves first, the pass is lost, and the
+   next passes run that check on the `staging` commit before the replay (see
    [A landing's turn](#a-landings-turn)). A check that fails on the replay and
    passes on the candidate's parent refuses the landing even when `staging` has
    moved since. When every landing tree is busy, the recheck waits for one,
@@ -3764,15 +3763,15 @@ releases the lease and exits with code 4.
   only the failing checks and a whole gate can take an hour. These runs belong
   to one pass, so they have no pass comment of their own. A landing by verdict
   does not repeat the comparison: it leaves the checks to its replay (see
-  [Landing by verdict](#landing-by-verdict)). It rebases and runs its whole gate again at most six times before it
-  gives up. A cloud session's landing posts each pass that ended without
-  landing, and why, as a comment on its ticket. If every failure fails there
-  too, the gate runs again with those checks `known-failing`, and the checks
-  that already passed come from the cache. If any passes at the tip, the landing
-  is refused and the `base` line says which check passed there. A check that
-  fails at the tip counts as known to fail even when its failure in the landing
-  reports more findings, because the adapters report no list of individual
-  findings to compare.
+  [Landing by verdict](#landing-by-verdict)). It rebases and runs its whole gate
+  again at most six times before it gives up. A cloud session's landing posts
+  each pass that ended without landing, and why, as a comment on its ticket. If
+  every failure fails there too, the gate runs again with those checks
+  `known-failing`, and the checks that already passed come from the cache. If
+  any passes at the tip, the landing is refused and the `base` line says which
+  check passed there. A check that fails at the tip counts as known to fail even
+  when its failure in the landing reports more findings, because the adapters
+  report no list of individual findings to compare.
 - The reporting daemon, or a much faster machine (see
   [Finding the culprit](#finding-the-culprit)), later runs the same bounded
   culprit search as tip verification in a separate command. A historical probe
