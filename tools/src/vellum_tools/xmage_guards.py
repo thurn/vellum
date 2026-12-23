@@ -120,7 +120,8 @@ def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
 
 def refuse_exhaust_mana(cards: Cards, taps: Sequence[str]) -> None:
     """Refuses a payment tapping for an exhaust mana ability, such as Loot, the
-    Pathfinder's. XMage's exhaust ability uses the stack and makes no mana for a payment."""
+    Pathfinder's. XMage's exhaust ability uses the stack and makes no mana for a payment.
+    """
     for card in taps:
         if any(
             a["kind"] == "Mana" and a.get("limit") == "Exhaust"
