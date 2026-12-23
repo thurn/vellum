@@ -151,6 +151,26 @@ impl Ctx {
         } else {
             (*among, false)
         };
+        // "Return a permanent card from your graveyard to your hand": a choice, not a target.
+        if let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: &Players::You,
+            filter,
+        } = among
+            && *player == Players::You
+            && !other
+            && matches!(bounce, Effect::ReturnToHand(Objects::Those))
+        {
+            self.discarded = None;
+            self.those_named = None;
+            self.plural = false;
+            self.may |= optional;
+            return Some(self.clause(*player, ("return", "returns"), |ctx| {
+                let kind = Kind::Card(None);
+                let noun = ctx.noun(filter, kind).indefinite(kind);
+                format!("{noun} from your graveyard to your hand")
+            }));
+        }
         let Objects::InZoneOf {
             zone: Zone::Battlefield,
             players,

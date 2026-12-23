@@ -14,7 +14,15 @@ impl Ctx {
                 format!("{who} may repeat this process any number of times")
             }
             Stop::Unless(condition) => {
-                format!("if {}, repeat this process", self.condition(*condition))
+                let condition = match *condition {
+                    Condition::Is(Objects::Those, filter) if self.exiled_at_random => {
+                        let kind = crate::render::filters::Kind::Card(None);
+                        let card = self.noun(filter, kind).indefinite(kind);
+                        format!("the exiled card is {card}")
+                    }
+                    other => self.condition(other),
+                };
+                format!("if {condition}, repeat this process")
             }
             Stop::UnlessThen { condition, then } => {
                 let condition = if let Condition::Is(Objects::Those, filter) = *condition

@@ -10,6 +10,7 @@ use super::super::Ctx;
 use crate::continuous::Modification;
 use crate::cost::CastingKind;
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, Players};
+use crate::{Found, Zone};
 
 impl Ctx {
     /// A voluntary action followed by the consequence of accepting or declining it.
@@ -151,6 +152,63 @@ impl Ctx {
         }
         clauses.extend(alternative);
         Some(clauses)
+    }
+
+    /// "[Instruction]. If this spell was cast from a graveyard, [alternative] instead.": a
+    /// search that ends somewhere else ("put that card onto the battlefield instead. Then
+    /// shuffle"), or more of the same tokens ("instead create X of those tokens, where X is
+    /// ...").
+    pub(super) fn instead_from_graveyard(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (Condition::CastFrom(Objects::This, Zone::Graveyard), Some(instruction)) =
+            (condition, otherwise)
+        else {
+            return None;
+        };
+        let lead = "if this spell was cast from a graveyard,";
+        match (then, instruction) {
+            (
+                &Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::ThatCardOntoBattlefield,
+                },
+                &Effect::Search {
+                    player: same_player,
+                    filter: same_filter,
+                    count: same_count,
+                    found: Found::RevealToHand,
+                },
+            ) if (player, filter, count) == (same_player, same_filter, same_count) => {
+                let mut clauses = self.effect(instruction);
+                let last = clauses.last_mut()?;
+                last.truncate(last.find(", then shuffle")?);
+                clauses.push(format!("{lead} put that card onto the battlefield instead"));
+                clauses.push("then shuffle".to_owned());
+                Some(clauses)
+            }
+            (
+                &Effect::CreateTokens {
+                    token,
+                    count: many @ Amount::Count(_),
+                    ..
+                },
+                &Effect::CreateTokens { token: same, .. },
+            ) if std::ptr::eq(token, same) => {
+                let mut clauses = self.effect(instruction);
+                let many = self.amount(many);
+                clauses.push(format!(
+                    "{lead} instead create X of those tokens, where X is {many}"
+                ));
+                Some(clauses)
+            }
+            _ => None,
+        }
     }
 
     /// "[Instruction]. If [condition], [alternative] instead." of "if [condition],

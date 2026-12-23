@@ -50,6 +50,16 @@ impl Ctx {
             }
             // "Mana value X or less ..., where X is the sacrificed creature's mana value".
             StatValue::Amount(amount) if self.says_x(*amount) => number_phrase(cmp, "X"),
+            // In a damage trigger the carried amount is the damage dealt: "with mana value
+            // less than or equal to that damage".
+            StatValue::Amount(crate::Amount::Carried)
+                if matches!(
+                    self.trigger.map(|trigger| trigger.event),
+                    Some(crate::TriggerEvent::DealsDamage { .. })
+                ) =>
+            {
+                amount_phrase(cmp, "that damage")
+            }
             StatValue::Amount(amount) => {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)

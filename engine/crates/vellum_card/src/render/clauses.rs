@@ -243,6 +243,9 @@ impl Ctx {
         if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.instead_from_graveyard(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.instead_of_same(condition, then, otherwise) {
             return clauses;
         }
@@ -397,6 +400,7 @@ impl Ctx {
             .or_else(|| self.revealed_to_hand(effects))
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
+            .or_else(|| self.look_and_take(effects))
             .or_else(|| self.each_player_steps(effects))
             .or_else(|| self.chosen_then_exiled(effects))
             .or_else(|| self.each_chooses_and_exiles(effects))
@@ -502,6 +506,8 @@ impl Ctx {
             .or_else(|| self.chosen_at_random(effect, next))
             .or_else(|| self.revealed_hand_discard_all(effect, next))
             .or_else(|| self.grant_hexproof_together(effect, next))
+            .or_else(|| self.shuffle_then_mill(effect, next))
+            .or_else(|| self.counter_on_one_of_targets(effect, next))
     }
 
     /// Render an instruction whose wording can depend on the preceding instruction.
@@ -517,6 +523,11 @@ impl Ctx {
         }
         if let Some(clauses) = self.after_choice(previous, effect) {
             return clauses;
+        }
+        if (self.milled_this_way || matches!(previous, Some(Effect::Mill { .. })))
+            && let Some(clause) = self.put_each_milled(effect)
+        {
+            return vec![clause];
         }
         match (previous, effect) {
             // "Exile X target creatures. Return the exiled cards to the battlefield ...".

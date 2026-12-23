@@ -155,7 +155,7 @@ impl Ctx {
             }
             _ => "",
         };
-        let objects = self.noun(filter, kind).plural(kind);
+        let objects = self.noun(filter, kind).phrase_joined(kind, true, "and/or");
         Some(format!("one or more {other}{objects}{whose}"))
     }
 

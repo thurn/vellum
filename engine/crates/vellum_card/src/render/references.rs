@@ -150,6 +150,7 @@ impl Ctx {
             Some(false) => "it",
             Some(true) => "them",
             None if self.carried_exiled => "the exiled cards",
+            None if self.carried_milled => "those creatures",
             None if self.carried_noun() == "creature" => "that creature",
             None => "that card",
         }
@@ -324,7 +325,7 @@ impl Ctx {
         match objects {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
-            Objects::Carried if self.carried_exiled => true,
+            Objects::Carried if self.carried_exiled || self.carried_milled => true,
             Objects::All { .. }
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
@@ -498,6 +499,11 @@ impl Ctx {
             // "The total mana value of other permanents you control".
             Amount::ManaValue(objects @ Objects::Other(Objects::All { .. })) => {
                 format!("the total mana value of {}", self.counted_objects(objects))
+            }
+            // Right after a discard, "its" would read as the object acting: "That player
+            // loses life equal to the discarded card's mana value".
+            Amount::ManaValue(Objects::Those) if self.discarded == Some(false) => {
+                "the discarded card's mana value".to_owned()
             }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))

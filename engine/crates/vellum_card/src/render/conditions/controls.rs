@@ -96,6 +96,13 @@ impl Ctx {
         {
             return "it was attacking".to_owned();
         }
+        if let Condition::Is(Objects::Those, filter) = condition
+            && std::mem::take(&mut self.taken_this_way)
+        {
+            let kind = Kind::Card(None);
+            let card = self.noun(filter, kind).indefinite(kind);
+            return format!("you put {card} into your hand this way");
+        }
         // Another player declined: "If they don't, ...".
         if condition == Condition::Not(&Condition::Did)
             && let Some(Effect::May { player, .. }) = previous
