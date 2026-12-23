@@ -2,7 +2,6 @@
 
 use super::costs::{may_pay_cost, ward_cost_ok};
 use super::{Checked, Malformed, Scope, both};
-use crate::PutOnto;
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
@@ -22,10 +21,10 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::ExileUntilThisLeaves(_)
             | Effect::Mutate(_)
             | Effect::PutOntoBattlefield(
-                PutOnto {
+                crate::PutOnto {
                     attacking: Some(_),
                     ..
-                } | PutOnto { linked: true, .. }
+                } | crate::PutOnto { linked: true, .. }
             )
     )
 }
@@ -351,7 +350,7 @@ impl Scope<'_> {
             } => Err(Malformed::Permitted),
             Effect::PermitCast { terms, .. } => self.permitted(terms),
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.
-            Effect::PutOntoBattlefield(PutOnto { changed, .. })
+            Effect::PutOntoBattlefield(crate::PutOnto { changed, .. })
                 if !super::movement::enters_changed(changed) =>
             {
                 Err(Malformed::NotYet(
@@ -359,7 +358,7 @@ impl Scope<'_> {
                 ))
             }
             // "An opponent's control" is `EachOpponent`, one of whom the controller chooses.
-            Effect::PutOntoBattlefield(PutOnto {
+            Effect::PutOntoBattlefield(crate::PutOnto {
                 under: Some(Players::EachPlayer | Players::EachOther(_)),
                 ..
             })
@@ -485,7 +484,7 @@ impl Scope<'_> {
                 condition,
                 ability,
                 carrying,
-                object: _,
+                ..
             } => {
                 let abilities = self.face.abilities;
                 let reflexive = ability.index() < abilities.len()

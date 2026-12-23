@@ -201,8 +201,7 @@ pub enum Effect {
     /// corresponding zone."
     ReturnToHand(Objects),
     /// "Put [objects] into their owners' graveyards" (CR 400.3), from wherever they are, by no
-    /// keyword action: a card put there from exile was not destroyed, sacrificed, milled or
-    /// discarded.
+    /// keyword action: one put there from exile was not destroyed, sacrificed, milled or discarded.
     PutIntoGraveyard(Objects),
     /// "Return [cards] to the battlefield under their owners' control", from whatever zone each is
     /// in ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "If an effect
@@ -621,13 +620,12 @@ pub enum Effect {
     /// Its controller and source are an [`Effect::Delay`]'s, and the ability is one of its
     /// face's, written with [`crate::Trigger::until`], as Jace, Architect of Thought's +1 is.
     GrantTrigger { ability: AbilityIx },
-    /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered ability.
-    /// Its rules and rulings are on the docs of `build::reflexive`.
+    /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered
+    /// ability, which reads `object` as [`Objects::Carried`]. See `build::reflexive`.
     Reflexive {
         condition: Option<Condition>,
         ability: AbilityIx,
         carrying: Option<&'static Amount>,
-        /// The objects the ability reads as [`Objects::Carried`].
         object: Option<&'static Objects>,
     },
     /// "[Player] gets an emblem with [abilities]"

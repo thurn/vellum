@@ -226,7 +226,9 @@ impl<L: Layout> Paying<L> {
             StackItem::Activated { of, .. } => (of.source)
                 .filter(|&source| s.is_current(source))
                 .map_or(Paying::NOTHING, |source| {
-                    let equip = entry.ability_in(t).is_some_and(vellum_card::Ability::is_equip);
+                    let equip = entry
+                        .ability_in(t)
+                        .is_some_and(vellum_card::Ability::is_equip);
                     abilities_of(s, t, source.slot, equip)
                 }),
             StackItem::Triggered { .. } => Paying::NOTHING,
@@ -453,12 +455,7 @@ fn spell_has_chosen(
 /// make restricted mana comes here.
 #[cold]
 #[inline(never)]
-fn abilities_of<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    equip: bool,
-) -> Paying<L> {
+fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bool) -> Paying<L> {
     let permanent = s.object(slot).on_battlefield();
     let Some(you) = s.controller_or_owner(slot) else {
         return Paying::NOTHING;

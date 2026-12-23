@@ -4,8 +4,8 @@
 use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
-use crate::render::filters::Kind;
 use crate::Limit;
+use crate::render::filters::Kind;
 use crate::render::words::{counted, supertypes};
 
 impl Ctx {

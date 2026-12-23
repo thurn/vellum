@@ -387,12 +387,9 @@ impl crate::RuleChange {
             Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(filter),
                 ..
-            }
-            => filter.walk(visit),
+            } => filter.walk(visit),
             Governed::AbilityCosts(crate::AbilityCost {
-                sources,
-                targeting,
-                ..
+                sources, targeting, ..
             }) => {
                 if let AbilitySources::Matching(filter) = sources {
                     filter.walk(visit);

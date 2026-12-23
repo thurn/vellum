@@ -179,7 +179,11 @@ pub(crate) fn return_instruction<L: Layout>(
 /// Whether every object `objects` names passes `filter`.
 #[cold]
 #[inline(never)]
-fn all_pass<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects, filter: &'static vellum_card::Filter) -> bool {
+fn all_pass<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    filter: &'static vellum_card::Filter,
+) -> bool {
     let scene = run.scene();
     let named = scene.objects(objects);
     scene.passing(named, *filter) == named

@@ -62,10 +62,8 @@ pub enum AlsoPays {
     /// for an activated ability of an object in any zone, such as cycling, and for a cost an
     /// effect or rule asks for, such as ward's or "unless that player pays".
     Everything,
-    /// The equip abilities of any permanent ([CR 702.6a]): "Spend this mana only to cast an
-    /// Equipment spell or activate an equip ability." (Freya Crescent).
-    ///
-    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+    /// The equip abilities of any permanent (see CR 702.6a), as Freya Crescent's "Spend this
+    /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
 }
 
