@@ -7328,18 +7328,17 @@ routine and replies with the new session's `cse_...` ID, which must have that
 shape exactly. The launcher registers the session with the hub
 (`POST /cloud/sessions`), which claims the ticket for the session's machine
 `cloud-<session>` and takes the cloud's reservation, so the ticket is in
-progress from the launch. The session's own `ignite start` first trades the code, before it
-builds anything, and the hub counts the session as working from then and as
-starting until then. Minutes later, after its build, it finds the ticket held
-and records its tree. The
-launcher then sends the ticket prompt with `claude -p --cloud <session>` on
-standard input. The prompt holds the ticket's ID, the code and the listener's
-address, and never the ticket's text. The two turns are supervised commands
-whose cost is recorded against the ticket. They start without asking the
-scheduler for cores, since each is one network call, so they never wait behind
-builds on a busy launcher. The prompt and every later message go only to
-standard input, so the code is never on a command line, in a run's records or on
-the dashboard.
+progress from the launch. The session's own `ignite start` first trades the
+code, before it builds anything, and the hub counts the session as working from
+then and as starting until then. Minutes later, after its build, it finds the
+ticket held and records its tree. The launcher then sends the ticket prompt with
+`claude -p --cloud <session>` on standard input. The prompt holds the ticket's
+ID, the code and the listener's address, and never the ticket's text. The two
+turns are supervised commands whose cost is recorded against the ticket. They
+start without asking the scheduler for cores, since each is one network call, so
+they never wait behind builds on a busy launcher. The prompt and every later
+message go only to standard input, so the code is never on a command line, in a
+run's records or on the dashboard.
 
 The launcher gives a ticket back (`POST /cloud/sessions/release`) when a launch
 yields no valid session ID, when the session does not trade its code before the
@@ -7351,14 +7350,15 @@ live as long, because a lapsed reservation revokes the code. A session first
 waits for a container, the environment's setup and the repository's
 session-start hook before its `ignite start` trades the code, and 15 minutes
 proved too short for that. A session whose code is refused, because its ticket
-was given back while it waited, is told to end at once. The launcher sends a new `ignite tell` on the ticket to the
-session, after the fixed paragraph `Message from Ignite:`. A session that posts
-nothing for 30 minutes gets one wake message, and its ticket is taken back after
-30 more silent minutes. When the session sent its committed work to the ticket's
-saved-work ref before it went silent (see below), the give-back records that ref
-as the ticket's saved work and its note names it, so the next `ignite start`
-resumes from it. The sessions it follows are kept in `cloud-launches.json` in
-the Ignite home, so a restarted daemon goes on following them.
+was given back while it waited, is told to end at once. The launcher sends a new
+`ignite tell` on the ticket to the session, after the fixed paragraph
+`Message from Ignite:`. A session that posts nothing for 30 minutes gets one
+wake message, and its ticket is taken back after 30 more silent minutes. When
+the session sent its committed work to the ticket's saved-work ref before it
+went silent (see below), the give-back records that ref as the ticket's saved
+work and its note names it, so the next `ignite start` resumes from it. The
+sessions it follows are kept in `cloud-launches.json` in the Ignite home, so a
+restarted daemon goes on following them.
 
 The account runs only so many containers at once. No documentation or reply
 names the number. A session past it accepts its prompt and then runs nothing
@@ -7386,16 +7386,16 @@ again. A ticket pinned to a machine and one that needs Linux are not kept.
 
 Each followed session also keeps the seconds from its reservation to the routine
 launch, the ticket prompt's delivery and the worker's first contact (its trade
-of the code, a post or a progress report). The daemon's log records each stage's time at the
-first contact. A give-back before that contact ends its note with the last
-confirmed stage and the times, for example
+of the code, a post or a progress report). The daemon's log records each stage's
+time at the first contact. A give-back before that contact ends its note with
+the last confirmed stage and the times, for example
 `(last confirmed stage: prompt delivery, 1m 5s after the reservation; given back 31m 5s after it)`,
 so a launch that stalled can be told from one whose setup was slow. Claude
 reports no state for a cloud session, so its launch is given back early only
 when the ticket prompt cannot be sent or the launch waits for a container as
-described above, and otherwise at the 30-minute deadlines. A
-Codex thread whose turn failed, or finished before the claim, is given back in
-the round that sees it.
+described above, and otherwise at the 30-minute deadlines. A Codex thread whose
+turn failed, or finished before the claim, is given back in the round that sees
+it.
 
 Inside the container, the repository's `Stop` hook finds the session in the
 cloud session file and calls `ignite turn-ended`, which the daemon inside the
