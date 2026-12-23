@@ -412,7 +412,7 @@ fn pack_sources(selection: &[String]) -> Result<(PathBuf, Vec<PathBuf>), String>
     let root = root();
     let mut files = pack::sources::sources(&root)?;
     if selection.is_empty() {
-        files.push(crate::corpus::PATH.into());
+        files.extend(crate::corpus::full_pack_files(&root)?);
     }
     Ok((root, files))
 }

@@ -1080,9 +1080,10 @@ inputs = [
 #   four packages whose tests reach it (itself, `vellum_inspect_tests`, `vellum_pictures` and
 #   `vellum_client`) hash every data file the client reads, `crate:vellum_record`, which records
 #   the pack, the sample decks, and `data/client/corpus.txt`, which names the default pack
-#   (`recordings::pack_hash`) and the recordings the inspector tests.
-# - `data/client/test-faults/**` holds the replay allowances the inspector's tests are held to,
-#   and `data/client/conventions/**` is read by `vellum_inspect_tests/tests/all/conventions.rs`.
+#   (`recordings::pack_hash`) and the recordings the inspector tests, and
+#   `data/client/conventions/**`, whose recordings the default pack holds too and which
+#   `vellum_inspect_tests/tests/all/conventions.rs` reads.
+# - `data/client/test-faults/**` holds the replay allowances the inspector's tests are held to.
 # - `vellum_host` opens the Japanese fonts (`assets.rs`) and the printing tables
 #   `data/cards-*.bin` (`language_table.rs`), so it and the packages that depend on it,
 #   `vellum_pictures` and `vellum_client`, hash them.
@@ -1104,6 +1105,7 @@ vellum_inspect = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
   "data/client/*.json",
+  "data/client/conventions/**",
   "data/client/effects/**",
   "data/client/profiles/**",
   "data/design-tokens.json",
@@ -1274,6 +1276,7 @@ vellum_client = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
   "data/client/*.json",
+  "data/client/conventions/**",
   "data/client/effects/**",
   "data/client/profiles/**",
   "data/design-tokens.json",
@@ -1298,6 +1301,7 @@ vellum_pictures = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
   "data/client/*.json",
+  "data/client/conventions/**",
   "data/client/effects/**",
   "data/client/profiles/**",
   "data/design-tokens.json",
