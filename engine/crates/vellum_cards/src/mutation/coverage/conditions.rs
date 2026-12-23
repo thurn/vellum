@@ -21,7 +21,7 @@ fn generated_condition_boundaries() {
         ("Gluttonous Slug", Kind::TriggerCondition),
         ("Afflicted Deserter", Kind::TriggerCondition),
         ("Bristlepack Sentry", Kind::AbilityCondition),
-        ("Heidar, Rimewind Master", Kind::AbilityCondition),
+        ("Magus of the Library", Kind::AbilityCondition),
     ]);
 }
 
