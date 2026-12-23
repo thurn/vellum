@@ -3184,6 +3184,9 @@ fractured-identity/on-a-double-faced-card-front-face-up
 fractured-identity/on-a-transformed-double-faced-card
 fractured-identity/on-its-casters-own-token
 fractured-identity/on-its-casters-own-token-1
+frantic-purification/discarded-is-cast-for-its-madness-cost
+frantic-purification/discarded-is-cast-for-its-madness-cost-ask-2
+frantic-purification/discarded-is-cast-for-its-madness-cost-no-2
 frost-breath/generated-1-cast-from-hand
 frost-breath/generated-10-cast-from-hand-with-filter-partners
 frost-breath/generated-10-cast-from-hand-with-filter-partners-ask-3
@@ -3791,6 +3794,7 @@ hidden-dragonslayer/turned-face-up-it-gets-a-counter-and-destroys-a-creature-wit
 hidden-dragonslayer/turned-face-up-it-gets-a-counter-and-destroys-a-creature-with-power-4-or-more-0
 hidden-dragonslayer/turned-face-up-it-gets-a-counter-and-destroys-a-creature-with-power-4-or-more-ways-0
 hidden-dragonslayer/turned-face-up-with-no-creature-of-power-4-or-more-its-trigger-has-no-target
+hideous-laughter/spliced-onto-glacial-ray-shrinks-every-creature
 high-tide/a-spell-paid-with-one-island-under-high-tide-leaves-u-floating
 high-tide/adds-nothing-for-a-nonbasic-land-under-blood-moon
 high-tide/adds-u-for-an-island-that-entered-after-it-resolved
@@ -4327,6 +4331,7 @@ kodama-of-the-west-tree/generated-8-attack-on-the-battlefield-with-a-11-counter-
 kodama-of-the-west-tree/gives-an-equipped-creature-trample-and-fetches-a-land
 kodama-of-the-west-tree/gives-an-equipped-creature-trample-and-fetches-a-land-ask-5
 kodama-of-the-west-tree/gives-an-unmodified-creature-no-trample
+kodamas-might/spliced-onto-glacial-ray-pumps-its-target
 kozileks-command/for-x0-exiles-a-creature-with-x-in-its-cost
 kozileks-command/for-x2-exiles-up-to-two-cards-from-graveyards
 kozileks-command/for-x2-exiles-up-to-two-cards-from-graveyards-ask-5
@@ -4480,6 +4485,7 @@ life-from-the-loam/putting-a-searched-card-into-hand-does-not-offer-dredge
 life-from-the-loam/returns-two-land-cards
 life-from-the-loam/returns-two-land-cards-0
 life-from-the-loam/two-dredge-cards-in-the-graveyard
+lifted-by-clouds/spliced-onto-glacial-ray-lets-its-target-fly-past-a-blocker
 light-of-promise/a-creature-no-longer-enchanted-by-light-of-promise-gets-no-counters
 light-of-promise/gives-vampire-nighthawk-two-counters-for-its-combat-damage
 light-of-promise/ignores-an-opponents-life-gain
@@ -5865,6 +5871,8 @@ quicksilver-gargantuan/the-gargantuan-copies-a-marit-lage-token-as-a-77-card
 quicksilver-gargantuan/the-gargantuan-copies-tarmogoyf-as-a-77
 quicksilver-gargantuan/the-gargantuan-enters-as-a-77-copy
 quicksilver-gargantuan/the-gargantuan-enters-as-a-77-copy-0
+quirion-elves/taps-for-the-color-chosen-as-it-entered
+quirion-elves/taps-for-the-color-chosen-as-it-entered-0
 quirion-ranger/a-new-turn-allows-another-untap-activation
 quirion-ranger/recasting-quirion-ranger-allows-another-activation-that-turn
 quirion-ranger/recasting-quirion-ranger-allows-another-activation-that-turn-5
@@ -6592,6 +6600,7 @@ soul-warden/ignores-its-own-entry-and-a-land-entering
 soul-warden/ignores-its-own-entry-and-a-land-entering-0
 soul-warden/sees-an-opponents-creature-enter
 soul-warden/sees-three-creatures-returning-alongside-it
+soulless-revival/spliced-onto-glacial-ray-returns-a-creature-card
 sower-of-temptation/a-creature-stolen-for-as-long-as-its-thief-remains-returns-as-the-thief-leaves
 sower-of-temptation/bounced-in-response-steals-nothing
 sower-of-temptation/dies-and-the-creature-returns-to-its-owner
@@ -7775,6 +7784,14 @@ vampire-hexmage/generated-9-activate-ability-0-on-the-battlefield-with-counters-
 vampiric-tutor/predict-names-the-card-put-on-top-by-vampiric-tutor
 vampiric-tutor/predict-names-the-card-put-on-top-by-vampiric-tutor-0
 vampiric-tutor/puts-the-chosen-card-on-top-and-costs-life
+vedalken-mastermind/ability-0
+vedalken-mastermind/bounced
+vedalken-mastermind/lands-tapped
+vedalken-mastermind/returns-its-target-and-stays-on-the-battlefield
+vedalken-mastermind/returns-its-target-and-stays-on-the-battlefield-next-turn
+vedalken-mastermind/returns-its-target-and-stays-on-the-battlefield-pass
+vedalken-mastermind/stops-main
+vedalken-mastermind/stops-their-end
 veil-of-summer/blocks-opposing-blue-targets-and-allows-your-own
 veil-of-summer/can-be-countered-before-it-resolves
 veil-of-summer/draws-after-a-black-spell-and-protects-the-targeted-player
