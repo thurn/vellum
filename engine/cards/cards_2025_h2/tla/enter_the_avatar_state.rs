@@ -6,7 +6,7 @@
 //! and gains flying, first strike, lifelink, and hexproof. (A creature with hexproof can't be the
 //! target of spells or abilities your opponents control.)
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

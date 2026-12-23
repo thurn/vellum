@@ -6,7 +6,7 @@
 //! token with prowess. (Whenever you cast a noncreature spell, it gets +1/+1 until end of turn.)
 //! Whenever another Shrine you control enters, create a 1/1 red Monk creature token with prowess.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

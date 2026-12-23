@@ -6,7 +6,7 @@
 //! {T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.
 //! {1}, {T}: Add one mana of any color.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

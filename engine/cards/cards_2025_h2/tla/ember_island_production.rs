@@ -8,7 +8,7 @@
 //! • Create a token that's a copy of target creature an opponent controls, except it's not
 //! legendary and it's a 2/2 Coward in addition to its other types.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

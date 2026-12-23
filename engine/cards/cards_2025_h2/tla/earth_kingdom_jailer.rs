@@ -5,7 +5,7 @@
 //! When this creature enters, exile up to one target artifact, creature, or enchantment an opponent
 //! controls with mana value 3 or greater until this creature leaves the battlefield.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

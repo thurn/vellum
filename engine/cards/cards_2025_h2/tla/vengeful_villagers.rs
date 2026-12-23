@@ -6,7 +6,7 @@
 //! may sacrifice an artifact or creature. If you do, put a stun counter on the chosen creature. (If
 //! a permanent with a stun counter would become untapped, remove one from it instead.)
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
