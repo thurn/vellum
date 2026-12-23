@@ -23,6 +23,9 @@ fn a_cost_paid_instead_is_generic_mana_and_not_free_too() {
     static BENT: Effect = permit(CastTerms::PLAIN.waterbending_mana_value());
     static BENT_FREE: Effect = permit(CastTerms::PLAIN.waterbending_mana_value().free());
     static BENT_TOO: Effect = permit(CastTerms::AIRBENT.waterbending_mana_value());
+    const GOOD: &[Ability] = &[Ability::spell().target(&CARD).effect(&AIRBENT)];
+    const BOTH: &[Ability] = &[Ability::spell().target(&CARD).effect(&FREE)];
+    const BLUE: &[Ability] = &[Ability::spell().target(&CARD).effect(&COLORED)];
     for (effect, allowed) in [(&BENT, true), (&BENT_FREE, false), (&BENT_TOO, false)] {
         let abilities = Box::leak(Box::new([Ability::spell().target(&CARD).effect(effect)]));
         let expected = if allowed {
@@ -32,9 +35,6 @@ fn a_cost_paid_instead_is_generic_mana_and_not_free_too() {
         };
         assert_eq!(checked(abilities), expected);
     }
-    const GOOD: &[Ability] = &[Ability::spell().target(&CARD).effect(&AIRBENT)];
-    const BOTH: &[Ability] = &[Ability::spell().target(&CARD).effect(&FREE)];
-    const BLUE: &[Ability] = &[Ability::spell().target(&CARD).effect(&COLORED)];
     assert_eq!(checked(GOOD), Ok(()));
     assert_eq!(checked(BOTH), Err(Malformed::CastInstead));
     assert_eq!(checked(BLUE), Err(Malformed::CastInstead));
