@@ -7,6 +7,7 @@
 //! put one on the bottom of your library. Put the other into your hand.
 //! Flashback {7}{U}{U}
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
