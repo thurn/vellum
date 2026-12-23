@@ -8,6 +8,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use app_client::command::{OpenRoom, Reply, SessionCommand};
+use app_client::settings::Settings;
 use app_client::{Input, JoinFailure, JoinState};
 use serde_json::Value;
 use vellum_client::app::telemetry::Hooks;
@@ -346,7 +347,7 @@ fn each_join_sends_one_analytics_event_only_while_analytics_are_on() {
     }
 
     let off = data_dir("join-finished-off");
-    let hooks = Hooks::start(off.0.clone(), Some(&Default::default()), unreachable());
+    let hooks = Hooks::start(off.0.clone(), Some(&Settings::default()), unreachable());
     let mut silent = App::new(relay.network(), DIAL, JOIN);
     silent.join("not an invite");
     assert_eq!(silent.failure(), JoinFailure::BadInvite);
