@@ -2,16 +2,63 @@
 //! "Your life total can't change" or "You have hexproof".
 
 use crate::characteristics::Colors;
+use crate::mana::ManaColor;
 
 #[cfg(doc)]
 use super::Governed;
 
 /// What a [`Governed::Player`] changes about the players it applies to, one bit for each.
 ///
-/// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). All sixteen
-/// bits are used; the next rule widens it.
+/// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). Bits 16 to 21 and
+/// 22 to 27 say what happens to mana the player would lose as a step or phase ends
+/// ([`PlayerRules::unspent_mana`]). Bits 28 to 31 are free.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct PlayerRules(u16);
+pub struct PlayerRules(u32);
+
+/// Where the bits of [`PlayerRules::keeps_unspent_mana`] begin, one per [`ManaColor`].
+const KEPT_SHIFT: u32 = 16;
+/// Where the bits of [`PlayerRules::unspent_mana_becomes`] begin, one per [`ManaColor`].
+const BECOMES_SHIFT: u32 = KEPT_SHIFT + 6;
+/// A bit for each [`ManaColor`].
+const KINDS: u32 = 0b11_1111;
+
+/// What happens to the mana a player would lose as a step or phase ends, one bit per
+/// [`ManaColor`] in each set ([`PlayerRules::unspent_mana`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct UnspentMana {
+    kept: u8,
+    becomes: u8,
+}
+
+impl UnspentMana {
+    /// Whether every kind of mana empties as usual.
+    pub const fn is_empty(self) -> bool {
+        self.kept == 0 && self.becomes == 0
+    }
+
+    /// Both sets' changes.
+    #[must_use]
+    pub const fn union(self, other: UnspentMana) -> UnspentMana {
+        UnspentMana {
+            kept: self.kept | other.kept,
+            becomes: self.becomes | other.becomes,
+        }
+    }
+
+    /// What unspent mana of `color` is once the step ends: still `color` if the player doesn't
+    /// lose that kind, else the kind it becomes instead, or `None` if it is lost. Mana that isn't
+    /// lost is not replaced. Where effects name several kinds for it to become, the player would
+    /// choose one ([CR 616.1]); this takes the first in [`ManaColor::ALL`]'s order.
+    ///
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    pub fn after(self, color: ManaColor) -> Option<ManaColor> {
+        let named = |set: u8, color: ManaColor| set & (1 << color.index()) != 0;
+        if named(self.kept, color) {
+            return Some(color);
+        }
+        (ManaColor::ALL.into_iter()).find(|&other| named(self.becomes, other))
+    }
+}
 
 impl PlayerRules {
     /// "Your life total can't change": the players can't gain life ([CR 119.7]) and can't lose
@@ -111,12 +158,38 @@ impl PlayerRules {
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {
-        PlayerRules(((colors.0 & 0x1f) as u16) << 5)
+        PlayerRules(((colors.0 & 0x1f) as u32) << 5)
     }
 
     /// The colors these rules give a player hexproof from.
     pub const fn hexproof_colors(self) -> Colors {
         Colors(((self.0 >> 5) & 0x1f) as u8)
+    }
+
+    /// "You don't lose unspent [color] mana as steps and phases end" ([CR 500.5]): "Then any
+    /// unspent mana left in a player's mana pool empties." The mana of this kind stays instead,
+    /// as The Last Agni Kai's red mana does. [`PlayerRules::union`] names several kinds.
+    ///
+    /// [CR 500.5]: https://yawgatog.com/resources/magic-rules/#R5005
+    pub const fn keeps_unspent_mana(color: ManaColor) -> PlayerRules {
+        PlayerRules(1 << (KEPT_SHIFT + color as u32))
+    }
+
+    /// "If you would lose unspent mana, that mana becomes [color] instead", as Ozai, the Phoenix
+    /// King says: a replacement effect ([CR 614.1a]): "Effects that use the word "instead" are
+    /// replacement effects." It keeps whatever restricts the mana.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn unspent_mana_becomes(color: ManaColor) -> PlayerRules {
+        PlayerRules(1 << (BECOMES_SHIFT + color as u32))
+    }
+
+    /// What these rules do with mana the player would lose as a step or phase ends.
+    pub const fn unspent_mana(self) -> UnspentMana {
+        UnspentMana {
+            kept: ((self.0 >> KEPT_SHIFT) & KINDS) as u8,
+            becomes: ((self.0 >> BECOMES_SHIFT) & KINDS) as u8,
+        }
     }
 
     /// Both sets' changes.
@@ -131,7 +204,7 @@ impl PlayerRules {
     }
 
     /// The bits of its changes.
-    pub const fn bits(self) -> u16 {
+    pub const fn bits(self) -> u32 {
         self.0
     }
 

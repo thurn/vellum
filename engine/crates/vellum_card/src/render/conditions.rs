@@ -478,6 +478,13 @@ impl Ctx {
                 ))
             }
             Amount::Life(Players::You) => Some(format!("you have {many} life")),
+            // "As long as you have six or more unspent mana".
+            Amount::UnspentMana(Players::You) => Some(format!("you have {many} unspent mana")),
+            // "If the creature the opponent controls is dealt excess damage this way", after
+            // which "that much" is that damage.
+            Amount::ExcessDamage(objects) if n == 1 && comparison == Comparison::AtLeast => {
+                Some(self.dealt_excess_damage(objects))
+            }
             Amount::Fewest(players, inner) => fewest::fewest_has(players, *inner, comparison, n),
             // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says.
             Amount::ManaSpent(objects)
@@ -507,6 +514,9 @@ impl Ctx {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -580,6 +590,9 @@ impl Ctx {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

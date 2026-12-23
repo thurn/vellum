@@ -8,6 +8,7 @@ pub(crate) use end::end_the_turn;
 
 pub mod paused_step;
 pub(crate) mod stops;
+mod unspent;
 pub(crate) mod untap_choice;
 
 use vellum_kernel::format::FirstDraw;
@@ -442,27 +443,6 @@ pub fn end_step_before_actions<L: Layout>(
     Ok(true)
 }
 
-/// Whether a player keeps the mana they don't lose until end of combat as `step` ends: a step
-/// of the combat phase but its last, the end of combat step.
-///
-/// See [CR 106.4]: "Each player's mana pool empties at the end of each step and phase, and the
-/// player is said to lose this mana." See [CR 702.189a]: "Until end of combat, you don't lose
-/// this mana as steps and phases end."
-///
-/// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
-/// [CR 702.189a]: https://yawgatog.com/resources/magic-rules/#R702189a
-#[inline]
-fn keeps_combat_mana(step: TurnStep) -> bool {
-    matches!(
-        step,
-        TurnStep::BeginningOfCombat
-            | TurnStep::DeclareAttackers
-            | TurnStep::DeclareBlockers
-            | TurnStep::FirstStrikeDamage
-            | TurnStep::CombatDamage
-    )
-}
-
 /// Ends the current step, returning the step that begins next, if any remain this turn.
 #[inline]
 fn next_step<L: Layout>(
@@ -472,8 +452,8 @@ fn next_step<L: Layout>(
 ) -> Result<Option<TurnStep>, Full> {
     // Mana a player doesn't lose until end of combat is kept as the combat phase's steps but
     // the last end: only a game whose cards make mana that remembers has any.
-    let keep = t.can(Capability::RemembersMana) && keeps_combat_mana(s.turn().step());
-    s.empty_mana_pools(keep);
+    let keep = t.can(Capability::RemembersMana) && unspent::keeps_combat_mana(s.turn().step());
+    unspent::empty_pools(s, t, sink, keep)?;
     // See CR 702.30a: echo asks whether a permanent came under its controller's control "since
     // the beginning of your last upkeep", which stops being so as their upkeep ends.
     if t.can(Capability::Echo) && s.turn().step() == TurnStep::Upkeep {
@@ -483,7 +463,7 @@ fn next_step<L: Layout>(
         let next = planned_next(s, t, sink)?;
         // A plan whose combat steps left are skipped leaves combat for the next phase.
         if keep && !next.is_some_and(combat::in_combat) {
-            s.empty_mana_pools(false);
+            unspent::empty_pools(s, t, sink, false)?;
         }
         return Ok(next);
     }
@@ -654,7 +634,7 @@ pub(crate) fn finish_planned_cleanup<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     if let Some(step) = advance_plan(s, t, sink)? {
-        s.empty_mana_pools(false);
+        unspent::empty_pools(s, t, sink, false)?;
         begin_step(s, t, sink, step)
     } else {
         begin_turn(s, t, sink)

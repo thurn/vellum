@@ -8,7 +8,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod outlets;
+mod unspent;
 pub use outlets::{ONCE_EACH_TURN, OUTLET_MANA};
+pub use unspent::{BECOMES_ANOTHER_COLOR, COUNTED, KEPT};
 
 /// Each hybrid symbol can be paid with either of its colors independently (see CR 107.4e).
 const fn citizen(name: &'static str, lands: &'static [&'static str]) -> Scenario {
@@ -711,6 +713,52 @@ const DUAL_AND_ANY_COLOR: &[Scenario] =
             ]),
     ];
 
+/// "Spend this mana only to cast an Ally spell or activate an ability of an Ally source." pays
+/// for the ability of an Ally card in a graveyard, since a source is an object in any zone
+/// ([CR 113.7]): "The source of an ability is the object that generated it." It pays for no
+/// ability of a creature that is no Ally ([CR 106.6]): "Some spells or abilities that produce
+/// mana restrict how that mana can be spent".
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+/// [CR 113.7]: https://yawgatog.com/resources/magic-rules/#R1137
+pub const ABILITIES_OF_SOURCES: &[Scenario] = &[
+    Scenario::new("Mana for Ally sources pays for an Ally card's ability in a graveyard")
+        .interaction(&[names::MERCHANT_OF_MANY_HATS])
+        .battlefield(
+            P0,
+            &[
+                names::JASMINE_DRAGON_TEA_SHOP,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .graveyard(P0, &[names::MERCHANT_OF_MANY_HATS])
+        .actions(&[
+            ME.activates(names::MERCHANT_OF_MANY_HATS, 0),
+            ME.tapped(names::JASMINE_DRAGON_TEA_SHOP, 1),
+            Resolve,
+            ME.has(Zone::Hand, names::MERCHANT_OF_MANY_HATS, 1),
+        ]),
+    Scenario::new("Mana for Ally sources doesn't pay for another creature's ability")
+        .interaction(&[names::KOR_SKY_CLIMBER, names::FIRE_SAGES])
+        .battlefield(
+            P0,
+            &[
+                names::JASMINE_DRAGON_TEA_SHOP,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::FIRE_SAGES,
+                names::KOR_SKY_CLIMBER,
+            ],
+        )
+        .actions(&[
+            ME.can_activate(names::FIRE_SAGES, true),
+            ME.activates(names::KOR_SKY_CLIMBER, 0),
+            Resolve,
+            ME.can_activate(names::FIRE_SAGES, false),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GALLANT_CITIZEN, HYBRID_PAYMENTS),
     (names::RUNE_SEALED_WALL, DUAL_AND_ANY_COLOR),
@@ -722,6 +770,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::KRARK_CLAN_IRONWORKS, OUTLET_MANA),
     (names::BARRELS_OF_BLASTING_JELLY, ONCE_EACH_TURN),
     (names::HERMITIC_HERBALIST, TWO_RESTRICTED_COLORS),
+    (names::OZAI_THE_PHOENIX_KING, BECOMES_ANOTHER_COLOR),
+    (names::OZAI_THE_PHOENIX_KING, COUNTED),
+    (names::THE_LAST_AGNI_KAI, KEPT),
+    (names::JASMINE_DRAGON_TEA_SHOP, ABILITIES_OF_SOURCES),
     (names::HIGH_TIDE, HIGH_TIDE),
     (names::MANA_FLARE, MANA_FLARE),
     (names::WILD_GROWTH, WILD_GROWTH),

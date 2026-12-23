@@ -111,18 +111,18 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
             list.push(restriction);
         }
     }
-    // Those that may also pay for the abilities of some permanents first, so that a payment
+    // Those that may also pay for the abilities of some sources first, so that a payment
     // for an ability can say which accept its source in a bit each of a word (`vellum_rules`'
     // `Paying`), and those that pay for everything but other spells last, so that a payment
     // for no spell asks only the last whether any does.
     list.sort_by_key(|r| match r.also {
-        AlsoPays::AbilitiesOf(_) => 0,
+        AlsoPays::AbilitiesOf(_) | AlsoPays::AbilitiesOfSources(_) => 0,
         AlsoPays::Nothing => 1,
         AlsoPays::Everything => 2,
     });
     assert!(
         list.iter()
-            .filter(|r| matches!(r.also, AlsoPays::AbilitiesOf(_)))
+            .filter(|r| r.also.ability_sources().is_some())
             .count()
             <= 32,
         "a game has at most 32 mana restrictions that pay for abilities"
@@ -175,6 +175,7 @@ impl<L: Layout> State<L> {
         let pool = &mut self.player_mut(player).remembered;
         let at = restricted_len(pool.as_slice());
         pool.insert(at, mana)?;
+        self.unspent_mana_changed();
         Ok(Event::Mana {
             player,
             source,
@@ -224,7 +225,9 @@ impl<L: Layout> State<L> {
     /// the entries after it move up one.
     #[inline]
     pub fn spend_remembered_mana(&mut self, player: Seat, index: usize) -> RememberedMana<L> {
-        self.player_mut(player).remembered.remove(index)
+        let spent = self.player_mut(player).remembered.remove(index);
+        self.unspent_mana_changed();
+        spent
     }
 }
 

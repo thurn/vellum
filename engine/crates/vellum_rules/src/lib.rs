@@ -315,7 +315,7 @@ pub use continuous::combat_rules::defender_stops;
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
 pub use continuous::rule_change::{
-    cant_gain_life, protected_from_everything, stays_tapped_in_untap,
+    cant_gain_life, keeps_unspent_mana, protected_from_everything, stays_tapped_in_untap,
 };
 pub use engine::{
     AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, decision, interchangeable, next,

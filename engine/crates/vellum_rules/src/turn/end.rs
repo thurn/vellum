@@ -166,7 +166,7 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
     }
     game.cut_to_cleanup()?;
     let s = &mut *game.state;
-    s.empty_mana_pools(false);
+    super::unspent::empty_pools(s, game.table, game.sink, false)?;
     let step = s.take_planned_step(game.table).expect("the cleanup step");
     debug_assert_eq!(step, TurnStep::Cleanup);
     super::begin_step(s, game.table, game.sink, step)?;

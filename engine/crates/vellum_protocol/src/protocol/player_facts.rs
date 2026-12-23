@@ -13,10 +13,11 @@ pub struct ManaPool {
     pub red: u64,
     pub green: u64,
     pub colorless: u64,
-    /// Some of this mana is kept until end of combat, as firebending's is, instead of
-    /// emptying as the step ends. The client marks the pool so the player sees it stays.
+    /// Some of this mana won't be lost as the step ends: firebending's, which stays until end of
+    /// combat, or mana that a rule keeps or turns into another color instead ("you don't lose
+    /// unspent red mana"). The client marks the pool so the player sees it stays.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub until_end_of_combat: bool,
+    pub kept: bool,
 }
 
 /// A dungeon a player has in the command zone (CR 309.2b): its rooms and the one their

@@ -143,6 +143,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) noted: TargetPlaces<L>,
     pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
     pub(crate) outcome: Outcome<L>,
+    /// The excess damage that the last instruction to deal damage dealt to each permanent, in a
+    /// game with a card that reads it ([`Amount::ExcessDamage`]). Empty in any other.
+    pub(crate) excess: Vec<(L::Slot, L::Count)>,
     /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
     pub(crate) that_player: Option<Seat>,
     /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
@@ -164,6 +167,7 @@ impl<L: Layout> Default for Registers<L> {
             noted: TargetPlaces::default(),
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
+            excess: Vec::new(),
             that_player: None,
             each: None,
             controlled: Table::filled(Bitboard::EMPTY),

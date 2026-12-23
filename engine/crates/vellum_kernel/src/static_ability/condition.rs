@@ -9,6 +9,7 @@ use vellum_card::{
 };
 
 use crate::layout::Layout;
+use crate::player::Player;
 use crate::player_set::PlayerSet;
 use crate::state::State;
 
@@ -167,6 +168,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::COUNTERS,
         ),
         (compared(|n| matches!(n, Counted::Life(_))), Inputs::LIFE),
+        (
+            compared(|n| matches!(n, Counted::UnspentMana(_))),
+            Inputs::UNSPENT_MANA,
+        ),
         (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
         (
             compared(|n| matches!(n, Counted::GraveyardCards(_) | Counted::GraveyardTypes(_))),
@@ -346,6 +351,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                 Amount::Count(_)
                     | Amount::Distinct(vellum_card::Quality::CardType, _)
                     | Amount::Life(_)
+                    | Amount::UnspentMana(_)
                     | Amount::Devotion { .. }
             ) && matches!(
                 counted(amount),
@@ -355,6 +361,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                         | Counted::GraveyardCards(_)
                         | Counted::GraveyardTypes(_)
                         | Counted::Life(_)
+                        | Counted::UnspentMana(_)
                         | Counted::Devotion(_)
                 )
             )
@@ -427,6 +434,9 @@ enum Counted {
     /// total of their opponents' ("each opponent", which in a two-player game is the one
     /// opponent's).
     Life(Players),
+    /// The unspent mana of the controller of the permanent with the ability, or of their
+    /// opponents in all, as [`Counted::Life`] reads them.
+    UnspentMana(Players),
     Hand,
     GraveyardCards(Filter),
     GraveyardTypes(GraveyardScope),
@@ -461,6 +471,9 @@ fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Life(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::Life(*players))
         }
+        Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
+            Some(Counted::UnspentMana(*players))
+        }
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).map(Counted::GraveyardTypes)
         }
@@ -486,6 +499,9 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -560,6 +576,7 @@ pub(crate) fn supported_after_layers(condition: &Condition) -> bool {
 ///
 /// If the condition needs a permanent and `at` is outside the battlefield list, or if
 /// [`applied`](super::applied) refuses the condition.
+#[allow(clippy::too_many_lines)] // One arm per condition a static ability may ask.
 pub fn holds<L: Layout>(
     s: &State<L>,
     at: usize,
@@ -585,7 +602,14 @@ pub fn holds<L: Layout>(
         Some(Counted::Permanents(filter)) => {
             i64::try_from(results.count(filter)).unwrap_or(i64::MAX)
         }
-        Some(Counted::Life(players)) => life(s, players, results),
+        Some(Counted::Life(players)) => {
+            use crate::layout::Number as _;
+            each_total(s, players, results, |p| p.life().to_i64())
+        }
+        // See CR 106.4: "it can stay in the player's mana pool as unspent mana."
+        Some(Counted::UnspentMana(players)) => {
+            each_total(s, players, results, Player::unspent_mana)
+        }
         Some(Counted::Devotion(colors)) => i64::from(results.devotion(colors)),
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         None => unreachable!("the card table refuses a static ability that compares this"),
@@ -676,9 +700,14 @@ pub fn holds<L: Layout>(
     }
 }
 
-/// The life total of `players` as a static ability's amount reads it (see CR 119.1: a player's
-/// life total), from the state as the layers apply.
-fn life<L: Layout>(s: &State<L>, players: Players, results: &impl LayerResults) -> i64 {
+/// The total of `read` over `players`, as a static ability's amount reads a life total (see CR
+/// 119.1) or unspent mana, from the state as the layers apply.
+fn each_total<L: Layout>(
+    s: &State<L>,
+    players: Players,
+    results: &impl LayerResults,
+    read: impl Fn(&Player<L>) -> i64,
+) -> i64 {
     // Read as the layer applies ([`reads_results`]), so this is the controller after
     // layer 2: a permanent another player gained control of reads that player's life.
     let controller = results.you();
@@ -699,9 +728,6 @@ fn life<L: Layout>(s: &State<L>, players: Players, results: &impl LayerResults) 
         | Players::EachOther(_) => s.opponents_of(controller),
     };
     who.in_seat_order()
-        .map(|p| {
-            use crate::layout::Number as _;
-            s.player(p).life().to_i64()
-        })
+        .map(|p| read(s.player(p)))
         .fold(0i64, i64::saturating_add)
 }

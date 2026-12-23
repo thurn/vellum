@@ -9,6 +9,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
+mod excess;
+pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
+
 /// A creature with negative power assigns no combat damage. Later bonuses still add to
 /// the negative value (see CR 107.1b and CR 510.1a).
 const NEGATIVE_POWER: &[Scenario] =
@@ -738,4 +741,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HYPNOTIC_SPECTER, DAMAGE_TO_PLAYER),
     (names::KASHI_TRIBE_WARRIORS, DEALS_DAMAGE_TO_A_CREATURE),
     (names::WARREN_SCOURGE_ELF, SUBTYPE_PROTECTION),
+    (names::RAZOR_RINGS, GAINED_AS_LIFE),
+    (names::THE_LAST_AGNI_KAI, ADDED_AS_MANA),
 ];

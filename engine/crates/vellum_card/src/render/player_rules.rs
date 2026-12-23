@@ -2,8 +2,10 @@
 //! can't change", "players can't gain life", "you have hexproof".
 
 use super::Ctx;
+use super::words::mana_color;
 use crate::continuous::{Duration, Governed, PlayerRules};
 use crate::effect::{Effect, Players};
+use crate::mana::ManaColor;
 
 impl Ctx {
     /// A change to players themselves: "your life total can't change and you gain protection
@@ -76,6 +78,7 @@ impl Ctx {
                 "draw more than one card each turn".to_owned()
             }));
         }
+        self.unspent_mana_rules(players, changes, &mut clauses);
         if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY) {
             let who = self.player(players);
             let whose = self.possessive(players);
@@ -111,6 +114,31 @@ impl Ctx {
             clauses.push(clause);
         }
         clauses.join(" and ")
+    }
+
+    /// "You don't lose unspent red mana as steps and phases end", "if you would lose unspent
+    /// mana, that mana becomes red instead" ([`PlayerRules::unspent_mana`]).
+    fn unspent_mana_rules(
+        &mut self,
+        players: Players,
+        changes: PlayerRules,
+        clauses: &mut Vec<String>,
+    ) {
+        for color in ManaColor::ALL {
+            if changes.contains(PlayerRules::keeps_unspent_mana(color)) {
+                let kind = mana_color(color);
+                clauses.push(self.stated(players, ("don't", "doesn't"), |_| {
+                    format!("lose unspent {kind} mana as steps and phases end")
+                }));
+            }
+            if changes.contains(PlayerRules::unspent_mana_becomes(color)) {
+                let who = self.player(players);
+                let kind = mana_color(color);
+                clauses.push(format!(
+                    "if {who} would lose unspent mana, that mana becomes {kind} instead"
+                ));
+            }
+        }
     }
 
     /// "Players can't gain life", "your opponents can't gain life" ([CR 119.7]), and from a

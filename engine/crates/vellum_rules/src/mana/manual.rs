@@ -558,6 +558,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             .expect("mana of the kind an option names");
         remembered::spend(s, t, player, usize::from(at), paying)?;
     }
+    super::unspent::settle_unspent(s, t, sink)?;
     let paid = pay_unit(&mut remaining, color.index());
     debug_assert!(paid, "the unit helps, so it pays part of the cost");
     Ok((remaining, Some(color)))

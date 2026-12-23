@@ -203,7 +203,7 @@ pub(super) use super::limits::allowed;
 /// makes restricted mana stays one class, since a class has one twin.
 #[inline]
 pub(super) fn may_make_two_amounts(t: &GameTable, facts: crate::table::FaceFacts) -> bool {
-    (facts.taps_for_multiple() || t.can(Capability::GrantsMana)) && !facts.has_restricted_mana
+    (facts.taps_for_multiple() || t.can(Capability::GrantsMana)) && !facts.has_restricted_mana()
 }
 
 /// The rank (§10) of a class of sources that make `kinds`, that have another ability if `other`,

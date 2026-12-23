@@ -53,11 +53,11 @@ impl Ctx {
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on
             // the battlefield.", which works on the stack (CR 113.6).
-            let text = if let Governed::SpellCosts { change, .. } = rule.what
+            let text = if let Governed::SpellCosts { spells, change } = rule.what
                 && ability.zones().includes(ZoneSet::STACK)
                 && !ability.zones().contains(Zone::Battlefield)
             {
-                self.own_spell_cost(change)
+                self.own_spell_cost(spells, change)
             } else {
                 self.rule_change(rule)
             };
@@ -102,7 +102,8 @@ impl Ctx {
             }
             Some(
                 condition @ Condition::Compare(
-                    Amount::Count(Objects::InZoneOf {
+                    Amount::UnspentMana(_)
+                    | Amount::Count(Objects::InZoneOf {
                         zone: Zone::Graveyard,
                         ..
                     }),
@@ -110,8 +111,7 @@ impl Ctx {
                     Amount::Fixed(_),
                 ),
             ) if ability.layer().is_some() => {
-                let condition = self.condition(condition);
-                vec![format!("{text} as long as {condition}")]
+                vec![format!("{text} as long as {}", self.condition(condition))]
             }
             // "During your turn, this creature has first strike and deathtouch."
             Some(Condition::TurnOf(Players::You)) if ability.layer().is_some() => {

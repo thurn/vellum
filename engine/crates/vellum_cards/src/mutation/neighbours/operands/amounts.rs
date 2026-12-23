@@ -326,6 +326,19 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        Amount::GreatestSharingCreatureType(which) => {
+            let mut out = vec![("count, not sharing a type".to_owned(), Amount::Count(which))];
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::GreatestSharingCreatureType(leak(which)))),
+            );
+            out
+        }
+        Amount::UnspentMana(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::UnspentMana(who)))
+            .collect(),
         Amount::Life(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::Life(who)))
@@ -464,6 +477,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::PlayersAttacked => {
             vec![(format!("{amount:?} + 1"), Amount::Plus(1, leak(amount)))]
         }
+        // The damage dealt, not only the part past lethal damage.
+        Amount::ExcessDamage(_) => vec![
+            ("damage, not excess damage".to_owned(), Amount::ThatMany),
+            (
+                "excess damage + 1".to_owned(),
+                Amount::Plus(1, leak(amount)),
+            ),
+        ],
         Amount::X => vec![("X + 1".to_owned(), Amount::Plus(1, &Amount::X))],
         Amount::Carried => vec![("carried + 1".to_owned(), Amount::Plus(1, &Amount::Carried))],
         Amount::SpellsCastBefore => vec![(

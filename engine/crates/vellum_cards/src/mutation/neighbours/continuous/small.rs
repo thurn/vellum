@@ -1,8 +1,8 @@
 //! Small rule-change neighbour tables split out of `continuous.rs`.
 
 use vellum_card::{
-    Ability, Added, DamageMatch, Filter, Governed, ManaChange, PlayerRules, Recipients, Replaced,
-    Tapped, Types,
+    Ability, Added, DamageMatch, Filter, Governed, ManaChange, ManaColor, PlayerRules, Recipients,
+    Replaced, Tapped, Types,
 };
 
 use super::{Kind, Neighbours, costs, leak};
@@ -12,6 +12,31 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         PlayerRules::LIFE_CANT_CHANGE,
         PlayerRules::PROTECTION_FROM_EVERYTHING,
     ];
+    let unspent = [ManaColor::Black, ManaColor::Red]
+        .into_iter()
+        .flat_map(|color| {
+            let other = if color == ManaColor::Red {
+                ManaColor::Black
+            } else {
+                ManaColor::Red
+            };
+            [
+                (
+                    "keep",
+                    PlayerRules::keeps_unspent_mana(color),
+                    PlayerRules::keeps_unspent_mana(other),
+                ),
+                (
+                    "turn mana into",
+                    PlayerRules::unspent_mana_becomes(color),
+                    PlayerRules::unspent_mana_becomes(other),
+                ),
+            ]
+            .map(|(verb, rule, changed)| (format!("{verb} {other:?}"), rule, changed))
+        });
+    let unspent = unspent
+        .filter(|&(_, rule, _)| changes == rule)
+        .map(|(name, _, changed)| (name, Governed::Player(changed)));
     bits.into_iter()
         .enumerate()
         .filter(|&(_, bit)| changes.contains(bit))
@@ -27,6 +52,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
                 Governed::Player(other),
             )
         })
+        .chain(unspent)
         .collect()
 }
 

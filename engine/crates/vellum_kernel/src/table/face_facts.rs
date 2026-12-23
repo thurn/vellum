@@ -26,6 +26,7 @@ const MANA_BEYOND_TAP: u8 = 2;
 /// A face flag kept in `FaceFacts::mana_flags`, whose byte has room that `flags` lacks.
 const STARTS_ENGINES: u8 = 4;
 const UNTAP_MANA: u8 = 8;
+const RESTRICTED_MANA: u8 = 16;
 
 /// What the engine's scans over every permanent read of a face, found once per game rather
 /// than from its abilities each time.
@@ -36,15 +37,14 @@ pub struct FaceFacts {
     /// The kinds of mana the intrinsic abilities of its basic land types make that its
     /// abilities do not write out, a bit per [`vellum_card::ManaColor`] ([`land_mana`]).
     pub land_mana: u8,
-    /// Whether the face has a `{T}` mana ability whose mana is restricted (`Ability::spend`).
-    pub has_restricted_mana: bool,
     /// The face flags share a byte to keep each face's facts in 16 bytes.
     flags: u8,
     /// The face's mana flags, sharing a byte for the same reason: whether it has a mana ability
     /// that does more than add its mana ([`FaceFacts::has_costly_mana`]), and one whose cost is
     /// more than {T} ([`FaceFacts::has_mana_beyond_tap`]). It also holds start your engines!
-    /// ([`FaceFacts::starts_engines`]), for which `flags` has no bit left, and whether it has a
-    /// mana ability with {Q} ([`FaceFacts::untaps_for_mana`]).
+    /// ([`FaceFacts::starts_engines`]), for which `flags` has no bit left, whether it has a
+    /// mana ability with {Q} ([`FaceFacts::untaps_for_mana`]), and whether it makes restricted
+    /// mana ([`FaceFacts::has_restricted_mana`]).
     mana_flags: u8,
     /// What its static abilities read as the layers apply that no layer writes.
     pub inputs: Inputs,
@@ -59,7 +59,6 @@ impl FaceFacts {
     pub(super) const NONE: FaceFacts = FaceFacts {
         mana: ManaFace::Read { other: false },
         land_mana: 0,
-        has_restricted_mana: false,
         flags: 0,
         mana_flags: 0,
         inputs: Inputs::NONE,
@@ -144,6 +143,12 @@ impl FaceFacts {
         self.mana_flags & UNTAP_MANA != 0
     }
 
+    /// Whether the face has a `{T}` mana ability whose mana is restricted (`Ability::spend`).
+    #[inline]
+    pub fn has_restricted_mana(self) -> bool {
+        self.mana_flags & RESTRICTED_MANA != 0
+    }
+
     /// Whether the face has a mana ability that does more than add its mana ([`is_costly`]).
     #[inline]
     pub fn has_costly_mana(self) -> bool {
@@ -185,10 +190,6 @@ impl FaceFacts {
         let mut facts = FaceFacts {
             mana: ManaFace::of(face),
             land_mana: land_mana(face, &Words::NONE),
-            has_restricted_mana: face
-                .abilities
-                .iter()
-                .any(|a| is_tap_for_mana(a) && a.spend().is_some()),
             flags: UNCONDITIONAL_RULES_FOR_ALL,
             mana_flags: if face.abilities.iter().any(is_costly) {
                 COSTLY_MANA
@@ -204,6 +205,9 @@ impl FaceFacts {
             }
             if a.kind() == AbilityKind::ManaChange {
                 facts.flags |= MANA_CHANGE;
+            }
+            if is_tap_for_mana(a) && a.spend().is_some() {
+                facts.mana_flags |= RESTRICTED_MANA;
             }
             if a.is_reconfigure() {
                 facts.flags |= RECONFIGURES;

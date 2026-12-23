@@ -80,12 +80,13 @@ impl<L: Layout> Paying<L> {
     }
 
     /// A payment for activating an activated ability of the object in `slot`: in a game whose
-    /// cards make no restricted mana, or for an object that is not a permanent, one for
-    /// nothing. Mana whose restriction lets it pay for "abilities of colorless Eldrazi" pays
-    /// for no ability of an Eldrazi card in a graveyard, which is no permanent.
+    /// cards make no restricted mana, one for nothing. Mana whose restriction lets it pay for
+    /// "abilities of colorless Eldrazi" pays for no ability of an Eldrazi card in a graveyard,
+    /// which is no permanent, where mana for "an ability of an Ally source" pays for an Ally
+    /// card's in any zone.
     #[inline]
     pub fn activating(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying<L> {
-        if !t.can(Capability::RemembersMana) || !s.object(slot).on_battlefield() {
+        if !t.can(Capability::RemembersMana) {
             return Paying::NOTHING;
         }
         abilities_of(s, t, slot)
@@ -175,10 +176,8 @@ impl<L: Layout> Paying<L> {
                 tap_cost: None,
             },
             StackItem::Activated { of, .. } => (of.source)
-                .and_then(|source| s.permanent(source))
-                .map_or(Paying::NOTHING, |permanent| {
-                    abilities_of(s, t, permanent.slot())
-                }),
+                .filter(|&source| s.is_current(source))
+                .map_or(Paying::NOTHING, |source| abilities_of(s, t, source.slot)),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
         Paying::colors_of(t, entry, paying)
@@ -385,19 +384,23 @@ fn spell_has_chosen(
     }
 }
 
-/// [`Paying::activating`] for the permanent in `slot`: out of line, as only a game whose cards
+/// [`Paying::activating`] for the object in `slot`: out of line, as only a game whose cards
 /// make restricted mana comes here.
 #[cold]
 #[inline(never)]
 fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying<L> {
-    let you = s.controller(slot);
+    let permanent = s.object(slot).on_battlefield();
+    let Some(you) = s.controller_or_owner(slot) else {
+        return Paying::NOTHING;
+    };
     let mut abilities = 0u32;
     for (i, restriction) in t.restrictions().iter().enumerate() {
         // The game numbers the restrictions that pay for abilities first.
-        let AlsoPays::AbilitiesOf(filter) = restriction.also else {
+        let Some(filter) = restriction.also.ability_sources() else {
             break;
         };
-        if filter.matches(s, t, slot, you, &Words::NONE) {
+        let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
+        if (permanent || any_zone) && filter.matches(s, t, slot, you, &Words::NONE) {
             abilities |= 1 << i;
         }
     }
@@ -443,7 +446,7 @@ fn restricted_ability<L: Layout>(
     slot: L::Slot,
     d: &Derived<L>,
 ) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
-    if !s.definition(slot).facts(t).has_restricted_mana || !can_tap(s, player, slot, d) {
+    if !s.definition(slot).facts(t).has_restricted_mana() || !can_tap(s, player, slot, d) {
         return None;
     }
     // Its own abilities, which `State::abilities` gives only while it has them.
@@ -502,7 +505,7 @@ pub(crate) fn restricted_sources<L: Layout>(
     }
     let locked = super::sources::locked(s, t, player);
     for (slot, d) in super::sources::controlled(s, player) {
-        if !s.definition(slot).facts(t).has_restricted_mana || locked.stops(slot, d) {
+        if !s.definition(slot).facts(t).has_restricted_mana() || locked.stops(slot, d) {
             continue;
         }
         if let Some(r) = restricted_of_slot(s, t, player, slot, d) {

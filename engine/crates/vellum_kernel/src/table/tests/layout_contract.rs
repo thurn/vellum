@@ -6,8 +6,8 @@
 use std::hash::{Hash, Hasher};
 
 use vellum_card::{
-    AbilityIx, CastingKind, CastingKinds, Castings, Keywords, ObjectAbility, PermitStatus,
-    PlayerDesignation, PlayerRules,
+    AbilityIx, CastingKind, CastingKinds, Castings, Keywords, ManaColor, ObjectAbility,
+    PermitStatus, PlayerDesignation, PlayerRules,
 };
 
 use crate::effects::{ContinuousEffect, Permission};
@@ -103,12 +103,15 @@ fn numbers() {
         (Capability::Lifelink, 131),
         (Capability::PermanentDamaged, 132),
         (Capability::CountsResolutions, 133),
+        (Capability::KeepsUnspentMana, 134),
+        (Capability::ExcessDamage, 135),
+        (Capability::ReadsUnspentMana, 136),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::CountsResolutions as u32) < Capabilities::BITS);
+    assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -328,6 +331,10 @@ fn store_bits() {
         (PlayerRules::CANT_LOSE_GAME, 13),
         (PlayerRules::CANT_WIN_GAME, 14),
         (PlayerRules::SHROUD, 15),
+        (PlayerRules::keeps_unspent_mana(ManaColor::White), 16),
+        (PlayerRules::keeps_unspent_mana(ManaColor::Colorless), 21),
+        (PlayerRules::unspent_mana_becomes(ManaColor::White), 22),
+        (PlayerRules::unspent_mana_becomes(ManaColor::Colorless), 27),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");

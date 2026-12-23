@@ -5,6 +5,7 @@
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number as _, UnsignedNumber};
 
+use super::unspent::settle_unspent;
 use crate::bitboard::Bitboard;
 use crate::card::{
     AbilityIx, CostAction, INTRINSIC_MANA, ManaColor, ManaCost, ObjectAbility, Types,
@@ -69,6 +70,7 @@ pub(crate) fn pay_from_sources<L: Layout>(
     sink.together();
     let paid = pay_whole(s, t, sink, player, cost, sources, plan, paying);
     sink.apart();
+    settle_unspent(s, t, sink)?;
     paid
 }
 
@@ -619,6 +621,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     consume: bool,
     amount: Option<u8>,
 ) -> Result<(), Full> {
+    settle_unspent(s, t, sink)?;
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let (restricted, slot) = (RESTRICTED, permanent.slot());
     let (card, face) = s.definition(slot).record(t);

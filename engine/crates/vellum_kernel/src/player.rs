@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The player record stores values read and written by the rules.
 
-use vellum_card::ManaColor;
+use vellum_card::{ManaColor, UnspentMana};
 
 use crate::event::{Event, Recipient};
 use crate::fit::{Misfit, fits_number};
@@ -181,6 +181,15 @@ impl<L: Layout> Player<L> {
         &all[..crate::mana_memory::restricted_len(all)]
     }
 
+    /// How much unspent mana the player has, of every kind, whatever restricts it (see CR
+    /// 106.4): "it can stay in the player's mana pool as unspent mana."
+    pub fn unspent_mana(&self) -> i64 {
+        let restricted = i64::try_from(self.remembered_mana().len()).unwrap_or(i64::MAX);
+        (self.mana.amounts().into_iter())
+            .map(crate::layout::Number::to_i64)
+            .fold(restricted, i64::saturating_add)
+    }
+
     /// One marker per mana of the pool's counts that the player doesn't lose as the steps of
     /// combat end ([`State::add_kept_mana`]), as firebending adds.
     #[inline]
@@ -342,6 +351,7 @@ impl<L: Layout> State<L> {
     ) -> Result<Event<L>, Full> {
         let pool = &mut self.player_mut(player).mana[color];
         *pool = pool.checked_add(amount).ok_or(Full::here())?;
+        self.unspent_mana_changed();
         Ok(Event::Mana {
             player,
             source,
@@ -361,6 +371,7 @@ impl<L: Layout> State<L> {
         let take = amount;
         debug_assert!(*pool >= take, "spending mana the pool lacks");
         *pool -= take;
+        self.unspent_mana_changed();
         let p = self.player_mut(player);
         if (p.remembered.as_slice().last()).is_some_and(|m| m.restriction.until_end_of_combat()) {
             drop_spent_markers(p, color);
@@ -380,6 +391,7 @@ impl<L: Layout> State<L> {
     /// the mana they were about to lose first.
     #[inline]
     pub fn empty_mana_pools(&mut self, keep_until_end_of_combat: bool) {
+        self.unspent_mana_changed();
         for p in self.players.as_mut_slice() {
             if keep_until_end_of_combat && !p.remembered.is_empty() {
                 keep_combat_mana(p);
@@ -387,6 +399,74 @@ impl<L: Layout> State<L> {
                 p.mana = ManaPool::default();
                 p.remembered.clear();
             }
+        }
+    }
+
+    /// [`State::empty_mana_pools`] in a game where an effect changes what happens to the mana a
+    /// player would lose: `rules` says it for each player. Mana of a kind the player doesn't
+    /// lose stays, and mana that becomes another kind instead of being lost stays as that
+    /// kind (see [CR 614.1a]): "Effects that use the word "instead" are replacement effects."
+    /// Mana that remembers what it may be spent on still does after its color changes. Mana kept
+    /// until end of combat isn't lost, so nothing replaces it.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] when the pool's amount for a kind that mana becomes would overflow
+    /// [`Layout::Mana`].
+    #[cold]
+    #[inline(never)]
+    pub fn empty_mana_pools_under(
+        &mut self,
+        keep_until_end_of_combat: bool,
+        rules: impl Fn(Seat) -> UnspentMana,
+    ) -> Result<(), Full> {
+        self.unspent_mana_changed();
+        for (seat, p) in Seat::ALL.into_iter().zip(self.players.as_mut_slice()) {
+            let rules = rules(seat);
+            let mut held = p.mana;
+            let mut after = ManaPool::<L>::default();
+            // The markers of mana kept until end of combat last only that long, and say
+            // nothing about mana another effect keeps.
+            p.remembered.retain(|m| {
+                if !m.restriction.until_end_of_combat() {
+                    return true;
+                }
+                if !keep_until_end_of_combat || held[m.color].is_zero() {
+                    return false;
+                }
+                held[m.color] -= L::Mana::ONE;
+                after[m.color] += L::Mana::ONE;
+                true
+            });
+            for color in ManaColor::ALL {
+                if let Some(becomes) = rules.after(color) {
+                    after[becomes] = after[becomes]
+                        .checked_add(held[color])
+                        .ok_or(Full::here())?;
+                }
+            }
+            p.remembered
+                .retain(|m| m.restriction.until_end_of_combat() || rules.after(m.color).is_some());
+            for m in p.remembered.as_mut_slice() {
+                if !m.restriction.until_end_of_combat()
+                    && let Some(becomes) = rules.after(m.color)
+                {
+                    m.color = becomes;
+                }
+            }
+            p.mana = after;
+        }
+        Ok(())
+    }
+
+    /// Marks the layer results stale while a static ability on the battlefield compares how
+    /// much unspent mana a player has ([`Inputs::UNSPENT_MANA`]).
+    #[inline]
+    pub(crate) fn unspent_mana_changed(&mut self) {
+        if self.layer_inputs.contains(Inputs::UNSPENT_MANA) {
+            self.flags.derived_dirty = true;
         }
     }
 

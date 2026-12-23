@@ -22,7 +22,7 @@ use super::{GraveyardScope, graveyard_cards, reads_counters, state_condition};
 /// The card table holds a set for each face ([`crate::table::FaceFacts::inputs`]), and the
 /// recompute stores the union of those of the permanents on the battlefield.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Inputs(u8);
+pub struct Inputs(u16);
 
 impl Inputs {
     /// Nothing.
@@ -54,6 +54,9 @@ impl Inputs {
     /// Whose turn it is, which an "as long as" asks ([`vellum_card::Condition::TurnOf`]):
     /// "during your turn, this is a 3/4 Ninja creature".
     pub const TURN: Inputs = Inputs(128);
+    /// How much unspent mana a player has, which an "as long as" compares
+    /// ([`vellum_card::Amount::UnspentMana`]): "as long as you have six or more unspent mana".
+    pub const UNSPENT_MANA: Inputs = Inputs(256);
 
     /// Both sets' inputs.
     #[inline]
@@ -258,6 +261,9 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::Fewest(..) => false,
         }
     }
@@ -298,6 +304,9 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -346,6 +355,9 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -394,6 +406,9 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)

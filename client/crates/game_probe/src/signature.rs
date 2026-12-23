@@ -512,7 +512,7 @@ fn player_shape(player: &PlayerState, damage: Option<i64>, words: &mut Words) ->
             .as_ref()
             .map(|c| (words.inspector(&c.name), c.can_pay)),
         floating,
-        player.mana.until_end_of_combat,
+        player.mana.kept,
         // The badge adds a minus sign for positive damage and a glow for lethal damage.
         damage.map(|damage| (damage.checked_ilog10(), damage > 0 && damage >= player.life)),
     ])

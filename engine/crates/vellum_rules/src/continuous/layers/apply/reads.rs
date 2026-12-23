@@ -103,6 +103,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

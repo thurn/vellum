@@ -1,8 +1,10 @@
 //! "The greatest power among [objects]" and "the number of [quality] among [objects]".
 
 use super::super::Ctx;
-use crate::effect::{Objects, Quality};
-use crate::filter::Stat;
+use super::super::conditions::kind_of;
+use super::super::filters::Kind;
+use crate::effect::{Objects, Players, Quality};
+use crate::filter::{Filter, Stat};
 
 impl Ctx {
     /// "The greatest power among creatures you control" ([`crate::Amount::Greatest`]).
@@ -16,6 +18,42 @@ impl Ctx {
             "the greatest {stat} among {}",
             self.counted_objects(objects)
         )
+    }
+
+    /// "The greatest number of creatures you control that have a creature type in common"
+    /// ([`crate::Amount::GreatestSharingCreatureType`]).
+    pub(super) fn greatest_sharing_creature_type(&mut self, objects: Objects) -> String {
+        format!(
+            "the greatest number of {} that have a creature type in common",
+            self.counted_objects(objects)
+        )
+    }
+
+    /// "[It] is dealt excess damage this way", after which "that much" is that damage.
+    pub(in crate::render) fn dealt_excess_damage(&mut self, objects: Objects) -> String {
+        self.excess_named = true;
+        format!(
+            "{} is dealt excess damage this way",
+            self.dealt_excess(objects)
+        )
+    }
+
+    /// What was dealt excess damage ([`crate::Amount::ExcessDamage`]). Of two creatures that
+    /// fought, "the creature the opponent controls" tells which.
+    fn dealt_excess(&mut self, objects: Objects) -> String {
+        if let Objects::Target(n) = objects
+            && self.targets.len() > 1
+            && let Some(filter) = self.targets.get(n.index()).map(|spec| spec.filter)
+            && filter.conjunction().is_some_and(|parts| {
+                (parts.iter()).any(|part| matches!(part, Filter::Whose(Players::EachOpponent)))
+            })
+        {
+            let kind = self
+                .noun(kind_of(filter), Kind::Permanent)
+                .singular(Kind::Permanent);
+            return format!("the {kind} the opponent controls");
+        }
+        self.objects(objects)
     }
 
     /// "The number of basic land types among lands you control" ([`crate::Amount::Distinct`]).

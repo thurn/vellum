@@ -64,7 +64,7 @@ pub(super) fn player_state<L: Layout>(
             red,
             green,
             colorless,
-            until_end_of_combat: !player.kept_mana().is_empty(),
+            kept: vellum_engine::keeps_unspent_mana(obs.shown(), t, p),
         },
         lands_played: player.lands_played(),
         land_plays_left: u8::try_from(vellum_engine::land_plays_left(obs.shown(), t, p))

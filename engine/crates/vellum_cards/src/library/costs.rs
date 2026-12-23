@@ -571,6 +571,37 @@ pub const SPELL_CAP: &[Scenario] = &[
         ]),
 ];
 
+/// "This spell costs {1} less to cast if it targets a creature with flying." is read after its
+/// targets are chosen ([CR 601.2f]): "The player determines the total cost of the spell." So two
+/// Swamps cast it at the creature with flying alone, and three are all tapped for the one
+/// without.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub const LESS_BY_ITS_OWN_TARGET: &[Scenario] = &[
+    Scenario::new("Swampsnare Trap costs {1} less if it targets a creature with flying")
+        .battlefield(P0, &[names::SWAMP, names::SWAMP])
+        .hand(P0, &[names::SWAMPSNARE_TRAP])
+        .battlefield(P1, &[names::AIR_ELEMENTAL, names::CRAW_WURM])
+        .actions(&[
+            ME.casts(names::SWAMPSNARE_TRAP),
+            ME.tapped(names::SWAMP, 2),
+            Resolve,
+            THEM.has(Zone::Graveyard, names::AIR_ELEMENTAL, 0),
+            THEM.pt(names::AIR_ELEMENTAL, -1, 1),
+        ]),
+    Scenario::new("Swampsnare Trap costs full price for a creature without flying")
+        .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
+        .hand(P0, &[names::SWAMPSNARE_TRAP])
+        .battlefield(P1, &[names::AIR_ELEMENTAL, names::CRAW_WURM])
+        .actions(&[
+            ME.casts(names::SWAMPSNARE_TRAP),
+            ME.targets(names::CRAW_WURM),
+            ME.tapped(names::SWAMP, 3),
+            Resolve,
+            THEM.pt(names::CRAW_WURM, 1, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -593,4 +624,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MEMORIAL_VAULT, TOP_X),
     (names::CONSIGN_TO_DUST, STRIVE),
     (names::SAMPLE_COLLECTOR, EVIDENCE),
+    (names::SWAMPSNARE_TRAP, LESS_BY_ITS_OWN_TARGET),
 ];

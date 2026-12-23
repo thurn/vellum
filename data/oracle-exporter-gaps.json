@@ -1755,5 +1755,11 @@
     "card": "Subway Train",
     "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
     "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jasmine Dragon Tea Shop",
+    "scenario": "generated 8: spend restricted White mana on the battlefield",
+    "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
   }
 ]

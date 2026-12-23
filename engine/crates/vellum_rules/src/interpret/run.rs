@@ -217,6 +217,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         Ok(())
     }
 
+    /// Keeps the excess damage an instruction dealt to each permanent for the instructions after
+    /// it ([`vellum_card::Amount::ExcessDamage`]).
+    pub(crate) fn dealt_excess(&mut self, excess: Vec<(L::Slot, L::Count)>) {
+        self.registers.excess = excess;
+    }
+
     /// Marks the instruction just carried out as done though it moved nothing, for what the
     /// player chose to do and an effect then replaced ([`vellum_card::Condition::Did`]).
     pub(crate) fn count_as_done(&mut self) {

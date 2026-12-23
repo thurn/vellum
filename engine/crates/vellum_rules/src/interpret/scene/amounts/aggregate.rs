@@ -31,6 +31,25 @@ impl<L: Layout> Scene<'_, L> {
         here.into_iter().chain(moved).max().unwrap_or(0)
     }
 
+    /// "The greatest number of [objects] that have a creature type in common"
+    /// ([`vellum_card::Amount::GreatestSharingCreatureType`]): of the creature types the game's
+    /// cards name, the one the most objects have. An object with every creature type has each of
+    /// them, and also those no card names (see CR 702.73a), so such objects always share one.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn greatest_sharing_creature_type(&self, objects: Objects) -> i64 {
+        let slots = self.objects(objects);
+        let sharing =
+            |has: &dyn Fn(L::Slot) -> bool| self.s.count_objects(slots.filter(has)).to_i64();
+        let every = |slot| {
+            self.s.object(slot).on_battlefield()
+                && self.s.derived(slot).subtypes.every_creature_type()
+        };
+        (self.t.subtypes().creature_types())
+            .map(|(_, subtype)| sharing(&|slot| self.s.has_subtype(self.t, slot, subtype)))
+            .fold(sharing(&every), i64::max)
+    }
+
     /// "The number of different [quality] among [objects]" ([`vellum_card::Amount::Distinct`]):
     /// each value counted once, however many of the objects have it, the same in any order the
     /// objects are read.

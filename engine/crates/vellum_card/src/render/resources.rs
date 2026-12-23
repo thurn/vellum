@@ -183,6 +183,8 @@ impl Ctx {
     ) -> Vec<String> {
         vec![self.clause(player, ("add", "adds"), |c| match amount {
             Amount::Fixed(n) => symbol(kind).repeat(usize::from(n)),
+            // "If the creature ... is dealt excess damage this way, add that much {R}."
+            Amount::ExcessDamage(_) if c.excess_named => format!("that much {}", symbol(kind)),
             other @ (Amount::X
             | Amount::ThatMany
             | Amount::Carried
@@ -201,6 +203,9 @@ impl Ctx {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -254,6 +259,9 @@ impl Ctx {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -321,6 +329,9 @@ impl Ctx {
                         | Amount::Blockers { .. }
                         | Amount::Divided { .. }
                         | Amount::PlayersAttacked
+                        | Amount::UnspentMana(_)
+                        | Amount::ExcessDamage(_)
+                        | Amount::GreatestSharingCreatureType(_)
                         | Amount::ManaValue(_)
                         | Amount::ColorsOf(_)
                         | Amount::CreatureTypesOf(_)
@@ -525,6 +536,9 @@ impl Ctx {
                 | Amount::Blockers { .. }
                 | Amount::Divided { .. }
                 | Amount::PlayersAttacked
+                | Amount::UnspentMana(_)
+                | Amount::ExcessDamage(_)
+                | Amount::GreatestSharingCreatureType(_)
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
                 | Amount::CreatureTypesOf(_)
@@ -601,6 +615,9 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

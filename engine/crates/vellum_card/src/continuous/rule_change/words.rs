@@ -3,6 +3,7 @@
 use super::{Assigns, BlockedBy, Governed, PlayerRules, SpellCost};
 use crate::characteristics::Types;
 use crate::filter::Filter;
+use crate::mana::ManaColor;
 
 pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
     match change {
@@ -53,6 +54,17 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
     let colors = changes.hexproof_colors();
     if !colors.is_empty() {
         rules.push(crate::render::words::hexproof_from(colors));
+    }
+    for color in ManaColor::ALL {
+        let kind = crate::render::words::mana_color(color);
+        if changes.contains(PlayerRules::keeps_unspent_mana(color)) {
+            rules.push(format!("unspent {kind} mana that isn't lost"));
+        }
+        if changes.contains(PlayerRules::unspent_mana_becomes(color)) {
+            rules.push(format!(
+                "unspent mana that becomes {kind} instead of being lost"
+            ));
+        }
     }
     if rules.is_empty() {
         "with no change to themselves".to_owned()

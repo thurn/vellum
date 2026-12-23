@@ -566,8 +566,10 @@ impl Condition {
 
 /// The quantities an amount reads itself; [`Condition::reads`] walks to the amounts inside it.
 fn amount_reads(amount: &Amount) -> Quantities {
-    if let Amount::Count(objects) | Amount::Greatest(_, objects) | Amount::Distinct(_, objects) =
-        amount
+    if let Amount::Count(objects)
+    | Amount::Greatest(_, objects)
+    | Amount::Distinct(_, objects)
+    | Amount::GreatestSharingCreatureType(objects) = amount
     {
         return objects_read(objects);
     }

@@ -559,6 +559,13 @@ impl Ctx {
             Amount::Half { of, round_up } => self.half(*of, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
+            Amount::GreatestSharingCreatureType(objects) => {
+                self.greatest_sharing_creature_type(*objects)
+            }
+            Amount::ExcessDamage(_) => "the excess damage dealt this way".to_owned(),
+            Amount::UnspentMana(players) => {
+                format!("the amount of unspent mana {} has", self.player(players))
+            }
             Amount::Party(players) => {
                 format!(
                     "the number of creatures in {} party",
@@ -713,7 +720,11 @@ impl Ctx {
             ),
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
-            other @ (Amount::Greatest(..) | Amount::Distinct(..)) => {
+            other @ (Amount::Greatest(..)
+            | Amount::Distinct(..)
+            | Amount::ExcessDamage(_)
+            | Amount::UnspentMana(_)
+            | Amount::GreatestSharingCreatureType(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
             // "+1/+1 for each of its colors".

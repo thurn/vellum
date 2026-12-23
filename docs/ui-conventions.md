@@ -1015,7 +1015,8 @@ restore the old behavior.
   controller's mana pool beside the portrait, where it bursts ("fire-burst") and
   leaves that many {R}. Flames flare round the ability on the stack as the fire
   lands ("fire-ring") and die down as the stack moves on. Vellum draws this mana
-  in gold while it lasts until end of combat, and it is lost as combat ends;
+  in gold while it lasts until end of combat, and it is lost as combat ends.
+  Mana that a rule keeps, or turns into another color instead, is gold too.
   Arena shows no such mark. The ability stands on the stack as a plate reading
   "Firebending 2" beside Azula's other attack trigger. As it resolves, a
   fireball leaves Azula, trails flame to the pool beside the portrait in about

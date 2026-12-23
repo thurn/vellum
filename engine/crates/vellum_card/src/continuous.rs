@@ -16,7 +16,7 @@ mod rule_change;
 pub use ability_cost::AbilityCost;
 pub use duration::{Duration, SourceBound};
 pub use mana_change::{Added, ManaChange, Tapped};
-pub use player_rules::PlayerRules;
+pub use player_rules::{PlayerRules, UnspentMana};
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, GOADED, Governed, HandSize, Named,
     RuleChange, SpellCost, When,

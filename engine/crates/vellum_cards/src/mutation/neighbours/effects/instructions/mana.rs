@@ -138,7 +138,7 @@ pub(in super::super::super) fn ability_products(
 }
 
 /// Neighbours of a mana ability's `if_you_control` filter and `spent_only` spending
-/// restriction (its cast filter, any `AlsoPays::AbilitiesOf` filter, and any rider's players).
+/// restriction (its cast filter, any filter on the sources of abilities it pays for, and any rider's players).
 fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Ability>) {
     if let Some(filter) = ability.only_if_you_control() {
         let found = targets::filters_matching(*filter, Scope::Battlefield, &|f| {
@@ -166,17 +166,25 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
             };
             out.push((format!("spend cast {name}"), ability.spent_only(leak(next))));
         }
-        if let AlsoPays::AbilitiesOf(filter) = restriction.also {
+        if let Some(filter) = restriction.also.ability_sources() {
+            let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
+            let also = |f| {
+                if any_zone {
+                    AlsoPays::AbilitiesOfSources(leak(f))
+                } else {
+                    AlsoPays::AbilitiesOf(leak(f))
+                }
+            };
             let also_found = targets::filters_matching(*filter, Scope::Battlefield, &|f| {
                 let next = ManaRestriction {
-                    also: AlsoPays::AbilitiesOf(leak(f)),
+                    also: also(f),
                     ..*restriction
                 };
                 valid(ability.spent_only(leak(next))).is_ok()
             });
             for (name, f) in also_found {
                 let next = ManaRestriction {
-                    also: AlsoPays::AbilitiesOf(leak(f)),
+                    also: also(f),
                     ..*restriction
                 };
                 out.push((

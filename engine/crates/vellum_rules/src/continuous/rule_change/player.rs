@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{Governed, HandSize, PlayerRules};
+use vellum_card::{Governed, HandSize, ManaColor, PlayerRules, UnspentMana};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::{maker_of, object_rules, own_condition_holds};
@@ -198,6 +198,40 @@ fn one_draw_left<L: Layout>(
     } else {
         cards.min(L::Count::ONE)
     }
+}
+
+/// What the rule changes in force for `player` do with mana they would lose as a step or phase
+/// ends, together (see [CR 500.5]): "Then any unspent mana left in a player's mana pool
+/// empties." Nothing in a game whose cards make no change to players.
+///
+/// [CR 500.5]: https://yawgatog.com/resources/magic-rules/#R5005
+pub(crate) fn unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> UnspentMana {
+    (s.rules_for(player).common(t.rules_of(RuleKind::Player)))
+        .iter()
+        .fold(UnspentMana::default(), |all, id| {
+            if let Governed::Player(changes) = t.rule(id).what {
+                all.union(changes.unspent_mana())
+            } else {
+                all
+            }
+        })
+}
+
+/// Whether some of `player`'s unspent mana won't be lost as the step ends, for showing it on
+/// them: firebending's until end of combat (see CR 702.189a), or mana a rule change keeps or
+/// makes another color instead ([`unspent_mana`]).
+#[must_use]
+pub fn keeps_unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    use vellum_kernel::Number as _;
+    let p = s.player(player);
+    if !p.kept_mana().is_empty() {
+        return true;
+    }
+    let rules = unspent_mana(s, t, player);
+    ManaColor::ALL.into_iter().any(|color| {
+        rules.after(color).is_some()
+            && (!p.mana()[color].is_zero() || p.remembered_mana().iter().any(|m| m.color == color))
+    })
 }
 
 /// Whether a rule change in force for `player` makes the change `which` to them. The card
