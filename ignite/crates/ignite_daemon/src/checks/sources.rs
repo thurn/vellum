@@ -6,13 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ignite_core::config::Os;
-use ignite_core::ids::{Commit, TreeId};
+use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::inputs::CrateGraph;
 use ignite_core::protocol::hub::{
-    CHECK_STATS_PAGE_SIZE, CheckFix, CheckStatsPage, CheckStatsReply, MAX_BODY_BYTES,
+    CHECK_STATS_PAGE_SIZE, CheckFix, CheckState, CheckStates, CheckStatsPage, CheckStatsReply,
+    MAX_BODY_BYTES,
 };
 use ignite_core::score::{self, ProductCatch};
 use ignite_core::traits::{Error, Result};
@@ -77,6 +78,10 @@ impl TreeSource for DirectoryTrees {
 pub trait CheckHistory: Send + Sync {
     /// `GET /checks/stats?family=`.
     fn stats(&self, family: &str) -> Result<CheckStatsReply>;
+
+    /// Whether each of `checks` is switched on, without reading their families' records. A check
+    /// the hub does not know is left out.
+    fn states(&self, checks: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>>;
 
     fn retired(&self, _family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
         Ok(ignite_core::protocol::hub::retired::Page::default())
@@ -170,7 +175,7 @@ pub(crate) fn stats_of<'a>(
     areas: &[String],
     tip: Option<TipView<'_>>,
 ) -> BTreeMap<String, CheckStatsReply> {
-    let families: std::collections::BTreeSet<&str> = families.collect();
+    let families: BTreeSet<&str> = families.collect();
     std::thread::scope(|scope| {
         let asked: Vec<_> = families
             .into_iter()
@@ -234,6 +239,35 @@ pub(crate) fn encoded(text: &str) -> String {
         .collect()
 }
 
+/// The most bytes of check names in one request for their states. The hub refuses a request whose
+/// head is over 16 KiB.
+const STATES_QUERY_BYTES: usize = 8 * 1024;
+
+/// Reads whether each of `checks` is switched on, in as few requests as their names fit in. A
+/// hub from before `check=` reads the family's record instead, so each request also names a
+/// family and one row: that hub's reply is short and is an error here, not an answer.
+pub(crate) fn read_states(
+    checks: &BTreeSet<CheckName>,
+    get: impl Fn(&str) -> Result<CheckStates>,
+) -> Result<BTreeMap<CheckName, CheckState>> {
+    let mut states = BTreeMap::new();
+    let mut names = checks.iter().peekable();
+    while let Some(first) = names.peek() {
+        let mut path = format!("/checks/stats?family={}&limit=1", encoded(first.family()));
+        let start = path.len();
+        while let Some(name) = names.peek() {
+            let next = format!("&check={}", encoded(name.as_str()));
+            if path.len() > start && path.len() + next.len() > STATES_QUERY_BYTES {
+                break;
+            }
+            path.push_str(&next);
+            names.next();
+        }
+        states.extend(get(&path)?.states);
+    }
+    Ok(states)
+}
+
 pub(crate) fn read_retired(
     family: &str,
     mut get: impl FnMut(&str) -> Result<ignite_core::protocol::hub::retired::Page>,
@@ -267,6 +301,10 @@ impl CheckHistory for HubHistory {
             self.base,
             encoded(family)
         ))
+    }
+
+    fn states(&self, checks: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
+        read_states(checks, |path| self.get(&format!("{}{path}", self.base)))
     }
 
     fn retired(&self, family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
@@ -403,7 +441,7 @@ impl HubHistory {
 
 #[cfg(test)]
 mod tests {
-    use ignite_core::protocol::hub::{AreaStats, CheckState, CheckStats};
+    use ignite_core::protocol::hub::{AreaStats, CheckStats};
 
     use super::*;
     use crate::hubclient::tests::FakeHttpHub;
@@ -450,5 +488,61 @@ mod tests {
             .collect::<Vec<_>>();
         let scored = stats_of(&history, ["replay"].into_iter(), &areas, None);
         assert_eq!(scored.get("replay"), Some(&reply));
+    }
+
+    /// Serves each request with `answer` and collects the paths asked for.
+    fn states_from(
+        checks: &BTreeSet<CheckName>,
+        answer: impl Fn(&str) -> String,
+    ) -> (Result<BTreeMap<CheckName, CheckState>>, Vec<String>) {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let states = read_states(checks, |path| {
+            asked.borrow_mut().push(path.to_owned());
+            serde_json::from_str(&answer(path)).map_err(|e| Error::Invalid(e.to_string()))
+        });
+        (states, asked.into_inner())
+    }
+
+    #[test]
+    fn states_of_many_checks_are_asked_by_name_within_the_hubs_request_size() {
+        let checks: BTreeSet<CheckName> = (0..400)
+            .map(|i| {
+                format!("replay:scenario-{i:03}/answer/you/852x393@3")
+                    .parse()
+                    .unwrap()
+            })
+            .collect();
+        let (states, asked) = states_from(&checks, |path| {
+            let named: BTreeMap<String, &str> = path
+                .split("&check=")
+                .skip(1)
+                .map(|name| {
+                    let name = name
+                        .replace("%3A", ":")
+                        .replace("%2F", "/")
+                        .replace("%40", "@");
+                    (name, "off")
+                })
+                .collect();
+            serde_json::json!({ "states": named }).to_string()
+        });
+        let states = states.unwrap();
+        assert!(states.keys().eq(&checks));
+        assert!(states.values().all(|state| *state == CheckState::Off));
+        assert!(asked.len() > 1);
+        assert!(asked.iter().all(|path| path.len() <= STATES_QUERY_BYTES));
+    }
+
+    #[test]
+    fn a_hub_that_answers_with_the_familys_record_gives_no_states() {
+        let checks = BTreeSet::from(["replay:a".parse().unwrap()]);
+        let (states, asked) = states_from(&checks, |_| {
+            r#"{"family":"replay","family_rate":0.0,"checks":[]}"#.to_owned()
+        });
+        assert!(states.is_err());
+        assert_eq!(
+            asked,
+            ["/checks/stats?family=replay&limit=1&check=replay%3Aa"]
+        );
     }
 }

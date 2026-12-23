@@ -198,10 +198,10 @@ top      rust:game_rules/tests/entering.rs::*      0.91  edited by this change
 }
 
 fn recent_catch_world() -> World {
-    recent_catch_world_with(CheckState::On)
+    recent_catch_world_with(CheckState::On, FakeHistory::default())
 }
 
-fn recent_catch_world_with(recent_state: CheckState) -> World {
+fn recent_catch_world_with(recent_state: CheckState, mut history: FakeHistory) -> World {
     let area = "game_rules/tests/";
     let culprit: Commit = "abc1111".parse().unwrap();
     let unrelated: Commit = "abc2222".parse().unwrap();
@@ -226,7 +226,6 @@ fn recent_catch_world_with(recent_state: CheckState) -> World {
         ("test-only", FixOutcome::TestOnly, -60.0, &culprit, 1.0),
         ("no-fix", FixOutcome::None, -60.0, &culprit, 1.0),
     ];
-    let mut history = FakeHistory::default();
     let mut records = Vec::new();
     let mut listing = Vec::new();
     for (check, outcome, at, commit, cost) in cases {

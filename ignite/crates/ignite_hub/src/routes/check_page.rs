@@ -1,10 +1,13 @@
 //! JSON response bounds for paged check history and frozen tip costs.
 
+use std::collections::BTreeMap;
+
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{
-    CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStats, OpenRegression, OpenRegressions,
+    CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStates, CheckStats, OpenRegression,
+    OpenRegressions,
 };
-use ignite_store::hub::{checks, retirements, tips};
+use ignite_store::hub::{check_state, checks, retirements, tips};
 use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::json;
@@ -25,6 +28,9 @@ pub(super) fn stats(
             .find(|(key, _)| key == name)
             .map(|(_, value)| value.as_str())
     };
+    if param("check").is_some() {
+        return states(conn, query);
+    }
     let family = param("family").ok_or_else(|| failure(400, "missing the family parameter"))?;
     if param("retired") == Some("1") {
         return reply(512, |limit| {
@@ -83,6 +89,18 @@ pub(super) fn stats(
         fill(&mut page.reply.checks)?;
         Ok(page)
     })
+}
+
+/// Whether each check named by a `check` parameter is switched on.
+fn states(conn: &Connection, query: &[(String, String)]) -> Result<Response, Response> {
+    let mut states = BTreeMap::new();
+    for (_, name) in query.iter().filter(|(key, _)| key == "check") {
+        let check: CheckName = name.parse().map_err(|e| failure(400, &format!("{e}")))?;
+        if let Some(state) = check_state::state(conn, name).map_err(|e| store_failure(&e))? {
+            states.insert(check, state);
+        }
+    }
+    Ok(Response::json(200, &json!(CheckStates { states })))
 }
 
 pub(super) fn limit(requested: usize, max: usize) -> Result<usize, Response> {

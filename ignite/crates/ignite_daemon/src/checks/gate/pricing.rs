@@ -454,26 +454,31 @@ impl Prices {
     ) {
         let listed: BTreeSet<_> = prepared.iter().map(|p| p.family.as_str()).collect();
         let eligible: BTreeSet<_> = view.checks.iter().map(|p| &p.check).collect();
-        let unlisted_catch_families: BTreeSet<&str> = view
+        // The view knows which checks of the listed families are switched off. The other
+        // families' catches are asked about by name, because a family's whole record can take
+        // longer to read than the rest of the gate. On 2026-12-23 the gate read all of
+        // `client-interface`, some 42 pages of 18 seconds each on a machine other than the
+        // hub's, to learn this about a few checks, and that took 5 to 13 minutes of each gate.
+        let unlisted: BTreeSet<CheckName> = view
             .recent_product_catches
             .iter()
             .flatten()
-            .map(CheckName::family)
-            .filter(|family| self.families.contains_key(*family) && !listed.contains(family))
+            .filter(|name| {
+                self.families.contains_key(name.family()) && !listed.contains(name.family())
+            })
+            .cloned()
             .collect();
         let mut off = view.off.clone();
-        if !unlisted_catch_families.is_empty() {
-            let stats = crate::checks::sources::stats_of(
-                checks.history.as_ref(),
-                unlisted_catch_families.into_iter(),
-                &view.areas,
-                None,
-            );
-            for reply in stats.values() {
-                for record in &reply.checks {
-                    if record.state == CheckState::Off {
-                        off.insert(record.check.clone());
-                    }
+        if !unlisted.is_empty() {
+            match checks.history.states(&unlisted) {
+                Ok(states) => off.extend(
+                    states
+                        .into_iter()
+                        .filter(|(_, state)| *state == CheckState::Off)
+                        .map(|(name, _)| name),
+                ),
+                Err(error) => {
+                    eprintln!("ignite: cannot read which recent catches are off: {error}");
                 }
             }
         }

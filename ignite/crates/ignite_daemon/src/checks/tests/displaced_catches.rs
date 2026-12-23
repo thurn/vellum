@@ -16,9 +16,16 @@ fn displacement_includes_an_unlisted_catch_without_building_a_stale_product() {
     assert!(text.contains("products deps"), "{text}");
 }
 
+/// The gate asks whether the named catch is off. It must not read the family's whole record,
+/// which this hub refuses: for a family of 340,000 checks that took longer than the rest of
+/// the gate.
 #[test]
 fn displacement_excludes_switched_off_catches_in_a_deferred_family() {
-    let mut world = recent_catch_world_with(CheckState::Off);
+    let history = FakeHistory {
+        fail_stats: ["unit".to_owned()].into(),
+        ..FakeHistory::default()
+    };
+    let mut world = recent_catch_world_with(CheckState::Off, history);
     world.ctx.config.gate.zero_extra_builds = true;
     let tree = TreeId::new("tree-01").unwrap();
     let gated = world.checks.gate(&world.ctx, &tree, &options(false));

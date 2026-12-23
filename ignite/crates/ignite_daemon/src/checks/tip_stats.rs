@@ -216,8 +216,9 @@ fn file(folder: &Path, key: &Key) -> PathBuf {
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use ignite_core::ids::CheckName;
     use ignite_core::protocol::builds::BuildReport;
-    use ignite_core::protocol::hub::CheckFix;
+    use ignite_core::protocol::hub::{CheckFix, CheckState};
     use ignite_core::traits::Result;
 
     use super::*;
@@ -237,6 +238,9 @@ mod tests {
                 startup_billions: None,
                 startup_cpu_s: None,
             })
+        }
+        fn states(&self, _: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
+            Ok(BTreeMap::new())
         }
         fn build_report(&self, _family: &str) -> Result<BuildReport> {
             Ok(BuildReport::default())

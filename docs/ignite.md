@@ -3009,6 +3009,15 @@ seconds = 60           # of running checks per landing, builds not counted
 `ignite check --plan` prints what the gate would run and why. Each check
 selected for a recent product catch gets a `recent` line.
 
+A recent catch can belong to a family the gate did not list. The gate asks the
+hub whether those checks are switched on by their names
+(`GET /checks/stats?check=<name>`, repeated for each name), and never reads such
+a family's whole record. Until 2026-12-23 it did. The record of
+`client-interface`, about 340,000 checks, comes in some 42 pages, and one page
+took 17 to 18 seconds from a machine other than the hub's. In eight gates of
+three slow landings on one machine that morning, the stage `planning` took 5 to
+13 minutes, while the process waited for the hub.
+
 ```text
 $ ignite check --plan
 always   4 checks (clippy, fmt, card-names, file-length)

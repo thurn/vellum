@@ -1,5 +1,9 @@
+use std::collections::BTreeMap;
+
 use ignite_core::ids::CheckName;
-use ignite_core::protocol::hub::{CHECK_PAGE_BYTES, CheckStatsPage, CheckStatsReply};
+use ignite_core::protocol::hub::{
+    CHECK_PAGE_BYTES, CheckState, CheckStates, CheckStatsPage, CheckStatsReply,
+};
 use ignite_store::hub::checks;
 
 use super::*;
@@ -116,4 +120,33 @@ fn replay_rejects_unbounded_windows_and_preserves_an_empty_sample() {
     let (status, body) = hub.send("GET", "/checks/replay?days=14", None, false);
     assert_eq!(status, 200);
     assert_eq!(body, json!({"rows":[],"truncated":false}));
+}
+
+/// A gate asks this about a few checks of a family too large to read.
+#[test]
+fn named_checks_answer_with_only_their_states() {
+    let hub = TestHub::start("named-states");
+    for name in ["rust:a", "rust:b", "rust:c"] {
+        list_check(&hub, name, "rust");
+    }
+    hub.conn
+        .lock()
+        .unwrap()
+        .execute("UPDATE checks SET state = 'off' WHERE name = 'rust:b'", [])
+        .unwrap();
+    let path = "/checks/stats?family=rust&limit=1&check=rust:a&check=rust:b&check=rust:gone";
+    let (code, value) = hub.send("GET", path, None, false);
+    assert_eq!(code, 200);
+    let reply: CheckStates = serde_json::from_value(value).unwrap();
+    let states: BTreeMap<_, _> = reply
+        .states
+        .iter()
+        .map(|(name, state)| (name.as_str(), *state))
+        .collect();
+    assert_eq!(
+        states,
+        [("rust:a", CheckState::On), ("rust:b", CheckState::Off)].into()
+    );
+    let unnamed = "/checks/stats?check=no-family";
+    assert_eq!(hub.send("GET", unnamed, None, false).0, 400);
 }

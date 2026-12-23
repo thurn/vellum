@@ -1,5 +1,7 @@
 //! Check results, statistics and state on the hub's wire.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::{Outcome, ResultCost};
@@ -391,6 +393,14 @@ pub struct CheckStatsPage {
     /// Pass this check name as `after` to request the next page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_after: Option<CheckName>,
+}
+
+/// The reply to `GET /checks/stats?check=<name>`, with `check` given once for each name: whether
+/// each named check is switched on. A name the hub does not know is left out. It reads one row
+/// for each name, where the family's record can be hundreds of thousands of rows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CheckStates {
+    pub states: BTreeMap<CheckName, CheckState>,
 }
 
 /// `POST /checks/state`: switches a check on or off by hand (`ignite flaky on|off`). The hub

@@ -15,24 +15,25 @@
 //! landing has its turn. When the hub cannot answer, the lease counts as granted: a push that
 //! loses a race for `staging` is refused by the remote anyway.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use ignite_core::admission::Worked;
-use ignite_core::ids::{Commit, MachineId, RecordId, SessionId, TicketId};
+use ignite_core::ids::{CheckName, Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudGateFailure,
     CloudProgress, CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
-    AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckStatsReply,
-    Claim, ExplorationFind, FindFiled, FlakyReport, Landed, LandedReply, LookupReply,
-    LookupRequest, MachineFree, MetricsImport, NewResult, Record, RecordBatch, RegressionFiled,
-    RegressionReport, ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply,
-    TipVerified,
+    AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckState,
+    CheckStatsReply, Claim, ExplorationFind, FindFiled, FlakyReport, Landed, LandedReply,
+    LookupReply, LookupRequest, MachineFree, MetricsImport, NewResult, Record, RecordBatch,
+    RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim,
+    TipClaimReply, TipVerified,
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
@@ -729,6 +730,9 @@ impl crate::checks::sources::CheckHistory for CloudHistory {
                 crate::checks::sources::encoded(family)
             ))
             .ok()
+    }
+    fn states(&self, checks: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
+        crate::checks::sources::read_states(checks, |path| self.0.get(path))
     }
     fn retired(&self, family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
         crate::checks::sources::read_retired(family, |path| self.0.get(path))

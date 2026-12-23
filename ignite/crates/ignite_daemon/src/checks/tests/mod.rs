@@ -47,7 +47,7 @@ mod verdict_store;
 mod verdicts;
 
 use ignite_core::protocol::hub::RunStage;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -290,10 +290,18 @@ struct FakeHistory {
     signals: Arc<Mutex<Option<ignite_core::score::shares::StageHistory>>>,
     replies: BTreeMap<String, CheckStatsReply>,
     fixes: BTreeMap<String, Vec<ignite_core::protocol::hub::CheckFix>>,
-    fail_stats: std::collections::BTreeSet<String>,
+    fail_stats: BTreeSet<String>,
 }
 
 impl CheckHistory for FakeHistory {
+    fn states(&self, checks: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
+        let records = self.replies.values().flat_map(|reply| &reply.checks);
+        Ok(records
+            .filter(|record| checks.contains(&record.check))
+            .map(|record| (record.check.clone(), record.state))
+            .collect())
+    }
+
     fn stage_history(&self, _family: &str) -> Option<ignite_core::score::shares::StageHistory> {
         self.signals.lock().unwrap().clone()
     }
