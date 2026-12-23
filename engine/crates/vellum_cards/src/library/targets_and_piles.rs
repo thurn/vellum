@@ -105,7 +105,6 @@ pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.target_count(2),
     ME.targets(COUNTERSPELL),
-    ME.targets(RING),
     Resolve,
     THEM.has(Zone::Exile, COUNTERSPELL, 1),
     THEM.has(Zone::Exile, RING, 1),
