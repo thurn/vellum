@@ -1,14 +1,15 @@
 //! `ignite tell`: a correction to work in flight. The text becomes a comment on the ticket, and
 //! the ticket's metadata key `tell` is set to that comment's number in the same batch. The
 //! daemon holding the ticket sees the new number in the feed and sends the text when a CLI
-//! worker holds it. Anyone working from a desktop session can read the comment on the ticket.
+//! worker holds it, and the cloud launcher sends it when a cloud session does. Anyone working
+//! from a desktop session can read the comment on the ticket.
 //!
 //! An ordinary tell reaches the session when its turn ends. For a CLI worker (a session the
 //! daemon runs as headless CLI turns, `cli-<app>-<id>`) a tell can also be urgent: `--now`, and
 //! every tell from the holder of an in-progress incident or justiciar ticket, sets the metadata
 //! key [`TELL_NOW_KEY`] to the same comment number, and the holder's daemon then ends the
-//! running turn and starts the next one with the text. A desktop session's turn cannot be ended
-//! from outside, so `--now` to one is refused.
+//! running turn and starts the next one with the text. The turn of a desktop or cloud session
+//! cannot be ended from outside, so `--now` to one is refused.
 //!
 //! [`tell`] is the one implementation. A fleet machine's daemon runs it over its hub client, and
 //! the hub runs it for a cloud session's `POST /cloud/v1/tells` ([`CloudTell`]) over its
@@ -18,6 +19,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::CLOUD_MACHINE_PREFIX;
 use crate::ids::{SessionId, TicketId};
 use crate::protocol::cli::TELL_NOW_KEY;
 use crate::protocol::emergency::has_emergency_label;
@@ -188,15 +190,31 @@ fn held(ticket: &Ticket) -> bool {
     ticket.status == Status::InProgress && ticket.session.is_some()
 }
 
-/// Whether a daemon can send the comment to the ticket holder's next turn.
-fn deliverable(ticket: &Ticket) -> bool {
+/// Whether a CLI worker holds the ticket.
+fn held_by_cli(ticket: &Ticket) -> bool {
     held(ticket) && ticket.session.as_ref().is_some_and(is_cli_session)
+}
+
+/// Whether a cloud session holds the ticket. The hub names the session's container as the
+/// ticket's machine.
+fn held_by_cloud(ticket: &Ticket) -> bool {
+    held(ticket)
+        && ticket
+            .machine
+            .as_ref()
+            .is_some_and(|machine| machine.as_str().starts_with(CLOUD_MACHINE_PREFIX))
+}
+
+/// Whether Ignite can send the comment to the ticket's holder: the holder's daemon to a CLI
+/// worker, or the cloud launcher to a cloud session. Both act only on a marked comment.
+fn deliverable(ticket: &Ticket) -> bool {
+    held_by_cli(ticket) || held_by_cloud(ticket)
 }
 
 /// Whether the tell is urgent for `ticket`'s holder: it is held by a CLI worker, and the sender
 /// asked for `--now` or holds an incident or justiciar ticket.
 fn urgent(ticket: &Ticket, now: bool, emergency_sender: bool) -> bool {
-    deliverable(ticket) && (now || emergency_sender)
+    held_by_cli(ticket) && (now || emergency_sender)
 }
 
 /// Whether the sender holds an incident or justiciar ticket among the in-progress tickets.
@@ -232,8 +250,13 @@ fn tell_one(
     if let (true, true, Some(session)) = (now, held(&ticket), &ticket.session)
         && !is_cli_session(session)
     {
+        let kind = if held_by_cloud(&ticket) {
+            "cloud"
+        } else {
+            "desktop"
+        };
         return Ok(Told::Refused(format!(
-            "refused  `--now` works only for CLI workers, and {session} is a desktop session"
+            "refused  `--now` works only for CLI workers, and {session} is a {kind} session"
         )));
     }
     let urgent = urgent(&ticket, now, from_emergency_holder(sender, &tickets));

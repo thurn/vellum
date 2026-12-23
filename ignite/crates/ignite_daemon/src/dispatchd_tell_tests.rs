@@ -2,6 +2,7 @@
 
 use super::tests::{Rig, detail, lock, rig, ticket_id};
 use super::*;
+use ignite_core::ids::MachineId;
 use ignite_core::protocol::tell::told_text;
 use ignite_core::protocol::tickets::Status;
 
@@ -198,6 +199,39 @@ fn the_dispatch_tick_delivers_a_tell() {
         sent[0].text,
         told_text(&ticket_id("T.1"), 1, "Rebase first.", false)
     );
+}
+
+/// The cloud launcher sends only a comment that the ticket's `tell` metadata names.
+#[test]
+fn a_tell_to_a_cloud_session_is_marked_for_the_launcher() {
+    let rig = rig(&[]);
+    for (id, session) in [
+        ("T.1", "cse_01AbCdEfGhIjKlMnOpQrStUv"),
+        ("T.2", "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"),
+    ] {
+        let mut held = claimed(id, session, &[], "1970-01-01T00:00:00.000Z");
+        held.ticket.machine = Some(MachineId::new(format!("cloud-{session}")).unwrap());
+        rig.hub.insert_ticket(held);
+        let reply = rig.tell(&[id, "Land now."]);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(
+            reply.text,
+            format!("told     {id} and its session {session}")
+        );
+        let metadata = rig.ctx.hub.ticket(&ticket_id(id)).unwrap().ticket.metadata;
+        assert_eq!(metadata.get("tell"), Some(&serde_json::json!(1)));
+        assert_eq!(metadata.get(tell::NOW_KEY), None);
+
+        let refused = rig.tell(&["--now", id, "Stop."]);
+        assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
+        assert!(
+            refused
+                .text
+                .ends_with(&format!("{session} is a cloud session")),
+            "{}",
+            refused.text
+        );
+    }
 }
 
 #[test]
