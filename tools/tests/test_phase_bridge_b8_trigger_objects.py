@@ -7,7 +7,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import render_diff
-from vellum_tools.phase_draft import Build, Unsupported
+from vellum_tools.phase_draft import Build, Target, Unsupported, targets
 from vellum_tools.phase_draft.node import Json
 from vellum_tools.phase_draft.triggers import triggered
 
@@ -153,3 +153,80 @@ def test_rejects_a_compound_face_up_subject(cards: dict[str, Json]) -> None:
     wording = "Whenever a permanent and a creature are turned face up, draw a card."
     changed = {**raw, "description": wording}
     assert rejected_kind(changed, build) == "triggers:TurnFaceUp.description"
+
+
+def effect(cards: dict[str, Json], name: str, index: int = 0) -> str:
+    """The draft of one of the card's triggers."""
+    node, build = fixture_trigger(cards, name, index)
+    return triggered(node, build).expression()
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "expression"),
+    [
+        (
+            "aether flash",
+            0,
+            "Effect::DealDamage { to: Recipients::Permanents(that_card()), "
+            "amount: Amount::Fixed(2) }",
+        ),
+        (
+            "ambuscade shaman",
+            0,
+            "modify(that_card(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn)",
+        ),
+        (
+            "abduction",
+            1,
+            "put_onto_battlefield(&PutOnto { objects: that_card(), under: None, "
+            "tapped: false, linked: false, attacking: None, counters: None })",
+        ),
+        ("cyclopean mummy", 0, "exile(Objects::TriggeredOnIn(Zone::Graveyard))"),
+    ],
+)
+def test_the_triggering_object_is_named_with_its_zone(
+    cards: dict[str, Json], name: str, index: int, expression: str
+) -> None:
+    assert expression in effect(cards, name, index)
+
+
+def source_of(
+    cards: dict[str, Json], name: str, links: list[tuple[str, str, str]]
+) -> Target:
+    """What the trigger's `TriggeringSource` names after the earlier `links`."""
+    node = cast(list[Json], cards[name]["triggers"])[0]
+    build = Build(
+        description=str(node["description"]),
+        trigger_mode=str(node["mode"]),
+        trigger_card=node["valid_card"],
+        links=links,
+    )
+    return targets.target({"type": "TriggeringSource"}, build)
+
+
+def test_sacrificing_itself_leaves_that_creature_the_entering_one(
+    cards: dict[str, Json],
+) -> None:
+    links = [("Sacrifice", "SelfRef", "")]
+    assert source_of(cards, "flame-kin war scout", links) == Target(
+        objects="that_card()", kind="Parent"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "links", "why"),
+    [
+        # A blocker and the blocked creature are two objects.
+        ("ashmouth hound", [], "SelfBlocksOrBecomesBlocked"),
+        # "A spell that targets this creature": the counter goes on the creature.
+        ("lagonna-band trailblazer", [], "EventSpellCast"),
+        # After a token is made, "that creature" may be the token.
+        ("flame-kin war scout", [("Token", "", "")], "EarlierInstruction"),
+    ],
+)
+def test_an_uncertain_object_is_rejected(
+    cards: dict[str, Json], name: str, links: list[tuple[str, str, str]], why: str
+) -> None:
+    with pytest.raises(Unsupported) as raised:
+        source_of(cards, name, links)
+    assert raised.value.node_kind == f"target:TriggeringSource@{why}"
