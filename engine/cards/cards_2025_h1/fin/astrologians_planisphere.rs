@@ -30,11 +30,13 @@ pub static CARD: CardDef = Printed::AstrologiansPlanisphere
         }),
         Ability::equip(mana("{2}")),
     ])
-    .grants(&[Ability::triggered(&CAST_OR_THIRD_DRAW).effect(&add_counters(
-        this(),
-        CounterKind::PlusOne,
-        1,
-    ))])
+    .grants(&[
+        Ability::triggered(&CAST_OR_THIRD_DRAW).effect(&add_counters(
+            this(),
+            CounterKind::PlusOne,
+            1,
+        )),
+    ])
     .flavor_words(&[FlavorWord::new(2, "Diana")])
     .card()
     .creating(&[&HERO]);
