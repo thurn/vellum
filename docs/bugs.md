@@ -66,6 +66,7 @@ fixed in the same session. Newest first.
   the card is double-faced. The rules scenario "Gwen Stacy's card is played on a
   later turn, after she transformed" checks the size of her back face. Fixed in
   02a79b2d69.
+
 - **Showing a player's mana pool read the rules in force in games where no card
   keeps unspent mana.** A debug build stopped with "rules read while dirty" when
   a view was built just after a permanent moved. The function that says what
