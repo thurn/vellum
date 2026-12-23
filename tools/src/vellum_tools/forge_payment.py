@@ -172,6 +172,21 @@ def resolve_after_activation(
     return {"op": "resolve", "stack": len(stack) + 1, "activation": True}
 
 
+def resolved_silently(
+    steps: Sequence[JsonObject],
+    previous: JsonObject,
+    before: JsonObject,
+    after: JsonObject,
+) -> list[JsonObject]:
+    """The `resolve` step, if any, for what Vellum resolved within the `previous` action."""
+    replay = None
+    if previous["action"] == "Cast":
+        replay = resolve_after_cast(before, after)
+    elif previous["action"] == "Activate":
+        replay = resolve_after_activation(steps, before, after)
+    return [] if replay is None else [replay]
+
+
 def resolved_in_cast(
     actions: Sequence[JsonObject], trace: Sequence[JsonObject], resolve: int
 ) -> int:
