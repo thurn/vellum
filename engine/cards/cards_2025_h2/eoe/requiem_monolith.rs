@@ -6,7 +6,7 @@
 //! that many cards and lose that much life." That creature's controller may have this artifact deal
 //! 1 damage to it. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! blocked this turn and has base power and toughness 1/1 until end of turn.
 //! Equip {2}
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

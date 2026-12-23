@@ -4,7 +4,7 @@
 //!
 //! Creatures you control get +2/+0 until end of turn. If it's not your turn, untap those creatures.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

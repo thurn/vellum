@@ -5,7 +5,7 @@
 //! Vigilance
 //! This creature gets +2/+0 as long as you've cast two or more spells this turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

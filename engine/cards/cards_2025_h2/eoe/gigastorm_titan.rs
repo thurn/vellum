@@ -4,7 +4,7 @@
 //!
 //! This spell costs {3} less to cast if you've cast another spell this turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

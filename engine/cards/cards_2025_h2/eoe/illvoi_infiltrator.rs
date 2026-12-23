@@ -5,7 +5,7 @@
 //! This creature can't be blocked if you've cast two or more spells this turn.
 //! Whenever this creature deals combat damage to a player, draw a card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! gains haste, "When this permanent leaves the battlefield, it deals damage equal to its mana
 //! value to each creature," and "At the beginning of your end step, sacrifice this permanent."
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

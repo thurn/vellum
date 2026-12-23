@@ -6,7 +6,7 @@
 //! {2}, {T}, Sacrifice this artifact: You gain 3 life.
 //! When this artifact is put into a graveyard from the battlefield, draw a card.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

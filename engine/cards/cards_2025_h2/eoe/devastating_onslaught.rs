@@ -5,7 +5,7 @@
 //! Create X tokens that are copies of target artifact or creature you control. Those tokens gain
 //! haste until end of turn. Sacrifice them at the beginning of the next end step.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

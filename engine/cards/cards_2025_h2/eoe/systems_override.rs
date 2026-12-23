@@ -6,7 +6,7 @@
 //! haste until end of turn. If it's a Spacecraft, put ten charge counters on it. If you do, remove
 //! ten charge counters from it at the beginning of the next end step.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

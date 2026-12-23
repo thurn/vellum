@@ -7,7 +7,7 @@
 //! • Return one or two target creature and/or planeswalker cards from your graveyard to your hand.
 //! • Put two +1/+1 counters on target creature you control. It gains lifelink until end of turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
