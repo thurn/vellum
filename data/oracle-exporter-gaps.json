@@ -1961,5 +1961,11 @@
     "card": "Iroh, Tea Master",
     "scenario": "Iroh's controller keeps everything and gets no Ally",
     "gap": "Forge puts Iroh's beginning-of-combat trigger, which the scenario's setup leads straight into, on the stack without asking the harness for its targets, so the harness refuses the script's answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Woman, Stunning Savior",
+    "scenario": "generated 3: return a creature from exile on the battlefield",
+    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
   }
 ]
