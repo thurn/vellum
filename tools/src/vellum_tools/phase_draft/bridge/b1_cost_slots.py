@@ -218,12 +218,6 @@ def instruction_fields(link: Node) -> tuple[object, Json, object, object]:
     link.expect("optional_targeting", False)
     link.expect("optional", False)
     link.expect("forward_result", False)
-    # Phase marks a link that chooses nothing until it resolves.
-    timing = link.take("target_choice_timing")
-    if timing not in (None, "Resolution"):
-        raise Unsupported(
-            f"instead: target_choice_timing {timing!r}", "instead.target_choice_timing"
-        )
     condition = link.take("condition")
     other = cast(Json, link.take("effect"))
     duration = link.take("duration")

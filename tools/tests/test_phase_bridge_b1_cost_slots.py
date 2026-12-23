@@ -8,7 +8,8 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import phase_draft
+from vellum_tools import phase_draft, render_diff
+from vellum_tools.phase_draft import shapes
 from vellum_tools.phase_draft.build import Build
 from vellum_tools.phase_draft.node import Unsupported
 
@@ -172,9 +173,13 @@ def test_exile_top_rejects_non_x_variable_name() -> None:
 
 
 def trigger_of(name: str) -> str:
-    triggers = CARDS[name]["triggers"]
+    """The first trigger of the card, after `shapes.card` as the drafter reads it."""
+    build = build_of(name)
+    context = render_diff.context_of(name, [name], False)
+    entry = shapes.card(CARDS[name], build.oracle_lines, context)
+    triggers = entry["triggers"]
     assert isinstance(triggers, list)
-    drafted = phase_draft.triggers.abilities(triggers[0], build_of(name))
+    drafted = phase_draft.triggers.abilities(cast(list[object], triggers)[0], build)
     return drafted[0].expression()
 
 
@@ -198,7 +203,20 @@ def test_an_equipped_vampire_gets_two_counters_instead() -> None:
 
 def test_threshold_is_read_with_the_alternatives_own_sentence() -> None:
     build = build_of("Grizzly Fate")
-    build.made_tokens = lambda: [{"name": "Bear"}]
+    bear: dict[str, object] = {
+        "name": "Bear Token",
+        "faces": [
+            {
+                "name": "Bear Token",
+                "type_line": "Token Creature — Bear",
+                "oracle_text": "",
+                "power": "2",
+                "toughness": "2",
+                "colors": ["G"],
+            }
+        ],
+    }
+    build.made_tokens = lambda: [bear]
     abilities = CARDS["Grizzly Fate"]["abilities"]
     assert isinstance(abilities, list)
     drafted = phase_draft.ability(abilities[0], build).expression()
