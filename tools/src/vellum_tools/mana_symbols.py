@@ -184,6 +184,20 @@ def untapped_counter_mana(abilities: list[Json]) -> bool:
     )
 
 
+def untapped_taps(abilities: list[Json], made: Json) -> int:
+    """How many activations made `made` with no tap of the source in the trace: one for each
+    mana where the ability costs a counter, as Pentad Prism's does, and one where every mana
+    ability costs mana and no tap, as Barrels of Blasting Jelly's does."""
+    if untapped_counter_mana(abilities):
+        return cast(int, made.get("amount", 1))
+    tap = {"action": "Tap", "of": "This"}
+    costs = [cast(Json, a.get("cost", {})) for a in abilities if a["kind"] == "Mana"]
+    priced = bool(costs) and all(
+        c.get("mana") and tap not in cast(list[Json], c.get("parts", [])) for c in costs
+    )
+    return int(priced)
+
+
 def priced_ability_text(
     ability: Json, paragraphs: list[str], *, payment: bool = False
 ) -> str | None:

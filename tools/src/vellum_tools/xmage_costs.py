@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import EFFECT_WORDS, Cards, Json
 from .mana_symbols import SELF_REFERENCE, cost_text, equip_line
 from . import xmage_classes
+from .xmage_java import java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -110,3 +111,44 @@ def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> boo
         xmage_classes.uses(name, "PutCardIntoPlayWithHasteAndSacrificeEffect")
         for name in names
     )
+
+
+def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
+    """The creatures tapped to crew, then a skip: Vellum stops asking once they have the power
+    needed, where XMage offers any other untapped creature too. The skip is optional, as XMage
+    asks no more once none is left."""
+    at = exporter.index + 1
+    picked = False
+    while at < len(exporter.actions):
+        answer = exporter.actions[at]
+        if answer["action"] != "Answer" or answer.get("kind") != "ChooseObject":
+            break
+        card = cast(Json, answer["pick"]).get("card")
+        if not isinstance(card, str):
+            break
+        name = java_string(exporter.trace[at].object_name(card))
+        exporter.emit(f"setChoice({who}, {name});")
+        exporter.taken.add(id(answer))
+        picked = True
+        at += 1
+    if picked:
+        exporter.emit(
+            f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+        )
+
+
+def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
+    """A yes for each Phyrexian mana symbol Vellum paid with life (CR 107.4f: "a cost that
+    can be paid with either one mana of its color or by paying 2 life"): as many as the mana
+    paid falls short of the cost. XMage asks of each symbol; the harness answers no."""
+    symbols = re.findall(r"\{([^}]*)\}", cost)
+    phyrexian = sum(symbol.endswith("/P") for symbol in symbols)
+    if not phyrexian:
+        return
+    total = sum(int(s) if s.isdigit() else s != "X" for s in symbols)
+    paid_at = exporter.payment()
+    paid = 0
+    if paid_at is not None:
+        paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
+    for _ in range(min(phyrexian, max(0, total - paid))):
+        exporter.emit(f"setChoice({who}, true);")

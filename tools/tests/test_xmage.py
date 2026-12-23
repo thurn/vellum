@@ -19,6 +19,7 @@ from vellum_tools import (
     oracle_runner,
     xmage,
     xmage_answer,
+    xmage_costs,
     xmage_devour,
     card_facts,
     casting_facts,
@@ -3542,3 +3543,54 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
 
 def test_a_token_xmage_names_otherwise_is_written_by_its_name() -> None:
     assert xmage_java.java_string("Human Citizen Token") == '"Human Token"'
+
+
+@pytest.mark.parametrize(
+    ("parts", "cost", "activations"),
+    [([], "{1}", 1), ([{"action": "Tap", "of": "This"}], "{1}", 0), ([], "", 0)],
+)
+def test_a_priced_mana_ability_that_taps_nothing_is_replayed(
+    parts: list[dict[str, str]], cost: str, activations: int
+) -> None:
+    # Barrels of Blasting Jelly's "{1}: Add one mana of any color" taps nothing, so the trace
+    # records its mana and no tap of it.
+    ability: card_facts.Json = {"kind": "Mana", "cost": {"mana": cost, "parts": parts}}
+    assert mana_symbols.untapped_taps([ability], {"source": "Jelly"}) == activations
+
+
+@pytest.mark.parametrize(("paid", "with_life"), [(3, 0), (2, 1), (1, 2), (0, 2)])
+def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
+    paid: int, with_life: int
+) -> None:
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        payment=lambda: SimpleNamespace(mana=[{"amount": 1}] * paid), emit=lines.append
+    )
+    xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
+    assert lines == ["setChoice(playerA, true);"] * with_life
+
+
+def test_crewing_ends_with_an_optional_skip() -> None:
+    pick: card_facts.Json = {
+        "action": "Answer",
+        "kind": "ChooseObject",
+        "pick": {"pick": "Card", "card": "Graceful Adept"},
+    }
+    lines: list[str] = []
+    taken: set[int] = set()
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[{"action": "Activate"}, pick, {"action": "Resolve"}],
+        trace=[None, SimpleNamespace(object_name=str), None],
+        emit=lines.append,
+        taken=taken,
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    xmage_costs.crew_picks(
+        cast(Any, exporter), "playerA", cast(Any, None)
+    )
+    assert lines == [
+        'setChoice(playerA, "Graceful Adept");',
+        "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
+    ]
+    assert taken == {id(pick)}
