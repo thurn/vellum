@@ -243,10 +243,8 @@ pub(in crate::reference) fn changed_activation(
     if terms.is_empty() {
         return Some(Activation::of(price, &[]));
     }
-    let mut result = Activation {
-        price,
-        makes: Vec::new(),
-    };
+    let mut result = Activation::of(price, &[]);
+    result.makes.clear();
     let mut frontier = vec![(terms.to_vec(), changes.replacements.clone())];
     let mut seen = Vec::new();
     while let Some((terms, unused)) = frontier.pop() {
@@ -368,7 +366,7 @@ fn with_additions(
         }
     }
     Activation {
-        price,
         makes: result_makes,
+        ..Activation::of(price, &[])
     }
 }

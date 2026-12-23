@@ -584,9 +584,9 @@ fn granted_tap_and_self_sacrifice_agree_with_reference_sequences() {
 fn a_creature_sacrificed_for_the_price_is_not_counted() {
     static CARDS: CardTable = CardTable::new(&[&GRANT_RITE, &OWN_TAP_AND_TAP_SAC, &PRICED_CRADLE]);
     let deck = [
-        (4, PRICED_CRADLE.name),
-        (2, GRANT_RITE.name),
-        (6, OWN_TAP_AND_TAP_SAC.name),
+        (20, PRICED_CRADLE.name),
+        (20, GRANT_RITE.name),
+        (20, OWN_TAP_AND_TAP_SAC.name),
     ];
     let t = crate::facade::GameTable::new(
         vellum_kernel::format::Format::CONSTRUCTED,

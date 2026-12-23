@@ -103,19 +103,24 @@ pub(in crate::mana) fn plans<L: Layout>(
                 if same.is_some_and(|(_, q)| plan_taps(candidate) >= plan_taps(q)) {
                     return;
                 }
-                let Ok(wasteful) = is_wasteful(
-                    init_pool,
-                    sources,
-                    &entry.taps,
-                    extra_used,
-                    entry.remembered,
-                    cost,
-                ) else {
+                // The counting waste test reads a counted source as it is before the payment.
+                let wasteful = if recount::applies(sources) {
+                    recount::wasteful(s, t, player, sources, &entry, sequence, cost)
+                } else {
+                    is_wasteful(
+                        init_pool,
+                        sources,
+                        &entry.taps,
+                        extra_used,
+                        entry.remembered,
+                        cost,
+                    )
+                };
+                let Ok(wasteful) = wasteful else {
                     *full = true;
                     return;
                 };
-                // The waste test counts a counted source as it is before the payment.
-                if (wasteful && !recount::applies(sources)) || !accepted(candidate) {
+                if wasteful || !accepted(candidate) {
                     return;
                 }
                 // An exhaust mana ability is spent only where no plan that keeps it pays.
@@ -179,7 +184,8 @@ pub(in crate::mana) fn each_plan<L: Layout>(
                 *full = true;
                 return;
             };
-            if (!wasteful || recount::applies(sources)) && !on_plan(entry, std::mem::take(sequence)) {
+            if (!wasteful || recount::applies(sources)) && !on_plan(entry, std::mem::take(sequence))
+            {
                 *stop = true;
             }
         },
@@ -555,7 +561,15 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         self.sequence.restricted_spend = restricted_spend;
         if self.recounts {
             let (s, t, player) = self.board;
-            match recount::settle(s, t, player, self.sources, &mut found, &mut self.sequence, rest) {
+            match recount::settle(
+                s,
+                t,
+                player,
+                self.sources,
+                &mut found,
+                &mut self.sequence,
+                rest,
+            ) {
                 Ok(true) => {}
                 Ok(false) => return false,
                 Err(_) => {
