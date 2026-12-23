@@ -672,7 +672,11 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
     if let Some(layer) = ability.layer() {
         recipes.extend(graveyard_grants(layer.modifications));
         match layer.condition {
-            Some(Condition::Compare(Amount::Life(whose), _, Amount::Fixed(n))) => {
+            Some(Condition::Compare(
+                Amount::Life(whose) | Amount::Fewest(whose, &Amount::Life(Players::You)),
+                _,
+                Amount::Fixed(n),
+            )) => {
                 recipes.extend(
                     players(whose)
                         .iter()
