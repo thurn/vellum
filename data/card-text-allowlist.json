@@ -1163,5 +1163,22 @@
       "fire"
     ],
     "extra": []
+  },
+  "Dreamdew Entrancer": {
+    "reason": "wording",
+    "note": "The renderer says \"if that creature is a permanent you control\" for Oracle's \"if you control that creature\". Same object, same controller test.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Valley Rotcaller": {
+    "reason": "wording",
+    "note": "The renderer says each opponent loses life equal to the count and you gain 1 life for each of the same permanents. Both amounts are the Oracle text's X, read in one resolution with nothing able to change the count in between.",
+    "missing": [],
+    "extra": [
+      "1",
+      "and/or"
+    ]
   }
 }
