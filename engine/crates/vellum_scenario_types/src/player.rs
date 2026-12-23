@@ -379,7 +379,7 @@ impl Player {
     }
 
     /// The first permanent named `card` they control, a card, has this power and toughness.
-    pub const fn pt(self, card: &'static str, power: i8, toughness: i8) -> Action {
+    pub const fn pt(self, card: &'static str, power: i16, toughness: i16) -> Action {
         Action::assert(Assertion::Pt {
             player: self.0,
             card,
@@ -390,7 +390,7 @@ impl Player {
     }
 
     /// The first token named `card` they control has this power and toughness.
-    pub const fn token_pt(self, card: &'static str, power: i8, toughness: i8) -> Action {
+    pub const fn token_pt(self, card: &'static str, power: i16, toughness: i16) -> Action {
         Action::assert(Assertion::Pt {
             player: self.0,
             card,
@@ -413,7 +413,7 @@ impl Player {
 
     /// The first object named `card` in `zone` has this power and toughness: a permanent they
     /// control, a spell they control on the stack, or a card they own elsewhere.
-    pub const fn pt_in(self, zone: Zone, card: &'static str, power: i8, toughness: i8) -> Action {
+    pub const fn pt_in(self, zone: Zone, card: &'static str, power: i16, toughness: i16) -> Action {
         Action::assert(Assertion::PtIn {
             player: self.0,
             zone,

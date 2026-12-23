@@ -71,8 +71,9 @@ pub fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
         for (i, a) in face.abilities.iter().enumerate() {
             // A keyword that lets a card be one of two commanders works before a Commander
             // game begins and in no zone of a game of two (see CR 702.124a), so no game
-            // can exercise it: the render tests cover what it says.
-            if a.commander_keyword_of().is_some() {
+            // can exercise it: the render tests cover what it says. So does "A deck can have any
+            // number of cards named [this]".
+            if a.commander_keyword_of().is_some() || a.is_any_number_in_deck() {
                 continue;
             }
             parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));

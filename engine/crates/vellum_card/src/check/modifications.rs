@@ -204,6 +204,13 @@ impl Scope<'_> {
                     Ok(())
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
+                // "Double" and "triple" of the power, the toughness or both.
+                Modification::MultiplyPt {
+                    factor: 2 | 3,
+                    power,
+                    toughness,
+                } if power || toughness => Ok(()),
+                Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
                 // "It loses [an ability of its own]": a resolving effect may name an ability
                 // of the face of the permanent it is on, as Animate Dead's enters ability
                 // does of its enchant ability.
@@ -230,6 +237,7 @@ impl Scope<'_> {
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
@@ -263,6 +271,7 @@ impl Scope<'_> {
             }
             // Only a resolving effect says it (`resolved_modifications`).
             Modification::GrantOthers => Err(Malformed::GrantOthers),
+            Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
             // A definition of neither number does nothing.
             Modification::DefinePt {
                 power: None,
@@ -314,6 +323,7 @@ impl Scope<'_> {
             | Modification::AddKeywords(_)
             | Modification::Grant(_)
             | Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes
             | Modification::LoseKeywords(_)

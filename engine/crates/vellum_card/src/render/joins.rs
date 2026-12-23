@@ -446,7 +446,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::ReturnTransformed {
                 cards: Objects::This | Objects::Those,
                 ..
-            }
+            } | Effect::ReturnToBattlefield(Objects::Those)
         )
     )
 }

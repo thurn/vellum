@@ -437,15 +437,22 @@ impl Ctx {
         if self.add_special_alternatives(noun, filters) {
             return;
         }
-        let simple = filters
-            .iter()
-            .all(|f| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_)));
+        let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
+        // "Artifact creatures and Heroes": a pair of types is one kind of its own.
+        let simple = filters.iter().all(|f| {
+            typed(f)
+                || matches!(f, Filter::All(parts) if parts.len() == 2 && parts.iter().all(typed))
+        });
         if simple {
             let mut kinds = Vec::new();
             for &each in filters {
                 let mut one = Noun::default();
                 self.add(&mut one, each, kind);
-                kinds.extend(one.kinds);
+                if let Filter::All(_) = each {
+                    kinds.push(one.singular(kind));
+                } else {
+                    kinds.extend(one.kinds);
+                }
             }
             noun.kind_or_adjective(kinds);
         } else if (Noun::head(kind).is_some() && kind != Kind::Player)

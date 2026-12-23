@@ -317,6 +317,7 @@ impl Ctx {
             | Amount::Times(..)
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Greatest(..)

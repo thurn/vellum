@@ -211,6 +211,10 @@ impl<L: Layout> Scene<'_, L> {
                 .value(*amount)?
                 .checked_add(n.into())
                 .ok_or(Full::here())?,
+            Amount::Sum(a, b) => self
+                .value(*a)?
+                .checked_add(self.value(*b)?)
+                .ok_or(Full::here())?,
             // See CR 107.1b: a negative result is 0.
             Amount::Difference(from, less) => {
                 (self.value(*from)?.saturating_sub(self.value(*less)?)).max(0)

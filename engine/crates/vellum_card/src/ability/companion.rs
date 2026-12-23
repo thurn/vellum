@@ -17,6 +17,24 @@ pub struct DeckCondition {
 }
 
 impl Ability {
+    /// "A deck can have any number of cards named [this].", which changes how many copies of the
+    /// card a constructed deck may hold ([CR 100.2a]): "A constructed deck may contain any number
+    /// of basic land cards and no more than four of any card with a particular English name other
+    /// than basic land cards." It works in no zone, so the rules of a game never read it, and
+    /// Vellum does not check how many copies a deck holds. Cid, Timeless Artificer.
+    ///
+    /// [CR 100.2a]: https://yawgatog.com/resources/magic-rules/#R1002a
+    pub const ANY_NUMBER_IN_DECK: Ability = Ability {
+        of_kind: OfKind::AnyNumberInDeck,
+        zones: ZoneSet::NONE,
+        ..Ability::of(AbilityKind::Static)
+    };
+
+    /// Whether this is [`Ability::ANY_NUMBER_IN_DECK`].
+    pub const fn is_any_number_in_deck(&self) -> bool {
+        matches!(self.of_kind, OfKind::AnyNumberInDeck)
+    }
+
     /// "Companion—Each [card `condition.each` accepts] in your starting deck [passes
     /// `condition.has`]" ([CR 702.139a]): "Companion is a keyword ability that functions
     /// outside the game. It’s written as “Companion—[Condition].” Before the game begins, you
@@ -39,6 +57,7 @@ impl Ability {
             OfKind::Companion(condition) => Some(condition),
             OfKind::OpeningHand
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::None
             | OfKind::CostLessBy(_)

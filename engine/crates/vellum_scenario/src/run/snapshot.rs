@@ -586,8 +586,8 @@ impl<L: Layout> Runner<L> {
             attached_to: object.attached_to().map(|host| self.snapshot_ref(host)),
             enchanted_player: object.enchanted_player(),
             pt: derived.types.contains(Types::CREATURE).then_some((
-                vellum_engine::SignedNumber::to_i8_saturating(derived.power),
-                vellum_engine::SignedNumber::to_i8_saturating(derived.toughness),
+                vellum_engine::SignedNumber::to_i16_saturating(derived.power),
+                vellum_engine::SignedNumber::to_i16_saturating(derived.toughness),
             )),
         }
     }

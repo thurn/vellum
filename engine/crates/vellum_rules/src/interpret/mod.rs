@@ -711,6 +711,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Half { .. }
         | Amount::Plus(..)
         | Amount::Difference(..)
+        | Amount::Sum(..)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

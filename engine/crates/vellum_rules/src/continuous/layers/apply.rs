@@ -320,6 +320,8 @@ fn read<L: Layout>(
         | Modification::AddKeywords(_)
         | Modification::Grant(_)
         | Modification::ModifyPt(..)
+        | Modification::ModifyPtLarge(..)
+        | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
@@ -580,6 +582,9 @@ fn defined<L: Layout>(
         Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
         Amount::Plus(n, amount) => defined(s, t, amount, by, member)?
             .checked_add(usize::from(n))
+            .ok_or(Full::here())?,
+        Amount::Sum(a, b) => defined(s, t, a, by, member)?
+            .checked_add(defined(s, t, b, by, member)?)
             .ok_or(Full::here())?,
         Amount::DividedBy { of, by: divisor } => {
             defined(s, t, of, by, member)? / usize::from(divisor)

@@ -423,8 +423,9 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
 
 /// A power or toughness change as Oracle prints it, a zero taking the other number's sign:
 /// "+1/+1", "-2/-0" ([CR 613.4c](https://yawgatog.com/resources/magic-rules/#R6134c)).
-pub(super) fn pt_change(power: i8, toughness: i8) -> String {
-    let sign = |n: i8, other: i8| {
+pub(super) fn pt_change(power: impl Into<i16>, toughness: impl Into<i16>) -> String {
+    let (power, toughness) = (power.into(), toughness.into());
+    let sign = |n: i16, other: i16| {
         if n > 0 || (n == 0 && other >= 0) {
             format!("+{n}")
         } else {

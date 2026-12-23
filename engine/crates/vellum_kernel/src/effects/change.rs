@@ -265,6 +265,10 @@ impl<L: Layout> LayerChange<L> {
             Modification::ModifyPt(power, toughness) => {
                 LayerChange::ModifyPt(L::Pt::from(power), L::Pt::from(toughness))
             }
+            Modification::ModifyPtLarge(power, toughness) => LayerChange::ModifyPt(
+                L::Pt::try_from_i64(power.into()).ok_or(Full::here())?,
+                L::Pt::try_from_i64(toughness.into()).ok_or(Full::here())?,
+            ),
             Modification::SwitchPt => LayerChange::SwitchPt,
             Modification::AddProtection(Protection::ColorWords(colors)) => {
                 LayerChange::AddProtection(colors.read(words))
@@ -275,8 +279,8 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddProtection(Protection::From(_)) => {
                 LayerChange::AddProtection(Colors::NONE)
             }
-            Modification::GrantOthers => {
-                unreachable!("a resolving effect settles each ability it grants by itself")
+            Modification::GrantOthers | Modification::MultiplyPt { .. } => {
+                unreachable!("a resolving effect settles each one by itself")
             }
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
@@ -557,6 +561,8 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddKeywords(_)
         | Modification::Grant(_)
         | Modification::ModifyPt(..)
+        | Modification::ModifyPtLarge(..)
+        | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)

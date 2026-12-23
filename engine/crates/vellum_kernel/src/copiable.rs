@@ -288,7 +288,8 @@ impl<L: Layout> Copiable<L> {
     /// - [`CopyChange::AddSubtype`] and [`CopyChange::AddKeywords`] add values already present.
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
-    /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`] and [`CopyChange::Colors`] set a value, and the last
+    /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`] and
+    ///   [`CopyChange::Colors`] set a value, and the last
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
     ///   the same value only changes nothing if the earlier exception is the last one, so no
@@ -311,7 +312,9 @@ impl<L: Layout> Copiable<L> {
             CopyChange::AddSubtype(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => true,
-            CopyChange::PowerToughness(..) | CopyChange::Name(_) => last,
+            CopyChange::PowerToughness(..) | CopyChange::Name(_) | CopyChange::CreatureType(_) => {
+                last
+            }
             CopyChange::Colors(_) => last && self.read.at(place) == read,
         })
     }
@@ -434,7 +437,14 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::AddSubtype(subtype) if types.intersects(subtype.card_type()) => {
                     subtypes.with(t.subtypes(), subtype)
                 }
+                // See CR 205.1a: "when an effect sets one or more of an object's subtypes, the new
+                // subtype(s) replaces any existing subtypes from the appropriate set".
+                CopyChange::CreatureType(subtype) if types.intersects(subtype.card_type()) => {
+                    (subtypes.without_types(t.subtypes(), subtype.card_type()))
+                        .with(t.subtypes(), subtype)
+                }
                 CopyChange::AddSubtype(_)
+                | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
@@ -469,6 +479,7 @@ impl<L: Layout> Copiable<L> {
                         | CopyChange::Colors(_)
                         | CopyChange::WithoutSupertypes(_)
                         | CopyChange::WithSupertypes(_)
+                        | CopyChange::CreatureType(_)
                         | CopyChange::AddSubtype(_)
                         | CopyChange::Name(_)
                         | CopyChange::WithoutManaCost
@@ -709,6 +720,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
                 CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::WithSupertypes(_)

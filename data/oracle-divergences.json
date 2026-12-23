@@ -1041,5 +1041,12 @@
     "scenario": "a blighted Urborg still makes the other lands Swamps and is none itself",
     "cr": "CR 613.6 (https://yawgatog.com/resources/magic-rules/#R6136): \"If an effect should be applied in different layers and/or sublayers, the parts of the effect each apply in their appropriate ones. If an effect starts to apply in one layer and/or sublayer, it will continue to be applied to the same set of objects in each other applicable layer and/or sublayer, even if the ability generating the effect is removed during this process.\"",
     "reason": "Forge stops applying Urborg, Tomb of Yawgmoth's static ability once Ultima's effect takes its abilities in layer 6, though the ability had already started to apply in layer 4."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yuna, Hope of Spira",
+    "scenario": "generated 123: reach P0's End on the battlefield",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it's on the battlefield and also to an object that's given counters as it enters the battlefield.\"",
+    "reason": "XMage puts an Aura that no one cast onto the battlefield through AuraReplacementEffect, which never applies the counters it enters with, so the Aura Yuna returns has no finality counter. Forge agrees with Vellum."
   }
 ]

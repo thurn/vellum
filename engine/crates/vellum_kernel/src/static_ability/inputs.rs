@@ -243,6 +243,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => counts(amount, kind),
+            Amount::Sum(a, b) => counts(a, kind) || counts(b, kind),
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
@@ -322,6 +323,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_life(amount),
+        Amount::Sum(a, b) => reads_life(a) || reads_life(b),
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
@@ -376,6 +378,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_hand(amount),
+        Amount::Sum(a, b) => reads_hand(a) || reads_hand(b),
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
@@ -431,6 +434,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => reads_graveyards(amount),
+        Amount::Sum(a, b) => reads_graveyards(a) || reads_graveyards(b),
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany

@@ -171,7 +171,7 @@ pub struct PermanentState {
     pub attached_to: Option<SnapshotRef>,
     pub enchanted_player: Option<Seat>,
     /// Power and toughness of a creature.
-    pub pt: Option<(i8, i8)>,
+    pub pt: Option<(i16, i16)>,
 }
 
 /// A fact about the current position.
@@ -286,8 +286,8 @@ pub enum Assertion {
         player: Seat,
         card: &'static str,
         token: bool,
-        power: i8,
-        toughness: i8,
+        power: i16,
+        toughness: i16,
     },
     /// Whether the first permanent named `card` that `player` controls is a creature.
     Creature {
@@ -339,8 +339,8 @@ pub enum Assertion {
         player: Seat,
         zone: Zone,
         card: &'static str,
-        power: i8,
-        toughness: i8,
+        power: i16,
+        toughness: i16,
     },
     /// The current state of the permanent identified by `object`.
     PermanentState {

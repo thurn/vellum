@@ -34,7 +34,7 @@ pub mod scenarios {
     const FANATIC: &str = Card::FanaticOfXenagos;
     const LANDS: &[&str] = &[Card::Mountain, Card::Forest, Card::Forest];
 
-    const fn fanatic_state(size: i8, keywords: Keywords) -> Action {
+    const fn fanatic_state(size: i16, keywords: Keywords) -> Action {
         Action::assert(Assertion::PermanentState {
             object: SnapshotRef {
                 zone: Zone::Battlefield,

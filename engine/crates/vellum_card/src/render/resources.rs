@@ -208,6 +208,7 @@ impl Ctx {
             | Amount::Half { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
@@ -266,6 +267,7 @@ impl Ctx {
             | Amount::Half { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
@@ -337,6 +339,7 @@ impl Ctx {
                         | Amount::Times(..)
                         | Amount::Plus(..)
                         | Amount::Difference(..)
+                        | Amount::Sum(..)
                         | Amount::DividedBy { .. }
                         | Amount::Half { .. }
                         | Amount::Greatest(..)
@@ -556,6 +559,7 @@ impl Ctx {
                 | Amount::Half { .. }
                 | Amount::Plus(..)
                 | Amount::Difference(..)
+                | Amount::Sum(..)
                 | Amount::Greatest(..)
                 | Amount::Distinct(..)
                 | Amount::Party(_)
@@ -636,6 +640,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Times(..)
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Greatest(..)

@@ -56,6 +56,7 @@ fixed in the same session. Newest first.
   table refused a cost rule about the permanent itself, so Firion's card could
   not be played. Both now accept a cost rule. Guard: the rules-library scenario
   of Firion's token.
+
 - **Damage moved to a creature still counted as dealt to a player.** With Great
   Power's "All damage that would be dealt to you is dealt to enchanted creature
   instead" sent a spell's damage to the creature, but "if a player is dealt

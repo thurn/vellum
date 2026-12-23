@@ -66,6 +66,9 @@ pub enum Malformed {
     /// [`Modification::GrantOthers`] of a face that doesn't grant its other abilities, or
     /// outside a resolving effect.
     GrantOthers,
+    /// [`Modification::MultiplyPt`] outside a resolving effect, by other than 2 or 3, or of neither
+    /// power nor toughness.
+    MultiplyPt,
     /// [`crate::TargetSpec::different`] where no two targets can be compared by the quality.
     Different,
     /// [`crate::TargetSpec::exactly_x`] on anything but a spell's own target.
@@ -394,6 +397,9 @@ impl Malformed {
             }
             Malformed::GrantOthers => {
                 "`Modification::GrantOthers` belongs in an `Effect::Modify` of the last of the face's `.abilities(...)`, followed by `.grants_its_others()`, and the abilities and keywords it grants must fit in `MODIFY_PARTS` with the effect's other parts"
+            }
+            Malformed::MultiplyPt => {
+                "`Modification::MultiplyPt` belongs in an `Effect::Modify`, with a `factor` of 2 or 3 and at least one of `power` and `toughness`"
             }
             Malformed::Different => {
                 "`TargetSpec::different` takes a quality with one value for each object, `Quality::Name` or `Quality::Power`, on a spec that chooses several objects and requires none"

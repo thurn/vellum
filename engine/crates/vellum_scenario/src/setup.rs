@@ -1,7 +1,7 @@
 //! A scenario's starting position (architecture §17.1): every card starts in its owner's
 //! library, in slots numbered as [`Slots`] says, and moves to its zone.
 
-use vellum_engine::card::{CardShape, Colors, FaceIx};
+use vellum_engine::card::{CardShape, Colors, Effect, FaceIx, Modification};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::LinkKind;
 use vellum_engine::state::{CounterKind, Memo, Tracker};
@@ -68,10 +68,11 @@ pub(crate) fn setup(
     Ok((t, s))
 }
 
-/// Starts in Small if the deal fits, the cards cannot start a subgame and none records the mana
-/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]). A game in a
+/// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
+/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), and none changes a
+/// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
-/// decisions in a subgame or after an activation that records mana.
+/// decisions in a subgame, after an activation that records mana or after such a change.
 pub fn with_layout<T, Context>(
     cards: &'static CardTable,
     scenario: &Scenario,
@@ -84,6 +85,7 @@ pub fn with_layout<T, Context>(
     let seed = scenario.setup.seed;
     if !has_subgame_card(&t)
         && !t.can(Capability::SpentOnX)
+        && !has_large_change(&t)
         && let Ok(s) = State::new(&t, seed, Profile::EXACT)
     {
         let s = arrange(&t, s, scenario, slots)?;
@@ -102,6 +104,23 @@ fn has_subgame_card(table: &GameTable) -> bool {
             face.abilities
                 .iter()
                 .any(vellum_engine::card::Ability::starts_subgame)
+        })
+    })
+}
+
+fn has_large_change(table: &GameTable) -> bool {
+    let large = |parts: &[Modification]| {
+        (parts.iter()).any(|part| matches!(part, Modification::ModifyPtLarge(..)))
+    };
+    table.indices::<LargeCardIx>().any(|card| {
+        let faces = table.def(card).faces;
+        (faces.iter().flat_map(|face| face.abilities.iter().chain(face.grants))).any(|ability| {
+            ability.layer().is_some_and(|layer| large(layer.modifications))
+                || ability.data_effects().any(|effect| {
+                    effect.any(&|effect| {
+                        matches!(effect, Effect::Modify { modifications, .. } if large(modifications))
+                    })
+                })
         })
     })
 }

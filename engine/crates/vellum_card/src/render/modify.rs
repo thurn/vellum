@@ -108,6 +108,13 @@ impl Ctx {
         if let Amount::Count(objects) = power {
             return format!("+1/+1 for each {}", self.one_of_counted(*objects));
         }
+        if let Amount::Sum(Amount::Count(a), Amount::Count(b)) = power {
+            let first = self.one_of_counted(**a);
+            return format!(
+                "+1/+1 for each {first} and each {}",
+                self.one_of_counted(**b)
+            );
+        }
         if let Amount::Counters(objects, kind) = power {
             return format!(
                 "+1/+1 for each {} counter on {}",
@@ -365,6 +372,8 @@ impl Ctx {
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
+                | Modification::MultiplyPt { .. }
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
@@ -442,6 +451,8 @@ impl Ctx {
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
+                | Modification::MultiplyPt { .. }
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
@@ -578,6 +589,21 @@ impl Ctx {
             }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
+            Modification::ModifyPtLarge(p, t) => {
+                format!("{} {}", verb("gets", "get"), pt_change(p, t))
+            }
+            Modification::MultiplyPt {
+                factor,
+                power,
+                toughness,
+            } => {
+                let times = if factor == 2 { "double" } else { "triple" };
+                return Said::Clause(match (power, toughness) {
+                    (true, true) => format!("{times} {} power and toughness", possessive(who)),
+                    (true, false) => format!("{times} the power of {who}"),
+                    (false, _) => format!("{times} the toughness of {who}"),
+                });
+            }
             Modification::ModifyPtBy {
                 power,
                 toughness,

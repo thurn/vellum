@@ -28,6 +28,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost

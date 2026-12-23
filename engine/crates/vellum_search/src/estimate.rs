@@ -365,6 +365,7 @@ fn hinders(modification: Modification) -> bool {
     match modification {
         Modification::Control | Modification::LoseAllAbilities => true,
         Modification::ModifyPt(power, toughness) => power < 0 || toughness < 0,
+        Modification::ModifyPtLarge(power, toughness) => power < 0 || toughness < 0,
         _ => false,
     }
 }

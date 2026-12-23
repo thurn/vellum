@@ -159,6 +159,15 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        Amount::Sum(a, b) => {
+            let mut out = vec![
+                ("only the first".to_owned(), *a),
+                ("only the second".to_owned(), *b),
+            ];
+            out.extend((amounts(*a).into_iter()).map(|(name, a)| (name, Amount::Sum(leak(a), b))));
+            out.extend((amounts(*b).into_iter()).map(|(name, b)| (name, Amount::Sum(a, leak(b)))));
+            out
+        }
         Amount::Difference(from, less) => {
             let mut out = vec![("the whole of it".to_owned(), *from)];
             out.extend(

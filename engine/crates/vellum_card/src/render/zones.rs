@@ -58,6 +58,9 @@ impl Ctx {
     /// creatures"), and [`Ctx::objects`] otherwise ("all creatures", "all Sliver
     /// creatures").
     pub(super) fn modified_objects(&mut self, objects: Objects) -> String {
+        if let Some(said) = self.this_and_group(objects) {
+            return said;
+        }
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,

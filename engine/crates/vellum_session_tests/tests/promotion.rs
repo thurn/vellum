@@ -11,9 +11,9 @@ use vellum_card::effect::build::{create_tokens, permit_cast, sequence, you};
 use vellum_card::{CastTerms, Duration, Effect};
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    CABAL_COFFERS, COUNTERSPELL, DARK_RITUAL, DOUBLING_SEASON, ISLAND, KALONIAN_HYDRA, MANA_FLARE,
-    MANA_REFLECTION, OVERLORD_OF_THE_MISTMOORS, PLAINS, SNAPCASTER_MAGE, STRIP_MINE, SWAMP,
-    WINDS_OF_ABANDON,
+    CABAL_COFFERS, COUNTERSPELL, DARK_RITUAL, DOUBLING_SEASON, ISLAND, JUMBO_CACTUAR,
+    KALONIAN_HYDRA, MANA_FLARE, MANA_REFLECTION, OVERLORD_OF_THE_MISTMOORS, PLAINS,
+    SNAPCASTER_MAGE, STRIP_MINE, SWAMP, WINDS_OF_ABANDON,
 };
 use vellum_cards::tokens::TREASURE;
 use vellum_engine::card::{
@@ -652,5 +652,41 @@ fn sources_past_small_play_on_in_large() {
         most_permanents,
         40 + 1 + usize::from(TREASURES) + 1,
         "the Snapcaster joined the Islands, the hoard and its Treasures"
+    );
+}
+
+/// Two Jumbo Cactuars attack each turn, each with +9999/+0.
+const CACTUARS: Scenario = Scenario::new("cactuars")
+    .battlefield(P0, &[JUMBO_CACTUAR, JUMBO_CACTUAR])
+    .library(P0, &[PLAINS; 5])
+    .life(P1, 30_000)
+    .library(P1, &[PLAINS; 5]);
+
+#[test]
+fn a_power_past_the_small_numbers_plays_on_in_large() {
+    let mut game = game(
+        &CARDS,
+        &CACTUARS,
+        |t| Script::new(t, &[], true),
+        random,
+        StopsSetting::default(),
+    );
+    let mut lives = Vec::new();
+    let outcome = play(&mut game, |_, large| {
+        if let Some(s) = large {
+            let life = s.player(Seat::P1).life();
+            if lives.last() != Some(&life) {
+                lives.push(life);
+            }
+        }
+    });
+    assert!(
+        matches!(outcome, OutcomeView::Win { winner, .. } if winner == Side::YOU),
+        "the second attack wins, not a stall: {outcome:?}"
+    );
+    assert_eq!(
+        lives,
+        [30_000, 10_000, -10_000],
+        "each attack deals 20000 damage"
     );
 }

@@ -410,7 +410,7 @@ struct PermanentStateDef {
         skip_serializing_if = "Option::is_none"
     )]
     enchanted_player: Option<Seat>,
-    pt: Option<(i8, i8)>,
+    pt: Option<(i16, i16)>,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `serialize_with` calls
@@ -550,8 +550,8 @@ enum AssertionDef {
         player: Seat,
         card: &'static str,
         token: bool,
-        power: i8,
-        toughness: i8,
+        power: i16,
+        toughness: i16,
     },
     Creature {
         #[serde(serialize_with = "seat")]
@@ -603,8 +603,8 @@ enum AssertionDef {
         #[serde(serialize_with = "variant")]
         zone: Zone,
         card: &'static str,
-        power: i8,
-        toughness: i8,
+        power: i16,
+        toughness: i16,
     },
     PermanentState {
         #[serde(with = "SnapshotRefDef")]
