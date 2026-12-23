@@ -509,9 +509,7 @@ pub enum Taken {
     /// controller of the spell or ability follows its instructions in the order written").
     /// `other` is who takes turns with you. With fewer cards the order is the same and stops
     /// when none is left (CR 609.3).
-    Alternate {
-        other: Players,
-    },
+    Alternate { other: Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

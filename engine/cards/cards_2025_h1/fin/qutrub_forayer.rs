@@ -11,19 +11,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::QutrubForayer
-    .abilities(&[Ability::triggered(&Trigger::ENTERS).choosing(&Modal::choose_one(&[
-        Mode::new(
-            &destroy(target()),
-            &[TargetSpec::permanent(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::DealtDamageThisTurn,
-            ]))],
-        ),
-        Mode::new(
-            &exile(target()),
-            &[TargetSpec::up_to(2, TargetKind::GraveyardCard, Filter::Any).same_owner()],
-        ),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).choosing(&Modal::choose_one(&[
+            Mode::new(
+                &destroy(target()),
+                &[TargetSpec::permanent(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::DealtDamageThisTurn,
+                ]))],
+            ),
+            Mode::new(
+                &exile(target()),
+                &[TargetSpec::up_to(2, TargetKind::GraveyardCard, Filter::Any).same_owner()],
+            ),
+        ])),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

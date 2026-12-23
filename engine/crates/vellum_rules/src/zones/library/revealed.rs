@@ -180,7 +180,13 @@ pub(super) fn alternate<L: Layout>(
                 Zone::Library
             };
             if yours {
-                zones::move_all_by(run.game(), player, Bitboard::single(card), to, Reason::Effect)?;
+                zones::move_all_by(
+                    run.game(),
+                    player,
+                    Bitboard::single(card),
+                    to,
+                    Reason::Effect,
+                )?;
             } else {
                 super::put_on_bottom_in_random_order(run.game(), player, Bitboard::single(card))?;
             }

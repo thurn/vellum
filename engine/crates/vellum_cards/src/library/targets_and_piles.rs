@@ -95,24 +95,25 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
 ];
 
 /// Qutrub Forayer exiles two cards of one graveyard, although each player's has cards.
-pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Qutrub Forayer exiles two cards from a single graveyard",
-)
-.interaction(&[BOLT, RING])
-.battlefield(P0, &[SWAMP, SWAMP, SWAMP])
-.hand(P0, &[FORAYER])
-.graveyard(P0, &[BOLT])
-.graveyard(P1, &[COUNTERSPELL, RING])
-.actions(&[
-    ME.casts(FORAYER),
-    Resolve,
-    ME.target_count(2),
-    ME.targets(COUNTERSPELL),
-    Resolve,
-    THEM.has(Zone::Exile, COUNTERSPELL, 1),
-    THEM.has(Zone::Exile, RING, 1),
-    ME.has(Zone::Graveyard, BOLT, 1),
-])];
+pub const FORAYER_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Qutrub Forayer exiles two cards from a single graveyard")
+            .interaction(&[BOLT, RING])
+            .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+            .hand(P0, &[FORAYER])
+            .graveyard(P0, &[BOLT])
+            .graveyard(P1, &[COUNTERSPELL, RING])
+            .actions(&[
+                ME.casts(FORAYER),
+                Resolve,
+                ME.target_count(2),
+                ME.targets(COUNTERSPELL),
+                Resolve,
+                THEM.has(Zone::Exile, COUNTERSPELL, 1),
+                THEM.has(Zone::Exile, RING, 1),
+                ME.has(Zone::Graveyard, BOLT, 1),
+            ]),
+    ];
 
 /// Omega taps one of the opponent's nonland permanents, one that was tapped already too, and
 /// counts two nonbasic lands.
@@ -165,25 +166,26 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
 
 /// Memories Returning: you take Millikin, the opponent bottoms Lightning Bolt, you take
 /// Counterspell, the opponent bottoms Jayemdae Tome, and the last card comes to you.
-pub const MEMORIES_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Memories Returning takes turns with the opponent over five cards",
-)
-.interaction(&[RING, BOLT, TOME])
-.battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
-.hand(P0, &[MEMORIES])
-.library(P0, &[RING, BOLT, COUNTERSPELL, TOME, PLAINS, SWAMP])
-.actions(&[
-    ME.casts(MEMORIES),
-    Resolve,
-    ME.picks(RING),
-    THEM.picks(BOLT),
-    ME.picks(COUNTERSPELL),
-    THEM.picks(TOME),
-    ME.has(Zone::Hand, RING, 1),
-    ME.has(Zone::Hand, COUNTERSPELL, 1),
-    ME.has(Zone::Hand, PLAINS, 1),
-    ME.library_top(&[SWAMP, BOLT, TOME]),
-])];
+pub const MEMORIES_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Memories Returning takes turns with the opponent over five cards")
+            .interaction(&[RING, BOLT, TOME])
+            .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[MEMORIES])
+            .library(P0, &[RING, BOLT, COUNTERSPELL, TOME, PLAINS, SWAMP])
+            .actions(&[
+                ME.casts(MEMORIES),
+                Resolve,
+                ME.picks(RING),
+                THEM.picks(BOLT),
+                ME.picks(COUNTERSPELL),
+                THEM.picks(TOME),
+                ME.has(Zone::Hand, RING, 1),
+                ME.has(Zone::Hand, COUNTERSPELL, 1),
+                ME.has(Zone::Hand, PLAINS, 1),
+                ME.library_top(&[SWAMP, BOLT, TOME]),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
