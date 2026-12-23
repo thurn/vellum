@@ -695,32 +695,7 @@ impl CloudLauncher {
                         &session.ticket,
                         summary.as_deref(),
                     ));
-                    return match self.release_cloud_hold(
-                        &session.ticket,
-                        Some(&session.session),
-                        &reason,
-                        true,
-                    ) {
-                        Some(true) => {
-                            self.record_preclaim_failure(provider, &reason);
-                            false
-                        }
-                        // Keep following a worker that claimed between the status and the release.
-                        Some(false) => match self.hub.status() {
-                            Ok(fleet) => {
-                                let claimed = fleet.sessions.iter().any(|open| {
-                                    open.session.as_deref() == Some(session.session.as_str())
-                                });
-                                if claimed {
-                                    self.change(session, |s| s.claimed = true);
-                                    self.clear_preclaim_failure(provider);
-                                }
-                                claimed
-                            }
-                            Err(_) => true,
-                        },
-                        None => true,
-                    };
+                    return self.release_ended_turn(session, &reason);
                 }
                 _ => {}
             }

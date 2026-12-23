@@ -137,6 +137,33 @@ enum Delivery {
 }
 
 impl CloudLauncher {
+    /// Gives back the ticket of a thread whose turn ended before it claimed. Returns whether to
+    /// go on following the thread.
+    pub(super) fn release_ended_turn(&self, session: &Followed, reason: &str) -> bool {
+        match self.release_cloud_hold(&session.ticket, Some(&session.session), reason, true) {
+            Some(true) => {
+                self.record_preclaim_failure(session.provider(), reason);
+                false
+            }
+            // Keep following a worker that claimed between the status and the release.
+            Some(false) => match self.hub.status() {
+                Ok(fleet) => {
+                    let claimed = fleet
+                        .sessions
+                        .iter()
+                        .any(|open| open.session.as_deref() == Some(session.session.as_str()));
+                    if claimed {
+                        self.change(session, |s| s.claimed = true);
+                        self.clear_preclaim_failure(session.provider());
+                    }
+                    claimed
+                }
+                Err(_) => true,
+            },
+            None => true,
+        }
+    }
+
     /// The Codex client and driver, or why a Codex session cannot start here.
     fn codex(&self) -> std::result::Result<(&dyn CodexCloud, &CodexDriver), String> {
         let client = self
