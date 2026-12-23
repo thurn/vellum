@@ -8,6 +8,7 @@
 //! your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by
 //! {X}, where X is its power. Then exile the spell.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

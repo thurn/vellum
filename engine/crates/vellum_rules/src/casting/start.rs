@@ -481,7 +481,12 @@ pub(crate) fn permission<L: Layout>(
             && permission_met(s, t, p)
     });
     match found {
-        Some(p) if matches!(p.terms.status, PermitStatus::Plotted | PermitStatus::Harmonized) => {
+        Some(p)
+            if matches!(
+                p.terms.status,
+                PermitStatus::Plotted | PermitStatus::Harmonized
+            ) =>
+        {
             particular_permission(s, t, player, slot, face)
         }
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
@@ -645,9 +650,8 @@ fn offer_any_number<L: Layout>(
     face: CastFace,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut cast = Bitboard::EMPTY;
-    while let Some(slot) = offer_spell(
-        game, resolution, cards, player, terms, below, false, face,
-    )? {
+    while let Some(slot) = offer_spell(game, resolution, cards, player, terms, below, false, face)?
+    {
         cast.insert(slot);
         cards.remove(slot);
     }

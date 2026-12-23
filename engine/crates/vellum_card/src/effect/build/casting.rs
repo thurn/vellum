@@ -1,9 +1,7 @@
 //! Builders for instructions that let a player cast a card.
 
 use crate::continuous::Duration;
-use crate::effect::{
-    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players,
-};
+use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players};
 
 /// [`Effect::GainGraveyardCast`] of flashback: "[cards] gain flashback until end of turn. The
 /// flashback cost is equal to its mana cost." A keyword ability granted to a card that is no

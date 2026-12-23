@@ -31,16 +31,17 @@ pub(crate) fn of<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Fa
 #[cold]
 #[inline(never)]
 fn granted<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> Keywords {
-    (s.rules_for(player).common(t.rules_of(RuleKind::GrantPayment)))
-        .iter()
-        .fold(Keywords::NONE, |given, id| {
-            let Governed::GrantPayment { spells, keyword } = t.rule(id).what else {
-                unreachable!("a rule of kind GrantPayment");
-            };
-            if rule_change::accepts(spells, face, 0) {
-                given.union(keyword)
-            } else {
-                given
-            }
-        })
+    (s.rules_for(player)
+        .common(t.rules_of(RuleKind::GrantPayment)))
+    .iter()
+    .fold(Keywords::NONE, |given, id| {
+        let Governed::GrantPayment { spells, keyword } = t.rule(id).what else {
+            unreachable!("a rule of kind GrantPayment");
+        };
+        if rule_change::accepts(spells, face, 0) {
+            given.union(keyword)
+        } else {
+            given
+        }
+    })
 }

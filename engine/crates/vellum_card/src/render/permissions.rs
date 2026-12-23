@@ -10,9 +10,7 @@ use crate::characteristics::Keywords;
 use crate::continuous::{
     Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, When,
 };
-use crate::effect::{
-    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players,
-};
+use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 

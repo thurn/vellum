@@ -3,8 +3,8 @@
 //!
 //! Implements: none. Adds the definitions whose abilities the rules match.
 
-use vellum_card::designations::{CITYS_BLESSING, SPEED, SUSPEND};
 use vellum_card::definition::Shape;
+use vellum_card::designations::{CITYS_BLESSING, SPEED, SUSPEND};
 use vellum_card::{CardDef, PlayerDesignation};
 
 use super::capability::{Capabilities, Capability};

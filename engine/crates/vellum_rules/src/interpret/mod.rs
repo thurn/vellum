@@ -38,9 +38,9 @@ use crate::state::TriggeredAbility;
 use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Tracker, TriggerInfo};
 use crate::table::GameTable;
 
+pub(crate) use keyword::protect_next_spell;
 use own_amount::own_amount;
 pub use run::Run;
-pub(crate) use keyword::protect_next_spell;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;
 use scene::Registers;

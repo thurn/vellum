@@ -170,11 +170,7 @@ pub(super) fn graveyard_cast(
         GraveyardKeyword::Flashback => GraveyardKeyword::Harmonize,
         GraveyardKeyword::Harmonize => GraveyardKeyword::Flashback,
     };
-    add(
-        Kind::Keyword,
-        other.name().to_owned(),
-        gain(objects, other),
-    );
+    add(Kind::Keyword, other.name().to_owned(), gain(objects, other));
 }
 
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face

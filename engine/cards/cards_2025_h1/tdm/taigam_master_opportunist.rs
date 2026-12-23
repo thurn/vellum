@@ -7,6 +7,7 @@
 //! of its owner's upkeep, they remove a time counter. When the last is removed, they may play it
 //! without paying its mana cost. If it's a creature, it has haste.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

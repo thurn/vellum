@@ -78,7 +78,11 @@ impl Ctx {
             }
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 let who = self.player(player);
-                let casts = if player == Players::You { "cast" } else { "casts" };
+                let casts = if player == Players::You {
+                    "cast"
+                } else {
+                    "casts"
+                };
                 vec![format!(
                     "the next spell {who} {casts} this turn can't be countered"
                 )]
