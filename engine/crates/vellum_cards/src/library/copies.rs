@@ -170,7 +170,10 @@ pub const COPY_NAME: &[Scenario] = &[
             ME.pt(names::CHAMELEON_MASTER_OF_DISGUISE, 2, 1),
         ]),
     Scenario::new("A copy of Chameleon's copy has his name, so the legend rule keeps one")
-        .interaction(&[names::THALIA_GUARDIAN_OF_THRABEN, names::QUICKSILVER_GARGANTUAN])
+        .interaction(&[
+            names::THALIA_GUARDIAN_OF_THRABEN,
+            names::QUICKSILVER_GARGANTUAN,
+        ])
         .battlefield(P0, &[names::ISLAND; 11])
         .permanents(P0, THALIA)
         .hand(
@@ -295,7 +298,10 @@ const SPIDER_LANDS: &[&str] = &[names::ISLAND, names::ISLAND, names::SWAMP, name
 pub const COPY_ABILITY: &[Scenario] = &[
     Scenario::new("Peter Parker's Camera copies an activated ability with a new target")
         .interaction(&[names::PRODIGAL_SORCERER])
-        .battlefield(P0, &[names::PRODIGAL_SORCERER, names::ISLAND, names::ISLAND])
+        .battlefield(
+            P0,
+            &[names::PRODIGAL_SORCERER, names::ISLAND, names::ISLAND],
+        )
         .permanents(P0, CAMERA)
         .battlefield(P1, &[props::FLIER.card])
         .actions(&[

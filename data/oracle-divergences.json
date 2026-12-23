@@ -950,5 +950,12 @@
     "scenario": "a melded commander leaves as two cards and only the commander may be saved",
     "cr": "CR 903.9c (https://yawgatog.com/resources/magic-rules/#R9039c): \"If a commander is a melded permanent or a merged permanent and its owner chooses to put it into the command zone using the replacement effect described in rule 903.9b, that permanent and each component representing it that isn't a commander are put into the appropriate zone, and the card that represents it and is a commander is put into the command zone.\"",
     "reason": "Forge puts Bruna into the command zone with Gisela, though only Gisela is the commander. Bruna goes to its owner's hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Superior Spider-Man",
+    "scenario": "Superior Spider-Man exiles nothing once the copied card has left",
+    "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
+    "reason": "XMage's SuperiorSpiderManCopyEffect names the copied card by its ID alone (a FixedTarget with a dynamic zone change counter), so it exiles the card from its owner's hand after the copied Gravedigger's trigger has returned it there."
   }
 ]

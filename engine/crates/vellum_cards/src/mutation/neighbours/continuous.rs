@@ -421,9 +421,18 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         );
     }
     modifications::counter_rewrites(replacement, &mut out);
-    out.extend(modifications::copy_rewrites(replacement.rewrite).into_iter().map(|(name, r)| {
-        ("replacement rewrite", Kind::ReplacementRewrite, name, rewrite(r))
-    }));
+    out.extend(
+        modifications::copy_rewrites(replacement.rewrite)
+            .into_iter()
+            .map(|(name, r)| {
+                (
+                    "replacement rewrite",
+                    Kind::ReplacementRewrite,
+                    name,
+                    rewrite(r),
+                )
+            }),
+    );
     if let Rewrite::ToZone(zone) = replacement.rewrite {
         out.extend(operands::zones(zone).into_iter().map(|(name, zone)| {
             (
