@@ -15,12 +15,16 @@ need to see what changed, where it went and which choice caused it.
 ```sh
 just client spec counterspell
 just client spec counterspell counters-a-spell-into-its-owners-graveyard --seat you --film
+just client spec counterspell island ponder --layout both
 ```
 
 The first command lists every moment from both seats, with prompts, element
 trees and interface check results. The second shows one seat of one moment
 and prints paths to its film. Use the card name or slug. An unrecognized name
-prints suggestions.
+prints suggestions. To look at more than one card, name them all in one command,
+as the third does, with `--layout both` for desktop and phone: one client process
+describes every moment, which is many times faster than a command per card or
+layout. Send the output to a file when it covers many cards.
 
 For a closer look, use the recording name and seat printed by `spec`:
 

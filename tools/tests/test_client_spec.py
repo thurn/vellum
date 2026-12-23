@@ -8,58 +8,82 @@ import pytest
 from vellum_tools import specs
 from vellum_tools.client import spec
 
-RECORDINGS = [
-    {"name": "counterspell-targets", "seat": "you"},
-    {"name": "counterspell/a", "seat": "you"},
-    {"name": "counterspell/a", "seat": "opponent"},
-    {"name": "counterspell/b", "seat": "you"},
-]
+CHECK = "1 test, 0 faults in 0.1s"
 
 
-def stub(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+def moment(recording: str, seat: str, layout: str | None) -> dict[str, object]:
+    tree = "\n".join(f"line {n}" for n in range(60))
+    return {
+        "card": recording.split("/")[0],
+        "recording": recording,
+        "seat": seat,
+        "layout": layout,
+        "info": {"code": 0, "text": 'x: 1 views\nprompt:1  5ms  button "Next"\n'},
+        "trees": [{"at": "prompt:1", "code": 0, "text": tree}],
+        "check": {"code": 0, "text": CHECK},
+    }
+
+
+def stub(
+    monkeypatch: pytest.MonkeyPatch, moments: list[dict[str, object]] | None = None
+) -> list[list[str]]:
     ran: list[list[str]] = []
 
     def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         arguments = command[command.index("client") + 1 :]
         ran.append(arguments)
-        text = {
-            "list": json.dumps({"recordings": RECORDINGS}),
-            "info": 'x: 1 views\nprompt:1  5ms  button "Next"\nview:1  5ms',
-            "tree": "\n".join(f"line {n}" for n in range(60)),
-            "check": "1 test, 0 faults in 0.1s",
-            "film": "wrote /tmp/film.png (12 frames)",
-        }[arguments[0]]
+        text = (
+            json.dumps({"moments": moments or []})
+            if arguments[0] == "describe"
+            else "wrote /tmp/film.png (12 frames)"
+        )
         return subprocess.CompletedProcess(command, 0, stdout=text)
 
     monkeypatch.setattr(spec.subprocess, "run", run)
     monkeypatch.setattr(specs, "resolve", lambda names: [n.lower() for n in names])
+    monkeypatch.setattr(specs, "implemented", lambda: {"counterspell", "island"})
     return ran
 
 
-def test_each_moment_and_seat_runs_info_tree_and_check(
+def test_several_cards_are_described_by_one_command(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    ran = stub(monkeypatch)
-    assert spec.main_for(["Counterspell"]) == 0
-    verbs = [r[0] for r in ran]
-    assert verbs.count("info") == verbs.count("tree") == verbs.count("check") == 3
-    assert ["tree", "counterspell/a", "--seat", "opponent", "--at", "prompt:1"] in ran
+    ran = stub(
+        monkeypatch,
+        [
+            moment("counterspell/a", "you", "desktop"),
+            moment("island/a", "opponent", "phone"),
+        ],
+    )
+    assert spec.main_for(["Counterspell", "Island", "--layout", "both"]) == 0
+    assert ran == [
+        [
+            "describe",
+            "counterspell",
+            "island",
+            "--seats=you,opponent",
+            "--layouts=desktop,phone",
+        ]
+    ]
     out = capsys.readouterr().out
-    assert "... 20 more lines" in out and "counterspell-targets" not in out
+    assert "## island/a --seat opponent --layout phone" in out
+    assert "... 20 more lines" in out and f"no fault: {CHECK}" in out
 
 
 def test_a_moment_and_seat_narrow_the_recordings_and_film_draws_them(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    ran = stub(monkeypatch)
-    assert (
-        spec.main_for(
-            ["counterspell", "b", "--seat", "you", "--layout", "phone", "--film"]
-        )
-        == 0
-    )
-    assert all(r[4:6] == ["--layout", "phone"] for r in ran if r[0] != "list")
-    assert [r for r in ran if r[0] == "film"] == [
+    ran = stub(monkeypatch, [moment("counterspell/b", "you", "phone")])
+    arguments = ["counterspell", "b", "--seat", "you", "--layout", "phone", "--film"]
+    assert spec.main_for(arguments) == 0
+    assert ran[0] == [
+        "describe",
+        "counterspell",
+        "--seats=you",
+        "--layouts=phone",
+        "--moment=b",
+    ]
+    assert ran[1:] == [
         [
             "film",
             "counterspell/b",
@@ -72,6 +96,14 @@ def test_a_moment_and_seat_narrow_the_recordings_and_film_draws_them(
         ]
     ]
     assert "wrote /tmp/film.png" in capsys.readouterr().out
+
+
+def test_a_card_with_no_moment_is_named(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stub(monkeypatch, [moment("island/a", "you", None)])
+    assert spec.main_for(["counterspell", "island"]) == 2
+    assert "no moments of counterspell" in capsys.readouterr().err
 
 
 def test_a_misspelt_card_exits_2_naming_the_nearest(

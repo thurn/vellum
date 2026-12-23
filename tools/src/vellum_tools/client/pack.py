@@ -308,6 +308,10 @@ def pack_selection(arguments: list[str]) -> tuple[str, ...]:
     name = only if command == "export" else next(iter(positionals), "")
     if command == "list":
         return ("--prefix", name) if name else ("--all",)
+    if command == "describe":
+        # Several cards are picked by `corpus.card_selection`; a value here is written
+        # `--flag=value`, so every other word is a card.
+        return ("--prefix", f"{name}/") if len(positionals) == 1 else ("--all",)
     if command == "test":
         if tests_file:
             return _tests_file_pack_selection(tests_file)

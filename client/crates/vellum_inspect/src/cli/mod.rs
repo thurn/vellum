@@ -8,6 +8,7 @@
 
 mod check;
 mod corpus;
+mod describe;
 mod explain;
 mod frame_sample;
 pub use kit_probe::agent::line;
@@ -263,6 +264,35 @@ const COMMANDS: &[Command] = &[
         },
         own: &[],
         run: check::check,
+    },
+    Command {
+        name: "describe",
+        summary: "info, tree and check of every spec moment of several cards, as JSON",
+        argument: " <card>...",
+        examples: [
+            (
+                "just client describe counterspell island",
+                "both cards' moments from both seats",
+            ),
+            (
+                "just client describe counterspell --layouts=desktop,phone",
+                "one card's moments in both layouts",
+            ),
+        ],
+        spec: Spec {
+            recording: false,
+            values: describe::VALUES,
+            switches: &[],
+        },
+        own: &[
+            ("--seats <seats>", "you, opponent or both, comma separated"),
+            (
+                "--layouts <layouts>",
+                "desktop, phone or both, comma separated",
+            ),
+            ("--moment <moment>", "only that moment of each card"),
+        ],
+        run: describe::describe,
     },
     Command {
         name: "corpus",

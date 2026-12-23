@@ -3375,5 +3375,10 @@
     "label": "A cloud build no longer waits for a running check to end so that it can clean the container's tree. With under 10 GB free it deletes only incremental caches that no build is using, and starts if at least 5 GB is free. In the day to 10:20 AM Pacific on December 23, cloud landings waited 75 minutes of `land:tree-cleanup` in 26 passes.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just client spec` takes several cards and both layouts, and describes all their moments in one process of the client's program. Before, it started `just`, Python and the client for every `info`, `tree` and `check`, and on December 23 a sweep of 45 cards wrote 54 of its 90 files in an hour.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

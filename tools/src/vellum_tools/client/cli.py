@@ -471,6 +471,10 @@ OWN_COMMANDS: tuple[Command, ...] = (
         "every interface check on every tick of a recording, and the faults",
     ),
     client_command(
+        "describe",
+        "info, tree and check of every spec moment of several cards, as JSON",
+    ),
+    client_command(
         "corpus",
         "one name and count for each distinct recording signature",
         shared=True,
