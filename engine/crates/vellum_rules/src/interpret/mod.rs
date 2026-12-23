@@ -504,7 +504,7 @@ pub(crate) fn holds_for_source<L: Layout>(
 
 /// [`holds_for_source`] with `player` as "you", for an ability `player` would activate from a
 /// card that has no controller: one with no owner in a shared library or graveyard (see
-/// CR 602.2a: "The player activating the ability is that ability's controller").
+/// CR 602.2a: "Its controller is the player who activated the ability.").
 pub(crate) fn holds_for_activator<L: Layout>(
     s: &State<L>,
     t: &GameTable,
