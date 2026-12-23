@@ -29,8 +29,9 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
-use crate::state::{StackEntry, State, Zone, ZoneKey};
+use crate::state::{Pending, StackEntry, State, Zone, ZoneKey};
 use crate::table::GameTable;
+use crate::{sba, turn};
 
 /// The zones of a player's own that hold the objects they own, besides the stack.
 const OWNED: [Zone; 5] = [
@@ -163,6 +164,33 @@ pub(crate) fn leave<L: Layout>(
     // If they had priority, the next player in turn order still in the game gets it.
     if s.turn().priority() == player {
         s.give_priority(player);
+    }
+    settle_question(s, t, sink)
+}
+
+/// Goes on from an open question that a player's leaving has answered: with their cards gone,
+/// it may have no candidate left to choose.
+///
+/// - The cleanup discard ends once the active player's hand is within its maximum size, as the
+///   empty hand of an active player who left is. The cleanup step goes on without them (see
+///   [CR 800.4j]): "If a player leaves the game during their turn, that turn continues to its
+///   completion without an active player."
+/// - The legend rule applies once no group is without a permanent chosen to stay.
+///
+/// [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
+fn settle_question<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if let Pending::Discard(count) = *s.pending() {
+        if turn::cleanup_discards(s, t) == 0 {
+            return turn::finish_discards(s, t, sink, s.turn().active(), count);
+        }
+    } else if let Pending::LegendRule { kept } = *s.pending()
+        && sba::unresolved_legends(s, t, kept).is_none()
+    {
+        return sba::apply_legend_rule(s, t, sink, kept);
     }
     Ok(())
 }

@@ -547,15 +547,27 @@ pub(crate) fn cleanup_discard<L: Layout>(
         Reason::Discard,
     )?;
     if cleanup_discards(s, t) == 0 {
-        s.settle_question();
-        if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-            crate::stack::trigger::discard_batch(s, t, discarder, u32::from(count))?;
-        }
-        finish_cleanup(s, t, sink)?;
+        finish_discards(s, t, sink, discarder, count)
     } else {
         s.ask(Pending::Discard(count));
+        Ok(())
     }
-    Ok(())
+}
+
+/// Goes on with the cleanup step once `discarder`, who discarded `count` cards in it, has no
+/// more to discard.
+pub(crate) fn finish_discards<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    discarder: Seat,
+    count: u16,
+) -> Result<(), Full> {
+    s.settle_question();
+    if count > 0 && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+        crate::stack::trigger::discard_batch(s, t, discarder, u32::from(count))?;
+    }
+    finish_cleanup(s, t, sink)
 }
 
 /// The rest of the cleanup step.

@@ -6,6 +6,16 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A player who conceded at their own cleanup discard crashed the game.** In a
+  Commander game of four, the active player conceded as they were asked to
+  discard down to seven cards. Their hand left the game with them, but the
+  question stayed open, so the engine asked for a discard from an empty hand.
+  The legend rule's question had the same fault: once the only player with two
+  legends of one name left, no group was left to choose from. Leaving now
+  settles both questions. Guard: the tests in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
+  have a player concede at each of them.
+
 - **A player leaving a multiplayer game was mishandled in four ways.** Skewer
   the Critics was not offered for its spectacle cost when the opponent who had
   lost life had left. A creature phased out under a departed player never phased

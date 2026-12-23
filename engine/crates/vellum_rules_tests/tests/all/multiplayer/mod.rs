@@ -6,4 +6,5 @@ mod commander;
 mod commander_damage;
 mod commander_identity;
 mod leave;
+mod leave_questions;
 mod setup;
