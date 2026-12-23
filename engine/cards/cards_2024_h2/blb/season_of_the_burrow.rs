@@ -8,6 +8,7 @@
 //! {P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the
 //! battlefield with an indestructible counter on it.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::RABBIT;

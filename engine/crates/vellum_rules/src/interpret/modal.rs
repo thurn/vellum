@@ -90,10 +90,10 @@ pub(super) fn resolve<'a, L: Layout>(
     let shares = std::mem::take(&mut resolution.damage_shares);
     let mut from = 0;
     let mut last_known = LastKnown::<L>::nothing();
-    let shared_targets = picks.len() > 1 && targets.len() > 1;
+    let remembers = picks.len() > 1 && !targets.is_empty();
     for mode in modal.chosen(picks) {
         let to = from + mode.targets.len();
-        if shared_targets {
+        if remembers {
             last_known.note(game, resolution, targets.as_slice(), &legal)?;
         }
         let mut known = LastKnown::<L>::nothing();

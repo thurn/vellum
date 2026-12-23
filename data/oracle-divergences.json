@@ -1076,5 +1076,12 @@
     "scenario": "generated 123: reach P0's End on the battlefield",
     "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it's on the battlefield and also to an object that's given counters as it enters the battlefield.\"",
     "reason": "XMage puts an Aura that no one cast onto the battlefield through AuraReplacementEffect, which never applies the counters it enters with, so the Aura Yuna returns has no finality counter. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Season of the Burrow",
+    "scenario": "Season of the Burrow exiles one permanent twice for two cards",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Both picks of \"Exile target nonland permanent. Its controller draws a card.\" name one creature. The second finds it exiled already, and \"its controller\" is then who controlled it as it last was on the battlefield, so that player draws two cards, in Vellum and in XMage. Forge draws them only one."
   }
 ]

@@ -727,9 +727,6 @@ const fn mills(cost: &Cost) -> bool {
 const fn mode_count_fits(modal: &crate::Modal) -> bool {
     let count = modal.choose;
     let modes = modal.modes.len();
-    if modal.spree {
-        return count.min == 1 && count.max as usize == modes;
-    }
     let mut i = 0;
     while i < modes {
         // A budget needs a weight on every mode that it can pay for; a count of modes takes none.
@@ -738,6 +735,9 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
             return false;
         }
         i += 1;
+    }
+    if modal.spree {
+        return count.min == 1 && count.max as usize == modes && count.budget == 0;
     }
     if count.budget != 0 {
         return count.min == 0
