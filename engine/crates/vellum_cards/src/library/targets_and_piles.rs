@@ -117,7 +117,7 @@ pub const FORAYER_SCENARIOS: &[Scenario] =
                 ME.has(Zone::Graveyard, BOLT, 1),
             ]),
         Scenario::new("A copy of Qutrub Forayer's trigger takes two cards of another graveyard")
-            .interaction(&[BOLT, BEAR, RING, CAMERA])
+            .interaction(&[BOLT, RING, CAMERA])
             .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
             .permanents(P0, &[Permanent::new(CAMERA).counters(CounterKind::Film, 3)])
             .hand(P0, &[FORAYER])
@@ -161,7 +161,7 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
 ]),
 Scenario::new("Omega leaves alone a permanent that has moved to another opponent")
     .seats(3)
-    .interaction(&[MAZE, DOMINATE])
+    .interaction(&[MAZE, DOMINATE, RING])
     .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
     .hand(P0, &[OMEGA])
     .battlefield(P1, &[BEAR])
