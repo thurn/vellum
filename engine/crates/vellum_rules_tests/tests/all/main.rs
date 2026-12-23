@@ -52,6 +52,7 @@ mod cast_triggers;
 mod cast_with_objects;
 mod cast_zone;
 mod casting;
+mod casting_grants;
 mod casting_permissions;
 mod choose_cards;
 mod chosen;
