@@ -301,12 +301,13 @@ impl Holes<'_> {
             Purpose::Station => Said::picks(Msg::prompt_station_title()),
             // Composed: the instruction's own words. "Decline" is on this pick alone, where
             // attaching is optional.
-            Purpose::AttachWhich => {
-                Said::picks(self.what.map_or_else(Msg::prompt_attach_which_unnamed, |what| {
-                    Msg::prompt_attach_which_title(what)
-                }))
-                .declining()
-            }
+            Purpose::AttachWhich => Said::picks(
+                self.what
+                    .map_or_else(Msg::prompt_attach_which_unnamed, |what| {
+                        Msg::prompt_attach_which_title(what)
+                    }),
+            )
+            .declining(),
             Purpose::AttachTo => Said::picks(Msg::prompt_attach_to_unnamed()),
             Purpose::Convoke => Said {
                 title: Msg::prompt_convoke_title(),

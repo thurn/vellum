@@ -50,6 +50,7 @@ fixed in the same session. Newest first.
   were chosen and not as the ability resolved. It now limits the spec's domain,
   which both steps read. Guard: none for the class; a restriction belongs in the
   domain unless it depends on the other targets.
+
 - **A token copy could not have "equip abilities cost {2} less".** A copy kept
   only the activated and mana abilities its exception gave it, and the card
   table refused a cost rule about the permanent itself, so Firion's card could

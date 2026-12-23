@@ -303,7 +303,8 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                 || a.cost().chosen_return().is_some()
                 || a.cost().materials().is_some()));
     let spent = spent_by_cost(slot, a);
-    let paying = mana::Paying::activating(s, t, slot, a.is_equip()).owing(owed::of_cost(t, a.cost()));
+    let paying =
+        mana::Paying::activating(s, t, slot, a.is_equip()).owing(owed::of_cost(t, a.cost()));
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), a.least_x().into())
     } else {

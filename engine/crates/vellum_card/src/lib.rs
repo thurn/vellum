@@ -71,8 +71,7 @@ pub use continuous::{
     DamageMatch, Draws, Duration, EntryAction, FlashbackCost, GOADED, Governed, HandSize, Layer,
     LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules,
     Protection, PtSigns, Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost,
-    Tapped, TriggerCause, UnspentMana, When,
-    names_maker,
+    Tapped, TriggerCause, UnspentMana, When, names_maker,
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
