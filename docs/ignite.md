@@ -4705,8 +4705,8 @@ oracle scenario sources and data are product paths.
 
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with scheduled releases. It is off unless `[train] enabled = true`. The
-live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, an
-hourly interval, a 30-minute repair window that switches off unattributed
+live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, a
+four-hour interval, a 30-minute repair window that switches off unattributed
 failures and `freeze_after_hours = 12`. The `[candidate]` table stays, because
 the train reuses its obligations and canonical hosts. Where a later section
 describes candidate rounds, continuous verification or the six-hour freeze, a
@@ -4723,7 +4723,7 @@ share a writer.
 | Key                               | Value                      | Meaning                                                            |
 | :-------------------------------- | :------------------------- | :----------------------------------------------------------------- |
 | `[train] enabled`                 | `false`                    | `true` makes the hub the only promotion authority                  |
-| `[train] interval_hours`          | `6` default, `1` live      | The interval must divide a 24-hour day evenly.                     |
+| `[train] interval_hours`          | `6` default, `4` live      | The interval must divide a 24-hour day evenly.                     |
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
@@ -4742,11 +4742,15 @@ work.
 
 ### Cuts
 
-The hub cuts on the hour, Pacific time, using the times it accepted the
-receipts. With six-hour cuts, 297 of the 710 receipts on trains 9 through 24
-waited more than 3.5 hours before verification even started. An on-time hourly
-cut leaves at least 150 minutes for verification and repairs. A long repair or
-reconciliation can still delay the next cut.
+The hub cuts at midnight, 4 AM, 8 AM, noon, 4 PM and 8 PM, Pacific time, using
+the times it accepted the receipts. With six-hour cuts, 297 of the 710 receipts
+on trains 9 through 24 waited more than 3.5 hours before verification even
+started. Hourly cuts removed most of that wait, but a train takes about three
+hours, so the trains ran back to back. Four-hour cuts leave the machines time
+between trains. A replay of those 16 trains puts the 90th percentile from
+landing to promotion at 3.4 hours with hourly cuts, 6.0 with four-hour cuts and
+7.8 with six-hour cuts. A long repair or reconciliation can still delay the next
+cut.
 
 Activation takes one immediate cut if work waits. An interval with nothing
 waiting is skipped. While a train is busy the hub keeps only the newest missed
@@ -8350,7 +8354,7 @@ that on the incident ticket: `ignite rush end` ends only the caller's own rush.
 
 ### Release train recovery
 
-When no train is active, a landing can wait nearly an hour for its cut. The
+When no train is active, a landing can wait nearly four hours for its cut. The
 two-hour continuous verification alert does not run during collection. Upkeep
 checks the oldest eligible unshipped receipt against the Pacific cut schedule
 and the last boundary the hub handled. If the previous train was still busy at

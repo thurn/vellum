@@ -326,21 +326,18 @@ fn promotion_p90_seconds(policy: &Train) -> f64 {
 }
 
 #[test]
-fn hourly_cuts_meet_the_promotion_target_with_the_same_required_evidence() {
+fn four_hour_cuts_promote_sooner_than_six_hour_cuts_with_the_same_required_evidence() {
     let text = crate::test_files::read_to_string("ignite.toml").unwrap();
     let mut config = crate::config::Config::parse("ignite.toml", &text).unwrap();
-    let hourly = shared::Policy::from_config(&config);
-    let target = 3.5 * 3600.0;
+    let live = shared::Policy::from_config(&config);
     let current = promotion_p90_seconds(config.effective_train().unwrap());
-    assert!(
-        current <= target,
-        "hourly promotion p90 was {current} seconds"
-    );
     config.train.interval_hours = 6;
     let previous = promotion_p90_seconds(&config.train);
+    // A train takes about three hours, so four-hour cuts give up the 3.5-hour target that hourly
+    // cuts met in order to leave the machines time between trains.
     assert!(
-        previous > target,
-        "six-hour promotion p90 was {previous} seconds"
+        current + 3600.0 < previous,
+        "promotion p90 was {current} seconds, against {previous} with six-hour cuts"
     );
-    assert!(hourly.same_train_evidence(&shared::Policy::from_config(&config)));
+    assert!(live.same_train_evidence(&shared::Policy::from_config(&config)));
 }

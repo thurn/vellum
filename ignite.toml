@@ -438,7 +438,7 @@ canonical_hosts = { linux = "cygnus", macos = "jarvis" }
 # host's forced checks cannot starve the other host to zero queued checks.
 platform_shares = true
 
-# Hourly release trains replace the candidate and continuous promotion of `staging` while
+# Four-hourly release trains replace the candidate and continuous promotion of `staging` while
 # enabled (docs/ignite.md, "Release trains"). The candidate settings above stay: the train reuses
 # its obligations and canonical hosts. Set `enabled = false` to drain the train and restore legacy
 # promotion once ancestry, exclusions and repair custody are safe.
@@ -452,9 +452,12 @@ platform_shares = true
 [train]
 enabled = true
 # With six-hour cuts, 297 of 710 receipts on trains 9 through 24 waited longer than the
-# 3.5-hour promotion target just to enter a train. An hourly cut leaves 150 minutes to ship
-# when the previous train has reconciled. A busy train still finishes before the next cut.
-interval_hours = 1
+# 3.5-hour promotion target just to enter a train. Hourly cuts met that target in a replay of
+# those trains, but a train takes about three hours, so they ran back to back and left the
+# machines no time between trains. Four-hour cuts leave that time. In the same replay the 90th
+# percentile from landing to promotion is 6.0 hours, against 3.4 with hourly cuts and 7.8 with
+# six-hour cuts. A busy train still finishes before the next cut.
+interval_hours = 4
 defer_after_minutes = 30
 switch_off_unattributed = true
 # A generation must pass its forced checks (builds, checks `[rules] protected` names by their own
