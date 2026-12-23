@@ -472,7 +472,7 @@ fn owned_by_all<L: Layout>(
 /// [`Players::Chosen`] against the chosen player's seat passed as `x` ([`crate::chosen::ChosenValue::x`]).
 #[inline]
 fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
-    if let Players::Chosen = players {
+    if let Players::Chosen | Players::DefendingPlayer = players {
         x.checked_sub(1)
             .is_some_and(|seat| u32::from(player.get()) == seat)
     } else {
@@ -531,7 +531,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
-                || matches!(players, Players::Chosen);
+                || matches!(players, Players::Chosen | Players::DefendingPlayer);
         }
     });
     read

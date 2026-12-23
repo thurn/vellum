@@ -500,7 +500,7 @@ pub fn cost_from_exile<L: Layout>(
     let printed = face.cost.map_generic(u64::from);
     let base = if let Some(permit) = super::start::permission(s, t, player, slot, FaceIx::FRONT) {
         let terms = permit.terms;
-        if terms.status != PermitStatus::None {
+        if matches!(terms.status, PermitStatus::Plotted | PermitStatus::Foretold) {
             return None;
         }
         let base = if terms.waives_mana_cost() {

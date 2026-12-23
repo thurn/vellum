@@ -639,7 +639,13 @@ impl Ctx {
             ""
         };
         let free = instead_of_mana_cost(terms, several);
-        let cast = self.clause(player, verb, |_| format!("{it}{after}{timing}{free}"));
+        let only_if = terms
+            .only_if
+            .map(|condition| format!(" if {}", self.condition(*condition)))
+            .unwrap_or_default();
+        let cast = self.clause(player, verb, |_| {
+            format!("{it}{after}{timing}{free}{only_if}")
+        });
         let mut clauses = vec![format!("{before}{cast}")];
         if terms.costs_more > 0 {
             clauses.push(format!(

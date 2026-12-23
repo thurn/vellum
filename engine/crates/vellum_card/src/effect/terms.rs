@@ -186,6 +186,14 @@ pub struct CastTerms {
     /// "until end of turn, you may play that card": the same permission, read only by the
     /// renderer.
     pub worded_this_turn: bool,
+    /// "You may play it if you control a Kavu": read for the player each time the card is
+    /// offered, and not again once they have begun to cast it
+    /// ([CR 601.3e]): "Some rules and effects state that an alternative set of characteristics
+    /// or a subset of an object's characteristics are considered to determine if a card or copy
+    /// of a card is legal to cast". Without it the card stays where it is, permitted and unusable.
+    ///
+    /// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
+    pub only_if: Option<&'static Condition>,
 }
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted or
@@ -204,6 +212,10 @@ pub enum PermitStatus {
     /// "They may cast that card after the current turn has ended by paying any foretell cost it
     /// has rather than paying that spell's mana cost."
     Foretold,
+    /// A card its player may use only while they meet the granting card's condition
+    /// ([`CastTerms::only_if`]). Only a permission in the game has it: the terms a card
+    /// writes leave the status [`PermitStatus::None`].
+    Conditional,
 }
 
 impl CastTerms {
@@ -221,6 +233,7 @@ impl CastTerms {
         any_mana: false,
         status: PermitStatus::None,
         worded_this_turn: false,
+        only_if: None,
     };
 
     /// A plotted card's permission: on a later turn, without paying its mana cost (see
@@ -245,6 +258,15 @@ impl CastTerms {
         instead: Some(ManaCost::generic(2)),
         ..CastTerms::PLAIN
     };
+
+    /// These terms, with "if [condition]" ([`CastTerms::only_if`]).
+    #[must_use]
+    pub const fn only_if(self, condition: &'static Condition) -> CastTerms {
+        CastTerms {
+            only_if: Some(condition),
+            ..self
+        }
+    }
 
     /// These terms, with "on a later turn".
     #[must_use]
@@ -505,6 +527,12 @@ pub enum LibraryRest {
     Graveyard,
     /// "Exile the rest": into exile, face up, together.
     Exile,
+    /// "Then shuffle": they stay in the library, which is shuffled once, also when nothing
+    /// was taken ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize
+    /// the cards within it". Only beside a [`Taken::Choose`].
+    ///
+    /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
+    Shuffled,
 }
 
 /// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).

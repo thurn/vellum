@@ -125,7 +125,16 @@ impl Ctx {
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
-                let subject = self.objects(from);
+                // "Whenever enchanted creature is dealt damage, it deals that much damage":
+                // the trigger has just named the creature.
+                let subject = if from == Objects::TriggeredOn
+                    && self.trigger.is_some_and(|trigger| {
+                        matches!(trigger.event, crate::TriggerEvent::IsDealtDamage { .. })
+                    }) {
+                    "it".to_owned()
+                } else {
+                    self.objects(from)
+                };
                 let verb = if plural { "each deal" } else { "deals" };
                 let damage = if amount == Amount::Power(from) {
                     let whose = if plural { "their" } else { "its" };
@@ -134,12 +143,18 @@ impl Ctx {
                     self.quantity(amount, "damage")
                 };
                 // "Target creature deals damage to itself equal to its power."
-                if from == to && amount == Amount::Power(from) && !plural {
+                if *to == crate::Recipients::Permanents(from)
+                    && amount == Amount::Power(from)
+                    && !plural
+                {
                     return vec![format!(
                         "{subject} {verb} damage to itself equal to its power"
                     )];
                 }
-                vec![format!("{subject} {verb} {damage} to {}", self.objects(to))]
+                vec![format!(
+                    "{subject} {verb} {damage} to {}",
+                    self.recipients(*to)
+                )]
             }
             Effect::Fight(first, second) => {
                 // A target an earlier "choose" clause named is "that creature"; inside a "may",

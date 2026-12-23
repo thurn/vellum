@@ -409,7 +409,11 @@ fn grant<L: Layout>(
         plays_land: terms.played,
         lands_tapped: terms.lands_tapped,
         any_mana: terms.any_mana,
-        status: terms.status,
+        status: if terms.only_if.is_some() {
+            PermitStatus::Conditional
+        } else {
+            terms.status
+        },
     };
     permit(game, resolution, object, terms, duration)
 }
@@ -468,10 +472,11 @@ pub(crate) fn permission<L: Layout>(
             && p.terms.player == player
             && p.terms.allows_face(face)
             && p.terms.available_on(turn)
+            && permission_met(s, t, p)
     });
     match found {
         Some(p) if p.terms.status == PermitStatus::Plotted => {
-            plotted_permission(s, player, slot, face)
+            plotted_permission(s, t, player, slot, face)
         }
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
         found => found,
@@ -489,6 +494,7 @@ pub(crate) fn permission<L: Layout>(
 #[inline(never)]
 fn plotted_permission<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
@@ -499,6 +505,22 @@ fn plotted_permission<L: Layout>(
             && p.terms.allows_face(face)
             && p.terms
                 .available(s.turn(), || super::timing::sorcery_timing(s, player))
+            && permission_met(s, t, p)
+    })
+}
+
+/// Whether the permission's condition holds for the player it permits, asked each time the
+/// card is offered ([`vellum_card::CastTerms::only_if`]). Every permission without one passes.
+#[inline]
+pub fn permission_met<L: Layout>(s: &State<L>, t: &GameTable, p: &Permitted<L>) -> bool {
+    p.terms.status != PermitStatus::Conditional || conditional_permission_met(s, t, p)
+}
+
+#[cold]
+#[inline(never)]
+fn conditional_permission_met<L: Layout>(s: &State<L>, t: &GameTable, p: &Permitted<L>) -> bool {
+    t.def(p.source).permit_condition().is_none_or(|condition| {
+        crate::interpret::holds_for(s, t, p.card.slot, p.terms.player, condition)
     })
 }
 

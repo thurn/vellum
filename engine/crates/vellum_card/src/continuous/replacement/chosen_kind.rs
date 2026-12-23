@@ -44,6 +44,12 @@ pub enum ChosenKind {
     /// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
     /// can contain are offered.
     CardType,
+    /// Odd or even, as Mutinous Massacre's "Choose odd or even." asks of mana values
+    /// ([CR 202.3]): "The mana value of an object is a number equal to the total amount of mana
+    /// in its mana cost, regardless of color." Zero is even.
+    ///
+    /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+    Parity,
 }
 
 impl ChosenKind {
@@ -57,6 +63,7 @@ impl ChosenKind {
             ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
             ChosenKind::BasicLandType => Purpose::BasicLandType,
             ChosenKind::CardType => Purpose::CardType,
+            ChosenKind::Parity => Purpose::Parity,
         }
     }
 
@@ -72,6 +79,7 @@ impl ChosenKind {
             Purpose::ChoosePlayer => Some(ChosenKind::Player),
             Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
             Purpose::CardType => Some(ChosenKind::CardType),
+            Purpose::Parity => Some(ChosenKind::Parity),
             Purpose::Priority
             | Purpose::KeepTapped
             | Purpose::Proliferate

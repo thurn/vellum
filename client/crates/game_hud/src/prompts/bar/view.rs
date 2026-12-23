@@ -83,7 +83,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if matches!(prompt.body, ShapeBody::Catalog { mana: None, .. })
         && matches!(
             prompt.purpose,
-            Purpose::Color | Purpose::BasicLandType | Purpose::CardType
+            Purpose::Color | Purpose::BasicLandType | Purpose::CardType | Purpose::Parity
         )
     {
         return super::heading::browser(prompt, &asks, input);

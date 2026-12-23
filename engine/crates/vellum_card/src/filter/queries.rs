@@ -386,6 +386,30 @@ impl Filter {
         }
     }
 
+    /// Whether it asks for "defending player's" objects ([`Players::DefendingPlayer`]), which
+    /// only a target of an attack trigger may: the reader passes the player the trigger
+    /// recorded, plus one, as X.
+    pub fn reads_defending_player(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            return filters.iter().any(Filter::reads_defending_player);
+        }
+        matches!(
+            self,
+            Filter::Whose(Players::DefendingPlayer) | Filter::Owned(Players::DefendingPlayer)
+        )
+    }
+
+    /// Whether it refuses what the ability's source is attached to, as the "other" of
+    /// "enchanted creature deals damage ... to any other target" does:
+    /// `Filter::Not(&Filter::OneOf(&Objects::AttachedTo))`. A target spec reads it of its
+    /// source; no filter evaluation knows what that is attached to.
+    pub fn excludes_attached_host(&self) -> bool {
+        if let Filter::All(filters) = self {
+            return filters.iter().any(Filter::excludes_attached_host);
+        }
+        matches!(self, Filter::Not(Filter::OneOf(crate::Objects::AttachedTo)))
+    }
+
     /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
     /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
     /// through a filter it is made of: its reader passes the chosen value as X.

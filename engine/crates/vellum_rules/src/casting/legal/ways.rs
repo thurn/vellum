@@ -500,6 +500,7 @@ pub(super) fn cast_sources<L: Layout>(
         if p.terms.player == player
             && p.terms
                 .available(s.turn(), || super::super::timing::sorcery_timing(s, player))
+            && super::super::start::permission_met(s, t, &p)
         {
             cards.insert(p.card.slot);
         }
@@ -576,6 +577,7 @@ pub fn castable_from_graveyard<L: Layout>(
         if p.terms.player == player
             && graveyard.contains(p.card.slot)
             && p.terms.available_on(s.turn())
+            && super::super::start::permission_met(s, t, &p)
         {
             cards.insert(p.card.slot);
         }

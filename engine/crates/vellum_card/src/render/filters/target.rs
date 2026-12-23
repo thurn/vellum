@@ -33,7 +33,12 @@ impl Ctx {
         }
         // "Any other target": any target but the ability's source (Screaming Nemesis), or but
         // what an earlier target of the spell chose (Bond of Passion).
-        if spec == TargetSpec::any_target().other() || spec == TargetSpec::any_target().distinct() {
+        // So is one that is not what the source is attached to ("enchanted creature deals
+        // damage ... to any other target").
+        if spec == TargetSpec::any_target().other()
+            || spec == TargetSpec::any_target().distinct()
+            || spec.kind == TargetKind::PermanentOrPlayer && spec.filter.excludes_attached_host()
+        {
             return "any other target".to_owned();
         }
         if let Some(listed) = spells_or_triggered_ability(spec) {

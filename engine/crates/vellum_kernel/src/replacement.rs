@@ -123,6 +123,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         ChosenKind::Color
         | ChosenKind::CreatureType
         | ChosenKind::Word
+        | ChosenKind::Parity
         | ChosenKind::Player
         | ChosenKind::Opponent
         | ChosenKind::BasicLandType => false,

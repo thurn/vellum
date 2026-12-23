@@ -76,6 +76,7 @@ pub(crate) use spent::{
     remember_mana_spent,
 };
 pub(crate) use stack::{finish_resolving, leave_stack, unstack};
+pub use start::permission_met;
 pub(crate) use start::search_cast_options;
 pub(crate) use steps::{
     begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,

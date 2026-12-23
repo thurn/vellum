@@ -585,7 +585,10 @@ impl Scope<'_> {
                 Err(Malformed::Paid)
             }
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
-            Condition::Is(objects, Filter::DealtDamageThisTurn) => self.objects(objects),
+            // Kept of a moved target too: see `Known` in `vellum_rules`.
+            Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
+                self.objects(objects)
+            }
             Condition::Is(objects, filter) => both(
                 self.unmoved(objects),
                 both(self.objects(objects), self.filter(filter)),

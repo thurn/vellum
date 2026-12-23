@@ -249,7 +249,7 @@ fn candidates_through<L: Layout>(
         abilities,
     } = domain(s, t, spec, you, itself, source);
     TargetSet {
-        objects: match compared_with(s, t, spec, x, source) {
+        objects: match compared_with(s, t, spec, x, source, itself.carried) {
             Some(x) if !objects.is_empty() => {
                 objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x))
             }
@@ -271,7 +271,15 @@ fn compared_with<L: Layout>(
     spec: &TargetSpec,
     x: u64,
     source: Option<ObjectRef<L>>,
+    carried: Option<Seat>,
 ) -> Option<u64> {
+    // "Defending player's graveyard" reads the player the attack trigger recorded as it went
+    // on the stack (see CR 508.5): "that player" stays the one the creature was attacking.
+    if let Some(player) = carried
+        && spec.filter.reads_defending_player()
+    {
+        return Some(u64::from(player.get()) + 1);
+    }
     if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
         source_power(s, t, source.map(|r| r.slot)).map(u64::from)
     } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
@@ -386,6 +394,21 @@ fn domain_of_kind<L: Layout>(
     if let Some(source) = source.filter(|_| spec.other) {
         within.remove(source.slot);
     }
+    if let Some(source) = source
+        && spec.kind == TargetKind::PermanentOrPlayer
+        && spec.filter.excludes_attached_host()
+    {
+        let host = if s.is_current(source) {
+            s.object(source.slot).attached_to()
+        } else {
+            (s.last_known(source))
+                .and_then(vellum_kernel::state::LastKnown::attached_to)
+                .map(|host| host.slot)
+        };
+        if let Some(host) = host {
+            within.remove(host);
+        }
+    }
     if s.may_protect() || t.can_either(Capability::Shroud, Capability::Hexproof) {
         within = targetable_objects(s, t, within, source, itself, you);
     }
@@ -432,7 +455,7 @@ pub(super) fn enough_candidates<L: Layout>(
         return true;
     }
     let words = words();
-    let Some(x) = compared_with(s, t, spec, x, source) else {
+    let Some(x) = compared_with(s, t, spec, x, source, itself.carried) else {
         return false;
     };
     if !s.has_stacks() {

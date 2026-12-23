@@ -202,7 +202,11 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(
-            ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,
+            ChosenKind::CardName
+            | ChosenKind::Player
+            | ChosenKind::Opponent
+            | ChosenKind::Word
+            | ChosenKind::Parity,
         )
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords.

@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::RockyRebuke
         ])
         .effect(&Effect::DealDamageFrom {
             from: target(),
-            to: nth_target(1),
+            to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
         })])
     .card();

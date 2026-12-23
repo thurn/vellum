@@ -250,7 +250,10 @@ impl Ctx {
         let did = matches!(condition, Condition::Did);
         // After a clause about another player, the outcome of a condition about a card says
         // who acts: "If a card with the chosen name was milled this way, you draw two cards."
-        let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_));
+        // "If they do, you create a Lander token": another player paid, so "you" is said.
+        let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
+            || did
+                && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
         // "You may play the exiled card ... if a library has twenty or fewer cards in it."
         let trailing = otherwise.is_none()
             && matches!(
@@ -732,6 +735,15 @@ impl Ctx {
             self.mentioned.get(spec.index()) == Some(&false)
                 && self.targets.get(spec.index()).is_some_and(|t| t.kind == TargetKind::GraveyardCard));
         let mut said = self.objects(objects);
+        // "Target creature card from defending player's graveyard", whose filter names the
+        // graveyard's owner.
+        if first_graveyard_target
+            && let Objects::Target(spec) = objects
+            && (self.targets.get(spec.index())).is_some_and(|t| t.filter.reads_defending_player())
+        {
+            said = said.replacen(" they own", "", 1);
+            said.push_str(" from defending player's graveyard");
+        }
         if own {
             return said.replacen(" in your graveyard", " from your graveyard", 1);
         }

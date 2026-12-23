@@ -116,6 +116,8 @@ impl<L: Layout> Outcome<L> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Known<L: Layout> {
     pub(crate) damaged: bool,
+    /// Whether it was an attacking creature ("if it was attacking").
+    pub(crate) attacking: bool,
     pub(crate) controller: Seat,
     /// Its copiable values (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)),
     /// which a copy of it made after it left has.
@@ -363,6 +365,21 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             Bitboard::EMPTY
         }
+    }
+
+    /// The permanent `objects` named, once it has left the battlefield, as a source of damage
+    /// reads it ([CR 608.2h]): "the effect uses the object's last known information." Only
+    /// what the ability triggered on is kept: nothing remembers what a source was attached to
+    /// once the host has left.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn departed(&self, objects: Objects) -> Option<ObjectRef<L>> {
+        self.subject
+            .info
+            .object
+            .filter(|&object| objects == Objects::TriggeredOn && !self.s.is_current(object))
     }
 
     /// The targets chosen for the `spec`th instance of the word "target" that were legal as
@@ -666,6 +683,7 @@ impl<L: Layout> Scene<'_, L> {
         Known {
             damaged: self.t.can(crate::table::Capability::PermanentDamaged)
                 && self.s.was_damaged(slot),
+            attacking: self.s.object(slot).is_attacking(),
             controller: self.controller_now(slot),
             copiable: Some(self.s.copiable(slot)),
             power: self.s.power(self.t, slot),

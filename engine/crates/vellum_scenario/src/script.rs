@@ -5,7 +5,7 @@
 
 use vellum_card::{ChosenKind, Purpose};
 use vellum_engine::card::{Castings, FaceIx, ObjectAbility};
-use vellum_engine::chosen::{BASIC_LAND_TYPES, CARD_TYPES, ChosenValue};
+use vellum_engine::chosen::{BASIC_LAND_TYPES, CARD_TYPES, ChosenValue, PARITIES};
 use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat, State};
 
 use std::fmt::Write;
@@ -187,6 +187,7 @@ pub(crate) fn value_name<L: Layout>(
         | ChosenValue::Player(_) => return None,
         ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)],
         ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1,
+        ChosenValue::Parity(n) => PARITIES[usize::from(n)],
         ChosenValue::CreatureType(Some(n)) => t
             .subtypes()
             .subtype(n)

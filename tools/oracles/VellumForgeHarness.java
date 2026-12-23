@@ -3218,6 +3218,14 @@ public final class VellumForgeHarness {
                 }
                 return true;
             }
+            // "Choose odd or even" (purpose "parity"), picked by its name; Forge asks it yes for odd.
+            if (kind == BinaryChoiceType.OddsOrEvens) {
+                JsonObject parity = run.takeFollowingFor(player, "parity");
+                if (parity == null || !parity.has("name")) {
+                    throw new StepFailed("p" + run.seat(player) + " chooses odd or even where Vellum did not");
+                }
+                return parity.get("name").getAsString().equals("Odd");
+            }
             // "Tap or untap target permanent": Vellum untaps a tapped target and taps another.
             if (kind == BinaryChoiceType.TapOrUntap && sa.getTargetCard() != null) {
                 return !sa.getTargetCard().isTapped();

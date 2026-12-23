@@ -245,6 +245,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_basic_land_type_unnamed(),
                 ..Said::picks(Msg::prompt_basic_land_type_title())
             },
+            Purpose::Parity => Said {
+                subtitle: Msg::prompt_parity_unnamed(),
+                ..Said::picks(Msg::prompt_parity_title())
+            },
             Purpose::CardType => Said {
                 subtitle: Msg::prompt_card_type_unnamed(),
                 ..Said::picks(Msg::prompt_card_type_title())

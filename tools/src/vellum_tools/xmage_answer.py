@@ -452,7 +452,7 @@ def queue_answer(
         exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
     elif kind == "ChooseUpTo" and action.get("purpose", p.purpose) == "look":
-        look_take(exporter, who, p, card)
+        look_take(exporter, who, p, card, source)
         return
     elif (
         may_choose is not None
@@ -588,6 +588,9 @@ def queue_answer(
         variable = exporter.player(pick["player"])
         name = variable[0].upper() + variable[1:]
         exporter.emit(f"setChoice({who}, {java_string(name)});")
+    elif purpose_of(action, p) == "parity" and what == "Named":
+        # XMage asks "Odd or even?" (`chooseUse`), yes for odd.
+        exporter.emit(f"setChoice({who}, {'true' if pick['name'] == 'Odd' else 'false'});")
     elif purpose_of(action, p) in ("basic-land-type", "card-type") and what == "Named":
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")

@@ -453,6 +453,10 @@ fn has_chosen<L: Layout>(
     slot: L::Slot,
     value: crate::chosen::ChosenValue<L>,
 ) -> bool {
+    // "Each creature with mana value of the chosen quality": zero is even.
+    if let crate::chosen::ChosenValue::Parity(parity) = value {
+        return s.mana_value(t, slot).is_multiple_of(2) == (parity == 1);
+    }
     let subtypes = creature_types(s, t, slot);
     value.is_of(t, s.types(t, slot), s.colors(t, slot), subtypes)
 }

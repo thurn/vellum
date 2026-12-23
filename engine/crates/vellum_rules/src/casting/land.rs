@@ -411,6 +411,7 @@ pub(crate) fn permitted_lands<L: Layout>(
         if p.terms.plays_land
             && p.terms.player == player
             && p.terms.available_on(turn)
+            && crate::casting::start::permission_met(s, t, &p)
             && s.is_current(p.card)
             && s.object(p.card.slot).zone() == Zone::Exile
             && land_face(s, t, p.card.slot).is_some()
