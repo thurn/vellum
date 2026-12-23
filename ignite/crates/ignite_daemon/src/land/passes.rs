@@ -270,7 +270,8 @@ impl Passed {
             }
         }
         for family in &gated.carried {
-            if self.gated.deferred_builds.contains(family) && !gated.deferred_builds.contains(family)
+            if self.gated.deferred_builds.contains(family)
+                && !gated.deferred_builds.contains(family)
             {
                 gated.deferred_builds.push(family.clone());
             }

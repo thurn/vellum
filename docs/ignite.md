@@ -3223,9 +3223,8 @@ pushes. A build family judged again is scoped to the change's own packages, as
 in any gate, and each of its checks whose inputs the files changed since did not
 touch is answered from the result cache, so it runs only the checks that both
 the change and those files reach. Strict mode still judges again every family
-whose inputs the files
-changed since touch. `[gate] zero_extra_builds` limits what a pass may build,
-not what it carries over.
+whose inputs the files changed since touch. `[gate] zero_extra_builds` limits
+what a pass may build, not what it carries over.
 
 On 2026-12-12 a cloud landing of an Ignite change that also edited the `script`
 check manifest started 14 gate passes in 4 hours without landing. Each pass
