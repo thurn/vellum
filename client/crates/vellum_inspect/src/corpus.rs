@@ -35,43 +35,131 @@ pub fn names(root: &Path) -> Result<BTreeSet<String>, String> {
     Ok(text.lines().map(str::to_owned).collect())
 }
 
-/// The sorted recording names in the checked-in corpus, checked against the pack. The error
-/// names every unknown recording and one command that updates all of their cards, because a
-/// change to generated scenarios can rename the recordings of many cards at once.
-pub(crate) fn read() -> Result<BTreeSet<String>, String> {
-    let path = path();
-    let available = recordings::entries()?;
-    let mut names = names(&recordings::root())?;
-    names.extend(fixtures()?);
-    let unknown: Vec<&String> = names
+/// The card of a generated recording's name: `<card>/generated-<number>...`. The number and the
+/// words change when the card's scenarios change, so such a name in the list goes stale without
+/// anything being wrong with the card.
+fn generated_card(name: &str) -> Option<&str> {
+    let (card, moment) = name.split_once('/')?;
+    let number = moment.strip_prefix("generated-")?;
+    number.starts_with(|c: char| c.is_ascii_digit()).then_some(card)
+}
+
+/// The names to use for the `listed` names when `available` names the current recordings, and the
+/// stale generated names among them. A generated name that no recording has is replaced by every
+/// current generated recording of its card, or by nothing when the card has none left. Every
+/// other name is returned as listed, whether or not a recording has it.
+#[must_use]
+pub fn stand_ins<'a>(
+    listed: &BTreeSet<String>,
+    available: impl IntoIterator<Item = &'a str>,
+) -> (BTreeSet<String>, Vec<String>) {
+    let available: BTreeSet<&str> = available.into_iter().collect();
+    let (stale, mut names): (Vec<String>, BTreeSet<String>) = {
+        let is_stale = |name: &String| {
+            generated_card(name).is_some() && !available.contains(name.as_str())
+        };
+        (
+            listed.iter().filter(|name| is_stale(name)).cloned().collect(),
+            listed.iter().filter(|name| !is_stale(name)).cloned().collect(),
+        )
+    };
+    let cards: BTreeSet<&str> = stale.iter().filter_map(|name| generated_card(name)).collect();
+    names.extend(
+        available
+            .iter()
+            .filter(|name| generated_card(name).is_some_and(|card| cards.contains(card)))
+            .map(|name| (*name).to_owned()),
+    );
+    (names, stale)
+}
+
+/// [`stand_ins`] for a recorder, which finds a card's recordings only by playing it: the listed
+/// names of the cards in `played` (each a slug and the names of its moments). A card that is not
+/// in `played` has nothing to compare its names with, so they are left out.
+#[must_use]
+pub fn stand_ins_for_played(
+    listed: &BTreeSet<String>,
+    played: &[(&str, Vec<String>)],
+) -> (BTreeSet<String>, Vec<String>) {
+    let slugs: BTreeSet<&str> = played.iter().map(|(slug, _)| *slug).collect();
+    let listed = listed
         .iter()
         .filter(|name| {
-            available
-                .binary_search_by(|entry| entry.name.cmp(name.as_str()))
-                .is_err()
+            name.split_once('/')
+                .is_some_and(|(card, _)| slugs.contains(card))
         })
+        .cloned()
+        .collect();
+    let available: Vec<String> = played
+        .iter()
+        .flat_map(|(slug, moments)| moments.iter().map(move |moment| format!("{slug}/{moment}")))
+        .collect();
+    stand_ins(&listed, available.iter().map(String::as_str))
+}
+
+/// The one line that reports stale generated names and how to update their cards' lines.
+#[must_use]
+pub fn stale_warning(stale: &[String]) -> Option<String> {
+    if stale.is_empty() {
+        return None;
+    }
+    let cards: BTreeSet<&str> = stale.iter().filter_map(|name| generated_card(name)).collect();
+    Some(format!(
+        "{PATH} has {} stale generated names, so their cards' current generated recordings \
+         stand in; update with `{}`",
+        stale.len(),
+        update_command(Some(cards))
+    ))
+}
+
+/// The command that rewrites the lines of `cards`, or the whole file when there is no card.
+fn update_command(cards: Option<BTreeSet<&str>>) -> String {
+    let command = "just client corpus --update".to_owned();
+    cards
+        .into_iter()
+        .flatten()
+        .fold(command, |command, card| format!("{command} {card}/"))
+}
+
+/// The `listed` names to use against the recordings in `available`, and the stale generated names.
+/// The error names every other unknown recording and one command that updates all of their
+/// cards, because a change to scenarios can rename the recordings of many cards at once.
+fn resolve<'a>(
+    listed: &BTreeSet<String>,
+    available: impl IntoIterator<Item = &'a str>,
+) -> Result<(BTreeSet<String>, Vec<String>), String> {
+    let available: BTreeSet<&str> = available.into_iter().collect();
+    let (names, stale) = stand_ins(listed, available.iter().copied());
+    let unknown: Vec<&String> = names
+        .iter()
+        .filter(|name| !available.contains(name.as_str()))
         .collect();
     let Some(first) = unknown.first() else {
-        return Ok(names);
+        return Ok((names, stale));
     };
     // A name with no card prefix (a fixture or story) needs the whole file rewritten.
     let cards: Option<BTreeSet<&str>> = unknown
         .iter()
         .map(|name| name.split_once('/').map(|(card, _)| card))
         .collect();
-    let hint = match cards {
-        Some(cards) => cards
-            .iter()
-            .fold("just client corpus --update".to_owned(), |hint, card| {
-                format!("{hint} {card}/")
-            }),
-        None => "just client corpus --update".to_owned(),
-    };
     Err(format!(
-        "{} names {} unknown recordings, first {first:?}; run `{hint}`",
-        path.display(),
-        unknown.len()
+        "{PATH} names {} unknown recordings, first {first:?}; run `{}`",
+        unknown.len(),
+        update_command(cards)
     ))
+}
+
+/// The sorted recording names of the default corpus: the checked-in list and the fixtures,
+/// checked against the pack, with [`stand_ins`] for stale generated names.
+pub(crate) fn read() -> Result<BTreeSet<String>, String> {
+    let available = recordings::entries()?;
+    let mut listed = names(&recordings::root())?;
+    listed.extend(fixtures()?);
+    let (names, stale) = resolve(&listed, available.iter().map(|entry| entry.name))?;
+    if let Some(warning) = stale_warning(&stale) {
+        eprintln!("{warning}");
+    }
+    Ok(names)
 }
 
 pub(crate) fn fixtures() -> Result<BTreeSet<String>, String> {
@@ -455,7 +543,10 @@ pub(crate) fn update_for(
 
 #[doc(hidden)]
 pub mod internal_tests {
-    use super::{BTreeSet, Sha256, matches_prefix, merge_for, shape_digest};
+    use super::{
+        BTreeSet, Sha256, matches_prefix, merge_for, resolve, shape_digest, stale_warning,
+        stand_ins_for_played,
+    };
 
     fn set(items: &[&str]) -> BTreeSet<String> {
         items.iter().map(|s| (*s).to_owned()).collect()
@@ -494,6 +585,60 @@ pub mod internal_tests {
         assert!(matches_prefix("island/play", "island/"));
         assert!(matches_prefix("verbs-zones", "verbs-zones"));
         assert!(!matches_prefix("island-sanctuary/upkeep", "island"));
+    }
+
+    pub fn stale_generated_names_are_replaced_by_the_cards_generated_recordings() {
+        let listed = set(&[
+            "island/generated-1-old-words",
+            "island/play",
+            "opt/generated-2-gone",
+            "swamp/generated-1-kept",
+        ]);
+        let available = [
+            "island/generated-1-new-words",
+            "island/generated-2-more",
+            "island/play",
+            "island/unlisted",
+            "opt/cast",
+            "swamp/generated-1-kept",
+            "swamp/generated-2-unlisted",
+        ];
+        let expected = set(&[
+            "island/generated-1-new-words",
+            "island/generated-2-more",
+            "island/play",
+            "swamp/generated-1-kept",
+        ]);
+        let stale = ["island/generated-1-old-words", "opt/generated-2-gone"];
+
+        let (names, found) = resolve(&listed, available).unwrap();
+        assert_eq!(names, expected);
+        assert_eq!(found, stale);
+        let warning = stale_warning(&found).unwrap();
+        assert!(warning.contains("2 stale"), "{warning}");
+        assert!(
+            warning.contains("`just client corpus --update island/ opt/`"),
+            "{warning}"
+        );
+
+        // The recorder knows only the moments of the cards it played.
+        let owned = |moments: &[&str]| moments.iter().map(|m| (*m).to_owned()).collect();
+        let played = [
+            (
+                "island",
+                owned(&["generated-1-new-words", "generated-2-more", "play", "unlisted"]),
+            ),
+            ("opt", owned(&["cast"])),
+            ("swamp", owned(&["generated-1-kept", "generated-2-unlisted"])),
+        ];
+        let mut elsewhere = listed.clone();
+        elsewhere.insert("forest/generated-1-not-played".to_owned());
+        assert_eq!(stand_ins_for_played(&elsewhere, &played), (names, found));
+
+        for unknown in ["island/old-name", "old-fixture", "story/old", "nobody/cast"] {
+            let error = resolve(&set(&[unknown]), available).unwrap_err();
+            assert!(error.contains(unknown), "{error}");
+        }
     }
 
     pub fn scoped_merge_replaces_only_requested_prefixes() {

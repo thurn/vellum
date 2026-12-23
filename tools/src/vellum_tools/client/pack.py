@@ -182,12 +182,21 @@ def corpus_error(line: int, name: str) -> str:
     return f"data/client/corpus.txt:{line}: no recording named {name!r}"
 
 
+def generated_name(name: str) -> bool:
+    """Whether `name` is a generated scenario's recording, `<card>/generated-<number>...`. Its
+    number and words change with the card's scenarios, so when no recording has it any more the
+    card's current generated recordings stand in (`vellum_inspect::corpus::stand_ins`) and no
+    validator fails."""
+    return re.match(r"[^/]+/generated-[0-9]", name) is not None
+
+
 def corpus_errors(text: str, names: set[str]) -> list[str]:
-    """Reject any line that does not name an entry in the current recordings pack."""
+    """Reject any line that does not name an entry in the current recordings pack, other than a
+    stale generated name."""
     return [
         corpus_error(line, name)
         for line, name in enumerate(text.splitlines(), 1)
-        if name not in names
+        if name not in names and not generated_name(name)
     ]
 
 

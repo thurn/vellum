@@ -430,7 +430,7 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
         serde_json::from_slice(&vellum_test_files::read("data/client/fixtures.json").unwrap())
             .unwrap();
     let listed = vellum_test_files::read_to_string("data/client/corpus.txt").unwrap();
-    let expected: BTreeSet<_> = listed
+    let listed: BTreeSet<String> = listed
         .lines()
         .chain(
             fixtures["fixtures"]
@@ -439,7 +439,11 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
                 .iter()
                 .map(|fixture| fixture["name"].as_str().unwrap()),
         )
+        .map(str::to_owned)
         .collect();
+    // A stale generated name stands for its card's current generated recordings.
+    let (expected, _) = vellum_inspect::corpus::stand_ins(&listed, available.iter().copied());
+    let available: BTreeSet<String> = available.iter().map(|name| (*name).to_owned()).collect();
     assert_eq!(available, expected);
 
     // An explicit request makes a separate, reusable pack with just that recording.

@@ -3195,5 +3195,10 @@
     "label": "A landing by verdict that has lost two passes to a moved tip holds the `staging` lease through its next recheck and push, for up to 8 minutes, and its commands get cores first. One landing had rechecked for 79 minutes on five tips, about 84 CPU-minutes with no failure, because `staging` moved during each recheck.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Landings no longer build the engine to check that the names in `data/client/corpus.txt` still exist. A card's current generated recordings stand in for a stale generated name, so `client-source:corpus-names` is gone.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
   }
 ]

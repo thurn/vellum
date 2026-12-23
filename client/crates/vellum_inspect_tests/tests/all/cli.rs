@@ -569,7 +569,11 @@ fn default_interface_run_lists_the_corpus_and_standalone_scenes() {
     let selected = names(&default);
     let available = names(&all);
     assert!(selected.is_subset(&available));
-    assert!(corpus.lines().all(|name| selected.contains(name)));
+    // A stale generated name stands for its card's current generated recordings.
+    let listed = corpus.lines().map(str::to_owned).collect();
+    let (expected, _) =
+        vellum_inspect::corpus::stand_ins(&listed, selected.iter().map(String::as_str));
+    assert!(expected.is_subset(&selected));
     assert!(selected.contains(RECORDING));
     assert!(selected.iter().any(|name| name.starts_with("stress-")));
     if let Some(omitted) = available.difference(&selected).next() {

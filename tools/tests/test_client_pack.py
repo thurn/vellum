@@ -98,3 +98,9 @@ def test_corpus_reports_a_recording_missing_from_the_pack() -> None:
     assert pack.corpus_errors("fixture\ncard/stale\n", {"fixture"}) == [
         "data/client/corpus.txt:2: no recording named 'card/stale'"
     ]
+
+
+def test_a_stale_generated_name_is_not_a_missing_recording() -> None:
+    assert pack.corpus_errors("card/generated-3-old-words\n", set()) == []
+    for name in ("card/generated-by-hand", "generated-3", "story/card/generated-3"):
+        assert pack.corpus_errors(f"{name}\n", set()), name

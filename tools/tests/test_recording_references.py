@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import pytest
 
 from vellum_tools.ignite import client
 from vellum_tools.ignite import recording_references as refs
+from .test_client_pack import encode
 
 CORPUS = "alpha/cast\nalpha/gone\nbeta/cast\nopening-hand\n"
 
@@ -96,6 +96,40 @@ def test_broken_card_and_fixture_references_fail_before_recording(
     assert results[0].message == "\n".join(expected)
 
 
+def test_only_a_stale_generated_name_passes_both_validators(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.ignite import client_validation
+
+    root = tree(tmp_path)
+    data = root / "data/client"
+    (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
+    monkeypatch.setattr(refs.paths, "DATA", data)
+    current = "alpha/generated-2-new-words"
+    recorded = root / "recordings.bin"
+    recorded.write_bytes(encode([(current, 0, "[]"), ("opening-hand", 0, "[]")]))
+    monkeypatch.setattr(client_validation, "recordings", lambda _: recorded)
+    monkeypatch.setattr(refs, "generated_names", lambda *_: {current, "opening-hand"})
+
+    def outcomes(line: str) -> tuple[str, str]:
+        (data / "corpus.txt").write_text(f"opening-hand\n{line}\n")
+        validation = client_validation.run(tmp_path, ["client-validation:corpus"])
+        checked = refs.run(root, [refs.group(line)])
+        return validation[0].outcome, checked[0].outcome
+
+    assert outcomes("alpha/generated-1-old-words") == ("pass", "pass")
+    # A card with no generated recording left has stale lines that stand for nothing.
+    assert outcomes("beta/generated-1-old-words") == ("pass", "pass")
+    for unknown in (
+        "alpha/hand-written",
+        "alpha/generated-by-hand",
+        "old-fixture",
+        "story/old",
+        "nobody/generated-1-old-words",
+    ):
+        assert outcomes(unknown) == ("fail", "fail"), unknown
+
+
 def test_a_library_file_that_names_a_card_is_its_input(tmp_path: Path) -> None:
     root = tree(tmp_path)
     library = root / refs.LIBRARY
@@ -138,70 +172,6 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
         "recording-references:beta",
         "recording-references:fixture-lines",
     ]
-
-
-def test_source_gate_checks_only_names_the_edit_can_change(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    root: Path = tree(tmp_path)
-    library = root / refs.LIBRARY / "paid.rs"
-    library.parent.mkdir(parents=True)
-    library.write_text("const ALPHA: &str = names::ALPHA;")
-    namer = root / refs.NAMERS / "mod.rs"
-    namer.parent.mkdir(parents=True)
-    namer.touch()
-    history: Path = root / "history.json"
-    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
-    monkeypatch.delenv("IGNITE_RESULTS", raising=False)
-    monkeypatch.setattr(client.paths, "REPO", root)
-    check: str = "client-source:corpus-names"
-
-    def listing(path: str, stage: str = "gate") -> dict[str, str]:
-        history.write_text(json.dumps({"changed_paths": [path]}))
-        assert client.main(["client-source", "list", "--stage", stage]) == 0
-        entries = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-        assert any(e["check"] == "client-source:corpus-references" for e in entries)
-        return {e["check"]: e["digest"] for e in entries if e["check"] == check}
-
-    calls: list[list[str]] = []
-
-    def generate(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        assert kwargs["cwd"] == root / "engine"
-        if args[0] == "cargo":
-            assert args[-2:] == ["--bin", "vellum_cli"]
-            return subprocess.CompletedProcess[str](args, 0, "", "")
-        assert args[1] == "corpus-names"
-        calls.append(Path(args[2]).read_text().splitlines())
-        return subprocess.CompletedProcess[str](
-            args, 0, "alpha/cast\nbeta/cast\nopening-hand\n", ""
-        )
-
-    monkeypatch.setattr(subprocess, "run", generate)
-    alpha = "engine/cards/one/set/alpha.rs"
-    beta = "engine/cards/one/set/beta.rs"
-    assert not listing("engine/crates/vellum_rules/src/lib.rs")
-    for stage in ("author", "candidate", "legacy"):
-        assert not listing(alpha, stage)
-    beta_digest = listing(beta)[check]
-    for path in (alpha, library.relative_to(root).as_posix()):
-        assert listing(path)[check] != beta_digest
-        assert client.main(["client-source", "run", check]) == 1
-        assert json.loads(capsys.readouterr().out)["message"] == (
-            "data/client/corpus.txt:2: no recording named 'alpha/gone'"
-        )
-        assert calls.pop() == ["alpha/cast", "alpha/gone"]
-    assert listing(beta)
-    assert client.source_run([check])[0].outcome == "pass"
-    assert calls.pop() == ["beta/cast"]
-    assert listing(namer.relative_to(root).as_posix())
-    assert client.source_run([check])[0].outcome == "fail"
-    assert calls.pop() == CORPUS.splitlines()
-    library.unlink()
-    assert listing(library.relative_to(root).as_posix())
-    assert client.source_run([check])[0].outcome == "fail"
-    assert calls.pop() == CORPUS.splitlines()
 
 
 def test_generated_names_depend_on_candidates_outside_the_card_files(

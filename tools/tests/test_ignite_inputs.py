@@ -239,8 +239,10 @@ def test_scenario_names_are_checked_on_linux_without_a_native_client() -> None:
     assert "client-source" in config["machine"]["cygnus"]["families"]
     assert "client-source" not in config["pool"]["cloud"]["skips"]
     assert source["always"] and source["platforms"] == "any"
-    assert source["needs"] == ["python-env"] and source["compiles_in_adapter"]
-    assert source["list"].endswith("client-source list --stage {stage}")
+    # The static rules need only Python: listing or running them builds nothing.
+    assert source["needs"] == ["python-env"]
+    assert "compiles_in_adapter" not in source
+    assert source["list"].endswith("client-source list")
     native = families["client-validation"]
     for path in (
         "engine/cards/cards_2018/dom/damping_sphere.rs",

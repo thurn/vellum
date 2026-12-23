@@ -526,9 +526,6 @@ def clippy_run(checks: list[str]) -> list[Result]:
 def source_run(checks: list[str]) -> list[Result]:
     results: list[Result] = []
     for name in asked("client-source", checks):
-        if name == "corpus-names":
-            results.append(_validation().corpus_names(paths.REPO))
-            continue
         rule = SOURCE_RULES.get(name)
         if rule is None:
             continue
@@ -748,11 +745,6 @@ def dispatch(args: list[str]) -> int:
             results = interface_run(names, family, group=True)
             report(results)
             return int(any(r.outcome == "fail" for r in results))
-        case ["client-source", "list", "--stage", stage]:
-            listed(LISTS["client-source"]())
-            if stage == "gate":
-                listed(_validation().corpus_gate())
-            return 0
         case [family, "list"] if family in LISTS:
             listed(LISTS[family]())
             return 0

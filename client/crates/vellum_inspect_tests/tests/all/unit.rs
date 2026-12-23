@@ -27,6 +27,11 @@ fn scoped_merge_replaces_only_requested_prefixes() {
 }
 
 #[test]
+fn stale_generated_names_are_replaced_by_the_cards_generated_recordings() {
+    vellum_inspect::internal_tests::corpus_tests::stale_generated_names_are_replaced_by_the_cards_generated_recordings();
+}
+
+#[test]
 fn shape_digest_separates_seat_boundaries_and_matches_sha256_vectors() {
     vellum_inspect::internal_tests::corpus_tests::shape_digest_separates_seat_boundaries_and_matches_sha256_vectors();
 }

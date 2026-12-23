@@ -11,6 +11,7 @@ use vellum_cli::{Catalog, fixture};
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::{Seat, card_records};
 
+use vellum_inspect::corpus;
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
 
@@ -46,7 +47,7 @@ pub enum Selection {
 impl Selection {
     pub fn parse(root: &Path, arguments: &[String]) -> Result<Self, String> {
         match arguments {
-            [] => vellum_inspect::corpus::names(root).map(Self::Corpus),
+            [] => corpus::names(root).map(Self::Corpus),
             [all] if all == "--all" => Ok(Self::All),
             [switch, prefix] if switch == "--prefix" && !prefix.is_empty() => Ok(Self::Prefix(
                 prefix.trim_start_matches("client:").to_owned(),
@@ -173,6 +174,24 @@ impl Recorder for Cli {
                 spec.moments();
             }
         });
+        // A listed generated name that no card makes any more is stood in for.
+        let listed = match &self.selection {
+            Selection::Corpus(names) => {
+                let played: Vec<(&str, Vec<String>)> = cards
+                    .iter()
+                    .map(|spec| {
+                        let moments = spec.moments().iter().map(|m| m.name.to_string()).collect();
+                        (spec.slug.as_str(), moments)
+                    })
+                    .collect();
+                let (names, stale) = corpus::stand_ins_for_played(names, &played);
+                if let Some(warning) = corpus::stale_warning(&stale) {
+                    eprintln!("{warning}");
+                }
+                Some(names)
+            }
+            _ => None,
+        };
         let mut jobs = Vec::new();
         for def in definitions
             .iter()
@@ -191,7 +210,10 @@ impl Recorder for Cli {
         for spec in &cards {
             for moment in spec.moments() {
                 let name = format!("{}/{}", spec.slug, moment.name);
-                if self.selection.moment(&name) && !copies.copy(&name) {
+                let selected = listed
+                    .as_ref()
+                    .map_or_else(|| self.selection.moment(&name), |names| names.contains(&name));
+                if selected && !copies.copy(&name) {
                     jobs.extend(View::ALL.map(|view| Job::Moment(&spec.slug, moment, view)));
                 }
             }

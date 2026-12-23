@@ -171,8 +171,10 @@ def problems(root: Path, checks: Sequence[str]) -> dict[str, list[str]]:
     mine = [(n, line) for n, line in numbered if group(line) in wanted]
     names = generated_names(root, [line for _, line in mine])
     found: dict[str, list[str]] = {check: [] for check in checks}
+    cards = card_files(root)
     for n, line in mine:
-        if line not in names:
+        stale = pack.generated_name(line) and line.partition("/")[0] in cards
+        if line not in names and not stale:
             found[group(line)].append(pack.corpus_error(n, line))
     return found
 
