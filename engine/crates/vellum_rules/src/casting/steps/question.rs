@@ -53,13 +53,16 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
-        CastStep::TargetCount => divide::target_count_decision(
-            s,
-            t,
-            c,
-            target_spec(s, t, top(s), c.spec).expect("the pending target spec"),
-            target_options(s, t, c).count(s),
-        )?,
+        CastStep::TargetCount => {
+            use super::super::targets::different;
+            let spec = target_spec(s, t, top(s), c.spec).expect("the pending target spec");
+            let options = target_options(s, t, c);
+            let most = match spec.different {
+                Some(quality) => different::most(s, t, options, quality),
+                None => options.count(s),
+            };
+            divide::target_count_decision(s, t, c, spec, most)?
+        }
         // The targets of one spec are one prompt, which says how many are still to choose.
         // A spec that can choose players lists them as options, by seat, which a `Choice`
         // counts in, and then any objects it can also choose, in the candidate order. One

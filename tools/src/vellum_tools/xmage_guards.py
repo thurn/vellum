@@ -304,10 +304,13 @@ def drop_inert_grants(cards: Cards, setup: Json, actions: Sequence[Json]) -> Non
     ]
 
 
-def most_targets(cards: Cards, card: str) -> int:
-    """The most targets the first targeted ability of `card` may choose."""
+def most_targets(cards: Cards, card: str, mode: int | None) -> int:
+    """The most targets the first targeted ability of `card` may choose, with the `mode` at
+    that printed index where it is modal."""
     for ability in cards.abilities(card):
         targets = cast(list[Json], ability.get("targets", []))
+        if modes := cast(list[list[Json]], ability.get("mode_targets", [])):
+            targets = modes[mode] if mode is not None else []
         if targets:
             return cast(int, targets[0]["count"])
     return 0

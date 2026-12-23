@@ -24,6 +24,11 @@ impl Ctx {
                 number(n)
             );
         }
+        // "Look at that many cards from the top of your library".
+        if let Amount::ThatMany | Amount::Carried = count {
+            let whose = self.possessive(player);
+            return format!("that many cards from the top of {whose} library");
+        }
         let cards = match count {
             Amount::Fixed(1) => "card".to_owned(),
             Amount::Fixed(n) => format!("{} cards", number(n)),

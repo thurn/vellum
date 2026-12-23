@@ -232,6 +232,7 @@ impl Scope<'_> {
                     Modification::AddTypes(_)
                         | Modification::AddSubtypeWord(_)
                         | Modification::AddEveryCreatureType
+                        | Modification::GrantOthers
                         | Modification::AddColorWords(_)
                         | Modification::SetBasePt(..)
                 )
@@ -272,6 +273,7 @@ impl Scope<'_> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -499,6 +501,7 @@ impl Scope<'_> {
             | Objects::AttachedTo
             | Objects::Those
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::Paid(_)
             | Objects::ExiledWithThis
             | Objects::Pair

@@ -508,6 +508,20 @@ impl Ctx {
             return clauses;
         }
         match (previous, effect) {
+            // "Exile X target creatures. Return the exiled cards to the battlefield ...".
+            (
+                Some(Effect::Exile(exiled @ Objects::Target(_))),
+                Effect::Delay {
+                    ability,
+                    object: Some(Objects::Those),
+                    ..
+                },
+            ) if self.is_plural(*exiled) => {
+                self.carried_exiled = true;
+                let clauses = self.delay(*ability, None, None);
+                self.carried_exiled = false;
+                clauses
+            }
             // After a copy "that's tapped and attacking", "it" could be the creature copied, so
             // Oracle says "the token": "Exile the token at end of combat."
             (
@@ -675,6 +689,7 @@ impl Ctx {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

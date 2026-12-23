@@ -172,6 +172,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Those
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::Sacrificed
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

@@ -22,6 +22,7 @@ use crate::table::{Capability, GameTable};
 mod carried;
 mod change;
 pub(super) mod costs;
+pub(super) mod different;
 pub(super) mod distinct;
 mod face_down;
 mod on_stack;
@@ -409,7 +410,8 @@ pub(super) fn enough_candidates<L: Layout>(
         abilities,
     } = domain(s, t, spec, you, itself, source);
     let found = players.count() + abilities.count_ones();
-    let Some(need) = usize::from(spec.required())
+    let Some(need) = usize::try_from(spec.required_at(x))
+        .unwrap_or(usize::MAX)
         .checked_sub(usize::try_from(found).expect("at most the players and stack abilities"))
     else {
         return true;
@@ -491,7 +493,7 @@ pub(super) fn targetable<L: Layout>(
     ability.is_none_or(|ability| match ability.targets_or_modes() {
         Ok(specs) => {
             specs.iter().all(|spec| {
-                (spec.optional && spec.minimum == 0)
+                spec.required_at(x) == 0
                     || enough_candidates(s, t, spec, you, itself, x, source, || {
                         printed_on(s, itself, source)
                     })
@@ -522,7 +524,7 @@ pub(super) fn targetable_through<L: Layout>(
     ability.is_none_or(|a| {
         let specs = a.targets();
         specs.iter().all(|spec| {
-            (spec.optional && spec.minimum == 0)
+            spec.required_at(x) == 0
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
         }) && distinct::linked(specs)
             .is_none_or(|n| distinct::fillable(s, t, specs, n, you, itself, x, source, words()))
@@ -579,6 +581,9 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         .objects
         .contains(r.slot)
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
+        && spec
+            .different
+            .is_none_or(|quality| different::still_differs(s, t, entry, target, quality))
 }
 
 /// [`still_legal`] for an ability target: out of line, as [`ability_domain`] is.
@@ -710,6 +715,9 @@ pub(super) fn target_options<L: Layout>(
     }
     if together::compared(spec) {
         together::announce(s, t, c, entry, spec, &mut set);
+    }
+    if let Some(quality) = spec.different {
+        different::narrow(s, t, entry, c.spec, None, quality, &mut set);
     }
     if costs::priced(t) {
         // A table too small to try a choice offers the targets as they are.

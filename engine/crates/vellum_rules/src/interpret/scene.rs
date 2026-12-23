@@ -128,6 +128,28 @@ pub(crate) struct Known<L: Layout> {
     pub(crate) x: L::Count,
 }
 
+/// What the last instruction to sacrifice anything sacrificed ([`Objects::Sacrificed`]): the
+/// objects it became, and the totals of its numbers as it last was on the battlefield (see
+/// CR 608.2h).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Sacrificed<L: Layout> {
+    pub(crate) objects: Bitboard<L::Slot>,
+    pub(crate) power: i64,
+    pub(crate) toughness: i64,
+    pub(crate) mana_value: i64,
+}
+
+impl<L: Layout> Default for Sacrificed<L> {
+    fn default() -> Self {
+        Sacrificed {
+            objects: Bitboard::EMPTY,
+            power: 0,
+            toughness: 0,
+            mana_value: 0,
+        }
+    }
+}
+
 /// What a resolution keeps between its instructions.
 #[derive(Clone, Debug)]
 pub(crate) struct Registers<L: Layout> {
@@ -162,6 +184,8 @@ pub(crate) struct Registers<L: Layout> {
     /// The cards each player revealed in this resolution ([`Objects::RevealedBy`]): none until
     /// a card is revealed in a game whose cards ask, so other resolutions set up no row.
     pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
+    /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
+    pub(crate) sacrificed: Sacrificed<L>,
 }
 
 impl<L: Layout> Default for Registers<L> {
@@ -177,6 +201,7 @@ impl<L: Layout> Default for Registers<L> {
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             revealed: None,
+            sacrificed: Sacrificed::default(),
         }
     }
 }
@@ -355,6 +380,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -462,6 +488,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::Those => self.registers.outcome.objects,
+            Objects::Sacrificed => self.registers.sacrificed.objects,
             Objects::Each => self
                 .registers
                 .each
@@ -636,6 +663,25 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             counters: self.s.counters(slot).held(),
             x: self.s.x_of(slot),
+        }
+    }
+
+    /// The permanents in `slots`, about to be sacrificed, as [`Objects::Sacrificed`] reads them
+    /// afterward (see CR 608.2h).
+    pub(crate) fn sacrificing(&self, slots: Bitboard<L::Slot>) -> Sacrificed<L> {
+        let total = |of: &dyn Fn(L::Slot) -> i64| {
+            slots.fold(0i64, |sum, slot| {
+                let copies = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
+                sum.saturating_add(of(slot).saturating_mul(copies))
+            })
+        };
+        Sacrificed {
+            objects: slots,
+            power: total(&|slot| self.s.power(self.t, slot).to_i64()),
+            toughness: total(&|slot| self.s.toughness(self.t, slot).to_i64()),
+            mana_value: total(&|slot| {
+                i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
+            }),
         }
     }
 

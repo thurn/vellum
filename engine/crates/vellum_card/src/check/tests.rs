@@ -794,6 +794,7 @@ mod dig;
 mod distinct;
 mod flanking;
 mod mill;
+mod target_words;
 mod ward;
 
 /// "Except by one or more creatures" and "by more than no creatures" say nothing a blocker

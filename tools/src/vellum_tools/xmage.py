@@ -139,6 +139,9 @@ class Exporter:
         self.payments = Payments(self.cards, player_cards)
         # Targets of an "up to N" spec still to come when fewer than N were announced.
         self.targets_short: int | None = None
+        # The printed index of the one mode chosen for the last modal spell, or None where
+        # there were several.
+        self.mode_picked: int | None = None
         # Conspire's taps use XMage's choice queue after the optional cost answer.
         self.conspire_taps_pending = 0
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
@@ -298,6 +301,7 @@ class Exporter:
             self.mode_max = 0
             return
         who = self.modes[0][0]
+        self.mode_picked = self.modes[0][1] if len(self.modes) == 1 else None
         for who, mode in sorted(self.modes, key=lambda entry: entry[1]):
             self.emit(mode_choice(who, mode))
         if skip or self.mode_max > len(self.modes):

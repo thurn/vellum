@@ -5,7 +5,7 @@
 
 use crate::common::english;
 use vellum_cards::names::{
-    COUNTERSPELL, DOOMSDAY, ELITE_SPELLBINDER, ISLAND, MECHANICAL_MOBSTER,
+    BEHOLD_THE_SINISTER_SIX, COUNTERSPELL, DOOMSDAY, ELITE_SPELLBINDER, ISLAND, MECHANICAL_MOBSTER,
     OVERLORD_OF_THE_BALEMURK, PLAINS, REANIMATE, SNAPCASTER_MAGE, SURGICAL_EXTRACTION, SWAMP,
     TUNDRA,
 };
@@ -150,6 +150,54 @@ fn an_optional_graveyard_target_says_up_to_one() {
     let prompt = &play.decision().prompt;
     assert_eq!(english(&prompt.title), "Target up to one card.");
     assert!(play.prompt().contains("[Submit 0]"), "{}", play.prompt());
+}
+
+/// "Up to six target creature cards with different names": once a card is picked, the others
+/// with its name are marked blocked and refuse a click, until it is unpicked.
+#[test]
+fn a_picked_name_blocks_the_other_cards_that_have_it() {
+    let mut play = Play::scenario(
+        &Scenario::new("different names")
+            .battlefield(P0, &[SWAMP; 7])
+            .hand(P0, &[BEHOLD_THE_SINISTER_SIX])
+            .graveyard(P0, &[SNAPCASTER_MAGE, SNAPCASTER_MAGE, ELITE_SPELLBINDER])
+            .library(P0, &[SWAMP; 6])
+            .library(P1, &[SWAMP; 6]),
+    );
+    let spell = play.named(BEHOLD_THE_SINISTER_SIX, ZoneName::Hand, Side::YOU)[0];
+    let mages = play.named(SNAPCASTER_MAGE, ZoneName::Graveyard, Side::YOU);
+    let other = play.named(ELITE_SPELLBINDER, ZoneName::Graveyard, Side::YOU)[0];
+    assert_eq!(play.on(spell), None);
+    let opening = play.prompt();
+    assert!(
+        opening.contains("Target up to six creature cards in your graveyard."),
+        "the prompt says where the cards are: {opening}"
+    );
+    let mark_on = |play: &Play, slot| {
+        (play.decision().prompt.marks.iter())
+            .find(|marked| marked.on == Subject::Object { slot })
+            .map(|marked| marked.mark)
+    };
+    assert_eq!(mark_on(&play, mages[1]), Some(Mark::Eligible));
+    let picked = play.on(mages[0]);
+    assert!(picked.is_some(), "one pick does not answer the prompt");
+    assert_eq!(mark_on(&play, mages[1]), Some(Mark::Blocked));
+    assert_eq!(mark_on(&play, other), Some(Mark::Eligible));
+    assert_eq!(play.on(mages[1]), picked, "a blocked card refuses a click");
+    assert_eq!(play.on(mages[0]).as_deref(), Some(opening.as_str()));
+    play.on(mages[0]);
+    play.on(other);
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert_eq!(
+        play.named(SNAPCASTER_MAGE, ZoneName::Battlefield, Side::YOU)
+            .len(),
+        1
+    );
+    assert_eq!(
+        play.named(ELITE_SPELLBINDER, ZoneName::Battlefield, Side::YOU)
+            .len(),
+        1
+    );
 }
 
 /// Overlord of the Balemurk in hand with the mana to cast it, over a library whose top four

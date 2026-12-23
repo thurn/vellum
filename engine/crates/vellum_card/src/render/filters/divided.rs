@@ -131,6 +131,8 @@ impl Ctx {
         let target_word = if with_target { "target " } else { "" };
         let kind = if spec.kind == TargetKind::Player {
             Kind::Player
+        } else if spec.kind == TargetKind::GraveyardCard {
+            Kind::Card(Some(crate::Zone::Graveyard))
         } else {
             Kind::Permanent
         };

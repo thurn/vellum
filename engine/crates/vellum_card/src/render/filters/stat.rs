@@ -36,7 +36,7 @@ impl Ctx {
                         .trigger
                         .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks) =>
             {
-                self.power_is_x = true;
+                self.x_is = Some(format!("{}'s power", self.this));
                 number_phrase(cmp, "X")
             }
             StatValue::SourcePower => {
@@ -47,6 +47,8 @@ impl Ctx {
                 noun.suffix(self.mana_value_above(*amount));
                 return;
             }
+            // "Mana value X or less ..., where X is the sacrificed creature's mana value".
+            StatValue::Amount(amount) if self.says_x(*amount) => number_phrase(cmp, "X"),
             StatValue::Amount(amount) => {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)

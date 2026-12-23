@@ -7,7 +7,7 @@
 //!
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 
-use crate::card::{Ability, Castings, Face};
+use crate::card::{Ability, Castings, Face, TargetSpec};
 use crate::continuous::rule_change::{self, CastProbe, SpellCosts};
 use crate::decision::Refusal;
 use crate::fixed::Full;
@@ -44,7 +44,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         ability
             .targets()
             .iter()
-            .any(|spec| spec.required_x_stat().is_some())
+            .any(TargetSpec::filled_by_x)
             .then(|| Self {
                 s,
                 t,

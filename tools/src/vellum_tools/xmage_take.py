@@ -13,6 +13,15 @@ if TYPE_CHECKING:
     from .xmage import Exporter
 
 
+def taking_card(cards: Cards, resolving: str) -> str | None:
+    """The card whose text says the look that `resolving` takes cards for a hand from: itself,
+    or for an ability it was given, the one card that grants abilities."""
+    names = [resolving]
+    if not cards.abilities(resolving) and len(cards.grants) == 1:
+        names.append(cards.grants[0][0])
+    return next((name for name in names if cards.takes(name)), None)
+
+
 def conditionally_takes(exporter: Exporter, source: str) -> bool:
     """Whether a dig takes a number decided during resolution, then bottoms the rest."""
     dig = exporter.cards.instruction(source, "Dig")
@@ -94,6 +103,10 @@ def take(
         remaining is not None and exporter.taking is None
     ):
         exporter.take_pending = None
+        exporter.taking = []
+    dig = exporter.cards.instruction(source, "Dig")
+    if exporter.taking is None and dig is not None and dig.get("rest") == "Graveyard":
+        # A triggered ability's look, whose rest goes to the graveyard with no order to pick.
         exporter.taking = []
     taking = exporter.taking
     if taking is None:

@@ -145,6 +145,13 @@ pub(super) fn target_neighbours(
         }
         let optional = (spec.minimum == 0)
             .then(|| {
+                // "Up to X targets" for "X targets".
+                if spec.exactly_x {
+                    return replace(TargetSpec {
+                        exactly_x: false,
+                        ..TargetSpec::up_to_x(spec.kind, spec.filter)
+                    });
+                }
                 replace(TargetSpec {
                     optional: !spec.optional,
                     ..*spec
@@ -164,6 +171,13 @@ pub(super) fn target_neighbours(
                 "with any total",
                 TargetSpec {
                     total: None,
+                    ..*spec
+                },
+            )),
+            (spec.different.is_some()).then_some((
+                "not different",
+                TargetSpec {
+                    different: None,
                     ..*spec
                 },
             )),

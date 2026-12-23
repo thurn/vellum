@@ -356,6 +356,7 @@ fn read<L: Layout>(
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::AddEveryCreatureType
+        | Modification::GrantOthers
         | Modification::Lend(_) => {
             unreachable!("the layers read the amounts of a part that has some")
         }

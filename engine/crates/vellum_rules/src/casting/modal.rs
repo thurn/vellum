@@ -263,7 +263,7 @@ pub(super) fn legal_modes<L: Layout>(
         .enumerate()
         .fold(0, |legal, (index, mode)| {
             let available = mode.targets.iter().all(|spec| {
-                spec.required() == 0
+                spec.required_at(x) == 0
                     || enough_candidates(s, t, spec, player, itself, x, source, || {
                         printed_on(s, itself, source)
                     })

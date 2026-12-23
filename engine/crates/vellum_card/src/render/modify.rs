@@ -12,7 +12,7 @@ use super::words::{
     plural_types, possessive, protection, pt_change, types, with_article,
 };
 use crate::characteristics::Types;
-use crate::continuous::{Modification, PtSigns};
+use crate::continuous::{Duration, Modification, PtSigns};
 use crate::effect::Amount;
 use crate::effect::{Objects, Players, Quality};
 use crate::ids::Zone;
@@ -362,6 +362,7 @@ impl Ctx {
                 | Modification::GrantMayhem
                 | Modification::Lend(_)
                 | Modification::AddEveryBasicLandType
+                | Modification::GrantOthers
                 | Modification::AddEveryCreatureType => return None,
             }
         }
@@ -431,6 +432,7 @@ impl Ctx {
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::AddEveryCreatureType
+                | Modification::GrantOthers
                 | Modification::Lend(_) => {}
             }
         }
@@ -530,6 +532,9 @@ impl Ctx {
             | Modification::AddEveryCreatureType => {
                 format!("{} {}", verb("gains", "gain"), gained(modification))
             }
+            Modification::GrantOthers => {
+                format!("{} this card's other abilities", verb("gains", "gain"))
+            }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
             Modification::ModifyPtBy {
@@ -615,14 +620,65 @@ fn add_card_types(set: Types, plural: bool) -> String {
 /// Whether the effect sets the card types and something more that a card says in the same
 /// words, "becomes a green Elk creature with base power and toughness 3/3".
 fn becomes_one_thing(modifications: &[Modification]) -> bool {
-    modifications
+    (modifications
         .iter()
         .any(|m| matches!(m, Modification::SetTypes(_)))
+        || becomes_a_subtype(modifications))
         && modifications
             .iter()
             .filter(|&&m| part_of_becoming(m))
             .count()
             > 1
+}
+
+/// Whether an effect changes a creature's type and its base power and toughness and leaves its
+/// card types alone: "becomes a Citizen with base power and toughness 1/1".
+fn becomes_a_subtype(modifications: &[Modification]) -> bool {
+    let any = |part: fn(&Modification) -> bool| modifications.iter().any(part);
+    any(|m| matches!(m, Modification::SetSubtypeWord(_)))
+        && any(|m| matches!(m, Modification::SetBasePt(..)))
+        && !any(|m| {
+            !matches!(
+                m,
+                Modification::SetSubtypeWord(_)
+                    | Modification::SetBasePt(..)
+                    | Modification::AddKeywords(_)
+            )
+        })
+}
+
+/// `text`, what an effect does, with its `duration` where Oracle text says it. `after` is the
+/// duration as it reads after the effect.
+pub(super) fn with_duration(
+    text: &str,
+    modifications: &[Modification],
+    duration: Duration,
+    after: &str,
+) -> String {
+    if duration_leads(modifications, duration) {
+        return format!("until end of turn, {text}");
+    }
+    if let Some((change, amount)) = text.split_once(", where ") {
+        return format!("{change}{after}, where {amount}");
+    }
+    // Oracle puts the duration before a count: "gets +1/+1 until end of turn for each creature
+    // you control".
+    if let [_] = modifications
+        && !text.contains('"')
+        && let Some((change, counted)) = text.split_once(" for each ")
+    {
+        return format!("{change}{after} for each {counted}");
+    }
+    format!("{text}{after}")
+}
+
+/// Whether the duration of an effect goes before it, because what a permanent becomes and what
+/// it gains are both long: "Until end of turn, target creature you control becomes a Citizen
+/// with base power and toughness 1/1 and gains hexproof."
+fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
+    duration == Duration::EndOfTurn
+        && becomes_a_subtype(modifications)
+        && (modifications.iter()).any(|m| matches!(m, Modification::AddKeywords(_)))
 }
 
 /// Whether a part is said in "becomes a [colors] [subtype] [types] with base power and

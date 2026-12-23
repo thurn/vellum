@@ -544,7 +544,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
             };
             vec![named(Objects::TriggeredOnIn(other))]
         }
-        Objects::Paid(_) => vec![named(Objects::This)],
+        Objects::Paid(_) | Objects::Sacrificed => vec![named(Objects::This)],
         _ => Vec::new(),
     }
 }

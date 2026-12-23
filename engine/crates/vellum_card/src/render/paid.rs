@@ -5,6 +5,7 @@ use super::Ctx;
 use super::words::{mana_text, mana_text_in_pair_order};
 use crate::CounterKind;
 use crate::cost::{CastingKind, CastingOption, CostAction};
+use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -199,5 +200,30 @@ impl super::Ctx {
         let name = keyword.words().0.to_lowercase();
         let price = mana_text_in_pair_order(cost);
         format!("each {spell} {who} cast{colors} has {name} {price}")
+    }
+}
+
+impl Ctx {
+    /// "The sacrificed creature": what an earlier instruction sacrificed
+    /// ([`Objects::Sacrificed`]).
+    pub(super) fn sacrificed_noun(&self) -> String {
+        let what = self.sacrificed.as_deref().unwrap_or("permanent");
+        format!("the sacrificed {what}")
+    }
+
+    /// Whether `amount` is said as X, which the end of the paragraph explains: a number of
+    /// what an instruction sacrificed ([`Objects::Sacrificed`]), as "draw X cards, ... where X
+    /// is the sacrificed creature's mana value".
+    pub(super) fn says_x(&mut self, amount: Amount) -> bool {
+        let says = matches!(
+            amount,
+            Amount::Power(Objects::Sacrificed)
+                | Amount::Toughness(Objects::Sacrificed)
+                | Amount::ManaValue(Objects::Sacrificed)
+        );
+        if says {
+            self.x_is = Some(self.amount(amount));
+        }
+        says
     }
 }

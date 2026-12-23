@@ -19,6 +19,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{CastStep, Casting, ObjectRef, StackEntry, StackItem, State, TARGETS, Target};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber as _;
 
 use super::{Itself, TargetSet, candidates_through, printed_on};
 
@@ -169,7 +170,7 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     let mut needs: [Option<SpecNeed>; TARGETS] = [None; TARGETS];
     let mut need_count = 0;
     for (i, spec) in specs.iter().enumerate() {
-        let required = spec.required();
+        let required = u8::try_from(spec.required_at(x)).unwrap_or(u8::MAX);
         if required > 0 && need_count < TARGETS {
             needs[need_count] = Some(SpecNeed {
                 ix: SpecIx::new(u8::try_from(i).expect("target spec index fits u8")),
@@ -229,7 +230,7 @@ fn remaining_needs<L: Layout>(
             let left = if abs == c.spec.index() {
                 left_after_this
             } else {
-                spec.required()
+                u8::try_from(spec.required_at(entry.x.to_u64())).unwrap_or(u8::MAX)
             };
             if left > 0 && count < TARGETS {
                 out[count] = Some(SpecNeed {

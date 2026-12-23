@@ -22,7 +22,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         && ability
             .targets()
             .iter()
-            .any(|spec| spec.required_x_stat().is_some())
+            .any(vellum_card::TargetSpec::filled_by_x)
     {
         found |= Capability::XTargets.bit();
     }
@@ -220,7 +220,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::RevealedBy(_)) => Capability::ReadsRevealed.bit(),
-        Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),
+        Node::Objects(Objects::Paid(_) | Objects::Sacrificed) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),

@@ -618,6 +618,18 @@ impl Face {
         Face { grants, ..self }
     }
 
+    /// The face grants its own abilities but the last, which gives them to another object:
+    /// "it gains this card's other abilities" ([`crate::Modification::GrantOthers`]). Call it
+    /// after [`Face::abilities`]. A card that prints the granting ability before another one
+    /// has no builder yet.
+    #[must_use]
+    pub const fn grants_its_others(self) -> Face {
+        let Some((_, others)) = self.abilities.split_last() else {
+            panic!("the face lists the ability that grants the others");
+        };
+        self.grants(others)
+    }
+
     /// The exceptions its copies are made with ([`Face::excepts`]).
     #[must_use]
     pub const fn excepts(self, excepts: &'static [CopyException]) -> Face {

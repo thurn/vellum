@@ -5387,6 +5387,72 @@
       "covered": "Ability::landfall"
     }
   ],
+  "Eddie Brock // Venom, Lethal Protector": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "5d41823c92c7",
+      "untestable": "Printed icons only: nothing in a game reads them."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "b1a3aed0f31a",
+      "untestable": "A general rule of double-faced cards, which the engine applies to every card outside the stack and the battlefield alike."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "756c31fad7d8",
+      "untestable": "A general rule of modal double-faced cards. No effect of this card puts one onto the battlefield from another player or zone it could choose a face for."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "d655bfea030d",
+      "scenario": [
+        "Eddie Brock transforms into Venom"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "b88231c797ab",
+      "untestable": "A general rule of modal double-faced cards. This card gives no permission to play cards."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "359574c6a33d",
+      "untestable": "A general rule of mana value, which the engine applies to every card with {X} in its cost."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "0680c28c1745",
+      "untestable": "A deckbuilding rule. The check of a Commander deck reads the color identity that the card store gives every card, and no scenario builds a deck."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "9e34d54a240e",
+      "untestable": "Reminder text has no effect on the game."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "3df76e32c6ec",
+      "untestable": "A general rule of modal double-faced cards. Neither face's ability reads its own mana value."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "e052b280c3c1",
+      "untestable": "A general rule of modal double-faced cards, which Valakut Awakening's scenarios show."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "61a39d44bef2",
+      "untestable": "A general rule of modal double-faced cards, which Valakut Awakening's scenarios show."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "e13102503a44",
+      "scenario": [
+        "Eddie Brock transforms into Venom"
+      ]
+    }
+  ],
   "Edge of Autumn": [
     {
       "published_at": "2021-03-19",
@@ -8024,6 +8090,27 @@
       ]
     }
   ],
+  "Heroes' Hangout": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "2a8c94681cf0",
+      "scenario": [
+        "Heroes' Hangout gives two creatures first strike"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "89f085ffddc8",
+      "scenario": [
+        "Heroes' Hangout lets its controller play the card they chose of two"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "edf62ec78d68",
+      "untestable": "The permission changes no timing rule, and the engine checks timing for a card in exile as for one in the hand."
+    }
+  ],
   "Hewed Stone Retainers": [
     {
       "published_at": "2014-11-24",
@@ -8072,6 +8159,15 @@
       "published_at": "2015-02-25",
       "hash": "0735ec61ee68",
       "untestable": "Needs a manifested Hidden Dragonslayer, which offers two routes up and asks for a choice no scenario action answers; the rules test megamorph_turned_up_for_its_mana_cost_gets_no_counter in vellum_rules_tests/tests/all/face_down.rs shows it."
+    }
+  ],
+  "Hide on the Ceiling": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "e8536fd3bed4",
+      "scenario": [
+        "Hide on the Ceiling returns a transformed card with its front face up"
+      ]
     }
   ],
   "High Tide": [

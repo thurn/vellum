@@ -577,19 +577,13 @@ impl Ctx {
                 if let Some(text) = super::combined::leading_duration(&text, duration) {
                     return vec![text];
                 }
-                let duration = duration_suffix(duration, &self.this);
-                if let Some((change, amount)) = text.split_once(", where ") {
-                    return vec![format!("{change}{duration}, where {amount}")];
-                }
-                // Oracle puts the duration before a count: "gets +1/+1 until end of turn for each
-                // creature you control".
-                if let [_] = modifications
-                    && !text.contains('"')
-                    && let Some((change, counted)) = text.split_once(" for each ")
-                {
-                    return vec![format!("{change}{duration} for each {counted}")];
-                }
-                vec![format!("{text}{duration}")]
+                let after = duration_suffix(duration, &self.this);
+                vec![super::modify::with_duration(
+                    &text,
+                    modifications,
+                    duration,
+                    &after,
+                )]
             }
             Effect::ChangeText {
                 objects,

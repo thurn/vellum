@@ -5,7 +5,7 @@
 mod build;
 mod candidates;
 mod costs;
-mod decide;
+pub(crate) mod decide;
 mod defined_pt;
 mod event;
 mod hand_keyword;

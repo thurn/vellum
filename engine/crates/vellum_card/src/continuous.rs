@@ -302,6 +302,16 @@ pub enum Modification {
     ///
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     AddSupertypes(crate::Supertypes),
+    /// Layer 6: "gains this card's other abilities": every ability of the face the resolving
+    /// ability is printed on but that ability itself, and the face's keywords, as Symbiote
+    /// Spider-Man's "Put a +1/+1 counter on target creature you control. It gains this card's
+    /// other abilities." says ([CR 613.1f]). An ability that names its own card means the
+    /// permanent that has it ([CR 201.5]). The face lists those abilities as its grants with
+    /// [`crate::Face::grants_its_others`].
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
+    GrantOthers,
 }
 
 // Two amounts and their signs fit beside the tag in the room the other variants already
@@ -425,6 +435,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantMayhem
             | Modification::AddEveryCreatureType
+            | Modification::GrantOthers
             | Modification::Lend(_) => None,
         }
     }
@@ -464,6 +475,7 @@ impl Modification {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
+            | Modification::GrantOthers
             | Modification::Lend(_) => false,
         }
     }
@@ -502,6 +514,7 @@ impl Modification {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
+            | Modification::GrantOthers
             | Modification::Lend(_) => None,
         }
     }

@@ -8,7 +8,6 @@ mod expr;
 
 pub use ability::FilterIx;
 
-use crate::ability::Behavior;
 use crate::characteristics::Subtypes;
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
@@ -122,7 +121,8 @@ impl CardDef {
                         visit(given);
                     }
                 }
-                if let Behavior::Data(effect) = ability.body() {
+                // Each mode of a modal spell has its own effect.
+                for effect in ability.data_effects() {
                     visit(effect.subtypes());
                 }
             }

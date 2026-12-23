@@ -1,6 +1,6 @@
 //! Restrictions that apply to the whole selection while a player edits it.
 
-use vellum_card::Filter;
+use vellum_card::{Filter, Quality};
 use vellum_engine::{
     Layout, Number as _, SlotId as _,
     card::{CostAction, Purpose},
@@ -10,6 +10,7 @@ use vellum_engine::{
 use super::card;
 use crate::prompt::held::Table;
 use crate::protocol::ObjectId;
+use crate::protocol::decide::pending_target_spec;
 use crate::script::Subject;
 
 #[derive(Clone, Debug)]
@@ -108,6 +109,34 @@ impl Limit {
         };
         let times = picked.iter().filter(|&&p| p == on).count();
         has.iter().any(|&(p, n)| p == on && times < n)
+    }
+
+    /// The limit on the targets of the spell or ability being announced: "with different
+    /// names" (`TargetSpec::different`) rules out a card whose name an earlier pick has. Only
+    /// a prompt that takes the count with the targets (`counted`) holds earlier picks.
+    pub(super) fn targets<L: Layout>(
+        table: &Table<'_, L>,
+        counted: bool,
+        eligible: &[Subject],
+    ) -> Self {
+        if !counted {
+            return Self::None;
+        }
+        let different = (table.s.stack().last())
+            .and_then(|entry| pending_target_spec(table.t, table.shown, entry))
+            .and_then(|(spec, _)| spec.different);
+        if different != Some(Quality::Name) {
+            return Self::None;
+        }
+        let s = table.shown;
+        let names = eligible.iter().filter_map(|&on| {
+            let Subject::Object { slot: id } = on else {
+                return None;
+            };
+            let slot = L::Slot::from_num(id.0)?;
+            Some((id, s.copiable(slot).names(table.t)))
+        });
+        Self::Names(names.collect())
     }
 
     pub(super) fn power(&self, picked: &[Subject]) -> Option<(i64, i64)> {

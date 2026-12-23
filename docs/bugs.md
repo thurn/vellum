@@ -144,6 +144,15 @@ fixed in the same session. Newest first.
   the permanent is entering. The rules test
   `x_counts_as_zero_in_the_returned_creatures_mana_value` casts such a creature.
 
+- **A game with Secret Identity crashed when its creature became a Citizen.**
+  The card table gives a number to each creature type that a card of the game
+  has or can give. It read the types that a spell's one effect gives, and never
+  those that a mode of a modal spell gives, so the game panicked with "no card
+  of the game names the subtype Citizen". `CardDef::given_subtypes` now reads
+  every effect of an ability, modes included, through `Ability::data_effects`,
+  the walk that the other queries of a definition use. A rules-library scenario
+  casts the spell in a game with no other Citizen.
+
 - **A creature that gets a bonus for each tapped permanent kept its old size
   when one was tapped.** The engine recomputes characteristics only when
   something that a static ability reads has changed. It looked for "tapped" and

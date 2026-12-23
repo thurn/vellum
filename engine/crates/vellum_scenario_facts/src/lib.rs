@@ -2,7 +2,6 @@
 //! options and effects. The exporters translate decisions from these facts alone.
 
 use std::collections::{BTreeMap, HashMap};
-use std::fmt::Debug;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -20,7 +19,8 @@ mod names;
 mod parts;
 use names::{amount_value, objects_name, players_name, rule_fact, variant};
 use parts::{
-    KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, take_fact, target_facts,
+    KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, mode_targets, take_fact,
+    target_facts,
 };
 #[cfg(test)]
 mod tests;
@@ -124,6 +124,9 @@ pub struct AbilityFacts {
     /// (see CR 700.2).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub modal: bool,
+    /// Of a modal ability, what each printed mode targets.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mode_targets: Vec<Vec<TargetFacts>>,
     /// Its effect data's instructions, in the order written.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub instructions: Vec<Instruction>,
@@ -461,6 +464,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         gift: ability.gift().is_some_and(|(_, permanent)| permanent),
         targets: ability.targets().iter().map(target_facts).collect(),
         modal: ability.modes().is_some(),
+        mode_targets: mode_targets(ability),
         instructions,
         custom,
         changes_land_types: matches!(ability.body(), Behavior::Data(effect)

@@ -272,6 +272,10 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Toughness(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on(|row| row.derived.toughness.to_i64())
             }
+            // What an earlier instruction sacrificed, as it last was (see CR 608.2h).
+            Amount::Power(Objects::Sacrificed) => self.registers.sacrificed.power,
+            Amount::Toughness(Objects::Sacrificed) => self.registers.sacrificed.toughness,
+            Amount::ManaValue(Objects::Sacrificed) => self.registers.sacrificed.mana_value,
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." What a cost took and has since left, as a sacrificed
             // creature, is read from the row kept as it left.

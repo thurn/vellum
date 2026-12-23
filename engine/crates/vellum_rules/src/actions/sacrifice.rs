@@ -14,6 +14,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::state::Zone;
+use crate::table::Capability;
 use crate::zones;
 
 /// Sacrifices a permanent ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)):
@@ -38,6 +39,27 @@ pub fn sacrifice_all<L: Layout>(
     zones::move_all(game, permanents, Zone::Graveyard, Reason::Sacrifice)
 }
 
+/// Sacrifices what an instruction chose, and keeps what the rest of the effect may still ask
+/// of it ([`Objects::Sacrificed`], see CR 608.2h): its power, toughness and mana value as it was
+/// on the battlefield. The outcome is the permanents that left the battlefield.
+fn carry_out<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+) -> Result<Outcome<L>, Full> {
+    let slots = permanents.slots();
+    run.remember(slots)?;
+    let read = run.game().table.can(Capability::ReadsPaid);
+    let sacrificed = read.then(|| run.scene().sacrificing(slots));
+    let found = run.with_piles(slots);
+    sacrifice_all(run.game(), permanents)?;
+    let outcome = run.left_the_battlefield(found);
+    if let Some(mut sacrificed) = sacrificed {
+        sacrificed.objects = outcome.objects;
+        run.keep_sacrificed(sacrificed);
+    }
+    Ok(outcome)
+}
+
 /// [`Effect::Sacrifice`](vellum_card::Effect::Sacrifice): "Sacrifice [objects]" (CR 701.21a).
 /// The outcome is the permanents that left the battlefield.
 pub(crate) fn instruction<L: Layout>(
@@ -50,10 +72,7 @@ pub(crate) fn instruction<L: Layout>(
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    run.remember(permanents.slots())?;
-    let found = run.with_piles(permanents.slots());
-    sacrifice_all(run.game(), permanents)?;
-    Ok(run.left_the_battlefield(found))
+    carry_out(run, permanents)
 }
 
 /// "You may sacrifice a [permanent]": `player` may choose one permanent they control that
@@ -87,10 +106,7 @@ pub(crate) fn optional_one<L: Layout>(
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    run.remember(permanents.slots())?;
-    let found = run.with_piles(permanents.slots());
-    sacrifice_all(run.game(), permanents)?;
-    Ok(run.left_the_battlefield(found))
+    Ok(carry_out(run, permanents)?)
 }
 
 /// Permanents the named player can choose to sacrifice (CR 701.21a). With `other`, "another":
@@ -178,10 +194,7 @@ pub(crate) fn chosen_instruction<L: Layout>(
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    run.remember(permanents.slots())?;
-    let found = run.with_piles(permanents.slots());
-    sacrifice_all(run.game(), permanents)?;
-    Ok(run.left_the_battlefield(found))
+    Ok(carry_out(run, permanents)?)
 }
 
 /// Selects the largest payable number of distinct types before moving any permanents.
@@ -297,10 +310,7 @@ pub(crate) fn keep_instruction<L: Layout>(
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    run.remember(to_sacrifice)?;
-    let found = run.with_piles(to_sacrifice);
-    sacrifice_all(run.game(), permanents)?;
-    Ok(run.left_the_battlefield(found))
+    Ok(carry_out(run, permanents)?)
 }
 
 /// Any number includes zero (see CR 107.1c): "any positive number or zero."

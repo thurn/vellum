@@ -1,0 +1,48 @@
+//! The abilities a resolving effect grants: one its card lists
+//! ([`vellum_card::Modification::Grant`]), or "this card's other abilities"
+//! ([`vellum_card::Modification::GrantOthers`]).
+//!
+//! Implements: none. Carries out what the cards that grant abilities say.
+
+use crate::interpret::Run;
+use crate::layout::Layout;
+use crate::state::LayerChange;
+
+/// A resolving effect keeps the grant of the face it came from, even after
+/// its source transforms or leaves the battlefield.
+pub(super) fn resolving_grant<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    index: vellum_card::GrantIx,
+    words: vellum_card::Words,
+) -> LayerChange<L> {
+    let (game, resolution) = run.resolving();
+    let entry = &resolution.entry;
+    let grant = crate::state::GrantRef::<L>::on_face(game.table, entry.card(), entry.face(), index);
+    LayerChange::Grant(grant.grant, words)
+}
+
+/// "It gains this card's other abilities" ([`vellum_card::Modification::GrantOthers`]): each ability the
+/// face of the resolving ability grants, and the face's keywords. The effect keeps them for as
+/// long as it lasts, wherever the card goes.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the abilities printed on the face of the resolving ability"
+)]
+#[cold]
+#[inline(never)]
+pub(super) fn others_of_the_card<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    words: vellum_card::Words,
+) -> impl Iterator<Item = LayerChange<L>> + use<L> {
+    let entry = &run.resolution().entry;
+    let (card, face) = (entry.card(), entry.face());
+    let printed = run.game().table.def(card).face(face);
+    let grants = (0u8..).zip(printed.grants).map(move |(index, _)| index);
+    let grants: Vec<_> = grants
+        .map(|index| resolving_grant(run, vellum_card::GrantIx::new(index), words))
+        .collect();
+    let keywords = Some(printed.keywords)
+        .filter(|keywords| !keywords.is_empty())
+        .map(|keywords| LayerChange::AddKeywords(words.landwalk(keywords)));
+    grants.into_iter().chain(keywords)
+}

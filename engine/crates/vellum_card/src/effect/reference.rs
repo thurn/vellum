@@ -44,6 +44,17 @@ pub enum Objects {
     /// card. Put that card into your hand". Nothing after any other instruction, and nothing
     /// when no revealed card matched.
     LastOfThose,
+    /// "The sacrificed creature": what the last instruction of this effect to sacrifice anything
+    /// sacrificed, however many instructions have followed it, as Venom, Lethal Protector's
+    /// "draw X cards, then you may put a permanent card with mana value X or less from your
+    /// hand onto the battlefield, where X is the sacrificed creature's mana value" says. Its
+    /// power, toughness and mana value are what they last were on the battlefield
+    /// ([CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it from a
+    /// public zone to a hidden zone, the effect uses the object's last known information."
+    /// What a cost sacrificed is [`Objects::Paid`].
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    Sacrificed,
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -230,6 +241,7 @@ impl Objects {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -388,6 +400,7 @@ impl Objects {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

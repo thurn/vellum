@@ -59,6 +59,13 @@ pub enum Malformed {
     /// A continuous effect that does nothing: no modification, or a
     /// [`Modification::DefinePt`] of neither power nor toughness.
     NoModification,
+    /// [`Modification::GrantOthers`] of a face that doesn't grant its other abilities, or
+    /// outside a resolving effect.
+    GrantOthers,
+    /// [`crate::TargetSpec::different`] where no two targets can be compared by the quality.
+    Different,
+    /// [`crate::TargetSpec::exactly_x`] on anything but a spell's own target.
+    ExactlyX,
     /// A resolving continuous effect of more parts than [`MODIFY_PARTS`].
     Parts,
     /// An [`Effect::CreateCopies`], an [`Effect::BecomeCopy`], an [`Effect::CopySpell`] or an enter-as-a-copy
@@ -371,6 +378,15 @@ impl Malformed {
             }
             Malformed::Grant => {
                 "`Modification::Grant(ix)` points past the face's `.grants(...)`: add the granted ability to `.grants(...)`, or fix the index"
+            }
+            Malformed::GrantOthers => {
+                "`Modification::GrantOthers` belongs in an `Effect::Modify` of the last of the face's `.abilities(...)`, followed by `.grants_its_others()`, and the abilities and keywords it grants must fit in `MODIFY_PARTS` with the effect's other parts"
+            }
+            Malformed::Different => {
+                "`TargetSpec::different` takes a quality with one value for each object, `Quality::Name` or `Quality::Power`, on a spec that chooses several objects and requires none"
+            }
+            Malformed::ExactlyX => {
+                "`TargetSpec::exactly_x` belongs on a spell's own target, not on a mode's or on an activated or triggered ability's, whose X nothing limits to the legal targets yet"
             }
             Malformed::Lost => {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"

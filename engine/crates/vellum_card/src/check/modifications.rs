@@ -180,6 +180,15 @@ impl Scope<'_> {
         while i < modifications.len() {
             let part = match modifications[i] {
                 Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+                // "This card's other abilities" are the face's grants, all but its last
+                // ability, and its keywords. Each is a part of the effect.
+                Modification::GrantOthers
+                    if self.face.grants.len() + 1 == self.face.abilities.len()
+                        && self.face.grants.len() + modifications.len() <= MODIFY_PARTS =>
+                {
+                    Ok(())
+                }
+                Modification::GrantOthers => Err(Malformed::GrantOthers),
                 // "It loses [an ability of its own]": a resolving effect may name an ability
                 // of the face of the permanent it is on, as Animate Dead's enters ability
                 // does of its enchant ability.
@@ -231,6 +240,8 @@ impl Scope<'_> {
             Modification::Grant(grant) if grant.index() >= self.face.grants.len() => {
                 Err(Malformed::Grant)
             }
+            // Only a resolving effect says it (`resolved_modifications`).
+            Modification::GrantOthers => Err(Malformed::GrantOthers),
             // A definition of neither number does nothing.
             Modification::DefinePt {
                 power: None,

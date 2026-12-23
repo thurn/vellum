@@ -123,6 +123,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
                     | Modification::AddEveryCreatureType
+                    | Modification::GrantOthers
                     | Modification::Lend(_) => {}
                 }
             }

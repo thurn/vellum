@@ -14,7 +14,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::scene::{Outcome, Registers, Scene};
+use crate::interpret::scene::{Outcome, Registers, Sacrificed, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
 use crate::state::{
@@ -513,6 +513,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             }
         }
         Ok(())
+    }
+
+    /// Keeps what an instruction sacrificed for the rest of the effect.
+    pub(crate) fn keep_sacrificed(&mut self, sacrificed: Sacrificed<L>) {
+        self.registers.sacrificed = sacrificed;
     }
 
     /// `objects` with the other cards of each merged or melded permanent among them: what an

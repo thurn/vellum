@@ -390,15 +390,23 @@ fn decision_source<L: Layout>(
     slot.map(|slot| ObjectId(slot.num()))
 }
 
-/// The current target spec of the spell or ability being announced.
-fn pending_target_spec<L: Layout>(
+/// [`pending_target_spec`] of the spell or ability `obs` shows on top of the stack.
+fn announced_target<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
 ) -> Option<(vellum_card::TargetSpec, vellum_card::Words)> {
-    let Pending::Casting(casting) = obs.shown().pending() else {
+    pending_target_spec(t, obs.shown(), obs.stack().last()?)
+}
+
+/// The current target spec of `entry`, the spell or ability being announced.
+pub(crate) fn pending_target_spec<L: Layout>(
+    t: &GameTable,
+    shown: &vellum_engine::State<L>,
+    entry: &vellum_engine::state::StackEntry<L>,
+) -> Option<(vellum_card::TargetSpec, vellum_card::Words)> {
+    let Pending::Casting(casting) = shown.pending() else {
         return None;
     };
-    let entry = obs.stack().last()?;
     let spec_ix = match casting.step {
         CastStep::Divide { place, .. } => entry.targets.as_slice().get(place.index())?.spec(),
         _ => casting.spec,
@@ -406,12 +414,12 @@ fn pending_target_spec<L: Layout>(
     let spec = *match entry.ability_in(t)?.targets_or_modes() {
         Ok(specs) => specs.get(spec_ix.index())?,
         Err(modal) => {
-            let picks = obs.shown().entry_modes(entry);
+            let picks = shown.entry_modes(entry);
             let (mode, local) = modal.target(picks, spec_ix)?;
             mode.targets.get(local.index())?
         }
     };
-    Some((spec, obs.shown().entry_words(entry)))
+    Some((spec, shown.entry_words(entry)))
 }
 
 /// What a pick of one target names: a permanent with its article ("a creature"). "Up to one
@@ -423,7 +431,7 @@ fn one_target_what<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) -> Option<String> {
-    let (spec, words) = pending_target_spec(t, obs)?;
+    let (spec, words) = announced_target(t, obs)?;
     if d.kind == DecisionKind::TargetCount {
         match spec.kind {
             TargetKind::Permanent | TargetKind::Player => {
@@ -490,7 +498,7 @@ fn several_targets_what<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) -> Option<String> {
-    let (mut spec, words) = pending_target_spec(t, obs)?;
+    let (mut spec, words) = announced_target(t, obs)?;
     // "Divided as you choose among any number of targets" has its total as the spec's count,
     // which is no limit the card prints.
     if let Pending::Casting(casting) = obs.shown().pending()
@@ -535,7 +543,7 @@ fn decision_what<L: Layout>(
         d.prompt.purpose,
         Purpose::DivideDamage | Purpose::DistributeCounters
     ) {
-        return pending_target_spec(t, obs).map(|(spec, words)| {
+        return announced_target(t, obs).map(|(spec, words)| {
             render_divided_recipients(
                 spec,
                 u8::try_from(d.prompt.count).unwrap_or(u8::MAX),

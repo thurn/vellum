@@ -271,6 +271,10 @@ fn show_modes<L: Layout>(
                     candidate: candidates[usize::from(index)],
                     additional_cost: (modal.tiered || !mode.cost.is_empty())
                         .then(|| mana_text(mode.cost)),
+                    name: mode
+                        .label
+                        .filter(|_| !modal.tiered && mode.cost.is_empty())
+                        .map(str::to_owned),
                 })
                 .collect(),
             spree,
@@ -326,6 +330,7 @@ fn show_choices<L: Layout>(
                 label,
                 candidate: Some(index),
                 additional_cost: None,
+                name: None,
             })
         })
         .collect();

@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use serde_json::Value;
-use vellum_card::{Face, Governed, Taken};
+use vellum_card::{Ability, Face, Governed, Taken};
 
 use super::{
     CastingFacts, CastingOption, CostFacts, ManaColor, ManaCost, ManaFacts, ManaSet, TargetFacts,
@@ -125,5 +125,17 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                 None
             }
         })
+        .collect()
+}
+
+/// What each mode of `ability` targets, or nothing where no mode has a target.
+pub(super) fn mode_targets(ability: &Ability) -> Vec<Vec<TargetFacts>> {
+    let modes = ability.modes().map_or(&[][..], |modal| modal.modes);
+    if modes.iter().all(|mode| mode.targets.is_empty()) {
+        return Vec::new();
+    }
+    modes
+        .iter()
+        .map(|mode| mode.targets.iter().map(target_facts).collect())
         .collect()
 }

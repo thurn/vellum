@@ -26,6 +26,12 @@ pub const fn last_of_those() -> Objects {
     Objects::LastOfThose
 }
 
+/// "The sacrificed creature", after an instruction that sacrificed it:
+/// [`Objects::Sacrificed`].
+pub const fn sacrificed() -> Objects {
+    Objects::Sacrificed
+}
+
 /// "That card", "that spell", of a triggered ability's event: [`Objects::TriggeredOn`].
 pub const fn that_card() -> Objects {
     Objects::TriggeredOn

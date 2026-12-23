@@ -72,6 +72,7 @@ impl Ctx {
             }
             .to_owned(),
             Objects::LastOfThose => "that card".to_owned(),
+            Objects::Sacrificed => self.sacrificed_noun(),
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -156,6 +157,7 @@ impl Ctx {
             Some(true) if self.carried_the_tokens => "the tokens",
             Some(false) => "it",
             Some(true) => "them",
+            None if self.carried_exiled => "the exiled cards",
             None if self.carried_noun() == "creature" => "that creature",
             None => "that card",
         }
@@ -167,6 +169,7 @@ impl Ctx {
         match objects {
             Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
+            Objects::Those if self.plural => "one of them".to_owned(),
             Objects::Convoked => "a creature that convoked it".to_owned(),
             Objects::DrawnThisTurn(&players) => {
                 format!(
@@ -217,6 +220,7 @@ impl Ctx {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -277,6 +281,7 @@ impl Ctx {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -365,6 +370,7 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Sacrificed
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -390,6 +396,7 @@ impl Ctx {
         match objects {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
+            Objects::Carried if self.carried_exiled => true,
             Objects::All { .. }
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
@@ -410,6 +417,7 @@ impl Ctx {
             | Objects::This
             | Objects::AttachedTo
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -612,6 +620,9 @@ impl Ctx {
     /// each creature you control".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn count_of(&mut self, amount: Amount, singular: &str, plural: &str) -> String {
+        if self.says_x(amount) {
+            return format!("X {plural}");
+        }
         match amount {
             Amount::Fixed(n)
             | Amount::Divided {

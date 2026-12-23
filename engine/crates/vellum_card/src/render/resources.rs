@@ -46,6 +46,7 @@ impl Ctx {
             }
             let noun = c.noun(filter, kind);
             let (one, many) = (noun.singular(kind), noun.plural(kind));
+            c.sacrificed = Some(one.clone());
             let chosen = if other && count == Amount::Fixed(1) {
                 // "Another creature or an artifact": the article of the first alternative
                 // gives way to "another".

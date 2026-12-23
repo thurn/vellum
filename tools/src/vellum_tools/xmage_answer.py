@@ -49,6 +49,7 @@ from .xmage_take import (
     look_take,
     keep_by_power,
     take,
+    taking_card,
 )
 from .xmage_trace import (
     TAPPED_FOR_A_SPELL,
@@ -335,7 +336,7 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, false);")
         else:
             exporter.emit(f"setChoice({who}, true);")
-            hand_put = puts_hand_card_by_choice(source)
+            hand_put = puts_hand_card_by_choice(exporter.cards, source)
             cmd = "setChoice" if hand_put else "addTarget"
             exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
@@ -403,10 +404,10 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, {java_string(card)});")
         else:
             take(exporter, who, resolving, card, remaining)
-    elif (
-        exporter.cards.takes(resolving) and kind == "ChooseObject" and card is not None
+    elif (card is not None and kind == "ChooseObject") and (
+        taker := taking_card(exporter.cards, resolving)
     ):
-        take(exporter, who, resolving, card)
+        take(exporter, who, taker, card)
     elif (
         kind == "ChooseObject"
         and card is not None
@@ -507,7 +508,7 @@ def queue_answer(
         elif n == 0:
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         elif source is not None and n < xmage_guards.most_targets(
-            exporter.cards, source
+            exporter.cards, source, exporter.mode_picked
         ):
             exporter.targets_short = n
     elif kind in (

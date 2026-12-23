@@ -32,6 +32,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantRetrace
                 | Modification::GrantMayhem
                 | Modification::AddEveryCreatureType
+                | Modification::GrantOthers
         ) {
             return false;
         }

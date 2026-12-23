@@ -63,6 +63,7 @@ pub mod roles;
 pub mod shared;
 pub mod standing_rules;
 pub mod tallies;
+pub mod target_words;
 pub mod targets_filter;
 pub mod targets_together;
 pub mod tokens;
@@ -149,6 +150,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared::BY_CARD,
     standing_rules::BY_CARD,
     tallies::BY_CARD,
+    target_words::BY_CARD,
     turn_history::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,

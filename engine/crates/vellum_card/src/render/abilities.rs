@@ -51,12 +51,12 @@ impl Ctx {
         let away = ability.zones() == ZoneSet::GRAVEYARD && !self.in_graveyard;
         let this = away.then(|| std::mem::replace(&mut self.this, "this card".to_owned()));
         self.in_graveyard |= away;
-        self.power_is_x = false;
+        self.x_is = None;
         let mut text = self.paragraph_here(ability);
-        if std::mem::take(&mut self.power_is_x)
+        if let Some(x) = self.x_is.take()
             && let Some(sentence) = text.strip_suffix('.')
         {
-            text = format!("{sentence}, where X is {}'s power.", self.this);
+            text = format!("{sentence}, where X is {x}.");
         }
         let text = self.apply_designation(ability, text);
         if let Some(this) = this {
@@ -529,6 +529,7 @@ impl Ctx {
     }
 
     /// One part of a static ability's continuous effect, said of `who`.
+    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     fn layered_part(&mut self, modification: Modification, who: &str, plural: bool) -> Part {
         let verb =
             |single: &'static str, several: &'static str| if plural { several } else { single };
@@ -584,6 +585,7 @@ impl Ctx {
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
+            Modification::GrantOthers => format!("{has} this card's other abilities"),
             Modification::Lend(lent) => format!("{has} {}", self.lent(lent)),
             // "Creatures you control are every creature type", as Maskwood Nexus says.
             Modification::AddEveryCreatureType => format!("{is} every creature type"),

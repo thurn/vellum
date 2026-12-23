@@ -17,6 +17,7 @@ pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
 mod bound;
 pub mod combat_rules;
+mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
 pub mod rule_change;
@@ -167,19 +168,6 @@ fn settle_pt_by<L: Layout>(
     Ok(LayerChange::ModifyPt(number(power)?, number(toughness)?))
 }
 
-/// A resolving effect keeps the grant of the face it came from, even after
-/// its source transforms or leaves the battlefield.
-fn resolving_grant<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    index: vellum_card::GrantIx,
-    words: vellum_card::Words,
-) -> LayerChange<L> {
-    let (game, resolution) = run.resolving();
-    let entry = &resolution.entry;
-    let grant = crate::state::GrantRef::<L>::on_face(game.table, entry.card(), entry.face(), index);
-    LayerChange::Grant(grant.grant, words)
-}
-
 /// [`Effect::Modify`](vellum_card::Effect::Modify): "[Objects] get, gain or become
 /// [modifications] [duration]"
 /// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): a continuous effect
@@ -191,6 +179,7 @@ fn resolving_grant<L: Layout>(
 /// (see [CR 613.6](https://yawgatog.com/resources/magic-rules/#R6136)): "If an effect should be
 /// applied in different layers and/or sublayers, the parts of the effect each apply in their
 /// appropriate ones."
+#[allow(clippy::too_many_lines)] // One exhaustive match over the modifications.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
@@ -228,7 +217,14 @@ pub(crate) fn instruction<L: Layout>(
     for &modification in modifications {
         let change = match modification {
             Modification::Control => continue,
-            Modification::Grant(index) => resolving_grant(run, index, words),
+            Modification::Grant(index) => grants::resolving_grant(run, index, words),
+            Modification::GrantOthers => {
+                for change in grants::others_of_the_card(run, words) {
+                    changes[parts] = change;
+                    parts += 1;
+                }
+                continue;
+            }
             // A base power and toughness are settled as the effect begins
             // (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "If an
             // effect requires information from the game (such as the number of creatures on

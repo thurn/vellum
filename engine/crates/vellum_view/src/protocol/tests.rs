@@ -272,6 +272,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                                 label: Msg::literal(label),
                                 candidate: Some(u16::try_from(index).unwrap()),
                                 additional_cost: None,
+                                name: None,
                             })
                             .collect(),
                         spree: None,
@@ -476,11 +477,13 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                         label: Msg::literal("You gain 1 life."),
                         candidate: None,
                         additional_cost: None,
+                        name: None,
                     },
                     ModeOption {
                         label: Msg::literal("Draw a card."),
                         candidate: Some(0),
                         additional_cost: None,
+                        name: None,
                     },
                 ],
                 spree: None,

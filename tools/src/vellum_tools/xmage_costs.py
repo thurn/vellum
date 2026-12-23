@@ -90,14 +90,17 @@ def unasked_soulshift_yes(oracle: str) -> bool:
     return re.search(r"\bmay\b", rules) is None
 
 
-def puts_hand_card_by_choice(source: str | None) -> bool:
-    """Whether XMage's class for `source` uses `PutCardFromHandOntoBattlefieldEffect`, which
-    reads the hand card from the choice queue (`setChoice`) rather than the target queue
-    (`addTarget`, as `ShowAndTellEffect` does).
+def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
+    """Whether XMage's class for `source`, a card or one of its faces, uses
+    `PutCardFromHandOntoBattlefieldEffect`, which reads the hand card from the choice queue
+    (`setChoice`) rather than the target queue (`addTarget`, as `ShowAndTellEffect` does).
     """
-    return source is not None and xmage_classes.uses(
-        source, "PutCardFromHandOntoBattlefieldEffect"
-    )
+    if source is None:
+        return False
+    # XMage has one class for a card, named by its front face.
+    whole = [c for c in cards.shapes if source in {f["name"] for f in cards.faces[c]}]
+    card = whole[0] if whole else source
+    return xmage_classes.uses(card, "PutCardFromHandOntoBattlefieldEffect")
 
 
 def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:

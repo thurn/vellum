@@ -504,6 +504,10 @@ pub struct ModeOption {
     /// The mode's printed additional mana cost in braces, including "{0}" for a free tier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additional_cost: Option<String>,
+    /// The printed name of a mode that has no cost, such as "Conceal", which its card in the
+    /// chooser shows as its title. `label` begins with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 /// One pile of a split.

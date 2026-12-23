@@ -184,6 +184,12 @@ pub struct TargetSpec {
     /// "With total mana value X or less": only targets whose numbers add up to no more than
     /// the amount ([`TargetSpec::total_at_most`]).
     pub total: Option<(Stat, &'static Amount)>,
+    /// "X target": exactly the X announced for the spell, in place of `count`
+    /// ([`TargetSpec::exactly_x`]).
+    pub exactly_x: bool,
+    /// "Up to six target creature cards with different names": no two of its targets may have
+    /// the same value of this quality ([`TargetSpec::different`]).
+    pub different: Option<Quality>,
 }
 
 impl TargetSpec {
@@ -204,6 +210,8 @@ impl TargetSpec {
             whose_carried: false,
             sharing: None,
             total: None,
+            exactly_x: false,
+            different: None,
         }
     }
 
@@ -247,6 +255,37 @@ impl TargetSpec {
         }
     }
 
+    /// "X target": exactly the X announced for the spell, as Hide on the Ceiling's "exile X
+    /// target artifacts and/or creatures" says. X is announced before the targets
+    /// ([CR 601.2c]): "Once the number of targets the spell has is determined, that number
+    /// doesn't change, even if the information used to determine the number of targets does."
+    /// An X above the number of legal targets is not offered, because the spell could not be
+    /// given all of them. `count` is 1 and stands for no number: [`TargetSpec::most`] and
+    /// [`TargetSpec::required_at`] read X in its place.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    pub const fn exactly_x(kind: TargetKind, filter: Filter) -> TargetSpec {
+        TargetSpec {
+            exactly_x: true,
+            ..TargetSpec::one(kind, filter)
+        }
+    }
+
+    /// The same spec for "with different names", or another quality with one value for each
+    /// object: no two of its targets may have the same value, as they are chosen
+    /// ([CR 601.2c]) and again as the spell or ability resolves ([CR 608.2b]). Behold the
+    /// Sinister Six!'s "up to six target creature cards with different names".
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn different(self, quality: Quality) -> TargetSpec {
+        TargetSpec {
+            different: Some(quality),
+            ..self
+        }
+    }
+
     /// "Up to that many target": from none to the number its triggered ability carries, as
     /// Seasoned Cryomancer's "when you discard one or more nonland cards this way, tap up to
     /// that many target creatures" says of a reflexive ability's `carrying`
@@ -268,7 +307,7 @@ impl TargetSpec {
     /// The most targets it may choose, with `x` the X announced for its spell or ability and
     /// `carried` the number its triggered ability carries.
     pub const fn most(self, x: u8, carried: u8) -> u8 {
-        if self.up_to_x {
+        if self.up_to_x || self.exactly_x {
             x
         } else if self.up_to_carried {
             carried
@@ -280,7 +319,7 @@ impl TargetSpec {
     /// Whether it may choose more than one, which Oracle text says in the plural ("target
     /// creatures", "them").
     pub const fn several(self) -> bool {
-        self.count > 1 || self.up_to_x || self.up_to_carried
+        self.count > 1 || self.up_to_x || self.exactly_x || self.up_to_carried
     }
 
     /// A variable number of targets, from `minimum` to `maximum`, inclusive.
@@ -295,7 +334,23 @@ impl TargetSpec {
         }
     }
 
-    /// The number of targets that must be available to cast the spell or activate the ability.
+    /// [`TargetSpec::required`] with `x` announced: exactly X for [`TargetSpec::exactly_x`].
+    pub const fn required_at(self, x: u64) -> u64 {
+        if self.exactly_x {
+            x
+        } else {
+            self.required() as u64
+        }
+    }
+
+    /// Whether the X announced decides if every required target can be chosen: "X target
+    /// creatures", or "target creature with mana value X".
+    pub fn filled_by_x(&self) -> bool {
+        self.exactly_x || self.required_x_stat().is_some()
+    }
+
+    /// The number of targets that must be available to cast the spell or activate the ability,
+    /// whatever X is. [`TargetSpec::required_at`] also counts the targets that X asks for.
     pub const fn required(self) -> u8 {
         if self.optional {
             self.minimum

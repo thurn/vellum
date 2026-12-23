@@ -256,6 +256,9 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddProtection(Protection::From(_)) => {
                 LayerChange::AddProtection(Colors::NONE)
             }
+            Modification::GrantOthers => {
+                unreachable!("a resolving effect settles each ability it grants by itself")
+            }
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
@@ -533,6 +536,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::AddEveryCreatureType
+        | Modification::GrantOthers
         | Modification::Lend(_) => Layer::PtSetting,
     }
 }

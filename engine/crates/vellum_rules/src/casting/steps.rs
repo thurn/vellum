@@ -322,7 +322,9 @@ pub(super) fn advance<L: Layout>(
                     if spec.optional {
                         break;
                     }
-                    c.step = CastStep::Target { left: spec.count };
+                    c.step = CastStep::Target {
+                        left: spec.most(entry.x.to_u8_saturating(), 0),
+                    };
                 }
                 if c.step != (CastStep::Target { left: 0 }) {
                     break;

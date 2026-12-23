@@ -118,6 +118,17 @@ static FORK: CardDef = card(
         })]),
 );
 
+/// "Tap up to two target creatures with different powers."
+static TAP_DIFFERENT: CardDef = card(
+    "Test Different Tap",
+    &instant(&[Ability::spell()
+        .target(
+            &TargetSpec::up_to(2, vellum_card::TargetKind::Permanent, creature())
+                .different(vellum_card::Quality::Power),
+        )
+        .effect(&Effect::Tap(target()))]),
+);
+
 const CREATURE: Face = Face {
     types: Types::CREATURE,
     power: Some(1),
@@ -131,6 +142,14 @@ static ONE: CardDef = card("Test Distinct One", &CREATURE);
 static TWO: CardDef = card("Test Distinct Two", &CREATURE);
 static THREE: CardDef = card("Test Distinct Three", &CREATURE);
 
+static LARGE: CardDef = card(
+    "Test Distinct Large",
+    &Face {
+        power: Some(2),
+        ..CREATURE
+    },
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TAP_UNTAP,
@@ -142,6 +161,8 @@ static CARDS: CardTable = CardTable::new(&[
     &ONE,
     &TWO,
     &THREE,
+    &TAP_DIFFERENT,
+    &LARGE,
 ]);
 
 fn game() -> Game {
@@ -158,6 +179,8 @@ fn game() -> Game {
             (1, ONE.name),
             (1, TWO.name),
             (1, THREE.name),
+            (1, TAP_DIFFERENT.name),
+            (1, LARGE.name),
         ],
         Profile::EXACT,
     );
@@ -367,4 +390,37 @@ fn a_modes_distinct_target_ignores_another_modes_targets() {
     assert!(offers(&d, three));
     answer(&mut g, one);
     assert_eq!(targets(&g, 0), [Some(one), Some(two), Some(one)]);
+}
+
+/// "With different powers" is part of what makes a target legal. A creature whose power an
+/// earlier target has is not offered, and it is checked again as the spell resolves (see
+/// CR 608.2b).
+#[test]
+fn targets_that_must_differ_are_checked_as_chosen_and_as_the_spell_resolves() {
+    use crate::facade::state::CounterKind;
+
+    let mut g = game();
+    let one = creature_of(&mut g, false, &ONE);
+    let two = creature_of(&mut g, false, &TWO);
+    let large = creature_of(&mut g, false, &LARGE);
+    let before = g.s;
+    for grown in [false, true] {
+        g.s = before;
+        let spell = g.give(g.me, TAP_DIFFERENT.name, Zone::Hand);
+        g.pick(cast(spell));
+        let d = g.current();
+        assert_eq!(d.kind, DecisionKind::TargetCount);
+        g.pick(Opt::Number(2));
+        answer(&mut g, one);
+        // The other creature with power 1 is not offered, so the last target is not asked.
+        assert_eq!(targets(&g, 0), [Some(one), Some(large)]);
+        if grown {
+            g.s.board()
+                .set_counters(one, CounterKind::PlusOne, 1)
+                .unwrap();
+        }
+        g.pass_both();
+        let tapped = [one, two, large].map(|slot| g.s.object(slot).is_tapped());
+        assert_eq!(tapped, [!grown, false, !grown], "grown: {grown}");
+    }
 }

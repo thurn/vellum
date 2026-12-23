@@ -180,6 +180,9 @@ struct Ctx {
     /// cards exiled with this creature" are "cards exiled this way" ([`Ctx::exile_run`]).
     linked_this_way: bool,
     carried_tokens_plural: Option<bool>,
+    /// Whether a delayed ability being written carries several cards that the instruction
+    /// before exiled, which it calls "the exiled cards".
+    carried_exiled: bool,
     /// Whether the carried tokens are "the token" rather than "it" ([`Ctx::delay`]).
     carried_the_tokens: bool,
     /// What the text calls the card one player picked from a hand and put onto the battlefield
@@ -216,10 +219,14 @@ struct Ctx {
     /// The announced value of X, where a prompt names a filter as it reads once X is known
     /// ("mana value 3 or less" for X = 3). Unset, X is written as the letter.
     x: Option<u8>,
-    /// Whether the ability being written said "mana value X or less" for the power of its
-    /// object ([`crate::StatValue::SourcePower`]), so that its paragraph ends
-    /// ", where X is this creature's power" ([`Ctx::paragraph`]).
-    power_is_x: bool,
+    /// What X stands for where the ability being written said "X" for an amount, so that its
+    /// paragraph ends ", where X is this creature's power" ([`Ctx::paragraph`]): "mana value X
+    /// or less" of [`crate::StatValue::SourcePower`], or any number of
+    /// [`crate::Objects::Sacrificed`].
+    x_is: Option<String>,
+    /// What the ability being written last sacrificed as an instruction, for
+    /// [`crate::Objects::Sacrificed`]: "creature" in "the sacrificed creature".
+    sacrificed: Option<String>,
     /// The ability being written, so that a copy exception giving that same ability says
     /// "it has this ability" ([`crate::CopyChange::Has`]).
     ability: Option<crate::Ability>,
@@ -336,6 +343,7 @@ impl Ctx {
             exiled_one: false,
             linked_this_way: false,
             carried_tokens_plural: None,
+            carried_exiled: false,
             carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,
@@ -348,7 +356,8 @@ impl Ctx {
             in_graveyard: false,
             words: Words::NONE,
             x: None,
-            power_is_x: false,
+            x_is: None,
+            sacrificed: None,
             ability: None,
             meld: None,
             name: String::new(),

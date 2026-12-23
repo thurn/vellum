@@ -1,5 +1,7 @@
 //! "Another target" among an ability's targets ([`TargetSpec::distinct`]) and "another target"
-//! of a permanent's ability ([`TargetSpec::other`]): where each may be said.
+//! of a permanent's ability ([`TargetSpec::other`]): where each may be said. Also where a spec
+//! may say that its targets differ ([`TargetSpec::different`]) or number exactly X
+//! ([`TargetSpec::exactly_x`]).
 
 use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind};
@@ -19,20 +21,35 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
     if let Some(modal) = ability.modes() {
         let mut i = 0;
         while i < modal.modes.len() {
-            if let Err(malformed) = specs(modal.modes[i].targets, spell) {
+            if let Err(malformed) = specs(modal.modes[i].targets, spell, false) {
                 return Err(malformed);
             }
             i += 1;
         }
         return Ok(());
     }
-    specs(ability.targets(), spell)
+    specs(ability.targets(), spell, spell)
 }
 
-/// [`ability`] for one list of specs: an ability's own, or one mode's.
-const fn specs(targets: &[TargetSpec], spell: bool) -> Checked {
+/// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
+/// spell's own, so the X announced may say how many there are ([`TargetSpec::exactly_x`]).
+const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;
     while i < targets.len() {
+        if targets[i].exactly_x && !x {
+            return Err(Malformed::ExactlyX);
+        }
+        // Each object has one power, and its names are compared as one value. A fixed number
+        // of different targets would need the count of values before the spell is offered.
+        match targets[i].different {
+            None => {}
+            Some(Quality::Name | Quality::Power)
+                if targets[i].several()
+                    && !targets[i].exactly_x
+                    && targets[i].required() == 0
+                    && !matches!(targets[i].kind, TargetKind::Player) => {}
+            Some(_) => return Err(Malformed::Different),
+        }
         if spell && targets[i].other {
             return Err(Malformed::OtherOnSpell);
         }

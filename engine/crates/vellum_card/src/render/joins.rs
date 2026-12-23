@@ -278,14 +278,37 @@ pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
     counts_the_token || joined_by_then(before, after)
 }
 
+/// Whether an expression that `walk` visits reads what an instruction sacrificed
+/// ([`Objects::Sacrificed`]).
+fn reads_sacrificed(walk: impl FnOnce(&mut dyn FnMut(crate::Node<'_>))) -> bool {
+    let mut found = false;
+    walk(&mut |node| {
+        found |= matches!(node, crate::Node::Objects(Objects::Sacrificed));
+    });
+    found
+}
+
+/// "Draw X cards, then you may put a permanent card with mana value X or less from your hand
+/// onto the battlefield, where X is ...": one sentence, so that its end explains both.
+fn draws_and_puts_x(before: &Effect, after: &Effect) -> bool {
+    let (Effect::Draw { count, .. }, Effect::Choose { hidden: true, .. }) = (before, after) else {
+        return false;
+    };
+    reads_sacrificed(|visit| count.walk(visit)) && reads_sacrificed(|visit| after.walk(visit))
+}
+
 /// Whether Oracle text joins two instructions with ", then": "draw a card, then discard a
 /// card", "shuffles ... into their library, then draws seven cards".
+#[allow(clippy::too_many_lines, reason = "one arm per pair of instructions")]
 pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     if let (Effect::Exile(_), Effect::PutOntoBattlefield(onto)) = (before, after) {
         return onto.objects == Objects::Those;
     }
     if draws_for_each_discard(before, after) {
         return false;
+    }
+    if draws_and_puts_x(before, after) {
+        return true;
     }
     matches!(
         (before, after),
@@ -320,6 +343,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Those
                         | Objects::Each
                         | Objects::LastOfThose
+                        | Objects::Sacrificed
                         | Objects::TriggeredOn
                         | Objects::TriggeredOnIn(_)
                         | Objects::ThisIn(_)

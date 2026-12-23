@@ -456,7 +456,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
                     ToneAcc::One(TargetTone::Beneficial)
                 }
             }
-            Modification::AddProtection(_) | Modification::Grant(_) => {
+            Modification::AddProtection(_) | Modification::Grant(_) | Modification::GrantOthers => {
                 ToneAcc::One(TargetTone::Beneficial)
             }
             Modification::Control
@@ -603,6 +603,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::AttachedTo
         | Objects::Those
         | Objects::LastOfThose
+        | Objects::Sacrificed
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

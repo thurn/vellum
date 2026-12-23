@@ -501,7 +501,9 @@ vellum_card::bit_kinds! {
         /// An activated ability's effect reads what its cost took (`vellum_card`'s
         /// `Objects::Paid`), as station's "the tapped creature's power" and "the sacrificed
         /// creature's toughness" do, so a permanent such an ability's stack entry names keeps its
-        /// last-known information as it leaves the battlefield.
+        /// last-known information as it leaves the battlefield. An effect that reads what an
+        /// earlier instruction of its own sacrificed (`Objects::Sacrificed`) also sets it, so a
+        /// sacrifice keeps the numbers of what it takes.
         ReadsPaid = 122,
         /// An ability asks whether a permanent is saddled (`vellum_card`'s `Filter::Saddled`), as
         /// Caustic Bronco's attack trigger does of itself, so a saddled permanent that an ability

@@ -147,10 +147,14 @@ impl<'a> Changed<'a> {
         }
     }
 
-    /// The face of a modal spell's chooser that shows only the mode whose words are `rules`.
-    const fn mode(type_line: Option<&'a str>, rules: &'a str) -> Self {
+    /// The face of a modal spell's chooser that shows only the mode whose words are `rules`. A
+    /// mode with a `name` shows it as the card's title and its instructions alone beneath.
+    fn mode(type_line: Option<&'a str>, rules: &'a str, name: Option<&'a str>) -> Self {
+        let rules = name
+            .and_then(|name| rules.strip_prefix(name)?.strip_prefix(" \u{2014} "))
+            .unwrap_or(rules);
         Changed {
-            name: None,
+            name,
             type_line,
             rules: Some(rules),
             cost: None,
@@ -199,14 +203,16 @@ impl FaceList {
             && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
             && let Some(base) = self.find_printed_object(object)
         {
-            // A mode's label is its printed text, which the session sends as a literal.
-            for label in selection
-                .options
-                .iter()
-                .filter_map(|o| o.label.as_literal())
-            {
-                added |=
-                    self.add_text_face(base, Changed::mode(object.type_line.as_deref(), label));
+            for option in &selection.options {
+                // A mode's label is its printed text, which the session sends as a literal.
+                let Some(label) = option.label.as_literal() else {
+                    continue;
+                };
+                let type_line = object.type_line.as_deref();
+                added |= self.add_text_face(
+                    base,
+                    Changed::mode(type_line, label, option.name.as_deref()),
+                );
             }
         }
         if let Status::Deciding { decision } = &view.status {
@@ -383,11 +389,20 @@ impl FaceList {
         self.text_face(base, Changed::object_with_x(object, declared_x))
     }
 
-    /// A copy of the spell's face that shows only one mode, whose words are `rules`.
+    /// A copy of the spell's face that shows only one mode, whose words are `rules`, titled
+    /// with the mode's `name` if it has one.
     #[must_use]
-    pub fn mode_face(&self, object: &ObjectView, rules: &str) -> Option<FaceId> {
+    pub fn mode_face(
+        &self,
+        object: &ObjectView,
+        rules: &str,
+        name: Option<&str>,
+    ) -> Option<FaceId> {
         let base = self.find_printed_object(object)?;
-        self.text_face(base, Changed::mode(object.type_line.as_deref(), rules))
+        self.text_face(
+            base,
+            Changed::mode(object.type_line.as_deref(), rules, name),
+        )
     }
 
     /// The face of one way to cast the card, with its rules text for that choice.

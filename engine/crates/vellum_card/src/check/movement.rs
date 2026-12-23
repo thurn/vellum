@@ -182,6 +182,7 @@ impl Moved {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Granter
+            | Objects::Sacrificed
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -211,6 +212,7 @@ impl Moved {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -268,6 +270,7 @@ impl super::Scope<'_> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

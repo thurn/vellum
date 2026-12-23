@@ -2,8 +2,8 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
-use super::{Filter, Kind, Noun, TargetKind, TargetSpec, Zone, in_stack, list};
-use crate::effect::Amount;
+use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
+use crate::effect::{Amount, Quality};
 
 impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
@@ -78,6 +78,7 @@ impl Ctx {
                 };
                 noun.suffix(format!("{who} controls"));
             }
+            different(&mut noun, spec);
             let named = if several {
                 noun.phrase_joined(kind, true, "and/or")
             } else {
@@ -94,16 +95,7 @@ impl Ctx {
         } else {
             ""
         };
-        let count = match (spec.optional, spec.count) {
-            (true, _) if spec.up_to_x => "up to X ".to_owned(),
-            (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
-            // "Any number of target artifacts": none to as many as there are.
-            (true, u8::MAX) if spec.minimum == 0 => "any number of ".to_owned(),
-            (true, 2) if spec.minimum == 1 => "one or two ".to_owned(),
-            (true, n) => format!("up to {} ", crate::render::words::number(n)),
-            (false, 1) => String::new(),
-            (false, n) => format!("{} ", crate::render::words::number(n)),
-        };
+        let count = how_many(spec);
         // "Target spell or ability": the filter names the spells.
         let abilities = match (spec.kind, several) {
             (TargetKind::SpellOrAbility, false) => " or ability",
@@ -175,4 +167,55 @@ fn spells_or_triggered_ability(spec: TargetSpec) -> Option<String> {
     }
     kinds.push("triggered ability".to_owned());
     Some(list(&kinds, "or"))
+}
+
+impl Noun {
+    /// Places a suffix before the words that say which zone, so that "with different names"
+    /// sits between "creature cards" and "from your graveyard".
+    fn before_zone(&mut self, text: String) {
+        let at = self
+            .suffixes
+            .iter()
+            .position(|s| {
+                ["from ", "in "]
+                    .iter()
+                    .any(|zone| s.text(false).starts_with(zone))
+            })
+            .unwrap_or(self.suffixes.len());
+        self.suffixes.insert(at, Suffix::Fixed(text));
+    }
+}
+
+/// "Creature cards with different names from your graveyard" ([`TargetSpec::different`]).
+fn different(noun: &mut Noun, spec: TargetSpec) {
+    match spec.different {
+        Some(Quality::Name) => noun.before_zone("with different names".to_owned()),
+        Some(Quality::Power) => noun.before_zone("with different powers".to_owned()),
+        Some(
+            Quality::CardType | Quality::CreatureType | Quality::BasicLandType | Quality::Color,
+        )
+        | None => {}
+    }
+}
+
+/// How many targets an instance of the word "target" says, with the space after it, such as
+/// "up to two " or "X ". One target says nothing.
+fn how_many(spec: TargetSpec) -> String {
+    match (spec.optional, spec.count) {
+        (true, _) if spec.up_to_x => "up to X ".to_owned(),
+        (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
+        // "Any number of target artifacts": none to as many as there are.
+        (true, u8::MAX) if spec.minimum == 0 => "any number of ".to_owned(),
+        // "One or two target creatures": at least one must be chosen.
+        (true, n) if spec.minimum > 0 => {
+            let counts: Vec<String> = (spec.minimum..=n)
+                .map(crate::render::words::number)
+                .collect();
+            format!("{} ", list(&counts, "or"))
+        }
+        (true, n) => format!("up to {} ", crate::render::words::number(n)),
+        (false, _) if spec.exactly_x => "X ".to_owned(),
+        (false, 1) => String::new(),
+        (false, n) => format!("{} ", crate::render::words::number(n)),
+    }
 }

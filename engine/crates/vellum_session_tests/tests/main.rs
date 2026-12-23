@@ -66,6 +66,7 @@ mod large_protocol;
 mod mana_prompts;
 mod modes;
 mod multiplayer;
+mod named_modes;
 mod object_states;
 mod opening_hand;
 mod own_turn;
