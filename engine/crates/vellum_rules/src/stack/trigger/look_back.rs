@@ -54,10 +54,10 @@ pub(crate) fn match_look_back<L: Layout>(
                 match_batched_leaving(s, t, &leaving)?;
             }
             if t.listens_anywhere().hears(EventKind::LeavesGraveyard) {
-                match_leaving_graveyards(s, t, leaving_graveyards.clone())?;
                 if t.can(Capability::BatchedZoneTriggers) {
                     match_batched_leaving_graveyards(s, t, &leaving_graveyards)?;
                 }
+                match_leaving_graveyards(s, t, leaving_graveyards)?;
             }
         }
         if t.can(Capability::CopiesPermanentSource) {

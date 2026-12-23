@@ -60,9 +60,9 @@ impl Subject {
 }
 
 fn names_spells(filter: &Filter) -> bool {
-    match filter {
-        Filter::InZone(zone) => *zone == Zone::Stack,
-        Filter::All(filters) | Filter::AnyOf(filters) => filters.iter().any(names_spells),
-        _ => false,
+    if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters.iter().any(names_spells)
+    } else {
+        *filter == Filter::InZone(Zone::Stack)
     }
 }
