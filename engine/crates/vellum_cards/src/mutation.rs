@@ -638,8 +638,7 @@ fn report_with(
 #[test]
 fn damn_that_allows_regeneration_is_killed_by_its_generated_scenarios() {
     let damn = CARDS.get(crate::names::DAMN).expect("Damn has a file");
-    let generated = crate::derive::all().iter().filter(|(c, _)| *c == damn.name);
-    let expected = expected(generated.flat_map(|(_, s)| s.iter()).collect());
+    let expected = expected(crate::derive::of_card(damn).iter().collect());
     let allowing: Vec<_> = mutants(damn)
         .into_iter()
         .filter(|m| m.neighbour == "Regeneration::Allowed")

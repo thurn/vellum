@@ -3105,5 +3105,10 @@
     "label": "The `set-epic` skill (`.agents/skills/set-epic/SKILL.md`) now has every unwritten card read against the vocabulary and the riskiest compiled before the tickets are written, gives renderer wordings a ticket of their own, and shows the batch loop only to tickets that write cards (about 7 KB less for each of the others). `just set check` rejects a card file with the wrong `Card::` constant by itself, where it stopped the whole batch.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The `vellum_cards` mutation coverage tests generate only the cards they check, where each test's process generated and played all 6,570 cards' scenarios first.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
