@@ -268,6 +268,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     witness::condition_contrasts(&mut generator);
     generator.last_openings();
     generator.apart_openings();
+    generator.paid_target_positions();
     generated
 }
 
@@ -508,6 +509,37 @@ impl Generator<'_> {
             .chain(witness::standing::openings(self.def))
         {
             self.play_recipe(&opening);
+        }
+    }
+
+    /// For a card that nothing above could play, such as a spell that sacrifices a creature to
+    /// return another from a graveyard: play the openings from a position with both a target
+    /// of each alternative and an object for each cost. Only such a card gets these, so no
+    /// other card's scenario numbers move.
+    fn paid_target_positions(&mut self) {
+        if !self.generated.scenarios.is_empty() {
+            return;
+        }
+        let def = self.def;
+        for place in Place::of(def) {
+            let base = start(def, place, None);
+            let Some(targets) = with_exclusive_partners(def, place, &base) else {
+                continue;
+            };
+            let Some(start) = with_filter_partners(def, place, &targets) else {
+                continue;
+            };
+            // As in `target_positions`, a run that the added objects make unplayable says
+            // nothing about the card.
+            let failures = self.generated.failures.len();
+            let mut seen = BTreeSet::new();
+            for (label, stimuli) in
+                openings(self.cards, def, place, &start, &[], &preamble(def, place))
+            {
+                let label = format!("{label} {} with paid targets", place.words());
+                self.opening(place, &start, &[], &label, &stimuli, &mut seen);
+            }
+            self.generated.failures.truncate(failures);
         }
     }
 
