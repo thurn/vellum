@@ -438,3 +438,38 @@ fn dispatch_retries_the_same_rollback_commit_after_the_last_train_poll() {
     assert!(candidate_round::apply_by(&mut db, &machine, &poll, now).is_err());
     let _ = std::fs::remove_dir_all(repo);
 }
+
+/// One lost answer made a cloud landing list every family for an hour. An answer that says the
+/// audits are in debt is believed at once.
+#[test]
+fn a_lost_audit_answer_is_asked_for_again_and_a_bad_one_is_not() {
+    use ignite_core::explore::AuditReply;
+    use std::cell::Cell;
+
+    let healthy = AuditReply {
+        healthy: true,
+        enabled: true,
+        ..AuditReply::default()
+    };
+    let asked = Cell::new(0);
+    let answer = |failures: u32, reply: &AuditReply| {
+        asked.set(0);
+        super::confirmed(|| {
+            asked.set(asked.get() + 1);
+            if asked.get() <= failures {
+                Err(ignite_core::traits::Error::Unreachable("lost".to_owned()))
+            } else {
+                Ok(reply.clone())
+            }
+        })
+    };
+    assert!(answer(2, &healthy));
+    assert_eq!(asked.get(), 3);
+    assert!(!answer(3, &healthy));
+    let debt = AuditReply {
+        overdue: true,
+        ..healthy.clone()
+    };
+    assert!(!answer(0, &debt));
+    assert_eq!(asked.get(), 1);
+}

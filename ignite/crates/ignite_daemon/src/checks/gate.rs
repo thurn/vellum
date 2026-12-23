@@ -698,6 +698,7 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
     lines.extend(carried_line(gated));
     lines.extend(known_line(gated));
     lines.extend(notes::tip_line(gated));
+    lines.extend(gated.run.left_whole_line());
     lines.extend(deferred_line(gated));
     lines.extend(unmeasured_line(gated));
     lines

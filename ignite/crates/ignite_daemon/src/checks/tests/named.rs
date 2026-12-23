@@ -183,7 +183,7 @@ fn three_workspaces_where_core_needs(deps: &[&str]) -> (World, TestVerb) {
     (world, verb)
 }
 
-fn test_request(world: &World, words: &[&str]) -> Request {
+pub(super) fn test_request(world: &World, words: &[&str]) -> Request {
     Request {
         verb: "test".to_owned(),
         args: words.iter().map(|w| (*w).to_owned()).collect(),

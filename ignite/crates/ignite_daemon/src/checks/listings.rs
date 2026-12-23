@@ -551,6 +551,9 @@ impl Checks {
             // If the targeted command fails, give the full list its normal retries.
             for _ in 0..TRIES + u32::from(groups.is_some()) {
                 let selected = groups.take();
+                if selected.is_none() && !gate_subset && self.leaves_whole(ctx, name, family) {
+                    return Err(ListError::Whole);
+                }
                 let mut command = args.clone();
                 if let Some(groups) = &selected {
                     command.extend_from_slice(groups);

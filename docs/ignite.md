@@ -2353,6 +2353,17 @@ The fields:
   still lists the whole family because it also matches `red-fox`. Reserved
   groups, bare words and globs in the group name also use full discovery. Only
   the local daemon remembers partial listings.
+- `list_cpu_seconds` says how many CPU seconds listing the whole family takes,
+  for a family whose `list` does its checks' work. When a cloud container's
+  cores (`[pool.cloud] cores`) would need more than half the command's hang
+  limit for that, the container never starts it. `ignite land`, `check` and
+  `test` then say on their `left` line that the family is left to tip
+  verification, which lists it whole. The container still lists the files a
+  change edits (`gate_list_paths`) and the groups that named checks belong to
+  (`test_list_groups`). A command whose names only that family could hold exits
+  1, as nothing ran for them. Vellum's `script` family sets it: in the 48 hours
+  to 2:37 PM Pacific on 2026-12-23, containers started its whole listing 11
+  times and each was stopped at 30 minutes without a verdict.
 - `list_without_resources = true` lets `list` run without the family's shared
   resources when it does not use them. The benchmark families use it to list
   checks while the virtual machine is busy, and the `oracle` families to list

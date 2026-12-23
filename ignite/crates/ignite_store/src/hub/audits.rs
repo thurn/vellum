@@ -363,7 +363,13 @@ pub fn work(
     request: &AuditRequest,
     now: Timestamp,
 ) -> Result<AuditReply> {
-    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Every landing asks for the health before its gate. These requests only read, so
+    // they need no write lock, whose holders kept them waiting up to 17 s on 2026-12-23.
+    let behavior = match request {
+        AuditRequest::Health | AuditRequest::Credits => TransactionBehavior::Deferred,
+        _ => TransactionBehavior::Immediate,
+    };
+    let tx = conn.transaction_with_behavior(behavior)?;
     let config = policy(&tx)?;
     let mut reply = AuditReply::default();
     if let AuditRequest::Finish(done) = request {

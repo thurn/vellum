@@ -56,6 +56,7 @@ mod flaky;
 mod gate;
 mod keying;
 mod landing_view;
+mod left_whole;
 pub(crate) mod listings;
 mod located;
 pub(crate) mod named;
@@ -288,6 +289,9 @@ pub struct CheckRun {
     /// them, because listing them needs a product the tree has never built and no listing of
     /// them is kept.
     pub cold_families: Vec<String>,
+    /// Those of `cold_families` that a cloud container could not have listed within its hang
+    /// limit (see `left_whole.rs`). Commands other than the gate name theirs here too.
+    pub left_whole: Vec<String>,
     /// Families in the landing gate's scope that it left to tip verification because their
     /// listing could not measure this machine and the change edits none of their own files
     /// (see `unmeasured.rs`).
@@ -336,6 +340,8 @@ type Final = (
 enum ListError {
     /// The train no longer needs this optional listing.
     Deadline,
+    /// Listing the whole family would outlast this container's hang limit.
+    Whole,
     /// A product it needs failed to build. Holds the product's name.
     Build(String),
     /// The command failed every try; holds the last output.

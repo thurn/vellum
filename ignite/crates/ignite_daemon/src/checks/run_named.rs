@@ -50,7 +50,7 @@ impl Checks {
                 &names.iter().map(CheckName::as_str).collect::<Vec<_>>(),
             )
         } else {
-            std::collections::BTreeMap::new()
+            checks.scopes_with(ctx, &std::collections::BTreeMap::new(), names.iter())
         };
         let among = checks
             .families()

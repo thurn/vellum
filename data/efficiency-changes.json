@@ -3445,5 +3445,10 @@
     "label": "`vellum_cli` compiles at opt-level 0 in the test profile. A build of the engine programs after an engine edit uses about 60 of its 1,007 CPU-seconds less, and a sample of `vellum_cli specs-check` took 142 CPU-seconds against 136 on December 23.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud container no longer starts a listing of the whole `script` family, which needs 3,800 to 5,400 CPU-seconds and never finished there: it lists the cards a change edits or a command names and leaves the rest to the release train. A gate also asks again when the hub's audit health answer is lost, instead of listing every family. In the 48 hours to 2:37 PM Pacific on December 23, containers started that listing 11 times, each stopped at 30 minutes without a verdict: 5.5 hours of waiting and 14 core-hours.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

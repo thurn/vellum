@@ -209,6 +209,12 @@ pub struct Family {
     /// A `list` command asks for one core unless it can use more to prepare the listing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub list_cores: Option<u32>,
+    /// CPU seconds that listing the whole family takes, for a `list` that does the checks' work.
+    /// A cloud container leaves the family to tip verification when its cores would need more
+    /// than half the command's hang limit for that. It still lists the checks of the paths a
+    /// change edits (`gate_list_paths`) and of the groups a command names (`test_list_groups`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_cpu_seconds: Option<u32>,
     /// Prints the family's checks, each with any inputs of its own.
     pub list: Option<String>,
     /// Runs the checks named in `{checks}`.
@@ -228,7 +234,7 @@ pub struct Family {
     /// A full candidate listing and a gate rollback omit the variable.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gate_list_paths: Vec<String>,
-    /// For named tests only, the command and arguments that enumerate the first
+    /// For checks asked for by name, the command and arguments that enumerate the first
     /// path components of this family's checks. The list command accepts exact
     /// groups as trailing arguments. Reserved groups require a full listing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

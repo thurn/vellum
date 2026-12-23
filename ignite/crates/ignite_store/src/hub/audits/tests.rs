@@ -677,3 +677,20 @@ fn a_stalled_first_draw_cannot_keep_funded_audits_overdue() {
     let retry = work(&mut db, "host", &req, now).unwrap().assigned.unwrap();
     assert_eq!(retry.omitted.unwrap().check.as_str(), "unit:case0");
 }
+
+/// Landings ask for the health before their gates, and waited up to 17 s behind other writers.
+#[test]
+fn reading_the_health_does_not_wait_for_a_writer() {
+    let dir = ignite_core::test_files::temp_dir().join("audit-health");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("hub.db");
+    let writer = crate::hub::open(&path).unwrap();
+    let mut reader = crate::hub::open(&path).unwrap();
+    // Fail at once instead of waiting for the lock.
+    reader.busy_timeout(std::time::Duration::ZERO).unwrap();
+    writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+    for request in [AuditRequest::Health, AuditRequest::Credits] {
+        super::work(&mut reader, "host", &request, Timestamp::EPOCH).unwrap();
+    }
+    writer.execute_batch("ROLLBACK").unwrap();
+}

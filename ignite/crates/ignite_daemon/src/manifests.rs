@@ -311,16 +311,31 @@ pub fn schedule_policy_changed(ctx: &crate::server::Context) -> bool {
     reviewed_policy(ctx).is_some_and(|config| policy_changed(&ctx.config, &config))
 }
 
+/// How often a gate asks for the audit health before it takes no answer for a bad one.
+const HEALTH_TRIES: u32 = 3;
+
+/// Whether the hub confirms that the audits are on and paid up. A request that fails is sent
+/// again: on 2026-12-23 one cloud landing got no healthy answer while the landings beside it
+/// did, and its gate then listed every family for both of its passes, an hour in all.
+fn audits_healthy(ctx: &crate::server::Context) -> bool {
+    confirmed(|| {
+        ctx.hub
+            .audit_work(&ignite_core::explore::AuditRequest::Health)
+    })
+}
+
+fn confirmed(
+    ask: impl Fn() -> ignite_core::traits::Result<ignite_core::explore::AuditReply>,
+) -> bool {
+    (0..HEALTH_TRIES)
+        .find_map(|_| ask().ok())
+        .is_some_and(|health| health.healthy && health.enabled && !health.overdue)
+}
+
 /// Derive the gate before computing a verdict key. The committed ceiling stays intact
 /// and is reinstated on repayment or removal of the audit policy.
 fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
-    if config.gate.zero_extra_builds
-        && config.audits.enabled()
-        && !ctx
-            .hub
-            .audit_work(&ignite_core::explore::AuditRequest::Health)
-            .is_ok_and(|health| health.healthy && health.enabled && !health.overdue)
-    {
+    if config.gate.zero_extra_builds && config.audits.enabled() && !audits_healthy(ctx) {
         config.restore_legacy_gate();
         let warning = "Audit service is overdue or unverified. The gate requires full coverage until a fresh balance confirms repayment.";
         eprintln!("ignite: {warning}");

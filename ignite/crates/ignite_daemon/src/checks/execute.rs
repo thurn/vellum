@@ -15,7 +15,7 @@ use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::traits::{CommandSpec, Error, Reserve, RunResult};
 
 use super::flaky::{self, FirstTry};
-use super::prepare::moved_inputs;
+use super::keying::moved_inputs;
 use super::units::CompileSpan;
 use crate::build::repair;
 

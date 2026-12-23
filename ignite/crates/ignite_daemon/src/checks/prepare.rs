@@ -7,13 +7,12 @@
 mod probe;
 pub(super) mod retirement;
 mod stage;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::panic::resume_unwind;
 use std::sync::Arc;
 use std::thread;
 
 use ignite_core::ids::CheckName;
-use ignite_core::inputs;
 use ignite_core::manifest::Family;
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::{CachedResult, ListingKey};
@@ -32,9 +31,7 @@ pub(crate) struct Gating<'a> {
     pub(crate) cold: Cold<'a>,
     pub(crate) defer: &'a dyn Fn(&mut CheckRun),
 }
-use super::{
-    BeforeFamily, CheckRun, Checks, Final, Keyed, ListError, OpenTree, Prepared, RunOptions,
-};
+use super::{BeforeFamily, CheckRun, Checks, Keyed, ListError, OpenTree, Prepared, RunOptions};
 use crate::server::Context;
 
 impl Checks {
@@ -52,25 +49,6 @@ impl Checks {
             .get()
             .map_or(Ok(None), |step| step(tree, family))
     }
-}
-
-/// Inputs deleted or edited since their check hashes were computed. If Git cannot read the
-/// current object IDs, every input counts as changed.
-pub(super) fn moved_inputs(ctx: &Context, tree: &OpenTree, finals: &[Final]) -> BTreeSet<String> {
-    let mut before: BTreeMap<&str, &str> = finals
-        .iter()
-        .flat_map(|(keyed, ..)| keyed.inputs.iter())
-        .map(|(path, oid)| (path.as_str(), oid.as_str()))
-        .collect();
-    let paths: Vec<String> = before.keys().map(|path| (*path).to_owned()).collect();
-    if let Ok(now) = inputs::object_ids(ctx.git.as_ref(), &tree.path, &paths) {
-        for (path, oid) in now {
-            if before.get(path.as_str()) == Some(&oid.as_str()) {
-                before.remove(path.as_str());
-            }
-        }
-    }
-    before.into_keys().map(str::to_owned).collect()
 }
 
 impl Checks {
@@ -286,6 +264,9 @@ impl Checks {
                 !unlisted
             });
         }
+        self.leave_whole_lists(ctx, tree, &mut among, scopes, run, |name| {
+            kept.contains_key(name) || reuse.contains_key(name)
+        });
         let work: Vec<FamilyWork> = among
             .iter()
             .map(|&(name, family)| FamilyWork {
@@ -724,6 +705,10 @@ impl Checks {
         match listed {
             Ok(listing) => Some(listing),
             Err(ListError::Deadline) => None,
+            Err(ListError::Whole) => {
+                run.leave_whole(name);
+                None
+            }
             Err(ListError::Build(product)) => {
                 run.listing_build_failures.push((name.to_owned(), product));
                 None

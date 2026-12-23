@@ -156,7 +156,12 @@ pub(super) fn budget_line(budget: &GateBudget) -> (String, String) {
 
 /// The `tip` line: what the gate left to tip verification, and why.
 pub(super) fn tip_line(gated: &GateRun) -> Option<(String, String)> {
-    let families = gated.run.cold_families.len();
+    let run = &gated.run;
+    let cold_families: Vec<&str> = (run.cold_families.iter())
+        .filter(|name| !run.left_whole.contains(name))
+        .map(String::as_str)
+        .collect();
+    let families = cold_families.len();
     if gated.left == 0 && families == 0 {
         return None;
     }
@@ -183,7 +188,7 @@ pub(super) fn tip_line(gated: &GateRun) -> Option<(String, String)> {
         let word = if families == 1 { "family" } else { "families" };
         parts.push(format!(
             "{families} {word} not listed, as listing needs {cold} ({})",
-            gated.run.cold_families.join(", ")
+            cold_families.join(", ")
         ));
     }
     Some((

@@ -92,8 +92,7 @@ impl Verb for TestVerb {
         // needs leaves it unlisted too: before, a compile error anywhere in the Rust test build
         // made `ignite test` answer `no check matches <name>` within seconds for every Rust
         // test, existing or new, and hid the failed build.
-        let unlisted =
-            !run.incomplete_families.is_empty() || !run.listing_build_failures.is_empty();
+        let unlisted = run.left_unlisted();
         if !unmatched.is_empty() && !unlisted {
             return explain(
                 Reply::text(
@@ -134,8 +133,16 @@ impl Verb for TestVerb {
         if let Some(first) = run.failures.first() {
             lines.push(("rerun".to_owned(), rerun_hint(first)));
         }
-        explain(reply(&run, render(&lines)), &hints)
+        explain(answered(reply(&run, render(&lines)), &unmatched), &hints)
     }
+}
+
+/// A name that only a family left unlisted could hold did not run, so it did not pass.
+fn answered(mut reply: Reply, unmatched: &[&str]) -> Reply {
+    if !unmatched.is_empty() && reply.exit == Exit::Success {
+        reply.exit = Exit::Usage;
+    }
+    reply
 }
 
 fn explain(mut reply: Reply, hints: &[(String, String)]) -> Reply {

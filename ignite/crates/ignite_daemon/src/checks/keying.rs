@@ -3,7 +3,7 @@
 //! in `docs/ignite.md`).
 
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use ignite_core::hash;
@@ -15,7 +15,7 @@ use ignite_core::traits::{Error, Result};
 
 use super::listings::Listing;
 use super::run_reads::{self, RunReads};
-use super::{Checks, Failure, Keyed, Listed, OpenTree, incomplete, invalid_entry, observed};
+use super::{Checks, Failure, Final, Keyed, Listed, OpenTree, incomplete, invalid_entry, observed};
 use crate::server::Context;
 
 /// An input list: the check's package, whether the check is digested, and its own inputs.
@@ -384,4 +384,23 @@ fn refusal(check: &CheckName, why: &str) -> Failure {
     } else {
         invalid_entry(check, &error)
     }
+}
+
+/// Inputs deleted or edited since their check hashes were computed. If Git cannot read the
+/// current object IDs, every input counts as changed.
+pub(super) fn moved_inputs(ctx: &Context, tree: &OpenTree, finals: &[Final]) -> BTreeSet<String> {
+    let mut before: BTreeMap<&str, &str> = finals
+        .iter()
+        .flat_map(|(keyed, ..)| keyed.inputs.iter())
+        .map(|(path, oid)| (path.as_str(), oid.as_str()))
+        .collect();
+    let paths: Vec<String> = before.keys().map(|path| (*path).to_owned()).collect();
+    if let Ok(now) = inputs::object_ids(ctx.git.as_ref(), &tree.path, &paths) {
+        for (path, oid) in now {
+            if before.get(path.as_str()) == Some(&oid.as_str()) {
+                before.remove(path.as_str());
+            }
+        }
+    }
+    before.into_keys().map(str::to_owned).collect()
 }

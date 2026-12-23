@@ -51,13 +51,16 @@ pub(super) fn unlisted_lines(run: &CheckRun, unmatched: &[&str]) -> Vec<(String,
             )
         })
         .collect();
+    lines.extend(run.left_whole_line());
     if !unmatched.is_empty() {
+        let next = if run.passed() {
+            "nothing ran for them"
+        } else {
+            "fix the failure above and run them again"
+        };
         lines.push((
             "unknown".to_owned(),
-            format!(
-                "{} matched no listed check; fix the failure above and run them again",
-                unmatched.join(", ")
-            ),
+            format!("{} matched no listed check; {next}", unmatched.join(", ")),
         ));
     }
     lines

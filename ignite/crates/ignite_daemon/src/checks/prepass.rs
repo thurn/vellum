@@ -163,6 +163,9 @@ impl Checks {
         run: &mut CheckRun,
     ) -> Result<ListedGroup, Box<GateRun>> {
         let listing = Stopwatch::start(ctx);
+        let own = shared.catches.regressions.iter();
+        let own = own.filter(|(_, ticket)| options.ticket.as_ref() == Some(*ticket));
+        let own = own.map(|(check, _)| check);
         let mut prepared = if let Some(prices) = shared.prices {
             self.prepare_families(
                 ctx,
@@ -174,7 +177,7 @@ impl Checks {
                     cold,
                     defer: &|run| prices.defer_refused(run),
                 }),
-                &prices.scopes,
+                &self.scopes_with(ctx, &prices.scopes, own),
                 None,
             )
         } else {

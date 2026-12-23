@@ -23,6 +23,7 @@ mod flaky;
 mod hardening;
 mod held;
 mod large_change;
+mod left_whole;
 mod listings;
 pub(crate) use listings::{nextest_batches, nextest_overlapping_batches};
 mod named;

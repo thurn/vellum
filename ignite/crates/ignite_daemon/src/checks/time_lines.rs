@@ -263,6 +263,7 @@ impl CheckRun {
             skipped,
             unlisted,
             cold_families,
+            left_whole,
             unmeasured,
             unaffected,
             wall_s,
@@ -298,6 +299,7 @@ impl CheckRun {
         self.skipped += skipped;
         self.unlisted.extend(unlisted);
         self.cold_families.extend(cold_families);
+        self.left_whole.extend(left_whole);
         self.unmeasured.extend(unmeasured);
         self.unaffected.extend(unaffected);
         self.wall_s += wall_s;
