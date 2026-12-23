@@ -246,7 +246,12 @@ impl<L: Layout> Scene<'_, L> {
             // its amount.
             Amount::PlayersWho(players, condition) => {
                 let mut n = 0;
-                for player in self.players(players).in_seat_order() {
+                let mut named = self.players(players);
+                // Those who have left are counted only for what they did (CR 800.4i).
+                if matches!(condition, Condition::Compare(Amount::Tally(..), ..)) {
+                    named = self.s.with_departed_actors(players, named);
+                }
+                for player in named.in_seat_order() {
                     if self.as_player(player, |theirs| theirs.try_holds(condition))? {
                         n += 1;
                     }

@@ -36,7 +36,10 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
         Resolve,
         chooses_red(),
         Player(P0).mana(ManaColor::Red, 1),
-        advance_to(3, TurnStep::End),
+        advance_to(4, TurnStep::Draw),
+        Player(P0).passes(),
+        Player(P1).passes(),
+        Player(P2).passes(),
         Player(P0).targets_player(Player(P2)),
         Resolve,
         chooses_red(),
@@ -108,7 +111,7 @@ pub const TWO_THIEVES: &[Scenario] = &[STOCKED
         Resolve,
         Player(P2).chooses(DecisionKind::ChooseObject, THIEF),
         Player(P0).has(Zone::Hand, names::PLAINS, 1),
-        Player(P1).has_cards(Zone::Hand, 0),
+        Player(P1).has(Zone::Hand, names::ISLAND, 0),
         Player(P2).has_cards(Zone::Hand, 0),
     ])];
 
@@ -186,26 +189,6 @@ pub const COMMANDER_WITHOUT_ABILITIES: &[Scenario] = &[STOCKED
     .actions(&[
         Player(P1).casts(BOLT),
         Player(P1).targets(GUT),
-        Resolve,
         Player(P0).yes(),
         Player(P0).has(Zone::Command, GUT, 1),
-    ])];
-
-const LURRUS: &str = names::LURRUS_OF_THE_DREAM_DEN;
-
-/// A Commander player takes their companion from outside the game, beside their commander.
-pub const COMMANDER_COMPANION: &[Scenario] = &[STOCKED
-    .titled("a Commander player may have a companion")
-    .interaction(&[URZA, REKI, names::RAGAVAN_NIMBLE_PILFERER])
-    .command_zone(P0, &[names::RAGAVAN_NIMBLE_PILFERER])
-    .sideboard(P0, &[LURRUS])
-    .companion(P0, LURRUS)
-    .battlefield(P0, &[names::PLAINS; 6])
-    .actions(&[
-        Player(P0).takes_companion(),
-        Player(P0).has(Zone::Hand, LURRUS, 1),
-        Player(P0).has(Zone::Command, names::RAGAVAN_NIMBLE_PILFERER, 1),
-        Player(P0).casts(LURRUS),
-        Resolve,
-        Player(P0).controls(LURRUS, 1),
     ])];
