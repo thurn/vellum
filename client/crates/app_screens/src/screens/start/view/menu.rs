@@ -335,7 +335,7 @@ fn count_row(
     group
 }
 
-fn invite_entry(card: Card, state: &State, input: &Inputs) -> Element {
+fn invite_entry(card: Card, state: &State, input: &Inputs, gap: f32) -> Element {
     let words = input.words;
     let heading = row()
         .align_items(Align::Center)
@@ -374,7 +374,7 @@ fn invite_entry(card: Card, state: &State, input: &Inputs) -> Element {
     column()
         .name("invite entry")
         .shrink(0.0)
-        .gap(space::L)
+        .gap(gap)
         .child(heading)
         .child(
             column()
@@ -407,10 +407,17 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .style(type_style::ACTION)
         .min_height(size::ICON_BUTTON)
         .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
+    // A keyboard can leave less than half a card. Tighten the gaps so Join game
+    // stays inside the scroll viewport while the player edits the invite.
+    let gap = if input.column.is_none() && card.height < size::REFERENCE / 2.0 {
+        space::S
+    } else {
+        space::L
+    };
     card.body()
-        .gap(space::L)
+        .gap(gap)
         .child(host)
-        .child(invite_entry(card, state, input))
+        .child(invite_entry(card, state, input, gap))
         .children(rejoin)
         .children(resume)
         .children(open_games(card, state, input))
