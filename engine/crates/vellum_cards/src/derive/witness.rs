@@ -44,7 +44,7 @@ mod regeneration;
 mod trigger;
 
 pub(in crate::derive) use combat::blocks_only_flying;
-pub(super) use effects::{effect_openings, recipient_openings, sequence_openings};
+pub(super) use effects::{apart_openings, effect_openings, recipient_openings, sequence_openings};
 pub(super) use trigger::{
     additional_trigger_openings, condition_contrasts, trigger_contrasts, trigger_openings,
 };

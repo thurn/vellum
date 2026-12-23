@@ -107,7 +107,7 @@ fn library_for(def: &CardDef, library: &'static [&'static str]) -> &'static [&'s
 
 /// Whether the effect shuffles a library every time it resolves, as opposed to a shuffle that a
 /// player may choose or that a condition decides.
-fn always_shuffles(effect: &Effect) -> bool {
+pub(super) fn always_shuffles(effect: &Effect) -> bool {
     match effect {
         Effect::Shuffle { .. } => true,
         Effect::Sequence(effects) => effects.iter().any(always_shuffles),

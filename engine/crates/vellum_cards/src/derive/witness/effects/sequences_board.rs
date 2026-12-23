@@ -28,7 +28,7 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     multi_target_distinct_openings(def, out);
 }
 
-fn ensure_tapped(opening: &mut Opening, player: vellum_card::Seat, card: &'static str) {
+pub(super) fn ensure_tapped(opening: &mut Opening, player: vellum_card::Seat, card: &'static str) {
     let setup = &mut opening.start.setup.players[player.index()];
     let mut board = setup.permanents.to_vec();
     if let Some(existing) = board.iter_mut().find(|p| p.card == card) {
