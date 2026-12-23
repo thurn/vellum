@@ -4,8 +4,7 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger,
-    TriggerEvent, Types, ZoneSet,
+    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
