@@ -1,0 +1,211 @@
+//! Choices among several opponents in a three-seat game, and what a commander stays.
+
+use vellum_card::{Colors, CounterKind, ManaColor};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{Player, Resolve, advance_to, stack};
+
+use super::{ADELINE, BOLT, POD, REKI, URZA, attacks};
+use crate::names;
+
+/// [`POD`] with cards to draw, so that no player loses by drawing from an empty library.
+const STOCKED: Scenario = POD
+    .library(P0, &[names::PLAINS; 8])
+    .library(P1, &[names::ISLAND; 8])
+    .library(P2, &[names::FOREST; 8]);
+
+const fn chooses_red() -> vellum_scenario::Action {
+    Player(P0).answers(
+        DecisionKind::ChooseUpTo,
+        Pick::Number {
+            n: Colors::RED.0.trailing_zeros() as u64,
+        },
+    )
+}
+
+/// Carpet of Flowers targets an opponent anew each turn and counts that player's Islands.
+pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
+    .titled("Carpet of Flowers may target a different opponent each turn")
+    .interaction(&[ADELINE, URZA, REKI])
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[names::CARPET_OF_FLOWERS])
+    .battlefield(P1, &[names::ISLAND])
+    .battlefield(P2, &[names::ISLAND, names::ISLAND])
+    .actions(&[
+        advance_to(1, TurnStep::PrecombatMain),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        chooses_red(),
+        Player(P0).mana(ManaColor::Red, 1),
+        advance_to(4, TurnStep::PrecombatMain),
+        Player(P0).targets_player(Player(P2)),
+        Resolve,
+        chooses_red(),
+        Player(P0).mana(ManaColor::Red, 2),
+    ])];
+
+/// The token copy chooses whom it attacks, whatever its original attacks.
+pub const RIDER_TOKEN_DEFENDER: &[Scenario] = &[STOCKED
+    .titled("Flamerush Rider's token may attack a different opponent")
+    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .battlefield(P0, &[names::FLAMERUSH_RIDER, names::GRIZZLY_BEARS])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(names::FLAMERUSH_RIDER),
+        attacks(Player(P0), Player(P1)),
+        Player(P0).attacks_with(names::GRIZZLY_BEARS),
+        attacks(Player(P0), Player(P1)),
+        Resolve,
+        attacks(Player(P0), Player(P2)),
+        advance_to(1, TurnStep::PostcombatMain),
+        Player(P1).life(35),
+        Player(P2).life(38),
+    ])];
+
+const HERO: &str = names::HERO_OF_BLADEHOLD;
+
+/// Each of the two tokens chooses its own defending player.
+pub const HERO_TOKEN_DEFENDERS: &[Scenario] = &[STOCKED
+    .titled("Hero of Bladehold's tokens may attack different opponents")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[HERO])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(HERO),
+        attacks(Player(P0), Player(P1)),
+        Player(P0).answers(
+            DecisionKind::TriggerOrder,
+            Pick::Trigger {
+                card: HERO,
+                ability: 0,
+            },
+        ),
+        Resolve,
+        attacks(Player(P0), Player(P1)),
+        attacks(Player(P0), Player(P2)),
+        Resolve,
+        advance_to(1, TurnStep::PostcombatMain),
+        Player(P1).life(35),
+        Player(P2).life(38),
+    ])];
+
+const THIEF: &str = names::NOTION_THIEF;
+const JACE: &str = names::JACE_VRYNS_PRODIGY;
+
+/// With Notion Thieves under P0 and P1, P2's draw goes to P0 and then on to P1, and neither
+/// replacement applies twice.
+pub const TWO_THIEVES: &[Scenario] = &[STOCKED
+    .titled("two opponents' Notion Thieves pass a third player's draw along once each")
+    .interaction(&[ADELINE, URZA, REKI, JACE])
+    .at(3, P2, TurnStep::PrecombatMain)
+    .battlefield(P0, &[THIEF])
+    .battlefield(P1, &[THIEF])
+    .battlefield(P2, &[JACE])
+    .hand(P2, &[names::MOUNTAIN])
+    .actions(&[
+        Player(P2).activates(JACE, 0),
+        Resolve,
+        Player(P2).chooses(DecisionKind::ChooseObject, THIEF),
+        Player(P0).has_cards(Zone::Hand, 0),
+        Player(P1).has(Zone::Hand, names::ISLAND, 1),
+        Player(P2).has_cards(Zone::Hand, 0),
+    ])];
+
+const BRUTE: &str = names::THUNDER_BRUTE;
+
+/// The opponent who pays tribute is chosen only as the Brute enters, after every player has
+/// had the chance to respond to the spell.
+pub const TRIBUTE_CHOICE: &[Scenario] = &[STOCKED
+    .titled("the tribute opponent is chosen only as Thunder Brute resolves")
+    .interaction(&[ADELINE, URZA, REKI])
+    .hand(P0, &[BRUTE])
+    .battlefield(P0, &[names::MOUNTAIN; 6])
+    .actions(&[
+        Player(P0).casts(BRUTE),
+        Player(P0).passes(),
+        Player(P1).passes(),
+        stack(1),
+        Player(P2).passes(),
+        Player(P0).chooses_player(Player(P2)),
+        Player(P2).yes(),
+        Player(P0).counters(BRUTE, CounterKind::PlusOne, 3),
+    ])];
+
+/// Underworld Dreams damages every opponent who draws.
+pub const DREAMS_EVERY_OPPONENT: &[Scenario] = &[STOCKED
+    .titled("Underworld Dreams damages each opponent who draws")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::UNDERWORLD_DREAMS])
+    .actions(&[
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).life(39),
+        advance_to(3, TurnStep::PrecombatMain),
+        Player(P2).life(39),
+        Player(P0).life(40),
+    ])];
+
+const GISELA: &str = names::GISELA_THE_BROKEN_BLADE;
+const BRUNA: &str = names::BRUNA_THE_FADING_LIGHT;
+
+/// Brisela is its controller's commander while melded, and only Gisela, the card chosen as
+/// the commander, may go to the command zone as it leaves.
+pub const MELDED_COMMANDER: &[Scenario] = &[STOCKED
+    .titled("a melded commander leaves as two cards and only the commander may be saved")
+    .interaction(&[ADELINE, URZA, REKI, names::BRISELA_VOICE_OF_NIGHTMARES])
+    .at(1, P0, TurnStep::PostcombatMain)
+    .command_zone(P0, &[])
+    .commander(P0, GISELA)
+    .permanents(P0, &[Permanent::new(GISELA), Permanent::new(BRUNA)])
+    .battlefield(P1, &[names::JACE_THE_MIND_SCULPTOR])
+    .actions(&[
+        advance_to(1, TurnStep::End),
+        Resolve,
+        Player(P0).controls(names::BRISELA_VOICE_OF_NIGHTMARES, 1),
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).activates(names::JACE_THE_MIND_SCULPTOR, 2),
+        Resolve,
+        Player(P0).yes(),
+        Player(P0).has(Zone::Command, GISELA, 1),
+        Player(P0).has(Zone::Command, BRUNA, 0),
+        Player(P0).has(Zone::Hand, BRUNA, 1),
+    ])];
+
+const GUT: &str = names::GUT_TRUE_SOUL_ZEALOT;
+
+/// A commander that has lost all its abilities is still its owner's commander.
+pub const COMMANDER_WITHOUT_ABILITIES: &[Scenario] = &[STOCKED
+    .titled("a commander that loses its abilities is still a commander")
+    .interaction(&[ADELINE, URZA, BOLT, names::HUMILITY])
+    .command_zone(P0, &[])
+    .commander(P0, GUT)
+    .battlefield(P0, &[GUT])
+    .battlefield(P1, &[names::HUMILITY, names::MOUNTAIN])
+    .hand(P1, &[BOLT])
+    .actions(&[
+        Player(P0).passes(),
+        Player(P1).casts(BOLT),
+        Player(P1).targets(GUT),
+        Resolve,
+        Player(P0).yes(),
+        Player(P0).has(Zone::Command, GUT, 1),
+    ])];
+
+const LURRUS: &str = names::LURRUS_OF_THE_DREAM_DEN;
+
+/// A Commander player takes their companion from outside the game, beside their commander.
+pub const COMMANDER_COMPANION: &[Scenario] = &[STOCKED
+    .titled("a Commander player may have a companion")
+    .interaction(&[URZA, REKI, names::RAGAVAN_NIMBLE_PILFERER])
+    .command_zone(P0, &[names::RAGAVAN_NIMBLE_PILFERER])
+    .companion(P0, LURRUS)
+    .battlefield(P0, &[names::PLAINS; 6])
+    .actions(&[
+        Player(P0).takes_companion(),
+        Player(P0).has(Zone::Hand, LURRUS, 1),
+        Player(P0).has(Zone::Command, names::RAGAVAN_NIMBLE_PILFERER, 1),
+        Player(P0).casts(LURRUS),
+        Resolve,
+        Player(P0).controls(LURRUS, 1),
+    ])];
