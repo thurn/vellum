@@ -63,8 +63,7 @@ WORD: re.Pattern[str] = re.compile(r"\w+(?:['’]\w+)*")
 CONSTANT_PATH: re.Pattern[str] = re.compile(r"\b(names|decks)::([A-Z][A-Z0-9_]*)\b")
 
 # Generic engine and rules vocabulary types in Rust whose variants and type names are rules
-# concepts rather than card references (e.g. `Effect::Regenerate`, `CounterKind::Charge`,
-# `Shape::Catalog`). Ordinary identifiers, strings, and other enums still count.
+# concepts, as in `Effect::Regenerate`. Ordinary identifiers, strings and other enums count.
 RUST_VOCABULARY_TYPES: tuple[str, ...] = (
     "Candidates",
     "CastingName",
@@ -97,6 +96,7 @@ RUST_REVIEWED_VARIANTS: dict[str, tuple[str, ...]] = {
     "CastStep": ("Replicate",),
     "Continuous": ("Regeneration",),
     "Counter": ("Charge",),
+    "MarkedAbility": ("Lifelink", "Vigilance"),
     "OptionKind": ("Replicate",),
     "PaidCost": ("Replicate",),
     "Payload": ("Regeneration",),
