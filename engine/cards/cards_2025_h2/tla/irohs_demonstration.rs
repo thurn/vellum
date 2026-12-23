@@ -11,30 +11,23 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::IrohsDemonstration
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &Effect::DealDamage {
-                    to: Recipients::Permanents(permanents(Filter::All(&[
-                        creature(),
-                        Filter::Whose(&Players::EachOpponent),
-                    ]))),
-                    amount: Amount::Fixed(1),
-                },
-                &[],
-            ),
-            Mode::new(
-                &Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Fixed(4),
-                },
-                &[TargetSpec::creature()],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &Effect::DealDamage {
+                to: Recipients::Permanents(permanents(Filter::All(&[
+                    creature(),
+                    Filter::Whose(&Players::EachOpponent),
+                ]))),
+                amount: Amount::Fixed(1),
+            },
+            &[],
+        ),
+        Mode::new(
+            &Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(4),
+            },
+            &[TargetSpec::creature()],
+        ),
+    ]))])
     .card();

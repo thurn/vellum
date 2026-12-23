@@ -11,66 +11,59 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SheoldredsEdict
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &sequence(&[
-                    for_each_player(
-                        each_opponent(),
-                        &choose(
-                            that_player(),
-                            permanents_controlled_by(
-                                &that_player(),
-                                Filter::All(&[creature(), nontoken()]),
-                            ),
-                            Prompt::new(Purpose::Sacrifice).most(1),
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &sequence(&[
+                for_each_player(
+                    each_opponent(),
+                    &choose(
+                        that_player(),
+                        permanents_controlled_by(
+                            &that_player(),
+                            Filter::All(&[creature(), nontoken()]),
                         ),
+                        Prompt::new(Purpose::Sacrifice).most(1),
                     ),
-                    sacrifice(those()),
-                ]),
-                &[],
-            ),
-            Mode::new(
-                &sequence(&[
-                    for_each_player(
-                        each_opponent(),
-                        &choose(
-                            that_player(),
-                            permanents_controlled_by(
-                                &that_player(),
-                                Filter::All(&[creature(), Filter::Token]),
-                            ),
-                            Prompt::new(Purpose::Sacrifice).most(1),
+                ),
+                sacrifice(those()),
+            ]),
+            &[],
+        ),
+        Mode::new(
+            &sequence(&[
+                for_each_player(
+                    each_opponent(),
+                    &choose(
+                        that_player(),
+                        permanents_controlled_by(
+                            &that_player(),
+                            Filter::All(&[creature(), Filter::Token]),
                         ),
+                        Prompt::new(Purpose::Sacrifice).most(1),
                     ),
-                    sacrifice(those()),
-                ]),
-                &[],
-            ),
-            Mode::new(
-                &sequence(&[
-                    for_each_player(
-                        each_opponent(),
-                        &choose(
-                            that_player(),
-                            permanents_controlled_by(
-                                &that_player(),
-                                Filter::Types(Types::PLANESWALKER),
-                            ),
-                            Prompt::new(Purpose::Sacrifice).most(1),
+                ),
+                sacrifice(those()),
+            ]),
+            &[],
+        ),
+        Mode::new(
+            &sequence(&[
+                for_each_player(
+                    each_opponent(),
+                    &choose(
+                        that_player(),
+                        permanents_controlled_by(
+                            &that_player(),
+                            Filter::Types(Types::PLANESWALKER),
                         ),
+                        Prompt::new(Purpose::Sacrifice).most(1),
                     ),
-                    sacrifice(those()),
-                ]),
-                &[],
-            ),
-        ],
-        spree: false,
-    })])
+                ),
+                sacrifice(those()),
+            ]),
+            &[],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -29,25 +29,18 @@ const PUT: Effect = put_onto_battlefield(&PutOnto {
 });
 
 pub static CARD: CardDef = Printed::ToothAndNail
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &Effect::Search {
-                    player: you(),
-                    filter: creature(),
-                    count: Amount::Fixed(2),
-                    found: Found::RevealToHand,
-                },
-                &[],
-            ),
-            Mode::new(&sequence(&[CHOOSE, PUT]), &[]),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &Effect::Search {
+                player: you(),
+                filter: creature(),
+                count: Amount::Fixed(2),
+                found: Found::RevealToHand,
+            },
+            &[],
+        ),
+        Mode::new(&sequence(&[CHOOSE, PUT]), &[]),
+    ]))])
     .casting(&[CastingOption::Entwine {
         cost: mana("{2}"),
         parts: &[],

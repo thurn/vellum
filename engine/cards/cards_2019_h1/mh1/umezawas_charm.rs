@@ -7,35 +7,28 @@
 //! • Target creature gets -1/-1 until end of turn.
 //! • You gain 2 life.
 // End of the generated card header.
-// Phase draft 440ed7c7a198: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft bbaa15a6b47f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::UmezawasCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(2, 2)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(2, 2)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(-1, -1)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(-1, -1)],
+                Duration::EndOfTurn,
             ),
-            Mode::new(&gain_life(you(), 2), &[]),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(&gain_life(you(), 2), &[]),
+    ]))])
     .card();

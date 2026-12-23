@@ -12,24 +12,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SandbendersStorm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        spree: false,
-        modes: &[
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::All(&[
-                    creature(),
-                    power_at_least(4),
-                ]))],
-            ),
-            Mode::new(
-                &earthbend(target(), Amount::Fixed(3)),
-                &[earthbend_target()],
-            ),
-        ],
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::All(&[
+                creature(),
+                power_at_least(4),
+            ]))],
+        ),
+        Mode::new(
+            &earthbend(target(), Amount::Fixed(3)),
+            &[earthbend_target()],
+        ),
+    ]))])
     .card();

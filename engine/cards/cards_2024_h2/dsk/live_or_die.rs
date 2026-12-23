@@ -11,23 +11,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LiveOrDie
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &return_to_battlefield(target()),
-                &[TargetSpec::graveyard_card(Filter::All(&[
-                    creature(),
-                    yours(),
-                ]))],
-            ),
-            Mode::new(&destroy(target()), &[TargetSpec::creature()]),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &return_to_battlefield(target()),
+            &[TargetSpec::graveyard_card(Filter::All(&[
+                creature(),
+                yours(),
+            ]))],
+        ),
+        Mode::new(&destroy(target()), &[TargetSpec::creature()]),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

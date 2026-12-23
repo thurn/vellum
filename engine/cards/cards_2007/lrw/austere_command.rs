@@ -8,17 +8,14 @@
 //! • Destroy all creatures with mana value 3 or less.
 //! • Destroy all creatures with mana value 4 or greater.
 // End of the generated card header.
-// Phase draft 999eb7668b89: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 09310a2e73a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AustereCommand
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::exactly(2),
+        &[
             Mode::new(&destroy(permanents(Filter::Types(Types::ARTIFACT))), &[]),
             Mode::new(&destroy(permanents(Filter::Types(Types::ENCHANTMENT))), &[]),
             Mode::new(
@@ -36,6 +33,5 @@ pub static CARD: CardDef = Printed::AustereCommand
                 &[],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

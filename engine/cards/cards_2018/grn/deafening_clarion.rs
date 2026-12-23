@@ -6,17 +6,14 @@
 //! • Deafening Clarion deals 3 damage to each creature.
 //! • Creatures you control gain lifelink until end of turn.
 // End of the generated card header.
-// Phase draft d812367844fc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6f576248956a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DeafeningClarion
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &Effect::DealDamage {
                     to: Recipients::Permanents(permanents(Filter::Types(Types::CREATURE))),
@@ -36,6 +33,5 @@ pub static CARD: CardDef = Printed::DeafeningClarion
                 &[],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

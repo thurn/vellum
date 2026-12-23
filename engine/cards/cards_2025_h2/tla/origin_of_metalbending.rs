@@ -12,30 +12,23 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::OriginOfMetalbending
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Types(
-                    Types::ARTIFACT.union(Types::ENCHANTMENT),
-                ))],
-            ),
-            Mode::new(
-                &sequence(&[
-                    add_counters(target(), CounterKind::PlusOne, 1),
-                    modify(
-                        target(),
-                        &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
-                        Duration::EndOfTurn,
-                    ),
-                ]),
-                &[TargetSpec::permanent(creature_you_control())],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::Types(
+                Types::ARTIFACT.union(Types::ENCHANTMENT),
+            ))],
+        ),
+        Mode::new(
+            &sequence(&[
+                add_counters(target(), CounterKind::PlusOne, 1),
+                modify(
+                    target(),
+                    &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+                    Duration::EndOfTurn,
+                ),
+            ]),
+            &[TargetSpec::permanent(creature_you_control())],
+        ),
+    ]))])
     .card();

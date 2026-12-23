@@ -11,19 +11,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FlameOfAnor
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: Some(&ExtraModes {
-            condition: exists(&permanents(Filter::All(&[
-                yours(),
-                Filter::Subtype(Subtype::Wizard),
-            ]))),
-            max: 2,
-            optional: true,
-        }),
-        modes: &[
+    .abilities(&[Ability::modal(
+        &Modal::choose_one(&[
             Mode::new(&draw(target_player(), 2), &[TargetSpec::player()]),
             Mode::new(
                 &destroy(target()),
@@ -36,9 +25,16 @@ pub static CARD: CardDef = Printed::FlameOfAnor
                 },
                 &[TargetSpec::creature()],
             ),
-        ],
-        spree: false,
-    })])
+        ])
+        .with_extra(&ExtraModes {
+            condition: exists(&permanents(Filter::All(&[
+                yours(),
+                Filter::Subtype(Subtype::Wizard),
+            ]))),
+            max: 2,
+            optional: true,
+        }),
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]

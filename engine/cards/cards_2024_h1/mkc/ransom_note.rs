@@ -16,18 +16,11 @@ pub static CARD: CardDef = Printed::RansomNote
         when_enters(&surveil(you(), 1)),
         Ability::activated_modal(
             Cost::of(ManaCost::generic(2), &[CostPart::SACRIFICE]),
-            &Modal {
-                tiered: false,
-                choose: ModeCount::ONE,
-                repeat: false,
-                extra: None,
-                modes: &[
-                    Mode::new(&Effect::cloak_top(&Players::You, 1), &[]),
-                    Mode::new(&goad(target()), &[TargetSpec::creature()]),
-                    Mode::new(&draw(you(), 1), &[]),
-                ],
-                spree: false,
-            },
+            &Modal::choose_one(&[
+                Mode::new(&Effect::cloak_top(&Players::You, 1), &[]),
+                Mode::new(&goad(target()), &[TargetSpec::creature()]),
+                Mode::new(&draw(you(), 1), &[]),
+            ]),
         ),
     ])
     .card();

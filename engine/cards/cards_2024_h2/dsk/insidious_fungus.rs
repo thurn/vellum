@@ -23,37 +23,30 @@ const LAND_FROM_HAND: PutOnto = PutOnto {
 pub static CARD: CardDef = Printed::InsidiousFungus
     .abilities(&[Ability::activated_modal(
         Cost::of(mana("{2}"), &[CostPart::SACRIFICE]),
-        &Modal {
-            tiered: false,
-            choose: ModeCount::ONE,
-            repeat: false,
-            extra: None,
-            modes: &[
-                Mode::new(
-                    &destroy(target()),
-                    &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
-                ),
-                Mode::new(
-                    &destroy(target()),
-                    &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
-                ),
-                Mode::new(
-                    &sequence(&[
-                        draw(you(), 1),
-                        may_choose(
-                            you(),
-                            cards_in(Zone::Hand, &you(), land()),
-                            Prompt::new(Purpose::Look)
-                                .most(1)
-                                .places(Place::Battlefield, Place::None),
-                        ),
-                        put_onto_battlefield(&LAND_FROM_HAND),
-                    ]),
-                    &[],
-                ),
-            ],
-            spree: false,
-        },
+        &Modal::choose_one(&[
+            Mode::new(
+                &destroy(target()),
+                &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
+            ),
+            Mode::new(
+                &destroy(target()),
+                &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
+            ),
+            Mode::new(
+                &sequence(&[
+                    draw(you(), 1),
+                    may_choose(
+                        you(),
+                        cards_in(Zone::Hand, &you(), land()),
+                        Prompt::new(Purpose::Look)
+                            .most(1)
+                            .places(Place::Battlefield, Place::None),
+                    ),
+                    put_onto_battlefield(&LAND_FROM_HAND),
+                ]),
+                &[],
+            ),
+        ]),
     )])
     .card();
 

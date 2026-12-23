@@ -11,27 +11,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AbzanCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &exile(target()),
-                &[TargetSpec::permanent(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    power_at_least(3),
-                ]))],
-            ),
-            Mode::new(&sequence(&[draw(you(), 2), lose_life(you(), 2)]), &[]),
-            Mode::new(
-                &distribute_counters(CounterKind::PlusOne, 2),
-                &[TargetSpec::creature().range(1, 2)],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &exile(target()),
+            &[TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                power_at_least(3),
+            ]))],
+        ),
+        Mode::new(&sequence(&[draw(you(), 2), lose_life(you(), 2)]), &[]),
+        Mode::new(
+            &distribute_counters(CounterKind::PlusOne, 2),
+            &[TargetSpec::creature().range(1, 2)],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

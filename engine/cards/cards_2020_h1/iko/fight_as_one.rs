@@ -6,17 +6,14 @@
 //! • Target Human creature you control gets +1/+1 and gains indestructible until end of turn.
 //! • Target non-Human creature you control gets +1/+1 and gains indestructible until end of turn.
 // End of the generated card header.
-// Phase draft 9df6073b9a31: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6035df075393: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FightAsOne
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(
                 &modify(
                     target(),
@@ -54,6 +51,5 @@ pub static CARD: CardDef = Printed::FightAsOne
                 )],
             ),
         ],
-        spree: false,
-    })])
+    ))])
     .card();

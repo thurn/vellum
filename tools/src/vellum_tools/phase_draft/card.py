@@ -10,7 +10,7 @@ description, and a card-level `modal` object: `min_choices`, `max_choices`, `mod
 `mode_descriptions` and `allow_repeat_modes`. `draft.phase_candidates` hands the `modal`
 object over with the mode abilities added as `modes`. A fixed count ("Choose one —",
 "Choose two —", "Choose three. You may choose the same mode more than once.") is read
-here as `Ability::modal(&Modal { .. })` with `ModeCount::exactly(n)`; a range is the key
+here as `Ability::modal(&Modal::choose(..))` with `ModeCount::exactly(n)`; a range is the key
 `modal`, which a bridge module reads.
 
 Additional costs ("As an additional cost to cast this spell, ..."). Phase's
@@ -177,12 +177,15 @@ def exact(value: object, build: Build) -> list[tuple[str, Ability]]:
     if len(texts) != count:
         raise Unsupported("modal: a mode has no description", "modal.modes")
     drafted = modes(texts, items(raws) if isinstance(raws, list) else [], build)
-    choose = "ModeCount::ONE" if picks == 1 else f"ModeCount::exactly({picks})"
-    expression = (
-        f"Ability::modal(&Modal {{ tiered: false, choose: {choose}, "
-        f"repeat: {'true' if repeat else 'false'}, extra: None, "
-        f"modes: &[{', '.join(drafted)}], spree: false }})"
+    bullets = f"&[{', '.join(drafted)}]"
+    modal = (
+        f"Modal::choose_one({bullets})"
+        if picks == 1
+        else f"Modal::choose(ModeCount::exactly({picks}), {bullets})"
     )
+    if repeat:
+        modal += ".repeating()"
+    expression = f"Ability::modal(&{modal})"
     text = "\n".join([heading, *(f"• {text}" for text in texts)])
     return [(text, Ability(expression))]
 

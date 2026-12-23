@@ -6,38 +6,31 @@
 //! • Tangletrap deals 5 damage to target creature with flying.
 //! • Destroy target artifact.
 // End of the generated card header.
-// Phase draft badff7d0f1bb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft b763ce854c9a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Tangletrap
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Fixed(5),
-                },
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Keywords(Keywords::FLYING),
-                    ]),
-                )],
-            ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::Types(Types::ARTIFACT),
-                )],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(5),
+            },
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Keywords(Keywords::FLYING),
+                ]),
+            )],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::Types(Types::ARTIFACT),
+            )],
+        ),
+    ]))])
     .card();

@@ -10,26 +10,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RedElementalBlast
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &counter(target()),
-                &[TargetSpec::one(
-                    TargetKind::Spell,
-                    Filter::Colors(Colors::BLUE),
-                )],
-            ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Colors(Colors::BLUE))],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &counter(target()),
+            &[TargetSpec::one(
+                TargetKind::Spell,
+                Filter::Colors(Colors::BLUE),
+            )],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::Colors(Colors::BLUE))],
+        ),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

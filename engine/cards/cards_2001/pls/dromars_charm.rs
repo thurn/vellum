@@ -7,28 +7,21 @@
 //! • Counter target spell.
 //! • Target creature gets -2/-2 until end of turn.
 // End of the generated card header.
-// Phase draft df41d8fbe139: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 88e99be79ddd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DromarsCharm
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(&gain_life(you(), 5), &[]),
-            Mode::new(&counter(target()), &[TargetSpec::spell()]),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(-2, -2)],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(&gain_life(you(), 5), &[]),
+        Mode::new(&counter(target()), &[TargetSpec::spell()]),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::ModifyPt(-2, -2)],
+                Duration::EndOfTurn,
             ),
-        ],
-        spree: false,
-    })])
+            &[TargetSpec::creature()],
+        ),
+    ]))])
     .card();

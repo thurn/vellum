@@ -13,38 +13,37 @@ use crate::prelude::*;
 use crate::tokens::ELDRAZI_SCION;
 
 pub static CARD: CardDef = Printed::EldraziConfluence
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::exactly(3),
-        repeat: true,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::ModifyPt(3, -3)],
-                    Duration::EndOfTurn,
+    .abilities(&[Ability::modal(
+        &Modal::choose(
+            ModeCount::exactly(3),
+            &[
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::ModifyPt(3, -3)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::creature()],
                 ),
-                &[TargetSpec::creature()],
-            ),
-            Mode::new(
-                &sequence(&[
-                    exile(target()),
-                    put_onto_battlefield(&PutOnto {
-                        objects: those(),
-                        under: None,
-                        tapped: true,
-                        linked: false,
-                        attacking: None,
-                        counters: None,
-                    }),
-                ]),
-                &[TargetSpec::permanent(nonland())],
-            ),
-            Mode::new(&create_tokens(you(), &ELDRAZI_SCION, 1), &[]),
-        ],
-        spree: false,
-    })])
+                Mode::new(
+                    &sequence(&[
+                        exile(target()),
+                        put_onto_battlefield(&PutOnto {
+                            objects: those(),
+                            under: None,
+                            tapped: true,
+                            linked: false,
+                            attacking: None,
+                            counters: None,
+                        }),
+                    ]),
+                    &[TargetSpec::permanent(nonland())],
+                ),
+                Mode::new(&create_tokens(you(), &ELDRAZI_SCION, 1), &[]),
+            ],
+        )
+        .repeating(),
+    )])
     .card()
     .creating(&[&ELDRAZI_SCION]);
 

@@ -11,27 +11,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BumiBash
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::ONE,
-        repeat: false,
-        extra: None,
-        modes: &[
-            Mode::new(
-                &Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Count(&permanents(Filter::All(&[land(), yours()]))),
-                },
-                &[TargetSpec::creature()],
-            ),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::AnyOf(&[
-                    Filter::All(&[land(), creature()]),
-                    nonbasic_land(),
-                ]))],
-            ),
-        ],
-        spree: false,
-    })])
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Count(&permanents(Filter::All(&[land(), yours()]))),
+            },
+            &[TargetSpec::creature()],
+        ),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::AnyOf(&[
+                Filter::All(&[land(), creature()]),
+                nonbasic_land(),
+            ]))],
+        ),
+    ]))])
     .card();

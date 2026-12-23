@@ -8,21 +8,17 @@
 //! • Counter target spell.
 //! • Draw two cards, then discard a card.
 // End of the generated card header.
-// Phase draft fa5922affc03: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 79c2b6e3796a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ArtisticRefusal
     .keywords(Keywords::CONVOKE)
-    .abilities(&[Ability::modal(&Modal {
-        tiered: false,
-        choose: ModeCount::range(1, 2),
-        repeat: false,
-        extra: None,
-        modes: &[
+    .abilities(&[Ability::modal(&Modal::choose(
+        ModeCount::range(1, 2),
+        &[
             Mode::new(&counter(target()), &[TargetSpec::spell()]),
             Mode::new(&sequence(&[draw(you(), 2), discard(you(), 1)]), &[]),
         ],
-        spree: false,
-    })])
+    ))])
     .card();
