@@ -129,7 +129,7 @@ fn numbers() {
         (Capability::CombatDamageDealt, 160),
         (Capability::ReadsFormerAttachments, 161),
         (Capability::SeveralRestrictedAbilities, 162),
-        (Capability::ManaSpentTargets, 163),
+        (Capability::EntersReadingManaSpent, 163),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");

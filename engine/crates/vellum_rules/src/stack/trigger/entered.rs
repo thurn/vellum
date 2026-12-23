@@ -20,7 +20,7 @@ pub(super) fn entered_amount<L: Layout>(
     of: &AbilityRef<L, TriggeredAbility>,
     object: ObjectRef<L>,
 ) -> L::Count {
-    if t.can(Capability::ManaSpentTargets) && targets_mana_spent(t, of) {
+    if t.can(Capability::EntersReadingManaSpent) && targets_mana_spent(t, of) {
         // A copy and a permanent that was not cast have none (see CR 707.10).
         L::Count::try_from_u64(s.mana_spent(object.slot).into()).expect("kept as a count")
     } else if t.can(Capability::Replicate) {

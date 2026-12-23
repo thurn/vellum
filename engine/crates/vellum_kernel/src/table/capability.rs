@@ -651,9 +651,12 @@ vellum_card::bit_kinds! {
         /// A face has more than one restricted mana ability, as Steelswarm Operator does, so a
         /// payment picks the one whose restriction accepts it.
         SeveralRestrictedAbilities = 162,
-        /// An ability's target is bounded by the mana spent to cast its source, as Astelli
-        /// Reclaimer's, so the trigger carries that amount and its targets are compared with it.
-        ManaSpentTargets = 163,
+        /// A permanent reads the mana spent to cast it as it enters: for the counters it enters
+        /// with, as Dyadrine, Synthesis Amalgam does, or for a target its enters trigger may
+        /// have, as Astelli Reclaimer does. A spell that enters as a copy of one doesn't read the
+        /// amount itself, so in this game every permanent spell carries what was spent on it as
+        /// it resolves, and a trigger's targets are compared with the amount.
+        EntersReadingManaSpent = 163,
         /// An ability triggers on a Vehicle its source crewed this turn
         /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), so paying a crew cost leaves a memo
         /// on the Vehicle for each creature tapped ([`crate::Memo::CrewedBy`]).

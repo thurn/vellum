@@ -3480,5 +3480,10 @@
     "label": "The landing gate of a release train's repair builds beside its listings and lints instead of after them, and the hub offers the repair first to the machine that verified the train. The gate of train 33's repair took 63 minutes on December 23 on a machine that had not verified the train, 16 of them waiting for one listing, against 11 minutes for train 32's repair on the machine that had.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The count gate files a count-creep ticket at 0.5% over a bar even when the bar has just moved. A moved bar used to start with nothing to compare with, and on December 23 engine tickets each spent time explaining a rise of 1% that staging already had.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

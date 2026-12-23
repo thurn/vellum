@@ -174,7 +174,8 @@ impl Capability {
                     .iter()
                     .any(|spec| spec.filter.reads_amount().is_some())
             {
-                found |= Capability::ManaSpentOnAnySpell.bit() | Capability::ManaSpentTargets.bit();
+                found |= Capability::ManaSpentOnAnySpell.bit()
+                    | Capability::EntersReadingManaSpent.bit();
             }
             if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {
                 found |= Capability::ActivationSacrifice.bit();
@@ -431,7 +432,7 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
         replacement.rewrite,
         Rewrite::EntersWithCounters(_, vellum_card::Amount::ManaSpent(_))
     ) {
-        found |= Capability::ManaSpentOnAnySpell.bit();
+        found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();
     }
     // Making it day as a permanent enters starts day and night, which then change as each
     // turn begins by the spells its previous active player cast (see CR 502.2); the

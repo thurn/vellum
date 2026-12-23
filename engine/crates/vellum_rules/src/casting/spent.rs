@@ -276,9 +276,11 @@ pub(crate) fn carry_mana_spent<L: Layout>(
     face: FaceIx,
     how: &mut crate::replacement::event::Entry<L>,
 ) {
-    // A game that has any spell record it carries it: an enter-as-copy spell may become a
-    // permanent that reads it.
-    if !t.can(Capability::ManaSpentOnAnySpell) && !reads_mana_spent(t, card, face) {
+    // An enter-as-copy spell may become a permanent that reads what was spent as it enters, so
+    // in a game with such a card every spell carries it. A card that reads the mana spent on
+    // spells, as Lavinia, Azorius Renegade does, asks nothing of permanents, and carrying it
+    // there would tell apart permanents that are the same.
+    if !t.can(Capability::EntersReadingManaSpent) && !reads_mana_spent(t, card, face) {
         return;
     }
     let total = s.mana_spent(spell_slot);
