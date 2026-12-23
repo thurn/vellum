@@ -7,6 +7,7 @@
 //! Warp {1}{B} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +15,7 @@ use crate::prelude::*;
 /// control."
 const RETURNS: Ability =
     Ability::triggered(&Trigger::DIES).effect(&put_onto_battlefield(&PutOnto {
-        objects: this(),
+        objects: this_card_in_graveyard(),
         under: None,
         tapped: true,
         linked: false,
