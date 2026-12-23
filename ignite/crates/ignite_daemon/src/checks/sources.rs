@@ -16,7 +16,7 @@ use ignite_core::protocol::hub::{
     MAX_BODY_BYTES,
 };
 use ignite_core::score::{self, ProductCatch};
-use ignite_core::traits::{Error, Result};
+use ignite_core::traits::{Clock, Error, Result};
 use ignite_git::changed::{self, WorktreeChanges};
 
 use crate::build::{DirectoryTrees, TreeFacts};
@@ -132,13 +132,19 @@ pub trait CheckHistory: Send + Sync {
 }
 
 /// How tip verification reads the hub's records (see [`CheckHistory::stats_in_day`]).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub(crate) struct TipView<'a> {
     /// Days since the Unix epoch: the records as they stood at the start of that day.
     pub day: i64,
     /// When the round reads them, which says whether a copy read earlier is still used (see
     /// `tip_stats`).
     pub now: ignite_core::time::Timestamp,
+    /// Times each family's read, so that a slow one is logged by name (see [`slow_read`]).
+    pub clock: &'a dyn Clock,
+    /// Whether the scores rank checks by [`score::shares`], which reads each check's cost and
+    /// the family's totals but never its runs in each area. The records are then read without
+    /// area counts, which were most of the 525 MB record of a family with 327,000 checks.
+    pub shares: bool,
     /// The platform of each family's checks in the round, whose newest results the hub adds.
     /// A family that is not here is read as portable.
     pub platforms: &'a HashMap<String, Option<Os>>,
@@ -165,6 +171,21 @@ pub(super) fn scoring_stats<'a>(
     stats
 }
 
+/// How long a family's record may take to read before tip verification logs it.
+const SLOW_READ_S: f64 = 10.0;
+
+/// The log line for a family's record of `checks` checks that took `seconds` to read `from` the
+/// hub or the disk, when that is over [`SLOW_READ_S`]. On December 23 a round of release train
+/// 31 spent 19.4 minutes reading 18 families' records, and nothing said which one was slow.
+pub(super) fn slow_read(family: &str, from: &str, seconds: f64, checks: usize) -> Option<String> {
+    (seconds > SLOW_READ_S).then(|| {
+        format!(
+            "ignite: the record of {family} took {seconds:.0} s to read from {from} \
+             ({checks} checks)"
+        )
+    })
+}
+
 /// Each family's record at the hub with the runs and failures in `areas` only (see
 /// [`CheckHistory::stats_in`]), all asked at once. A family the hub gave no record for is
 /// left out. Asked one after another, the 30 families of one gate took 85 s.
@@ -182,12 +203,21 @@ pub(crate) fn stats_of<'a>(
             .map(|family| {
                 scope.spawn(move || {
                     let reply = match tip {
-                        Some(tip) => history.stats_in_day(
-                            family,
-                            areas,
-                            tip.day,
-                            tip.platforms.get(family).copied().flatten(),
-                        ),
+                        Some(tip) => {
+                            let asked = tip.clock.now();
+                            let reply = history.stats_in_day(
+                                family,
+                                areas,
+                                tip.day,
+                                tip.platforms.get(family).copied().flatten(),
+                            );
+                            let seconds = tip.clock.now().seconds_since(asked);
+                            let checks = reply.as_ref().map_or(0, |reply| reply.checks.len());
+                            if let Some(line) = slow_read(family, "the hub", seconds, checks) {
+                                eprintln!("{line}");
+                            }
+                            reply
+                        }
                         None => history.stats_in(family, areas),
                     };
                     (family, reply)
@@ -543,6 +573,15 @@ mod tests {
         assert_eq!(
             asked,
             ["/checks/stats?family=replay&limit=1&check=replay%3Aa"]
+        );
+    }
+
+    #[test]
+    fn a_record_that_takes_over_ten_seconds_to_read_is_logged_with_its_family() {
+        assert_eq!(slow_read("replay", "the hub", 10.0, 30_000), None);
+        assert_eq!(
+            slow_read("replay", "the hub", 1140.0, 30_000).unwrap(),
+            "ignite: the record of replay took 1140 s to read from the hub (30000 checks)"
         );
     }
 }

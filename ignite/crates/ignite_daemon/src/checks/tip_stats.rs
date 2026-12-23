@@ -32,7 +32,7 @@ use ignite_core::protocol::hub::CheckStatsReply;
 use ignite_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::sources::{CheckHistory, TipView, stats_of};
+use super::sources::{CheckHistory, TipView, slow_read, stats_of};
 
 /// How long a family's record read for a tip is used again: long enough to cover a round's
 /// selection and the admission of its slices, the next round on the same head, and a recut
@@ -40,8 +40,9 @@ use super::sources::{CheckHistory, TipView, stats_of};
 /// hours after which a check's newest result counts as stale.
 pub(crate) const KEEP_S: f64 = 60.0 * 60.0;
 
-/// What a record was read for: the family, the areas the round's commits touch, the day whose
-/// start the records stand at, and the platform whose newest results were added.
+/// What a record was read for: the family, the areas whose runs it counts (one empty name for
+/// none, see [`TipView::shares`]), the day whose start the records stand at, and the platform
+/// whose newest results were added.
 type Key = (String, Vec<String>, i64, Option<Os>);
 
 /// One kept record in its file, with the key it was read for, so that two keys whose file
@@ -90,6 +91,8 @@ impl super::Checks {
         let tip = TipView {
             day: now.days(),
             now,
+            clock: ctx.clock.as_ref(),
+            shares: ctx.config.family_shares(),
             platforms: &platforms,
         };
         let families = platforms.keys().map(String::as_str);
@@ -109,7 +112,7 @@ impl TipStats {
 
     /// Each family's record for `tip`: the copy read in the [`KEEP_S`] before `tip.now` when
     /// there is one, in memory or on disk, and otherwise read from `history` (see [`stats_of`])
-    /// and kept.
+    /// and kept. It counts each check's runs in `areas`, or in none with [`TipView::shares`].
     pub(crate) fn read<'a>(
         &self,
         history: &dyn CheckHistory,
@@ -117,6 +120,9 @@ impl TipStats {
         areas: &[String],
         tip: TipView<'_>,
     ) -> BTreeMap<String, CheckStatsReply> {
+        // One empty area asks the hub for states and costs with no area counts.
+        let none = [String::new()];
+        let areas = if tip.shares { &none } else { areas };
         let key = |family: &str| {
             let platform = tip.platforms.get(family).copied().flatten();
             (family.to_owned(), areas.to_vec(), tip.day, platform)
@@ -137,7 +143,16 @@ impl TipStats {
                 let key = key(family);
                 if let Some((_, reply)) = memory.get(&key).filter(|(at, _)| fresh(at)) {
                     found.insert(family.to_owned(), reply.clone());
-                } else if let Some(kept) = self.load(&key).filter(|kept| fresh(&kept.at)) {
+                    continue;
+                }
+                let opened = tip.clock.now();
+                let kept = self.load(&key);
+                let seconds = tip.clock.now().seconds_since(opened);
+                let checks = kept.as_ref().map_or(0, |kept| kept.reply.checks.len());
+                if let Some(line) = slow_read(family, "the disk", seconds, checks) {
+                    eprintln!("{line}");
+                }
+                if let Some(kept) = kept.filter(|kept| fresh(&kept.at)) {
                     found.insert(family.to_owned(), kept.reply.clone());
                     memory.insert(key, (kept.at, kept.reply));
                 } else {
@@ -253,6 +268,7 @@ fn file(folder: &Path, key: &Key) -> PathBuf {
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use ignite_core::fakes::FakeClock;
     use ignite_core::ids::CheckName;
     use ignite_core::protocol::builds::BuildReport;
     use ignite_core::protocol::hub::{CheckFix, CheckState};
@@ -300,6 +316,8 @@ mod tests {
             let tip = TipView {
                 day: now.days(),
                 now,
+                clock: &FakeClock::new(now),
+                shares: false,
                 platforms: &platforms,
             };
             stats.read(&hub, families.iter().copied(), &[], tip).len()
@@ -327,6 +345,8 @@ mod tests {
             let tip = TipView {
                 day: now.days(),
                 now,
+                clock: &FakeClock::new(now),
+                shares: false,
                 platforms: &platforms,
             };
             let families = std::iter::repeat_n("client-interface", 1_000).chain(["rust"]);
@@ -355,6 +375,8 @@ mod tests {
             let tip = TipView {
                 day: now.days(),
                 now,
+                clock: &FakeClock::new(now),
+                shares: false,
                 platforms: &platforms,
             };
             stats.read(&hub, ["rust", "client-interface"].into_iter(), areas, tip)

@@ -111,13 +111,21 @@ impl TipVerifier {
             commit: tip,
             tree: tree.as_ref().map(BatchTree::id),
         };
+        // Past the deadline nothing is selected by value, so the records are not needed (see
+        // `late`).
+        let deadline = self.train.as_ref().and_then(|attempt| attempt.deadline);
+        let scores = !super::select::past_deadline(deadline, ctx.clock.now());
+        let read_records = || {
+            if scores {
+                self.work.read_records(ctx, base, target);
+            }
+        };
         let activity = crate::steps::current();
         let activity = activity.as_ref();
         let (rest, early) = thread::scope(|scope| {
             let running =
                 scope.spawn(|| entered(activity, || self.run_early_builds(ctx, target, &builds)));
-            let reading =
-                scope.spawn(|| entered(activity, || self.work.read_records(ctx, base, target)));
+            let reading = scope.spawn(|| entered(activity, read_records));
             let rest = self.list_rest(ctx, base, evidence, target);
             joined(reading);
             (rest, joined(running))

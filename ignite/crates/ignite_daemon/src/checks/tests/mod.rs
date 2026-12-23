@@ -291,6 +291,8 @@ struct FakeHistory {
     replies: BTreeMap<String, CheckStatsReply>,
     fixes: BTreeMap<String, Vec<ignite_core::protocol::hub::CheckFix>>,
     fail_stats: BTreeSet<String>,
+    /// The family of each record read.
+    asked: Arc<Mutex<Vec<String>>>,
 }
 
 impl CheckHistory for FakeHistory {
@@ -329,6 +331,7 @@ impl CheckHistory for FakeHistory {
     }
 
     fn stats(&self, family: &str) -> Result<CheckStatsReply> {
+        self.asked.lock().unwrap().push(family.to_owned());
         if self.fail_stats.contains(family) {
             return Err(Error::Io(format!("hub unreachable for {family}")));
         }

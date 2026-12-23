@@ -309,8 +309,9 @@ pub fn stats_for_day(
     Ok(stats_range(conn, family, filter, None, None, Some(day))?.reply)
 }
 
-/// A page of names strictly after `after`, with area counts for those checks and the same
-/// family-wide totals as the unpaged reply.
+/// A page of names strictly after `after`, with area counts for those checks. The first page has
+/// the same family-wide run count and failure rate as the unpaged reply. A later page leaves
+/// them out, because summing them reads every row the family has.
 pub fn stats_page(
     conn: &Connection,
     family: &str,
@@ -380,16 +381,19 @@ fn stats_range(
         listed.pop();
     }
 
-    let (runs, failures) = conn.query_row(
-        &format!(
-            "SELECT COALESCE(SUM({}), 0), COALESCE(SUM({}), 0)
-             FROM check_stats WHERE check_name > ?1 || ':' AND check_name < ?1 || ';'",
-            as_of("", "runs", day),
-            as_of("", "failures", day),
-        ),
-        params![family],
-        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
-    )?;
+    let totals = match after {
+        Some(_) => None,
+        None => Some(conn.query_row(
+            &format!(
+                "SELECT COALESCE(SUM({}), 0), COALESCE(SUM({}), 0)
+                 FROM check_stats WHERE check_name > ?1 || ':' AND check_name < ?1 || ';'",
+                as_of("", "runs", day),
+                as_of("", "failures", day),
+            ),
+            params![family],
+            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+        )?),
+    };
     let mut areas_by_check = match (listed.first(), listed.last()) {
         (Some(first), Some(last)) => family_areas(conn, family, filter, &first.0, &last.0, day)?,
         _ => HashMap::new(),
@@ -407,10 +411,9 @@ fn stats_range(
             last_result: None,
         });
     }
-    let family_rate = if runs <= 0 {
-        0.0
-    } else {
-        failures.max(0) as f64 / runs as f64
+    let family_rate = match totals {
+        Some((runs, failures)) if runs > 0 => failures.max(0) as f64 / runs as f64,
+        _ => 0.0,
     };
     let startup = startup(conn, family)?;
     let next_after = checks
@@ -421,7 +424,7 @@ fn stats_range(
         reply: CheckStatsReply {
             family: family.to_owned(),
             family_rate,
-            runs: Some(runs.max(0) as u64),
+            runs: totals.map(|(runs, _)| runs.max(0) as u64),
             checks,
             startup_billions: startup.billions,
             startup_cpu_s: startup.cpu_s,

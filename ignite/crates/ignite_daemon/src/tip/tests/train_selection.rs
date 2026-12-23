@@ -115,6 +115,7 @@ fn a_train_promotes_on_its_forced_and_top_valued_checks_and_records_the_rest_as_
     required.sort_by(|a, b| a.check.cmp(&b.check));
     assert_eq!(required, [cheap.key, edited.key]);
     assert_eq!(evidence.deferred, [expensive.key]);
+    assert_eq!(*fleet.world.work.record_reads.lock().unwrap(), 1);
     let report = journal::report(&fleet.db.lock().unwrap(), None, NOW)
         .unwrap()
         .unwrap();
@@ -381,6 +382,63 @@ fn a_round_past_the_deadline_forces_only_the_mandatory_set() {
     assert_eq!(evidence.deferred, [mid.key]);
     assert_eq!(ran(&fleet), [edited.check]);
     assert_eq!(fleet.active().phase, Phase::Promoting);
+}
+
+/// Release train 31's second generation (December 23) began past the deadline, required 133
+/// checks and deferred 384,756. It scored every listed check first, which read the record of each
+/// family from the hub and took 19.4 minutes. Here the train passes its deadline before its first
+/// round, which requires only `edited`. No scoring names the `ui` family, whose one check is
+/// deferred, so its record is never read. A protected check that is no longer listed brings the
+/// family into the listing. The round still estimates the check it runs, which
+/// takes four times that estimate, and measures that ratio for the rounds after it.
+#[test]
+fn a_round_past_the_deadline_scores_only_the_checks_it_runs() {
+    let (mut fleet, [cheap, _, edited]) = fleet(60);
+    fleet.linux.config.train.deadline_minutes = 30;
+    fleet.linux.config.rules.protected = vec!["ui:gone".to_owned()];
+    republish(&fleet);
+    let memory =
+        ignite_core::test_files::temp_dir().join(format!("train-late-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&memory);
+    let deferred = in_family("ui", "scene", 'd');
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&deferred, 9.0, 1.0));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    fleet.world.work.set_checks(
+        &commit(CUT),
+        vec![cheap.clone(), deferred.clone(), edited.clone()],
+    );
+
+    // The verifier's first look cuts the train, which starts its deadline.
+    fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    fleet.world.clock.advance(31.0 * 60.0);
+    let estimated = 200.0 * BILLIONS_PER_CPU_SECOND / DEFAULT_TIP_RATE;
+    let clock = fleet.world.clock.clone();
+    during_the_next_round(&fleet, move || clock.advance(4.0 * estimated));
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.required, [edited.key]);
+    assert_eq!(evidence.deferred, [cheap.key, deferred.key]);
+    assert_eq!(ran(&fleet), [edited.check]);
+    let scored = fleet.world.work.scored_families.lock().unwrap().clone();
+    assert!(
+        scored.iter().all(|families| !families.contains("ui")),
+        "{scored:?}"
+    );
+    assert_eq!(*fleet.world.work.record_reads.lock().unwrap(), 0);
+    let verb = TipRoundVerb::new(
+        fleet.world.work.clone(),
+        "test",
+        "local",
+        Some(memory.clone()),
+    );
+    let ratio = verb
+        .verifier()
+        .earlier_rounds(&evidence.pin, Os::Linux)
+        .ratio;
+    assert!((ratio - 4.0).abs() < 0.01, "{ratio}");
+    let _ = std::fs::remove_file(&memory);
 }
 
 /// A round after the train's deadline whose obligations all have verdicts asks the result cache

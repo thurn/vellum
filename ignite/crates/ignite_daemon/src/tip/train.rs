@@ -27,6 +27,7 @@ mod discover;
 mod idle;
 mod incomplete;
 mod interim;
+mod late;
 mod lease;
 mod partial;
 mod portable;

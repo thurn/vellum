@@ -384,8 +384,9 @@ pub struct CheckStatsReply {
 /// The most history rows the hub includes in one page.
 pub const CHECK_STATS_PAGE_SIZE: usize = 8192;
 
-/// A paged history reply. Older hubs ignore the page parameters and return the full history
-/// without a cursor.
+/// A paged history reply. Only the first page has the family's `runs` and `family_rate`: a later
+/// one has no `runs` and a rate of zero. Older hubs ignore the page parameters and return the
+/// full history without a cursor.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CheckStatsPage {
     #[serde(flatten)]
