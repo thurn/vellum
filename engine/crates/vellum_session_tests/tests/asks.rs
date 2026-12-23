@@ -454,7 +454,7 @@ fn winds_of_abandon_searches_for_a_land_per_creature_exiled() {
         [
             // Each creature's controller searches their own library.
             "chooseUpTo pick search pick: \"Choose Up To One\" 0/1 you's library",
-            "chooseUpTo pick search pick: \"Search for a basic land card.\" 0/2 you's library",
+            "chooseUpTo pick search pick: \"Search for up to two basic land cards.\" 0/2 you's library",
         ]
     );
 }

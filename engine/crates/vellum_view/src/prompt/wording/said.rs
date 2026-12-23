@@ -389,6 +389,23 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_search_up_to_one()).declining()
             },
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
+            // A search for several says how many, and "up to" where it may find fewer.
+            Purpose::Search | Purpose::SearchDifferentNames if most > 1 => {
+                Said::picks(if self.optional {
+                    named(
+                        what,
+                        |what| Msg::prompt_search_up_to_several(what, most),
+                        Msg::prompt_search_up_to_several_unnamed(most),
+                    )
+                } else {
+                    named(
+                        what,
+                        |what| Msg::prompt_search_several(what, most),
+                        Msg::prompt_search_several_unnamed(most),
+                    )
+                })
+                .declining()
+            }
             Purpose::Search | Purpose::SearchPair | Purpose::SearchDifferentNames => {
                 Said::picks(named(
                     what,

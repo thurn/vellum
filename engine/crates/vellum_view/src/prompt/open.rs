@@ -192,7 +192,7 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_search_pair(name(*a), name(*b));
         }
         Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
-            view.title = Msg::prompt_search_distinct(filter);
+            view.title = Msg::prompt_search_distinct(holes.most.into(), filter);
         }
         _ => {}
     }
