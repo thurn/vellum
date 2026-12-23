@@ -216,6 +216,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::RingTempted { players, at_least } => {
                 self.every(players, |s, p| s.ring_level(self.t, p) >= at_least)
             }
+            // See CR 500.7: an extra turn is one the player begins.
+            Condition::TurnsBegun(players, comparison, n) => self.every(players, |s, p| {
+                comparison.holds_wide(i64::from(s.turns_begun(p)), i64::from(n))
+            }),
             // See CR 309.7: whether each of the players has completed a dungeon.
             Condition::CompletedDungeon(players) => {
                 crate::game::dungeon::completed(self.s, self.players(players))

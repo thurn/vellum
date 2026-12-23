@@ -608,6 +608,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         }
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
+        G::LegendRule(o) => objects_of(o, G::LegendRule),
         G::Counter(
             o @ Objects::All {
                 filter: Filter::Any,

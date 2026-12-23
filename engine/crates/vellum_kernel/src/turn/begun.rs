@@ -1,0 +1,97 @@
+//! How many turns of the game each player has begun.
+//!
+//! In a game whose turns only follow the turn order, the turn's number, the starting player
+//! and the number of players say it. An extra turn, a skipped turn or a player who left makes
+//! the count differ, so [`TurnsBegun`] keeps only that difference. It is zero for a position
+//! set up at a later turn, and is written only in a game with a card that asks
+//! ([`Capability::TurnsBegun`]).
+//!
+//! Implements: none. Counts the turns that [`State::begin_turn`] begins.
+
+use std::hash::{Hash, Hasher};
+
+use crate::ids::Seat;
+use crate::invariants::{Violation, check};
+use crate::layout::{Layout, Table};
+use crate::state::State;
+use crate::table::{Capability, GameTable};
+
+/// For each player, the turns they began beyond the turns that the turn order alone gives
+/// them, negative where they began fewer. The bounds of the byte hold it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TurnsBegun<L: Layout> {
+    beyond: L::PerPlayer<i8>,
+}
+
+impl Copy for TurnsBegun<crate::layout::Small> {}
+
+impl<L: Layout> Default for TurnsBegun<L> {
+    fn default() -> Self {
+        TurnsBegun {
+            beyond: Table::filled(0),
+        }
+    }
+}
+
+/// Nothing while no turn has differed from the turn order, as in every game with no card that
+/// asks.
+impl<L: Layout> Hash for TurnsBegun<L> {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        if !self.is_empty() {
+            4u8.hash(h);
+            self.beyond.iter().for_each(|n| n.hash(h));
+        }
+    }
+}
+
+impl<L: Layout> TurnsBegun<L> {
+    fn is_empty(&self) -> bool {
+        self.beyond.iter().all(|&n| n == 0)
+    }
+
+    pub(crate) fn relayout<M: Layout>(&self) -> TurnsBegun<M> {
+        TurnsBegun {
+            beyond: crate::relayout::per_player(&self.beyond, |&n| n, || 0),
+        }
+    }
+
+    /// Its invariant: empty in a game with no card that asks.
+    pub(crate) fn check(&self, t: &GameTable) -> Result<(), Violation> {
+        check(
+            self.is_empty() || t.can(Capability::TurnsBegun),
+            "turns counted in a game with no card that asks how many a player began",
+            None,
+        )
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// The turns of the game `player` has begun, this one included: extra turns count, and a
+    /// skipped turn does not. Right only in a game with [`Capability::TurnsBegun`].
+    pub fn turns_begun(&self, player: Seat) -> u16 {
+        let players = usize::try_from(self.seated().count()).expect("a seat count");
+        let start = usize::from(self.turn.starting_player.get());
+        let after = (usize::from(player.get()) + players - start) % players;
+        let number = usize::from(self.turn.number);
+        let by_order = (number + players - 1 - after) / players;
+        let by_order = i64::try_from(by_order).unwrap_or(i64::MAX);
+        let begun = by_order.saturating_add(i64::from(self.turns_begun.beyond[player.index()]));
+        u16::try_from(begun.max(0)).unwrap_or(u16::MAX)
+    }
+
+    /// Notes the turn that just began, if it is another player's than the turn order alone
+    /// would give. Out of line: only a game with a card that asks calls it.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn note_turn_begun(&mut self) {
+        let players = usize::try_from(self.seated().count()).expect("a seat count");
+        let start = usize::from(self.turn.starting_player.get());
+        let in_order = (start + usize::from(self.turn.number) - 1) % players;
+        let active = self.turn.active.index();
+        if in_order != active {
+            let beyond = self.turns_begun.beyond.as_mut_slice();
+            beyond[active] = beyond[active].saturating_add(1);
+            beyond[in_order] = beyond[in_order].saturating_sub(1);
+        }
+    }
+}

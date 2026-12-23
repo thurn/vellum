@@ -203,7 +203,8 @@ impl Scope<'_> {
             // "For as long as [this permanent] ...": the duration follows the source of the
             // resolving ability, so a spell, which has no permanent as its source, cannot say
             // it, and nor can a static ability, whose effect lasts as long as the ability does
-            // (see CR 611.3a). Only a layer change and a rule change start bound to a source.
+            // (see CR 611.3a). Only a layer change, a rule change and a
+            // permission to cast start bound to a source.
             Effect::Modify {
                 duration: Duration::WhileSource(_),
                 ..
@@ -213,6 +214,10 @@ impl Scope<'_> {
                 ..
             }
             | Effect::BecomeCopy {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::PermitCast {
                 duration: Duration::WhileSource(_),
                 ..
             } if matches!(
@@ -231,7 +236,7 @@ impl Scope<'_> {
                 ..
             }
             | Effect::PermitCast {
-                duration: Duration::WhileSource(_) | Duration::EndOfCombat,
+                duration: Duration::EndOfCombat,
                 ..
             } => Err(Malformed::WhileSource),
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of

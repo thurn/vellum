@@ -231,6 +231,7 @@ impl Condition {
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
+            | Condition::TurnsBegun(players, ..)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),

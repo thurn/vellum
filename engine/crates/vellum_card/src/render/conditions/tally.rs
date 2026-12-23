@@ -70,6 +70,11 @@ impl Ctx {
             (Tally::DealtDamage, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.dealt_damage(players, yes));
             }
+            (Tally::PlayedFromElsewhere, Some(true)) if players == Players::You => {
+                return Some(format!(
+                    "you've played a land or cast a spell {when} from anywhere other than your hand"
+                ));
+            }
             // "No spells were cast last turn", "no creatures died this turn": of every player.
             (Tally::SpellsCast, Some(false)) if players == Players::EachPlayer => {
                 return Some(format!("no spells were cast {when}"));
@@ -175,7 +180,7 @@ impl Ctx {
                 entered_noun(tally),
                 whose(who, you)
             ),
-            Tally::PermanentsLeft | Tally::DealtDamage => return None,
+            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere => return None,
         })
     }
     /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
@@ -256,6 +261,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             format!("a {what} entered the battlefield under {whose} control {when}")
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::PlayedFromElsewhere => format!(
+            "{who} played a land or cast a spell {when} from anywhere other than {} hand",
+            if you { "your" } else { "their" }
+        ),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
         Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
     }
@@ -273,6 +282,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Crimes => "commit a crime",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
         Tally::PermanentsSacrificed => "sacrifice a permanent",
+        Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::CardsDiscarded => "discard a card",
         Tally::CreaturesDied
         | Tally::PermanentsLeft

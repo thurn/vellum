@@ -254,6 +254,13 @@ pub enum RuleKind {
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     BlocksIfAble,
+    /// The legend rule doesn't apply to the permanents a filter accepts, read for the
+    /// controller of the permanent with the ability (see [CR 704.5j]): "If two or more legendary
+    /// permanents with the same name are controlled by the same player, that player chooses one
+    /// of them, and the rest are put into their owners' graveyards."
+    ///
+    /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
+    NoLegendRule,
 }
 
 impl RuleKind {
@@ -261,7 +268,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::BlocksIfAble as usize + 1;
+    pub(super) const COUNT: usize = Self::NoLegendRule as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -341,6 +348,20 @@ impl RuleKind {
             // asked of the permanent itself, and is for "you" or for nobody.
             (Governed::UntapInUntapStep(Objects::This), When::Optionally) => {
                 for_controller(RuleKind::MayStayTapped)
+            }
+            // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
+            // accepts on the battlefield, read for the controller of the one that says it.
+            (
+                Governed::LegendRule(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::Never,
+            ) => {
+                if filter.needs_a_resolution() || filter.reads_source_power() {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::NoLegendRule)
             }
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
@@ -501,7 +522,8 @@ impl RuleKind {
                 | Governed::ExtraLandPlays(_)
                 | Governed::PlayLandsFrom(_)
                 | Governed::CastFromLibraryTop(_)
-                | Governed::SpendAsAnyColor(_),
+                | Governed::SpendAsAnyColor(_)
+                | Governed::LegendRule(_),
                 _,
             ) => Err(Unchecked::Rule),
         }

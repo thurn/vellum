@@ -405,6 +405,7 @@ impl Layout for Large {
             counters,
             player_counters,
             player_marks,
+            turns_begun,
             trackers,
             pending,
             knowledge,
@@ -452,6 +453,7 @@ impl Layout for Large {
             counters: counters.clone(),
             player_counters: player_counters.clone(),
             player_marks: player_marks.clone(),
+            turns_begun: turns_begun.clone(),
             trackers: trackers.clone(),
             pending: pending.clone(),
             knowledge: *knowledge,
@@ -526,6 +528,7 @@ impl State<Large> {
 
         compare!(
             turn,
+            turns_begun,
             players,
             budgets,
             listening,

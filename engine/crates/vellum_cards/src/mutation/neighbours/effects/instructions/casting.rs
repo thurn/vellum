@@ -41,7 +41,8 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
 
 /// A permission for other cards. One that lasts until the end of the next turn also lasts
 /// until the end of this one instead, which shows in the next turn, or until the next end step,
-/// which shows in that end step. A permission cannot last "until your next turn".
+/// which shows in that end step. One that lasts while its source is controlled also lasts for
+/// this turn or for good. A permission cannot last "until your next turn".
 pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::PermitCast {
         player,
@@ -95,14 +96,18 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             },
         );
     }
-    if duration == Duration::EndOfYourNextTurn {
-        for other in [Duration::EndOfTurn, Duration::UntilYourNextEndStep] {
-            add(
-                Kind::ModifyDuration,
-                format!("lasting {other:?}"),
-                permit(cards, other),
-            );
-        }
+    let others: &[Duration] = match duration {
+        Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextEndStep],
+        // One bound to the source lasts past the turn, and ends once the source leaves.
+        Duration::WhileSource(_) => &[Duration::EndOfTurn, Duration::Indefinite],
+        _ => &[],
+    };
+    for &other in others {
+        add(
+            Kind::ModifyDuration,
+            format!("lasting {other:?}"),
+            permit(cards, other),
+        );
     }
 }
 

@@ -101,6 +101,11 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            Governed::LegendRule(objects) => {
+                let objects = self.objects(objects);
+                let objects = objects.strip_prefix("all ").unwrap_or(&objects);
+                return format!("the \"legend rule\" doesn't apply to {objects}");
+            }
             Governed::BlockAnyNumber(objects) => {
                 return format!(
                     "{} can block any number of creatures",
@@ -406,7 +411,8 @@ impl Ctx {
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop(_)
-            | Governed::SpendAsAnyColor(_) => unreachable!("a combat rule"),
+            | Governed::SpendAsAnyColor(_)
+            | Governed::LegendRule(_) => unreachable!("a combat rule"),
         }
     }
 

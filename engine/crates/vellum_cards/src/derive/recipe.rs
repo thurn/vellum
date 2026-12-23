@@ -399,6 +399,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersOrTransformsInto
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::CastsFrom(_)
+        | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive
         | TriggerEvent::Exploits
         | TriggerEvent::Sacrifices

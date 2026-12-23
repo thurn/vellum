@@ -220,6 +220,15 @@ pub enum Condition {
         players: Players,
         at_least: u8,
     },
+    /// "During your first, second, or third turns of the game" is `TurnsBegun(You, AtMost, 3)`
+    /// with [`Condition::TurnOf`]: the number of turns of the game each of the players has
+    /// begun, compared with a number. An extra turn is a turn that player takes and counts
+    /// ([CR 500.7]): "Some effects can give a player extra turns. They do this by adding the
+    /// turns directly after the specified turn." A skipped turn never begins and does not
+    /// count. Spider-Man 2099 and Serra Avenger ask it as they are cast.
+    ///
+    /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+    TurnsBegun(Players, Comparison, u8),
     /// "If you controlled it": each of the objects is, or was as it last existed on the
     /// battlefield, controlled by one of the players. An object an earlier instruction moved
     /// is read from its last known information ([CR 608.2h]): "if it's no longer in that zone,
@@ -276,6 +285,7 @@ impl Condition {
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
+            | Condition::TurnsBegun(players, ..)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
@@ -335,6 +345,7 @@ impl Condition {
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
+            | Condition::TurnsBegun(players, ..)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
@@ -406,6 +417,7 @@ impl Condition {
                 | Condition::StartingPlayer(_)
                 | Condition::Holds(..)
                 | Condition::RingTempted { .. }
+                | Condition::TurnsBegun(..)
                 | Condition::CompletedDungeon(_)
                 | Condition::CompletedDungeonNamed(..)
                 | Condition::CastSpellOfColor(..)
@@ -488,6 +500,34 @@ impl Condition {
             Amount::Fixed(1),
         )
     }
+
+    /// "If you've played a land or cast a spell this turn from anywhere other than your hand":
+    /// at least one of `players` did ([CR 701.18b]): "To play a card means to play that card as a
+    /// land or to cast that card as a spell, whichever is appropriate." Kept only in a game with
+    /// a card that reads it (`vellum_kernel`'s `TurnFlag::PlayedFromElsewhere`). Spider-Man
+    /// 2099 asks it of its controller, and counts itself when it was cast from a graveyard.
+    ///
+    /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+    #[allow(non_snake_case)]
+    pub const fn PlayedFromElsewhere(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(
+                players,
+                super::Tally::PlayedFromElsewhere,
+                super::Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
+    /// "You can't cast ~ during your first, second, or third turns of the game", as what
+    /// [`crate::Face::cast_only_if`] takes: it isn't one of the first `turns` turns of the
+    /// caster's. Another player's turn is no such turn, so a spell with flash may be cast then.
+    pub const NOT_IN_YOUR_FIRST_THREE_TURNS: Self = Self::Not(&Self::All(&[
+        Self::TurnOf(Players::You),
+        Self::TurnsBegun(Players::You, Comparison::AtMost, 3),
+    ]));
 
     /// At least one of `players` gained a positive amount of life this turn.
     #[allow(non_snake_case)]

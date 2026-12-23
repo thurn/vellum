@@ -60,6 +60,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::CreatesTokens
         | Event::Discards
         | Event::CastsFrom(_)
+        // A spell from anywhere, the hand included.
+        | Event::PlaysFrom { lands: false, .. }
         // Cast only, or cast or copied.
         | Event::CastsOrCopies
         // A spell that targets what is an opponent's, or any spell.
@@ -69,6 +71,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // An act or expend, or any spell the player casts.
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,
+        // Spells alone, or lands too.
+        Event::PlaysFrom { from, lands: true } => Event::PlaysFrom { from, lands: false },
         Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
         // A discard listener requires a filter. A card can instead watch its own
         // arrival in the graveyard from the library, or from the hand on a discard.

@@ -191,6 +191,7 @@ fn kept_turn_flags(t: &GameTable) -> u8 {
         TurnFlag::NoncreatureSpellCast,
         TurnFlag::DealtDamage,
         TurnFlag::SpeedIncreased,
+        TurnFlag::PlayedFromElsewhere,
     ]
     .into_iter()
     .filter(|flag| t.can(flag.capability()))

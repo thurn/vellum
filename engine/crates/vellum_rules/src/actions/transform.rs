@@ -17,14 +17,14 @@ use crate::replacement::event::{self, Entry, EventKind, Reason};
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
-use vellum_card::definition::Shape;
 use vellum_kernel::reference::Permanent;
 
 /// Turns a permanent to its other face ([CR 701.27a]): "To transform a permanent, turn
 /// it over so that its other face is up." A single-faced card that copies a double-faced
 /// card cannot transform ([CR 701.27d]): "If a spell or ability instructs a player to
 /// transform a permanent that isn’t represented by a double-faced token or a double-faced
-/// card, nothing happens." A face-down permanent cannot transform (see CR 712.12a).
+/// card, nothing happens." A modal double-faced card is one, so it transforms too. A
+/// face-down permanent cannot transform (see CR 712.12a).
 ///
 /// [CR 701.27a]: https://yawgatog.com/resources/magic-rules/#R70127a
 /// [CR 701.27d]: https://yawgatog.com/resources/magic-rules/#R70127d
@@ -36,9 +36,7 @@ fn turned_face<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) 
     let slot = permanent.slot();
     let printed = t.def(s.card_really_is(slot));
     let visible = s.copiable(slot);
-    // A modal double-faced card is one too, as Miles Morales, whose ability transforms it.
-    let double_faced = |shape| matches!(shape, Shape::Transforming | Shape::Modal);
-    if !double_faced(printed.shape) || !double_faced(visible.shape(t)) {
+    if !printed.shape.is_double_faced() || !visible.shape(t).is_double_faced() {
         return None;
     }
     let face = match s.object(slot).face() {

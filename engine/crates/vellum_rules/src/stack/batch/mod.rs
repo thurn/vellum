@@ -154,6 +154,7 @@ fn resolve_per_member_self<L: Layout>(
                     tr.event,
                     TriggerEvent::Casts
                         | TriggerEvent::CastsFrom(_)
+                        | TriggerEvent::PlaysFrom { .. }
                         | TriggerEvent::Step(_)
                         | TriggerEvent::Attacks
                         | TriggerEvent::TurnedFaceUp

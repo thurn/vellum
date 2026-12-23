@@ -8,7 +8,7 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 
 use super::subject::MatchSubject;
 use super::{attack, begins, blocked, cast_number, counters, damage, graveyard};
-use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
+use crate::card::{Act, CastingKinds, Castings, Trigger, Words, ZoneSet};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -296,6 +296,9 @@ pub(super) fn fires<L: Layout>(
             let from_matches = match kind {
                 CastTrigger::Casts => true,
                 CastTrigger::CastsFrom(origin) => origin == from,
+                CastTrigger::CastsFromAmong(zones) => {
+                    played_from(s, zones, from, spell, controller)
+                }
             };
             if !from_matches || !whose(controller) {
                 return Ok(None);
@@ -472,6 +475,21 @@ pub(super) fn fires<L: Layout>(
             (whose(controller) && subject.matches(spell, words))
                 .then(|| info(Some(spell), controller, L::Count::ZERO))
         }
+        // A land played or a spell cast (see CR 701.18b), from the zone it was in before.
+        MatchedEvent::Played {
+            object,
+            player,
+            from,
+        } => {
+            let ClassifiedTrigger::PlaysFrom(zones) = classified else {
+                return Ok(None);
+            };
+            let player = player.unwrap_or_else(|| s.controller(object.slot));
+            (whose(player)
+                && played_from(s, zones, from, object, player)
+                && subject.matches(object, words))
+            .then(|| info(Some(object), player, L::Count::ZERO))
+        }
         // A player who gains 0 life has no life gain event (see CR 119.9).
         MatchedEvent::LifeGained { player, amount, .. } => {
             let ClassifiedTrigger::LifeGained = classified else {
@@ -599,6 +617,26 @@ pub(super) fn first_this_turn<L: Layout>(
     }
     s.mark_ability_used(source.slot, ability)?;
     Ok(true)
+}
+
+/// Whether `player` played `object` from one of `zones`, having taken it from the zone `from`.
+/// "Anywhere other than your hand" ([`ZoneSet::OUTSIDE_HAND`]) names the player's own hand, so
+/// it accepts a card another player owns that was played from its owner's hand (see
+/// [CR 400.1]): "Each player has their own library, hand, and graveyard."
+///
+/// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
+fn played_from<L: Layout>(
+    s: &State<L>,
+    zones: ZoneSet,
+    from: Zone,
+    object: ObjectRef<L>,
+    player: Seat,
+) -> bool {
+    if zones == ZoneSet::OUTSIDE_HAND {
+        crate::casting::from_elsewhere(s, player, object.slot, from)
+    } else {
+        zones.contains(from)
+    }
 }
 
 /// Whether a triggered ability that says "Do this only once each turn"

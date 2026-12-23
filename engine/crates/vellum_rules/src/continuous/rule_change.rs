@@ -28,6 +28,7 @@ use crate::table::{Capability, GameTable};
 mod cast_limit;
 mod composed;
 mod counter;
+mod legends;
 mod locks;
 mod named;
 mod player;
@@ -37,6 +38,7 @@ mod zone;
 use composed::accepts_composed;
 
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
+pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub use player::{cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything};
 pub(crate) use player::{
@@ -158,6 +160,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
+        | Governed::LegendRule(_)
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)

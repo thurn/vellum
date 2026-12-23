@@ -658,6 +658,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)

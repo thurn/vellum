@@ -21,7 +21,7 @@ pub use vellum_card::{
     Recipients, Replaced, Replacement, Rewrite, RuleChange, Says, Shape, ShortcutDef,
     ShortcutOutcome, ShortcutPick, ShortcutStep, Span, SpecIx, Subject, Subtype, SubtypeWords,
     Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec, TargetTone, TextWord,
-    Timing, Trigger, TriggerEvent, Types, Words, counter_kinds, mana,
+    Timing, Trigger, TriggerEvent, Types, Words, ZoneSet, counter_kinds, mana,
 };
 pub use vellum_card::{CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 

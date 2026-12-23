@@ -45,6 +45,10 @@ impl Ctx {
                 self.possessive(players)
             ),
             Tally::DealtDamage => format!("the number of times {who} was dealt damage {when}"),
+            Tally::PlayedFromElsewhere => format!(
+                "the number of cards {who} played {when} from anywhere other than {} hand",
+                self.possessive(players)
+            ),
             Tally::ManaSpentOnSpells => {
                 format!("the amount of mana {who} spent to cast spells {when}")
             }

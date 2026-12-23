@@ -328,6 +328,7 @@ impl Ctx {
                         TriggerEvent::BecomesTargetOfSpell
                             | TriggerEvent::Casts
                             | TriggerEvent::CastsFrom(_)
+                            | TriggerEvent::PlaysFrom { lands: false, .. }
                     )
                 }) =>
             {

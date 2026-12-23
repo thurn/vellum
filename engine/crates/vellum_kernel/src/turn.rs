@@ -9,6 +9,7 @@
 //!
 //! Implements: none. The turn record stores progress through the turn and priority.
 
+pub(crate) mod begun;
 pub(crate) mod plan;
 
 use vellum_card::TurnStep;
@@ -25,7 +26,7 @@ use crate::reference::Permanents;
 use crate::stack::DelayedTrigger;
 use crate::state::{Budgets, State};
 use crate::static_ability::Inputs;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Where the game is in its turns (architecture §4.4).
 ///
@@ -311,6 +312,9 @@ impl<L: Layout> State<L> {
             self.knowledge[controller.index()] |= seen;
         }
         self.turn.number += 1;
+        if t.can(Capability::TurnsBegun) {
+            self.note_turn_begun();
+        }
         self.turn.quiet_main = false;
         self.budgets.decisions = 0;
         for p in self.players.as_mut_slice() {

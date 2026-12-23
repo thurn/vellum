@@ -97,7 +97,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     }
     let cast = matches!(
         trigger.event,
-        TriggerEvent::Casts | TriggerEvent::CastsFrom(_)
+        TriggerEvent::Casts
+            | TriggerEvent::CastsFrom(_)
+            | TriggerEvent::PlaysFrom { lands: false, .. }
     );
     if !cast || trigger.delayed || matches!(trigger.subject, Subject::ThisOr(_)) {
         return Err(Malformed::SpellTargets);

@@ -47,6 +47,9 @@ pub(crate) fn play_land<L: Layout>(
         Zone::Hand | Zone::Exile | Zone::Graveyard | Zone::Library
     ));
     s.count_land_played(player);
+    if t.can(Capability::PlayedFromElsewhere) {
+        super::note_played(s, t, player, slot, s.object(slot).zone());
+    }
     s.give_priority(player);
     let face = land_face(s, t, slot).expect("a land face");
     let entry = Entry {

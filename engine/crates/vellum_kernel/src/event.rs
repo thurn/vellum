@@ -19,6 +19,7 @@ use crate::stack::{StackEntry, TARGETS, Target};
 mod kinds;
 mod loss;
 mod matched;
+mod played;
 mod recording;
 mod sink;
 pub use crate::knowledge::LookedAt;

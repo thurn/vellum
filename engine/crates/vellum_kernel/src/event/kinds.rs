@@ -164,6 +164,10 @@ vellum_card::bit_kinds! {
         /// or cleanup step: an event to be raised only in a game whose cards listen to it. No
         /// ability is classified under it yet.
         DiscardBatch,
+        /// A player playing a land or casting a spell, from any zone: a cast
+        /// ([`crate::event::Event::Cast`]) or a land's entry for [`Reason::Play`], matched as
+        /// such only in a game whose cards listen to it ([`crate::event::Event::as_played`]).
+        Played,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

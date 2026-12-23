@@ -1,0 +1,70 @@
+//! Continuous effects that wait for a player's turn: control of a player during their next
+//! turn, and an extra turn.
+
+use vellum_card::Players;
+
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
+use crate::interpret::{Outcome, Run};
+use crate::layout::Layout;
+use crate::state::{Continuous, Duration};
+
+use super::start;
+
+/// [`Effect::ControlPlayer`](vellum_card::Effect::ControlPlayer): "You control [player]
+/// during that player's next turn" (see [CR 724.1]): an effect on each player named, which waits
+/// for that player's next turn ([`State::begin_turn`](crate::state::State::begin_turn)). The
+/// outcome is how many players it is on.
+///
+/// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
+pub(crate) fn control_player_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Full> {
+    let controller = run.resolution().entry.controller();
+    let named = run.scene().players(players);
+    let (game, resolution) = run.resolving();
+    let mut count = 0;
+    for controlled in game.state.players_in_turn_order(named) {
+        let control = Continuous::Control {
+            controlled,
+            controller,
+        };
+        // It lasts until the turn it waits for begins, which ends it (see CR 724.1b: "If a turn
+        // is skipped, any pending player-controlling effects wait until the player who would
+        // be affected actually takes a turn.").
+        start(game, resolution, control, Duration::Indefinite)?;
+        count += 1;
+    }
+    Outcome::of(Bitboard::EMPTY, count)
+}
+
+/// [`Effect::ExtraTurn`](vellum_card::Effect::ExtraTurn): "[Player] takes an extra turn after
+/// this one" (see [CR 500.7]): an effect on each player named, which the next turn's beginning
+/// takes ([`State::begin_turn`](crate::state::State::begin_turn)). They are added "one at a
+/// time, in APNAP order", and "The most recently created turn will be taken first", so the
+/// player last in turn order takes theirs first. The outcome is how many players it is on.
+///
+/// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+pub(crate) fn extra_turn_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    ability: Option<crate::card::AbilityIx>,
+) -> Result<Outcome<L>, Full> {
+    let named = run.scene().players(players);
+    let (game, resolution) = run.resolving();
+    let trigger =
+        ability.map(|ability| crate::stack::delayed_triggers::source(resolution, ability));
+    let mut count = 0;
+    for player in game.state.players_in_turn_order(named) {
+        // It lasts until its turn begins or is skipped.
+        start(
+            game,
+            resolution,
+            Continuous::ExtraTurn(player, trigger),
+            Duration::Indefinite,
+        )?;
+        count += 1;
+    }
+    Outcome::of(Bitboard::EMPTY, count)
+}

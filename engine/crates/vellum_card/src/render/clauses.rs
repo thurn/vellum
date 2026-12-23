@@ -17,6 +17,7 @@ mod chosen;
 mod exile;
 mod instead;
 mod named_x;
+mod plays;
 mod subject;
 mod unless;
 

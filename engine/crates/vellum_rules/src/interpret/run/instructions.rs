@@ -426,14 +426,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 continuous::change_mana_instruction(self, change, duration)?
             }
             Effect::ControlPlayer(players) => {
-                continuous::control_player_instruction(self, players)?
+                continuous::turns::control_player_instruction(self, players)?
             }
             Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
             Effect::AdditionalPhases { after, phases } => {
                 crate::turn::additional_phases(self.game(), after, phases)?
             }
             Effect::ExtraTurn(players, ability) => {
-                continuous::extra_turn_instruction(self, players, ability)?
+                continuous::turns::extra_turn_instruction(self, players, ability)?
             }
             Effect::GainFlashback(cards) => flashback::instruction(self, cards)?,
             Effect::PermitCast {

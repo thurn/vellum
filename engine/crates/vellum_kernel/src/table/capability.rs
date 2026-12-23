@@ -546,9 +546,16 @@ pub enum Capability {
     /// A card asks whether a player discarded it this turn ([`Condition::YouDiscarded`]), as
     /// mayhem does, so each discarded card remembers its discarder ([`crate::Memo::DiscardedOn`]).
     Mayhem,
+    /// A card asks whether a player played a land or cast a spell from anywhere other than
+    /// their hand this turn, so the Trackers store keeps a flag of each player's for the turn
+    /// ([`crate::trackers::TurnFlag::PlayedFromElsewhere`]).
+    PlayedFromElsewhere,
+    /// A card asks how many turns of the game a player has begun, so each turn that is not the
+    /// one the turn order alone would give is noted ([`crate::turn::begun`]).
+    TurnsBegun,
 }
 
-const _: () = assert!((Capability::Mayhem as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::TurnsBegun as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

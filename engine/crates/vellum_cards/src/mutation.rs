@@ -45,6 +45,12 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Spider-Verse",
+        "ability 1, inside, step 1",
+        "Objects::This",
+        "Spider-Verse is a permanent, so asking about it in place of the copy gives every copy haste. A permanent spell's copy has it either way, and haste changes nothing about an instant or sorcery spell",
+    ),
+    (
         "Shelldock Isle",
         "ability 3",
         "Players::EachOpponent",

@@ -32,6 +32,7 @@ pub mod devotion;
 pub mod do_once;
 pub mod dungeons;
 mod eldrazi_aggro;
+mod elsewhere;
 mod elves;
 pub mod emblems;
 pub mod expend;
@@ -116,6 +117,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     do_once::BY_CARD,
     dungeons::BY_CARD,
     eldrazi_aggro::BY_CARD,
+    elsewhere::BY_CARD,
     elves::BY_CARD,
     emblems::BY_CARD,
     expend::BY_CARD,

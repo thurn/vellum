@@ -27,6 +27,14 @@ fixed in the same session. Newest first.
   `engine/cards/cards_2025_h2/spm/miles_morales.rs` plays it in Vellum and in
   the oracles.
 
+- **An instruction to transform a modal double-faced card did nothing.** Gwen
+  Stacy's "Transform Gwen Stacy" resolved and left her front face up. The engine
+  transformed only cards whose two faces are printed as transforming, but the
+  rules let every double-faced card transform (CR 701.27a). It now asks whether
+  the card is double-faced. The rules scenario "Gwen Stacy's card is played on a
+  later turn, after she transformed" checks the size of her back face. Fixed in
+  02a79b2d69.
+
 - **A creature that gets a bonus for each tapped permanent kept its old size
   when one was tapped.** The engine recomputes characteristics only when
   something that a static ability reads has changed. It looked for "tapped" and

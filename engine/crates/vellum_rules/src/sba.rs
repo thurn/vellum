@@ -13,7 +13,7 @@ use crate::PlayerSet;
 use crate::actions::attach;
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Subtype, Supertypes, Types};
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::decision::{Outcome, StallReason};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -365,6 +365,7 @@ fn doomed<L: Layout>(s: &State<L>, t: &GameTable) -> Doomed<L> {
             graveyard.insert(slot);
         }
     }
+    rule_change::exempt_legends(s, t, &mut legendary);
     // The zones' memberships hold everything off the battlefield and in a zone, so the
     // token slots need no scan. A token on the stack is a copy of a spell, which no token
     // can be, and stays there
@@ -582,8 +583,8 @@ fn end<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>, causes: &
     sink.apart();
 }
 
-/// The legendary permanents each player controls.
-fn legendary<L: Layout>(s: &State<L>) -> Legendary<L> {
+/// The legendary permanents each player controls that the legend rule applies to.
+fn legendary<L: Layout>(s: &State<L>, t: &GameTable) -> Legendary<L> {
     let mut by_controller: Legendary<L> = Table::filled(Bitboard::EMPTY);
     // A permanent's derived characteristics, its controller among them, are at its place in
     // the battlefield list.
@@ -592,6 +593,7 @@ fn legendary<L: Layout>(s: &State<L>) -> Legendary<L> {
             by_controller[d.controller.index()].insert(slot);
         }
     }
+    rule_change::exempt_legends(s, t, &mut by_controller);
     by_controller
 }
 
@@ -652,7 +654,7 @@ pub(crate) fn unresolved_legends<L: Layout>(
     t: &GameTable,
     kept: Bitboard<L::Slot>,
 ) -> Option<(Seat, Bitboard<L::Slot>)> {
-    let legendary = &legendary(s);
+    let legendary = &legendary(s, t);
     for player in s.players_in_turn_order(s.players()) {
         let mut seen = Bitboard::EMPTY;
         for &slot in s.battlefield() {
@@ -677,7 +679,7 @@ pub(crate) fn apply_legend_rule<L: Layout>(
     sink: &mut Sink<L>,
     kept: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let legendary = legendary(s);
+    let legendary = legendary(s, t);
     // A permanent is in its own group, so the doomed are those not kept whose group has
     // another member (or another token in the same stack).
     let legends = legendary

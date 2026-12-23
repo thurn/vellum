@@ -1311,6 +1311,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         ((VellumTestPlayer) player).startingCounters.put(alias, new java.util.AbstractMap.SimpleEntry<>(type, count));
     }
 
+    /** Sets how many turns `player` has begun, which XMage only counts up from its first turn. */
+    protected static void setTurnsBegun(Player player, int turns) {
+        try {
+            java.lang.reflect.Field real = TestPlayer.class.getDeclaredField("computerPlayer");
+            real.setAccessible(true);
+            java.lang.reflect.Field begun = mage.players.PlayerImpl.class.getDeclaredField("turns");
+            begun.setAccessible(true);
+            begun.setInt(real.get(player), turns);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("XMage keeps a player's turns elsewhere", e);
+        }
+    }
+
     /** The scenario starts with the opening main phase's turn-based lore action already done. */
     protected void skipOpeningMainLore() {
         currentGame.getState().addAbility(new SimpleStaticAbility(Zone.ALL, new OpeningMainLore()), null);

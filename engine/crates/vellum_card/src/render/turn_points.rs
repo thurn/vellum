@@ -2,7 +2,7 @@
 
 use super::Ctx;
 use super::words::{step_name, step_noun};
-use crate::effect::{Condition, Players, TurnPoint};
+use crate::effect::{Comparison, Condition, Players, TurnPoint};
 use crate::{Ability, TurnPhase, TurnStep};
 
 /// The casting restriction on this face, for the oracle exporters.
@@ -15,6 +15,12 @@ impl Ctx {
     /// The restriction printed before a spell's instructions. A turn point follows
     /// "only" directly. A separate condition has its own "only if".
     pub(super) fn cast_restriction(&mut self, condition: Condition) -> String {
+        if condition == Condition::NOT_IN_YOUR_FIRST_THREE_TURNS {
+            return format!(
+                "You can't cast {} during your first, second, or third turns of the game.",
+                self.this
+            );
+        }
         let phrase = if let Some(when) = self.turn_point(condition) {
             when
         } else if let Condition::All(parts) = condition {
@@ -27,6 +33,31 @@ impl Ctx {
             self.cast_clause(condition)
         };
         format!("Cast this spell only {phrase}.")
+    }
+
+    /// "You have begun three or fewer turns of the game", or that it isn't so.
+    pub(super) fn turns_begun(
+        &mut self,
+        players: Players,
+        comparison: Comparison,
+        n: u8,
+        positive: bool,
+    ) -> String {
+        let who = self.player(players);
+        let verb = match (players == Players::You, positive) {
+            (true, true) => "have",
+            (true, false) => "haven't",
+            (false, true) => "has",
+            (false, false) => "hasn't",
+        };
+        let turns = match comparison {
+            Comparison::AtLeast => format!("{n} or more"),
+            Comparison::AtMost => format!("{n} or fewer"),
+            Comparison::Equal => format!("exactly {n}"),
+            Comparison::MoreThan => format!("more than {n}"),
+            Comparison::LessThan => format!("fewer than {n}"),
+        };
+        format!("{who} {verb} begun {turns} turns of the game")
     }
 
     fn cast_clause(&mut self, condition: Condition) -> String {

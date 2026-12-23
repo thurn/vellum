@@ -269,6 +269,7 @@ fn match_delayed_event<L: Layout>(
 const ALSO_MATCHED: Listens = Listens::event(EventKind::PutIntoGraveyard)
     .union(Listens::event(EventKind::DealtDamage))
     .union(Listens::event(EventKind::SpellCopied))
+    .union(Listens::event(EventKind::Played))
     .union(Listens::event(EventKind::Transformed));
 
 /// [`match_event`] for an event that is also of another kind: out of line, since only a game
@@ -301,6 +302,13 @@ fn match_also<L: Layout>(
         && let Some(cast_or_copy) = e.as_cast_or_copy()
     {
         match_kind(s, t, &cast_or_copy)?;
+    }
+    // A spell cast or a land played is also a card played: "whenever you play a land from exile
+    // or cast a spell from exile".
+    if heard.hears(EventKind::Played)
+        && let Some(played) = e.as_played()
+    {
+        match_kind(s, t, &played)?;
     }
     // See CR 701.27a. "To transform a permanent, turn it over so that its other face
     // is up." It stays on the battlefield. Of the abilities indexed under entries,

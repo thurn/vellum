@@ -373,6 +373,13 @@ impl Ctx {
             TriggerEvent::CastsFrom(zone) => {
                 self.cast_trigger_text(trigger, &player_verb("cast"), Some(zone))
             }
+            TriggerEvent::PlaysFrom { from, lands } => self.plays_from_text(
+                trigger,
+                from,
+                lands,
+                &player_verb("play"),
+                &player_verb("cast"),
+            ),
             TriggerEvent::CastsOrCopies => {
                 let verb = if third {
                     format!("{who} casts or copies")
@@ -583,10 +590,12 @@ impl Ctx {
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::Cycles
+            | TriggerEvent::PlaysFrom { lands: true, .. }
             | TriggerEvent::DiesOrExiled => "that card",
             TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::PlaysFrom { lands: false, .. }
             | TriggerEvent::BecomesTargetOfSpell => "that spell",
             TriggerEvent::BecomesTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
@@ -757,6 +766,7 @@ impl Ctx {
             | TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::Expends(_)

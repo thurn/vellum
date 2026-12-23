@@ -373,6 +373,15 @@ pub enum Governed {
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     AttackOrBlock(Objects),
+    /// The "legend rule" ([CR 704.5j]): "If two or more legendary permanents with the same name
+    /// are controlled by the same player, that player chooses one of them, and the rest are put
+    /// into their owners' graveyards. This is called the 'legend rule.'" With [`When::Never`] it
+    /// doesn't apply to the permanents the expression names, which are neither put away nor
+    /// counted among the others with their name. Spider-Verse says it of Spiders you control,
+    /// Mirror Gallery of every permanent.
+    ///
+    /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
+    LegendRule(Objects),
 }
 
 impl Governed {
@@ -409,7 +418,8 @@ impl Governed {
             | Governed::Alone {
                 creatures: objects, ..
             }
-            | Governed::AttackOrBlock(objects) => Some(objects),
+            | Governed::AttackOrBlock(objects)
+            | Governed::LegendRule(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
@@ -657,6 +667,9 @@ impl RuleChange {
             }
             (Governed::UntapInUntapStep(_), _) => {
                 "with permanents that don't untap during their untap step".to_owned()
+            }
+            (Governed::LegendRule(_), _) => {
+                "with permanents that the legend rule doesn't apply to".to_owned()
             }
             (Governed::BlockAnyNumber(_), _) => {
                 "with creatures that can block any number of creatures".to_owned()

@@ -534,6 +534,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockAnyNumber(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::TakeStep(_)
+        | Governed::LegendRule(_)
         | Governed::CastSpells(_)
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)

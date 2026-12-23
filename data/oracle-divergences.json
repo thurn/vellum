@@ -880,5 +880,26 @@
     "scenario": "A creature spell that can't be countered is airbent and cast again for two mana",
     "cr": "CR 701.65a (https://yawgatog.com/resources/magic-rules/#R70165a): \"Certain spells and abilities instruct a player to airbend one or more permanents and/or spells. To do so, that player exiles those objects. For each card exiled this way, for as long as it remains exiled, its owner may cast it by paying {2} rather than paying its mana cost.\"",
     "reason": "XMage's AirbendTargetEffect exiles the spell but looks for the spell object's id in exile instead of the card's. It finds no card there, so the owner can never cast it for {2}. Forge and Vellum let the owner cast it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Verse",
+    "scenario": "A copy of a creature spell from exile becomes a token with haste",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
+    "reason": "XMage's Spider-Verse builds a filter for spells cast from anywhere other than your hand but never gives it to the triggered ability, so the ability also triggers on a spell cast from hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Verse",
+    "scenario": "A legendary Spider doesn't count against its namesakes that aren't Spiders",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
+    "reason": "XMage's Spider-Verse builds a filter for spells cast from anywhere other than your hand but never gives it to the triggered ability, so the ability also triggers on a spell cast from hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Verse",
+    "scenario": "Spider-Verse lets its controller keep two of one legendary Spider",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
+    "reason": "XMage's Spider-Verse builds a filter for spells cast from anywhere other than your hand but never gives it to the triggered ability, so the ability also triggers on a spell cast from hand."
   }
 ]

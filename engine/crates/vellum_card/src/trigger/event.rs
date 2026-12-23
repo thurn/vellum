@@ -6,7 +6,10 @@ use crate::ids::Zone;
 impl TriggerEvent {
     /// Whether this trigger listens for a player finishing the cast of a spell.
     pub const fn is_cast(self) -> bool {
-        matches!(self, Self::Casts | Self::CastsFrom(_))
+        matches!(
+            self,
+            Self::Casts | Self::CastsFrom(_) | Self::PlaysFrom { lands: false, .. }
+        )
     }
 
     /// Whether the effect may refer to the player named by this event as "that player".
@@ -16,6 +19,7 @@ impl TriggerEvent {
                 self,
                 Self::Discards
                     | Self::PlaysLand
+                    | Self::PlaysFrom { .. }
                     | Self::DealsDamage {
                         to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
                         ..
@@ -53,6 +57,8 @@ impl TriggerEvent {
 
     /// Whether this cast trigger accepts a spell cast from `origin`.
     pub fn matches_cast_from(self, origin: Zone) -> bool {
-        matches!(self, Self::Casts) || matches!(self, Self::CastsFrom(zone) if zone == origin)
+        matches!(self, Self::Casts)
+            || matches!(self, Self::CastsFrom(zone) if zone == origin)
+            || matches!(self, Self::PlaysFrom { from, .. } if from.contains(origin))
     }
 }

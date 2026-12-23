@@ -127,7 +127,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
         | Governed::CastFromLibraryTop(_)
-        | Governed::SpendAsAnyColor(_) => Err(Unchecked::Rule),
+        | Governed::SpendAsAnyColor(_)
+        | Governed::LegendRule(_) => Err(Unchecked::Rule),
     }
 }
 

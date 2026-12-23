@@ -43,6 +43,7 @@ import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
 import forge.game.cost.CostPartWithList;
 import forge.game.cost.CostRemoveAnyCounter;
+import forge.game.cost.CostRemoveCounter;
 import forge.game.cost.CostReturn;
 import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
@@ -2513,6 +2514,32 @@ public final class VellumForgeHarness {
             return run.priority(player);
         }
 
+        /**
+         * Names the kind of counter that a cost such as "Remove two counters from this creature"
+         * takes. Forge's AI declines to give up a useful counter for such a cost, so where the source has counters of
+         * one kind only, the cost is paid with that kind.
+         */
+        private void nameRemovedCounters(SpellAbility sa) {
+            if (sa.getPayCosts() == null) {
+                return;
+            }
+            java.util.Set<CounterType> kinds = sa.getHostCard().getCounters().elementSet();
+            if (kinds.size() != 1 || sa.getPayCosts().getCostParts().stream().noneMatch(part ->
+                    part instanceof CostRemoveAnyCounter remove && remove.counter == null
+                            && remove.payCostFromSource())) {
+                return;
+            }
+            CounterType kind = kinds.iterator().next();
+            Cost payment = sa.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter remove
+                    && remove.counter == null && remove.payCostFromSource()
+                    ? new CostRemoveCounter(remove.getAmount(), kind, remove.getType(),
+                            remove.getTypeDescription(), List.of(ZoneType.Battlefield),
+                            remove.oneOrMore)
+                    : part);
+            sa.setPayCosts(payment);
+        }
+
         @Override
         public boolean playChosenSpellAbility(SpellAbility sa) {
             if (sa.isManaAbility()) {
@@ -2554,6 +2581,7 @@ public final class VellumForgeHarness {
                             ? run.new ScriptedDiscard(discard) : part);
                     sa.setPayCosts(payment);
                 }
+                nameRemovedCounters(sa);
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
                         run.scriptedModes(player, sa) ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell) : null);

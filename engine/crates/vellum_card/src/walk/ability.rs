@@ -315,6 +315,7 @@ impl crate::RuleChange {
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
+            | Governed::LegendRule(objects)
             | Governed::BlockAnyNumber(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)

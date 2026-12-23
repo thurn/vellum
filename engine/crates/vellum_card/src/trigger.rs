@@ -5,7 +5,7 @@ use crate::continuous::{Draws, Duration};
 use crate::counter::CounterKind;
 use crate::effect::{Condition, Players};
 use crate::filter::Filter;
-use crate::ids::{TurnStep, Zone};
+use crate::ids::{TurnStep, Zone, ZoneSet};
 
 mod acts;
 mod attackers;
@@ -234,6 +234,17 @@ pub enum TriggerEvent {
     ClassLevel(u8),
     /// "Whenever [whose] cast [subject] from [zone]", the zone it occupied before casting.
     CastsFrom(Zone),
+    /// "Whenever [whose] play a land from [zones] or cast a spell from [zones]", or without
+    /// `lands` "whenever [whose] cast a spell from [zones]" ([CR 701.18b]): "To play a card
+    /// means to play that card as a land or to cast that card as a spell, whichever is
+    /// appropriate." The zone is the one the card was in before it was played. The trigger's
+    /// object is the land or the spell, and its player the one who played it. A copy put on
+    /// the stack is not cast, so it triggers nothing (see CR 707.10). [`ZoneSet::OUTSIDE_HAND`]
+    /// says "from anywhere other than your hand". Ghost-Spider, Shadow of the Goblin and
+    /// Spider-Verse.
+    ///
+    /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+    PlaysFrom { from: ZoneSet, lands: bool },
     /// The event of a reflexive triggered ability, which no game event matches: an
     /// [`crate::Effect::Reflexive`] of its face makes it trigger as that instruction is
     /// carried out ([CR 603.12]): "These reflexive triggered abilities follow the rules for

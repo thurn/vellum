@@ -415,6 +415,7 @@ impl<L: Layout> State<L> {
         self.counters.check(self, t)?;
         self.player_counters.check(t)?;
         self.player_marks.check(t)?;
+        self.turns_begun.check(t)?;
         self.check_command_zone(t)?;
         check(
             self.keyed == self.store_keys(),

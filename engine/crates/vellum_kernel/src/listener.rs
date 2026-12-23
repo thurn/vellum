@@ -169,7 +169,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Discard
         | ClassifiedTrigger::CombatDamageBatch
         // The spell cast or copied, and its caster or copier.
-        | ClassifiedTrigger::CastOrCopy => (About::Filtered, true),
+        | ClassifiedTrigger::CastOrCopy
+        // The land or the spell, and who played it.
+        | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
         // The player who acts.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
         // Nobody acts as day and night change.
@@ -390,7 +392,8 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::RingTempted
         | EventKind::Acted
         | EventKind::TappedForMana
-        | EventKind::DiscardBatch => Err(Unmatched::Delayed),
+        | EventKind::DiscardBatch
+        | EventKind::Played => Err(Unmatched::Delayed),
     }
 }
 
@@ -605,7 +608,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::RingTempted
             | EventKind::DesignationTaken
             | EventKind::DiscardBatch
-            | EventKind::TappedForMana),
+            | EventKind::TappedForMana
+            | EventKind::Played),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))

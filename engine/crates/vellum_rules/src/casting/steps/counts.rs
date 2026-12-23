@@ -3,8 +3,9 @@
 //! Implements: none. Updates cast counts for the rules that read them.
 
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, StackItem, State, TurnFlag};
+use crate::state::{Count, StackItem, State, TurnFlag, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::top;
@@ -43,6 +44,37 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
     }
     s.note_spell_kinds(t, controller, object.slot)?;
     Ok(())
+}
+
+/// Notes that `player` plays the card in `slot`, as a land or a spell, from the zone `from`,
+/// for "if you've played a land or cast a spell this turn from anywhere other than your hand"
+/// ([`TurnFlag::PlayedFromElsewhere`]). Kept only in a game with a card that asks.
+#[cold]
+#[inline(never)]
+pub(crate) fn note_played<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    from: Zone,
+) {
+    if from_elsewhere(s, player, slot, from) {
+        s.flag_turn(t, TurnFlag::PlayedFromElsewhere, player);
+    }
+}
+
+/// Whether `from`, the zone the object in `slot` was played from, is "anywhere other than your
+/// hand" for `player`: another zone, or the hand of another player, who owns the card (see
+/// [CR 402.1]): "The hand is where a player holds cards that have been drawn."
+///
+/// [CR 402.1]: https://yawgatog.com/resources/magic-rules/#R4021
+pub(crate) fn from_elsewhere<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    slot: L::Slot,
+    from: Zone,
+) -> bool {
+    from != Zone::Hand || s.object(slot).owner().is_some_and(|owner| owner != player)
 }
 
 /// The number of other spells cast before the spell just cast this turn, by every player, which

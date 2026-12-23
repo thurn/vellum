@@ -59,6 +59,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -107,6 +108,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -157,6 +159,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -328,6 +331,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -410,6 +414,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -726,6 +731,7 @@ pub fn holds<L: Layout>(
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)

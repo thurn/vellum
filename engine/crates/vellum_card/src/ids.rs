@@ -138,6 +138,9 @@ impl ZoneSet {
     pub const HAND: ZoneSet = ZoneSet::of(Zone::Hand);
     pub const GRAVEYARD: ZoneSet = ZoneSet::of(Zone::Graveyard);
     pub const EXILE: ZoneSet = ZoneSet::of(Zone::Exile);
+    /// "Anywhere other than your hand": every zone but a hand. A player's cards in another
+    /// player's hand are not in "your hand" either, which the rules read of the card's owner.
+    pub const OUTSIDE_HAND: ZoneSet = ZoneSet::ALL.without(ZoneSet::HAND);
 
     /// The zones a set can hold, each at the bit of its position in this list. The mask is a
     /// byte, which `Ability` is sized around, so the list holds at most eight zones. `Nowhere`

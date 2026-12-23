@@ -57,3 +57,28 @@ def test_a_setup_neither_day_nor_night_with_a_sage_on_the_battlefield_is_unsuppo
     with pytest.raises(Unsupported, match="Firmament Sage"):
         xmage_start.refuse_day_made_by_setup(setup, oracle)
     xmage_start.refuse_day_made_by_setup({**setup, "day_night": "night"}, oracle)
+
+
+class FourthTurnCards:
+    """A card store whose every card waits for its player's fourth turn."""
+
+    faces: dict[str, list[Json]] = {"Spider": []}
+
+    def cast_condition(self, card: str, face: int) -> str | None:
+        return "during your first, second, or third turns of the game"
+
+
+def test_each_player_has_begun_the_turns_before_the_setup() -> None:
+    """XMage counts from the setup's turn, so on turn 5 a card that waits for its player's
+    fourth turn would wait two turns too long."""
+    setup: Json = {
+        "turn": 5,
+        "active": 0,
+        "step": "PrecombatMain",
+        "players": [{"hand": ["Spider"]}, {"hand": []}],
+    }
+    player = ["playerA", "playerB"].__getitem__
+    cards = cast(Cards, FourthTurnCards())
+    first, second = xmage_start.turns_setup(setup, 5, player, cards)
+    assert "playerA.getId()), 3)" in first
+    assert "playerB.getId()), 2)" in second

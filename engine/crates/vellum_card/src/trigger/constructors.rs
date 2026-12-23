@@ -6,7 +6,7 @@ use crate::continuous::{Draws, Duration};
 use crate::counter::CounterKind;
 use crate::effect::{Condition, Players};
 use crate::filter::Filter;
-use crate::ids::{TurnStep, Zone};
+use crate::ids::{TurnStep, Zone, ZoneSet};
 
 impl Trigger {
     /// "At the beginning of [whose] [step]."
@@ -71,6 +71,29 @@ impl Trigger {
     /// "Whenever [whose] cast a spell" that `spell` accepts, from `zone`.
     pub const fn casts_from(whose: Players, spell: Filter, zone: Zone) -> Trigger {
         Trigger::of(TriggerEvent::CastsFrom(zone), Subject::A(spell)).whose(whose)
+    }
+
+    /// "Whenever [whose] play a land or cast a spell from [zones]"
+    /// ([`TriggerEvent::PlaysFrom`]): Ghost-Spider, Shadow of the Goblin.
+    pub const fn plays_from(whose: Players, from: ZoneSet) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PlaysFrom { from, lands: true },
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever [whose] cast a spell" that `spell` accepts, "from anywhere other than your
+    /// hand" ([`TriggerEvent::PlaysFrom`]): Spider-Verse.
+    pub const fn casts_outside_hand(whose: Players, spell: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PlaysFrom {
+                from: ZoneSet::OUTSIDE_HAND,
+                lands: false,
+            },
+            Subject::A(spell),
+        )
+        .whose(whose)
     }
 
     /// This cast trigger only matches the specified spell number in the turn.

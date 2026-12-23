@@ -158,7 +158,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
         | Governed::CastFromLibraryTop(_)
-        | Governed::SpendAsAnyColor(_) => unreachable!("a combat rule"),
+        | Governed::SpendAsAnyColor(_)
+        | Governed::LegendRule(_) => unreachable!("a combat rule"),
     }
 }
 

@@ -122,6 +122,12 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::TurnsBegun(who, comparison, n) => player_condition(
+            who,
+            |p| Condition::TurnsBegun(p, comparison, n),
+            rebuild,
+            valid,
+        ),
         Condition::CompletedDungeon(who) => {
             player_condition(who, Condition::CompletedDungeon, rebuild, valid)
         }

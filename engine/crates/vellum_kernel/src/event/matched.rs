@@ -221,6 +221,14 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         player: Seat,
     },
+    /// `player` played `object`, a land or a spell, from the zone `from` (see CR 701.18b): from
+    /// [`Event::as_played`] only. A land's player is the permanent's controller, which the
+    /// event does not say.
+    Played {
+        object: ObjectRef<L>,
+        player: Option<Seat>,
+        from: Zone,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -262,6 +270,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
+            Self::Played { .. } => EventKind::Played,
         }
     }
 }

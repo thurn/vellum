@@ -19,6 +19,7 @@ mod counters;
 mod designations;
 mod fewest;
 mod is;
+mod players_who;
 mod tally;
 mod turn_history;
 
@@ -108,6 +109,9 @@ impl Ctx {
             Condition::RingTempted { players, at_least } => {
                 let who = self.player(players);
                 format!("the Ring has tempted {who} {at_least} or more times this game")
+            }
+            Condition::TurnsBegun(players, comparison, n) => {
+                self.turns_begun(players, comparison, n, true)
             }
             Condition::CompletedDungeon(players) => {
                 self.completed_dungeon(players, "a dungeon", false)
@@ -321,6 +325,9 @@ impl Ctx {
             Condition::RingTempted { players, at_least } => {
                 let who = self.player(players);
                 format!("the Ring hasn't tempted {who} {at_least} or more times this game")
+            }
+            Condition::TurnsBegun(players, comparison, n) => {
+                self.turns_begun(players, comparison, n, false)
             }
             Condition::CompletedDungeon(players) => {
                 self.completed_dungeon(players, "a dungeon", true)
@@ -742,49 +749,6 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::All(_)
         | Filter::AnyOf(_)
         | Filter::InZone(_) => None,
-    }
-}
-
-impl Ctx {
-    /// The players an [`Amount::PlayersWho`] counts, one and many: "opponent who lost life
-    /// this turn", "opponents who lost life this turn". The condition is read of each of them
-    /// in the place of "you", so its "you" is left out.
-    pub(super) fn players_who(
-        &mut self,
-        players: Players,
-        condition: Condition,
-    ) -> (String, String) {
-        let (one, many) = match players {
-            Players::EachOpponent => ("opponent".to_owned(), "opponents".to_owned()),
-            Players::EachOther(Players::You) => {
-                ("other player".to_owned(), "other players".to_owned())
-            }
-            Players::EachPlayer => ("player".to_owned(), "players".to_owned()),
-            other @ (Players::You
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::EachOther(_)) => {
-                let among = self.player(other);
-                (
-                    format!("player among {among}"),
-                    format!("players among {among}"),
-                )
-            }
-        };
-        let said = self.condition(condition);
-        let who = match said.strip_prefix("you ") {
-            Some(rest) => format!("who {rest}"),
-            None => format!("for whom {said}"),
-        };
-        (format!("{one} {who}"), format!("{many} {who}"))
     }
 }
 

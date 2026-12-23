@@ -414,6 +414,15 @@ pub(crate) fn permit<L: Layout>(
     if !game.state.is_current(object) {
         return Ok(());
     }
+    if duration.bound_to_source() {
+        // See CR 611.2b: the permission starts only if the duration does.
+        return crate::continuous::start(
+            game,
+            resolution,
+            Continuous::Cast(object, terms),
+            duration,
+        );
+    }
     let source = resolution.entry.card();
     (game.state).start_effect(source, Continuous::Cast(object, terms), duration)
 }
@@ -554,6 +563,9 @@ pub(crate) fn permit_instruction<L: Layout>(
     };
     let cards = run.scene().objects(cards);
     let duration = match duration {
+        // "For as long as you control this creature" (see CR 611.2b): the source holds the
+        // permission, which ends as it leaves or changes control.
+        vellum_card::Duration::WhileSource(_) => crate::continuous::lasting(duration, run.you()),
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
         vellum_card::Duration::UntilYourNextEndStep => {
             Duration::until_your_next_end_step(run.you())
@@ -563,8 +575,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         vellum_card::Duration::UntilYourNextTurn
         | vellum_card::Duration::WhileControlled
         | vellum_card::Duration::WhileAttached
-        | vellum_card::Duration::EndOfCombat
-        | vellum_card::Duration::WhileSource(_) => no_primitive(&duration),
+        | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
     permit_cards(run, player, cards, duration, terms)?;
     Ok(Outcome::acted_on(run.state(), cards))

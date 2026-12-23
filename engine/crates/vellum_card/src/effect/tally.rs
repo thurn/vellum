@@ -52,6 +52,10 @@ pub enum Tally {
     /// whether or not they are still there: Spider-UK's "if two or more creatures entered the
     /// battlefield under your control this turn".
     CreaturesEntered,
+    /// Whether the player played a land or cast a spell from anywhere other than their hand:
+    /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
+    /// from anywhere other than your hand".
+    PlayedFromElsewhere,
 }
 
 /// When a [`Tally`] is counted over.
@@ -70,7 +74,10 @@ impl Tally {
     /// only be compared with 0 or 1 ([`Tally::flag_test`]).
     #[inline]
     pub const fn is_flag(self) -> bool {
-        matches!(self, Tally::PermanentsLeft | Tally::DealtDamage)
+        matches!(
+            self,
+            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere
+        )
     }
 
     /// Whether comparing this tally by `comparison` with `n` asks only whether it happened:

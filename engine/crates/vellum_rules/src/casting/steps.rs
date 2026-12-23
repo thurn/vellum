@@ -32,8 +32,8 @@ mod coverage;
 mod question;
 use super::targeted::{asks_crime, top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
-pub(crate) use counts::cast_before;
 use counts::count_spell;
+pub(crate) use counts::{cast_before, from_elsewhere, note_played};
 use coverage::hit_graveyard_cast_coverage;
 pub(crate) use question::{decision, perform};
 
@@ -487,6 +487,11 @@ pub(super) fn finish<L: Layout>(
     // so an ability that triggers on the cast and counts the spells cast this turn counts it.
     if t.can(Capability::TracksSpellCasts) {
         count_spell(s, t)?;
+    }
+    if t.can(Capability::PlayedFromElsewhere)
+        && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
+    {
+        counts::note_played(s, t, c.player, spell.slot, c.from);
     }
     if c.from_graveyard_permission()
         && let StackItem::Spell { card, face, .. } = top(s).item

@@ -8,7 +8,7 @@
 
 use vellum_card::{
     Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
-    PlayerDesignation, TriggerEvent, TurnStep, Zone,
+    PlayerDesignation, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
@@ -77,6 +77,8 @@ pub enum StepTrigger {
 pub enum CastTrigger {
     Casts,
     CastsFrom(Zone),
+    /// [`TriggerEvent::PlaysFrom`] of spells alone.
+    CastsFromAmong(ZoneSet),
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Targeted`].
@@ -194,6 +196,10 @@ pub enum ClassifiedTrigger {
     Acted(Acts),
     /// A player expends N mana casting spells this turn ([`TriggerEvent::Expends`]).
     Expended(u8),
+    /// A player plays a land or casts a spell from one of some zones
+    /// ([`TriggerEvent::PlaysFrom`]). It is indexed under a kind of its own, so that a game
+    /// with no such trigger matches no cast or entry twice.
+    PlaysFrom(ZoneSet),
     /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
     TappedForMana,
 }
@@ -236,6 +242,10 @@ impl ClassifiedTrigger {
             TriggerEvent::CreatesTokens => Self::Tokens,
             TriggerEvent::Casts => Self::Cast(CastTrigger::Casts),
             TriggerEvent::CastsFrom(zone) => Self::Cast(CastTrigger::CastsFrom(zone)),
+            TriggerEvent::PlaysFrom { from, lands: true } => Self::PlaysFrom(from),
+            TriggerEvent::PlaysFrom { from, lands: false } => {
+                Self::Cast(CastTrigger::CastsFromAmong(from))
+            }
             TriggerEvent::Discards => Self::Discard,
             TriggerEvent::PutIntoGraveyard { from } => Self::PutIntoGraveyard { from },
             TriggerEvent::LeavesGraveyard => Self::LeavesGraveyard,
@@ -321,6 +331,7 @@ impl ClassifiedTrigger {
             Self::Crime => EventKind::Crime,
             Self::RingTempted => EventKind::RingTempted,
             Self::CastOrCopy => EventKind::SpellCopied,
+            Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,
             Self::LifeLost => EventKind::LifeLost,
             Self::CountersPut(_) => EventKind::CountersPut,

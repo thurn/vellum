@@ -1,0 +1,53 @@
+//! The words of a trigger on playing a card from somewhere other than a hand.
+
+use crate::effect::Players;
+use crate::ids::ZoneSet;
+use crate::render::Ctx;
+use crate::render::words::list;
+use crate::trigger::Trigger;
+
+impl Ctx {
+    /// "Whenever you play a land from exile or cast a spell from exile", or for every zone but
+    /// a hand "whenever you play a land or cast a spell from anywhere other than your hand".
+    pub(in crate::render) fn plays_from_text(
+        &mut self,
+        trigger: &Trigger,
+        zones: ZoneSet,
+        lands: bool,
+        play: &str,
+        cast: &str,
+    ) -> String {
+        let whenever_cast = self.cast_trigger_text(trigger, cast, None);
+        let from = if zones == ZoneSet::OUTSIDE_HAND {
+            let whose = if trigger.whose == Players::You {
+                "your"
+            } else {
+                "their"
+            };
+            format!("from anywhere other than {whose} hand")
+        } else {
+            let names: Vec<String> = zones
+                .iter()
+                .map(|zone| crate::render::filters::zone_name(zone).to_owned())
+                .collect();
+            format!("from {}", list(&names, "or"))
+        };
+        if !lands {
+            return format!("{whenever_cast} {from}");
+        }
+        let spell = whenever_cast
+            .split_once(" cast ")
+            .or_else(|| whenever_cast.split_once(" casts "))
+            .map_or("a spell", |(_, spell)| spell);
+        let verb = if trigger.whose == Players::You {
+            "cast"
+        } else {
+            "casts"
+        };
+        if zones == ZoneSet::OUTSIDE_HAND {
+            format!("whenever {play} a land or {verb} {spell} {from}")
+        } else {
+            format!("whenever {play} a land {from} or {verb} {spell} {from}")
+        }
+    }
+}

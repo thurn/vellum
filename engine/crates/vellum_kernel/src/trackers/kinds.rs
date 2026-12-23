@@ -217,6 +217,12 @@ vellum_card::bit_kinds! {
         /// The player's speed increased this turn: start your engines raises it at most once
         /// each turn. Kept only in a game with [`Capability::Speed`].
         SpeedIncreased,
+        /// The player played a land or cast a spell from anywhere other than their hand this
+        /// turn (see [CR 701.18b]): "To play a card means to play that card as a land or to cast
+        /// that card as a spell, whichever is appropriate."
+        ///
+        /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+        PlayedFromElsewhere,
     }
     /// The flag's bit in a player's byte.
     pub(crate) const fn bit(self) -> u8;
@@ -232,6 +238,7 @@ impl TurnFlag {
             TurnFlag::NoncreatureSpellCast => Capability::NoncreatureSpellsCast,
             TurnFlag::DealtDamage => Capability::DealtDamageThisTurn,
             TurnFlag::SpeedIncreased => Capability::Speed,
+            TurnFlag::PlayedFromElsewhere => Capability::PlayedFromElsewhere,
         }
     }
 }

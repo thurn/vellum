@@ -35,6 +35,7 @@ fn layout_contract() {
     numbers();
     event_numbers();
     store_bits();
+    turn_trackers();
     casting_values();
     durations();
     assert_eq!(size_of::<PlayerMarks>(), 8);
@@ -107,12 +108,14 @@ fn numbers() {
         (Capability::ExcessDamage, 135),
         (Capability::ReadsUnspentMana, 136),
         (Capability::Mayhem, 137),
+        (Capability::PlayedFromElsewhere, 139),
+        (Capability::TurnsBegun, 140),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::Mayhem as u32) < Capabilities::BITS);
+    assert!((Capability::TurnsBegun as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -132,6 +135,7 @@ fn numbers() {
         (EventKind::Acted, 36),
         (EventKind::TappedForMana, 37),
         (EventKind::DiscardBatch, 38),
+        (EventKind::Played, 39),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -271,7 +275,7 @@ fn event_numbers() {
     }
 }
 
-/// The bits of the object marks, the turn flags, the player rules and the player marks.
+/// The bits of the keywords, the object marks, the player rules and the player marks.
 fn store_bits() {
     let keywords = [
         (Keywords::DEFENDER, 38),
@@ -311,42 +315,6 @@ fn store_bits() {
     // (424 bytes, plus the 8 that a paused resolution's random picks added).
     assert_eq!(size_of::<crate::pending::Pending<Small>>(), 432);
 
-    let flags = [
-        (TurnFlag::DealtDamage, 3, Capability::DealtDamageThisTurn),
-        (TurnFlag::SpeedIncreased, 4, Capability::Speed),
-    ];
-    for (flag, bit, capability) in flags {
-        assert_eq!(flag as u8, bit, "{flag:?}");
-        assert_eq!(flag.capability(), capability, "{flag:?}");
-    }
-
-    // The per-player turn counts, in the order the shared layout contract gives: the table
-    // assigns their places, which are as many in `Large` as two of each, and five in `Small`.
-    let counts = [
-        Count::SpellsCast,
-        Count::CardsDrawn,
-        Count::DrewInDrawStep,
-        Count::AttackersDeclared,
-        Count::LifeLost,
-        Count::LifeGained,
-        Count::CreaturesDied,
-        Count::Descended,
-        Count::Crimes,
-        Count::ManaSpentOnSpells,
-        Count::PermanentsSacrificed,
-        Count::LandsEntered,
-        Count::CardsDiscarded,
-        Count::CreaturesEntered,
-        Count::SpellKindsCast,
-    ];
-    for (index, count) in counts.into_iter().enumerate() {
-        assert_eq!(count as usize, index, "{count:?}");
-    }
-    assert_eq!(Count::ALL.len(), counts.len());
-    assert_eq!(TALLY_PLACES, 2 * Count::ALL.len());
-    assert_eq!(SMALL_PLACES, 5);
-    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 112);
-
     let player_rules = [
         (PlayerRules::CANT_GAIN_LIFE, 10),
         (PlayerRules::LOOK_AT_TOP_OF_LIBRARY, 11),
@@ -380,6 +348,50 @@ fn store_bits() {
     assert_eq!(bytes(|m| m.set_day_night(DayNight::Night)), [0, 2]);
     assert_eq!(bytes(|m| m.set_speed(Seat::P0, 4)), [0, 4 << 2]);
     assert_eq!(bytes(|m| m.set_speed(Seat::P1, 4)), [0, 4 << 5]);
+}
+
+/// The bits of the turn flags, and the places of the turn counts.
+fn turn_trackers() {
+    let flags = [
+        (TurnFlag::DealtDamage, 3, Capability::DealtDamageThisTurn),
+        (TurnFlag::SpeedIncreased, 4, Capability::Speed),
+        (
+            TurnFlag::PlayedFromElsewhere,
+            5,
+            Capability::PlayedFromElsewhere,
+        ),
+    ];
+    for (flag, bit, capability) in flags {
+        assert_eq!(flag as u8, bit, "{flag:?}");
+        assert_eq!(flag.capability(), capability, "{flag:?}");
+    }
+
+    // The per-player turn counts, in the order the shared layout contract gives: the table
+    // assigns their places, which are as many in `Large` as two of each, and five in `Small`.
+    let counts = [
+        Count::SpellsCast,
+        Count::CardsDrawn,
+        Count::DrewInDrawStep,
+        Count::AttackersDeclared,
+        Count::LifeLost,
+        Count::LifeGained,
+        Count::CreaturesDied,
+        Count::Descended,
+        Count::Crimes,
+        Count::ManaSpentOnSpells,
+        Count::PermanentsSacrificed,
+        Count::LandsEntered,
+        Count::CardsDiscarded,
+        Count::CreaturesEntered,
+        Count::SpellKindsCast,
+    ];
+    for (index, count) in counts.into_iter().enumerate() {
+        assert_eq!(count as usize, index, "{count:?}");
+    }
+    assert_eq!(Count::ALL.len(), counts.len());
+    assert_eq!(TALLY_PLACES, 2 * Count::ALL.len());
+    assert_eq!(SMALL_PLACES, 5);
+    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 112);
 }
 
 /// The kernel's durations by the number their hashes write first, in one byte, so that a

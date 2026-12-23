@@ -82,6 +82,7 @@ impl<L: Layout> State<L> {
             counters,
             player_counters,
             player_marks,
+            turns_begun,
             // Found from the faces on the battlefield and the memos, which the hash covers.
             elsewhere: _,
             grants,
@@ -112,9 +113,7 @@ impl<L: Layout> State<L> {
         replacing.hash(h);
         static_rules.hash(h);
         zones.hash(h);
-        players.hash(h);
-        turn.hash(h);
-        stack.hash(h);
+        (players, turn, stack).hash(h);
         if !stack_damage.is_empty() {
             stack_damage.hash(h);
         }
@@ -140,8 +139,8 @@ impl<L: Layout> State<L> {
         if !player_counters.is_empty() {
             player_counters.hash(h);
         }
-        // A tuple hashes its members in order: the command zone hashes after the marks.
-        (player_marks, command).hash(h);
+        // A tuple hashes its members in order.
+        (player_marks, command, turns_begun).hash(h);
         pending.hash(h);
         knowledge.hash(h);
         rng.hash(h);

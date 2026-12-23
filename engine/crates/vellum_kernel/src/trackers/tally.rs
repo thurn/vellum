@@ -31,7 +31,7 @@ impl Count {
             Tally::LandsEntered => Some(Count::LandsEntered),
             Tally::CardsDiscarded => Some(Count::CardsDiscarded),
             Tally::CreaturesEntered => Some(Count::CreaturesEntered),
-            Tally::PermanentsLeft | Tally::DealtDamage => None,
+            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere => None,
         }
     }
 }
@@ -45,6 +45,7 @@ impl TurnFlag {
             Tally::PermanentsLeft => Some(TurnFlag::LeftBattlefield),
             Tally::DealtDamage => Some(TurnFlag::DealtDamage),
             Tally::LifeGained => Some(TurnFlag::LifeGained),
+            Tally::PlayedFromElsewhere => Some(TurnFlag::PlayedFromElsewhere),
             Tally::SpellsCast
             | Tally::CardsDrawn
             | Tally::AttackersDeclared

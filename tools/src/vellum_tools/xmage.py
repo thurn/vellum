@@ -349,6 +349,11 @@ class Exporter:
         self.lines.extend(
             life_setup(self.setup, self.first_turn, self.player, self.cards)
         )
+        self.lines.extend(
+            xmage_start.turns_setup(
+                self.setup, self.first_turn, self.player, self.cards
+            )
+        )
         self.cards.refuse_identical_damage_replacements(self.setup)
         for seat, setup in enumerate(cast(list[Json], self.setup["players"])):
             who = self.player(seat)

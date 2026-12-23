@@ -307,6 +307,9 @@ pub struct State<L: Layout = Small> {
     pub(crate) player_counters: crate::player_counters::PlayerCounters<L>,
     /// The `PlayerMarks` store ([`crate::player_marks`]): who holds each designation.
     pub(crate) player_marks: crate::player_marks::PlayerMarks<L>,
+    /// The turns each player began beyond those the turn order gives them
+    /// ([`crate::turn::begun`]).
+    pub(crate) turns_begun: crate::turn::begun::TurnsBegun<L>,
     /// Slots whose stack multiplicity is greater than 1 (ZST in `Small`).
     pub(crate) stacked: L::StackedMask,
     /// Who was dealt into the game and who has left it ([`State::players`]; ZST in `Small`).

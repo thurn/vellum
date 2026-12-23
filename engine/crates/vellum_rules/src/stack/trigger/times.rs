@@ -48,6 +48,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Step { .. }
         | MatchedEvent::Tokens { .. }
         | MatchedEvent::Cast { .. }
+        | MatchedEvent::Played { .. }
         | MatchedEvent::Discard { .. }
         | MatchedEvent::DiscardBatch { .. }
         | MatchedEvent::PutIntoGraveyard { .. }
@@ -171,6 +172,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Step { .. }
         | MatchedEvent::Tokens { .. }
         | MatchedEvent::Cast { .. }
+        | MatchedEvent::Played { .. }
         | MatchedEvent::DiscardBatch { .. }
         | MatchedEvent::Draw { .. }
         | MatchedEvent::Targeted { .. }

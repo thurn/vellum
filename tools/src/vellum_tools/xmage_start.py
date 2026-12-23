@@ -72,6 +72,39 @@ def speed_setup(
     return lines
 
 
+def turns_setup(
+    setup: Json, first_turn: int, player: Callable[[int], str], cards: Cards
+) -> list[str]:
+    """The lines that give each player the number of turns they have begun by the setup's turn,
+    when a card of the setup can't be cast in its player's first turns. XMage's game begins with
+    the setup's turn, so it would count that turn as each player's first. A setup's turns
+    alternate in turn order, and the active player began the last of them.
+    """
+    seats = cast(list[Json], setup["players"])
+    if not any(
+        # A card the scenario only names has no facts.
+        name in cards.faces
+        and "turns of the game" in (cards.cast_condition(name, 0) or "")
+        for seat in seats
+        for zone in ("hand", "graveyard", "exile", "library")
+        for name in cast(list[str], seat.get(zone, []))
+    ):
+        return []
+    turn = cast(int, setup["turn"])
+    active = cast(int, setup["active"])
+    step = STEPS[cast(str, setup["step"])]
+    lines = []
+    for seat in range(len(seats)):
+        since = (active - seat) % len(seats)
+        begun = max(0, -((since - turn) // len(seats)))
+        lines.append(
+            f'runCode("{player(seat)} has begun {begun} turns", {turn - first_turn + 1}, '
+            f"PhaseStep.{step}, playerA, "
+            f"(info, player, game) -> setTurnsBegun(game.getPlayer({player(seat)}.getId()), {begun}));"
+        )
+    return lines
+
+
 # The trigger events of a step, as the card facts name them.
 STEP_TRIGGERS = ("Step", "FirstStep", "MainPhase")
 

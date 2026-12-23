@@ -728,5 +728,34 @@
     "diff": [
       "Hei Bai, Spirit of Balance: whenever ~ enters or attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , put two +1/+1 counters on ~ ."
     ]
+  },
+  "Shadow of the Goblin": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "undying",
+      "unreliable",
+      "vengeance",
+      "vision"
+    ],
+    "extra": []
+  },
+  "Spider-Man 2099": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "future"
+    ],
+    "extra": []
+  },
+  "Spider-Verse": {
+    "reason": "wording",
+    "note": "The choice of new targets is part of making the copy, so the renderer says no \"if you do\". It calls the copy just made \"it\" and a permanent card, and only a permanent spell is one.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }
