@@ -1,5 +1,11 @@
 [
   {
+    "oracle": "forge",
+    "card": "Qutrub Forayer",
+    "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
+    "gap": "Forge asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
+  },
+  {
     "oracle": "xmage",
     "card": "Grafdigger's Cage",
     "scenario": "Grafdigger's Cage puts both manifest dread cards into the graveyard",
@@ -28,6 +34,12 @@
     "card": "Paradox Haze",
     "scenario": "two Auras give one player three upkeeps",
     "gap": "XMage test commands address a step by turn and step name, so the exporter cannot place priority and stack assertions in its second and third occurrences."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qutrub Forayer",
+    "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
+    "gap": "XMage asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
   },
   {
     "oracle": "xmage",
@@ -145,7 +157,7 @@
   },
   {
     "oracle": "xmage",
-    "card": "Dand\u00e2n",
+    "card": "Dandân",
     "scenario": "generated 5: wait for the state condition on the battlefield",
     "gap": "a setup trigger pending at the first main phase"
   },
@@ -459,13 +471,13 @@
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox imprints Fire and Ice and adds blue or red",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox sees the color Painter adds to its exiled card",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
@@ -656,19 +668,19 @@
   {
     "oracle": "xmage",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 exiles colorless nonland cards and leaves the rest",
+    "scenario": "Ugin's −11 exiles colorless nonland cards and leaves the rest",
     "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
   },
   {
     "oracle": "xmage",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
+    "scenario": "Ugin's −11 lets its controller cast an exiled card without paying",
     "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
   },
   {
     "oracle": "forge",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
+    "scenario": "Ugin's −11 lets its controller cast an exiled card without paying",
     "gap": "Forge offers no castable spell for a card its search exiled, so the harness cannot cast it without paying its mana cost."
   },
   {
