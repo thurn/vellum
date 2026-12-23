@@ -54,6 +54,7 @@ fixed in the same session. Newest first.
   (`engine/crates/vellum_rules/src/mana/manual.rs`). Guard: the generated boards
   in `engine/crates/vellum_rules_tests/tests/all/payment/granted_sacrifice.rs`
   now hold a land with "{1}, {T}: Add {G} for each creature you control."
+
 - **A stack of identical tokens paid only once through a mana ability that taps
   or sacrifices a chosen permanent.** In a game large enough to hold identical
   tokens as one stack, a spell that needed two of the tokens sacrificed to

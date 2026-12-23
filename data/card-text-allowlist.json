@@ -996,10 +996,9 @@
   },
   "Wisecrack": {
     "reason": "wording",
-    "note": "The creature that deals the damage is the one target, so \"it\" after \"to\" is \"itself\".",
-    "missing": [
-      "itself"
-    ],
-    "extra": []
+    "note": "\"Deals damage to itself equal to its power\" and \"deals damage equal to its power to itself\" are the same words in another order.",
+    "diff": [
+      "Wisecrack: target creature deals damage {+to itself+} equal to its power [-to itself-] . if that creature is attacking , ~ deals 2 damage to [-that creature's-] {+its+} controller ."
+    ]
   }
 }
