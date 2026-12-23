@@ -1576,6 +1576,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Aang, at the Crossroads",
+    "scenario": "generated 192: take the last of 5 cards looked at from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the card to take even when only one of the cards looked at can be taken. Vellum takes it once the player says yes, so the exporter has no answer to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
     "card": "The Legend of Kyoshi",
     "scenario": "generated 14: spend White mana on the battlefield transformed",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
@@ -1698,6 +1705,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Pictures of Spider-Man",
+    "scenario": "generated 36: take the last of 5 cards looked at from hand",
+    "gap": "XMage asks whether to take a card before asking which. The exporter answers a choice to take none by skipping the second question, which XMage then never asks. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
     "card": "Bagel and Schmear",
     "scenario": "generated 10: activate ability 0 on the battlefield with filter partners",
     "gap": "XMage names the activated ability by its ability word, so the exporter's activate command for \"{W}, {T}, Sacrifice\" does not find it."
@@ -1770,27 +1783,16 @@
   },
   {
     "oracle": "xmage",
+    "card": "Web of Life and Destiny",
+    "scenario": "generated 63: take the last of 5 cards looked at on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step BEGIN_COMBAT, PlayerA",
+    "gap": "XMage asks for the card to take even when only one of the cards looked at can be taken. Vellum takes it once the player says yes, so the exporter has no answer to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
     "card": "Shadow of the Goblin",
     "scenario": "generated 4: wait for a step twice on the battlefield",
     "gap": "The scenario starts inside the first main phase, after its trigger. XMage plays that step from its beginning, so the ability triggers once more and its discard takes the answer scripted for a later turn."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Waterbending Lesson",
-    "scenario": "One creature can't waterbend {2}, so the card is discarded",
-    "gap": "XMage asks whether to pay a cost of mana even when the player cannot pay for it. The exporter has no answer to this extra choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Notion Thief",
-    "scenario": "two opponents' Notion Thieves pass a third player's draw along once each",
-    "gap": "The scenario picks a replacement by the name Notion Thief, which both players' permanents have, so XMage's test player may apply the other one first."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Jasmine Dragon Tea Shop",
-    "scenario": "generated 8: spend restricted White mana on the battlefield",
-    "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
   },
   {
     "oracle": "xmage",
@@ -1839,5 +1841,23 @@
     "card": "Dubious Delicacy",
     "scenario": "generated 61: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "Both activated abilities have the same cost text, and the exporter picks XMage's ability by its cost, so it activates the life gain instead of the life loss."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Waterbending Lesson",
+    "scenario": "One creature can't waterbend {2}, so the card is discarded",
+    "gap": "XMage asks whether to pay a cost of mana even when the player cannot pay for it. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Notion Thief",
+    "scenario": "two opponents' Notion Thieves pass a third player's draw along once each",
+    "gap": "The scenario picks a replacement by the name Notion Thief, which both players' permanents have, so XMage's test player may apply the other one first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jasmine Dragon Tea Shop",
+    "scenario": "generated 8: spend restricted White mana on the battlefield",
+    "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
   }
 ]
