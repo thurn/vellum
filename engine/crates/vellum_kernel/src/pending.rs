@@ -39,12 +39,13 @@ pub enum CastStep<L: Layout = Small> {
     Objects(PayingObjects<L>),
     /// Activating the outlet mana ability `ability` of the permanent in `slot` in the middle
     /// of the payment (see CR 605.3a): an outlet's cost sacrifices or taps a permanent its
-    /// controller chooses. While `paid` is `None` the question is which permanent pays it;
-    /// once it is `Some`, which color of mana the ability adds.
+    /// controller chooses, one at a time. While `paid` holds fewer permanents than the cost
+    /// takes ([`crate::table::outlet_takes`]) the question is which permanent pays it next;
+    /// then it is which color of mana the ability adds.
     Outlet {
         slot: L::Slot,
         ability: vellum_card::ObjectAbility,
-        paid: Option<L::Slot>,
+        paid: OutletPaid<L>,
         payment: OutletPayment<L>,
     },
     /// Announcing the spell's modes (see CR 601.2b).
@@ -170,6 +171,9 @@ pub struct DamageDivision<L: Layout = Small> {
 impl Copy for DamageDivision<Small> {}
 
 mod hash;
+mod outlet;
+pub use outlet::{MOST_OUTLET_PAID, OutletPaid};
+
 mod mana_action;
 pub use mana_action::{ManaAction, ManaActionStart, ManaProduction, ManaType};
 
@@ -269,12 +273,13 @@ pub enum Pending<L: Layout = Small> {
         ability: vellum_card::ObjectAbility,
     },
     /// The controller of the permanent in `slot` activates its outlet mana ability `ability`
-    /// at priority: while `paid` is `None`, choosing which permanent pays its cost; once
-    /// `paid` is `Some`, choosing which color of mana it adds.
+    /// at priority: while `paid` holds fewer permanents than its cost takes
+    /// ([`crate::table::outlet_takes`]), choosing the next one that pays it; then choosing which
+    /// color of mana it adds.
     Outlet {
         slot: L::Slot,
         ability: vellum_card::ObjectAbility,
-        paid: Option<L::Slot>,
+        paid: OutletPaid<L>,
     },
     /// Beginning the next turn, paused to ask about replacing that event (see CR 614.10).
     TurnStart(Resolving<L>),

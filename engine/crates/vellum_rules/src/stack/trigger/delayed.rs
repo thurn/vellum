@@ -3,8 +3,9 @@
 //!
 //! Implements: none. It matches events for the delayed triggers `stack::delayed_triggers` owns.
 
-use vellum_card::Subject;
+use vellum_card::{ChosenKind, Subject};
 use vellum_kernel::Number as _;
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
@@ -15,7 +16,7 @@ use crate::card::Words;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
-use crate::state::{PendingTrigger, State, TriggerInfo, Zone};
+use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// Matches `e`, an event other than a step's beginning, against each waiting delayed ability, and
@@ -67,7 +68,8 @@ pub(super) fn match_delayed<L: Layout>(
             continue;
         }
         let once = trigger.until.is_none();
-        let carried = d.info != TriggerInfo::default();
+        // The number a trigger "with the chosen name" carries is the name, which `named` reads.
+        let carried = !trigger.chosen_name && d.info != TriggerInfo::default();
         let mut of = d.of;
         let mut fired = false;
         if let (
@@ -123,7 +125,9 @@ pub(super) fn match_delayed<L: Layout>(
                     break;
                 }
             }
-        } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)? {
+        } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)?
+            && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))
+        {
             let info = if carried { d.info } else { info };
             let times = if once { 1 } else { times(s, t, trigger, e) };
             fired = queue(
@@ -193,6 +197,28 @@ pub(super) fn match_leaving<L: Layout>(
         keep_last_known(s, object, waiting)?;
     }
     Ok(())
+}
+
+/// Whether `object`, the source of the damage a trigger "with the chosen name" waits for
+/// ([`vellum_card::Trigger::with_the_chosen_name`]), has the card name numbered `name` as the
+/// damage is dealt (see [CR 201.2a]): "Two or more objects have the same name if they have at
+/// least one name in common". The name of no card in the game is no object's.
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+#[cold]
+#[inline(never)]
+fn named<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    name: L::Count,
+    object: Option<ObjectRef<L>>,
+) -> bool {
+    let name = u8::try_from(name.to_i64())
+        .ok()
+        .and_then(|n| ChosenValue::<L>::of_number(ChosenKind::CardName, n))
+        .and_then(|value| value.card_name(t));
+    name.zip(object)
+        .is_some_and(|(name, object)| s.copiable(object.slot).has_name(t, name))
 }
 
 /// Queues `pending` `times` times if its intervening "if" clause holds (see CR 603.4), and says

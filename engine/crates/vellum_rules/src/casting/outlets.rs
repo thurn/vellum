@@ -20,7 +20,6 @@
 use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, ManaColor, ManaCost, ObjectAbility, Part, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
-use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -30,8 +29,9 @@ use crate::mana::{self, Outlet, Paying, Plans};
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
-use crate::state::{CastStep, Casting, OutletPayment, Pending, State};
+use crate::state::{CastStep, Casting, OutletPaid, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana, outlet_part};
+use crate::zones::tokens::stack::split_one;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::PaymentCost;
 
@@ -40,6 +40,10 @@ use super::costs::{spent_by_entry, total_cost};
 use super::mana_payment::{self, PermanentCost};
 use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{owed, parts, spent};
+
+mod picks;
+pub(super) use picks::{begin_outlet, takes};
+use picks::{forced_pick, perform_pick, takes_any};
 
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
 /// leaves.
@@ -225,13 +229,13 @@ fn kinds<L: Layout>(o: &Outlet<L>) -> impl Iterator<Item = ManaColor> {
         .map(|k| ManaColor::ALL[k])
 }
 
-/// The colors, a bit per [`ManaColor`], that outlet `o` taking the permanent in `paid` may add
+/// The colors, a bit per [`ManaColor`], that outlet `o` taking the permanents in `paid` may add
 /// with `cost` still payable after.
 fn colors<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     o: &Outlet<L>,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<u8, Full> {
@@ -253,7 +257,7 @@ fn outcome_keeping<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     o: &Outlet<L>,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     color: ManaColor,
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
@@ -267,43 +271,6 @@ fn outcome_keeping<L: Layout>(
         }
     }
     Ok(None)
-}
-
-/// The permanents outlet `o` may take, one for each set of interchangeable ones, with `cost`
-/// still payable after.
-pub(super) fn takes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    o: &Outlet<L>,
-    cost: PaymentCost<L>,
-    keeps: Keeps<'_, L>,
-) -> Result<Bitboard<L::Slot>, Full> {
-    let mut out = Bitboard::EMPTY;
-    for paid in collapse(s, o.fodder).sorted(|slot| slot) {
-        if colors(s, t, o, paid, cost, keeps)? != 0 {
-            out.insert(paid);
-        }
-    }
-    Ok(out)
-}
-
-/// Whether outlet `o` may take any permanent with `cost` still payable after: [`takes`] not
-/// empty, stopping at the first permanent and color that keep it payable.
-fn takes_any<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    o: &Outlet<L>,
-    cost: PaymentCost<L>,
-    keeps: Keeps<'_, L>,
-) -> Result<bool, Full> {
-    for paid in collapse(s, o.fodder).sorted(|slot| slot) {
-        for color in kinds(o) {
-            if outcome_keeping(s, t, o, paid, color, cost, keeps)?.is_some() {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// The outlet that ability `ability` of the permanent in `slot` is, taking none of `exclude`.
@@ -448,39 +415,7 @@ pub(super) fn take<L: Layout>(
     pay_again(s, t, sink, c)
 }
 
-/// Begins activating the outlet `ability` of the permanent in `slot` during the payment:
-/// asks which permanent it takes ([`CastStep::Outlet`]), unless one set of interchangeable
-/// permanents keeps the rest payable or `greedy` takes the first.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn begin_outlet<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    mut c: Casting<L>,
-    slot: L::Slot,
-    ability: ObjectAbility,
-    payment: OutletPayment<L>,
-    greedy: bool,
-) -> Result<(), Full> {
-    let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let able = takes(s, t, &o, payment.remaining(), &casting_keeps(t, &c))?;
-    if greedy || able.count() == 1 {
-        let paid = able
-            .min(|slot| slot)
-            .expect("an outlet offered takes a permanent");
-        return choose_color(s, t, sink, c, slot, ability, paid, payment, greedy);
-    }
-    c.step = CastStep::Outlet {
-        slot,
-        ability,
-        paid: None,
-        payment,
-    };
-    s.ask(Pending::Casting(c));
-    Ok(())
-}
-
-/// Asks which color the outlet adds, taking the permanent in `paid`, unless one color keeps
+/// Asks which color the outlet adds, taking the permanents in `paid`, unless one color keeps
 /// the rest payable or `greedy` takes the first; then activates it.
 #[allow(clippy::too_many_arguments)]
 fn choose_color<L: Layout>(
@@ -490,7 +425,7 @@ fn choose_color<L: Layout>(
     mut c: Casting<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
@@ -504,7 +439,7 @@ fn choose_color<L: Layout>(
     c.step = CastStep::Outlet {
         slot,
         ability,
-        paid: Some(paid),
+        paid: OutletPaid::of(paid),
         payment,
     };
     s.ask(Pending::Casting(c));
@@ -521,7 +456,7 @@ fn activate<L: Layout>(
     mut c: Casting<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     color: ManaColor,
     payment: OutletPayment<L>,
 ) -> Result<(), Full> {
@@ -544,34 +479,40 @@ fn activate<L: Layout>(
     pay_again(s, t, sink, c)
 }
 
-/// The question of [`CastStep::Outlet`]: which permanent the outlet takes while `paid` is
-/// `None`, then which color it adds.
+/// The question of [`CastStep::Outlet`]: which permanent the outlet takes next, then, with
+/// every permanent its cost takes in `paid`, which color it adds.
 pub(super) fn outlet_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: Option<L::Slot>,
+    paid: Bitboard<L::Slot>,
     payment: OutletPayment<L>,
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
     let keeps = casting_keeps(t, c);
     let about = Bitboard::single(slot);
-    match paid {
-        None => Ok(pick_decision(&o, c.player, takes(s, t, &o, cost, &keeps)?)),
-        Some(paid) => {
-            let colors = colors(s, t, &o, paid, cost, &keeps)?;
-            color_decision(t, c.player, colors, about)
-        }
+    let left = o.takes - paid.count();
+    if left > 0 {
+        let able = takes(s, t, &o, paid, cost, &keeps)?;
+        return Ok(pick_decision(&o, c.player, able, left));
     }
+    let colors = colors(s, t, &o, paid, cost, &keeps)?;
+    color_decision(t, c.player, colors, about)
 }
 
-/// The question which permanent outlet `o` takes, among `able`.
-fn pick_decision<L: Layout>(o: &Outlet<L>, player: Seat, able: Bitboard<L::Slot>) -> Decision<L> {
+/// The question which permanent outlet `o` takes next, among `able`, with `left` still to take.
+fn pick_decision<L: Layout>(
+    o: &Outlet<L>,
+    player: Seat,
+    able: Bitboard<L::Slot>,
+    left: u32,
+) -> Decision<L> {
     let (action, chosen) = outlet_part(o.printed).expect("an outlet mana ability");
-    let prompt = Prompt::new(parts::purpose(action, &chosen)).most(1);
+    let left = u16::try_from(left).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(parts::purpose(action, &chosen)).most(left);
     Decision {
         player,
         decider: player,
@@ -606,23 +547,19 @@ pub(super) fn perform_outlet<L: Layout>(
     c: Casting<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: Option<L::Slot>,
+    paid: Bitboard<L::Slot>,
     payment: OutletPayment<L>,
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
-    match paid {
-        None => {
-            let paid = object
-                .or(option.and_then(|o| o.object_named(s)))
-                .expect("a permanent for the outlet");
-            choose_color(s, t, sink, c, slot, ability, paid, payment, false)
-        }
-        Some(paid) => {
-            let color = color_of(option);
-            activate(s, t, sink, c, slot, ability, paid, color, payment)
-        }
+    if paid.count() < outlet(s, t, c.player, slot, ability, paid_with_itself(s, t)).takes {
+        let next = object
+            .or(option.and_then(|o| o.object_named(s)))
+            .expect("a permanent for the outlet");
+        return perform_pick(s, t, sink, c, slot, ability, paid, next, payment);
     }
+    let color = color_of(option);
+    activate(s, t, sink, c, slot, ability, paid, color, payment)
 }
 
 /// The options of [`CastStep::Manual`] where the payer controls an outlet: each tap and each
@@ -750,15 +687,18 @@ pub(super) fn pay_resolving<L: Layout>(
             && is_outlet(s, t, slot, ability)
         {
             let o = outlet(s, t, player, slot, ability, Bitboard::EMPTY);
-            let able = takes(s, t, &o, remaining, &keeps)?;
-            let paid = if greedy || able.count() == 1 {
-                able.min(|slot| slot)
-                    .expect("an outlet offered takes a permanent")
-            } else {
-                let d = pick_decision(&o, player, able);
-                let c = resolution.answer(game, &d)?;
-                d.candidates.object(c).expect("an answer among the objects")
-            };
+            let mut paid = Bitboard::EMPTY;
+            while paid.count() < o.takes {
+                let able = takes(game.state, t, &o, paid, remaining, &keeps)?;
+                let next = if let Some(next) = forced_pick(game.state, &o, able, paid, greedy) {
+                    next
+                } else {
+                    let d = pick_decision(&o, player, able, o.takes - paid.count());
+                    let c = resolution.answer(game, &d)?;
+                    d.candidates.object(c).expect("an answer among the objects")
+                };
+                paid.insert(split_one(game.state, game.sink, next)?);
+            }
             let colors = colors(game.state, t, &o, paid, remaining, &keeps)?;
             let color = if greedy || colors.is_power_of_two() {
                 ManaColor::ALL[colors.trailing_zeros() as usize]

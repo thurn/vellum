@@ -260,6 +260,22 @@ impl Trigger {
         }
     }
 
+    /// "Whenever a creature with the chosen name ... this turn", a trigger with a stated
+    /// duration ([`Trigger::until`]) whose subject must also have the card name an
+    /// [`crate::Effect::ChooseValue`] earlier in the same resolution chose. The ability keeps
+    /// that name as [`crate::Effect::GrantTrigger`] makes it, so a later choice changes
+    /// nothing ([CR 201.2a](https://yawgatog.com/resources/magic-rules/#R2012a)): "Two or more
+    /// objects have the same name if they have at least one name in common". The Clone Saga's
+    /// third chapter uses it. The definition check takes it only of damage dealt to a player or
+    /// to anything, whose object is the source of the damage.
+    #[must_use]
+    pub const fn with_the_chosen_name(self) -> Trigger {
+        Trigger {
+            chosen_name: true,
+            ..self
+        }
+    }
+
     /// "At the beginning of the next turn's [step]", even if this turn has another such step.
     pub const fn next_turn_step(step: TurnStep) -> Trigger {
         Trigger {

@@ -755,7 +755,7 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
-            event @ TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger.whose, event),
+            TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),
             TriggerEvent::IsDealtDamage { combat: false, .. } => "is dealt damage".to_owned(),
             TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),

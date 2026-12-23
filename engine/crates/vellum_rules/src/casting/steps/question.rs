@@ -103,7 +103,7 @@ pub(crate) fn decision<L: Layout>(
             ability,
             paid,
             payment,
-        } => super::super::outlets::outlet_decision(s, t, c, slot, ability, paid, payment)?,
+        } => super::super::outlets::outlet_decision(s, t, c, slot, ability, paid.slots(), payment)?,
     })
 }
 
@@ -230,7 +230,16 @@ pub(crate) fn perform<L: Layout>(
             payment,
         } => {
             return super::super::outlets::perform_outlet(
-                s, t, sink, c, slot, ability, paid, payment, option, object,
+                s,
+                t,
+                sink,
+                c,
+                slot,
+                ability,
+                paid.slots(),
+                payment,
+                option,
+                object,
             );
         }
         CastStep::Manual { remaining } => {

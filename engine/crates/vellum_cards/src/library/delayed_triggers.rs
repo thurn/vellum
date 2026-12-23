@@ -2,6 +2,7 @@
 //! ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)).
 
 use vellum_engine::card::{Castings, FaceIx, ManaColor};
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -217,6 +218,68 @@ const YOUR_NEXT_TURN: &[Scenario] = &[
         ]),
 ];
 
+const CLONE_SAGA: &str = names::THE_CLONE_SAGA;
+const BEARS: &str = names::GRIZZLY_BEARS;
+const WATCHWOLF: &str = names::WATCHWOLF;
+
+/// "Choose a card name. Whenever a creature with the chosen name deals combat damage to a player
+/// this turn, draw a card." The ability asks each creature its name as it deals the damage
+/// ([CR 201.2a](https://yawgatog.com/resources/magic-rules/#R2012a)), and triggers each time
+/// until the turn ends
+/// ([CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)).
+pub const CHOSEN_NAME: &[Scenario] = &[
+    Scenario::new("Only creatures with the chosen name draw a card this turn")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CLONE_SAGA).counters(CounterKind::Lore, 2),
+                Permanent::new(BEARS),
+                Permanent::new(BEARS),
+                Permanent::new(WATCHWOLF),
+            ],
+        )
+        .library(P0, &[names::ISLAND; 6])
+        .library(P1, &[names::ISLAND; 6])
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.names(BEARS),
+            ME.controls(CLONE_SAGA, 0),
+            ME.has_cards(Zone::Hand, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(WATCHWOLF),
+            advance_to(3, TurnStep::CombatDamage),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Hand, 3),
+        ]),
+    Scenario::new("A creature with another name draws nothing")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CLONE_SAGA).counters(CounterKind::Lore, 2),
+                Permanent::new(WATCHWOLF),
+            ],
+        )
+        .library(P0, &[names::ISLAND; 6])
+        .library(P1, &[names::ISLAND; 6])
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.names(CLONE_SAGA),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.attacks_with(WATCHWOLF),
+            advance_to(3, TurnStep::PostcombatMain),
+            THEM.life(17),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -224,4 +287,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MANA_DRAIN, NEXT_MAIN_PHASE),
     (names::FLICKERWISP, RETURN_TO_OWNER),
     (LANDSEEKER, YOUR_NEXT_TURN),
+    (CLONE_SAGA, CHOSEN_NAME),
 ];

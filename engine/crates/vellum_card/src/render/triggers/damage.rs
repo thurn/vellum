@@ -3,25 +3,38 @@
 
 use super::super::filters::{Kind, names_noncreatures};
 use super::Ctx;
+use crate::continuous::Duration;
 use crate::effect::Players;
-use crate::trigger::{Dealing, DealtTo, TriggerEvent};
+use crate::trigger::{Dealing, DealtTo, Trigger, TriggerEvent};
 
 impl Ctx {
     /// What [`TriggerEvent::DealsDamage`] says the source does: "deals 4 or more damage", the
-    /// total to every recipient at once, else [`Ctx::deals_damage_verb`].
-    pub(super) fn deals_damage(&mut self, whose: Players, event: TriggerEvent) -> String {
+    /// total to every recipient at once, else [`Ctx::deals_damage_verb`]. "With the chosen name"
+    /// ends the subject before it, and "this turn" follows a granted trigger's event.
+    pub(super) fn deals_damage(&mut self, trigger: &Trigger) -> String {
         let TriggerEvent::DealsDamage {
             dealing,
             to,
             at_least: least,
-        } = event
+        } = trigger.event
         else {
             unreachable!("only a trigger on dealing damage is rendered here");
         };
-        match least {
+        let deals = match least {
             Some(n) => at_least(dealing, n),
-            None => self.deals_damage_verb(whose, dealing, to),
-        }
+            None => self.deals_damage_verb(trigger.whose, dealing, to),
+        };
+        let named = if trigger.chosen_name {
+            "with the chosen name "
+        } else {
+            ""
+        };
+        let duration = if trigger.until == Some(Duration::EndOfTurn) {
+            " this turn"
+        } else {
+            ""
+        };
+        format!("{named}{deals}{duration}")
     }
 
     /// What the source does: "deals damage", "deals combat damage to a player", "deals damage

@@ -139,17 +139,31 @@ pub(crate) fn instruction<L: Layout>(
 /// trigger matches (`trigger::delayed`), and [`expire`] removes it as its duration ends. It acts
 /// on nothing, so its outcome is nothing.
 ///
+/// "Whenever a creature with the chosen name ..." ([`Trigger::with_the_chosen_name`]) carries
+/// the number of the name this resolution chose, which the matcher compares and no later
+/// choice changes.
+///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+/// [`Trigger::with_the_chosen_name`]: vellum_card::Trigger::with_the_chosen_name
 #[cold]
 #[inline(never)]
 pub(crate) fn grant<L: Layout>(
     run: &mut Run<'_, '_, L>,
     ability: AbilityIx,
 ) -> Result<Outcome<L>, Full> {
+    let name = run.chosen_name_number();
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
+    let named = trigger::ability(game.table, &of)
+        .trigger()
+        .is_some_and(|trigger| trigger.chosen_name);
+    let carried = if named {
+        name.into()
+    } else {
+        L::Count::default()
+    };
     game.state
-        .delay_trigger(game.sink, of, L::Count::default(), Bitboard::EMPTY, None)?;
+        .delay_trigger(game.sink, of, carried, Bitboard::EMPTY, None)?;
     Ok(Outcome::NOTHING)
 }
 
