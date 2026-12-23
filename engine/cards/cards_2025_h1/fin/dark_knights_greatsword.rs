@@ -7,6 +7,7 @@
 //! Equipped creature gets +3/+0 and is a Knight in addition to its other types.
 //! Chaosbringer — Equip—Pay 3 life. Activate only once each turn.
 // End of the generated card header.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{HERO, job_select};
