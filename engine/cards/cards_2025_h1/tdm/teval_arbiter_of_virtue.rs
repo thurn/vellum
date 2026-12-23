@@ -25,10 +25,9 @@ pub static CARD: CardDef = Printed::TevalArbiterOfVirtue
     .keywords(Keywords::FLYING.union(Keywords::LIFELINK))
     .abilities(&[
         Ability::rule_change(&DELVE),
-        Ability::triggered(&Trigger::casts(you(), Filter::Any))
-            .effect(&Effect::LoseLife {
-                player: you(),
-                amount: Amount::ManaValue(Objects::TriggeredOn),
-            }),
+        Ability::triggered(&Trigger::casts(you(), Filter::Any)).effect(&Effect::LoseLife {
+            player: you(),
+            amount: Amount::ManaValue(Objects::TriggeredOn),
+        }),
     ])
     .card();

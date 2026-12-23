@@ -1,6 +1,8 @@
 //! Numbering the rule changes named by a card and its mana riders.
 
-use vellum_card::{Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange};
+use vellum_card::{
+    Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange,
+};
 
 use crate::event::Replaces;
 

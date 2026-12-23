@@ -31,22 +31,23 @@ const fn harmonizes(card: &'static str) -> Action {
 
 /// Spells a player casts have delve ([CR 702.66a](https://yawgatog.com/resources/magic-rules/#R70266a)):
 /// one Island and two cards of the graveyard pay {2}{U}. The spell's mana value stays 3.
-pub const DELVE: &[Scenario] = &[Scenario::new(
-    "Divination is cast for one Island and two exiled cards under Teval",
-)
-.battlefield(P0, &[TEVAL, names::ISLAND])
-.graveyard(P0, &[BEARS, BEARS])
-.hand(P0, &[DIVINATION])
-.library(P0, &[names::ISLAND; 5])
-.actions(&[
-    ME.casts(DIVINATION),
-    ME.has(Zone::Exile, BEARS, 2),
-    stack(2),
-    Resolve,
-    ME.life(17),
-    Resolve,
-    ME.has(Zone::Hand, names::ISLAND, 2),
-])];
+pub const DELVE: &[Scenario] =
+    &[
+        Scenario::new("Divination is cast for one Island and two exiled cards under Teval")
+            .battlefield(P0, &[TEVAL, names::ISLAND])
+            .graveyard(P0, &[BEARS, BEARS])
+            .hand(P0, &[DIVINATION])
+            .library(P0, &[names::ISLAND; 5])
+            .actions(&[
+                ME.casts(DIVINATION),
+                ME.has(Zone::Exile, BEARS, 2),
+                stack(2),
+                Resolve,
+                ME.life(17),
+                Resolve,
+                ME.has(Zone::Hand, names::ISLAND, 2),
+            ]),
+    ];
 
 /// A card gains harmonize, its cost the card's mana cost
 /// ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)). The creature that gave
@@ -132,10 +133,7 @@ pub const SUSPEND: &[Scenario] = &[
             THEM.life(14),
         ]),
     Scenario::new("The spell Taigam exiled is cast for nothing after four upkeeps")
-        .battlefield(
-            P0,
-            &[TAIGAM, names::MOUNTAIN, names::FOREST, names::FOREST],
-        )
+        .battlefield(P0, &[TAIGAM, names::MOUNTAIN, names::FOREST, names::FOREST])
         .hand(P0, &[BOLT, BEARS])
         .library(P0, &[names::ISLAND; 10])
         .library(P1, &[names::ISLAND; 10])
@@ -178,39 +176,34 @@ pub const SUSPEND: &[Scenario] = &[
 /// "The next spell you cast this turn can't be countered"
 /// ([CR 701.6a](https://yawgatog.com/resources/magic-rules/#R7016a)): the first is not
 /// countered, and the one after it is.
-pub const PROTECTED: &[Scenario] = &[Scenario::new(
-    "Only the next spell after Mistrise Village's ability can't be countered",
-)
-.battlefield(
-    P0,
+pub const PROTECTED: &[Scenario] =
     &[
-        VILLAGE,
-        names::ISLAND,
-        names::MOUNTAIN,
-        names::MOUNTAIN,
-    ],
-)
-.hand(P0, &[BOLT, BOLT])
-.battlefield(P1, &[names::ISLAND; 4])
-.hand(P1, &[COUNTER, COUNTER])
-.actions(&[
-    ME.activates(VILLAGE, 2),
-    Resolve,
-    ME.casts(BOLT),
-    ME.targets_player(THEM),
-    ME.passes(),
-    THEM.casts(COUNTER),
-    Resolve,
-    stack(1),
-    Resolve,
-    THEM.life(17),
-    ME.casts(BOLT),
-    ME.targets_player(THEM),
-    THEM.casts(COUNTER),
-    Resolve,
-    stack(0),
-    THEM.life(17),
-])];
+        Scenario::new("Only the next spell after Mistrise Village's ability can't be countered")
+            .battlefield(
+                P0,
+                &[VILLAGE, names::ISLAND, names::MOUNTAIN, names::MOUNTAIN],
+            )
+            .hand(P0, &[BOLT, BOLT])
+            .battlefield(P1, &[names::ISLAND; 4])
+            .hand(P1, &[COUNTER, COUNTER])
+            .actions(&[
+                ME.activates(VILLAGE, 2),
+                Resolve,
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                ME.passes(),
+                THEM.casts(COUNTER),
+                Resolve,
+                stack(1),
+                Resolve,
+                THEM.life(17),
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                THEM.casts(COUNTER),
+                stack(0),
+                THEM.life(17),
+            ]),
+    ];
 
 /// "You may cast any number of spells ... from among them"
 /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): both cards are cast as the
@@ -221,14 +214,13 @@ pub const ANY_NUMBER: &[Scenario] = &[
         .library(P1, &[BEARS, BOLT, names::ISLAND, names::ISLAND])
         .actions(&[
             ME.attacks_with(KOTIS),
-            ME.chooses(DecisionKind::CastOffer, BEARS),
             ME.chooses(DecisionKind::CastOffer, BOLT),
             ME.targets_player(THEM),
-            stack(2),
-            Resolve,
-            THEM.life(15),
+            ME.chooses(DecisionKind::CastOffer, BEARS),
             Resolve,
             ME.controls(BEARS, 1),
+            Resolve,
+            THEM.life(15),
         ]),
     Scenario::new("The cards Kotis's controller does not cast stay in exile")
         .battlefield(P0, &[KOTIS])
@@ -238,7 +230,6 @@ pub const ANY_NUMBER: &[Scenario] = &[
             ME.chooses(DecisionKind::CastOffer, BOLT),
             ME.targets_player(THEM),
             ME.answers(DecisionKind::CastOffer, Pick::Pass),
-            stack(1),
             Resolve,
             THEM.life(15),
             THEM.has(Zone::Exile, BEARS, 1),

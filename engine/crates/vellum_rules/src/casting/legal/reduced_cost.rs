@@ -44,7 +44,8 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
         funds.pays_for(s, t, cost, kept, paying)
             || (t.can(Capability::PaysWithObjects)
                 && (super::super::payment_keywords::of(s, t, now.player, face)
-                    .intersects(OBJECT_PAYMENT_KEYWORDS) || face.waterbends())
+                    .intersects(OBJECT_PAYMENT_KEYWORDS)
+                    || face.waterbends())
                 && ((delve::delves(s, t, now.player, face)
                     && delve::delve_pays(s, t, funds, now.player, slot, face_index, costs, cost))
                     || convoke::part_of(s, t, now.player, face).is_some_and(|index| {

@@ -20,7 +20,12 @@ pub(super) fn casting_permission(
     let Behavior::Data(effect) = ability.body() else {
         return None;
     };
-    if !effect.any(&|e| matches!(e, Effect::GainGraveyardCast { .. } | Effect::PermitCast { .. })) {
+    if !effect.any(&|e| {
+        matches!(
+            e,
+            Effect::GainGraveyardCast { .. } | Effect::PermitCast { .. }
+        )
+    }) {
         return None;
     }
     let exiles = effect.any(&|e| {

@@ -2339,5 +2339,17 @@
     "card": "Thunderous Velocipede",
     "scenario": "generated 35: pay exactly for ability 2 on the battlefield",
     "gap": "XMage's test setup applies Thunderous Velocipede's replacement effect to creatures that start on the battlefield, so they begin with a +1/+1 counter that Vellum's setup does not give them."
+  },
+  {
+    "oracle": "forge",
+    "card": "Songcrafter Mage",
+    "scenario": "The X of a card given harmonize is announced and reduced",
+    "gap": "Forge asks which creature to tap for harmonize before X and the target, and Vellum's script answers it after them, so Forge taps a creature of its own choice. XMage plays the scenario, and Forge plays the harmonize scenario without X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kotis, the Fangkeeper",
+    "scenario": "Kotis casts both cards it exiled, one after the other",
+    "gap": "XMage's test player casts only the first of the cards its loop of free casts offers: with one card left it asks a yes or no, and the script still holds the name of that card for the choice XMage makes only among two or more. Forge plays the scenario, and XMage the one that casts a single card."
   }
 ]

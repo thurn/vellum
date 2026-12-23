@@ -26,8 +26,8 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
-use super::payment_keywords;
 use super::parts::{candidates, payable_with_substitutes};
+use super::payment_keywords;
 use super::waterbend;
 
 /// What delve has its spell's caster do rather than pay generic mana
@@ -130,7 +130,8 @@ pub(super) fn pays_without_mana<L: Layout>(
         cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
     }
     cost.is_zero()
-        || convoke::part_of(s, t, player, face).is_some_and(|part| convoke::objects_pay(s, player, part, cost))
+        || convoke::part_of(s, t, player, face)
+            .is_some_and(|part| convoke::objects_pay(s, player, part, cost))
 }
 
 /// Tests the announced cost while selecting X or a Phyrexian payment.

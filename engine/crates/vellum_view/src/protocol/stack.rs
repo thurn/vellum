@@ -1,10 +1,10 @@
 //! Spells and abilities as they appear on the stack, including their paid costs.
 
+use vellum_engine::card::CardShape as Shape;
 use vellum_engine::card::{
     Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
     ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
 };
-use vellum_engine::card::CardShape as Shape;
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::{AbilityTarget, StackEntry};
@@ -294,19 +294,13 @@ fn chapter_numbers<L: Layout>(
 
 /// The card an ability on the stack is named after: the one its definition is, or the exiled
 /// card itself for suspend's abilities that an effect gave it, whose definition is no card.
-fn ability_name<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    e: &StackEntry<L>,
-) -> String {
+fn ability_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> String {
     let def = t.def(e.card());
     let given = (def.shape == Shape::Inherent)
         .then(|| e.source().filter(|&source| obs.shown().is_current(source)))
         .flatten()
         .and_then(|source| name(t, obs, source.slot));
-    given
-        .unwrap_or_else(|| def.face_name(e.face()))
-        .to_owned()
+    given.unwrap_or_else(|| def.face_name(e.face())).to_owned()
 }
 
 /// The Vehicle or Mount that the triggering creature helped crew or saddle.

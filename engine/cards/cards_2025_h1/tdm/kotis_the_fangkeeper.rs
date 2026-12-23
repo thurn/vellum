@@ -7,6 +7,7 @@
 //! is the amount of damage dealt. You may cast any number of spells with mana value X or less from
 //! among them without paying their mana costs.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

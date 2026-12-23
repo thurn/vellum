@@ -9,8 +9,8 @@ use vellum_card::effect::build::{
 use vellum_card::{Effect, Governed, KeywordEffect, Players, RuleChange, When, mana};
 use vellum_kernel::memos::ObjectMarks;
 
-use super::cast::{Game, cast, index_of};
 use super::LAND;
+use super::cast::{Game, cast, index_of};
 use crate::facade::card::{
     Ability, CardDef, Castings, Face, FaceIx, Keywords, ManaCost, Objects, TargetKind, TargetSpec,
     Trigger, Types,
@@ -333,7 +333,10 @@ fn a_given_delve_pays_beside_a_printed_improvise() {
     assert!(!g.offers_cast(drain));
     g.give(me, DELVER.name, Zone::Battlefield);
     cast_now(&mut g, drain);
-    assert!(g.s.graveyard(me).is_empty(), "the card was exiled for delve");
+    assert!(
+        g.s.graveyard(me).is_empty(),
+        "the card was exiled for delve"
+    );
 }
 
 #[test]
