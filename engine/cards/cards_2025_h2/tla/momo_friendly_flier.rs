@@ -7,7 +7,7 @@
 //! to cast.
 //! Whenever another creature you control with flying enters, Momo gets +1/+1 until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

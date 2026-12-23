@@ -5,7 +5,7 @@
 //! Each non-Human creature you control gets +1/+1 for each of its creature types, to a maximum of
 //! 10.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

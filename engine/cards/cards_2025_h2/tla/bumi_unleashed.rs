@@ -7,7 +7,7 @@
 //! Whenever Bumi deals combat damage to a player, untap all lands you control. After this phase,
 //! there is an additional combat phase. Only land creatures can attack during that combat phase.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

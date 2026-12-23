@@ -7,7 +7,7 @@
 //! permanent you control. When you do, create a 1/1 white Ally creature token. Put a +1/+1 counter
 //! on that token for each permanent you own that your opponents control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

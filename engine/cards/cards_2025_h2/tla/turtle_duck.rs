@@ -4,7 +4,7 @@
 //!
 //! {3}: Until end of turn, this creature has base power 4 and gains trample.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

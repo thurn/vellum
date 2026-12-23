@@ -7,7 +7,7 @@
 //! Pay 1 life: Choose a creature card exiled with Koh.
 //! Koh has all activated and triggered abilities of the last chosen card.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};

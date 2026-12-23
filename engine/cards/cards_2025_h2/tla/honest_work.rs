@@ -7,7 +7,7 @@
 //! Enchanted creature loses all abilities and is a Citizen with base power and toughness 1/1 and
 //! "{T}: Add {C}" named Humble Merchant. (It loses all other creature types and names.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

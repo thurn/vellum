@@ -8,7 +8,7 @@
 //! them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
 //! Whenever you cast a spell from exile, create a 1/1 white Ally creature token.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

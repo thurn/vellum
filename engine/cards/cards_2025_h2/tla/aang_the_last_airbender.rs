@@ -7,7 +7,7 @@
 //! exiled, its owner may cast it for {2} rather than its mana cost.)
 //! Whenever you cast a Lesson spell, Aang gains lifelink until end of turn.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

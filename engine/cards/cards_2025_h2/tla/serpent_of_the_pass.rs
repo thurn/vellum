@@ -6,7 +6,7 @@
 //! had flash.
 //! This spell costs {1} less to cast for each noncreature, nonland card in your graveyard.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,7 +8,7 @@
 //! its flashback cost. Then exile it.)
 //! During your turn, each Lesson card in your graveyard has flashback {1}.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

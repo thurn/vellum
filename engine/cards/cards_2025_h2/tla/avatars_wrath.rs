@@ -7,7 +7,7 @@
 //! Until your next turn, your opponents can't cast spells from anywhere other than their hands.
 //! Exile Avatar's Wrath.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

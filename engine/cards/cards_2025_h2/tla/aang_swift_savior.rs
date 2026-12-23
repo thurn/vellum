@@ -14,7 +14,7 @@
 //! Reach, trample
 //! Whenever Aang and La attack, put a +1/+1 counter on each tapped creature you control.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

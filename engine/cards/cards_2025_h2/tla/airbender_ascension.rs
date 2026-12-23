@@ -8,7 +8,7 @@
 //! exile up to one target creature you control, then return it to the battlefield under its owner's
 //! control.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
