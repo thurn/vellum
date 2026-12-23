@@ -7,12 +7,16 @@ use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
-use kit_frame::frame::{ElementId, Frame, FrameBuilder, NameRef, Resolved, Role, StateBits};
+use kit_frame::frame::{
+    ElementId, Frame, FrameBuilder, NameRef, Resolved, Role, StateBits, TRAY_CARD_BOX_IDS,
+    TRAY_GRID_IDS,
+};
 use kit_probe::agent::checks::check;
 use kit_probe::agent::checks::{
     KeptArrow, arrows_held, check_and_keep_arrows, duplicates, keep_arrows, lines_hold,
     minimum_sizes, named, on_screen, overlap, reachable,
 };
+use kit_probe::agent::choosers::hidden_in_chooser;
 use kit_probe::agent::locate::LocateError;
 use kit_probe::agent::text_overlap::text_overlap;
 use kit_probe::agent::tree::line;
@@ -599,6 +603,46 @@ fn a_card_with_too_small_an_uncovered_strip_is_a_fault() {
         card("Plains", 2, LANDS, 20.0, 0.0, 5.0),
     ]);
     assert_eq!(summary(&reachable(&moving, &regular_context())), vec![]);
+}
+
+#[test]
+fn a_chooser_that_hides_a_card_it_has_room_for_is_a_fault() {
+    // Three cards held up in a tray `width` points wide, the last `apart` from the one over it.
+    // A card in the stack at a fan's end takes no press.
+    let chooser = |width: f32, apart: f32| {
+        let left = [0.0, 60.0, 60.0 + apart];
+        let mut specs = vec![layer(
+            Role::Region,
+            "tray grid 1",
+            TRAY_GRID_IDS,
+            rect(0.0, 0.0, width, 200.0),
+        )];
+        for (id, x) in (1..).zip(left) {
+            let at = rect(x, 0.0, 96.0, 134.0);
+            specs.push(layer(Role::Region, "card box", TRAY_CARD_BOX_IDS + id, at).parent(0));
+        }
+        for (id, x) in (1..).zip(left) {
+            let stacked = id == 3 && apart < 20.0;
+            let depth = if stacked { 20.0 } else { 10.0 - id as f32 };
+            specs.push(card("Island", id, LANDS, x, 0.0, depth).with(|e| e.interactive = !stacked));
+        }
+        frame(specs)
+    };
+    let faults = |width, apart| {
+        summary(&hidden_in_chooser(
+            &chooser(width, apart),
+            &context(SizeClass::Compact),
+        ))
+    };
+    assert_eq!(
+        faults(300.0, 7.0),
+        one(
+            Rule::Reachable,
+            &["card \"Island\" #3", "card \"Island\" #2"]
+        )
+    );
+    assert_eq!(faults(300.0, 60.0), vec![], "every card shows");
+    assert_eq!(faults(170.0, 7.0), vec![], "too narrow, so it scrolls");
 }
 
 #[test]

@@ -62,7 +62,8 @@ pub struct TraySpace {
     pub least: f32,
     /// Between two cards, and between a box's edge and its cards.
     pub gap: f32,
-    /// Extra spacing for overlap in the phone profile, in stage pixels.
+    /// The spacing overlapped cards prefer in the phone profile, in stage pixels. A fan goes
+    /// below it, down to a press target, before it hides cards in its end stacks.
     pub least_step: f32,
     /// The minimum press square, in logical points.
     pub grid_target: f32,
@@ -336,6 +337,7 @@ impl TraySpace {
             least: self.least,
             gap: self.gap,
             press: self.press().max(self.least_step),
+            target: self.press(),
         }
     }
 

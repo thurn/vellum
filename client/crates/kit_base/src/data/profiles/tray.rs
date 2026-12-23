@@ -61,6 +61,10 @@ pub struct Fan {
     pub peek: f32,
     /// How many of the cards stacked at an end show their edge; the rest lie under them.
     pub stacked: u8,
+    /// The narrowest a fan draws its cards, as a fraction of their full width, to show them all
+    /// before it scrolls instead.
+    #[serde(deserialize_with = "positive")]
+    pub least: f32,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]

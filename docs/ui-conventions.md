@@ -383,10 +383,11 @@ restore the old behavior.
   one card or none is headed "Choose Up To One". The instruction under it says
   "({source}) Search for {what}." when it can name both the source and the kind
   of card. Decline takes none, and Submit takes the selection. The library's
-  cards lie in one fan of full-size cards. A fan with more cards than fit
-  scrolls sideways, and the cards scrolled past either end stack at that end,
-  each showing an edge, instead of being cut off; a stacked card is pressed once
-  it is scrolled out of the stack. On the desktop a slider lies under a fan that
+  cards lie in one fan of full-size cards. A phone narrows them by up to a
+  quarter where that shows every card. A fan with more cards than fit scrolls
+  sideways, and the cards scrolled past either end stack at that end, each
+  showing an edge, instead of being cut off; a stacked card is pressed once it
+  is scrolled out of the stack. On the desktop a slider lies under a fan that
   scrolls: a thin line centred under the fan, about four tenths of its width,
   with a pill on it that shows two arrows and stands as far along the line as
   the fan is scrolled. Dragging the pill, or pressing the line, scrolls the fan,
