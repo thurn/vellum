@@ -2715,6 +2715,8 @@ public final class VellumForgeHarness {
         private final Run run;
         // What the script picked since this player's last priority, in its order.
         private final List<Object> lastPicks = new ArrayList<>();
+        // The answer to a cast offer that chose the card Forge is about to cast.
+        private JsonObject offered;
         // Whether the last `pickMany` ended because the script had no further answer, not Done.
         private boolean scriptRanOut;
         // The purpose of the last answer `pickMany` took, for the confirmation Forge asks after it.
@@ -4177,6 +4179,22 @@ public final class VellumForgeHarness {
                 }
                 return super.chooseSingleEntityForEffect(options, delayedReveal, sa, title, isOptional, targetedPlayer, params);
             }
+            // "You may cast any number of spells from among them" (`PlayEffect`): each offer of
+            // Vellum's is one pick of a card, which Forge asks here and then casts in
+            // `playSaFromPlayEffect`, or a pass. Vellum asks no more once nothing can be cast.
+            if (sa != null && sa.getApi() == ApiType.Play && isOptional && "All".equals(sa.getParam("Amount"))) {
+                JsonObject pick = run.take(player, Set.of("CastOffer"), "cast one of " + options);
+                if (pick == null || !pick.has("card")) {
+                    return null;
+                }
+                offered = pick;
+                for (T option : options) {
+                    if (option instanceof Card card && Run.named(card, pick.get("card").getAsString())) {
+                        return option;
+                    }
+                }
+                throw new StepFailed("no " + pick + " among " + options);
+            }
             // The permanent a copy effect copies is Vellum's one pick of it, whatever the count.
             boolean copying = sa != null && sa.getApi() == ApiType.Clone;
             if (options.size() == 1 && !isOptional && !copying) {
@@ -4845,7 +4863,8 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean playSaFromPlayEffect(SpellAbility spell) {
-            JsonObject pick = run.take(player, Set.of("CastOffer", "YesNo"), "cast " + spell);
+            JsonObject pick = offered != null ? offered : run.take(player, Set.of("CastOffer", "YesNo"), "cast " + spell);
+            offered = null;
             if (pick == null) {
                 if (run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"))) {
                     // The card was chosen from several, which took the cast offer's answer, and

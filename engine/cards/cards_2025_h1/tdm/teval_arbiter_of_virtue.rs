@@ -7,6 +7,7 @@
 //! pays for {1}.)
 //! Whenever you cast a spell, you lose life equal to its mana value.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -55,7 +55,14 @@ pub const HARMONIZE: &[Scenario] = &[
     Scenario::new("Divination given harmonize costs {U} with Songcrafter Mage tapped")
         .battlefield(
             P0,
-            &[names::FOREST, names::MOUNTAIN, names::ISLAND, names::ISLAND],
+            &[
+                names::FOREST,
+                names::MOUNTAIN,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
         )
         .graveyard(P0, &[DIVINATION])
         .hand(P0, &[SONGCRAFTER])
@@ -65,7 +72,9 @@ pub const HARMONIZE: &[Scenario] = &[
             Resolve,
             Resolve,
             harmonizes(DIVINATION),
+            ME.picks_up_to(SONGCRAFTER),
             ME.tapped(SONGCRAFTER, 1),
+            ME.tapped(names::ISLAND, 2),
             Resolve,
             ME.has(Zone::Hand, names::ISLAND, 2),
             ME.has(Zone::Exile, DIVINATION, 1),
@@ -80,6 +89,7 @@ pub const HARMONIZE: &[Scenario] = &[
                 names::MOUNTAIN,
                 names::MOUNTAIN,
                 names::MOUNTAIN,
+                props::FLIER.card,
             ],
         )
         .graveyard(P0, &[names::BLAZE])
@@ -91,6 +101,7 @@ pub const HARMONIZE: &[Scenario] = &[
             harmonizes(names::BLAZE),
             ME.x(4),
             ME.targets_player(THEM),
+            ME.picks_up_to(SONGCRAFTER),
             ME.tapped(SONGCRAFTER, 1),
             Resolve,
             THEM.life(16),
@@ -137,6 +148,7 @@ pub const SUSPEND: &[Scenario] = &[
             Resolve,
             ME.controls(BEARS, 1),
             ME.has(Zone::Exile, BEARS, 1),
+            ME.passes(),
             ME.done_attacking(),
             advance_to(3, TurnStep::Upkeep),
             Resolve,
@@ -194,7 +206,6 @@ pub const PROTECTED: &[Scenario] = &[Scenario::new(
     THEM.life(17),
     ME.casts(BOLT),
     ME.targets_player(THEM),
-    ME.passes(),
     THEM.casts(COUNTER),
     Resolve,
     stack(0),
