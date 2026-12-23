@@ -705,6 +705,7 @@ class Combat:
         if card not in self.required.get(p.turn, {}).values():
             # A face-down creature, such as a manifested card, has no name in XMage.
             blocker, blocked = p.object_name(card), p.object_name(attacker)
+            blocker = blocking_name(export.setup, cast(int, action["player"]), blocker)
             export.emit(
                 f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
             )
@@ -761,6 +762,20 @@ class Combat:
             raise Unsupported("exact combat damage among more than two creatures")
         joined = ", ".join(map(str, amounts))
         export.emit(f"setChoiceAmount({who}, {joined});")
+
+
+def blocking_name(setup: Json, seat: int, card: str) -> str:
+    """XMage's `block` takes the first permanent of a name, tapped or not. Where the setup's
+    is tapped (CR 509.1a), name the first untapped one by its index, "<card>:1"."""
+    tapped = [
+        cast(bool, p["tapped"])
+        for player in cast(list[Json], setup.get("players", []))[seat : seat + 1]
+        for p in cast(list[Json], player["battlefield"])
+        if p["card"] == card
+    ]
+    if not tapped or not tapped[0] or all(tapped):
+        return card
+    return f"{card}:{tapped.index(False)}"
 
 
 def resolved_above(

@@ -362,10 +362,13 @@ pub(super) fn pick_surviving_recipient(
     } else {
         partners::candidate(def, filter, used)?
     };
-    let base_toughness = CARDS
-        .get(perm.card)
-        .and_then(|c| c.front().toughness)
-        .map_or(0, i32::from);
+    let face = CARDS.get(perm.card).map(|c| c.front());
+    // A planeswalker has no toughness, and the counters a setup gives a permanent replace
+    // the loyalty it would enter with, so +1/+1 counters would leave it none.
+    if face.is_some_and(|f| f.toughness.is_none() && f.loyalty.is_some()) {
+        return Some((seat, perm));
+    }
+    let base_toughness = face.and_then(|f| f.toughness).map_or(0, i32::from);
     if base_toughness < min_toughness {
         let extra = u8::try_from(min_toughness - base_toughness).unwrap_or(20);
         perm = perm.counters(CounterKind::PlusOne, extra);
