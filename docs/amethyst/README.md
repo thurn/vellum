@@ -338,11 +338,12 @@ explicit axes:
   - `Ghost`: transparent at rest with no border or shadow, lit on hover or
     keyboard focus.
 - **Size (`ButtonSize`)**
-  - `Large` is for navigation, including the main menu and Single Player. Each
-    action takes at least 8.8% of the card height, with a 40-point minimum on
-    short cards. At 2560 × 1440 the buttons are about 100 points tall. The
-    34-point main action label scales with the card and stays at least 21
-    points. Wrapped labels and larger text can increase the button height.
+  - `Large` is for navigation, including the main menu, Single Player and the
+    in-game Menu. Each action takes at least 8.8% of the card height, with a
+    40-point minimum on short cards. At 2560 × 1440 the buttons are about 100
+    points tall. The 34-point main action label scales with the card and stays
+    at least 21 points. Wrapped labels and larger text can increase the button
+    height.
   - `Standard` keeps in-game buttons 48 points tall. The 24-point label shrinks
     to fit one line.
   - `Compact` lets dialog answers and form controls wrap. Their minimum height
@@ -369,8 +370,8 @@ and no panel behind them.
 ### Game menu
 
 The gear (desktop) or **Menu** (phone) opens the game menu: an Amethyst card
-over the table, which dims and stops taking input. It lists these actions in
-order:
+over the table, which dims and stops taking input. It lists these actions, as
+buttons the size of the main menu's, in order:
 
 1. **Return to Game** closes the card.
 2. **Settings** opens Settings over the game. Closing Settings returns to the
@@ -539,8 +540,9 @@ and press resolve at once.
 The gear on a desktop and the Menu button on a phone open the **game menu**, a
 5∶7 Amethyst card titled Menu over a dimmed table. It lists Return to Game,
 Settings, Log and Report bug (on a compact window only) and Concede, which is
-absent once the game is over. Concede turns the card into a question. Its safe
-answer, Back, takes the focus first. The foot shows the build's short commit.
+absent once the game is over, as `Large` navigation buttons like the main
+menu's. Concede turns the card into a question. Its safe answer, Back, takes the
+focus first. The foot shows the build's short commit.
 
 The card is modal: it takes every press, and priority shortcuts do nothing while
 it is open. Escape and the controller's cancel put the concede question away
