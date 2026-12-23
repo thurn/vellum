@@ -608,12 +608,14 @@ pub(in crate::derive) fn open_recipe(
             out.cast(def, player, props::SORCERY.card);
             out
         }
-        // Oust moves a creature of the gaining player's and gives that player 3 life: a
-        // vanilla creature, so the source stays on the battlefield to see the gain.
+        // Oust moves their vanilla creature (never a second: scripts name it) and gives 3 life.
         Recipe::GainLifeBeside(recipient) => {
             let player = if recipient == P0 { P1 } else { P0 };
             let mut out = new("gain life beside the source");
-            out.permanent(recipient, props::VANILLA.card);
+            let theirs = out.start.setup.players[recipient.index()].permanents;
+            if theirs.iter().all(|p| p.card != props::VANILLA.card) {
+                out.permanent(recipient, props::VANILLA.card);
+            }
             out.own_turn(player);
             out.cast(def, player, props::SORCERY.card);
             out.aim(player, props::VANILLA.card);
