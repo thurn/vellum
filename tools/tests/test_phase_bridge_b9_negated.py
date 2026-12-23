@@ -146,12 +146,13 @@ def test_the_inner_condition_names_its_own_node_kind() -> None:
     assert raised.value.node_kind == "condition:NoSuchThing"
 
 
-def test_if_you_did_not_follows_an_instruction() -> None:
+def test_if_you_did_not_negates_the_instruction_before() -> None:
     entry = entry_of("adventure awaits")
-    drafted = phase_draft.compose.ability(first(entry, "abilities"), build_of(entry))
-    assert "if_then(Condition::Not(&Condition::Did), &draw(you(), 1))" in (
-        drafted.expression()
-    )
+    link = first(entry, "abilities")
+    while isinstance(link["sub_ability"], dict) and link["condition"] is None:
+        link = link["sub_ability"]
+    drafted = phase_draft.amounts.condition(link["condition"], build_of(entry))
+    assert drafted == "Condition::Not(&Condition::Did)"
 
 
 def test_an_outcome_cannot_gate_a_whole_ability() -> None:

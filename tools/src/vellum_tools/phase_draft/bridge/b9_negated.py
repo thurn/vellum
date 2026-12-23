@@ -48,7 +48,7 @@ MOST_OPPONENT: dict[str, object] = {
         "player": {"type": "Opponent", "aggregate": "Max"},
     },
 }
-CONTROLS_ONE = re.compile(
+CONTROLS_ONE: re.Pattern[str] = re.compile(
     r"Condition::Compare\((?P<count>Amount::Count\(.+\)), Comparison::AtLeast, "
     r"Amount::Fixed\(1\)\)"
 )
@@ -113,7 +113,9 @@ def negation(value: object, build: Build) -> str:
     text = build.description
     one = CONTROLS_ONE.fullmatch(expression)
     if one is not None and NONE_OF.search(text):
-        return f"Condition::Compare({one['count']}, Comparison::Equal, Amount::Fixed(0))"
+        return (
+            f"Condition::Compare({one['count']}, Comparison::Equal, Amount::Fixed(0))"
+        )
     if (
         expression.startswith("Condition::Compare(")
         and expression.count(AT_LEAST) == 1
