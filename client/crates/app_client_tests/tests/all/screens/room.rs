@@ -2,6 +2,7 @@
 //! check cannot observe a command or a copied link.
 
 mod invite;
+mod starting;
 
 use super::page;
 use app_client::command::{Request, SessionCommand};
