@@ -82,6 +82,7 @@ fn guest(window: Duration) -> (Remote, Receiver<Input>, FakeHost, tempfile::Temp
     };
     let mut guest = Guest::new("Bo".into(), Some(data.path().to_owned()), Box::new(dial));
     guest.timing = Timing {
+        first: WAIT,
         retry: Duration::from_millis(10),
         window,
         slow: Duration::from_millis(20),
@@ -554,6 +555,7 @@ fn leaving_while_a_dial_is_in_progress_does_not_wait_for_it() {
     };
     let mut guest = Guest::new("Bo".into(), Some(data.path().to_owned()), Box::new(dial));
     guest.timing = Timing {
+        first: WAIT,
         retry: Duration::from_millis(10),
         window: WAIT,
         slow: Duration::from_millis(20),
