@@ -2093,5 +2093,23 @@
     "card": "Gilgamesh, Master-at-Arms",
     "scenario": "generated 52: take the last of 6 cards looked at on the battlefield",
     "gap": "XMage asks which Samurai before which Equipment, and nothing about the Equipment when there is one. The exporter cannot reorder Vellum's two picks into that."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Grimoire",
+    "scenario": "Summoner's Grimoire puts another creature onto the battlefield untapped and not attacking",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Summoner's Grimoire",
+    "scenario": "Summoner's Grimoire puts another creature onto the battlefield untapped and not attacking",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Firion, Wild Rose Warrior",
+    "scenario": "Firion's token copy equips for {2} less and is sacrificed at the next upkeep",
+    "gap": "The exporter names an equip ability by its printed cost, {1}, and Forge offers the token's at the reduced cost, so the harness does not find it."
   }
 ]
