@@ -298,6 +298,12 @@ impl Ctx {
         }))
     }
 
+    /// A run whose last instruction is "if you don't ... this way".
+    pub(super) fn if_you_did_not(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.look_then_may_take(effects)
+            .or_else(|| self.draw_if_or_else(effects))
+    }
+
     /// "Draw a card if [condition]. If you don't draw a card this way, [instruction]."
     pub(super) fn draw_if_or_else(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [

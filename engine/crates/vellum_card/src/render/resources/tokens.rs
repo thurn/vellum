@@ -138,23 +138,14 @@ impl Ctx {
             }
             let size = size.map_or_else(|| format!("{power}/{toughness}"), str::to_owned);
             let named = format!("{adjectives}{supertypes}{size} {colors} {subtypes} {types}");
-            // "A 4/4 Dragon creature token named Reliquary Dragon that's all colors. It has
-            // flying": five colors are said as all of them, after the name.
-            if token.name != format!("{subtypes} Token")
-                && count == Amount::Fixed(1)
-                && supertypes.is_empty()
-                && colors == "white, blue, black, red, and green"
-            {
-                return all_colors_named(
-                    &format!("{adjectives}{size} {subtypes} {types} token"),
-                    token.name,
-                    &keywords,
-                );
-            }
             // A token the effect names, as "create Marit Lage, a legendary 20/20 black Avatar
             // creature token" does. One the effect doesn't name is named by its subtypes and
             // the word "Token" (CR 111.4), which the text doesn't say.
             if token.name != format!("{subtypes} Token") && count == Amount::Fixed(1) {
+                if supertypes.is_empty() && colors == "white, blue, black, red, and green" {
+                    let token_of = format!("{adjectives}{size} {subtypes} {types} token");
+                    return all_colors_named(&token_of, token.name, &keywords);
+                }
                 return format!(
                     "{}, {}",
                     token.name,
