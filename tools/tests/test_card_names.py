@@ -409,3 +409,22 @@ let _ = names::REPUDIATE_REPLICATE;
             (8, "names::REPUDIATE_REPLICATE"),
         ]
     }
+
+
+def test_a_keyword_that_names_a_card_passes_as_rules_text(tmp_path: Path) -> None:
+    index = card_names.NameIndex(["Vanishing"], set())
+    source = """let _ = CounterKeyword::Vanishing;
+let _ = "Vanishing";
+let _ = "Vanishing (At the beginning of your upkeep.)";
+"""
+    for directory in ("vellum_card/src/render", "vellum_rules/src"):
+        path = tmp_path / "engine" / "crates" / directory / "counters.rs"
+        path.parent.mkdir(parents=True)
+        path.write_text(source)
+    hits = card_names.scan(tmp_path, index)
+    assert hits == {
+        "engine/crates/vellum_rules/src/counters.rs": [
+            (2, "Vanishing"),
+            (3, "Vanishing"),
+        ]
+    }

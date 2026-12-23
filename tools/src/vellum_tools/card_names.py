@@ -96,6 +96,7 @@ RUST_REVIEWED_VARIANTS: dict[str, tuple[str, ...]] = {
     "CastStep": ("Replicate",),
     "Continuous": ("Regeneration",),
     "Counter": ("Charge",),
+    "CounterKeyword": ("Vanishing",),
     "MarkedAbility": ("Lifelink", "Vigilance"),
     "OptionKind": ("Replicate",),
     "PaidCost": ("Replicate",),
@@ -144,6 +145,13 @@ PURPOSES_ENTRY: re.Pattern[str] = re.compile(
 NUMBERED_KEYWORD_FORMAT: re.Pattern[str] = re.compile(
     r'format!\(\s*"([A-Z][a-z]+)\s+\{(?:n|count|cost|amount)\}(?:"|\s+\()'
 )
+# A keyword that a card is also named after. The renderer writes it as rules text, alone or
+# before its reminder text, so there the string names the keyword.
+RENDERED_KEYWORDS = ("Vanishing",)
+RENDERED_KEYWORD: re.Pattern[str] = re.compile(
+    rf'"({"|".join(RENDERED_KEYWORDS)})(?="| \()'
+)
+RENDER_DIRECTORY = "engine/crates/vellum_card/src/render"
 
 # Module-level Python tables declaring generic counter, keyword, or effect vocabularies.
 PYTHON_VOCABULARY_TABLES: frozenset[str] = frozenset(
@@ -158,6 +166,8 @@ PYTHON_VOCABULARY_TABLES: frozenset[str] = frozenset(
         "GRAVEYARD_KEYWORDS",
         "FACE_DOWN_KEYWORDS",
         "REPEATED_KEYWORDS",
+        "NUMBERED",
+        "RENDERED_KEYWORDS",
         "UNBUILT_KEYWORDS",
         "UNSUPPORTED_KEYWORDS",
         "OBJECT_EFFECTS",
@@ -570,7 +580,10 @@ def code_of(path: Path) -> str:
         return code
     code = blank_test_items(code, skeleton)
     skeleton = blank_test_items(skeleton, skeleton)
-    return blank_rust_vocabulary(code, skeleton)
+    code = blank_rust_vocabulary(code, skeleton)
+    if RENDER_DIRECTORY in path.as_posix():
+        code = RENDERED_KEYWORD.sub(lambda m: '"' + " " * len(m.group(1)), code)
+    return code
 
 
 def in_scope_files(root: Path) -> list[Path]:
