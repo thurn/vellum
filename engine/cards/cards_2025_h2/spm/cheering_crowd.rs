@@ -53,6 +53,8 @@ pub mod scenarios {
                 ME.yes(),
                 ME.counters(CROWD, CounterKind::PlusOne, 2),
                 ME.mana(ManaColor::Colorless, 2),
+                advance_to(1, TurnStep::DeclareAttackers),
+                ME.done_attacking(),
                 advance_to(2, TurnStep::PrecombatMain),
                 Resolve,
                 THEM.yes(),

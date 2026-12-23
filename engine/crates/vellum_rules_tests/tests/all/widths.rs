@@ -653,7 +653,7 @@ fn resolve<L: Layout>(
 fn doubling_three_hundred_counters_places_three_hundred_more() {
     static DOUBLE: Effect = Effect::DoubleCounters {
         objects: Objects::This,
-        kind: CounterKind::Charge,
+        kind: Some(CounterKind::Charge),
     };
     let (t, mut small, p) = game();
     let bear = put(&mut small, &t, p, "Test Bear");
