@@ -98,89 +98,90 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
 
 /// Qutrub Forayer exiles two cards of one graveyard, although each player's has cards. A copy
 /// of its trigger changes its targets one at a time and can move both to the other graveyard.
-pub const FORAYER_SCENARIOS: &[Scenario] =
-    &[
-        Scenario::new("Qutrub Forayer exiles two cards from a single graveyard")
-            .interaction(&[BOLT, RING])
-            .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
-            .hand(P0, &[FORAYER])
-            .graveyard(P0, &[BOLT])
-            .graveyard(P1, &[COUNTERSPELL, RING])
-            .actions(&[
-                ME.casts(FORAYER),
-                Resolve,
-                ME.target_count(2),
-                ME.targets(COUNTERSPELL),
-                Resolve,
-                THEM.has(Zone::Exile, COUNTERSPELL, 1),
-                THEM.has(Zone::Exile, RING, 1),
-                ME.has(Zone::Graveyard, BOLT, 1),
-            ]),
-        Scenario::new("A copy of Qutrub Forayer's trigger takes two cards of another graveyard")
-            .interaction(&[BOLT, RING, CAMERA])
-            .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
-            .permanents(P0, &[Permanent::new(CAMERA).counters(CounterKind::Film, 3)])
-            .hand(P0, &[FORAYER])
-            .graveyard(P0, &[BOLT, BEAR])
-            .graveyard(P1, &[COUNTERSPELL, RING])
-            .actions(&[
-                ME.casts(FORAYER),
-                Resolve,
-                ME.target_count(2),
-                ME.targets(COUNTERSPELL),
-                ME.activates(CAMERA, 1),
-                Resolve,
-                ME.targets(BOLT),
-                Resolve,
-                ME.has(Zone::Exile, BOLT, 1),
-                ME.has(Zone::Exile, BEAR, 1),
-                THEM.has(Zone::Graveyard, COUNTERSPELL, 1),
-                Resolve,
-                THEM.has(Zone::Exile, COUNTERSPELL, 1),
-                THEM.has(Zone::Exile, RING, 1),
-            ]),
-    ];
+pub const FORAYER_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Qutrub Forayer exiles two cards from a single graveyard")
+        .interaction(&[BOLT, RING])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[FORAYER])
+        .graveyard(P0, &[BOLT])
+        .graveyard(P1, &[COUNTERSPELL, RING])
+        .actions(&[
+            ME.casts(FORAYER),
+            Resolve,
+            ME.target_count(2),
+            ME.targets(COUNTERSPELL),
+            Resolve,
+            THEM.has(Zone::Exile, COUNTERSPELL, 1),
+            THEM.has(Zone::Exile, RING, 1),
+            ME.has(Zone::Graveyard, BOLT, 1),
+        ]),
+    Scenario::new("A copy of Qutrub Forayer's trigger takes two cards of another graveyard")
+        .interaction(&[BOLT, RING, CAMERA])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
+        .permanents(P0, &[Permanent::new(CAMERA).counters(CounterKind::Film, 3)])
+        .hand(P0, &[FORAYER])
+        .graveyard(P0, &[BOLT, BEAR])
+        .graveyard(P1, &[COUNTERSPELL, RING])
+        .actions(&[
+            ME.casts(FORAYER),
+            Resolve,
+            ME.target_count(2),
+            ME.targets(COUNTERSPELL),
+            ME.activates(CAMERA, 1),
+            Resolve,
+            ME.targets(BOLT),
+            Resolve,
+            ME.has(Zone::Exile, BOLT, 1),
+            ME.has(Zone::Exile, BEAR, 1),
+            THEM.has(Zone::Graveyard, COUNTERSPELL, 1),
+            Resolve,
+            THEM.has(Zone::Exile, COUNTERSPELL, 1),
+            THEM.has(Zone::Exile, RING, 1),
+        ]),
+];
 
 /// Omega taps one of the opponent's nonland permanents, one that was tapped already too, and
 /// counts two nonbasic lands. With two opponents, a target that moves from one to the other
 /// before the ability resolves is no longer controlled by "that opponent" (see CR 608.2b).
-pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Omega puts stun counters on a tapped creature and gains life for nonbasic lands",
-)
-.interaction(&[MAZE])
-.battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
-.hand(P0, &[OMEGA])
-.permanents(P1, &[Permanent::new(BEAR).tapped()])
-.actions(&[
-    ME.casts(OMEGA),
-    Resolve,
-    ME.target_count(1),
-    Resolve,
-    THEM.counters(BEAR, CounterKind::Stun, 2),
-    ME.life(22),
-]),
-Scenario::new("Omega leaves alone a permanent that has moved to another opponent")
-    .seats(3)
-    .interaction(&[MAZE, DOMINATE, RING])
+pub const OMEGA_SCENARIOS: &[Scenario] = &[
+    Scenario::new(
+        "Omega puts stun counters on a tapped creature and gains life for nonbasic lands",
+    )
+    .interaction(&[MAZE])
     .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
     .hand(P0, &[OMEGA])
-    .battlefield(P1, &[BEAR])
-    .battlefield(P2, &[RING, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
-    .hand(P2, &[DOMINATE])
+    .permanents(P1, &[Permanent::new(BEAR).tapped()])
     .actions(&[
         ME.casts(OMEGA),
         Resolve,
-        ME.target_count(2),
-        ME.targets(BEAR),
-        Player(P2).casts(DOMINATE),
-        Player(P2).targets(BEAR),
+        ME.target_count(1),
         Resolve,
-        Player(P2).controls(BEAR, 1),
-        Resolve,
-        Player(P2).counters(BEAR, CounterKind::Stun, 0),
-        Player(P2).counters(RING, CounterKind::Stun, 2),
+        THEM.counters(BEAR, CounterKind::Stun, 2),
         ME.life(22),
-    ])];
+    ]),
+    Scenario::new("Omega leaves alone a permanent that has moved to another opponent")
+        .seats(3)
+        .interaction(&[MAZE, DOMINATE, RING])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
+        .hand(P0, &[OMEGA])
+        .battlefield(P1, &[BEAR])
+        .battlefield(P2, &[RING, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P2, &[DOMINATE])
+        .actions(&[
+            ME.casts(OMEGA),
+            Resolve,
+            ME.target_count(2),
+            ME.targets(BEAR),
+            Player(P2).casts(DOMINATE),
+            Player(P2).targets(BEAR),
+            Resolve,
+            Player(P2).controls(BEAR, 1),
+            Resolve,
+            Player(P2).counters(BEAR, CounterKind::Stun, 0),
+            Player(P2).counters(RING, CounterKind::Stun, 2),
+            ME.life(22),
+        ]),
+];
 
 /// Delivery Moogle searches the graveyard alone, or both zones at once.
 pub const MOOGLE_SCENARIOS: &[Scenario] = &[

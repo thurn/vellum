@@ -135,8 +135,7 @@ fn change_every_target<L: Layout>(
     let mut objects = Bitboard::EMPTY;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
-        let Some(others) =
-            casting::changed_targets(game.state, game.table, place, at, at.index())
+        let Some(others) = casting::changed_targets(game.state, game.table, place, at, at.index())
         else {
             continue;
         };
@@ -169,8 +168,7 @@ fn choose_new_targets<L: Layout>(
     let mut changed = false;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
-        let Some(others) =
-            casting::changed_targets(game.state, game.table, place, at, at.index())
+        let Some(others) = casting::changed_targets(game.state, game.table, place, at, at.index())
         else {
             continue;
         };
@@ -178,8 +176,8 @@ fn choose_new_targets<L: Layout>(
             continue;
         }
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
-        let kept = casting::kept_target(game.state, game.table, place, at)
-            .then(|| option_of(target));
+        let kept =
+            casting::kept_target(game.state, game.table, place, at).then(|| option_of(target));
         let depth = game.state.stack().len();
         let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
         if new != target {

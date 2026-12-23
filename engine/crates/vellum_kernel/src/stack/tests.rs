@@ -1,6 +1,7 @@
 //! Tests of the stack's records.
 
 use super::*;
+use vellum_card::SpecIx;
 
 /// A target comes out as what it went in as, and never as the other.
 #[test]
