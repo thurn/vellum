@@ -10,6 +10,74 @@ use crate::ids::Zone;
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// A player casts a spell, optionally specifying its previous zone.
+    pub(super) fn cast_trigger_text(
+        &mut self,
+        trigger: &Trigger,
+        cast: &str,
+        from: Option<Zone>,
+    ) -> String {
+        use super::words::ordinal;
+        use crate::trigger::CastNumber;
+
+        if let Some(number) = trigger.cast_number {
+            return match number {
+                CastNumber::InTurn(n) => {
+                    format!("whenever the {} spell of a turn is cast", ordinal(n))
+                }
+                CastNumber::ByCaster(n) => {
+                    let whose = if trigger.whose == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    format!("whenever {cast} {whose} {} spell each turn", ordinal(n))
+                }
+            };
+        }
+
+        let spell = match trigger.subject {
+            // Ancient Cornucopia's "Whenever you cast a spell that's one or more colors".
+            Subject::A(crate::Filter::Colored) => {
+                format!("a spell that's {}", super::words::ONE_OR_MORE_COLORS)
+            }
+            Subject::A(filter) => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
+            Subject::Another(filter) => {
+                format!(
+                    "another {}",
+                    self.noun(filter, Kind::Spell).singular(Kind::Spell)
+                )
+            }
+            // Only the player who casts a spell controls its cast trigger, so Oracle text says
+            // "When you cast this spell".
+            Subject::This if from.is_none() => return "when you cast this spell".to_owned(),
+            Subject::This => self.this.clone(),
+            Subject::AttachedTo => self.attached_to(),
+            Subject::AttackingYouOrYourPlaneswalkers | Subject::Carried(_) | Subject::ThisOr(_) => {
+                unreachable!("the card table refuses this subject for a cast trigger")
+            }
+        };
+        if trigger.this_turn {
+            let cast = cast.replacen(" cast", " next cast", 1);
+            return format!("when {cast} {spell} this turn");
+        }
+        if let Some(zone) = from {
+            let name = super::filters::zone_name(zone);
+            if zone == Zone::Hand {
+                let whose = if trigger.whose == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!("whenever {cast} {spell} from {whose} {name}")
+            } else {
+                format!("whenever {cast} {spell} from {name}")
+            }
+        } else {
+            format!("whenever {cast} {spell}")
+        }
+    }
+
     /// A player dealt damage: "whenever you're dealt damage", "whenever an opponent is dealt
     /// combat damage", and with the source named, "whenever a creature deals damage to you",
     /// "whenever a source deals damage to you". The permanent form is
