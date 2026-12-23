@@ -1,0 +1,70 @@
+"""XMage commands for a cost that removes counters from permanents: counters of any kind from
+the source, and counters of one kind from among permanents its player chooses."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json, Unsupported
+from .xmage_java import java_string
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+PURPOSE = "remove-counters-among"
+
+
+def cost_parts(exporter: Exporter, card: str, how: str, index: int) -> list[Json]:
+    ability = exporter.cards.ability(card, how, index) or {}
+    return cast(list[Json], cast(Json, ability.get("cost") or {}).get("parts", []))
+
+
+def activated(exporter: Exporter, card: str, how: str, index: int) -> None:
+    """Notes how many counters the cost of an ability just activated takes from among
+    permanents. XMage always asks which permanents they come from, where Vellum asks nothing
+    when there is one way to pay, so such a payment has no pick to export."""
+    for part in cost_parts(exporter, card, how, index):
+        if part.get("of") != "Chosen" or part["action"] != "RemoveCounter":
+            continue
+        following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+        if not following or following[0].purpose != PURPOSE:
+            raise Unsupported("counters taken from among permanents without a choice")
+        exporter.counters_among = (cast(int, part["count"]), [])
+
+
+def picked(exporter: Exporter, who: str, p: Position, card: str) -> None:
+    """One counter from `card`. XMage's `RemoveCounterCost` first chooses its permanents, one or
+    more, then asks how many counters to take from each that has more than one while more than
+    one is still to take. The answers wait for the last pick, since each permanent is named
+    once however many counters it gives."""
+    if exporter.counters_among is None:
+        raise Unsupported("counters from among permanents outside an activation")
+    count, picks = exporter.counters_among
+    picks.append(card)
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if following and following[0].purpose == PURPOSE:
+        return
+    exporter.counters_among = None
+    for line in commands(who, exporter.at(p), count, picks):
+        exporter.emit(line)
+
+
+def commands(who: str, at: str, count: int, picks: list[str]) -> list[str]:
+    """The commands for `picks`, a permanent for each of `count` counters."""
+    if len(picks) != count:
+        raise Unsupported("counters from among permanents with some left unasked")
+    permanents = list(dict.fromkeys(picks))
+    lines = [f"setChoice({who}, {java_string(name)});" for name in permanents]
+    if len(permanents) < count:
+        lines.append(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+    left = count
+    for name in permanents:
+        taken = picks.count(name)
+        if taken > 1:
+            lines.append(f"setChoiceAmount({who}, {taken});")
+        elif left > 1:
+            # Asked only where the permanent has a second counter.
+            lines.append(f'setOptionalChoice({who}, {at}, "X=1");')
+        left -= taken
+    return lines

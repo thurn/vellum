@@ -6,6 +6,15 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A modal double-faced permanent ignored an instruction to transform it.** The
+  engine turned over only cards with one mana cost, whose back face is always
+  reached by transforming. The rule excludes only a permanent that no
+  double-faced card represents, and Miles Morales has a mana cost on each face
+  and an ability that transforms him. Both kinds of double-faced card now
+  transform. The scenario "Miles transforms and keeps his counter" in
+  `engine/cards/cards_2025_h2/spm/miles_morales.rs` plays it in Vellum and in
+  the oracles.
+
 - **A creature that gets a bonus for each tapped permanent kept its old size
   when one was tapped.** The engine recomputes characteristics only when
   something that a static ability reads has changed. It looked for "tapped" and

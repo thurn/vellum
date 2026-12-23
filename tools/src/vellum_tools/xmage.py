@@ -53,7 +53,7 @@ from .card_facts import (
     as_their_own,
     payment_position,
 )
-from . import xmage_start
+from . import xmage_counters, xmage_start
 from .xmage_start import life_setup
 from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
@@ -146,6 +146,8 @@ class Exporter:
         self.may_choose: str | None = None
         # The cards Vellum has picked so far to collect evidence as an ability resolves.
         self.evidence_picks = 0
+        # The counters an activation takes from among permanents, and the picks so far.
+        self.counters_among: tuple[int, list[str]] | None = None
         self.clashing = False  # the last answer was a clash's top-or-bottom choice
         # A scry in progress: who scries, the cards for the bottom, and those ordered on top.
         self.scry: tuple[str, list[str], list[str]] | None = None
@@ -709,6 +711,7 @@ class Exporter:
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         self.pay(who, p, card if taps_itself else None)
         remove_any_counters(self, who, written, how, index)
+        xmage_counters.activated(self, written, how, index)
         activated_take(self, card, how, index)
         if text.startswith("Plot"):
             self.plotted.add(card)

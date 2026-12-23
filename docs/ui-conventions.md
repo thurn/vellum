@@ -2058,6 +2058,11 @@ recordings do not show them.
   really is. Reflection of Kiki-Jiki copies a Goblin Shaman token. The new token
   is drawn like the original; the dark overlay and curved arrow icon are on the
   tapped Reflection (Jid9FrYiQSs 12:39.5).
+- **Counters taken from among permanents.** A cost such as "Remove two +1/+1
+  counters from among artifacts you control" is the pick of permanents, under
+  the cost's own words. A click takes one counter from a permanent and a second
+  click a second one, and Submit counts them. A permanent stays outlined while
+  it has a counter left to give. With one way to pay, nothing is asked.
 - **Creating X tokens and becoming the monarch.** Forth Eorlingas! uses the X
   control and the existing token creation animation. The monarch badge glides to
   its new holder using the same animation as other monarch changes. Both players

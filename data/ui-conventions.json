@@ -4229,6 +4229,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Counters taken from among permanents",
+      "rule": "A cost such as \"Remove two +1/+1 counters from among artifacts you control\" is the pick of permanents, under the cost's own words. A click takes one counter from a permanent and a second click a second one, and Submit counts them. A permanent stays outlined while it has a counter left to give. With one way to pay, nothing is asked."
+    },
+    {
+      "kind": "not-seen",
       "name": "Creating X tokens and becoming the monarch",
       "rule": "Forth Eorlingas! uses the X control and the existing token creation animation. The monarch badge glides to its new holder using the same animation as other monarch changes. Both players see the change."
     },
