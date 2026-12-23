@@ -1486,6 +1486,7 @@ caves-of-chaos-adventurer/taking-the-initiative-finishes-lost-mine-and-lets-cave
 caves-of-chaos-adventurer/taking-the-initiative-finishes-lost-mine-and-lets-caves-of-chaos-adventurer-cast-for-free-7
 caves-of-chaos-adventurer/venturing-for-the-first-time-enters-secret-entrance-and-finds-a-basic-land
 celestial-prism/generated-1-cast-from-hand
+celestial-prism/generated-8-cannot-spend-the-mana-of-ability-0-while-tapped-on-the-battlefield
 celestial-purge/cannot-target-other-colors-or-basic-lands-that-make-black-or-red-mana
 celestial-purge/exiles-a-black-permanent
 celestial-purge/exiles-a-red-enchantment
