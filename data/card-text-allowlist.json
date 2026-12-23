@@ -892,5 +892,13 @@
       "otherwise"
     ],
     "order": "deal, deal -> deal"
+  },
+  "Seedship Impact": {
+    "reason": "wording",
+    "note": "The renderer says \"is at most 2\" where Oracle says \"was 2 or less\". Both read the destroyed permanent's last known mana value.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
   }
 }
