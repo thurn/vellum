@@ -169,6 +169,7 @@ fn a_line_at_a_planeswalker_never_points_at_the_player_first() {
         },
         SessionId(1),
     );
+    game.check_drawings();
     let mut lines = Vec::new();
     let mut pending = Vec::new();
     while let Some(view) = game.next_view() {
@@ -826,4 +827,46 @@ fn the_session_carries_an_open_span_to_the_script_that_ends_it() {
     ]);
     assert_eq!(first, spans);
     assert_eq!(second, spans);
+}
+
+/// A view keeps the objects that nothing has changed since the seat's view before, and is the
+/// view drawn in full: `views` compares the two at each step, here over every scene of this
+/// file and one where an Aura renames a creature, which the creature's own record does not say.
+/// Most objects are kept, or drawing only the changed ones would save nothing.
+#[test]
+fn views_that_keep_unchanged_objects_are_the_full_views() {
+    let (mut kept, mut drawn) = (0, 0);
+    for scenario in [
+        ADELINE_ATTACKS_PLANESWALKER,
+        ADELINE_TOKEN,
+        BEZA,
+        COMMAND_AT_ONE_PLAYER_TWICE,
+        COUNTERSPELL,
+        MANA_CRYPT,
+        MANA_DRAIN,
+        MEMORY_LAPSE_UNDER_UNSUBSTANTIATE,
+        PORTABLE_HOLE_TARGET_GONE,
+        REPRIEVE_COUNTERSPELL,
+        SKYDIVER,
+        SPHINX,
+        TEFERI_DIES_IN_COMBAT,
+        TWO_PLANESWALKERS_ATTACKED,
+    ]
+    .into_iter()
+    .chain(vellum_cards::library::one_object::SET_NAME)
+    {
+        let views = views(scenario, |_, _, _| {});
+        for pair in views.windows(2) {
+            for (before, after) in pair[0].iter().zip(&pair[1]) {
+                for object in &after.objects {
+                    if before.objects.iter().any(|was| was.shares(object)) {
+                        kept += 1;
+                    } else {
+                        drawn += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(kept > drawn, "{kept} objects kept and {drawn} drawn again");
 }

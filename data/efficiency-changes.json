@@ -3390,5 +3390,10 @@
     "label": "`ignite test 'rust:*<name>*'` compiles only the test programs of the packages that could hold the name, not those of every package changed since the last listing. In the seven days to 10:30 AM Pacific on December 23, workers' own `rust-tests` builds used 100.5 core-hours. In the last 24 hours of them, builds that compiled the test programs of eight or more packages took 36 of 56 core-hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Listing the `script` checks draws again only the objects of a view that may have changed since the view before, and an object's record is shared, not copied, between views, tables and scripts. Over 60 cards the list took 236.9 billion instructions, not 463.2, with the same digests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

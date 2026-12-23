@@ -182,31 +182,6 @@ fn earthbent<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
         .any(|d| d.of.ability.is_earthbend() && d.info.object == Some(object))
 }
 
-/// Mark only the current top, including a shared library. During a cast or a land play
-/// the new top can still be hidden (see [CR 401.5](https://yawgatog.com/resources/magic-rules/#R4015):
-/// "the new top card won't be revealed and can't be looked at until the spell becomes cast").
-pub(super) fn mark_revealed_tops<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    objects: &mut [super::ObjectView],
-) {
-    let state = obs.shown();
-    let rules = t.rules_of(vellum_engine::state::RuleKind::Player);
-    for player in state.players().in_seat_order() {
-        let reveals = state.rules_for(player).common(rules).iter().any(|id| {
-            matches!(t.rule(id).what, vellum_card::Governed::Player(changes)
-                if changes.contains(vellum_card::PlayerRules::TOP_CARD_REVEALED))
-        });
-        if reveals
-            && let Some(&top) = obs.library(player).last()
-            && let Ok(i) = objects.binary_search_by_key(&ObjectId::of(top), |o| o.slot)
-        {
-            objects[i].revealed_top = objects[i].name.is_some()
-                && state.players().in_seat_order().all(|p| state.knows(p, top));
-        }
-    }
-}
-
 /// Chapter counts are public only for face-up permanents.
 pub(super) fn saga_chapters<L: Layout>(
     t: &GameTable,
@@ -221,7 +196,7 @@ pub(super) fn saga_chapters<L: Layout>(
 }
 
 /// The level bars of the face up of the permanent in `slot`, in the order its text prints them,
-/// each with the paragraph that says it ([`super::ObjectView::class_bars`]); none unless it is a
+/// each with the paragraph that says it ([`super::ObjectRecord::class_bars`]); none unless it is a
 /// face-up Class on the battlefield, as `on_battlefield` says. A game with no Class pays one
 /// capability test.
 pub(super) fn class_bars<L: Layout>(

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{ObjectView, Side};
 
-/// One level bar of a Class ([`ObjectView::class_bars`]).
+/// One level bar of a Class ([`super::ObjectRecord::class_bars`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelBar {

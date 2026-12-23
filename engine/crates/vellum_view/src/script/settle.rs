@@ -10,7 +10,9 @@ use super::build::Builder;
 use super::moves::{COUNTERS, counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
 use crate::protocol::ObjectId;
-use crate::protocol::{Counter, CounterAction, ObjectView, Side, StackItem, Why, ZoneName};
+use crate::protocol::{
+    Counter, CounterAction, ObjectRecord, ObjectView, Side, StackItem, Why, ZoneName,
+};
 
 impl Builder<'_> {
     /// Closes the script: one beat for what changed on the table and in its numbers, then one
@@ -470,7 +472,7 @@ impl Builder<'_> {
 /// The card in `object`'s slot as a library holds it: unknown, with none of what a hand or
 /// the battlefield shows of it, and `holder` as its owner and controller.
 fn unknown_in_library(holder: Side, object: &ObjectView) -> ObjectView {
-    ObjectView {
+    ObjectView::from(ObjectRecord {
         zone: ZoneName::Library,
         owner: holder,
         controller: holder,
@@ -481,6 +483,6 @@ fn unknown_in_library(holder: Side, object: &ObjectView) -> ObjectView {
         keywords: Vec::new(),
         pt: None,
         counters: Vec::new(),
-        ..object.clone()
-    }
+        ..object.clone().into_record()
+    })
 }

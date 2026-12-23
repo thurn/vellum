@@ -8,10 +8,10 @@ use vellum_messages::Msg;
 use vellum_words::Words;
 
 use vellum_engine::event::Tagged;
-use vellum_engine::{Observation, Seat};
+use vellum_engine::{Observation, Seat, Small};
 use vellum_scenario::Scenario;
 use vellum_session::StopsSetting;
-use vellum_session::protocol::{Moment, PlayerView, heard, player_view};
+use vellum_session::protocol::{Drawn, Moment, PlayerView, heard, player_view, player_view_after};
 use vellum_session::script::{Heard, Names, Screen};
 
 pub mod fixtures;
@@ -84,6 +84,9 @@ pub fn views_heard(
 
 /// [`views_heard`], where `hearing` may also change what the engine said of view `n` of a seat
 /// (with the view's events) before the seat's screen builds its script from it.
+///
+/// Each view keeps the unchanged objects of the seat's view before, as a session's does, and is
+/// held to the same view drawn in full.
 pub fn views_hearing(
     scenario: &Scenario,
     mut tweak: impl FnMut(usize, u8, &mut PlayerView),
@@ -100,6 +103,7 @@ pub fn views_hearing(
     // The stack by the names both seats' scripts call its entries, as a session follows it.
     let mut names = Names::default();
     let mut views = Vec::new();
+    let mut drawn: [Option<Drawn<Small>>; 2] = Default::default();
     vellum_scenario::watch_tagged(&CARDS, scenario, |state, events, tags| {
         let decision = open
             .iter()
@@ -113,16 +117,17 @@ pub fn views_hearing(
         names.agree(state.stack());
         views.push([0, 1].map(|seat| {
             let obs = Observation::new(state, Seat::new(seat));
-            let mut view = player_view(
-                &table,
-                obs,
-                Moment::Thinking {
-                    resolving: None,
-                    decision,
-                },
-                StopsSetting::SMART,
-                events,
-            );
+            let moment = Moment::Thinking {
+                resolving: None,
+                decision,
+            };
+            let stops = StopsSetting::SMART;
+            let before = &mut drawn[usize::from(seat)];
+            let mut view =
+                player_view_after(&table, obs, moment, stops, events, &[], before.as_ref());
+            let full = player_view(&table, obs, moment, stops, events);
+            assert_eq!(view, full, "a view keeps an object that has changed");
+            *before = Some(Drawn::new(state, &view.objects));
             tweak(n, seat, &mut view);
             let mut heard = heard(&table, obs, events, &said, names.stack().to_vec());
             hearing(n, seat, &view, &mut heard);

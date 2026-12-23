@@ -2,8 +2,8 @@
 
 use vellum_session::protocol::{
     CardHandling, CardType, Combat, Counter, CounterAction, CounterView, Facing, Mana, ManaPool,
-    ObjectId, ObjectView, PaidCost, PowerToughness, Side, StackItem, Step as TurnStep, TargetRef,
-    Why, ZoneName,
+    ObjectId, ObjectRecord, ObjectView, PaidCost, PowerToughness, Side, StackItem,
+    Step as TurnStep, TargetRef, Why, ZoneName,
 };
 use vellum_session::script::{
     Act, Arrow, Fact, Mark, Notice, Reset, Script, Span, Step, Stream, Subject, Tally, Verb,
@@ -20,11 +20,11 @@ fn hidden(slot: u16, zone: ZoneName) -> ObjectView {
 }
 
 fn creature(slot: u16, name: &str, power: i64, toughness: i64) -> ObjectView {
-    ObjectView {
+    ObjectView::from(ObjectRecord {
         types: vec![CardType::Creature],
         pt: Some(PowerToughness { power, toughness }),
-        ..card(slot, name, ZoneName::Battlefield)
-    }
+        ..card(slot, name, ZoneName::Battlefield).into_record()
+    })
 }
 
 fn object(slot: u16) -> Subject {
@@ -90,10 +90,10 @@ fn line(act: Act) -> String {
 #[test]
 fn a_script_reads_one_step_a_line_with_beats_joined() {
     let you = player(Side::YOU);
-    let island = ObjectView {
+    let island = ObjectView::from(ObjectRecord {
         tapped: true,
-        ..card(4, "Island", ZoneName::Battlefield)
-    };
+        ..card(4, "Island", ZoneName::Battlefield).into_record()
+    });
     let draw = |slot, name| Act::Fly {
         from: ZoneName::Library,
         why: Why::Draw,
@@ -263,18 +263,18 @@ fn cards_fly_to_where_their_records_put_them() {
         "fly #40 library>library @52 effect"
     );
     // An aura lands on its permanent; a stolen permanent crosses the battlefield.
-    let aura = ObjectView {
+    let aura = ObjectView::from(ObjectRecord {
         attached_to: Some(ObjectId(12)),
-        ..card(9, "Pacifism", ZoneName::Battlefield)
-    };
+        ..card(9, "Pacifism", ZoneName::Battlefield).into_record()
+    });
     assert_eq!(
         line(to(aura, ZoneName::Stack, None)),
         "fly #9 (Pacifism) stack>battlefield on #12 effect"
     );
-    let stolen = ObjectView {
+    let stolen = ObjectView::from(ObjectRecord {
         owner: Side::OPPONENT,
-        ..creature(12, "Grizzly Bears", 2, 2)
-    };
+        ..creature(12, "Grizzly Bears", 2, 2).into_record()
+    });
     assert_eq!(
         line(to(stolen, ZoneName::Battlefield, None)),
         "fly #12 (Grizzly Bears) battlefield>battlefield you effect"
@@ -283,10 +283,10 @@ fn cards_fly_to_where_their_records_put_them() {
 
 #[test]
 fn cards_appear_and_vanish_with_no_flight() {
-    let token = ObjectView {
+    let token = ObjectView::from(ObjectRecord {
         token: true,
-        ..creature(200, "Soldier", 1, 1)
-    };
+        ..creature(200, "Soldier", 1, 1).into_record()
+    });
     assert_eq!(
         line(Act::Appear {
             from: ZoneName::Nowhere,
@@ -360,10 +360,12 @@ fn abilities_emerge_and_cards_turn() {
         }),
         "emerge a4 (Teferi, Hero of Dominaria, activated) opponent"
     );
-    let face_down = |name: Option<&str>| ObjectView {
-        name: name.map(str::to_owned),
-        facing: Facing::Down,
-        ..creature(31, "", 2, 2)
+    let face_down = |name: Option<&str>| {
+        ObjectView::from(ObjectRecord {
+            name: name.map(str::to_owned),
+            facing: Facing::Down,
+            ..creature(31, "", 2, 2).into_record()
+        })
     };
     assert_eq!(
         line(Act::Flip {
@@ -390,10 +392,10 @@ fn abilities_emerge_and_cards_turn() {
         }),
         "untap #4 (Island)"
     );
-    let tapped = ObjectView {
+    let tapped = ObjectView::from(ObjectRecord {
         tapped: true,
-        ..island
-    };
+        ..island.into_record()
+    });
     assert_eq!(line(Act::Tap { object: tapped }), "tap #4 (Island)");
 }
 
@@ -462,10 +464,10 @@ const RED_MANA: Stream = Stream::Mana {
 
 #[test]
 fn damage_strikes_or_streaks_and_numbers_count() {
-    let hurt = ObjectView {
+    let hurt = ObjectView::from(ObjectRecord {
         damage: 2,
-        ..creature(9, "Hill Giant", 3, 3)
-    };
+        ..creature(9, "Hill Giant", 3, 3).into_record()
+    });
     assert_eq!(
         line(Act::Strike {
             source: ObjectId(5),
@@ -536,13 +538,13 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         }),
         "count you pool 0"
     );
-    let grown = ObjectView {
+    let grown = ObjectView::from(ObjectRecord {
         counters: vec![CounterView {
             kind: Counter::PlusOne,
             count: 2,
         }],
-        ..creature(12, "Grizzly Bears", 4, 4)
-    };
+        ..creature(12, "Grizzly Bears", 4, 4).into_record()
+    });
     assert_eq!(
         count(Tally::Counters {
             counter: Counter::PlusOne,
@@ -577,7 +579,7 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
         }),
         "set turn 3 opponent precombatMain"
     );
-    let attacker = ObjectView {
+    let attacker = ObjectView::from(ObjectRecord {
         tapped: true,
         summoning_sick: true,
         damage: 1,
@@ -587,18 +589,18 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
             target_departed: None,
             blocked: false,
         }),
-        ..creature(12, "Grizzly Bears", 2, 2)
-    };
+        ..creature(12, "Grizzly Bears", 2, 2).into_record()
+    });
     assert_eq!(
         set(Fact::Object { object: attacker }),
         "set #12 (Grizzly Bears) battlefield tapped sick 2/2 damage 1 attacking #20"
     );
-    let blocker = ObjectView {
+    let blocker = ObjectView::from(ObjectRecord {
         combat: Some(Combat::Blocking {
             attacker: Some(ObjectId(12)),
         }),
-        ..creature(9, "Hill Giant", 3, 3)
-    };
+        ..creature(9, "Hill Giant", 3, 3).into_record()
+    });
     assert_eq!(
         set(Fact::Object { object: blocker }),
         "set #9 (Hill Giant) battlefield 3/3 blocking #12"

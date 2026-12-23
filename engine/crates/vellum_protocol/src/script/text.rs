@@ -24,8 +24,8 @@ use crate::prompt::MsgText;
 
 use super::{Act, Fact, Notice, Script, Span, Step, Stream, Subject, Tally};
 use crate::protocol::{
-    CardHandling, Combat, Counter, CounterAction, Facing, ManaPool, ObjectView, StackItem,
-    TargetRef, ZoneName,
+    CardHandling, Combat, Counter, CounterAction, Facing, ManaPool, ObjectRecord, ObjectView,
+    StackItem, TargetRef, ZoneName,
 };
 
 /// A fieldless enum's name on the wire.
@@ -79,9 +79,9 @@ struct Named<'a>(&'a ObjectView);
 
 impl Display for Named<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        let ObjectView {
+        let ObjectRecord {
             slot, name, facing, ..
-        } = self.0;
+        } = &**self.0;
         write!(f, "#{slot}")?;
         match (name, facing) {
             (Some(name), Facing::Up) => write!(f, " ({name})"),

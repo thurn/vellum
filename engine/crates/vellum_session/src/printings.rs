@@ -1,5 +1,5 @@
 //! Which Secret Lair printing each visible card of a printed deck shows
-//! ([`ObjectView::printing`](crate::protocol::ObjectView)).
+//! ([`ObjectRecord::printing`](crate::protocol::ObjectRecord)).
 //!
 //! The engine cannot say which physical copy a card is: a shuffle deals identities anew among
 //! a library's slots, and search needs two copies of a card to stay interchangeable. So the

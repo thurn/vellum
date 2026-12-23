@@ -179,7 +179,7 @@ impl Fuzz {
         let state = State::new(&table, self.seed, Profile::SMART).unwrap();
         let random = vellum_search::agent("random").unwrap();
         let stand_in = (random.new)(&table, self.seed, vellum_search::Budget::DEFAULT);
-        Game::prepared(
+        let mut game = Game::prepared(
             Prepared {
                 rolls: Vec::new(),
                 table,
@@ -192,7 +192,11 @@ impl Fuzz {
                 scripted: false,
             },
             SessionId(1),
-        )
+        );
+        // Each view keeps the unchanged objects of the one before, and random games are where
+        // an object that changed in a way nothing noticed would show.
+        game.check_drawings();
+        game
     }
 
     /// Plays the game, drawing each update for both seats, and returns the indices it took

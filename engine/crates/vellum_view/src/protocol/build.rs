@@ -7,22 +7,26 @@ use vellum_engine::card::{
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::event::{Event, LossCause};
 use vellum_engine::layout::Queue;
-use vellum_engine::state::{
-    CounterKind, Duration, Memo, ObjectMarks, ObjectRef, Pending, StackEntry,
-};
+use vellum_engine::state::{CounterKind, Memo, ObjectMarks, ObjectRef, Pending, StackEntry};
 use vellum_engine::{
     Decision, GameTable, Layout, Observation, Outcome, Seat, SlotId, Small, State, Zone, ZoneKey,
 };
 
 use super::{
-    CardType, CastDuration, DecisionId, Facing, Keyword, ObjectId, ObjectView, PlayerView, Players,
+    CardType, DecisionId, Facing, Keyword, ObjectId, ObjectRecord, ObjectView, PlayerView, Players,
     SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting, TurnView, decision_view,
     game_events, halt_view, outcome_view, own_number, stack_item,
 };
 
 mod ability_changes;
+mod drawn;
+mod marks;
 mod objects;
 pub(super) mod players;
+
+use drawn::Drawing;
+pub use drawn::Drawn;
+use marks::finish_objects;
 
 use objects::{
     class_bars, combat_view, cost_to_cast, counter_views, designations, face_down_ward,
@@ -92,21 +96,6 @@ fn status_view<L: Layout>(
     }
 }
 
-/// The views of the objects in `lists`, each list in its order.
-fn listed<'a, L: Layout>(
-    t: &'a GameTable,
-    obs: Observation<'a, L>,
-    lists: [&'a [ObjectId]; 3],
-) -> impl Iterator<Item = ObjectView> + 'a {
-    lists.into_iter().flatten().map(move |&slot| {
-        object_view(
-            t,
-            obs,
-            L::Slot::from_num(slot.0).expect("a slot of the game"),
-        )
-    })
-}
-
 /// Builds the viewer's view of `obs`'s position (the position the open decision is made in,
 /// `vellum_engine::view`) at `moment`, with `events`, the engine's events since the previous view.
 /// Everything in it, events included, comes through `obs`.
@@ -132,11 +121,30 @@ pub fn player_view_said<L: Layout>(
     events: &[Event<L>],
     said: &[crate::script::Said],
 ) -> PlayerView {
+    player_view_after(t, obs, moment, stops, events, said, None)
+}
+
+/// [`player_view_said`], equal to it in everything, drawn faster from `before`, the objects of
+/// the same viewer's latest view of the same game: those that nothing has changed since are
+/// kept from it ([`Drawn`]).
+pub fn player_view_after<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    moment: Moment<'_, L>,
+    stops: StopsSetting,
+    events: &[Event<L>],
+    said: &[crate::script::Said],
+    before: Option<&Drawn<L>>,
+) -> PlayerView {
     let turn = obs.turn();
+    let drawing = Drawing::new(t, obs, before);
     let mut objects = Vec::new();
-    let piles = |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
-        objects.extend(listed(t, obs, lists));
-    };
+    let piles =
+        |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
+            objects.extend(lists.into_iter().flatten().map(|&slot| {
+                drawing.object(L::Slot::from_num(slot.0).expect("a slot of the game"))
+            }));
+        };
     // A shared library and graveyard are sent once, as no player's
     // ([`PlayerView::shared`]).
     let shared = obs.shown().shares_zones().then(|| SharedPiles {
@@ -157,7 +165,7 @@ pub fn player_view_said<L: Layout>(
         // Unordered zones: their objects say where they are.
         for slots in [Zone::Hand, Zone::Exile].map(|zone| obs.zone(ZoneKey::Of(p, zone))) {
             let slots = slots_by_id(slots);
-            objects.extend(slots.map(|slot| object_view(t, obs, slot)));
+            objects.extend(slots.map(|slot| drawing.object(slot)));
         }
         state
     };
@@ -171,13 +179,13 @@ pub fn player_view_said<L: Layout>(
             .map(&mut player_state)
             .collect(),
     };
-    let phased_out = add_battlefield_objects(t, obs, &mut objects);
+    let phased_out = add_battlefield_objects(&drawing, &mut objects);
     let mut stack: Vec<_> = obs.stack().iter().map(|e| stack_item(t, obs, e)).collect();
     objects.extend(
         obs.stack()
             .iter()
             .filter_map(StackEntry::spell)
-            .map(|r| object_view(t, obs, r.slot)),
+            .map(|r| drawing.object(r.slot)),
     );
     // A resolving spell's card stays on the stack until its resolution ends
     // ([CR 608.2n](https://yawgatog.com/resources/magic-rules/#R6082n): "As the final part of
@@ -197,7 +205,7 @@ pub fn player_view_said<L: Layout>(
         && let Some(r) = entry.spell()
         && obs.object(r.slot).zone() == Zone::Stack
     {
-        objects.push(object_view(t, obs, r.slot));
+        objects.push(drawing.object(r.slot));
     }
     // While the other player answers a question of its resolution, the entry stays on top of
     // the viewer's stack: the viewer's own questions name it apart ([`DecisionView::resolving`]).
@@ -244,119 +252,12 @@ pub fn player_view_said<L: Layout>(
     }
 }
 
-/// Puts `objects` in slot order and marks cards their owner has permission to play from their
-/// graveyard, and cards the viewer has permission to play from exile. An exiled card's mark
-/// requires the viewer to know its face.
-///
-/// MTG Arena shows an opponent's graveyard cards that they may play (lands under Icetill
-/// Explorer, `qF4GF-vfc8Y` 32:13 and `IHPV6yRaFlk` 24:25) face up in that opponent's hand row, so
-/// the opponent's own graveyard is marked too. A permission to play from a graveyard is public:
-/// `castable_from_graveyard` reads only permissions, the graveyard and the battlefield. A shared
-/// graveyard is marked for the viewer alone, since the table shows its cards in one hand.
-fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &mut [ObjectView]) {
-    objects.sort_by_key(|o| o.slot);
-    if t.looks_at_library_top() {
-        objects::mark_revealed_tops(t, obs, objects);
-    }
-    let state = obs.shown();
-    let mut graveyard = vellum_engine::castable_from_graveyard(state, t, obs.viewer());
-    if !state.shares_zones() {
-        for opponent in state.opponents_of(obs.viewer()).in_seat_order() {
-            graveyard |= vellum_engine::castable_from_graveyard(state, t, opponent);
-        }
-    }
-    let mut exile = vellum_engine::Bitboard::EMPTY;
-    let mut exile_later = vellum_engine::Bitboard::EMPTY;
-    let mut exile_eot = vellum_engine::Bitboard::EMPTY;
-    let mut exile_adventure = vellum_engine::Bitboard::EMPTY;
-    let mut exile_warp = vellum_engine::Bitboard::EMPTY;
-    let mut exile_airbent = vellum_engine::Bitboard::EMPTY;
-    let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
-    let mut exile_foretold = vellum_engine::Bitboard::EMPTY;
-    // The cards a permanent of the viewer's exiled and lets them cast now lie at the end of the
-    // hand fan too, as every castable exiled card does.
-    exile |= vellum_engine::castable_from_exile(state, t, obs.viewer());
-    for permission in obs.cast_permissions() {
-        let (slot, terms) = (permission.card.slot, permission.terms);
-        // A plotted or foretold card wears its label wherever the viewer knows its face, which
-        // an opponent does not for a foretold card (CR 702.143a: it is exiled face down).
-        if obs.shown().object(slot).zone() == Zone::Exile && obs.knows(slot) {
-            match terms.status {
-                vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
-                vellum_card::PermitStatus::Foretold if terms.player == obs.viewer() => {
-                    exile_foretold.insert(slot);
-                }
-                _ => {}
-            }
-        }
-        if obs.shown().object(slot).zone() == Zone::Exile
-            && obs.knows(slot)
-            && let Some(def) = obs.shown().card_def(t, slot)
-            && def.face_ixs().any(|ix| {
-                let face = def.face(ix);
-                terms.allows_face(ix) && face.playable() && !face.types.intersects(Types::LAND)
-            })
-        {
-            if permission.duration == Duration::EndOfTurn {
-                exile_eot.insert(slot);
-            }
-            // Airbend exiles the card face up, so its opponents see the badge too.
-            if terms.is_airbent() {
-                exile_airbent.insert(slot);
-            }
-            if terms.player == obs.viewer() {
-                if terms.available_on(obs.turn())
-                    && vellum_engine::permission_met(state, t, &permission)
-                {
-                    exile.insert(slot);
-                } else {
-                    exile_later.insert(slot);
-                }
-                if terms.on_adventure {
-                    exile_adventure.insert(slot);
-                } else if terms.unavailable_on_turn.is_some() {
-                    exile_warp.insert(slot);
-                }
-            }
-        }
-    }
-    exile_later &= !exile;
-    for object in objects {
-        let (marked, castable) = match object.zone {
-            super::ZoneName::Graveyard => (&mut object.castable_from_graveyard, graveyard),
-            super::ZoneName::Exile => (&mut object.castable_from_exile, exile),
-            _ => continue,
-        };
-        if let Some(slot) = L::Slot::from_num(object.slot.0) {
-            *marked = castable.contains(slot);
-            if object.zone == super::ZoneName::Exile {
-                object.castable_from_exile_later = exile_later.contains(slot);
-                if exile_plotted.contains(slot) {
-                    object.exile_status = Some(super::ExileStatus::Plotted);
-                } else if exile_foretold.contains(slot) {
-                    object.exile_status = Some(super::ExileStatus::Foretold);
-                }
-                if exile_eot.contains(slot) {
-                    object.exile_permission = Some(CastDuration::EndOfTurn);
-                }
-                if exile_adventure.contains(slot) {
-                    object.exile_cast_kind = Some(super::ExileCastKind::Adventure);
-                } else if exile_warp.contains(slot) {
-                    object.exile_cast_kind = Some(super::ExileCastKind::Warp);
-                } else if exile_airbent.contains(slot) {
-                    object.exile_cast_kind = Some(super::ExileCastKind::Airbend);
-                }
-            }
-        }
-    }
-}
-
 fn add_battlefield_objects<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
+    drawing: &Drawing<'_, L>,
     objects: &mut Vec<ObjectView>,
 ) -> Vec<L::Slot> {
-    objects.extend(obs.battlefield().iter().map(|&s| object_view(t, obs, s)));
+    let Drawing { t, obs, .. } = *drawing;
+    objects.extend(obs.battlefield().iter().map(|&s| drawing.object(s)));
     // The other cards of each merged permanent, which the UI draws under it ([CR 731.2b]: "As
     // an object merges with a permanent, that object leaves its previous zone and becomes part
     // of an object on the battlefield").
@@ -399,7 +300,7 @@ fn add_battlefield_objects<L: Layout>(
     // [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
     let phased_out = slots_by_id(obs.phased_out());
     let phased_out: Vec<L::Slot> = phased_out.collect();
-    objects.extend(phased_out.iter().map(|&s| object_view(t, obs, s)));
+    objects.extend(phased_out.iter().map(|&s| drawing.object(s)));
     phased_out
 }
 
@@ -440,7 +341,7 @@ pub fn hold_back_activation_being_paid<L: Layout>(view: &mut PlayerView, s: &Sta
     }
 }
 
-/// Sets [`ObjectView::printing`] of each object in `view` whose card the viewer knows, to
+/// Sets [`ObjectRecord::printing`] of each object in `view` whose card the viewer knows, to
 /// `printing` of its object ID: which of its name's printings the slot shows, the same in both
 /// seats' views (`crate::printings`). An object the viewer does not know shows none, so a
 /// card's art says nothing about which card it is.
@@ -449,7 +350,11 @@ pub fn show_printings(
     printing: impl Fn(ObjectId) -> Option<vellum_card_records::PrintingIx>,
 ) {
     for o in &mut view.objects {
-        o.printing = o.name.as_ref().and_then(|_| printing(o.slot));
+        let shown = o.name.as_ref().and_then(|_| printing(o.slot));
+        // Writing to an object kept from the view before copies its record.
+        if o.printing != shown {
+            o.printing = shown;
+        }
     }
 }
 
@@ -530,7 +435,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let chosen = obs.shown().chosen(slot);
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(obs, slot, on_battlefield, !class_bars.is_empty());
-    ObjectView {
+    ObjectView::from(ObjectRecord {
         slot: ObjectId(slot.num()),
         zone: o.zone().into(),
         owner,
@@ -624,7 +529,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         exile_cast_kind: None,
         exile_status: None,
         designations,
-    }
+    })
 }
 
 /// Whether the card in `slot`, owned by the viewer's `owner` side, lies in the viewer's library

@@ -1,5 +1,6 @@
 //! The game's board in the layout it is in, and the copies of a state that undo points hold.
 
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::sync::Arc;
 
 use vellum_engine::chance::Chance;
@@ -11,6 +12,7 @@ use vellum_engine::{
 };
 
 use crate::perturb::Dealt;
+use crate::protocol::{Drawn, PlayerView};
 
 /// The game's state and the engine's working memory for it, in one layout.
 pub(super) struct Board<L: Layout> {
@@ -18,6 +20,61 @@ pub(super) struct Board<L: Layout> {
     pub(super) scratch: Scratch<L>,
     /// Working memory for looking ahead in a copy of the state, whose events are dropped.
     pub(super) peek: Scratch<L>,
+    pub(super) drawings: Drawings<L>,
+}
+
+/// What each seat's latest view drew, which its next view keeps the unchanged objects of
+/// ([`Drawn`]).
+pub(super) struct Drawings<L: Layout> {
+    seats: [Option<Drawn<L>>; Seat::MAX],
+    /// Every view is compared with one drawn in full ([`Game::check_drawings`]).
+    pub(super) checked: bool,
+}
+
+impl<L: Layout> Drawings<L> {
+    /// Nothing drawn yet, in a game that starts at `state`. A debug build checks one game in
+    /// 16, by its starting position, so that a game is either always checked or never.
+    fn of_game(state: &State<L>) -> Self {
+        let sampled = || {
+            let mut hash = DefaultHasher::new();
+            state.hash(&mut hash);
+            hash.finish().is_multiple_of(16)
+        };
+        Self::checking(cfg!(debug_assertions) && sampled())
+    }
+
+    fn checking(checked: bool) -> Self {
+        Self {
+            seats: std::array::from_fn(|_| None),
+            checked,
+        }
+    }
+
+    /// The view that `draw` gives `viewer` from what their latest view drew.
+    ///
+    /// # Panics
+    ///
+    /// In a checked game, if its objects are not those `draw` gives with nothing to keep.
+    pub(super) fn view(
+        &self,
+        viewer: Seat,
+        draw: impl Fn(Option<&Drawn<L>>) -> PlayerView,
+    ) -> PlayerView {
+        let view = draw(self.seats[viewer.index()].as_ref());
+        if self.checked {
+            let full = draw(None);
+            for (kept, drawn) in view.objects.iter().zip(&full.objects) {
+                assert_eq!(kept, drawn, "a view keeps an object that has changed");
+            }
+            assert_eq!(view.objects.len(), full.objects.len());
+        }
+        view
+    }
+
+    /// `drawn` is what `viewer`'s latest view drew.
+    pub(super) fn keep(&mut self, viewer: Seat, drawn: Drawn<L>) {
+        self.seats[viewer.index()] = Some(drawn);
+    }
 }
 
 /// The game in the layout it is in (architecture §4.1): [`Small`], the layout search runs on,
@@ -73,6 +130,7 @@ impl Boards {
             state: *state,
             scratch: Scratch::recording(),
             peek: Scratch::new(),
+            drawings: Drawings::of_game(state),
         }))
     }
 
@@ -84,6 +142,7 @@ impl Boards {
                 state: State::clone(state),
                 scratch: Scratch::recording(),
                 peek: Scratch::new(),
+                drawings: Drawings::of_game(state),
             })),
         }
     }
@@ -97,10 +156,12 @@ impl Boards {
         let mut scratch = Scratch::new();
         scratch.events = b.scratch.events.relayout();
         scratch.events.truncate(events);
+        let drawings = Drawings::checking(b.drawings.checked);
         *self = Boards::Large(Box::new(Board {
             state: before.widen(),
             scratch,
             peek: Scratch::new(),
+            drawings,
         }));
     }
 

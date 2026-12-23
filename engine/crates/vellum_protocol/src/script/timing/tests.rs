@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use super::conventions::DATA;
 use super::{case_of, effects_of, time_script, timing_of};
 use crate::protocol::{
-    CardHandling, Counter, CounterAction, Mana, ObjectId, ObjectView, PaidCost, Side, StackItem,
-    Step as TurnStep, TargetRef, Why, ZoneName,
+    CardHandling, Counter, CounterAction, Mana, ObjectId, ObjectRecord, ObjectView, PaidCost, Side,
+    StackItem, Step as TurnStep, TargetRef, Why, ZoneName,
 };
 use crate::script::{
     Act, AffectTone, Arrow, Entry, Fact, Mark, Notice, Script, Span, Step, Stream, Subject, Table,
@@ -633,10 +633,10 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
     let copy = Act::Appear {
         from: ZoneName::Nowhere,
         why: Why::Created,
-        object: ObjectView {
+        object: ObjectView::from(ObjectRecord {
             token: true,
-            ..card(512, ZoneName::Stack, Side::YOU)
-        },
+            ..card(512, ZoneName::Stack, Side::YOU).into_record()
+        }),
         at: None,
         item: Some(StackItem::Spell {
             slot: ObjectId(512),

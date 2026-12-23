@@ -440,10 +440,17 @@ pub fn cost_in_hand<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<ManaCost<u64>> {
-    if t.rules_of(RuleKind::SpellCost).is_empty() && !t.can(Capability::Mayhem) {
+    if !costs_in_hand_change(t) {
         return None;
     }
     changed_cost_in_hand(s, t, slot)
+}
+
+/// Whether [`cost_in_hand`] can say a cost in this game: some card of it changes what spells
+/// cost, or has mayhem. Otherwise it is none for every card.
+#[inline]
+pub fn costs_in_hand_change(t: &GameTable) -> bool {
+    !t.rules_of(RuleKind::SpellCost).is_empty() || t.can(Capability::Mayhem)
 }
 
 #[cold]

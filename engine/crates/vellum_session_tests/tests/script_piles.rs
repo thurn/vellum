@@ -18,7 +18,7 @@ use vellum_cards::names::{
 use vellum_engine::state::{Continuous, Duration, Permission};
 use vellum_engine::{Observation, Seat, State, TurnStep, Zone, ZoneKey};
 use vellum_protocol::protocol::{
-    CardType, Counter, ObjectId, ObjectView, PlayerView, Side, StackItem, ZoneName,
+    CardType, Counter, ObjectId, ObjectRecord, ObjectView, PlayerView, Side, StackItem, ZoneName,
 };
 use vellum_protocol::script::{Act, Table, Tally};
 use vellum_scenario::prelude::{Action, P0, P1, Resolve, Scenario, advance_to};
@@ -564,10 +564,10 @@ fn an_intermediate_zone_move_keeps_the_cards_printing() {
 
     let mut after = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
     after.players.you_mut().graveyard.push(slot);
-    after.objects.push(ObjectView {
+    after.objects.push(ObjectView::from(ObjectRecord {
         zone: ZoneName::Graveyard,
-        ..card
-    });
+        ..card.into_record()
+    }));
     after.events = vec![
         GameEvent::ZoneChange {
             slot,
