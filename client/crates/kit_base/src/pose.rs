@@ -352,6 +352,10 @@ pub struct Segment {
     /// a script laid out again as it starts can move it with that time; `None` for one no step
     /// made, which stays where it is.
     pub step: Option<StepTime>,
+    /// Whether the rest of its step's act was dropped because a later step moves the object on
+    /// from where this segment leaves it. Until that step begins, the object is held in the
+    /// middle of an act, not at rest.
+    pub cut: bool,
 }
 
 impl Segment {
@@ -368,6 +372,7 @@ impl Segment {
             shape: Shape::Line,
             turning: None,
             step: None,
+            cut: false,
         }
     }
 }
