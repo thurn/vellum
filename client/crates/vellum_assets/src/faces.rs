@@ -143,14 +143,32 @@ impl MatchFace {
     #[must_use]
     pub fn with_printed_type_line(mut self, printed: Option<String>) -> Self {
         if printed.is_some() {
-            let suffix = format!("-type-{:08x}", fnv(&self.text.type_line));
+            let mut suffix = format!("-type-{:08x}", fnv(&self.text.type_line));
+            self.printed_type_line = printed;
+            if self.hides_stats() {
+                // Older cached pictures of the same type line still show the printed stats.
+                suffix.push_str("-no-stats");
+            }
             self.key.push_str(&suffix);
             if let Some(fallback) = &mut self.fallback {
                 fallback.key.push_str(&suffix);
             }
         }
-        self.printed_type_line = printed;
         self
+    }
+
+    /// Whether this face hides its printed power and toughness: an effect changed its type line
+    /// from a creature's to one that is not a creature's, as Hydro-Man, Fluid Felon's is while
+    /// he is a land. A Vehicle's printed type line is not a creature's, so its face keeps them.
+    #[must_use]
+    pub fn hides_stats(&self) -> bool {
+        let creature = |line: &str| {
+            line.split(|c: char| !c.is_alphanumeric())
+                .any(|word| word == "Creature")
+        };
+        self.text.power.is_some()
+            && self.printed_type_line.as_deref().is_some_and(creature)
+            && !creature(&self.text.type_line)
     }
 
     /// Makes this face show `title` over the name its scan prints. Each name is a picture of its

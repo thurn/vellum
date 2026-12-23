@@ -465,11 +465,13 @@ restore the old behavior.
 - **A permanent that is not yet a creature.** A permanent counting down its
   impending cost is dimmed in the noncreature row beside the lands. Its round
   badge shows its time counters. Its creature stats and place in the creatures'
-  row appear on the counter step that makes it a creature. The smaller, dark
-  permanent with an impending counter stands to the right of the lands, away
-  from the creatures, from both seats. Its stats appear as the last counter
-  comes off, and it slides into the creatures' row (6aai5sMxV1o 5:10.5,
-  EyXrltZ1IBE 3:10.0, G-0349Izc0U 5:16.1).
+  row appear on the counter step that makes it a creature. A creature card that
+  is not a creature for any other reason, such as Hydro-Man, Fluid Felon while
+  he is a land, also shows no power and toughness, and the ones printed on its
+  face are covered. The smaller, dark permanent with an impending counter stands
+  to the right of the lands, away from the creatures, from both seats. Its stats
+  appear as the last counter comes off, and it slides into the creatures' row
+  (6aai5sMxV1o 5:10.5, EyXrltZ1IBE 3:10.0, G-0349Izc0U 5:16.1).
 - **A permanent that skips its next untap.** A permanent that will not untap
   during its controller's next untap step, because an effect said so or because
   it was exerted, wears a chain badge in its top corner, beside the lock when it

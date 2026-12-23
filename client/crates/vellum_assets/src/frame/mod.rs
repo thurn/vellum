@@ -14,7 +14,8 @@
 //! scan with the current cost on a dark band over the printed cost ([`cost_over`]). A face whose
 //! rules text a text-changing effect altered is its scan unchanged: the inspector says the new
 //! words. A face whose type line an effect changed is its scan with the current type line over
-//! the printed one ([`type_line_over`]).
+//! the printed one ([`type_line_over`]), and without its printed power and toughness when it is
+//! no longer a creature ([`stats_over`]).
 //! The chooser and the stack show modes over the scan's rules box ([`mode_over`]).
 //!
 //! The frame's colors and lengths are the web stylesheets' own values, so that both clients draw
@@ -33,6 +34,7 @@ mod look;
 mod mode;
 mod paint;
 mod plate;
+mod stats;
 mod type_line;
 
 use std::cell::{Cell, RefCell};
@@ -44,6 +46,7 @@ use tiny_skia::{Pixmap, Point, Shader};
 pub use back::card_back;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
+pub use stats::stats_over;
 pub use type_line::{title_over, type_line_over};
 
 use crate::encode::dimensions;
@@ -376,7 +379,8 @@ fn draw_frame(
         .filter(|cost| !cost.is_empty() && g.variant == Variant::Full);
     draw_name(canvas, text, &g, name, mana_cost);
     draw_art(canvas, &g, name, key, palette, accent);
-    let has_stats = printed.power.is_some() && printed.toughness.is_some();
+    let printed_stats =
+        (printed.power.as_ref().zip(printed.toughness.as_ref())).filter(|_| !face.hides_stats());
     if let (Some(type_bar), Some(rules)) = (g.type_bar, g.rules) {
         draw_bar(canvas, type_bar, palette, accent, 0.12 * 0.8 * em);
         let type_style = TextStyle {
@@ -399,7 +403,7 @@ fn draw_frame(
                 type_bar.y + (type_bar.height - set.height) / 2.0,
             ),
         );
-        let foot = has_stats || printed.loyalty.is_some();
+        let foot = printed_stats.is_some() || printed.loyalty.is_some();
         if let Some(adventure) = adventure {
             draw_adventure_rules(canvas, text, rules, palette, printed, adventure, foot, em);
         } else {
@@ -407,7 +411,7 @@ fn draw_frame(
         }
     }
     if stats {
-        if let (Some(power), Some(toughness)) = (&printed.power, &printed.toughness) {
+        if let Some((power, toughness)) = printed_stats {
             draw_stats(canvas, text, &g, palette, power, toughness);
         } else if let Some(loyalty) = &printed.loyalty {
             draw_loyalty(canvas, text, &g, loyalty);

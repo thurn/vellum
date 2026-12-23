@@ -1022,7 +1022,7 @@
     {
       "kind": "settled",
       "name": "A permanent that is not yet a creature",
-      "rule": "A permanent counting down its impending cost is dimmed in the noncreature row beside the lands. Its round badge shows its time counters. Its creature stats and place in the creatures' row appear on the counter step that makes it a creature.",
+      "rule": "A permanent counting down its impending cost is dimmed in the noncreature row beside the lands. Its round badge shows its time counters. Its creature stats and place in the creatures' row appear on the counter step that makes it a creature. A creature card that is not a creature for any other reason, such as Hydro-Man, Fluid Felon while he is a land, also shows no power and toughness, and the ones printed on its face are covered.",
       "arena": {
         "does": "The smaller, dark permanent with an impending counter stands to the right of the lands, away from the creatures, from both seats. Its stats appear as the last counter comes off, and it slides into the creatures' row.",
         "evidence": [

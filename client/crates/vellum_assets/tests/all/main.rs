@@ -14,3 +14,4 @@ mod leftovers;
 mod light;
 mod literal_glyphs;
 mod packer;
+mod stats;

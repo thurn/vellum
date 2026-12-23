@@ -49,7 +49,7 @@ use crate::cache::{self, CacheKey};
 use crate::encode::{ENCODER_VERSION, Format, Layer, decode, encode, encode_cutout};
 use crate::faces::{MatchFace, MatchFaces};
 use crate::frame::{
-    card_back, cost_over, frame, mode_over, plate_over, title_over, type_line_over,
+    card_back, cost_over, frame, mode_over, plate_over, stats_over, title_over, type_line_over,
 };
 use crate::placeholder::Placeholders;
 use crate::{Prepared, Upload};
@@ -676,15 +676,15 @@ fn cache_file(shared: &Shared, job: &Job, key: &str) -> PathBuf {
     .file(&shared.faces_dir)
 }
 
-/// The face's pixels from its scan's bytes: the scan scaled to the face's size, and for a face
-/// that shows an ability on the stack, its plate and any title of its own drawn over it (a
-/// plate's English text stays English over a localized scan), for a face whose cost a reduction changed, the current
-/// cost drawn over the printed one, for a face whose type line an effect changed, the current
-/// type line over the printed one, and for a face that shows one mode of a modal spell, that
-/// mode's words in the rules box. A scan is never replaced by a drawn card.
+/// The face's pixels from its scan's bytes: the scan scaled to the face's size, with what the
+/// game changed drawn over it. That is the current cost, the current type line, the frame in
+/// place of a noncreature's power and toughness, a modal spell's chosen mode, and an ability's
+/// plate (whose English text stays English over a localized scan) and title. Each function
+/// leaves a face it does not concern as it is. A scan is never replaced by a drawn card.
 fn from_scan(bytes: &[u8], face: &MatchFace, size: FaceSize) -> Option<Vec<u8>> {
     let pixels = decode(bytes, size).ok()?;
-    let pixels = type_line_over(cost_over(pixels, face, size), face, size);
+    let pixels = stats_over(cost_over(pixels, face, size), face, size);
+    let pixels = type_line_over(pixels, face, size);
     let pixels = mode_over(pixels, face, size);
     Some(title_over(plate_over(pixels, face, size), face, size))
 }
