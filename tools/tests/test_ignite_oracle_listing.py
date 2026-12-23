@@ -9,8 +9,10 @@ import json
 import os
 import sqlite3
 import sys
+from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -275,6 +277,39 @@ def test_parallel_batches_preserve_listing_digests_and_cache_rows(
             ).fetchall()
 
     assert rows(parallel) == rows(serial)
+
+
+def test_an_export_uses_the_cores_its_grant_gains(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A listing that starts on one core exports in this process, and in worker processes once
+    Ignite raises the number in its cores file."""
+    listing = adapter.oracle_listing
+    grant: Path = tmp_path / "cores"
+    grant.write_text("1", encoding="utf-8")
+    monkeypatch.setenv("IGNITE_CORES_FILE", str(grant))
+    monkeypatch.setattr(listing, "BATCH", 1)
+    monkeypatch.setattr(listing, "MAX_WORKERS", 2)
+
+    def dumped() -> Iterator[Any]:
+        for i in range(5):
+            if i == 2:
+                grant.write_text("2", encoding="utf-8")
+            entry: dict[str, object] = {"card": "Opt", "name": str(i)}
+            yield adapter.oracle_listing.Listed(entry, f"hash {i}", i, pending=entry)
+
+    with listing.Cache.open(tmp_path / "exports.sqlite", "key") as cache:
+        listing.finish(dumped(), cache, exporting_process)
+        found = cache.get([f"hash {i}" for i in range(5)])
+    here = str(os.getpid())
+    assert found["hash 0"] == here
+    assert here not in {found[f"hash {i}"] for i in (2, 3, 4)}
+
+
+def exporting_process(
+    entries: list[dict[str, object]], _indices: list[int]
+) -> dict[str, str]:
+    return {oracle_exports.label(entry): str(os.getpid()) for entry in entries}
 
 
 def _full_gate_lines(

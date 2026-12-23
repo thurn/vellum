@@ -120,7 +120,8 @@ resources = ["oracle"]
 # 30 minutes, to run lists that took seconds.
 list_without_resources = true
 cores = 2
-# The listing can export batches of uncached scenarios in parallel.
+# The dump and the export of uncached scenarios run in parallel. Both read their grant again
+# while they run, so a listing that starts on one core uses the cores Ignite adds.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
 # The listing comes from what a built program does, which comments cannot change, so a change

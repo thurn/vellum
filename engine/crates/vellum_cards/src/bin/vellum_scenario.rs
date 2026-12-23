@@ -16,7 +16,7 @@
 //! it: there are hundreds, and no sweep plays them all. When a `--card` names cards, only
 //! their generated scenarios are made, so another card can't crash the dump. The lines are sorted by card, then by
 //! scenario name, and are the same however many threads write them: one per core, or as many
-//! as `IGNITE_CORES` grants. `--names FILE` writes only the scenarios FILE names, one
+//! as Ignite grants while it runs (`IGNITE_CORES_FILE`, `IGNITE_CORES`). `--names FILE` writes only the scenarios FILE names, one
 //! `CARD / SCENARIO` per line, and `--cards FILE` writes only the scenarios of the cards FILE
 //! names, one `CARD` per line; both skip generating derived scenarios, choosing witnesses, and
 //! generating random seeds for cards they do not select. `--page OFFSET SIZE` takes a page of
@@ -284,8 +284,12 @@ fn dump_lines(
     wanted.retain(|(card, s)| dump.wants(card, s.name));
     wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
 
-    let threads = cores();
-    for chunk in wanted.chunks(threads * 16) {
+    let mut rest = wanted.as_slice();
+    while !rest.is_empty() {
+        // Asked for each chunk, because the grant can change while the dump runs.
+        let threads = cores();
+        let (chunk, after) = rest.split_at(rest.len().min(threads * 16));
+        rest = after;
         // One contiguous part of the chunk per thread, joined in order.
         let parts: Vec<Vec<String>> = std::thread::scope(|scope| {
             let handles: Vec<_> = chunk
@@ -312,18 +316,21 @@ fn dump_lines(
     Ok(())
 }
 
-/// The threads a command shares its cards among, as many as [`cores`].
+/// The threads a command shares its cards among, as many as [`cores`] says while it works.
 fn crew() -> Crew {
-    Crew::new(cores())
+    Crew::following(cores)
 }
 
-/// The threads a command runs: one per core, within Ignite's grant (`IGNITE_CORES`) when it
-/// runs under the daemon.
+/// The threads a command runs now: one per core, within Ignite's grant when it runs under the
+/// daemon. The daemon keeps the grant's current size in the file `IGNITE_CORES_FILE` names, and
+/// `IGNITE_CORES` is the size it started with.
 fn cores() -> usize {
     let available = std::thread::available_parallelism().map_or(4, usize::from);
-    std::env::var("IGNITE_CORES")
-        .ok()
-        .and_then(|value| value.parse::<std::num::NonZeroUsize>().ok())
+    let size = |text: String| text.trim().parse::<std::num::NonZeroUsize>().ok();
+    std::env::var_os("IGNITE_CORES_FILE")
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(size)
+        .or_else(|| std::env::var("IGNITE_CORES").ok().and_then(size))
         .map_or(available, |grant| grant.get().min(available))
 }
 

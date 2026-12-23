@@ -38,7 +38,6 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
-from itertools import chain
 from multiprocessing import get_context
 from pathlib import Path
 from typing import cast
@@ -334,6 +333,10 @@ class Page:
                 yield line
 
 
+# The most export processes one listing starts. `ProcessPoolExecutor` allows 61 on Windows.
+MAX_WORKERS: int = min(os.cpu_count() or 1, 61)
+
+
 def granted_cores() -> int:
     """Read the grant's file when available, with the initial grant as a fallback."""
     if cores_file := os.environ.get("IGNITE_CORES_FILE"):
@@ -345,7 +348,9 @@ def granted_cores() -> int:
 
 
 def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
-    """Export misses in batches. The listing process commits the results in batch order."""
+    """Export misses in batches. The listing process commits the results in batch order. The
+    grant is read again for each batch, so a listing that starts on one core uses the cores
+    Ignite adds while it runs."""
 
     def arguments(part: Sequence[Listed]) -> tuple[list[dict[str, object]], list[int]]:
         return [cast(dict[str, object], item.pending) for item in part], [
@@ -381,29 +386,27 @@ def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
             yield tuple(part)
 
     batches = parts()
-    first = next(batches, ())
-    if not first:
-        return
-    workers = granted_cores()
-    second = next(batches, ()) if workers > 1 else ()
-    if not second:
-        for part in chain((first,), batches):
-            save(part, export(*arguments(part)))
-        return
-
-    if sys.platform == "win32":
-        workers = min(workers, 61)  # ProcessPoolExecutor's Windows limit.
-    # Spawn without inheriting the listing's SQLite connection or the dump's open pipe.
-    pool = cache.pool
-    if pool is None:
-        pool = ProcessPoolExecutor(workers, mp_context=get_context("spawn"))
-        cache.pool = pool
+    part = next(batches, ())
     pending: deque[tuple[tuple[Listed, ...], Future[dict[str, str]]]] = deque()
-    for part in chain((first, second), batches):
-        pending.append((part, pool.submit(export, *arguments(part))))
+    while part:
+        workers = min(granted_cores(), MAX_WORKERS)
+        # One core, or a single batch, is not worth a worker process.
+        following = next(batches, ()) if workers > 1 or pending else None
+        if not pending and not following:
+            save(part, export(*arguments(part)))
+            part = next(batches, ()) if following is None else following
+            continue
+        if cache.pool is None:
+            # Spawn without inheriting the listing's SQLite connection or the dump's open pipe.
+            # The pool starts a process only when a batch finds none idle.
+            cache.pool = ProcessPoolExecutor(
+                MAX_WORKERS, mp_context=get_context("spawn")
+            )
+        pending.append((part, cache.pool.submit(export, *arguments(part))))
         # Bound the parsed dump held by an eager listing, even on a completely cold cache.
-        if len(pending) == workers:
+        while len(pending) >= workers:
             ready, result = pending.popleft()
             save(ready, result.result())
+        part = following or ()
     for ready, result in pending:
         save(ready, result.result())
