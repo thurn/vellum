@@ -31,11 +31,8 @@ pub static CARD: CardDef = Printed::OmegaHeartlessEvolution
         },
     ]))
     .target(
-        &TargetSpec::permanent(Filter::All(&[
-            Filter::Not(&Filter::Types(Types::LAND)),
-            Filter::Whose(&Players::EachOpponent),
-        ]))
-        .for_each_opponent(),
+        &TargetSpec::permanent(Filter::Not(&Filter::Types(Types::LAND)))
+            .for_each_opponent(),
     )])
     .flavor_words(&[FlavorWord::new(0, "Wave Cannon")])
     .card();

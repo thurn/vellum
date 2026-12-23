@@ -104,7 +104,13 @@ impl Ctx {
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
-            Effect::Tap(objects) => vec![format!("tap {}", self.objects(objects))],
+            Effect::Tap(objects) => {
+                // "For each opponent, tap up to one target ..." leads its sentence.
+                let each = matches!(objects, Objects::Target(spec)
+                    if self.targets.get(spec.index()).is_some_and(|t| t.per_opponent));
+                let lead = if each { "for each opponent, " } else { "" };
+                vec![format!("{lead}tap {}", self.objects(objects))]
+            }
             Effect::Untap(objects) => vec![self.acts(("untap", "untaps"), objects, "")],
             Effect::PhaseOut(objects) => vec![self.phase_out(objects)],
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],

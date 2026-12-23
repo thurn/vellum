@@ -420,6 +420,9 @@ fn domain_of_kind<L: Layout>(
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
     }
+    if spec.per_opponent {
+        within = restricted::opponents(s, within, you);
+    }
     TargetSet {
         objects: within,
         players,

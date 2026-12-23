@@ -60,7 +60,7 @@ pub(crate) fn decision<L: Layout>(
             let most = match spec.different {
                 Some(quality) => different::most(s, t, options, quality),
                 None if restricted::restricts(spec) => {
-                    restricted::most(s, spec, c.player, options)
+                    restricted::most(s, spec, options)
                 }
                 None => options.count(s),
             };

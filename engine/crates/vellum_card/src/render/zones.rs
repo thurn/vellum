@@ -754,10 +754,14 @@ impl Ctx {
         let Objects::Target(spec) = objects else {
             return false;
         };
-        let yours = |filter: &Filter| matches!(filter, Filter::Whose(Players::You));
+        let yours =
+            |filter: &Filter| matches!(filter, Filter::Whose(Players::You) | Filter::Owned(Players::You));
         self.targets.get(spec.index()).is_some_and(|t| {
-            t.kind == crate::TargetKind::GraveyardCard
-                && t.filter
+            matches!(
+                t.kind,
+                crate::TargetKind::GraveyardCard | crate::TargetKind::GraveyardOrExiledCard
+            ) && t
+                .filter
                     .conjunction()
                     .map_or_else(|| yours(&t.filter), |parts| parts.iter().any(yours))
         })
