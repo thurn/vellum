@@ -47,6 +47,8 @@ pub struct LinkedCopy<L: Layout = Small> {
     pub card: L::Card,
     pub face: FaceIx,
     pub ability: AbilityIx,
+    /// The player who chose, under whose control the permanent enters.
+    pub controller: Seat,
     /// The object it copied, as it was when it was chosen.
     pub copied: ObjectRef<L>,
 }
