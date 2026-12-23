@@ -12,7 +12,7 @@ use crate::prelude::*;
 
 /// "Target instant or sorcery card from your graveyard or exiled card with flashback you own".
 const CARD_TO_RETURN: Filter = Filter::All(&[
-    Filter::Owned(Players::You),
+    Filter::Owned(&Players::You),
     Filter::AnyOf(&[
         Filter::All(&[
             Filter::InZone(Zone::Graveyard),
