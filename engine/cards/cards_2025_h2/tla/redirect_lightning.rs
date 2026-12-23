@@ -5,7 +5,7 @@
 //! As an additional cost to cast this spell, pay 5 life or pay {2}.
 //! Change the target of target spell or ability with a single target.
 // End of the generated card header.
-// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
