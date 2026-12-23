@@ -27,8 +27,12 @@
 //! - A check that failed at `master` in a sweep that a train preempted is filed by the next
 //!   sweep, which reads its failure from the result cache.
 //! - A `[train] helpers` machine that is not a canonical host sweeps `master`'s portable checks
-//!   (those whose result key names no platform) whenever the hub has no train batch for it, and
-//!   stops before its next batch once one is free. Trains ran back to back on December 17:
+//!   (those whose result key names no platform) and those of its own platform, whenever the hub
+//!   has no train batch for it, and stops before its next batch once one is free. It leaves
+//!   machine-relative checks, whose results belong to one machine, to the canonical host. Until
+//!   December 22 it swept portable checks alone, so a family keyed to macOS waited for the
+//!   canonical macOS host, which verified trains all that day and swept for under 30 minutes.
+//! - Families keyed to a platform run before portable ones, which more machines can run. Trains ran back to back on December 17:
 //!   train 6 was cut 52 seconds after train 5 promoted, so the macOS host never swept, and the
 //!   checks train 5 deferred waited for helpers that had nothing to run. Each machine cuts the
 //!   same batches and claims each from the hub before running it (see `families`), so the
@@ -123,7 +127,7 @@ impl TipVerifier {
         })
     }
 
-    /// The sweep of `master`'s portable checks on a `[train] helpers` machine that is not a
+    /// The sweep of `master`'s portable and own-platform checks on a `[train] helpers` machine that is not a
     /// canonical host, when `[train] sweep_deferred` is on and it has not swept `master` yet.
     pub(in crate::tip) fn helper_sweep_target(&self, ctx: &Context) -> Option<Selected> {
         if !ctx.config.train_helper(&self.host) || self.machine_is_off() {
@@ -285,8 +289,8 @@ impl TipVerifier {
         Ok(Ok(listing?))
     }
 
-    /// Runs this platform's checks that have no verdict at `master`, or a helper's portable
-    /// ones, oldest newest result first, and files a regression for each failure (see the
+    /// Runs this platform's checks that have no verdict at `master`, or the ones a helper
+    /// sweeps (see `sweep_scope`), oldest newest result first, and files a regression for each failure (see the
     /// module documentation).
     fn sweep_deferred(
         &mut self,
@@ -317,7 +321,7 @@ impl TipVerifier {
         };
         require_running()?;
         let host = self.host.clone();
-        sweep_scope(ctx, &host, platform, &mut listing);
+        sweep_scope(ctx, self, platform, &mut listing);
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
         if let Some(by) = self.yield_to_train(ctx, "the deferred checks", master) {
@@ -518,9 +522,10 @@ impl TipVerifier {
     }
 }
 
-/// Keeps the checks of `listing` that `host`'s sweep runs, and marks them runnable here: a
-/// helper's portable checks, or a canonical host's own platform's checks. A canonical host that
-/// is also a `[train] helpers` machine keeps the portable checks of its `families` as well.
+/// Keeps the checks of `listing` that `verifier`'s sweep runs, and marks them runnable here: a
+/// helper's portable checks and its own platform's checks that are not machine-relative, or a
+/// canonical host's own platform's checks. A canonical host that is also a `[train] helpers`
+/// machine keeps the portable checks of its `families` as well.
 /// cygnus is the canonical Linux host, but trains give every portable family to macOS, so its
 /// sweeps listed none of them, and `script` went 60 hours without a verdict at `master` while
 /// cygnus sat idle.
@@ -531,11 +536,14 @@ impl TipVerifier {
 /// nothing, so `client-interface` went more than a day without a verdict there. Checks switched
 /// off are marked too, because every machine cuts its batches over them and must cut the same
 /// batches to claim them from the hub.
-fn sweep_scope(ctx: &Context, host: &str, platform: Option<Os>, listing: &mut TipSet) {
+fn sweep_scope(ctx: &Context, verifier: &TipVerifier, platform: Option<Os>, listing: &mut TipSet) {
+    let host = verifier.host.as_str();
     let Some(platform) = platform else {
-        listing.portable_only();
+        listing.helper_only(verifier.local_platform(ctx));
         for check in listing.checks.iter_mut().chain(listing.off.iter_mut()) {
-            check.runnable = runs_on(ctx, host, &check.family);
+            // The listing already says whether this machine can run a check of its platform.
+            check.runnable = (check.key.platform.is_none() || check.runnable)
+                && runs_on(ctx, host, &check.family);
         }
         return;
     };
@@ -592,12 +600,20 @@ fn unaccounted(pending: &[&TipCheck], runs: &[TipRun], elsewhere: &Elsewhere) ->
 }
 
 /// Puts the families, and each family's batches, in the order of their first check in
-/// `to_run`, which the sweep sorted oldest newest result first.
+/// `to_run`, which the sweep sorted oldest newest result first. Families keyed to a platform
+/// come before all portable ones: only machines of that platform can run them, and a sweep is
+/// often cut short by a train. A portable family with a check that never ran sorts before every
+/// family without one, so large families with new checks took the whole of each short sweep.
 pub(in crate::tip) fn oldest_first(queue: &mut [FamilyBatches], to_run: &[&TipCheck]) {
     let rank: HashMap<&CheckName, usize> = to_run
         .iter()
         .enumerate()
         .map(|(i, check)| (&check.check, i))
+        .collect();
+    let native: HashSet<&str> = to_run
+        .iter()
+        .filter(|check| check.key.platform.is_some())
+        .map(|check| check.family.as_str())
         .collect();
     let first = |names: &[CheckName]| {
         names
@@ -609,11 +625,11 @@ pub(in crate::tip) fn oldest_first(queue: &mut [FamilyBatches], to_run: &[&TipCh
     for (_, batches) in queue.iter_mut() {
         batches.sort_by_cached_key(|(_, names)| first(names));
     }
-    queue.sort_by_cached_key(|(_, batches)| {
-        batches
-            .iter()
-            .map(|(_, names)| first(names))
-            .min()
-            .unwrap_or(usize::MAX)
+    queue.sort_by_cached_key(|(family, batches)| {
+        let oldest = batches.iter().map(|(_, names)| first(names)).min();
+        (
+            !native.contains(family.as_str()),
+            oldest.unwrap_or(usize::MAX),
+        )
     });
 }

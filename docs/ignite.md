@@ -5011,7 +5011,10 @@ generation it has passed.
   promotion those are the checks the train deferred. The check whose newest
   result, at any input hash, is oldest runs first: this replaces the six-hour
   staleness rule (`STALE_S`) of continuous tip verification with "oldest first".
-  Families and their batches run in the order of their oldest check.
+  Families and their batches run in the order of their oldest check, with every
+  family keyed to a platform before the portable ones. Only machines of that
+  platform can run those, and a train often cuts a sweep short after a few
+  minutes, which large portable families with new checks used to fill.
 - It runs in the `tip` class on the cores train verification leaves free. Before
   each family and batch, once its listing is made, and each minute while a batch
   runs, it asks the hub whether a train needs its platform: a new cut, a
@@ -5041,17 +5044,22 @@ generation it has passed.
   defers or reverts a train, and later trains defer the failing check until one
   carries its fix.
 - A `[train] helpers` machine that is not a canonical host sweeps the portable
-  checks at `master` (those whose result key names no platform) whenever the hub
-  has no train batch for it, and stops before its next batch once one is free.
-  On December 17 train 6 was cut 52 seconds after train 5 promoted. The macOS
-  host spent all of its time verifying trains and never swept, while the helpers
-  had nothing to run. Every machine cuts the same batches and claims each one
-  from the hub before it runs it, so the canonical host and the helpers split a
-  sweep without running a batch twice. A helper runs the families its `families`
-  list names, as it does for a train's portable batches, and files failures as
-  the canonical host does. It ignores its `tip_families`, which in ordinary tip
-  rounds leaves portable families to the Macs: until December 18 that list kept
-  cygnus from sweeping `client-interface` and `script`.
+  checks at `master` (those whose result key names no platform) and the checks
+  keyed to its own platform, whenever the hub has no train batch for it, and
+  stops before its next batch once one is free. It leaves `machine_relative`
+  checks to the canonical host. Until December 22 it swept portable checks
+  alone. That day jarvis verified trains almost without a break and swept for
+  under 30 minutes, so `client-platform-test`, which is keyed to macOS, went
+  over 24 hours without a verdict while multivac swept for hours. On December 17
+  train 6 was cut 52 seconds after train 5 promoted. The macOS host spent all of
+  its time verifying trains and never swept, while the helpers had nothing to
+  run. Every machine cuts the same batches and claims each one from the hub
+  before it runs it, so the canonical host and the helpers split a sweep without
+  running a batch twice. A helper runs the families its `families` list names,
+  as it does for a train's portable batches, and files failures as the canonical
+  host does. It ignores its `tip_families`, which in ordinary tip rounds leaves
+  portable families to the Macs: until December 18 that list kept cygnus from
+  sweeping `client-interface` and `script`.
 - A canonical host that is also a helper (each canonical host is, once
   `[train] helpers` is set) sweeps the portable checks of its `families` as well
   as its own platform's, claiming their batches the same way. Trains give every

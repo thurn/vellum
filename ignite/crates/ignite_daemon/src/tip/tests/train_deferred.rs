@@ -425,6 +425,48 @@ fn a_helper_sweeps_deferred_families_its_tip_families_leave_out() {
     assert_eq!(by_helper, [old.check, expensive.check]);
 }
 
+/// A helper on the canonical host's platform sweeps the checks keyed to that platform too,
+/// before the portable ones, and leaves another platform's checks and machine-relative checks.
+/// On December 22 the canonical macOS host verified trains all day, and the other Mac swept only
+/// portable checks, so a family keyed to macOS went more than a day without a verdict.
+#[test]
+fn a_helper_sweeps_its_own_platforms_checks_before_the_portable_ones() {
+    let (fleet, expensive, old) = promoting_with(name_portable_helper);
+    let helper = helper(&fleet);
+    let mut owner = fleet.local();
+    ship(&fleet, &mut owner);
+    let before = fleet.world.work.runs().len();
+
+    // `expensive`'s newest result is newer than `old`'s, so only its platform puts it first.
+    let keyed = |family: &str, os| {
+        let mut check = expensive.clone();
+        check.check = name(&format!("{family}:expensive"));
+        check.key.check = check.check.clone();
+        check.key.platform = Some(os);
+        check.family = family.into();
+        check
+    };
+    let native = keyed("zz-native", Os::Linux);
+    let foreign = keyed("zz-foreign", Os::Macos);
+    let mut measured = keyed("zz-measured", Os::Linux);
+    measured.machine_relative = true;
+    fleet.world.work.set_checks(
+        &commit(CUT),
+        vec![old.clone(), native.clone(), foreign, measured],
+    );
+
+    let mut helping = TipVerifier::new(fleet.world.work.clone(), "test").with_host(HELPER);
+    let (_, outcome) = helping.round(&helper, 0).unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [native.check, old.check]);
+}
+
 /// cygnus is the canonical Linux host and a `[train] helpers` machine, but trains give every
 /// portable family to the macOS host. Its sweep runs the portable checks the train deferred
 /// as a helper would, so they do not wait for the macOS host's few hours between trains.
