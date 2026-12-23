@@ -16,14 +16,13 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{ExplorationFind, Recheck};
 use ignite_core::traits::Result;
 
+use super::costs::Costs;
 use super::meter::Meter;
+use super::play::Queue;
 use crate::cloud_trees::NightlyCheckout;
 use crate::idle::Idle;
 use crate::idle::state::NewCheck;
 use crate::server::Context;
-
-/// The slice index that names the replay's results file, apart from the batch's own slices.
-const RECHECK_SLICE: usize = usize::MAX;
 
 impl Idle {
     /// When `master` has moved past the batch's commit, plays each of `finds` again at the new
@@ -94,11 +93,22 @@ impl Idle {
                 inputs: Vec::new(),
             })
             .collect();
-        let Ok((played, failing)) =
-            self.run_slice(ctx, job, &family, tree, path, RECHECK_SLICE, &checks, 1)
-        else {
-            return Ok(true);
-        };
+        // As many commands at once as the batch itself ran: one command replayed every failure
+        // of a `fuzz` batch, minutes each, one after another while the other cores were idle.
+        let parallel = self.parallel(job) as usize;
+        let shape = self.batch_shape(&family, parallel, checks.len(), meter);
+        // The batch left room for these replays in its allowance, but not for each to take as long
+        // as the longest: a quarter of what is left would stop one that passes too soon to say so.
+        meter.set_parallel(1);
+        let queue = Queue::new(checks, &shape, Costs::default());
+        let groups = queue.play(
+            shape.workers,
+            &|_| f64::INFINITY,
+            &Vec::new,
+            |index, slice| self.run_slice(ctx, job, &family, tree, path, index, slice, shape.cores),
+        );
+        let (played, failing): (Vec<_>, Vec<_>) = groups.into_iter().flatten().unzip();
+        let (played, failing) = (played.concat(), failing.concat());
         for find in finds {
             if !played.iter().any(|check| check.check == find.check) {
                 continue;

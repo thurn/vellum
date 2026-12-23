@@ -438,7 +438,11 @@ impl BuildManager {
             } else {
                 crate::steps::class().unwrap_or(self.settings.class)
             },
-            cores: plan.sweep_cores.map_or(cores, |most| cores.min(most)),
+            cores: match (plan.reserve, plan.sweep_cores) {
+                (Some(Reserve::Container), _) => Reserve::EVERY_CORE,
+                (_, Some(most)) => cores.min(most),
+                _ => cores,
+            },
             resources: Vec::new(),
             // A compiling build grows only where a jobserver can pass the growth to Cargo.
             grows: plan.sweep_cores.is_none_or(|most| most > 1)

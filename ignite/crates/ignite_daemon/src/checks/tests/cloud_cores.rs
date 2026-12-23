@@ -10,6 +10,7 @@ use ignite_core::config::{Config, Os};
 use ignite_core::manifest::Manifest;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
+use ignite_core::traits::Reserve;
 
 use crate::sched::{GrantRequest, Ledger, Limits};
 
@@ -115,4 +116,17 @@ fn four_nightly_audit_workers_in_a_container_run_at_once_on_one_core_each() {
     }
     let granted: Vec<u32> = ledger.step(T0).granted.iter().map(|g| g.cores).collect();
     assert_eq!(granted, [1, 1, 1, 1]);
+}
+
+#[test]
+fn a_nightly_exploration_in_a_container_may_hold_every_core() {
+    let mut ledger = Ledger::new(cloud_limits());
+    let whole = GrantRequest {
+        class: Class::Batch,
+        reserve: Some(Reserve::Container),
+        ..build(Reserve::EVERY_CORE)
+    };
+    ledger.enqueue(whole, T0);
+    let granted: Vec<u32> = ledger.step(T0).granted.iter().map(|g| g.cores).collect();
+    assert_eq!(granted, [4]);
 }

@@ -648,6 +648,7 @@ impl Launcher for FailingAndHangingLauncher {
                 exit: None,
                 output: std::path::PathBuf::from("hung.log"),
                 usage: Usage {
+                    wall_s: spec.hang_limit_s.unwrap() as f64,
                     cpu_s: 20.0,
                     ..Usage::default()
                 },
@@ -786,3 +787,5 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
 mod growing;
 #[path = "preempt_nightly_tests.rs"]
 mod nightly_progress;
+#[path = "preempt_sized_tests.rs"]
+mod sized;

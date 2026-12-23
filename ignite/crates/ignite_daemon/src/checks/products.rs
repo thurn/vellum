@@ -145,7 +145,11 @@ impl Checks {
         packages: &[String],
         request: &BuildRequest,
     ) -> &'static str {
-        if request.who.reserve == Some(ignite_core::traits::Reserve::Audit) {
+        use ignite_core::traits::Reserve;
+        if matches!(
+            request.who.reserve,
+            Some(Reserve::Audit | Reserve::Container)
+        ) {
             return "audit";
         }
         if request.who.class == Class::Tip {

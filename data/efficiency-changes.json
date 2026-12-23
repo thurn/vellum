@@ -3185,5 +3185,10 @@
     "label": "Each landing tree has its own build slot, where cygnus's four shared two and cleared each other's build directories 49 times in 32 hours. Overdue scheduled sweeps there rebuilt `client-headless` from nothing in most turns.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud container's nightly exploration builds on all four cores instead of one, sizes `oracle-generated` batches by their measured CPU per check, and starts the next `fuzz` checks while a long one runs. On December 22 the two families kept 1.2 and 1.4 of 4 cores busy.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -29,6 +29,8 @@ pub(super) struct State {
     /// Checks a family's `next` command printed that have not finished running, by family.
     /// They are run before `next` is asked for more, because `next` never prints them again.
     pub batches: BTreeMap<String, Vec<NewCheck>>,
+    /// What a check of each nightly exploration family costs, by family.
+    pub costs: BTreeMap<String, super::scheduled::Costs>,
     /// Instructions each exploration family spent, by family and then by day (`YYYY-MM-DD`).
     pub spent: BTreeMap<String, BTreeMap<String, f64>>,
     /// The cache hits sampled for audits, by the day they were used.

@@ -20,11 +20,14 @@ pub enum Urgency {
 
 impl Limits {
     /// The most cores `request` may hold: every shared core for an urgent command
-    /// ([`Urgency`]), which is meant to finish first, and [`Limits::max_per_command`] otherwise.
+    /// ([`Urgency`]), which is meant to finish first, or for a nightly exploration in a cloud
+    /// container, which has no other work, and [`Limits::max_per_command`] otherwise.
     pub fn max_for(&self, request: &GrantRequest) -> u32 {
         if request.reserve == Some(ignite_core::traits::Reserve::Audit) {
             1
-        } else if request.urgency.is_some() {
+        } else if request.urgency.is_some()
+            || request.reserve == Some(ignite_core::traits::Reserve::Container)
+        {
             self.cores.max(1)
         } else {
             self.max_per_command()

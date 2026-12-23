@@ -24,6 +24,9 @@ pub(super) struct Meter {
     expires: Option<ignite_core::time::Timestamp>,
     clock: Arc<dyn ignite_core::traits::Clock>,
     parallel: AtomicU32,
+    /// The machine is a cloud container on a nightly exploration, which runs nothing else, so
+    /// one build or command may hold every core.
+    pub(super) whole: bool,
 }
 
 pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Context, Arc<Meter>) {
@@ -35,6 +38,12 @@ pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Contex
         clock: ctx.clock.clone(),
         expires: job.expires,
         parallel: AtomicU32::new(parallel.max(1)),
+        whole: job.max_cpu_s.is_some()
+            && job.matrix.is_none()
+            && ctx
+                .machine
+                .as_str()
+                .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX),
     });
     let mut measured = ctx.clone();
     measured.launcher = meter.clone();
@@ -83,6 +92,10 @@ impl Meter {
         }
         spec.hang_limit_s = until.map(|s| s.floor() as u64);
         spec.class = ignite_core::protocol::Class::Batch;
+        if self.whole {
+            spec.reserve = Some(Reserve::Container);
+            spec.cores = Reserve::EVERY_CORE;
+        }
         let run = self.launcher.run(&spec);
         self.charge_build(run.usage.cpu_s);
         run
@@ -91,6 +104,14 @@ impl Meter {
     pub(super) fn seconds(&self) -> f64 {
         let spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
         spent.build_s + spent.run_s
+    }
+
+    /// The CPU seconds of the allowance that the batch's commands have not used; without end when
+    /// the job has no allowance.
+    pub(super) fn left(&self) -> f64 {
+        self.limit.map_or(f64::INFINITY, |limit| {
+            (f64::from(limit) - self.run_seconds()).max(0.)
+        })
     }
 
     pub(super) fn expired(&self) -> bool {
@@ -125,6 +146,9 @@ impl Launcher for Meter {
                 .min(until.floor() as u64);
             spec.hang_limit_s = Some(spec.hang_limit_s.unwrap_or(seconds).min(seconds));
             spec.class = ignite_core::protocol::Class::Batch;
+            if self.whole {
+                spec.reserve = Some(Reserve::Container);
+            }
         } else {
             spec.reserve = Some(Reserve::Audit);
             spec.cores = 1;
@@ -159,7 +183,13 @@ impl Builds for Meter {
                 usage: ignite_core::protocol::Usage::default(),
             };
         }
-        let built = self.builds.ensure_for(tree, product, packages, who);
+        // An audit's builds take one core. On 2026-12-22 a container compiled `fuzz-tests` that
+        // way for 30 minutes while its other cores had nothing to do.
+        let mut who = who.clone();
+        if self.whole {
+            who.reserve = Some(Reserve::Container);
+        }
+        let built = self.builds.ensure_for(tree, product, packages, &who);
         if let BuildResult::Built { usage, .. } | BuildResult::Failed { usage, .. } = &built {
             self.charge_build(usage.cpu_s);
         }

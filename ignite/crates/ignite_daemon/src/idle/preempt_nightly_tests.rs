@@ -67,6 +67,7 @@ impl Launcher for AdvancingSlices {
             exit: Some(0),
             output: PathBuf::from("ok.log"),
             usage: Usage {
+                wall_s: self.slice_s,
                 cpu_s: checks.len() as f64,
                 ..Usage::default()
             },
@@ -75,7 +76,7 @@ impl Launcher for AdvancingSlices {
     }
 }
 
-fn script_nightly_jobs(hub: &FakeHub, tip: &Commit, start: Timestamp, ids: RangeInclusive<i64>) {
+fn script_jobs(hub: &FakeHub, tip: &Commit, at: Timestamp, ids: RangeInclusive<i64>, cpu_s: u32) {
     for id in ids {
         hub.script_audit_work(AuditReply {
             assigned: Some(Assignment {
@@ -85,8 +86,8 @@ fn script_nightly_jobs(hub: &FakeHub, tip: &Commit, start: Timestamp, ids: Range
                 family: "seeds".to_owned(),
                 omitted: None,
                 ticket: Some(TicketId::new("T.1").unwrap()),
-                max_cpu_s: Some(1800),
-                expires: Some(start.plus_seconds(4.0 * 3600.0)),
+                max_cpu_s: Some(cpu_s),
+                expires: Some(at.plus_seconds(4.0 * 3600.0)),
                 matrix: None,
             }),
             ..AuditReply::default()
@@ -134,13 +135,15 @@ fn assert_restored(lease: &TreeLease) {
 fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     let f = Fixture::new();
     let trees = TreeFixture::with_landing(1, 0, 2);
-    let (verb, lease, pin) = nightly(&f, &trees);
+    let (mut verb, lease, pin) = nightly(&f, &trees);
+    // One command plays each batch, and too little of the allowance is left to ask for more.
+    Arc::get_mut(&mut verb.idle).unwrap().settings.shared_cores = 1;
     let history = || git(&lease.path, &["reflog", "--format=%H", "HEAD"]);
     let before = history();
     let launcher = Arc::new(AdvancingSlices {
         clock: f.clock.clone(),
         outputs: verb.idle.settings.outputs.clone(),
-        slice_s: 5.0 * 60.0,
+        slice_s: 40.0 * 60.0,
         pin: pin.clone(),
         next_batch: AtomicUsize::new(0),
         in_activity: AtomicBool::new(true),
@@ -150,7 +153,7 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     ctx.launcher = launcher.clone();
 
     let start = f.clock.now();
-    script_nightly_jobs(&f.hub, &pin, start, 10..=12);
+    script_jobs(&f.hub, &pin, start, 10..=12, 2700);
 
     let steps = Steps::new(f.clock.clone());
     let activity = steps.begin(Kind::Verb("audit".to_owned()), Work::default());
@@ -301,7 +304,7 @@ fn nightly_keeps_every_undispatched_check_when_all_four_commands_time_out() {
     let mut ctx = f.ctx.clone();
     ctx.tree = Some(lease.tree.clone());
     ctx.launcher = launcher.clone();
-    script_nightly_jobs(&f.hub, &trees.tip(), f.clock.now(), 10..=11);
+    script_jobs(&f.hub, &trees.tip(), f.clock.now(), 10..=11, 1800);
     let verb = crate::idle::AuditVerb {
         idle: Arc::new(idle),
     };
@@ -377,7 +380,7 @@ fn a_stop_or_an_unreachable_hub_returns_the_branch_before_another_claim() {
         let f = Fixture::new();
         let trees = TreeFixture::with_landing(1, 0, 2);
         let (verb, lease, pin) = nightly(&f, &trees);
-        script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=2);
+        script_jobs(&f.hub, &pin, f.clock.now(), 1..=2, 1800);
         f.seeds
             .next
             .lock()
@@ -412,7 +415,7 @@ fn a_check_a_finished_run_skips_is_a_failure_and_is_not_played_again() {
     let f = Fixture::new();
     let trees = TreeFixture::with_landing(1, 0, 2);
     let (verb, lease, pin) = nightly(&f, &trees);
-    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=2);
+    script_jobs(&f.hub, &pin, f.clock.now(), 1..=2, 1800);
     *f.seeds.next.lock().unwrap() = vec![
         r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned(),
         r#"{"check": "seeds:s2", "inputs": ["src/**"]}"#.to_owned(),
@@ -495,7 +498,7 @@ fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_sha
     let home = f.dir.join("pack-cargo-home");
     std::fs::create_dir_all(&home).unwrap();
     crate::trees::record_pack_cargo_home(&lease.path, &home);
-    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=1);
+    script_jobs(&f.hub, &pin, f.clock.now(), 1..=1, 1800);
     *f.seeds.next.lock().unwrap() =
         vec![r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned()];
     let launcher = Arc::new(Recorded {
@@ -573,7 +576,7 @@ fn a_nightly_batch_plays_its_failures_again_at_the_newer_master() {
     let (verb, lease, pin) = nightly(&f, &trees);
     let green = trees.tip();
     assert_ne!(pin, green);
-    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=1);
+    script_jobs(&f.hub, &pin, f.clock.now(), 1..=1, 1800);
     *f.seeds.next.lock().unwrap() = ["s1", "s2", "s3"]
         .map(|s| format!(r#"{{"check": "seeds:{s}", "inputs": ["src/**"]}}"#))
         .to_vec();
@@ -635,7 +638,8 @@ fn a_nightly_batch_plays_its_failures_again_at_the_newer_master() {
         .filter(|args| args[1] == "run")
         .map(|args| args[2..].to_vec())
         .collect();
-    assert_eq!(replays.last().unwrap(), &["seeds:s3"], "{replays:?}");
+    // The two replays run at once. `FixedAt` answers for the fixed check itself.
+    assert_eq!(replays[3..].concat(), ["seeds:s3"], "{replays:?}");
     assert_restored(&lease);
 }
 
@@ -698,7 +702,7 @@ fn nightly_continuation_after_recovered_miss_distinguishes_charged_and_result_cp
     verb = AuditVerb {
         idle: Arc::new(idle),
     };
-    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 10..=12);
+    script_jobs(&f.hub, &pin, f.clock.now(), 10..=12, 1800);
 
     let mut ctx = f.ctx.clone();
     ctx.tree = Some(lease.tree.clone());
@@ -746,7 +750,7 @@ fn nightly_no_result_exit_includes_terminal_and_recovered_misses_in_tally() {
     verb = AuditVerb {
         idle: Arc::new(idle),
     };
-    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 10..=13);
+    script_jobs(&f.hub, &pin, f.clock.now(), 10..=13, 1800);
 
     let mut ctx = f.ctx.clone();
     ctx.tree = Some(lease.tree.clone());
