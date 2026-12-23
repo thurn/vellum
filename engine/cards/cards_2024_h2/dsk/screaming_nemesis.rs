@@ -94,6 +94,19 @@ pub mod scenarios {
             Resolve,
             THEM.life(23),
         ]),
+        // Stormblood Berserker asks who was dealt damage, and Foggy Swamp Hunters's static
+        // ability reads a tally, so noting the damage makes the layer results stale.
+        Scenario::new("Screaming Nemesis in play while combat damage to a player is noted")
+            .interaction(&[Card::StormbloodBerserker, Card::FoggySwampHunters])
+            .battlefield(P0, &[NEMESIS, Card::FoggySwampHunters, Prop::Vanilla])
+            .hand(P0, &[Card::StormbloodBerserker])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+            ]),
         Scenario::new("Screaming Nemesis and Boros Reckoner blocked together put two damage triggers on the stack")
             .interaction(&[Card::BorosReckoner])
             .battlefield(P0, &[NEMESIS, Card::BorosReckoner])

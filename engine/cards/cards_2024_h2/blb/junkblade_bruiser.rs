@@ -24,5 +24,19 @@ pub static CARD: CardDef = Printed::JunkbladeBruiser
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    // Foggy Swamp Hunters's static ability reads a tally, so counting the mana spent makes the
+    // layer results stale just as the expend trigger is matched.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Junkblade Bruiser sees the fourth mana spent while a static ability reads a tally",
+    )
+    .interaction(&[Card::FoggySwampHunters])
+    .battlefield(P0, &[Card::JunkbladeBruiser, Card::FoggySwampHunters])
+    .battlefield(P0, &[Card::Mountain; 4])
+    .hand(P0, &[Card::HillGiant])
+    .actions(&[
+        ME.casts(Card::HillGiant),
+        Resolve,
+        Resolve,
+        ME.pt(Card::JunkbladeBruiser, 6, 6),
+    ])];
 }

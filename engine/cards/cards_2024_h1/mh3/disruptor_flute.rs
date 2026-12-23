@@ -53,6 +53,17 @@ pub mod scenarios {
                 ME.names(Card::Plains),
                 ME.controls(FLUTE, 1),
             ]),
+        // Thought Monitor's affinity makes the game read each spell's own cost abilities.
+        Scenario::new("Flute is cast beside a card with affinity, before it has a name")
+            .interaction(&[Card::ThoughtMonitor])
+            .battlefield(P0, &[Card::Island; 2])
+            .hand(P0, &[FLUTE, Card::ThoughtMonitor])
+            .actions(&[
+                ME.casts(FLUTE),
+                Resolve,
+                ME.names(Card::Plains),
+                ME.controls(FLUTE, 1),
+            ]),
         Scenario::new("The named spell's tax combines with Helm's reduction for each player")
             .interaction(&[HELM])
             .battlefield(P0, &[HELM, Card::Island, Card::Island, Card::Island])
