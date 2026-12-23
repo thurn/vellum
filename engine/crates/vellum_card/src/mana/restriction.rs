@@ -2,6 +2,7 @@
 
 use crate::continuous::RuleChange;
 use crate::filter::Filter;
+use crate::ids::ZoneSet;
 
 /// What the mana a mana ability makes may be spent on, and what it does to the spell it pays
 /// for ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can be
@@ -18,6 +19,14 @@ pub struct ManaRestriction {
     /// as it is made, as the source may be gone by the time the mana is spent: Cavern of Souls'
     /// "creature spell of the chosen type".
     pub cast: Filter,
+    /// The zones those spells may be cast from ([`ZoneSet::ALL`] where the card names none):
+    /// "Spend this mana only to cast spells from exile." A spell is cast from the zone its card
+    /// was in before it moved to the stack ([CR 601.2a]): "To propose the casting of a spell, a
+    /// player first moves that card ... from where it is to the stack." Interdimensional Web
+    /// Watch.
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    pub from: ZoneSet,
     /// What else it may pay for, besides casting the spells `cast` accepts.
     pub also: AlsoPays,
     /// What it does to the spell it is spent on: a rule change on that spell, for as long as

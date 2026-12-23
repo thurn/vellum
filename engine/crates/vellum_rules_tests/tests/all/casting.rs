@@ -226,6 +226,7 @@ fn an_adventure_permission_ends_when_the_card_is_exiled_again() {
                     instead: None,
                     during_your_turn: false,
                     plays_land: false,
+                    any_mana: false,
                     status: vellum_card::PermitStatus::None,
                     replacement: None,
                 },

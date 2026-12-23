@@ -1179,7 +1179,9 @@ public final class VellumForgeHarness {
         /** Whether `player` could do anything but pass: play a land, cast a spell, activate a non-mana ability. */
         boolean hasChoice(Player player) {
             for (Card card : game.getCardsInGame()) {
-                if (card.isInZone(ZoneType.Stack) || card.isInZone(ZoneType.Library)) {
+                // Only the top card of the player's own library may be playable from there.
+                if (card.isInZone(ZoneType.Stack) || card.isInZone(ZoneType.Library)
+                        && !player.getTopXCardsFromLibrary(1).contains(card)) {
                     continue;
                 }
                 for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
@@ -1324,7 +1326,11 @@ public final class VellumForgeHarness {
                 }
                 if (withoutManaCost) {
                     CardPlayOption permission = sa.getMayPlayOption();
-                    if (permission != null && permission.getPayManaCost() == CardPlayOption.PayManaCost.NO
+                    // A permission to cast it from the top of the library for life, as Gwenom's,
+                    // names the life as the cost paid instead of the mana cost.
+                    boolean forLife = permission != null && permission.getAltManaCost() != null
+                            && card.isInZone(ZoneType.Library);
+                    if (permission != null && (forLife || permission.getPayManaCost() == CardPlayOption.PayManaCost.NO)
                             && sa.getAlternativeCost() == null && sa.canPlay()) {
                         chosen = sa;
                         break;

@@ -26,7 +26,10 @@ pub static CARD: CardDef = Printed::AugurOfAutumn
         }),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::CastFromLibraryTop(creature()),
+            what: Governed::CastFromLibraryTop {
+                spells: creature(),
+                pay_life: false,
+            },
             when: When::AsUsual,
         })
         .only_if(&Condition::Compare(

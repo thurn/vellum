@@ -23,6 +23,7 @@ mod combat;
 mod costs;
 mod cycling;
 pub(super) mod entry;
+mod gift;
 mod limits;
 mod mana;
 mod mounts;
@@ -372,6 +373,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Buyback(_)
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Mutate { .. } => 10,
                 // Jump-start: a card back from the graveyard, for a discard.
                 CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave() => 10,
@@ -459,24 +461,6 @@ impl<L: Layout> Policy<'_, L> {
             }
             None => self.enters_worth(f, info, v, self.rules.waste && evoked),
         }
-    }
-
-    /// What promising `f`'s gift is worth. Gift gives an opponent something (CR 702.174d-i),
-    /// so it is promised only for what the promise unlocks: an ability other than the gift
-    /// that has an effect only if the gift was promised and whose first target would hit
-    /// something worth hitting among the permanents in sight, as Scrapshooter's "destroy
-    /// target artifact or enchantment an opponent controls".
-    fn gift_worth(&self, f: &Face) -> i32 {
-        let unlocks = f.abilities.iter().any(|a| {
-            a.gift().is_none()
-                && a.condition().is_some_and(|c| {
-                    *c == vellum_engine::card::Condition::Paid(
-                        vellum_engine::card::CastingKind::Gift,
-                    )
-                })
-                && a.targets().first().is_some_and(|spec| self.sweep(spec) > 0)
-        });
-        if unlocks { 5 } else { -10 }
     }
 
     /// `v` for a permanent spell, or 0 for a noncreature one whose targeted enters trigger

@@ -15,6 +15,7 @@ const LESSON_OR_SHRINE: ManaRestriction = ManaRestriction {
         Filter::Subtype(Subtype::Lesson),
         Filter::Subtype(Subtype::Shrine),
     ]),
+    from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: None,
 };

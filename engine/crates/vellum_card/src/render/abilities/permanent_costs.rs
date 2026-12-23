@@ -104,6 +104,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Bestow => "bestow",
         OptionKind::Disturb => "disturb",
         OptionKind::Retrace => "retrace",
+        OptionKind::FromGraveyard => "graveyard",
         OptionKind::Bargain => "bargain",
         OptionKind::Casualty => "casualty",
         OptionKind::Buyback => "buyback",

@@ -124,6 +124,7 @@ pub static GOLD: CardDef = Token::GoldToken
 /// What Powerstone mana may pay for: anything but a nonartifact spell.
 static ARTIFACT_SPELLS_AND_EVERYTHING_ELSE: ManaRestriction = ManaRestriction {
     cast: Filter::Types(Types::ARTIFACT),
+    from: vellum_card::ZoneSet::ALL,
     also: AlsoPays::Everything,
     rider: None,
 };

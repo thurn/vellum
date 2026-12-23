@@ -265,12 +265,22 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::Dig {
                 player,
+                library,
                 look,
                 take,
                 top,
                 top_optional,
                 rest,
-            } => library::dig_instruction(self, player, look, take, top, top_optional, rest)?,
+            } => library::dig_instruction(
+                self,
+                player,
+                library,
+                look,
+                take,
+                top,
+                top_optional,
+                rest,
+            )?,
             Effect::Fateseal {
                 player,
                 library,

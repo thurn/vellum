@@ -13,6 +13,7 @@ mod battlefield;
 mod casting;
 mod counters;
 mod damage;
+mod dig;
 mod exiled_instead;
 mod faces;
 mod flow;
@@ -266,50 +267,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
             objects_of(cards, |cards| Effect::ShuffleInto { player, cards }, &mut add);
         }
-        Effect::Dig {
-            player,
-            look,
-            take,
-            top,
-            top_optional,
-            rest,
-        } => {
-            let with_take = |take| Effect::Dig { player, look, take, top, top_optional, rest };
-            match take {
-                vellum_card::Taken::PutIf { base, condition, instead } => {
-                    let build = |c| with_take(vellum_card::Taken::PutIf { base, condition: leak(c), instead });
-                    for (name, changed) in super::operands::conditions_matching(*condition, &|c| super::accepted(build(c))) {
-                        add(Kind::EffectCondition, name, build(changed));
-                    }
-                }
-                vellum_card::Taken::Choose(choose) => {
-                    let build = |filter| with_take(vellum_card::Taken::Choose(leak(vellum_card::Choose { filter, ..*choose })));
-                    for (name, changed) in super::super::targets::filters_matching(choose.filter, super::super::targets::Scope::Card, &|f| super::accepted(build(f))) {
-                        add(Kind::SearchFilter, name, build(changed));
-                    }
-                }
-                vellum_card::Taken::MayTakeRevealed(filter) => {
-                    let build = |filter| with_take(vellum_card::Taken::MayTakeRevealed(filter));
-                    for (name, changed) in super::super::targets::filters_matching(filter, super::super::targets::Scope::Card, &|f| super::accepted(build(f))) {
-                        add(Kind::SearchFilter, name, build(changed));
-                    }
-                }
-                _ => {}
-            }
-            player_count(
-                player,
-                look,
-                |player, look| Effect::Dig {
-                    player,
-                    look,
-                    take,
-                    top,
-                    top_optional,
-                    rest,
-                },
-                &mut add,
-            );
-        }
+        Effect::Dig { .. } => dig::neighbours(effect, &mut add),
         Effect::Fateseal {
             player,
             library,

@@ -14,7 +14,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{
-    CastStep, Casting, OutletPayment, Pending, RuleKind, StackEntry, StackItem, State, Zone,
+    CastStep, Casting, CostChange, ObjectRef, OutletPayment, Pending, RuleKind, StackEntry,
+    StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_card::PermitStatus;
@@ -186,6 +187,39 @@ fn fit_generic<L: Layout>(cost: &ManaCost<u64, impl SymbolCount>) -> Result<L::M
     Ok(generic)
 }
 
+/// `cost`, the total cost of the spell `object`, with its symbols paid by mana of any type
+/// where the permission it was cast under says so ([`CostChange::AnyMana`]). A cost whose
+/// Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana.
+#[inline]
+pub(super) fn with_any_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    object: ObjectRef<L>,
+    cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    if t.can(Capability::AnyTypeMana)
+        && cost.phyrexian() == 0
+        && s.has_cost_change(object, CostChange::AnyMana)
+    {
+        any_type::<L>(cost)
+    } else {
+        Ok(cost)
+    }
+}
+
+/// `cost` as a player pays it who may spend mana of any type for it: each colored, hybrid,
+/// Phyrexian and colorless symbol is one mana of any type, as generic mana is (see CR 609.4b).
+#[cold]
+#[inline(never)]
+pub(super) fn any_type<L: Layout>(cost: PaymentCost<L>) -> Result<PaymentCost<L>, Full> {
+    let symbols = cost.payment_symbols();
+    let generic = cost.generic.to_u64().saturating_add(symbols);
+    let generic = L::Mana::try_from_u64(generic).ok_or(Full::here())?;
+    Ok(L::Mana::from_printed(
+        ManaCost::NONE.map_generic(|_| generic),
+    ))
+}
+
 fn mana_cost(face: &Face, free: bool) -> ManaCost {
     if free {
         ManaCost::NONE
@@ -263,12 +297,12 @@ pub(super) fn total_cost_with<L: Layout>(
     let face = t.def(entry.card()).face(entry.face());
     Ok(match (entry.item, entry.ability()) {
         (StackItem::Spell { object, costs, .. }, _) => {
-            let mut increase = s.cost_increase(object);
+            let (mut increase, any_mana) = s.cost_changes(object);
             if State::<L>::KEEPS_COMMAND_ZONE && c.from == Zone::Command {
                 increase += super::commander::tax(s, object.slot);
             }
             let targets = Queue::as_slice(&entry.targets).len() + usize::from(more);
-            let mut cost = spell_cost(
+            let cost = spell_cost(
                 s,
                 t,
                 c.player,
@@ -281,6 +315,11 @@ pub(super) fn total_cost_with<L: Layout>(
                 c,
                 targets,
             )?;
+            let mut cost = if any_mana && cost.phyrexian() == 0 {
+                any_type::<L>(cost)?
+            } else {
+                cost
+            };
             // Cards delve exiled pay for generic mana of the locked-in total (see CR 702.66a),
             // as do creatures tapped for convoke (see CR 702.51a) and artifacts tapped for
             // improvise (see CR 702.126a), and creatures convoke tapped pay for symbols of

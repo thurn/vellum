@@ -277,8 +277,13 @@ pub enum Effect {
     /// [CR 401.2](https://yawgatog.com/resources/magic-rules/#R4012): "Players can't look at
     /// or change the order of cards in a library." With fewer cards in the library, the player
     /// looks at them all and follows the instructions in order for the cards there (CR 609.3).
+    ///
+    /// `library` names another player whose library it is, as "look at the top nine cards of
+    /// target opponent's library" (Black Cat, Cunning Thief). Only the player who looks sees
+    /// the cards.
     Dig {
         player: Players,
+        library: Option<&'static Players>,
         look: Amount,
         take: Taken,
         top: u8,

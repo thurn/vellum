@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Records which card each player may cast and on what terms.
 
+use std::num::NonZeroU16;
+
 use vellum_card::{FaceIx, PermitStatus};
 
 use crate::ids::Seat;
@@ -73,7 +75,9 @@ pub struct Permission {
     /// into your graveyard, exile it instead.", or flashback's own.
     pub replacement: Option<MoveReplacement>,
     /// The turn during which this permission was granted, if it applies only on later turns.
-    pub unavailable_on_turn: Option<u16>,
+    /// The first turn is number 1, and a type that says so keeps an entry of the store to its
+    /// size ([`super::ContinuousEffect`]).
+    pub unavailable_on_turn: Option<NonZeroU16>,
     /// The spell is cast without paying its mana cost, an alternative cost
     /// (see [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)): "Alternative costs
     /// are usually phrased, ... 'You may cast [this object] without paying its mana cost.'"
@@ -90,6 +94,10 @@ pub struct Permission {
     /// player puts that land onto the battlefield from the zone it was in (usually that
     /// player's hand)."
     pub plays_land: bool,
+    /// Mana of any type can be spent to cast the spell (`vellum_card`'s
+    /// [`CastTerms::any_mana`](vellum_card::CastTerms::any_mana)). The spell keeps it as
+    /// [`CostChange::AnyMana`](super::CostChange::AnyMana).
+    pub any_mana: bool,
     /// Whether the card is plotted or foretold while the permission lasts.
     pub status: PermitStatus,
 }
@@ -123,6 +131,9 @@ impl std::hash::Hash for Permission {
         if self.during_your_turn {
             "during your turn".hash(h);
         }
+        if self.any_mana {
+            "any mana".hash(h);
+        }
     }
 }
 
@@ -140,6 +151,7 @@ impl Permission {
             instead: None,
             during_your_turn: false,
             plays_land: false,
+            any_mana: false,
             status: PermitStatus::None,
         }
     }
@@ -148,7 +160,7 @@ impl Permission {
     /// is the player's own if the permission says "during your turn".
     #[inline]
     pub fn available_on(self, turn: &Turn) -> bool {
-        self.unavailable_on_turn != Some(turn.number())
+        self.unavailable_on_turn.map(NonZeroU16::get) != Some(turn.number())
             && (!self.during_your_turn || turn.active() == self.player)
     }
 

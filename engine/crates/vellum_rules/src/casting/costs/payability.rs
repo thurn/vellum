@@ -88,7 +88,11 @@ impl<L: Layout> Payability<L> {
         cost: PaymentCost<L>,
     ) -> Result<bool, Full> {
         for life in 0..=mana::life_symbols(s, t, c.player, cost.phyrexian()) {
-            if self.covers(s, t, c, entry, cost.paying_life(life))? {
+            let mut paid = cost.paying_life(life);
+            if let Some(spell) = entry.spell() {
+                paid = super::with_any_mana(s, t, spell, paid)?;
+            }
+            if self.covers(s, t, c, entry, paid)? {
                 return Ok(true);
             }
         }

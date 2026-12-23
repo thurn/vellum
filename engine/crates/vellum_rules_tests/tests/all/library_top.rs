@@ -42,7 +42,10 @@ static AUGUR: CardDef = card(
             }),
             Ability::rule_change(&RuleChange {
                 players: Players::You,
-                what: Governed::CastFromLibraryTop(Filter::Types(Types::CREATURE)),
+                what: Governed::CastFromLibraryTop {
+                    spells: Filter::Types(Types::CREATURE),
+                    pay_life: false,
+                },
                 when: When::AsUsual,
             })
             .only_if(&Condition::Compare(

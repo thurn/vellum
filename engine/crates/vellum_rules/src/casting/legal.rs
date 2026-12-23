@@ -33,6 +33,7 @@ mod castable;
 mod copies;
 mod costed;
 mod granted;
+mod library_top;
 mod others;
 mod payment;
 mod preparation;
@@ -49,8 +50,12 @@ use activation::activation_options;
 pub use activation::pointless;
 pub(super) use activation::spent_by_cost;
 use costed::costed_refusal;
+pub use library_top::library_life_cost;
+pub(super) use library_top::{costs_life, face_costs_life};
+pub(super) use payment::permitted_cost;
 use payment::{
-    pays_fallback, pays_without_itself, pays_without_spending_mana, phyrexian_cast_symbols,
+    pays_fallback, pays_with_any_type, pays_without_itself, pays_without_spending_mana,
+    phyrexian_cast_symbols,
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
@@ -242,10 +247,14 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     Capability::ManaChanges,
                     Capability::PaysWithObjects,
                     Capability::Phyrexian,
-                ]) && pays_fallback(
+                    Capability::AnyTypeMana,
+                ]) && (pays_fallback(
                     s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free,
                     x,
-                ));
+                ) || (t.can(Capability::AnyTypeMana)
+                    && pays_with_any_type(
+                        s, t, now, funds, cost, slot, face_index, face, costs, increase, from,
+                    ))));
             if !pays
                 || (t.can(Capability::HandMana)
                     && !pays_without_itself(s, t, funds, cost, slot, face_index))
@@ -263,6 +272,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 face_index,
                 face,
                 costs,
+                from,
                 cost,
                 Bitboard::EMPTY,
             )
@@ -364,6 +374,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
 }
 
 /// Appends the spells `player` can cast now, by card, face and casting options.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one step for each way to cast a card, all behind the same checks"
+)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads each face the card may be cast as"
@@ -541,6 +555,9 @@ fn free_options<L: Layout, const TARGETS: bool>(
     in_own_hand: &dyn Fn() -> bool,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
+    if t.can(Capability::LibraryTop) && costs_life(s, t, now.player, slot, face) {
+        return library_top::life_options(s, t, now, slot, face, ways, out);
+    }
     let def_face = s.copiable(slot).turned(t, face).face(t);
     if !ways::free_by_rule(s, t, now.player, slot, def_face) {
         return Ok(());

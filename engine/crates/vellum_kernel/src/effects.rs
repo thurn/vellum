@@ -279,6 +279,14 @@ pub enum CostChange {
     /// its mana cost: it costs this much more than the mana cost they do not pay, and they may
     /// tap an artifact or creature rather than pay each of it (see CR 701.67a).
     Waterbend(u8),
+    /// Mana of any type can be spent to cast it: each symbol of its total cost is paid with one
+    /// mana of any type (see CR 609.4b), as the permission it was cast under says
+    /// ([`Permission::any_mana`]).
+    AnyMana,
+    /// Life equal to its mana value is paid rather than its mana cost, an alternative cost
+    /// (see CR 118.9), as the rule change that let it be cast from the top of a library says
+    /// (`vellum_card`'s [`Governed::CastFromLibraryTop`](vellum_card::Governed)).
+    LifeForMana,
 }
 
 /// What a continuous effect does, as an entry keeps it beside its [`Affects`].

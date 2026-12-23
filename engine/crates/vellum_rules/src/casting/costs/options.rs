@@ -211,6 +211,7 @@ pub(super) fn option_sets_for<
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath
                     if !GRAVEYARD =>
@@ -224,6 +225,7 @@ pub(super) fn option_sets_for<
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath => {
                     from_graveyard = true;

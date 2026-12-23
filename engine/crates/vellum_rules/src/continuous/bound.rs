@@ -55,7 +55,8 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAttached
-        | Duration::EndOfCombat => false,
+        | Duration::EndOfCombat
+        | Duration::UntilAnotherExiled => false,
     };
     holds.then_some(permanent)
 }

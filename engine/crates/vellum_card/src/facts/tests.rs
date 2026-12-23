@@ -21,6 +21,7 @@ const DEVOTION_COVERS_LIBRARY: Condition = Condition::Compare(
 static DEVOTION_WIN: Effect = sequence(&[
     Effect::Dig {
         player: you(),
+        library: None,
         look: Amount::Fixed(3),
         take: Taken::None,
         top: 1,

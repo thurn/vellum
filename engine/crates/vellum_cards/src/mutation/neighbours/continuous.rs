@@ -11,6 +11,7 @@ mod assigns;
 mod blocked_by;
 mod combat;
 mod keyed;
+mod library_top;
 mod modifications;
 mod small;
 mod spells;
@@ -193,8 +194,9 @@ pub(super) fn modify_neighbours(
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat => &[Duration::EndOfTurn],
-        // A duration bound to the source lasting for good shows once the source leaves.
-        Duration::WhileSource(_) => &[Duration::Indefinite],
+        // A duration bound to the source lasting for good shows once the source leaves, and
+        // one until another card is exiled as that card is.
+        Duration::WhileSource(_) | Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite],
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep
         | Duration::Indefinite
@@ -724,10 +726,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .map(|(name, o)| (name, G::AttacksPlayerIfAble(o)))
         .collect(),
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
-        G::CastFromLibraryTop(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::CastFromLibraryTop(f)))
-            .collect(),
+        G::CastFromLibraryTop { spells, pay_life } => {
+            library_top::neighbours(filters(spells), spells, pay_life)
+        }
         G::Player(changes) => player_rule_neighbours(changes),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {

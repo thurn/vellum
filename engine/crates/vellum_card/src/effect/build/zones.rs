@@ -219,6 +219,7 @@ pub const fn shuffle_into(player: Players, cards: Objects) -> Effect {
 pub const fn dig(player: Players, look: u8, take: Taken, rest: LibraryOrder) -> Effect {
     Effect::Dig {
         player,
+        library: None,
         look: Amount::Fixed(look),
         take,
         top: 0,
@@ -254,6 +255,7 @@ pub const fn dig_choose(
 ) -> Effect {
     Effect::Dig {
         player,
+        library: None,
         look: Amount::Fixed(look),
         take: Taken::Choose(choose),
         top: 0,
@@ -274,6 +276,7 @@ pub const fn dig_with_top(
 ) -> Effect {
     Effect::Dig {
         player,
+        library: None,
         look: Amount::Fixed(look),
         take,
         top,
@@ -297,6 +300,7 @@ pub const fn dig_up_to_top(
 ) -> Effect {
     Effect::Dig {
         player,
+        library: None,
         look,
         take,
         top,
@@ -305,11 +309,27 @@ pub const fn dig_up_to_top(
     }
 }
 
+/// [`Effect::Dig`] with [`Taken::FaceDown`]: "[player] looks at the top [look] cards of
+/// [library]'s library, exiles [n] of them face down, then puts the rest on the bottom of that
+/// library in a random order", as Black Cat, Cunning Thief says of an opponent's library.
+pub const fn dig_face_down(player: Players, library: &'static Players, look: u8, n: u8) -> Effect {
+    Effect::Dig {
+        player,
+        library: Some(library),
+        look: Amount::Fixed(look),
+        take: Taken::FaceDown(n),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Bottom(LibraryOrder::Random),
+    }
+}
+
 /// [`Effect::Dig`]: "[player] looks at the top [look] cards of their library, then puts them
 /// back in any order".
 pub const fn reorder_top(player: Players, look: u8) -> Effect {
     Effect::Dig {
         player,
+        library: None,
         look: Amount::Fixed(look),
         take: Taken::None,
         top: 0,

@@ -55,7 +55,10 @@ static FUTURE_SIGHT: CardDef = card(
         }),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::CastFromLibraryTop(Filter::Any),
+            what: Governed::CastFromLibraryTop {
+                spells: Filter::Any,
+                pay_life: false,
+            },
             when: When::AsUsual,
         }),
     ])],

@@ -11,6 +11,7 @@ use vellum_engine::filter::Filter;
 use vellum_messages::{Arg, Msg};
 
 use super::candidates::mana_text;
+use super::{CastingCost, CastingName};
 
 /// `parts` joined by `join`, first to last, or None when there are none.
 fn chain(parts: Vec<Msg>, join: fn(Msg, Msg) -> Msg) -> Option<Msg> {
@@ -122,6 +123,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
@@ -136,6 +138,39 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
         })
         .collect();
     chain(parts, Msg::prompt_candidate_joined)
+}
+
+/// The casting `option` with its mana, or with its whole cost where a flashback or kicker cost
+/// has parts that are not mana.
+pub(super) fn option_cost(option: CastingOption) -> CastingCost {
+    let mana = match option {
+        CastingOption::Flashback { cost, parts } | CastingOption::Kicker { cost, parts, .. }
+            if !parts.is_empty() =>
+        {
+            vellum_card::render::render_cost(&Cost::of(cost, parts))
+        }
+        _ if option.cost() == ManaCost::NONE => String::new(),
+        _ => mana_text(option.cost()),
+    };
+    CastingCost {
+        kind: option.into(),
+        mana,
+    }
+}
+
+/// A cast from the top of a library for `life` rather than the mana cost (CR 118.9), with the
+/// words of the `others` chosen for it: the cost, and how the cast reads after "Cast <name>".
+pub(super) fn for_life(life: u8, others: Option<Msg>) -> (CastingCost, Msg) {
+    let cost = CastingCost {
+        kind: CastingName::ForLife,
+        mana: format!("{life} life"),
+    };
+    let paid = Msg::prompt_candidate_for(Msg::prompt_candidate_life(Arg::Number(life.into())));
+    let words = match others {
+        Some(others) => Msg::prompt_candidate_joined(others, paid),
+        None => paid,
+    };
+    (cost, words)
 }
 
 /// A part of a cost that exiles a card, in a label: "exile a blue card".

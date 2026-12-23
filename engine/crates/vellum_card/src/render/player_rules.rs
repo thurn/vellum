@@ -205,6 +205,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         }
         Some(Duration::WhileAttached) => format!("until it becomes unattached, {clause}"),
         Some(Duration::EndOfCombat) => format!("until end of combat, {clause}"),
+        Some(Duration::UntilAnotherExiledWithThis) => {
+            format!("until you exile another card with this permanent, {clause}")
+        }
         Some(Duration::WhileSource(bound)) => {
             format!(
                 "{}, {clause}",

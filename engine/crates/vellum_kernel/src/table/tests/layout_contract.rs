@@ -118,6 +118,8 @@ fn numbers() {
         (Capability::SharingTargets, 144),
         (Capability::KeyedCostRule, 145),
         (Capability::ReadsRevealed, 146),
+        (Capability::AnyTypeMana, 147),
+        (Capability::UntilAnotherExiled, 148),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -422,6 +424,7 @@ fn durations() {
         (Duration::EndOfCombat, 5),
         (Duration::WhileSourceHere, 6),
         (Duration::WhileSourceTapped, 7),
+        (Duration::UntilAnotherExiled, 8),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

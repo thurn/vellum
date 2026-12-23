@@ -179,6 +179,9 @@ fn casting_option_parts(
         CastingOption::Flashback { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });
         }
+        CastingOption::FromGraveyard { parts } => {
+            push_parts(parts, &|parts| CastingOption::FromGraveyard { parts });
+        }
         CastingOption::Blitz { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Blitz { cost, parts });
         }

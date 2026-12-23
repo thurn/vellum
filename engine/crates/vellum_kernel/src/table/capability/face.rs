@@ -226,8 +226,12 @@ impl Capability {
                 }
                 found |= keyword_grants(spec.modifications);
             }
-            if a.spend().is_some() {
+            if let Some(restriction) = a.spend() {
                 found |= Capability::RemembersMana.bit();
+                // The payment for a spell on the stack asks where the spell was cast from.
+                if restriction.from != vellum_card::ZoneSet::ALL {
+                    found |= Capability::RemembersCastZone.bit();
+                }
             }
             if a.companion_condition().is_some() {
                 found |= Capability::Companion.bit();
@@ -616,6 +620,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Flashback { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
                 CastingOption::Keyed { keyword, .. } => keyed_capabilities(*keyword),
                 // Miracle asks only of the first card a player draws each turn, so the cards

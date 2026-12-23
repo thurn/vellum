@@ -165,6 +165,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileControlled
             | vellum_card::Duration::WhileAttached
             | vellum_card::Duration::EndOfCombat
+            | vellum_card::Duration::UntilAnotherExiledWithThis
             | vellum_card::Duration::WhileSource(_)) => crate::interpret::no_primitive(&duration),
         };
         lasts != ended

@@ -15,6 +15,7 @@ pub static CARD: CardDef = Printed::MalevolentRumble
     .abilities(&[Ability::spell().effect(&sequence(&[
         Effect::Dig {
             player: you(),
+            library: None,
             look: Amount::Fixed(4),
             take: Taken::MayTakeRevealed(Filter::Types(Types::PERMANENT)),
             top: 0,

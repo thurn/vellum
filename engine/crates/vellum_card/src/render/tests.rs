@@ -284,6 +284,7 @@ fn a_dig_renders_revealing_then_taking_and_moving_the_rest() {
     static BY_TYPE: Effect = dig(you(), 10, Taken::OneOfEachType, LibraryOrder::Random);
     static PERMANENT: Effect = Effect::Dig {
         player: you(),
+        library: None,
         look: Amount::Fixed(4),
         take: Taken::MayTakeRevealed(Filter::Types(Types::PERMANENT)),
         top: 0,

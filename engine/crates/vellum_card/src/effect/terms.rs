@@ -166,6 +166,14 @@ pub struct CastTerms {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     pub during_your_turn: bool,
+    /// "Mana of any type can be spent to cast spells this way": every colored, hybrid and
+    /// colorless symbol of the cost, {C} included, can be paid with one mana of any type
+    /// ([CR 609.4b]): "If an effect allows a player to spend mana “as though it were mana of any
+    /// [type or color],” this affects only how the player may pay a cost." Black Cat, Cunning
+    /// Thief.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    pub any_mana: bool,
     /// Whether the card is plotted or foretold while the permission lasts, as plot and
     /// foretell make it ([`PermitStatus`]).
     pub status: PermitStatus,
@@ -204,6 +212,7 @@ impl CastTerms {
         instead: None,
         waterbends_mana_value: false,
         during_your_turn: false,
+        any_mana: false,
         status: PermitStatus::None,
         worded_this_turn: false,
     };
@@ -273,6 +282,15 @@ impl CastTerms {
     pub const fn played(self) -> CastTerms {
         CastTerms {
             played: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "mana of any type can be spent to cast spells this way".
+    #[must_use]
+    pub const fn any_mana(self) -> CastTerms {
+        CastTerms {
+            any_mana: true,
             ..self
         }
     }
@@ -418,15 +436,17 @@ pub enum Taken {
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,
-    /// "Exile one of them face down", as hideaway says
+    /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
+    /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N
     /// cards of your library. Exile one of them face down and put the rest on the bottom of
-    /// your library in a random order." The player chooses one of the cards looked at, and it
+    /// your library in a random order." The player chooses among the cards looked at, and each
     /// is linked to the ability's source as [`crate::Effect::ExileLinked`] links a card, so the
-    /// source's other abilities find it as [`crate::Objects::ExiledWithThis`]. The player who
-    /// exiled it keeps knowing it (see CR 406.3). Shelldock Isle, Mosswort Bridge, Fight
-    /// Rigging and Rabble Rousing.
-    ExileFaceDown,
+    /// source's other abilities find it as [`crate::Objects::ExiledWithThis`]. The outcome is
+    /// the exiled cards. The player who exiled a card keeps knowing it (see CR 406.3), and its
+    /// owner does not see it. Shelldock Isle, Mosswort Bridge, Fight Rigging and Rabble Rousing
+    /// exile one, and Black Cat, Cunning Thief two.
+    FaceDown(u8),
 }
 
 /// The order cards put on the bottom of a library at the same time go there in

@@ -15,6 +15,7 @@ static ALLY: CardDef = Token::AllyToken.card();
 
 static ALLIES: ManaRestriction = ManaRestriction {
     cast: Filter::Subtype(Subtype::Ally),
+    from: ZoneSet::ALL,
     also: AlsoPays::AbilitiesOfSources(&Filter::Subtype(Subtype::Ally)),
     rider: None,
 };

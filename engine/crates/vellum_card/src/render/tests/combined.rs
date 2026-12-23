@@ -184,10 +184,13 @@ fn every_kind_that_a_static_ability_is_about_is_joined_with_and() {
     static ABILITIES: [Ability; 2] = [
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::CastFromLibraryTop(Filter::AnyOf(&[
-                Filter::Subtype(Subtype::Spider),
-                Filter::Not(&Filter::Types(Types::CREATURE)),
-            ])),
+            what: Governed::CastFromLibraryTop {
+                spells: Filter::AnyOf(&[
+                    Filter::Subtype(Subtype::Spider),
+                    Filter::Not(&Filter::Types(Types::CREATURE)),
+                ]),
+                pay_life: false,
+            },
             when: When::AsUsual,
         }),
         Ability::static_ability(&LayerSpec {

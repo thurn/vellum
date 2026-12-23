@@ -192,7 +192,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
-        | Governed::CastFromLibraryTop(_) => unreachable!("a rule change about casting"),
+        | Governed::CastFromLibraryTop { .. } => unreachable!("a rule change about casting"),
     }
 }
 

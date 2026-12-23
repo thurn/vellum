@@ -14,7 +14,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::{Memo, ObjectRef, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::LinkKind;
 
 /// The mana kinds named by the colors of cards exiled with `source` ([CR 607.3]):
@@ -79,8 +79,16 @@ pub fn link<L: Layout>(
     source: ObjectRef<L>,
     link: LinkKind,
 ) -> Result<(), Full> {
-    if game.state.current(source).is_none() {
+    // "Until you exile another card with this creature" is about the creature whose ability is
+    // resolving, though it has died since: the link then only tells which permissions end.
+    let ends_earlier = link == LinkKind::ExiledWith
+        && game.table.can(Capability::UntilAnotherExiled)
+        && !moved.is_empty();
+    if game.state.current(source).is_none() && !ends_earlier {
         return Ok(());
+    }
+    if ends_earlier {
+        game.state.end_until_another_exiled(source, moved);
     }
     let memo = Memo::linked(link, source);
     for &slot in game.state.in_game_order(game.table, moved)?.iter() {

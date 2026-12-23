@@ -135,7 +135,7 @@ impl Ctx {
         };
         let takes = match take {
             Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
-            Taken::ExileFaceDown => return self.dig_exile_one(player, looks, rest),
+            Taken::FaceDown(n) => return self.dig_face_down(player, None, look, n, rest),
             // One sentence puts every pile.
             Taken::Choose(choose) if choose.is_into_hand() => {
                 let both = self.dig_puts(player, look, choose.count, (top, top_optional), rest);

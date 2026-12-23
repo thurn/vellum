@@ -127,7 +127,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
-        | Governed::CastFromLibraryTop(_)
+        | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_) => Err(Unchecked::Rule),
     }

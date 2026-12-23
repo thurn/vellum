@@ -21,7 +21,10 @@ pub static CARD: CardDef = Printed::HakodaSelflessCommander
         }),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::CastFromLibraryTop(Filter::Subtype(Subtype::Ally)),
+            what: Governed::CastFromLibraryTop {
+                spells: Filter::Subtype(Subtype::Ally),
+                pay_life: false,
+            },
             when: When::AsUsual,
         }),
         Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE])).effect(&modify(

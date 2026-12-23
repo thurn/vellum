@@ -12,6 +12,7 @@ use crate::prelude::*;
 
 static CREATURE_SPELLS: ManaRestriction = ManaRestriction {
     cast: creature(),
+    from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: None,
 };

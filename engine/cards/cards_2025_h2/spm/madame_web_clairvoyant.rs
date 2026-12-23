@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::MadameWebClairvoyant
         }),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::CastFromLibraryTop(Filter::AnyOf(&[
-                Filter::Subtype(Subtype::Spider),
-                noncreature(),
-            ])),
+            what: Governed::CastFromLibraryTop {
+                spells: Filter::AnyOf(&[Filter::Subtype(Subtype::Spider), noncreature()]),
+                pay_life: false,
+            },
             when: When::AsUsual,
         }),
         Ability::triggered(&Trigger::attack(Players::You)).effect(&may(you(), &mill(you(), 1))),

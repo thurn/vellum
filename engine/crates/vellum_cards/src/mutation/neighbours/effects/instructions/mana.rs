@@ -3,7 +3,7 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Effect, Face, ManaColor, ManaRestriction,
-    ManaSet, RuleChange, Term,
+    ManaSet, RuleChange, Term, ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -165,6 +165,18 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
                 ..*restriction
             };
             out.push((format!("spend cast {name}"), ability.spent_only(leak(next))));
+        }
+        if restriction.from != ZoneSet::ALL {
+            for (name, from) in [("any zone", ZoneSet::ALL), ("hand", ZoneSet::HAND)] {
+                let next = ManaRestriction {
+                    from,
+                    ..*restriction
+                };
+                let changed = ability.spent_only(leak(next));
+                if from != restriction.from && valid(changed).is_ok() {
+                    out.push((format!("spend on spells from {name}"), changed));
+                }
+            }
         }
         if let Some(filter) = restriction.also.ability_sources() {
             let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));

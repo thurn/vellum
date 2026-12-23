@@ -154,6 +154,13 @@ pub enum Malformed {
     Cost,
     /// [`Effect::Fateseal`] of a number of cards other than one, which is all the engine fateseals.
     Fateseal,
+    /// [`Effect::Dig`] of another player's library that does more than exile cards face down
+    /// ([`crate::Taken::FaceDown`]), or one that exiles none of them, or does not put the rest
+    /// on the bottom in a random order.
+    Dig,
+    /// [`crate::Duration::UntilAnotherExiledWithThis`] on an instruction other than
+    /// [`Effect::PermitCast`].
+    UntilAnotherExiled,
     /// A [`crate::Governed::SpellCap`] the engine cannot count. The engine counts every spell
     /// a player cast this turn, so it can cap all spells at any number, and it notes whether
     /// the player cast a noncreature spell, so it can cap noncreature spells at one.
@@ -397,6 +404,12 @@ impl Malformed {
             }
             Malformed::Fateseal => {
                 "`Effect::Fateseal` takes only `Amount::Fixed(1)`: escalate any other count in `data/card-escalations.json`"
+            }
+            Malformed::Dig => {
+                "`Effect::Dig` of a library apart from the looker's works only with `Taken::FaceDown` of one or more cards and `LibraryRest::Bottom(LibraryOrder::Random)`"
+            }
+            Malformed::UntilAnotherExiled => {
+                "`Duration::UntilAnotherExiledWithThis` (\"until you exile another card with this creature\") works only with `Effect::PermitCast`"
             }
             Malformed::SpellCap => {
                 "`Governed::SpellCap` caps either `Filter::Any` at any limit or noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one: escalate any other cap in `data/card-escalations.json`"

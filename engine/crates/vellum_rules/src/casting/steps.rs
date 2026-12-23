@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 702.37c, CR 708.4
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, SpecIx, TargetSpec};
 use crate::decision::Opt;
@@ -36,6 +37,35 @@ use counts::count_spell;
 pub(crate) use counts::{cast_before, from_elsewhere, note_played};
 use coverage::{hit_casting_options, hit_graveyard_cast_coverage};
 pub(crate) use question::{decision, perform};
+
+/// Hides which card the face-down spell in `slot`, just cast from `from`, is from every player
+/// but its caster and those who knew the card there, `knew` (see
+/// [CR 708.5](https://yawgatog.com/resources/magic-rules/#R7085)): "You can't look at
+/// face-down cards in any other zone or face-down spells or permanents controlled by
+/// another player." Out of line: only a face-down cast comes here.
+#[cold]
+#[inline(never)]
+fn hide_face_down<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    slot: L::Slot,
+    from: Zone,
+    knew: PlayerSet,
+) {
+    if from == Zone::Hand {
+        s.hide_choice_from_hand(slot);
+        s.look(sink, player, Bitboard::single(slot));
+    } else {
+        for opponent in s
+            .players()
+            .filter(|p| p != player && !knew.contains(p))
+            .in_seat_order()
+        {
+            s.forget(opponent, slot);
+        }
+    }
+}
 
 /// Begins casting a spell: moves it to the stack and starts the machine.
 ///
@@ -87,6 +117,10 @@ pub(crate) fn begin_cast<L: Layout>(
     } else {
         None
     };
+    // The rule change that lets a player cast the top card of their library for life is about
+    // the card there, so what it asks is noted before the card moves (see CR 601.2a).
+    let for_life =
+        resolving.is_none() && super::life_for_mana::chosen(s, t, player, slot, face, costs);
     let from_graveyard_permission = from == Zone::Graveyard
         && resolving.is_none()
         && permission.is_none()
@@ -103,18 +137,7 @@ pub(crate) fn begin_cast<L: Layout>(
     // The player who casts a card from a shared library or graveyard takes it.
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
     let card = if let Some(knew) = down {
-        if from == Zone::Hand {
-            s.hide_choice_from_hand(slot);
-            s.look(sink, player, Bitboard::single(slot));
-        } else {
-            for opponent in s
-                .players()
-                .filter(|p| p != player && !knew.contains(p))
-                .in_seat_order()
-            {
-                s.forget(opponent, slot);
-            }
-        }
+        hide_face_down(s, sink, player, slot, from, knew);
         t.face_down_copy::<L>()
     } else {
         s.definition(slot).record(t).0
@@ -141,6 +164,9 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
     }
+    if for_life {
+        super::life_for_mana::begin(s, spell)?;
+    }
     if printed_flashback {
         flashback::begin_printed(s, spell, top(s).card())?;
     } else if own_cost {
@@ -157,6 +183,7 @@ pub(crate) fn begin_cast<L: Layout>(
     };
     let mut c = Casting {
         from,
+        phyrexian_life: u8::from(for_life),
         ..Casting::new(player, kind, announcing(s, t, free))
     }
     .with_graveyard_permission(from_graveyard_permission);

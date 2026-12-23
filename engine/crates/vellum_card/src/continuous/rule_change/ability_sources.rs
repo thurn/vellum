@@ -1,0 +1,40 @@
+//! The sources whose activated abilities a rule change is about.
+
+use super::Named;
+use crate::filter::Filter;
+
+#[cfg(doc)]
+use super::Governed;
+
+/// The sources whose activated abilities a [`Governed::ActivateAbilities`] is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AbilitySources {
+    /// Those with a name, wherever they are, as "sources with the chosen name" says.
+    Named(Named),
+    /// The permanents a filter accepts, read for the controller of the permanent that makes
+    /// the change, as "artifacts" in "Activated abilities of artifacts can't be activated."
+    /// says. A filter that names a card type without "card", "spell" or "source" means only
+    /// permanents ([CR 109.2](https://yawgatog.com/resources/magic-rules/#R1092)): "If a spell
+    /// or ability uses a description of an object that includes a card type or subtype, but
+    /// doesn't refer to a specific zone or include the word 'card,' 'spell,' 'source,' or
+    /// 'scheme,' it means a permanent of that card type or subtype on the battlefield." So an
+    /// artifact card's cycling in a hand is not stopped.
+    Matching(Filter),
+    /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
+    /// artifact" says.
+    AttachedTo,
+    /// Every source, wherever it is, as "Abilities you activate" says.
+    Any,
+}
+
+impl AbilitySources {
+    /// The sources in words, as a description of a game names them.
+    pub(super) const fn words(self) -> &'static str {
+        match self {
+            AbilitySources::Named(_) => "sources with a chosen name",
+            AbilitySources::Matching(_) => "some permanents",
+            AbilitySources::AttachedTo => "the permanent it is attached to",
+            AbilitySources::Any => "any source",
+        }
+    }
+}

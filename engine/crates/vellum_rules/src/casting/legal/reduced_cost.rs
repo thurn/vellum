@@ -15,7 +15,7 @@ use crate::state::State;
 use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
-use super::super::costs::fit_cost;
+use super::super::costs::{From, fit_cost};
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, targetable};
@@ -122,7 +122,16 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             return Some(Refusal::Mana);
         }
         match mana_payment::whole_cost_payable(
-            s, t, player, slot, face_index, face, costs, cost, kept,
+            s,
+            t,
+            player,
+            slot,
+            face_index,
+            face,
+            costs,
+            From::Priority,
+            cost,
+            kept,
         ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),

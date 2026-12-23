@@ -14,7 +14,7 @@
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
 use vellum_card::{
-    AbilityIx, AlsoPays, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players,
+    AbilityIx, AlsoPays, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players, ZoneSet,
 };
 
 use crate::bitboard::Bitboard;
@@ -30,7 +30,7 @@ use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
 
 use crate::state::{
-    Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject,
+    Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
 };
 use crate::table::{Capability, GameTable, is_tap_for_mana};
 
@@ -53,6 +53,10 @@ pub struct Paying<L: Layout = Small> {
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
+    /// The zone the spell is cast from, which a restriction may name
+    /// ([`ManaRestriction::from`]): none for a payment that casts no spell, or where the spell
+    /// does not remember it.
+    from: Option<Zone>,
     /// A spell with a mandatory tap cost needs to distinguish sources that could pay it.
     pub(super) tap_cost: Option<(L::Slot, FaceIx, Castings)>,
 }
@@ -65,6 +69,7 @@ impl<L: Layout> Paying<L> {
         object: None,
         abilities: 0,
         colors: false,
+        from: None,
         tap_cost: None,
     };
 
@@ -75,6 +80,7 @@ impl<L: Layout> Paying<L> {
             object: None,
             abilities: 0,
             colors: false,
+            from: None,
             tap_cost: None,
         }
     }
@@ -100,7 +106,10 @@ impl<L: Layout> Paying<L> {
             return Paying::NOTHING;
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
-        Paying::card(card, face)
+        Paying {
+            from: Some(s.object(slot).zone()),
+            ..Paying::card(card, face)
+        }
     }
 
     /// Keep the spell's tap requirement when planning its mana. A source that could pay
@@ -172,13 +181,15 @@ impl<L: Layout> Paying<L> {
             return Paying::colors_of(t, entry, Paying::NOTHING);
         }
         let paying = match entry.item {
-            StackItem::Spell { card, face, .. } => Paying {
-                spell: Some((card, face)),
-                object: entry.spell().and_then(|spell| s.spell(spell)),
-                abilities: 0,
-                colors: false,
-                tap_cost: None,
-            },
+            StackItem::Spell { card, face, .. } => {
+                let object = entry.spell().and_then(|spell| s.spell(spell));
+                Paying {
+                    object,
+                    // Kept for every spell in a game with a restriction that asks for it.
+                    from: object.and_then(|spell| s.cast_from(spell.slot())),
+                    ..Paying::card(card, face)
+                }
+            }
             StackItem::Activated { of, .. } => (of.source)
                 .filter(|&source| s.is_current(source))
                 .map_or(Paying::NOTHING, |source| abilities_of(s, t, source.slot)),
@@ -241,6 +252,14 @@ impl<L: Layout> Paying<L> {
                 || t.restriction(restriction).also == AlsoPays::Everything;
         };
         let restriction: &ManaRestriction = t.restriction(restriction);
+        // See CR 601.2a: a spell is cast from the zone its card was in before the stack.
+        if restriction.from != ZoneSet::ALL
+            && !self
+                .from
+                .is_some_and(|zone| restriction.from.contains(zone))
+        {
+            return false;
+        }
         let spell: &Face = t.def(card).face(face);
         if restriction.cast.reads_chosen() {
             return spell_has_chosen(t, restriction.cast, card, face, spell, chosen_type);
@@ -417,6 +436,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying
         object: None,
         abilities,
         colors: false,
+        from: None,
         tap_cost: None,
     }
 }

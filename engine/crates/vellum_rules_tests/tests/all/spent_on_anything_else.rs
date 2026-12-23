@@ -24,6 +24,7 @@ use crate::facade::{Bitboard, CardTable, Decklist, Opt, Profile};
 /// "This mana can't be spent to cast a nonartifact spell."
 static NO_NONARTIFACT_SPELL: ManaRestriction = ManaRestriction {
     cast: Filter::Types(Types::ARTIFACT),
+    from: vellum_card::ZoneSet::ALL,
     also: AlsoPays::Everything,
     rider: None,
 };

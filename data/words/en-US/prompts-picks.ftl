@@ -290,6 +290,11 @@ prompt-look-exile =
     .whether = Exile { prompt-number-word } of them?
     .named = Exile { $what }.
     .named-whether = Exile { $what }?
+    .face-down =
+        { $most ->
+            [1] Exile a card face down.
+           *[other] Exile { prompt-number-word } cards face down.
+        }
 
 # Composed: Arena's "Put one of them into your library." (qF4GF-vfc8Y 40:12.5) names no end,
 # and a look that sends one card to each end would ask the same sentence twice.

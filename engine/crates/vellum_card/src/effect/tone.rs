@@ -563,7 +563,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::AttacksPlayerIfAble(_)
-        | Governed::CastFromLibraryTop(_)
+        | Governed::CastFromLibraryTop { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
     }

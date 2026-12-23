@@ -34,6 +34,7 @@ static CHOSEN_CREATURES: ManaRestriction = ManaRestriction {
         vellum_card::Filter::Types(Types::CREATURE),
         vellum_card::Filter::Chosen(ChosenKind::CreatureType),
     ]),
+    from: vellum_card::ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: Some(&CANT_BE_COUNTERED),
 };
@@ -60,6 +61,7 @@ static CAVERN: CardDef = CardDef {
 
 static CREATURE_SPELLS: ManaRestriction = ManaRestriction {
     cast: vellum_card::Filter::Types(Types::CREATURE),
+    from: vellum_card::ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: None,
 };

@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::continuous::{Governed, RuleChange, When};
 use crate::filter::Filter;
+use crate::ids::ZoneSet;
 use crate::{AlsoPays, ManaRestriction};
 
 impl Ctx {
@@ -53,6 +54,17 @@ impl Ctx {
             return format!(
                 "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
             );
+        }
+        if restriction.from != ZoneSet::ALL {
+            // "Spend this mana only to cast spells from exile.": the plural, before the zones.
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            let zones: Vec<_> = restriction
+                .from
+                .iter()
+                .map(|zone| super::super::filters::zone_name(zone).to_owned())
+                .collect();
+            let zones = super::super::words::list(&zones, "or");
+            return format!("Spend this mana only to cast {spells} from {zones}{rider}.");
         }
         format!("Spend this mana only to cast {spell}{rider}.")
     }

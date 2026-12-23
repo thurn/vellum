@@ -739,6 +739,8 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
         Does::PlayCard
     } else if ability.is_siege() {
         Does::Siege
+    } else if ability.exiles_several_face_down() {
+        Does::ExileFaceDown
     } else {
         Does::Nothing
     }

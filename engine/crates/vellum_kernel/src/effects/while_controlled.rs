@@ -215,7 +215,8 @@ impl<L: Layout> State<L> {
                             | Duration::WhileControlled
                             | Duration::WhileAttached
                             | Duration::EndOfCombat
-                            | Duration::WhileSourceHere => false,
+                            | Duration::WhileSourceHere
+                            | Duration::UntilAnotherExiled => false,
                         }
                 })
             })

@@ -15,7 +15,7 @@ use vellum_messages::{Arg, Msg};
 use crate::script::Subject;
 
 use super::ObjectId;
-use super::costs::{casting_options, cost_text};
+use super::costs::{casting_options, cost_text, for_life, option_cost};
 use super::{
     Candidate, CandidateView, CastingCost, CastingName, HandKeyword, Side, ability_order,
     face_name, name, side,
@@ -645,30 +645,17 @@ fn cast_candidate<L: Layout>(
             });
         }
         let options = options.inspect(|&option| {
-            let mana = match option {
-                vellum_engine::card::CastingOption::Flashback { cost, parts }
-                | vellum_engine::card::CastingOption::Kicker { cost, parts, .. }
-                    if !parts.is_empty() =>
-                {
-                    vellum_card::render::render_cost(&vellum_engine::card::Cost::of(cost, parts))
-                }
-                _ => {
-                    let cost = option.cost();
-                    if cost == ManaCost::NONE {
-                        String::new()
-                    } else {
-                        mana_text(cost)
-                    }
-                }
-            };
-            casting_costs.push(CastingCost {
-                kind: option.into(),
-                mana,
-            });
+            casting_costs.push(option_cost(option));
         });
         if flashback {
             options.for_each(drop);
             Some(Msg::prompt_candidate_with_flashback())
+        } else if costs.is_free()
+            && let Some(life) = vellum_engine::library_life_cost(obs.shown(), t, obs.viewer(), slot)
+        {
+            let (cost, words) = for_life(life, casting_options(options));
+            casting_costs.push(cost);
+            Some(words)
         } else if costs.is_free() {
             pays_nothing_more = !face.reads_mana_spent();
             let others = casting_options(options).unwrap_or_default();

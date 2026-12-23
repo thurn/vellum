@@ -1,0 +1,118 @@
+//! Paying life equal to a spell's mana value rather than its mana cost, as a permission to cast
+//! it from the top of a library asks (`vellum_card`'s
+//! [`Governed::CastFromLibraryTop`](vellum_card::Governed) with `pay_life`).
+//!
+//! Implements: none. Pays an alternative cost the rule change names (see CR 118.9).
+//!
+//! The spell is cast with [`Castings::FREE`], the alternative cost a rule change gives, and
+//! keeps [`CostChange::LifeForMana`] while it is on the stack. The rest of its cost, additional
+//! costs and cost increases, is paid as any spell's is. The life is paid as the first of the
+//! parts that are not mana, as the life for Phyrexian mana is ([`super::phyrexian`]).
+
+use crate::card::{Castings, CostPart, Face, FaceIx};
+use crate::fixed::Full;
+use crate::game::{Game, life};
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::state::{Continuous, CostChange, Duration, StackItem, State, Zone};
+use crate::table::{Capability, GameTable};
+use vellum_kernel::reference::Spell;
+
+use super::steps::top;
+
+/// Whether the cast of `face` of the card in `slot` with `costs`, which is still where it is
+/// cast from, is one for life.
+#[inline]
+pub(super) fn chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    costs: Castings,
+) -> bool {
+    costs.is_free()
+        && t.can(Capability::LibraryTop)
+        && super::legal::costs_life(s, t, player, slot, face)
+}
+
+/// Notes on `spell`, just put on the stack, that it is cast for life.
+#[cold]
+#[inline(never)]
+pub(super) fn begin<L: Layout>(s: &mut State<L>, spell: Spell<L>) -> Result<(), Full> {
+    let card = top(s).card();
+    let cost = Continuous::Cost(spell, CostChange::LifeForMana);
+    s.start_effect(card, cost, Duration::Indefinite)
+}
+
+/// Whether `player` has the life that casting `face` of the card in `slot` with `costs` takes
+/// for its mana value, beside the life its other costs take (see CR 119.4): "the player may do
+/// so only if their life total is greater than or equal to the amount of the payment." It is
+/// true of a cast that pays no life for its mana. Asked only in a game with a rule
+/// about the top of a library ([`Capability::LibraryTop`]).
+#[cold]
+#[inline(never)]
+pub(super) fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    if !costs.is_free() {
+        return true;
+    }
+    let owed = match s.object(slot).zone() {
+        Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
+        Zone::Library => super::legal::face_costs_life(s, t, player, slot, face),
+        Zone::Hand
+        | Zone::Battlefield
+        | Zone::Graveyard
+        | Zone::Exile
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Command => false,
+    };
+    if !owed {
+        return true;
+    }
+    let others = face
+        .cost_parts(costs, t.keyed_grants())
+        .map(|part| if let CostPart::Life(n) = part { *n } else { 0 });
+    let total = others.fold(face.cost.mana_value(), u8::saturating_add);
+    life::can_pay(s, t, player, total)
+}
+
+/// Pays the life of the spell being cast, if it is cast for life, and says whether it is. The
+/// cast is marked by [`Casting::phyrexian_life`](crate::state::Casting), which such a cast has
+/// no other use for, so that a cast in any other game asks nothing more.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana cost of the face being cast (see CR 709.3b)"
+)]
+pub(super) fn pay<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    let entry = top(s);
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
+        return Ok(false);
+    };
+    let player = entry.controller();
+    let amount = t.def(card).face(face).cost.mana_value();
+    if !s.has_cost_change(object, CostChange::LifeForMana) {
+        return Ok(false);
+    }
+    if amount > 0 {
+        life::lose(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
+    }
+    Ok(true)
+}

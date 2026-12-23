@@ -45,16 +45,19 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
         Filter::All(&[Filter::Subtype(Subtype::Eldrazi), Filter::Colorless]);
     static ELDRAZI: ManaRestriction = ManaRestriction {
         cast: COLORLESS_ELDRAZI,
+        from: crate::ZoneSet::ALL,
         also: AlsoPays::AbilitiesOf(&COLORLESS_ELDRAZI),
         rider: None,
     };
     static NOT_NONARTIFACT: ManaRestriction = ManaRestriction {
         cast: Filter::Types(crate::Types::ARTIFACT),
+        from: crate::ZoneSet::ALL,
         also: AlsoPays::Everything,
         rider: None,
     };
     static COLORED: ManaRestriction = ManaRestriction {
         cast: Filter::Colored,
+        from: crate::ZoneSet::ALL,
         also: AlsoPays::Nothing,
         rider: None,
     };

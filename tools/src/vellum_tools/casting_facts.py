@@ -76,6 +76,9 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     # `OptionKind::Reduced` is named by its `ReducingKeyword`: emerge above, harmonize here.
     "Harmonize",
     "Conspire",
+    "Evidence",
+    # An ability of the card no keyword names (`CastingOption::FromGraveyard`).
+    "FromGraveyard",
 )
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).
@@ -89,6 +92,7 @@ GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
         "JumpStart",
         "Mayhem",
         "Harmonize",
+        "FromGraveyard",
     }
 )
 

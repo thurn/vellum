@@ -72,6 +72,10 @@ pub enum Duration {
     /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
     /// source untaps ([`State::end_unbound`]) or leaves the battlefield.
     WhileSourceTapped,
+    /// "Until you exile another card with [the source]", of a permission to play a card exiled
+    /// with it: it ends as the same object exiles its next card
+    /// ([`State::end_until_another_exiled`]), and not as the source leaves the battlefield.
+    UntilAnotherExiled,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -125,7 +129,8 @@ impl Duration {
             | Duration::Indefinite
             | Duration::WhileControlled
             | Duration::WhileAttached
-            | Duration::EndOfCombat => false,
+            | Duration::EndOfCombat
+            | Duration::UntilAnotherExiled => false,
         }
     }
 
@@ -140,6 +145,7 @@ impl Duration {
             Duration::EndOfCombat => 5,
             Duration::WhileSourceHere => 6,
             Duration::WhileSourceTapped => 7,
+            Duration::UntilAnotherExiled => 8,
         }
     }
 
@@ -169,6 +175,7 @@ impl Duration {
             Duration::EndOfCombat => "until end of combat".to_owned(),
             Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
+            Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
         }
     }
 }

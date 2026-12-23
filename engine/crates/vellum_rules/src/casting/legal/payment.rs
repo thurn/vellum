@@ -2,7 +2,8 @@
 //!
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
-use super::super::costs;
+use super::super::costs::{self, From};
+use super::super::start;
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -109,6 +110,69 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
             .is_some())
 }
 
+/// Whether `cost`, which its own symbols keep the player from paying, can be paid with mana of
+/// any type under the permission to cast the card in `slot`.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    funds: &Funds<L>,
+    printed: PaymentCost<L>,
+    slot: L::Slot,
+    face_index: FaceIx,
+    face: &Face,
+    costs: Castings,
+    increase: u8,
+    from: From,
+) -> bool {
+    let cost = permitted_cost(s, t, now.player, slot, face_index, from, printed);
+    cost != printed
+        && (funds.pays(s, t, cost, Bitboard::EMPTY)
+            || pays_otherwise(
+                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase,
+            ))
+}
+
+/// `cost`, with its symbols paid by mana of any type where the permission `player` would cast
+/// the card in `slot` under says so (see CR 609.4b). A cast during a resolution uses that
+/// effect's permission instead.
+#[inline]
+pub(in crate::casting) fn permitted_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    from: From,
+    cost: PaymentCost<L>,
+) -> PaymentCost<L> {
+    if !t.can(Capability::AnyTypeMana) || matches!(from, From::Resolution { .. }) {
+        return cost;
+    }
+    under_permission(s, player, slot, face, cost)
+}
+
+#[cold]
+#[inline(never)]
+fn under_permission<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    cost: PaymentCost<L>,
+) -> PaymentCost<L> {
+    let any = start::permission(s, player, slot, face).is_some_and(|p| p.terms.any_mana);
+    // A cost too large for the layout as generic mana is too large to pay in it.
+    if any {
+        costs::any_type::<L>(cost).unwrap_or(cost)
+    } else {
+        cost
+    }
+}
+
 /// Checks a cost when a spell forbids mana payments. Delve and Phyrexian life can
 /// still pay their parts (see CR 702.66a and see CR 107.4f).
 #[cold]
@@ -213,6 +277,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
     (start..=mana::life_symbols(s, t, player, max)).find(|&life| {
         let paid = now.apply_spell_cost(s, t, slot, face, x, base.paying_life(life));
         paid.and_then(costs::fit_cost::<L>).is_ok_and(|cost| {
+            let cost = permitted_cost(s, t, player, slot, face_index, From::Priority, cost);
             if let Some(funds) = funds {
                 funds.pays(s, t, cost, Bitboard::EMPTY)
                     || pays_otherwise(

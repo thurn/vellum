@@ -269,7 +269,7 @@ fn a_card_without_plot_made_plotted_is_cast_as_a_plotted_card() {
         Continuous::Cast(
             card,
             Permission {
-                unavailable_on_turn: Some(turn),
+                unavailable_on_turn: std::num::NonZeroU16::new(turn),
                 free: true,
                 status: PermitStatus::Plotted,
                 ..Permission::new(g.me)

@@ -10,6 +10,7 @@ use crate::fixed::Full;
 use crate::ids::{CardId, SlotId};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Number, Queue, Table};
+use crate::memos::LinkKind;
 use crate::object::ObjectRef;
 use crate::relayout::{Relayout, card, per_player, queue, slot};
 use crate::rule_changes::Rules;
@@ -389,8 +390,8 @@ impl<L: Layout> State<L> {
             .iter()
             .filter(|e| e.affected == affected)
             .fold(0, |total, e| {
-                if let Payload::Cost(change) = e.payload {
-                    let (CostChange::Increase(n) | CostChange::Waterbend(n)) = change;
+                if let Payload::Cost(CostChange::Increase(n) | CostChange::Waterbend(n)) = e.payload
+                {
                     total + u64::from(n)
                 } else {
                     total
@@ -415,5 +416,50 @@ impl<L: Layout> State<L> {
                     total
                 }
             })
+    }
+
+    /// [`State::cost_increase`], and whether mana of any type can be spent to cast the spell
+    /// ([`CostChange::AnyMana`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cost_changes(&self, object: ObjectRef<L>) -> (u64, bool) {
+        if self.effects.of(Kinds::COST).is_empty() {
+            return (0, false);
+        }
+        self.live_cost_changes(object)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn live_cost_changes(&self, object: ObjectRef<L>) -> (u64, bool) {
+        (
+            self.cost_increase(object),
+            self.has_cost_change(object, CostChange::AnyMana),
+        )
+    }
+
+    /// Whether the cost change `change` is on the spell `object`. With no cost change live on
+    /// any object, one AND.
+    #[inline]
+    pub fn has_cost_change(&self, object: ObjectRef<L>, change: CostChange) -> bool {
+        let affected = Affects::object(object);
+        self.effects
+            .of(Kinds::COST)
+            .iter()
+            .any(|e| e.affected == affected && e.payload == Payload::Cost(change))
+    }
+
+    /// Ends each permission of [`Duration::UntilAnotherExiled`] on a card exiled with `source`
+    /// other than the cards of `exiled`, which `source` has just exiled. The cards name their
+    /// source ([`crate::Memo::ExiledWith`]), so another object's permissions go on. Out of
+    /// line: only a game with a card that grants such a permission calls it.
+    #[cold]
+    #[inline(never)]
+    pub fn end_until_another_exiled(&mut self, source: ObjectRef<L>, exiled: Bitboard<L::Slot>) {
+        let earlier = self.linked(LinkKind::ExiledWith, source) & !exiled;
+        let done = self.effects.end(|e| {
+            e.duration != Duration::UntilAnotherExiled
+                || !(e.affected.as_object()).is_some_and(|card| earlier.contains(card.slot))
+        });
+        self.settle_ended(done);
     }
 }
