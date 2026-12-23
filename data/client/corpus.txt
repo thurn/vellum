@@ -3409,6 +3409,7 @@ harmonic-sliver/an-opponents-sliver-entering-triggers-for-the-opponent
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate-0
 harmonic-sliver/two-granting-slivers-make-a-third-slivers-enters-trigger-fire-twice
+harnessed
 harvesttide-infiltrator/it-transforms-at-nightfall-and-transforms-back-at-daybreak
 haunted-fengraf/ability-1
 haunted-fengraf/can-return-a-creature-card-put-into-the-graveyard-in-response
@@ -6416,6 +6417,7 @@ surgical-extraction/exiles-the-cards-in-all-three-zones-0
 surgical-extraction/exiles-the-cards-in-all-three-zones-ask-3
 surgical-extraction/flashed-back-by-snapcaster-mage-paid-with-life
 surgical-extraction/may-leave-all-of-the-cards-the-target-too
+suspected
 svyelunite-temple/alone-pays-for-lord-of-atlantis
 svyelunite-temple/and-mana-crypt-pay-for-dissolve
 svyelunite-temple/is-sacrificed-to-the-shared-graveyard-when-tapped-for-two-blue-mana
