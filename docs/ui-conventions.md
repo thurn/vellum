@@ -1001,16 +1001,14 @@ restore the old behavior.
   sees the spell on the stack without the picker (\_IBqPx0gcag 20:12.0,
   \_IBqPx0gcag 20:13.5, \_IBqPx0gcag 26:31.0, GMOLhMTuijg 19:27.5).
 - **Costed modes.** A modal chooser whose modes cost mana shows each mode's
-  additional mana as a badge on the option, including {0}. The player selects
-  options by pressing them, and a selected option is highlighted. Options that
-  cannot be afforded are dim and disabled. The confirming button reflects the
-  total of the selected modes before the payment prompt opens. Fire Magic's
-  Tiered chooser and Spree choosers share this display; they differ in how many
-  modes may be selected. Three Steps Ahead's Spree chooser says "Choose one or
-  more additional costs" and displays the additional mana above each mode. It
-  dims unavailable choices, highlights the selected ones and enables Pay when a
-  mode is selected, before the payment prompt (iRr-GeSF0lI 24:13.0, iRr-GeSF0lI
-  36:28.5).
+  additional mana above the option with a plus sign, as "+ {1}{U}". The player
+  selects options by pressing them, and a selected option is highlighted.
+  Options that cannot be afforded are dim and disabled. The confirming button
+  reflects the total of the selected modes before the payment prompt opens.
+  Three Steps Ahead's Spree chooser says "Choose one or more additional costs"
+  and displays the additional mana above each mode. It dims unavailable choices,
+  highlights the selected ones and enables Pay when a mode is selected, before
+  the payment prompt (iRr-GeSF0lI 24:13.0, iRr-GeSF0lI 36:28.5).
 - **Counters and their names.** A permanent's counters appear as round discs
   down the card's right edge just below the name bar, green for +1/+1, red for
   -1/-1, and neutral grey for every other kind. A permanent with a station
@@ -1121,6 +1119,10 @@ restore the old behavior.
   21:02.75, IEXcjBn3BXk 18:06.62, jD7VqaT8VC8 45:27.5, SswBO8aOOgc 21:02.0,
   pE4XSNi-nZc 34:21.0, jD7VqaT8VC8 17:34.0, IT6nwh6HtYk 9:17.93, IT6nwh6HtYk
   9:18.2).
+- **Job select.** A Job select Equipment attaches to the Hero Warrior token it
+  creates as it enters, with no prompt. The trigger on the stack reads "Job
+  select". The Hero token appears and the Equipment slides onto it, with no
+  prompt (9NBkUDWlVXc 28:27.5, 9NBkUDWlVXc 28:31.5).
 - **Looking at the table during a prompt.** View Battlefield puts the prompt's
   cards aside and uncovers the table. View Browser restores the prompt with its
   picks. Answer controls stay in the browser. The instruction for picking cards
@@ -1503,6 +1505,22 @@ restore the old behavior.
   streamer's side, the top card of their library at the bottom left shows its
   face, on top of the pile (Q-Hlet3WXig 8:05.0, gIhJjyoJ0_M 1:06:12.0,
   sybcO8S7x6A 13:52.0).
+- **Tiered modes.** The spell goes to the stack and a card chooser opens with
+  one face for each tier, which shows that tier's words alone. The tier's name
+  and its cost with a plus sign, "+ {0}" included, stand above the face. One
+  press on a face chooses the tier, and the target or payment prompt follows.
+  There is no Submit. A tier that cannot be paid or has no legal target is dim
+  and disabled, and the chooser opens even with one tier left, because the
+  player may want to cancel. An instruction that every tier shares stands once
+  under the heading. On the stack the words of the tiers that were not chosen
+  are dimmed for both players. Fire Magic goes to the stack, the table and the
+  stack card dim, and one face for each tier shows that tier's text, with its
+  name over "+ {0}", "+ {2}" or "+ {5}". The face under the pointer grows. One
+  click chooses it and the payment prompt follows. Cancel and View Battlefield
+  are the only buttons. The stack card then prints the other tiers in pale ink.
+  Ice Magic asks for its target after the tier and before the payment
+  (9NBkUDWlVXc 32:15.7, 9NBkUDWlVXc 32:16.7, SKdweFR8E9s 1:13:03.3, SKdweFR8E9s
+  1:13:05.7).
 - **Tokens.** They appear at their slot; they do not fly out of their source
   (by-kgc, by-81h). Arena's appears whole with a short glow, about 0.1 s after
   its ability leaves the stack; a batch appears as one group (UrGalw_f35w
@@ -1625,6 +1643,9 @@ restore the old behavior.
   mana cost?", with Decline beside the card. Arena shows the heading and the
   question over the exiled card, with only Decline, in either player's turn
   (SN9QFe2kM4Y 28:26.0, SN9QFe2kM4Y 39:45.5, jD7VqaT8VC8 41:50.0).
+- **Words: Tiered.** The Tiered chooser says "Tiered" over "Choose an additional
+  cost." The heading reads "Tiered" over "Choose an additional cost."
+  (9NBkUDWlVXc 32:15.7, SKdweFR8E9s 1:13:03.3).
 
 ## No Arena equivalent
 
@@ -2356,9 +2377,6 @@ recordings do not show them.
   start of the upkeep, after the untap step, with the usual trigger
   presentation; the revealed card is shown with the existing reveal motion
   before it goes to the hand.
-- **Job select.** A Job select Equipment attaches to the Hero Warrior token it
-  creates as it enters, with no prompt. No Job select card is seen in the
-  recordings.
 - **Jump-start and harmonize from the graveyard.** A spell with jump-start or
   harmonize in the graveyard is offered the way flashback is; harmonize then
   asks for up to one creature to tap.
@@ -2864,11 +2882,6 @@ recordings do not show them.
   reporter and otherwise leaves a game in place. The phone keeps dark system
   chrome in either system appearance. The bottom actions clear the gesture bar,
   and the game buttons rise above the keyboard.
-- **Tiered modes.** Fire Magic uses the modal card chooser, as Spree does in
-  Arena (see Costed modes). The heading reads Tiered and the player selects
-  exactly one tier, so choosing another tier replaces the first. The player can
-  change the tier before confirming with Submit 1. Arena shows no Tiered card.
-  The watching player sees the cast spell and its chosen mode on the stack.
 - **Uninstalling the desktop app.** The About footer opens a confirmation with
   Cancel first. It explains which files the platform removes before the player
   chooses Uninstall.
@@ -3019,8 +3032,6 @@ recordings do not show them.
   Decline; a payment that may be declined has Decline beside Auto Pay
   (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5, 0VsYGs88NXA
   56:48.5).
-- **Words: Tiered.** The Tiered chooser uses "Tiered" over "Choose one
-  additional cost".
 - **Words: what a card's text would say.** Arena words many prompts from the
   text of the card that asks, which a prompt's record does not carry. A look, a
   search or an optional search whose cards a filter of the asking spell or

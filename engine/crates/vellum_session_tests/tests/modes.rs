@@ -29,7 +29,7 @@ const fn option(index: u16) -> ButtonId {
 }
 
 #[test]
-fn tiered_modes_show_their_costs_and_wait_for_confirmation() {
+fn one_press_on_a_tier_chooses_it_and_its_name_and_cost_are_shown() {
     use vellum_cards::names::{FIRE_MAGIC, MOUNTAIN, WETLAND_SAMBAR};
 
     const BASE: Scenario = Scenario::new("Fire Magic tiers")
@@ -74,23 +74,27 @@ fn tiered_modes_show_their_costs_and_wait_for_confirmation() {
             legal
         );
         let index = legal.into_iter().flatten().last().unwrap();
-        let unselected = play.prompt();
-        assert!(unselected.contains("Submit 0"));
         assert_eq!(
-            play.press(ButtonId::Confirm).as_deref(),
-            Some(unselected.as_str())
-        );
-        let selected = play.press(option(index)).unwrap();
-        assert!(selected.contains("Submit 1"));
-        assert_eq!(
-            play.press(option(index)).as_deref(),
-            Some(unselected.as_str())
+            selection
+                .options
+                .iter()
+                .map(|o| o.name.as_deref())
+                .collect::<Vec<_>>(),
+            [Some("Fire"), Some("Fira"), Some("Firaga")]
         );
         assert_eq!(
-            play.press(option(index)).as_deref(),
-            Some(selected.as_str())
+            crate::common::english(&prompt.subtitle),
+            "Choose an additional cost."
         );
-        assert_eq!(play.press(ButtonId::Confirm), None);
+        assert!(prompt.buttons.iter().all(|b| b.id != ButtonId::Confirm));
+        assert!(prompt.buttons.iter().any(|b| b.id == ButtonId::Cancel));
+        // Cancel takes the spell back to the hand, and it can be cast again.
+        play.view = play.game.cancel().unwrap();
+        assert!(!play.decision().prompt.is(Purpose::Modes));
+        let spell = play.named(FIRE_MAGIC, ZoneName::Hand, Side::YOU)[0];
+        play.on(spell);
+        assert!(play.decision().prompt.is(Purpose::Modes));
+        assert_eq!(play.press(option(index)), None);
         assert!(!play.decision().prompt.is(Purpose::Modes));
     }
 }

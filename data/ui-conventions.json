@@ -2313,7 +2313,7 @@
     {
       "kind": "settled",
       "name": "Costed modes",
-      "rule": "A modal chooser whose modes cost mana shows each mode's additional mana as a badge on the option, including {0}. The player selects options by pressing them, and a selected option is highlighted. Options that cannot be afforded are dim and disabled. The confirming button reflects the total of the selected modes before the payment prompt opens. Fire Magic's Tiered chooser and Spree choosers share this display; they differ in how many modes may be selected.",
+      "rule": "A modal chooser whose modes cost mana shows each mode's additional mana above the option with a plus sign, as \"+ {1}{U}\". The player selects options by pressing them, and a selected option is highlighted. Options that cannot be afforded are dim and disabled. The confirming button reflects the total of the selected modes before the payment prompt opens.",
       "arena": {
         "does": "Three Steps Ahead's Spree chooser says \"Choose one or more additional costs\" and displays the additional mana above each mode. It dims unavailable choices, highlights the selected ones and enables Pay when a mode is selected, before the payment prompt.",
         "evidence": [
@@ -2594,6 +2594,24 @@
           {
             "recording": "IT6nwh6HtYk",
             "time": "9:18.2"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Job select",
+      "rule": "A Job select Equipment attaches to the Hero Warrior token it creates as it enters, with no prompt.",
+      "arena": {
+        "does": "The trigger on the stack reads \"Job select\". The Hero token appears and the Equipment slides onto it, with no prompt.",
+        "evidence": [
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "28:27.5"
+          },
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "28:31.5"
           }
         ]
       }
@@ -3515,6 +3533,32 @@
     },
     {
       "kind": "settled",
+      "name": "Tiered modes",
+      "rule": "The spell goes to the stack and a card chooser opens with one face for each tier, which shows that tier's words alone. The tier's name and its cost with a plus sign, \"+ {0}\" included, stand above the face. One press on a face chooses the tier, and the target or payment prompt follows. There is no Submit. A tier that cannot be paid or has no legal target is dim and disabled, and the chooser opens even with one tier left, because the player may want to cancel. An instruction that every tier shares stands once under the heading. On the stack the words of the tiers that were not chosen are dimmed for both players.",
+      "arena": {
+        "does": "Fire Magic goes to the stack, the table and the stack card dim, and one face for each tier shows that tier's text, with its name over \"+ {0}\", \"+ {2}\" or \"+ {5}\". The face under the pointer grows. One click chooses it and the payment prompt follows. Cancel and View Battlefield are the only buttons. The stack card then prints the other tiers in pale ink. Ice Magic asks for its target after the tier and before the payment.",
+        "evidence": [
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "32:15.7"
+          },
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "32:16.7"
+          },
+          {
+            "recording": "SKdweFR8E9s",
+            "time": "1:13:03.3"
+          },
+          {
+            "recording": "SKdweFR8E9s",
+            "time": "1:13:05.7"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Tokens",
       "rule": "They appear at their slot; they do not fly out of their source.",
       "reports": [
@@ -3786,6 +3830,24 @@
           {
             "recording": "jD7VqaT8VC8",
             "time": "41:50.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Words: Tiered",
+      "rule": "The Tiered chooser says \"Tiered\" over \"Choose an additional cost.\"",
+      "arena": {
+        "does": "The heading reads \"Tiered\" over \"Choose an additional cost.\"",
+        "evidence": [
+          {
+            "recording": "9NBkUDWlVXc",
+            "time": "32:15.7"
+          },
+          {
+            "recording": "SKdweFR8E9s",
+            "time": "1:13:03.3"
           }
         ]
       }
@@ -4626,11 +4688,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Job select",
-      "rule": "A Job select Equipment attaches to the Hero Warrior token it creates as it enters, with no prompt. No Job select card is seen in the recordings."
-    },
-    {
-      "kind": "not-seen",
       "name": "Jump-start and harmonize from the graveyard",
       "rule": "A spell with jump-start or harmonize in the graveyard is offered the way flashback is; harmonize then asks for up to one creature to tap."
     },
@@ -5082,11 +5139,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Tiered modes",
-      "rule": "Fire Magic uses the modal card chooser, as Spree does in Arena (see Costed modes). The heading reads Tiered and the player selects exactly one tier, so choosing another tier replaces the first. The player can change the tier before confirming with Submit 1. Arena shows no Tiered card. The watching player sees the cast spell and its chosen mode on the stack."
-    },
-    {
-      "kind": "not-seen",
       "name": "Uninstalling the desktop app",
       "rule": "The About footer opens a confirmation with Cancel first. It explains which files the platform removes before the player chooses Uninstall."
     },
@@ -5227,11 +5279,6 @@
           }
         ]
       }
-    },
-    {
-      "kind": "not-seen",
-      "name": "Words: Tiered",
-      "rule": "The Tiered chooser uses \"Tiered\" over \"Choose one additional cost\"."
     },
     {
       "kind": "not-seen",

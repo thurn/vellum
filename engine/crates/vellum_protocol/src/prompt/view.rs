@@ -489,6 +489,11 @@ pub struct ModeSelection {
     /// holds the modes picked until its Pay button, which shows this cost plus theirs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spree: Option<String>,
+    /// The instruction a tiered spell prints above its modes and that every mode completes, as
+    /// Vincent's Limit Break does. The chooser shows it once, under its heading, and each
+    /// option's label says only that mode's words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared: Option<String>,
     /// It chooses "one or both", "one or more" or "up to" a number of its modes: the chooser holds every
     /// mode picked, each press toggling one, until its Done button.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -509,10 +514,21 @@ pub struct ModeOption {
     /// The mode's printed additional mana cost in braces, including "{0}" for a free tier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additional_cost: Option<String>,
-    /// The printed name of a mode that has no cost, such as "Conceal", which its card in the
-    /// chooser shows as its title. `label` begins with it.
+    /// The mode's printed name, such as "Conceal" or a tier's "Fira". `label` begins with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+}
+
+impl ModeOption {
+    /// The name the mode's card in the chooser shows as its title. A mode with a cost keeps the
+    /// spell's own title, and its name stands above the card with the cost
+    /// (`9NBkUDWlVXc` 32:15.7).
+    #[must_use]
+    pub fn card_title(&self) -> Option<&str> {
+        self.name
+            .as_deref()
+            .filter(|_| self.additional_cost.is_none())
+    }
 }
 
 /// One pile of a split.

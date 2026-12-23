@@ -1686,6 +1686,10 @@
         "value": 0.75,
         "note": "The gap between two mode faces on a wide table as a share of one face’s width (krskVfn2v5Q at 16:53.0)."
       },
+      "TEXT_ADVANCE": {
+        "value": 0.5,
+        "note": "How far a character of a card's sentence advances as a share of its type size, to estimate how many lines the sentence takes before it is laid out."
+      },
       "WAY_HOVER_SCALE": {
         "value": 1.15,
         "note": "The maximum enlargement of a casting or payment choice under the desktop pointer. The tray leaves room for the grown face."
