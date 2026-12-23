@@ -18,6 +18,14 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/multiplayer/` plays the rulings with
   three seats.
 
+- **A modal ability offered a mode it had no target for.** A mode that targets
+  "another" permanent was judged legal when the ability's own source was the only
+  candidate, so choosing it left a target prompt with no answers. The check of
+  which modes are legal did not pass the ability's source on to the candidate
+  count, which therefore ignored "another". It now does, the source is a
+  parameter every caller of `legal_modes` has to give, and Appa's generated
+  scenarios reach the position.
+
 - **Two cards misplayed with more than one opponent.** In a Commander game,
   Villainous Wrath made the targeted opponent lose life for the creatures of
   every opponent, and Bloodghast had haste only while the life totals of all

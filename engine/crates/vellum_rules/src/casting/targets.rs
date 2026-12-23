@@ -500,7 +500,7 @@ pub(super) fn targetable<L: Layout>(
         }
         Err(modal) => {
             debug_assert!(t.can(Capability::ModalSpells));
-            super::modal::can_choose(s, t, modal, you, itself, x)
+            super::modal::can_choose(s, t, modal, you, itself, x, source)
         }
     })
 }

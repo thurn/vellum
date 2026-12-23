@@ -796,5 +796,24 @@
       "was"
     ],
     "extra": []
+  },
+  "The Earth King": {
+    "reason": "wording",
+    "note": "\"Whenever one or more creatures you control with power 4 or greater attack\" and \"whenever you attack with one or more creatures with power 4 or greater\" are the same trigger (CR 508.3d).",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Toph, Hardheaded Teacher": {
+    "reason": "wording",
+    "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land, without \"additional\".",
+    "missing": [
+      "additional",
+      "land"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }

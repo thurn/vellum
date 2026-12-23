@@ -627,6 +627,13 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     let (Some(first), Some(second)) = (before.trigger(), ability.trigger()) else {
         return None;
     };
+    // Two triggers choosing among the same modes are one "Whenever this creature enters or
+    // attacks, choose one —".
+    let same_modes = match (before.modes(), ability.modes()) {
+        (Some(a), Some(b)) => std::ptr::eq(a, b),
+        (None, None) => true,
+        (Some(_), None) | (None, Some(_)) => false,
+    };
     let same_effect = match (before.body(), ability.body()) {
         (Behavior::Data(a), Behavior::Data(b)) => std::ptr::eq(a, b),
         (Behavior::Data(_), Behavior::Custom(_))
@@ -643,6 +650,7 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
                 .trigger_text(second)
                 .strip_suffix(&ctx.event_verb(second));
     if !same_effect
+        || !same_modes
         || before.targets() != ability.targets()
         || before.condition().is_some()
         || ability.condition().is_some()
@@ -683,6 +691,9 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
             ability.body(),
             Behavior::Data(crate::Effect::DealDamage { .. })
         );
+    if let Some(modal) = ability.modes() {
+        return Some(ctx.modal_after(&lead, ability, modal));
+    }
     let mut clauses = ctx.body(ability.body());
     ctx.this_is_it = false;
     match clauses.first_mut() {

@@ -140,6 +140,17 @@ impl<L: Layout> Scene<'_, L> {
                     |kind| !known.counters.get(kind).is_zero(),
                 )
             }
+            // "If that spell is a Lesson", asked after the spell left the stack: its
+            // subtypes are read from the row kept as it left. See CR 608.2h: "the effect uses
+            // the object’s last known information."
+            Condition::Is(Objects::TriggeredOn, Filter::SubtypeWord(word))
+                if let Some(spell) = (self.subject.info.object)
+                    .and_then(|object| self.s.departed_spell(object)) =>
+            {
+                (spell.copiable.face(self.t).subtypes)
+                    .read(&self.words())
+                    .contains(word.read(&self.words()))
+            }
             Condition::Is(names, filter) => {
                 // Except for its damage history, what a target was is not kept (`Known` holds
                 // no characteristics), so "if it was a [filter]" cannot be asked of one: a

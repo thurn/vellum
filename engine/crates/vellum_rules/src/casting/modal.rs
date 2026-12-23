@@ -13,7 +13,8 @@ use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::state::{
-    CastStep, Casting, PendingTrigger, StackEntry, StackItem, State, TargetPlaces, placed,
+    CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State, TargetPlaces,
+    placed,
 };
 use crate::table::{Capability, GameTable};
 
@@ -161,7 +162,8 @@ pub(super) fn of_trigger<L: Layout>(
     let entry = top(s);
     let (itself, player) = (Itself::top(entry), entry.controller());
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
-    let legal = legal_modes(s, t, modal, player, itself, x) & !chosen_before(s, entry, modal);
+    let legal = legal_modes(s, t, modal, player, itself, x, entry.source())
+        & !chosen_before(s, entry, modal);
     let (min, max) = mode_bounds(s, t, modal, player, itself);
     (max > 0 && legal.count_ones() >= u32::from(min.max(1)))
         .then(|| CastStep::Modes(ModePicks::default()))
@@ -177,9 +179,10 @@ pub(super) fn can_choose<L: Layout>(
     player: crate::ids::Seat,
     itself: Itself<L>,
     x: u64,
+    source: Option<ObjectRef<L>>,
 ) -> bool {
     let (min_choose, _) = mode_bounds(s, t, modal, player, itself);
-    let legal = legal_modes(s, t, modal, player, itself, x).count_ones();
+    let legal = legal_modes(s, t, modal, player, itself, x, source).count_ones();
     if modal.repeat {
         legal > 0
     } else {
@@ -236,12 +239,13 @@ pub(super) fn entwine_refused<L: Layout>(
             .and_then(vellum_card::Ability::modes)
             .is_some_and(|modal| {
                 let every = u8::MAX >> (8 - modal.modes.len().min(8));
-                legal_modes(s, t, modal, player, itself, 0) != every
+                legal_modes(s, t, modal, player, itself, 0, None) != every
             })
 }
 
 /// CR 700.2a: "If one of the modes would be illegal (due to an inability to choose legal
-/// targets, for example), that mode can't be chosen."
+/// targets, for example), that mode can't be chosen." `source` is the source of a modal
+/// ability, which a mode's "another target" can't choose.
 #[cold]
 #[inline(never)]
 pub(super) fn legal_modes<L: Layout>(
@@ -251,6 +255,7 @@ pub(super) fn legal_modes<L: Layout>(
     player: crate::ids::Seat,
     itself: Itself<L>,
     x: u64,
+    source: Option<ObjectRef<L>>,
 ) -> u8 {
     modal
         .modes
@@ -259,12 +264,12 @@ pub(super) fn legal_modes<L: Layout>(
         .fold(0, |legal, (index, mode)| {
             let available = mode.targets.iter().all(|spec| {
                 spec.required() == 0
-                    || enough_candidates(s, t, spec, player, itself, x, None, || {
-                        printed_on(s, itself, None)
+                    || enough_candidates(s, t, spec, player, itself, x, source, || {
+                        printed_on(s, itself, source)
                     })
             }) && distinct::linked(mode.targets).is_none_or(|n| {
-                let words = printed_on(s, itself, None);
-                distinct::fillable(s, t, mode.targets, n, player, itself, x, None, words)
+                let words = printed_on(s, itself, source);
+                distinct::fillable(s, t, mode.targets, n, player, itself, x, source, words)
             });
             if available {
                 legal | (1 << index)
@@ -417,6 +422,7 @@ pub(super) fn decision<L: Layout>(
         c.player,
         itself,
         vellum_kernel::UnsignedNumber::to_u64(entry.x),
+        entry.source(),
     ) & !chosen_before(s, entry, modal);
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
     let legal = if costed {
@@ -496,6 +502,7 @@ fn pick<L: Layout>(
             c.player,
             itself,
             vellum_kernel::UnsignedNumber::to_u64(entry.x),
+            entry.source(),
         ) & !chosen_before(s, entry, modal);
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
             payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?

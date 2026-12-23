@@ -333,7 +333,13 @@ impl Ctx {
             }
             Effect::Airbend(objects) => vec![self.acts(("airbend", "airbends"), objects, "")],
             // The keyword action alone: the land it targets is said only by its reminder text.
-            Effect::Earthbend { count, .. } => vec![format!("earthbend {}", self.amount(count))],
+            // A later instruction about the target says "that land", not "target land" again.
+            Effect::Earthbend { target, count } => {
+                if let Objects::Target(n) = target {
+                    let _said = self.target(n);
+                }
+                vec![format!("earthbend {}", self.amount(count))]
+            }
             // What a player gets, loses or counts out.
             Effect::Draw { player, count } => vec![self.draw(player, count)],
             Effect::Discard { player, count } => self.discard(player, count),

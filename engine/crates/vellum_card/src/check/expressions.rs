@@ -128,7 +128,10 @@ impl Scope<'_> {
                             TriggerEvent::DealsDamage { .. }
                             | TriggerEvent::IsDealtDamage { .. }
                             | TriggerEvent::GainsLife
-                            | TriggerEvent::LosesLife,
+                            | TriggerEvent::LosesLife
+                            // "Whenever you attack with ...", whose amount is the number
+                            // of the attackers (CR 508.3d).
+                            | TriggerEvent::PlayerAttacks(_),
                         ..
                     }
                     | Trigger {

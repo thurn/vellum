@@ -14,18 +14,28 @@ impl Ctx {
             self.begin(&[], ability.trigger());
             let lead = self.trigger_text(trigger);
             let lead = self.trigger_condition(lead, ability);
-            // "Choose one that hasn't been chosen and you lose 2 life —": what the ability does
-            // whichever mode is chosen is said before the dash.
-            let first = self.body(ability.body());
-            let modes = self.modal(modal, modal.modes.iter());
-            let modes = match first.as_slice() {
-                [] => modes,
-                first => modes.replacen(" —", &format!(" and {} —", said_of_you(first)), 1),
-            };
-            format!("{}, {}", capitalized(&lead), uncapitalized(&modes))
+            self.modal_after(&lead, ability, modal)
         } else {
             self.modal(modal, modal.modes.iter())
         }
+    }
+
+    /// A modal triggered ability's paragraph after its trigger condition, `lead`.
+    pub(in crate::render) fn modal_after(
+        &mut self,
+        lead: &str,
+        ability: &Ability,
+        modal: &crate::Modal,
+    ) -> String {
+        // "Choose one that hasn't been chosen and you lose 2 life —": what the ability does
+        // whichever mode is chosen is said before the dash.
+        let first = self.body(ability.body());
+        let modes = self.modal(modal, modal.modes.iter());
+        let modes = match first.as_slice() {
+            [] => modes,
+            first => modes.replacen(" —", &format!(" and {} —", said_of_you(first)), 1),
+        };
+        format!("{}, {}", capitalized(lead), uncapitalized(&modes))
     }
 }
 

@@ -27,7 +27,7 @@ pub(super) fn costed_refusal<L: Layout, const TARGETS: bool>(
     use super::super::modal::{can_finish, legal_modes, mode_bounds};
     let (min, _) = mode_bounds(s, t, modal, now.player, itself);
     let legal = if TARGETS {
-        legal_modes(s, t, modal, now.player, itself, 0)
+        legal_modes(s, t, modal, now.player, itself, 0, None)
     } else {
         u8::MAX >> (8 - modal.modes.len())
     };
