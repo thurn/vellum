@@ -63,7 +63,7 @@ Use the classification from `just set plan <code>`.
 | `store` | Vellum builds the card from its store record. |
 | `drafted` | `tier:light` checks the complete draft. |
 | `composed` | `tier:light` fills gaps using the existing vocabulary. |
-| `vocabulary` | One `tier:high` ticket per group that needs the same new vocabulary entry. |
+| `vocabulary` | One ticket per group that needs the same new vocabulary entry: `tier:sonnet` when it is a routine engine change as the `ignite` skill defines it, else `tier:high`. |
 | `mechanism` | A `tier:high` design ticket for the missing engine support. |
 
 Cards with a complete draft are ingested in bulk by `just card ingest`, so the

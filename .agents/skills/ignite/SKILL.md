@@ -125,19 +125,25 @@ mechanism is released waiting for the oracle work.
   ticket that needs it, never on its epic. A reported-only ticket (a benchmark,
   a measurement) gets no dependents. Two tickets that would rewrite the same
   code get an ordering edge.
-- **Every ticket gets a tier label**, and around half of all tickets filed
-  should be `tier:light`. In a blind trial on real high-tier tickets, the light
+- **Every ticket gets a tier label**, and at least half of all tickets filed
+  should be `tier:light` or `tier:sonnet`. In a blind trial on real high-tier tickets, the light
   model cost about half as much, matched the high model overall and wrote
   better tests, but its mistakes got past the checks in some kinds of work. Use
   `tier:high` for:
-  - engine work that adds or changes a rules mechanic or vocabulary entry, or
-    touches the kernel or the rollout hot path, where the light model shipped
-    rules bugs and costs to games that don't use the card, and the count gate
-    and scenarios did not catch them;
+  - engine work that adds a rules mechanic, changes `engine/crates/vellum_kernel/`
+    or touches the rollout hot path, where the light model wrote rules bugs and
+    costs to games that don't use the card;
   - interface changes to shared layout, animation or frame code, where the
     light model tended to add state beside the code rather than fix it at its
     source;
   - design work, and anything that races or caches.
+
+  Use `tier:sonnet` with `provider:claude` and `review:inline` for a routine
+  engine change: one that extends vocabulary or a renderer wording that exists,
+  in a form its design already gives, and needs nothing from the list above. The
+  model tier keeps it on the current Sonnet, because `tier:light` also runs on
+  older and smaller models. Its design or body lists the cases that the reviewer
+  must try (the "Engine review" text in the `set-epic` skill).
 
   Use `tier:light` for card files written in existing vocabulary, tooling,
   tests, check repairs, ports, declarations, and refactors whose ticket names

@@ -244,8 +244,11 @@ wreck the game, such as paying life to death.
 >   played, a game that outgrows the `Small` layout (`Stalled(Capacity)`) and a client
 >   check that fails on a shared layout each count as a clause here.
 > - Your comment brings the clauses that have no ticket up to the epic's group size:
->   file one `tier:high` vocabulary ticket for all of them, with
->   `--parent <this epic> --independent` so that it does not wait for your batch. It
+>   file one vocabulary ticket for all of them, with
+>   `--parent <this epic> --independent` so that it does not wait for your batch.
+>   Label it `tier:sonnet,provider:claude,review:inline` when every clause extends
+>   vocabulary that exists and none changes `engine/crates/vellum_kernel/`, else
+>   `tier:high`. It
 >   names each clause, what it changes and the waiting cards, which it also writes.
 >   Put its ID in a comment on the leftovers ticket, and run
 >   `ignite ticket dep add <leftovers> <vocabulary ticket>`.
@@ -301,6 +304,18 @@ wreck the game, such as paying life to death.
 > `tools/`. `just set check` runs neither, and a landing that stops on one has
 > already spent its builds.
 
+**Engine review** (`common`).
+
+> A ticket labelled `review:inline` has its diff read by one fresh subagent on Sonnet
+> before it lands (`ignite guide review`). Give it the Oracle text and rulings of the
+> ticket's cards and the clauses of the design section too, and ask it to try each
+> clause in these cases: the other player's turn, X (its announced value on the
+> stack, 0 elsewhere), a cost of {0} and no cost at all, a source or target that has
+> left or changed controller, a copy, a token, and two of the card at once. Ask it
+> also whether a game without the card runs any new code, and whether a test or
+> check was skipped or loosened. Each real gap becomes a scenario with its fix. The
+> landing note says what the review found.
+
 **UI** (`common`).
 
 > Fixing the interface of an older card is in scope when this work shows a problem
@@ -316,14 +331,14 @@ Children of the Playable epic, in the order they can start:
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
 | Foundation | nothing | high | one: shared types, purposes and prompt shapes, and the plainest case of each new mechanic with one card |
-| Wordings | nothing | high | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
+| Wordings | nothing | sonnet | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
 | Ingest | nothing | light | one, if five or more drafts are in `passes`: `just card ingest --manifest` over that group. Fewer go in a routine ticket |
 | Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group. Fewer than ten go in a routine ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
-| Clause groups | foundation, only if they use its types | high | a group of clauses (step 5 of the study) and all the cards that need only them |
+| Clause groups | foundation, only if they use its types | sonnet, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
 | Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
 | UI sweeps | the card tickets they look at, and the leftovers for the last one | light | 40 to 60 cards each |
@@ -341,6 +356,12 @@ Children of the Playable epic, in the order they can start:
 - **A `rework` card** goes in a routine ticket with what the plan says is wrong with
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.
+- **Clause groups are routine engine changes where they can be.** `sonnet` in the
+  table means the labels `tier:sonnet`, `provider:claude` and `review:inline`. A
+  group gets them when each clause extends vocabulary that exists in the exact form
+  its design section gives. A clause that changes `engine/crates/vellum_kernel/`,
+  runs in the rollout hot path or is a mechanic of its own makes its group
+  `tier:high`, so put such clauses together in as few groups as you can.
 - **Clause groups and Wordings start first.** Give them a higher priority than the
   card tickets, since their cards wait for them. They run beside the card tickets,
   which never depend on them.
