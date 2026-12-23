@@ -24,6 +24,7 @@ fixed in the same session. Newest first.
   now asked that way only when the effect is itself a discard, and as a yes or
   no otherwise. Guard: `vellum_cards`' `prompts.rs` fails any scenario that
   offers one card in place of one.
+
 - **"Up to two target cards from a single graveyard" could announce two where no
   graveyard held two.** The number of targets was counted over every graveyard,
   and the restriction applied only as each target was picked, so the second pick

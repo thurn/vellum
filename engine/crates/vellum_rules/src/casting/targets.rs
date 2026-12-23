@@ -27,6 +27,7 @@ pub(super) mod distinct;
 mod face_down;
 mod on_stack;
 pub(super) mod paid;
+mod players;
 mod protected;
 pub(super) mod restricted;
 mod takes;
@@ -36,6 +37,7 @@ pub(super) mod x;
 pub(crate) use change::{changed_targets, new_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
 pub(crate) use on_stack::spells;
+pub(crate) use players::player_matches;
 pub use takes::{target_takes, target_tone};
 
 use carried::controlled_by_carried;
@@ -164,72 +166,6 @@ impl<L: Layout> Itself<L> {
             changing: Some(u8::try_from(place).unwrap_or(u8::MAX)),
             ..Itself::resolving(entry)
         }
-    }
-}
-
-/// Whether a target spec can choose `player`: "target player" and "target opponent" ask the
-/// filter, and "any target" may choose every player, since its filter is for permanents.
-pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool {
-    match spec.kind {
-        TargetKind::Player => match spec.filter {
-            Filter::Any => true,
-            Filter::Whose(players) => filter::is_for(players, player, you),
-            Filter::Types(_)
-            | Filter::Supertypes(_)
-            | Filter::SubtypeWord(_)
-            | Filter::ColorWords(_)
-            | Filter::Colorless
-            | Filter::SharesColorWithThis
-            | Filter::Colored
-            | Filter::Owned(_)
-            | Filter::Attacking
-            | Filter::Unblocked
-            | Filter::Blocking
-            | Filter::Blocked
-            | Filter::EnteredThisTurn
-            | Filter::DealtDamageThisTurn
-            | Filter::AttackedThisTurn
-            | Filter::WithCounter(_)
-            | Filter::Tapped
-            | Filter::Token
-            | Filter::Commander
-            | Filter::Named(_)
-            | Filter::Stat { .. }
-            | Filter::ManaCostIs(_)
-            | Filter::Keywords(_)
-            | Filter::Renowned
-            | Filter::GreatestOfController(_)
-            | Filter::Unpaired
-            | Filter::RingBearer(_)
-            | Filter::FaceDown
-            | Filter::Saddled
-            | Filter::HasFlashback
-            | Filter::Modified
-            | Filter::Equipped
-            | Filter::Enchanted { .. }
-            | Filter::Multicolored
-            | Filter::SharesCreatureTypeWithThis
-            | Filter::Targets { .. }
-            | Filter::SameNameAs(_)
-            | Filter::AttachedTo(_)
-            | Filter::OneOf(_)
-            | Filter::Chosen(_)
-            | Filter::Not(_)
-            | Filter::All(_)
-            | Filter::AnyOf(_)
-            | Filter::InZone(_) => unreachable!("a player filter is Any or Whose"),
-        },
-        TargetKind::PermanentOrPlayer => true,
-        TargetKind::Permanent
-        | TargetKind::Spell
-        | TargetKind::SpellOrPermanent
-        | TargetKind::GraveyardCard
-        | TargetKind::GraveyardOrExiledCard
-        | TargetKind::Ability
-        | TargetKind::ActivatedAbility
-        | TargetKind::TriggeredAbility
-        | TargetKind::SpellOrTriggeredAbility
-        | TargetKind::SpellOrAbility => false,
     }
 }
 
