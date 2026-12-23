@@ -17,16 +17,16 @@ use vellum_card::{Governed, RuleChange};
 use vellum_kernel::query::Copiable;
 use vellum_kernel::reference::Spell;
 
-use crate::card::{Ability, AbilityKind, Face, ObjectAbility};
+use crate::card::Face;
 use crate::filter::{self, Evaluate, Filter};
 use crate::ids::Seat;
-use crate::interpret;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
 mod cast_limit;
 mod composed;
+mod conditions;
 mod counter;
 mod legends;
 mod locks;
@@ -38,6 +38,7 @@ mod stations;
 mod zone;
 
 use composed::accepts_composed;
+pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition_holds};
 
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
 pub(crate) use counter::protects_abilities;
@@ -696,97 +697,31 @@ fn player_rules_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rul
     }
 }
 
-/// Whether the condition of the static ability of the permanent in `slot` that makes the
-/// rule change `id` for its own permanent holds, or it has none.
-pub(super) fn own_condition_holds<L: Layout>(
+/// The permanents whose static ability makes a rule change of `kind`, one asked of the
+/// permanents that say it, with the rule and the permanent's controller, whose condition holds
+/// now. Out of line: a reader comes here only in a game with a card that says one.
+#[cold]
+#[inline(never)]
+pub(crate) fn makers<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    slot: L::Slot,
-    id: RuleId,
-) -> bool {
-    // Most conditions are read of the permanent, by the rule change's number; any other is
-    // read in a scene, for the ability that has it.
-    let holds = if t.rule_conditions_differ(id) {
-        any_maker_holds(s, t, slot, id)
-    } else {
-        match t.rule_condition(id) {
-            None => true,
-            Some(condition) => interpret::without_a_scene(s, slot, condition)
-                .unwrap_or_else(|| in_a_scene(s, t, slot, id)),
-        }
-    };
-    #[cfg(debug_assertions)]
-    if holds && let Some((_, ability)) = maker_of(s, t, slot, id) {
-        crate::coverage::hit(ability);
-    }
-    holds
+    kind: RuleKind,
+) -> impl Iterator<Item = (L::Slot, RuleId, Seat)> {
+    let of_kind = t.rules_of(kind);
+    let lost = s.any_abilities_lost();
+    s.permanents_with_derived().flat_map(move |(maker, d)| {
+        let made = object_rules(s, t, maker).common(of_kind);
+        made.iter()
+            .filter(move |&id| {
+                (!lost || maker_of(s, t, maker, id).is_some())
+                    && own_condition_holds(s, t, maker, id)
+            })
+            .map(move |id| (maker, id, d.controller))
+    })
 }
 
 pub(crate) use super::spell_cost::SpellCosts;
 pub use super::spell_cost::spell_cost;
-
-/// Whether the condition of any static ability of the permanent in `slot` that makes the
-/// rule change `id` holds, or one of them has none: for a rule change that abilities with
-/// different conditions make ([`GameTable::rule_conditions_differ`]). Each ability applies
-/// on its own condition (see [CR 604.2]): "Static abilities create continuous effects, some
-/// of which are prevention effects or replacement effects. These effects are active as long
-/// as the permanent with the ability remains on the battlefield and has the ability".
-///
-/// [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
-#[cold]
-#[inline(never)]
-pub(super) fn any_maker_holds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    id: RuleId,
-) -> bool {
-    let rule = t.rule(id);
-    s.abilities(t, slot).any(|(index, ability)| {
-        ability.kind() == AbilityKind::Static
-            && ability
-                .rule()
-                .is_some_and(|named| std::ptr::eq(named, rule))
-            && ability.condition().is_none_or(|c| {
-                interpret::without_a_scene(s, slot, c).unwrap_or_else(|| {
-                    interpret::static_condition_holds(s, t, slot, index, ability)
-                })
-            })
-    })
-}
-
-/// The static ability of the permanent in `slot` that makes the rule change `id`, and its
-/// place among the permanent's abilities: one of the face that is up, of a card under a merged
-/// permanent, or granted to it ([`State::abilities`]).
-pub(super) fn maker_of<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    id: RuleId,
-) -> Option<(ObjectAbility, &'static Ability)> {
-    let rule = t.rule(id);
-    s.abilities(t, slot).find_map(|(index, ability)| {
-        let makes = ability.kind() == AbilityKind::Static
-            && ability
-                .rule()
-                .is_some_and(|named| std::ptr::eq(named, rule));
-        makes.then_some((index, ability))
-    })
-}
-
-/// Whether the condition of the static ability of the permanent in `slot` that makes the
-/// rule change `id` holds, read in a scene.
-#[cold]
-pub(super) fn in_a_scene<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    id: RuleId,
-) -> bool {
-    maker_of(s, t, slot, id).is_some_and(|(index, ability)| {
-        interpret::static_condition_holds(s, t, slot, index, ability)
-    })
-}
 
 /// The first permanent with a static ability that has a rule change of `kind` govern
 /// `player`'s casting the spell `face` would be, if one does and not a resolved effect
