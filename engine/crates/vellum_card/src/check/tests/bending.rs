@@ -20,6 +20,18 @@ fn a_cost_paid_instead_is_generic_mana_and_not_free_too() {
         instead: Some(mana("{1}{U}")),
         ..CastTerms::PLAIN
     });
+    static BENT: Effect = permit(CastTerms::PLAIN.waterbending_mana_value());
+    static BENT_FREE: Effect = permit(CastTerms::PLAIN.waterbending_mana_value().free());
+    static BENT_TOO: Effect = permit(CastTerms::AIRBENT.waterbending_mana_value());
+    for (effect, allowed) in [(&BENT, true), (&BENT_FREE, false), (&BENT_TOO, false)] {
+        let abilities = Box::leak(Box::new([Ability::spell().target(&CARD).effect(effect)]));
+        let expected = if allowed {
+            Ok(())
+        } else {
+            Err(Malformed::CastInstead)
+        };
+        assert_eq!(checked(abilities), expected);
+    }
     const GOOD: &[Ability] = &[Ability::spell().target(&CARD).effect(&AIRBENT)];
     const BOTH: &[Ability] = &[Ability::spell().target(&CARD).effect(&FREE)];
     const BLUE: &[Ability] = &[Ability::spell().target(&CARD).effect(&COLORED)];
@@ -53,4 +65,35 @@ fn waterbending_x_needs_an_x_in_the_mana_cost() {
     };
     assert_eq!(cast_for(mana("{X}")), Ok(()));
     assert_eq!(cast_for(mana("{2}")), Err(Malformed::GenericX));
+}
+
+/// "Ward—Waterbend {4}" and "unless you waterbend {2}" tap for all of their generic mana and
+/// cost nothing else.
+#[test]
+fn a_waterbend_cost_paid_in_a_resolution_is_generic_mana_alone() {
+    static DRAW: Effect = draw(you(), 1);
+    const TWO: &[CostPart] = &[CostPart::waterbend(2)];
+    for (cost, allowed) in [
+        ("{2}", true),
+        ("{3}", false),
+        ("{2}{U}", false),
+        ("{X}", false),
+    ] {
+        let cost = Cost::of(crate::mana::mana(cost), TWO);
+        let ward = Box::leak(Box::new([Ability::ward(cost)]));
+        let expected = if allowed {
+            Ok(())
+        } else {
+            Err(Malformed::WardCost)
+        };
+        assert_eq!(checked(ward), expected, "ward {cost:?}");
+        let effect = Box::leak(Box::new(crate::effect::build::unless(&DRAW, you(), cost)));
+        let spell = Box::leak(Box::new([Ability::spell().effect(effect)]));
+        let expected = if allowed {
+            Ok(())
+        } else {
+            Err(Malformed::Cost)
+        };
+        assert_eq!(checked(spell), expected, "unless {cost:?}");
+    }
 }

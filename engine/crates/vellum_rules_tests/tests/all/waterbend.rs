@@ -1,0 +1,175 @@
+//! Waterbending for a spell cast by a permission that says so (CR 701.67b): an artifact or a
+//! creature pays for the generic mana of the waterbend cost alone, before or after the spell's
+//! own delve and convoke pay for theirs.
+
+use vellum_card::prelude::*;
+
+use super::LAND;
+use super::cast::{Game, cast};
+use crate::facade::ids::Slot;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+
+const EXILED: Objects = Objects::All {
+    zone: Zone::Exile,
+    filter: Filter::Any,
+};
+const WATERBEND: CastTerms = CastTerms::PLAIN.waterbending_mana_value();
+
+const fn sorcery(abilities: &'static [Ability]) -> Face {
+    Face {
+        types: Types::SORCERY,
+        abilities,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+static PERMIT: CardDef = card(
+    "Test Permit",
+    &[sorcery(&[Ability::spell().effect(&permit_cast(
+        you(),
+        EXILED,
+        Duration::EndOfTurn,
+        WATERBEND,
+    ))])],
+);
+/// The same, for {1} more.
+static TAXED: CardDef = card(
+    "Test Taxed Permit",
+    &[sorcery(&[Ability::spell().effect(&permit_cast(
+        you(),
+        EXILED,
+        Duration::EndOfTurn,
+        WATERBEND.costing_more(1),
+    ))])],
+);
+/// Mana value 4, with delve.
+static DELVES: CardDef = card(
+    "Test Delve",
+    &[Face {
+        cost: ManaCost::new(3, [0, 1, 0, 0, 0, 0]),
+        keywords: Keywords::DELVE,
+        ..sorcery(&[Ability::spell().effect(&gain_life(you(), 1))])
+    }],
+);
+/// Mana value 3, with convoke.
+static CONVOKES: CardDef = card(
+    "Test Convoke",
+    &[Face {
+        cost: ManaCost::new(1, [0, 0, 0, 2, 0, 0]),
+        keywords: Keywords::CONVOKE,
+        ..sorcery(&[Ability::spell().effect(&gain_life(you(), 1))])
+    }],
+);
+static GOBLIN: CardDef = card(
+    "Test Goblin",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static ROCK: CardDef = card(
+    "Test Rock",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &PERMIT, &TAXED, &DELVES, &CONVOKES, &GOBLIN, &ROCK]);
+const DECK: &Decklist = &[
+    (24, "Test Land"),
+    (1, "Test Permit"),
+    (1, "Test Taxed Permit"),
+    (1, "Test Delve"),
+    (1, "Test Convoke"),
+    (6, "Test Goblin"),
+    (6, "Test Rock"),
+];
+
+/// A game in my main phase with `spell` in exile, castable by `permit`, and these permanents.
+fn exiled(permit: &str, spell: &str, goblins: usize, rocks: usize, lands: usize) -> (Game, Slot) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let slot = g.give(g.me, spell, Zone::Exile);
+    let grant = g.give(g.me, permit, Zone::Hand);
+    g.pick(cast(grant));
+    g.pass_both();
+    for (name, count) in [
+        (GOBLIN.name, goblins),
+        (ROCK.name, rocks),
+        (LAND.name, lands),
+    ] {
+        for _ in 0..count {
+            g.give(g.me, name, Zone::Battlefield);
+        }
+    }
+    g.main(g.me);
+    (g, slot)
+}
+
+/// Casts `spell`, exiling or tapping one more object at each choice while one is offered.
+fn cast_with_objects(g: &mut Game, spell: Slot) {
+    g.pick(cast(spell));
+    loop {
+        let d = g.current();
+        if d.kind == DecisionKind::Priority {
+            return;
+        }
+        let object = (0..d.len())
+            .map(|i| Choice(i as u16))
+            .find(|&c| matches!(d.candidates.option(c), Some(Opt::Object(_))));
+        g.choose(object.unwrap_or(Choice(0)));
+    }
+}
+
+fn untapped(g: &Game) -> usize {
+    g.s.battlefield()
+        .iter()
+        .filter(|&&slot| !g.s.object(slot).is_tapped())
+        .count()
+}
+
+#[test]
+fn delve_waterbending_and_mana_pay_together() {
+    let (mut g, spell) = exiled(PERMIT.name, DELVES.name, 1, 1, 0);
+    // The permit's own card is in the graveyard, and pays 1 of the 4.
+    assert!(!g.offers_cast(spell), "three of the four are there");
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.main(g.me);
+    assert!(g.offers_cast(spell));
+    cast_with_objects(&mut g, spell);
+    assert_eq!(g.s.stack().len(), 1);
+    assert_eq!(untapped(&g), 0);
+}
+
+#[test]
+fn convoke_pays_the_tax_waterbending_cannot() {
+    // {3} by waterbending and {1} more: four artifacts leave the tax unpaid.
+    let (mut g, spell) = exiled(TAXED.name, CONVOKES.name, 0, 4, 0);
+    assert!(!g.offers_cast(spell));
+
+    let (mut g, spell) = exiled(TAXED.name, CONVOKES.name, 1, 3, 0);
+    assert!(g.offers_cast(spell), "the creature convokes for the tax");
+    g.pick(cast(spell));
+    // The artifacts pay the waterbend cost: tapping the creature for it would leave the tax.
+    while g.current().kind != DecisionKind::Priority {
+        let d = g.current();
+        g.choose(Choice((d.len() - 1) as u16));
+    }
+    assert_eq!(g.s.stack().len(), 1);
+    assert_eq!(untapped(&g), 0);
+}
+
+#[test]
+fn the_permission_waives_the_mana_cost_and_needs_all_of_the_mana_value() {
+    let (mut g, spell) = exiled(PERMIT.name, CONVOKES.name, 0, 2, 0);
+    assert!(!g.offers_cast(spell));
+    let (mut g, spell) = exiled(PERMIT.name, CONVOKES.name, 0, 3, 0);
+    assert!(g.offers_cast(spell), "no red mana is needed");
+    cast_with_objects(&mut g, spell);
+    assert_eq!(untapped(&g), 0);
+}

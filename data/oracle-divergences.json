@@ -756,13 +756,6 @@
     "reason": "XMage offers the activation with only Mana Crypt available. Producing two mana taps it before payment, leaving no untapped artifact for the third mana."
   },
   {
-    "oracle": "forge",
-    "card": "Aang's Iceberg",
-    "scenario": "A creature that just entered can pay for waterbend",
-    "cr": "CR 701.67a (https://yawgatog.com/resources/magic-rules/#R70167a): \"'Waterbend [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature you control rather than pay that mana.'\"",
-    "reason": "Forge refuses to activate the Iceberg with two Plains and a creature that just entered. Waterbend can tap that untapped creature because the cost belongs to the Iceberg."
-  },
-  {
     "oracle": "xmage",
     "card": "Aang's Iceberg",
     "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",

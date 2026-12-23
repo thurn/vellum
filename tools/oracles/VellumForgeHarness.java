@@ -4582,6 +4582,23 @@ public final class VellumForgeHarness {
                 }
                 return tapped;
             }
+            if (artifacts && creatures && !run.isAnswerFor(run.peekPastAsserts(), player, "waterbend")) {
+                // Forge asks this too as it checks whether a waterbend cost can be paid at all, and
+                // its AI leaves out the creatures it would rather attack with, so a payment that
+                // exists would not be offered (Waterbending Lesson's "unless you waterbend {2}").
+                // A source of mana is left to make its mana, which Forge counts apart: while it
+                // checks, no permanent is really tapped, and one would pay twice.
+                List<Card> able = new ArrayList<>();
+                for (Card card : untapped) {
+                    if (card.getManaAbilities().stream().noneMatch(SpellAbility::canPlay)) {
+                        able.add(card);
+                    }
+                }
+                if (maxReduction != null && able.size() > maxReduction) {
+                    able = new ArrayList<>(able.subList(0, maxReduction));
+                }
+                return forge.ai.ComputerUtilMana.getConvokeOrImproviseFromList(manaCost, able, true, true);
+            }
             if (!run.isAnswerFor(run.peekPastAsserts(), player, "waterbend")) {
                 return super.chooseCardsForConvokeOrImprovise(sa, manaCost, untapped, artifacts, creatures, maxReduction);
             }

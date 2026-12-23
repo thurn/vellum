@@ -1779,5 +1779,11 @@
     "card": "Web of Life and Destiny",
     "scenario": "generated 19: to BeginningOfCombat of turn 3 on the battlefield with three creatures among the top six cards",
     "gap": "XMage reports a missing TARGET def for the beginning-of-combat trigger that looks at the top cards. The exporter writes no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Waterbending Lesson",
+    "scenario": "One creature can't waterbend {2}, so the card is discarded",
+    "gap": "XMage asks whether to pay a cost of mana even when the player cannot pay for it. The exporter has no answer to this extra choice."
   }
 ]
