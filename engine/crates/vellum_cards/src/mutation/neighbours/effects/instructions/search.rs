@@ -59,7 +59,23 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 add(Kind::Amount, name, with(filter, count));
             }
         }
-        Effect::SearchZones {
+        Effect::SearchZones { .. } => search_zones(effect, add),
+        Effect::ExileUntil {
+            player,
+            matching,
+            when_found,
+        } => exile_until(player, matching, when_found, add),
+        Effect::RevealUntil {
+            player,
+            filter,
+            then,
+        } => reveal_until(player, filter, then, add),
+        _ => unreachable!("only search instructions"),
+    }
+}
+
+fn search_zones(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::SearchZones {
             searcher,
             owner,
             zones,
@@ -67,7 +83,10 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             count,
             found,
             either,
-        } => {
+        } = effect
+    else {
+        unreachable!("a search of zones");
+    };
             let with = |filter, count| Effect::SearchZones {
                 searcher,
                 owner,
@@ -110,19 +129,6 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, with(filter, count));
             }
-        }
-        Effect::ExileUntil {
-            player,
-            matching,
-            when_found,
-        } => exile_until(player, matching, when_found, add),
-        Effect::RevealUntil {
-            player,
-            filter,
-            then,
-        } => reveal_until(player, filter, then, add),
-        _ => unreachable!("only search instructions"),
-    }
 }
 
 fn exile_until(

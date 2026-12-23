@@ -416,6 +416,7 @@ pub(crate) fn cards_instruction<L: Layout>(
 /// Out of line: a game without a card that searches so never comes here.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn zones_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     searcher: Players,

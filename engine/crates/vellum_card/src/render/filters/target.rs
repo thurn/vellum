@@ -45,14 +45,8 @@ impl Ctx {
         if let Some(listed) = spells_or_triggered_ability(spec) {
             return format!("target {listed}");
         }
-        // "Target activated ability, triggered ability, or noncreature spell": a filter
-        // that says which spells follows the abilities.
-        if spec.kind == TargetKind::SpellOrAbility
-            && !matches!(spec.filter, Filter::Any | Filter::Whose(_))
-            && !spec.several()
-        {
-            let spell = self.noun(spec.filter, Kind::Spell).singular(Kind::Spell);
-            return format!("target activated ability, triggered ability, or {spell}");
+        if let Some(listed) = self.abilities_or_spell(spec) {
+            return listed;
         }
         let several = spec.several() && !spec.per_opponent;
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
@@ -131,6 +125,21 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{abilities}{single}")
+    }
+
+    /// "Target activated ability, triggered ability, or noncreature spell": a filter that
+    /// says which spells follows the abilities.
+    fn abilities_or_spell(&mut self, spec: TargetSpec) -> Option<String> {
+        if spec.kind != TargetKind::SpellOrAbility
+            || matches!(spec.filter, Filter::Any | Filter::Whose(_))
+            || spec.several()
+        {
+            return None;
+        }
+        let spell = self.noun(spec.filter, Kind::Spell).singular(Kind::Spell);
+        Some(format!(
+            "target activated ability, triggered ability, or {spell}"
+        ))
     }
 
     /// "Instant or sorcery card from your graveyard or exiled card with flashback you own": a

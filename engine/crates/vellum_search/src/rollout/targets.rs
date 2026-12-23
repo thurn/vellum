@@ -297,7 +297,7 @@ impl<L: Layout> Policy<'_, L> {
             let mine = |zone| self.obs.zone(ZoneKey::Of(me, zone));
             (mine(Zone::Graveyard) | mine(Zone::Exile)).sorted(|slot| slot)
         } else {
-            Default::default()
+            Vec::default()
         }
         .into_iter()
         .filter(move |&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
