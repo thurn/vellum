@@ -208,3 +208,42 @@ fn the_most_recently_updated_ticket_comes_first_whatever_its_status() {
     let ids: Vec<&str> = cards.iter().map(|card| card.card.id.as_str()).collect();
     assert_eq!(ids, ["Tnew", "Tmid", "Told"]);
 }
+
+/// Parked epics are the last section of the ticket list, apart from the epics workers can take.
+#[test]
+fn parked_epics_have_their_own_section_after_every_other() {
+    let mut cards = [
+        ticket("Tzero", &[]),
+        ticket("Tunreleased", &[]),
+        ticket("Tinherits", &[]),
+        ticket("Tactive", &[]),
+        ticket("Twaits", &[]),
+    ];
+    for card in &mut cards[..4] {
+        card.card.ticket_type = "epic".to_owned();
+    }
+    cards[0].card.allocation = Some(0);
+    cards[1].card.status = Status::PendingApproval;
+    cards[2].card.allocation = None;
+    cards[2].inherited_allocation = Some(0);
+    cards[4].card.status = Status::Deferred;
+    let body = page(
+        "/",
+        &cards,
+        &Forecasts::default(),
+        Vec::new(),
+        "0",
+        &FleetSettings::default(),
+        None,
+        None,
+        "",
+    )
+    .body;
+    let (before, parked) = body.split_once("id=\"parked-epics\"").unwrap();
+    for title in ["ticket Tactive", "ticket Twaits"] {
+        assert!(before.contains(title) && !parked.contains(title), "{title}");
+    }
+    for title in ["ticket Tzero", "ticket Tunreleased", "ticket Tinherits"] {
+        assert!(parked.contains(title) && !before.contains(title), "{title}");
+    }
+}

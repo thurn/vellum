@@ -268,7 +268,8 @@ fn allocation_controls(
 }
 
 /// The `epics` page: which epics are active and their worker shares, with the tickets in
-/// progress and ready and whether landed work is verified.
+/// progress and ready and whether landed work is verified. Parked epics, which are not released
+/// yet or have an allocation of zero, follow in a section of their own.
 pub(crate) fn epics(
     conn: &Connection,
     root: &str,
@@ -298,6 +299,7 @@ pub(crate) fn epics(
         })?
         .collect::<Result<Vec<_>, _>>()?;
     let mut rows = Vec::new();
+    let mut parked = Vec::new();
     for (id, title, allocation, max_workers, status, parent) in &epics {
         let (in_progress, ready_here, landed, unverified) = counts(conn, id, &ready)?;
         let allocation = if status == "pending_approval" {
@@ -305,10 +307,15 @@ pub(crate) fn epics(
         } else {
             *allocation
         };
+        let inherited = super::data::inherited_worker_share(conn, parent.as_deref())?;
+        let list = if allocation.or(inherited) == Some(0) {
+            &mut parked
+        } else {
+            &mut rows
+        };
         let mut share = if let Some(n) = allocation.filter(|&weight| weight > 0) {
             c::chip(&format!("Allocation {n}"), Tone::Green, None)
         } else {
-            let inherited = super::data::inherited_worker_share(conn, parent.as_deref())?;
             super::edit::allocation("allocation", "Allocation", allocation, inherited, false)
         };
         if let Some(cap) = max_workers {
@@ -331,7 +338,7 @@ pub(crate) fn epics(
             None,
             "",
         );
-        rows.push(c::row(
+        list.push(c::row(
             &(main
                 + &c::muted(&format!(
                     " · {in_progress} in progress · {ready_here} ready · "
@@ -341,11 +348,23 @@ pub(crate) fn epics(
             None,
         ));
     }
-    let body = if rows.is_empty() {
+    let mut body = if !rows.is_empty() {
+        c::rows(rows)
+    } else if parked.is_empty() {
         c::empty("No epics.")
     } else {
-        c::rows(rows)
+        c::empty("No active epics.")
     };
+    if !parked.is_empty() {
+        let count = Some(parked.len());
+        body += &c::section(
+            "Parked epics",
+            &c::rows(parked),
+            count,
+            Some("parked-epics"),
+            2,
+        );
+    }
     Ok(frame(
         root,
         seq,

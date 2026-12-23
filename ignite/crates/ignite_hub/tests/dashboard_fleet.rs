@@ -614,6 +614,32 @@ fn epics_show_activity_shares_and_verification() {
     assert!(dormant.contains("Inherited"));
 }
 
+/// An epic that is not released yet, has an allocation of zero or inherits one is listed after
+/// every other epic, under its own heading.
+#[test]
+fn parked_epics_are_listed_apart_from_the_others() {
+    let conn = seeded();
+    conn.execute_batch(
+        "INSERT INTO tickets (id, parent, title, type, status, labels, notes, workers,
+                              created_at, updated_at, created_by, version) VALUES
+           ('z1', NULL, 'Zero epic', 'epic', 'open', '[]', '', 0,
+            '2026-11-16T00:00:00.000Z', '2026-11-16T00:00:00.000Z', 'x', 1),
+           ('z1.1', 'z1', 'Nested epic', 'epic', 'open', '[]', '', NULL,
+            '2026-11-16T00:00:00.000Z', '2026-11-16T00:00:00.000Z', 'x', 1),
+           ('z1.1.1', 'z1.1', 'Nested step', 'task', 'open', '[]', '', NULL,
+            '2026-11-16T00:00:00.000Z', '2026-11-16T00:00:00.000Z', 'x', 1);",
+    )
+    .unwrap();
+    let body = page(&conn, "/epics");
+    let (listed, parked) = body.split_once("id=\"parked-epics\"").unwrap();
+    for title in ["Active epic", "Dormant epic"] {
+        assert!(listed.contains(title) && !parked.contains(title), "{title}");
+    }
+    for title in ["Parked epic", "Zero epic", "Nested epic"] {
+        assert!(parked.contains(title) && !listed.contains(title), "{title}");
+    }
+}
+
 #[test]
 fn landings_count_cached_and_run_checks_of_the_gate() {
     let conn = seeded();

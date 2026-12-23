@@ -154,6 +154,13 @@ fn inbox_line(root: &str, reports: &[&HomeCard]) -> String {
     )
 }
 
+/// Whether an epic is parked, so no worker starts on it: it is not released yet, or its
+/// allocation, its own or else the one it inherits, is zero.
+fn is_parked(ticket: &HomeCard) -> bool {
+    ticket.card.status == Status::PendingApproval
+        || ticket.card.allocation.or(ticket.inherited_allocation) == Some(0)
+}
+
 /// The time in a card's corner: when its worker was last active, or for a ticket nobody is
 /// working, when the ticket last changed.
 fn card_time(card: &Card) -> String {
@@ -178,6 +185,7 @@ fn page(
 ) -> PageOptions {
     let mut active: Vec<&HomeCard> = Vec::new();
     let mut epics: Vec<&HomeCard> = Vec::new();
+    let mut parked_epics: Vec<&HomeCard> = Vec::new();
     let mut scheduled: Vec<&HomeCard> = Vec::new();
     let mut tickets: Vec<&HomeCard> = Vec::new();
     let mut deferred: Vec<&HomeCard> = Vec::new();
@@ -209,7 +217,11 @@ fn page(
             groups[group].push(ticket);
         } else if ticket.card.parent.is_none() {
             if ticket.card.ticket_type == "epic" {
-                epics.push(ticket);
+                if is_parked(ticket) {
+                    parked_epics.push(ticket);
+                } else {
+                    epics.push(ticket);
+                }
             } else if ticket.card.ticket_type == "meta" {
                 scheduled.push(ticket);
             } else {
@@ -366,6 +378,13 @@ fn page(
             "deferred",
             deferred.len(),
             grid(&deferred, true),
+            "",
+        ),
+        (
+            "Parked epics",
+            "parked-epics",
+            parked_epics.len(),
+            grid(&parked_epics, false),
             "",
         ),
     ];
