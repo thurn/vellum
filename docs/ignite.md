@@ -4949,15 +4949,16 @@ it has proved:
 
 - Selection reads no check record and forces only build checks, protected
   checks, checks whose own file the train edits and checks that failed in any
-  generation of the train, unless they are switched off for it. Checks kept from earlier rounds that have no
-  verdict yet, displaced witnesses and checks whose regression a landing in the
-  train fixes are deferred, and no check is selected by value. Earlier
-  generations' failures used to be deferred as well, so a repair of one failure,
-  which moves the train to a new head, let it ship with the others: on December
-  22 train 27 shipped without a pass of an oracle check that its first
-  generation had failed, and train 28 failed the same check. The hub's promotion
-  check counts a deferred witness as accounted for, like one switched off for
-  the train, because it runs on `master` after the train promotes.
+  generation of the train, unless they are switched off for it. Checks kept from
+  earlier rounds that have no verdict yet, displaced witnesses and checks whose
+  regression a landing in the train fixes are deferred, and no check is selected
+  by value. Earlier generations' failures used to be deferred as well, so a
+  repair of one failure, which moves the train to a new head, let it ship with
+  the others: on December 22 train 27 shipped without a pass of an oracle check
+  that its first generation had failed, and train 28 failed the same check. The
+  hub's promotion check counts a deferred witness as accounted for, like one
+  switched off for the train, because it runs on `master` after the train
+  promotes.
 - `repair_after_verdicts` no longer applies: the first failure starts the repair
   window.
 - With `switch_off_unattributed`, upkeep settles each failure as soon as the
@@ -5101,12 +5102,12 @@ the runs in each area, which its ranking does not use, and a record that takes
 over 10 seconds to read is logged with its family. A round past the train's
 deadline selects nothing by value, so it reads only the records of the families
 whose checks it runs: on December 23 the second generation of train 31 had read
-18 families' records for 19.4 minutes to defer 384,756 checks. A failure does not stop independent checks. A train
-promotes only when, for every platform in the roster, the listing is complete
-and every obligation has a passing result for its exact name, input and platform
-under the current policy. The hub reuses only matching evidence and never
-promotes a guessed prefix. Missing results and infrastructure failures retry or
-escalate on the same head.
+18 families' records for 19.4 minutes to defer 384,756 checks. A failure does
+not stop independent checks. A train promotes only when, for every platform in
+the roster, the listing is complete and every obligation has a passing result
+for its exact name, input and platform under the current policy. The hub reuses
+only matching evidence and never promotes a guessed prefix. Missing results and
+infrastructure failures retry or escalate on the same head.
 
 Portable checks do not have to run on the host that owns them. With
 `[train] helpers` set (`["multivac", "cygnus"]`), the owner of each portable
