@@ -22,14 +22,21 @@ prompt-number-word =
        *[other] { $most }
     }
 
+# Composed: the card a question is about. `prompt-from-*` says where it lies.
+prompt-card = that card
+# Composed: a card asked about in a library is its top card, which the player may not have seen,
+# so "that card" would refer to nothing they know. These words name the zone, so no
+# `prompt-from-*` follows them.
+prompt-card-library = the top card of your library
+# Composed: as `prompt-card-library`, for a card another player owns.
+prompt-card-owners-library = the top card of its owner's library
+
 # Composed: where the card a question is about lies, said of a card not on the battlefield.
 # The words begin with a space, which the quoted text keeps. A card on the battlefield has no
 # such words, and the caller passes an empty text.
 prompt-from-graveyard = { " from your graveyard" }
 # Composed: as `prompt-from-graveyard`.
 prompt-from-hand = { " from your hand" }
-# Composed: as `prompt-from-graveyard`.
-prompt-from-library = { " from your library" }
 # Composed: as `prompt-from-graveyard`.
 prompt-from-exile = { " from your exile" }
 # Composed: as `prompt-from-graveyard`.
@@ -38,8 +45,6 @@ prompt-from-stack = { " from your stack" }
 prompt-from-owners-graveyard = { " from its owner's graveyard" }
 # Composed: as `prompt-from-owners-graveyard`.
 prompt-from-owners-hand = { " from its owner's hand" }
-# Composed: as `prompt-from-owners-graveyard`.
-prompt-from-owners-library = { " from its owner's library" }
 # Composed: as `prompt-from-owners-graveyard`. Exile and the stack are shared by all players.
 prompt-from-shared-exile = { " from exile" }
 # Composed: as `prompt-from-shared-exile`.
@@ -696,16 +701,16 @@ prompt-command-zone =
     .no-library = Library
 
 # Arena: 3sEoP_s4DQE 17:44.0, 5UHzpVvUkfI 25:00.5 ("Exile that card from your graveyard?").
-# Composed: the other places. `$from` is `prompt-from-*` or empty, and `$whose` is
-# `prompt-whose-*`.
+# Composed: the other places. `$card` is `prompt-card` or `prompt-card-*`, `$from` is
+# `prompt-from-*` or empty, and `$whose` is `prompt-whose-*`.
 prompt-move =
-    .exile = Exile that card{ $from }?
-    .hand = Put that card into { $whose } hand{ $from }?
-    .graveyard = Put that card into { $whose } graveyard{ $from }?
-    .battlefield = Put that card onto the battlefield{ $from }?
-    .top = Put that card on top of { $whose } library{ $from }?
-    .bottom = Put that card on the bottom of { $whose } library{ $from }?
-    .none = Move that card{ $from }?
+    .exile = Exile { $card }{ $from }?
+    .hand = Put { $card } into { $whose } hand{ $from }?
+    .graveyard = Put { $card } into { $whose } graveyard{ $from }?
+    .battlefield = Put { $card } onto the battlefield{ $from }?
+    .top = Put { $card } on top of { $whose } library{ $from }?
+    .bottom = Put { $card } on the bottom of { $whose } library{ $from }?
+    .none = Move { $card }{ $from }?
 
 # Arena: vPdoSA5H5xU 19:31.0 ("Are You Sure?" over "Do you want to target Nadu, Winged Wisdom with
 # this ability?", answered "Yes" or "No"; the one time the recordings show it). Composed: `.title`

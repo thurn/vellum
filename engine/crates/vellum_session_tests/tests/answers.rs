@@ -7,9 +7,9 @@ use crate::play;
 
 use play::{Casts, Play, asked, position};
 use vellum_cards::names::{
-    COUNTERSPELL, CURRENCY_CONVERTER, ELITE_SPELLBINDER, GET_LOST, ISLAND, JACE_THE_MIND_SCULPTOR,
-    MANA_CRYPT, MANA_TITHE, PLAINS, SINK_INTO_STUPOR, SUBTLETY, THIRST_FOR_DISCOVERY,
-    THUNDERTRAP_TRAINER, TRINKET_MAGE,
+    COUNTERSPELL, CURRENCY_CONVERTER, ELITE_SPELLBINDER, GET_LOST, HARNESSER_OF_STORMS, ISLAND,
+    JACE_THE_MIND_SCULPTOR, MANA_CRYPT, MANA_TITHE, PLAINS, SINK_INTO_STUPOR, SUBTLETY,
+    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TRINKET_MAGE,
 };
 use vellum_engine::card::{Prompt, Purpose};
 use vellum_engine::{Choice, Decision, DecisionKind, Layout, OPTIONS, Opt, Seat, Small, TurnStep};
@@ -383,6 +383,43 @@ fn a_card_that_may_move_is_asked_about() {
     assert_eq!(play.game.state(), picked.game.state());
     assert_eq!(play.game.replay().log, picked.game.replay().log);
     assert_eq!(play.object(island).zone, ZoneName::Exile);
+}
+
+/// The human's main phase with Harnesser of Storms, which offers to exile the top card of the
+/// library when Thirst for Discovery is cast.
+const HARNESS: Scenario = Scenario::new("exile the top card")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[THIRST_FOR_DISCOVERY])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(HARNESSER_OF_STORMS),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .library(P0, &[COUNTERSPELL, ISLAND, COUNTERSPELL, PLAINS, PLAINS])
+    .library(P1, &[PLAINS; 6]);
+
+/// A question about the top card of the library, which the player has not seen, names the card
+/// by its position: "that card" would refer to nothing the player knows.
+#[test]
+fn an_unseen_library_card_is_named_by_its_position() {
+    let mut play = Play::scenario(&HARNESS);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    pass(&mut play);
+    assert!(play.decision().prompt.is(Purpose::Move));
+    let top = about(&play);
+    assert_eq!(play.object(top).zone, ZoneName::Library);
+    assert_eq!(
+        play.prompt(),
+        format!(
+            "yesNo move: Exile the top card of your library?\n\
+             about #{top}\n\
+             0[Take Action]* 1[Decline]\n"
+        )
+    );
 }
 
 /// The human's main phase with Trinket Mage to cast and a Mana Crypt in their library.

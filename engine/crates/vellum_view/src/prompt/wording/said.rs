@@ -101,8 +101,20 @@ impl Said {
     }
 }
 
+/// The card a question is about. A card asked about in a library is the top one, which the player
+/// may not have seen, so it is named by its position and not as "that card". `others` says that
+/// the card is another player's ([`Holes::others`]).
+fn card_in(zone: Option<Zone>, others: bool) -> Msg {
+    match zone {
+        Some(Zone::Library) if others => Msg::prompt_card_owners_library(),
+        Some(Zone::Library) => Msg::prompt_card_library(),
+        _ => Msg::prompt_card(),
+    }
+}
+
 /// Where the card asked about lies, as the words that end "Exile that card from your
-/// graveyard?": none for the battlefield, which the question assumes. `others` says that the
+/// graveyard?": none for the battlefield, which the question assumes, and
+/// for a library, which [`card_in`] names. `others` says that the
 /// card is another player's ([`Holes::others`]).
 pub fn from_zone(zone: Option<Zone>, others: bool) -> Msg {
     match zone {
@@ -110,15 +122,12 @@ pub fn from_zone(zone: Option<Zone>, others: bool) -> Msg {
         Some(Zone::Graveyard) => Msg::prompt_from_graveyard(),
         Some(Zone::Hand) if others => Msg::prompt_from_owners_hand(),
         Some(Zone::Hand) => Msg::prompt_from_hand(),
-        Some(Zone::Library) if others => Msg::prompt_from_owners_library(),
-        Some(Zone::Library) => Msg::prompt_from_library(),
         Some(Zone::Exile) if others => Msg::prompt_from_shared_exile(),
         Some(Zone::Exile) => Msg::prompt_from_exile(),
         Some(Zone::Stack) if others => Msg::prompt_from_shared_stack(),
         Some(Zone::Stack) => Msg::prompt_from_stack(),
-        Some(Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Command) | None => {
-            Msg::default()
-        }
+        Some(Zone::Battlefield | Zone::Library | Zone::Nowhere | Zone::Merged | Zone::Command)
+        | None => Msg::default(),
     }
 }
 
@@ -699,6 +708,7 @@ impl Holes<'_> {
                 },
             },
             Purpose::Move => {
+                let card = card_in(self.from, self.others);
                 let from = from_zone(self.from, self.others);
                 // A card goes to its owner's hand, graveyard or library (CR 400.3: "If an
                 // object would go to any library, graveyard, or hand other than its owner's,
@@ -709,13 +719,13 @@ impl Holes<'_> {
                     Msg::prompt_whose_yours()
                 };
                 Said::may(match to {
-                    Place::Exile => Msg::prompt_move_exile(from),
-                    Place::Hand => Msg::prompt_move_hand(whose, from),
-                    Place::Graveyard => Msg::prompt_move_graveyard(whose, from),
-                    Place::Battlefield => Msg::prompt_move_battlefield(from),
-                    Place::Top | Place::OnTop => Msg::prompt_move_top(whose, from),
-                    Place::Bottom => Msg::prompt_move_bottom(whose, from),
-                    Place::None => Msg::prompt_move_none(from),
+                    Place::Exile => Msg::prompt_move_exile(card, from),
+                    Place::Hand => Msg::prompt_move_hand(card, whose, from),
+                    Place::Graveyard => Msg::prompt_move_graveyard(card, whose, from),
+                    Place::Battlefield => Msg::prompt_move_battlefield(card, from),
+                    Place::Top | Place::OnTop => Msg::prompt_move_top(card, whose, from),
+                    Place::Bottom => Msg::prompt_move_bottom(card, whose, from),
+                    Place::None => Msg::prompt_move_none(card, from),
                 })
             }
             _ => return None,
