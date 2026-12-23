@@ -43,10 +43,11 @@ pub(super) const PART: u8 = u8::MAX - 3;
 /// How much generic mana of the cost of the spell `entry` its caster may tap artifacts and
 /// creatures for, as the permission it was cast by says.
 ///
-/// [CR 701.67b](https://yawgatog.com/resources/magic-rules/#R70167b): "If a waterbend cost is
-/// part of the total cost to cast a spell or activate an ability, the alternate method to pay
-/// for mana described in rule 701.67a may be used only to pay for the amount of generic mana in
-/// the waterbend cost, even if the total cost to cast that spell or activate that ability
+/// [CR 701.67b](https://yawgatog.com/resources/magic-rules/#R70167b): "If a waterbend cost
+/// is part of the total cost to cast a spell or activate an ability (usually because the
+/// waterbend cost itself is an additional cost), the alternate method to pay for mana
+/// described in rule 701.67a may be used only to pay for the amount of generic mana in the
+/// waterbend cost, even if the total cost to cast that spell or activate that ability
 /// includes other generic mana components."
 #[inline]
 pub(super) fn most<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> u8 {
