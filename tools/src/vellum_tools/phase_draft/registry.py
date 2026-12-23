@@ -93,6 +93,11 @@ ModificationFold = Callable[[list[str], str], list[str]]
 DurationReader = Callable[[object, Build], str]
 # A trigger node; one trigger can become several abilities in one paragraph.
 TriggerReader = Callable[[Node, Build], list[Ability]]
+# A `TargetOnly` head, its ability's build, the links after it, the ability's `duration`,
+# `up_to`, "optional" and condition: the effects of the whole chain, or None to decline.
+TargetHead = Callable[
+    [Node, Build, object, object, int, bool, str], tuple[str, ...] | None
+]
 # A node that Vellum states as a change to the ability expression it is given.
 Modifier = Callable[[Node, Build, str], str]
 # A replacement or static ability node.
@@ -151,6 +156,7 @@ QUANTITIES: Registry[Reader] = Registry("qty")
 CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
+TARGET_HEADS: Ordered[TargetHead] = Ordered("effect", bridge_only=True)
 DURATIONS: Registry[DurationReader] = Registry("duration")
 # A play permission's own `duration` other than `UntilEndOfTurn`, which the
 # `GrantCastingPermission` reader reads itself: the `Duration::` expression, once the
@@ -230,6 +236,7 @@ ALL: dict[str, Listed] = {
     "CONDITIONS": CONDITIONS,
     "EFFECTS": EFFECTS,
     "FOLDS": FOLDS,
+    "TARGET_HEADS": TARGET_HEADS,
     "DURATIONS": DURATIONS,
     "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,

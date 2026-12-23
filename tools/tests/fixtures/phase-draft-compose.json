@@ -1318,5 +1318,418 @@
    }
   ],
   "triggers": []
+ },
+ "wing_puncture": {
+  "name": "Wing Puncture",
+  "oracle_text": "Target creature you control deals damage equal to its power to target creature with flying.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Target"
+        }
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "WithKeyword",
+         "value": "Flying"
+        }
+       ]
+      },
+      "damage_source": "Target"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Target creature you control deals damage equal to its power to target creature with flying.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "soul's_fire": {
+  "name": "Soul's Fire",
+  "oracle_text": "Target creature you control deals damage equal to its power to any target.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Target"
+        }
+       }
+      },
+      "target": {
+       "type": "Any"
+      },
+      "damage_source": "Target"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Target creature you control deals damage equal to its power to any target.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "teller_of_tales": {
+  "name": "Teller of Tales",
+  "oracle_text": "Flying\nWhenever you cast a Spirit or Arcane spell, you may tap or untap target creature.",
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChooseOneOf",
+       "chooser": {
+        "type": "Controller"
+       },
+       "branches": [
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "SetTapState",
+          "target": {
+           "type": "ParentTarget"
+          },
+          "scope": {
+           "type": "Single"
+          },
+          "state": {
+           "type": "Tap"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": null,
+         "description": "tap",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        },
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "SetTapState",
+          "target": {
+           "type": "ParentTarget"
+          },
+          "scope": {
+           "type": "Single"
+          },
+          "state": {
+           "type": "Untap"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": null,
+         "description": "untap",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        }
+       ]
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": "tap or untap",
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Spirit"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Arcane"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast a Spirit or Arcane spell, you may tap or untap target creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "aberrant_mind_sorcerer": {
+  "name": "Aberrant Mind Sorcerer",
+  "oracle_text": "Psionic Spells — When this creature enters, choose target instant or sorcery card in your graveyard, then roll a d20.\n1—9 | You may put that card on top of your library.\n10—20 | Return that card to your hand.",
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Instant"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Sorcery"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "RollDie",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "sides": 20,
+       "results": [
+        {
+         "min": 1,
+         "max": 9,
+         "effect": {
+          "kind": "Spell",
+          "effect": {
+           "type": "PutAtLibraryPosition",
+           "target": {
+            "type": "ParentTarget"
+           },
+           "count": {
+            "type": "Fixed",
+            "value": 1
+           },
+           "position": {
+            "type": "Top"
+           }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+         }
+        },
+        {
+         "min": 10,
+         "max": 20,
+         "effect": {
+          "kind": "Spell",
+          "effect": {
+           "type": "Bounce",
+           "target": {
+            "type": "ParentTarget"
+           },
+           "destination": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+         }
+        }
+       ]
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, choose target instant or sorcery card in your graveyard, then roll a d20.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
  }
 }
