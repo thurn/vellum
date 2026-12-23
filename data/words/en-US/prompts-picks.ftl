@@ -638,15 +638,20 @@ prompt-zones-browser =
     .confirm = Done
     .counted = Done { $count }/{ $most }
 
-# Composed from the power instruction and Submit on pE4XSNi-nZc 28:21.5.
+# Composed: from the power instruction and Submit on pE4XSNi-nZc 28:21.5.
 prompt-keep-power = Choose creatures to keep with total power { $limit } or less.
+# Composed: Submit with the total power picked and the limit, as `prompt-keep-power` says.
 prompt-submit-power = Submit { $power }/{ $limit }
 
-# Composed for a search with two different kinds or different names.
+# Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.
+# Composed: as `prompt-search-pair`, for cards that share no name.
 prompt-search-distinct = Search for { $what } with different names.
+# Composed: the line under "Choose One" where the cards picked go to the graveyard and the rest to
+# the battlefield.
 prompt-choose-graveyard = Choose cards to put into their owner's graveyard.
 
-# Composed for a choice between taking damage and losing a permanent.
+# Composed: for a choice between taking damage and losing a permanent.
 prompt-accept-damage = Have { $source } deal { $damage } damage to you?
+# Composed: the line under `prompt-accept-damage`.
 prompt-destroy-otherwise = Otherwise, destroy { $permanent }.
