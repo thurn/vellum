@@ -649,6 +649,11 @@ fn a_commit_sample_needs_a_capable_host_and_an_actual_verdict() {
         ));
     }
     assert_eq!(w.launcher.commands("runner").len(), 3);
+    // The sweep verifies `master`, so its commands are told so though it is idle work. A count
+    // told `idle` was never stored, and its trend filed no ticket.
+    let told = ("IGNITE_CLASS".to_owned(), "tip".to_owned());
+    let runs = w.launcher.runs.lock().unwrap().clone();
+    assert!(runs.iter().all(|s| s.env.contains(&told)), "{runs:?}");
     let cfg = &mut w.ctx.config;
     let host = job.schedule.host.unwrap();
     cfg.machine.get_mut(&host).unwrap().families = Some(Vec::new());
