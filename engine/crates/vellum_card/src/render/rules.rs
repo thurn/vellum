@@ -223,7 +223,14 @@ impl Ctx {
                 };
             }
             Governed::CounterAny => return "spells and abilities can't be countered".to_owned(),
-            Governed::PreventDamage => return "damage can't be prevented".to_owned(),
+            Governed::PreventDamage { combat_only } => {
+                let damage = if combat_only {
+                    "combat damage"
+                } else {
+                    "damage"
+                };
+                return format!("{damage} can't be prevented");
+            }
             Governed::TakeStep(step) => {
                 let step = super::words::step_noun(step);
                 if rule.players == Players::EachPlayer {
@@ -415,7 +422,7 @@ impl Ctx {
             | Governed::ActivateAbilities { .. }
             | Governed::Counter(_)
             | Governed::CounterAny
-            | Governed::PreventDamage
+            | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }

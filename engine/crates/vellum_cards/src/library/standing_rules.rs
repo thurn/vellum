@@ -3,8 +3,9 @@
 //! ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041)), and the restriction that comes
 //! with an added combat phase.
 
+use vellum_card::{Castings, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -15,6 +16,9 @@ const MOMO: &str = names::MOMO_FRIENDLY_FLIER;
 const KATARA: &str = names::KATARA_THE_FEARLESS;
 const SERPENT: &str = names::SERPENT_OF_THE_PASS;
 const AZULA: &str = names::AZULA_CUNNING_USURPER;
+const WEFTWALKING: &str = names::WEFTWALKING;
+const BALOTH: &str = names::FRENZIED_BALOTH;
+const FLASH: &str = props::FLASH_CREATURE.card;
 const CROW: &str = names::STORM_CROW;
 const REINFORCEMENTS: &str = names::INVASION_REINFORCEMENTS;
 /// The 1/1 token that Invasion Reinforcements creates.
@@ -286,12 +290,120 @@ const EXILES_TWO: Scenario = Scenario::setup()
     .library(P0, &[names::SWAMP; 3])
     .library(P1, &[names::ISLAND; 3]);
 
+/// `player` casts `card` without paying its mana cost.
+const fn free(player: vellum_card::Seat, card: &'static str) -> Action {
+    Action::Cast {
+        player,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::FREE,
+    }
+}
+
+/// "The first spell each player casts during each of their turns may be cast without paying its
+/// mana cost.": an alternative cost ([CR 118.9]) for the first spell alone, counted from the turn's
+/// beginning, whatever was paid for it, and only on the caster's own turn.
+///
+/// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+pub const FIRST_SPELL_FREE: &[Scenario] = &[
+    Scenario::new("only the first spell of the turn is free")
+        .battlefield(P0, &[WEFTWALKING, names::FOREST, names::FOREST])
+        .hand(P0, &[GREEN, GREEN])
+        .actions(&[
+            free(P0, GREEN),
+            Resolve,
+            ME.controls(GREEN, 1),
+            ME.tapped(names::FOREST, 0),
+            // Passing, or paying for the second.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(GREEN),
+            Resolve,
+            ME.tapped(names::FOREST, 2),
+        ]),
+    Scenario::new("a spell cast before Weftwalking arrived was the first")
+        .interaction(&[names::SHOW_AND_TELL])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::SHOW_AND_TELL, WEFTWALKING, GROUND])
+        .actions(&[
+            ME.casts(names::SHOW_AND_TELL),
+            Resolve,
+            ME.picks_up_to(WEFTWALKING),
+            // It was not cast, so its ability doesn't trigger.
+            stack(0),
+            ME.has_cards(Zone::Hand, 1),
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(GROUND),
+            Resolve,
+            ME.tapped(names::ISLAND, 5),
+        ]),
+    Scenario::new("an opponent's first spell is free on their turn, and yours is not")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[WEFTWALKING, names::SWAMP, names::SWAMP, names::SWAMP])
+        .hand(P0, &[FLASH])
+        .hand(P1, &[GREEN])
+        .actions(&[
+            free(P1, GREEN),
+            // Passing, or paying for the creature with flash.
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(FLASH),
+            ME.tapped(names::SWAMP, 3),
+            Resolve,
+            THEM.controls(GREEN, 1),
+            ME.controls(FLASH, 1),
+        ]),
+];
+
+/// "Combat damage can't be prevented." ([CR 615.12]): a prevention effect stops no combat damage,
+/// whoever's it is, and still prevents other damage.
+///
+/// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+pub const COMBAT_DAMAGE_UNPREVENTABLE: &[Scenario] = &[
+    Scenario::new("a prevention effect stops no combat damage")
+        .interaction(&[names::MAZE_OF_ITH])
+        .battlefield(P0, &[BALOTH, GREEN])
+        .battlefield(P1, &[names::MAZE_OF_ITH])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GREEN),
+            ME.done_attacking(),
+            THEM.activates(names::MAZE_OF_ITH, 0),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.tapped(GREEN, 0),
+            THEM.life(18),
+        ]),
+    Scenario::new("damage from a spell can still be prevented")
+        .interaction(&[names::SAMITE_HEALER, names::LIGHTNING_BOLT])
+        .battlefield(P0, &[BALOTH, names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .battlefield(P1, &[names::SAMITE_HEALER])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            THEM.activates(names::SAMITE_HEALER, 0),
+            THEM.targets_player(THEM),
+            Resolve,
+            THEM.life(18),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WATERSKIN, UNTAPS_WITH_OPPONENTS),
     (BUMI, RESTRICTED_COMBAT),
     (MOMO, FIRST_MATCHING_SPELL),
+    (WEFTWALKING, FIRST_SPELL_FREE),
+    (BALOTH, COMBAT_DAMAGE_UNPREVENTABLE),
     (KATARA, TRIGGERS_AGAIN),
     (SERPENT, FLASH_WHILE_A_CONDITION_HOLDS),
     (AZULA, CASTS_WHAT_IT_EXILED),

@@ -206,6 +206,7 @@ mod opening_hand;
 mod other_than;
 mod outlet_payment;
 mod outlet_prices;
+mod owned_in_exile;
 mod paid;
 mod paid_entry;
 mod payment;

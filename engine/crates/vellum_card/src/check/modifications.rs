@@ -86,6 +86,11 @@ impl Scope<'_> {
             spells,
             nth: Some(nth),
             ..
+        }
+        | Governed::AlternativeCost {
+            spells,
+            nth: Some(nth),
+            ..
         } = rule.what
             && (nth == 0 || spells.reads_spell_targets())
         {

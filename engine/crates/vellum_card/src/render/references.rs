@@ -175,6 +175,9 @@ impl Ctx {
                     && !mentions_owner(filter)
                 {
                     format!("{noun} in all {}s", zone_name(zone))
+                } else if zone == Zone::Exile {
+                    // "The number of cards you own in exile".
+                    format!("{noun} in exile")
                 } else {
                     noun
                 }
@@ -535,6 +538,9 @@ impl Ctx {
             }
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
             Amount::Speed(players) => format!("{} speed", self.possessive(players)),
+            Amount::StartingLife(players) => {
+                format!("{} starting life total", self.possessive(players))
+            }
             Amount::Tally(players, tally, span) => self.tally_amount(players, tally, span),
             Amount::Most(players, inner) | Amount::Fewest(players, inner) => {
                 self.among_players(amount, players, *inner)
@@ -689,6 +695,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

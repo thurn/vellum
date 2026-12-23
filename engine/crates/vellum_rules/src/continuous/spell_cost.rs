@@ -466,14 +466,22 @@ fn cost_rule_holds<L: Layout>(
 
 /// Whether the next spell `player` casts that the filter of `id` accepts is the one it is about:
 /// always, but for a change to only the nth such spell each turn ("the first non-Lemur creature
-/// spell with flying you cast during each of your turns"). The spell whose cost is being
+/// spell with flying you cast during each of your turns", "the first spell each player casts
+/// during each of their turns may be cast without paying its mana cost"). The spell whose cost is being
 /// determined has yet to become cast, so it is not among those counted (see [CR 601.2i]):
 /// "Once the steps described in 601.2a-h are completed ... the spell becomes cast."
 ///
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 #[inline]
-fn would_be_the_nth<L: Layout>(s: &State<L>, t: &GameTable, id: RuleId, player: Seat) -> bool {
-    let Governed::SpellCosts { nth: Some(nth), .. } = t.rule(id).what else {
+pub(crate) fn would_be_the_nth<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    id: RuleId,
+    player: Seat,
+) -> bool {
+    let (Governed::SpellCosts { nth: Some(nth), .. }
+    | Governed::AlternativeCost { nth: Some(nth), .. }) = t.rule(id).what
+    else {
         return true;
     };
     s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
@@ -495,7 +503,9 @@ pub(crate) fn count_matching_casts<L: Layout>(
     x: u64,
 ) -> Result<(), Full> {
     for id in t.rules_counting_spells().iter() {
-        let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
+        let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
+            t.rule(id).what
+        else {
             unreachable!("a rule change about what a spell costs");
         };
         if accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells) {

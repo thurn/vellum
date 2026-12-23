@@ -142,10 +142,20 @@ impl Ctx {
     /// their mana costs", or "you may pay {1} rather than pay the mana cost for creature
     /// spells you cast".
     pub(super) fn alternative_cost(&mut self, rule: &RuleChange, who: &str) -> String {
-        let Governed::AlternativeCost { spells, from, cost } = rule.what else {
+        let Governed::AlternativeCost {
+            spells,
+            from,
+            cost,
+            nth,
+            own_turn,
+        } = rule.what
+        else {
             unreachable!("an alternative cost");
         };
         let players = rule.players;
+        if let Some(nth) = nth {
+            return self.nth_spell_free(nth, spells, players, own_turn, who);
+        }
         let noun = self.noun(spells, Kind::Spell).plural(Kind::Spell);
         if cost != crate::mana::ManaCost::NONE {
             let caster = if players == Players::You {
@@ -188,6 +198,31 @@ impl Ctx {
             who
         };
         format!("{who} may cast {noun}{place} without paying their mana costs{timing}")
+    }
+
+    /// "The first spell each player casts during each of their turns may be cast without paying its
+    /// mana cost".
+    fn nth_spell_free(
+        &mut self,
+        nth: u8,
+        spells: Filter,
+        players: Players,
+        own_turn: bool,
+        who: &str,
+    ) -> String {
+        let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+        let nth = super::super::words::ordinal(nth);
+        let (casts, their) = if players == Players::You {
+            ("cast", "your")
+        } else {
+            ("casts", "their")
+        };
+        let when = if own_turn {
+            format!("during each of {their} turns")
+        } else {
+            "each turn".to_owned()
+        };
+        format!("the {nth} {spell} {who} {casts} {when} may be cast without paying its mana cost")
     }
 
     /// What a spell's own static ability makes it cost: "this spell costs {1} less to cast for
@@ -291,6 +326,7 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)

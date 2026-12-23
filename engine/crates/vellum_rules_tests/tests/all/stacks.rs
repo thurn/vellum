@@ -222,6 +222,38 @@ static CREATURE_COUNTER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Gets +X/+0, where X is the greatest mana value among other artifacts you control", for {3}.
+static ESCORT: CardDef = CardDef {
+    name: "Test Escort",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        cost: ManaCost::generic(3),
+        has_mana_cost: true,
+        power: Some(0),
+        toughness: Some(4),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(
+                &Amount::Greatest(
+                    vellum_card::Stat::ManaValue,
+                    &Objects::Other(&Objects::All {
+                        zone: CardZone::Battlefield,
+                        filter: Filter::All(&[
+                            Filter::Types(Types::ARTIFACT),
+                            Filter::Whose(&Players::You),
+                        ]),
+                    }),
+                ),
+                &Amount::Fixed(0),
+            )],
+        })],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static STACK_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WHITE_TOKEN_SOURCE,
@@ -232,6 +264,7 @@ static STACK_CARDS: CardTable = CardTable::new(&[
     &THREE_SAC_SPELL,
     &TWO_TARGET_SPELL,
     &CREATURE_COUNTER,
+    &ESCORT,
 ]);
 
 const STACK_DECK: &Decklist = &[
@@ -240,6 +273,7 @@ const STACK_DECK: &Decklist = &[
     (4, "Test Three Sac Spell"),
     (4, "Test Two Target Spell"),
     (4, "Test Creature Counter"),
+    (4, "Test Escort"),
 ];
 
 fn large_game() -> (GameTable, State<Large>) {
@@ -346,6 +380,18 @@ fn a_power_off_the_battlefield_counts_each_token_of_a_stack() {
         .find(|&&slot| s.definition_name(&t, slot) == "Test Creature Counter")
         .expect("a Test Creature Counter in the library");
     assert_eq!(s.power(&t, counter), 1_000);
+}
+
+/// "Other" leaves out the permanent itself, but each token of a stack is another of the rest.
+#[test]
+fn the_tokens_of_a_stack_are_other_permanents_to_each_other() {
+    for (count, power) in [(1, 0), (1_000, 3)] {
+        let (t, mut s) = large_game();
+        let p0 = refresh_and_decide(&t, &mut s).player;
+        let escort = put_token_stack_on_battlefield(&t, &mut s, p0, &ESCORT, count);
+        refresh_and_decide(&t, &mut s);
+        assert_eq!(s.power(&t, escort), power, "{count} tokens");
+    }
 }
 
 #[test]

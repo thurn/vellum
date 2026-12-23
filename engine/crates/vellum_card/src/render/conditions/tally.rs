@@ -101,7 +101,10 @@ impl Ctx {
                 return Some(format!("no creatures died {when}"));
             }
             // "No land entered the battlefield under your control this turn".
-            (Tally::LandsEntered | Tally::CreaturesEntered, Some(false)) => {
+            (
+                Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered,
+                Some(false),
+            ) => {
                 let whose = self.possessive(players);
                 let what = entered_noun(tally);
                 return Some(format!(
@@ -193,7 +196,7 @@ impl Ctx {
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
             Tally::CardsDiscarded => format!("{who} discarded {many} cards {when}"),
-            Tally::LandsEntered | Tally::CreaturesEntered => format!(
+            Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
                 entered_noun(tally),
                 whose(who, you)
@@ -282,10 +285,15 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::SpellsWarped => format!("{who} warped a spell {when}"),
         Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
-        Tally::LandsEntered | Tally::CreaturesEntered => {
+        Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => {
             let whose = whose(who, you);
             let what = entered_noun(tally);
-            format!("a {what} entered the battlefield under {whose} control {when}")
+            let article = if matches!(tally, Tally::ArtifactsEntered) {
+                "an"
+            } else {
+                "a"
+            };
+            format!("{article} {what} entered the battlefield under {whose} control {when}")
         }
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
         Tally::PlayedFromElsewhere => format!(
@@ -317,14 +325,18 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::LandsEntered
+        | Tally::ArtifactsEntered
         | Tally::CreaturesEntered => return None,
     })
 }
 
-/// What a tally of permanents that entered the battlefield counts: "land" or "creature".
+/// What a tally of permanents that entered the battlefield counts: "land", "artifact" or
+/// "creature".
 const fn entered_noun(tally: Tally) -> &'static str {
     if matches!(tally, Tally::LandsEntered) {
         "land"
+    } else if matches!(tally, Tally::ArtifactsEntered) {
+        "artifact"
     } else {
         "creature"
     }

@@ -32,6 +32,7 @@ impl Count {
             Tally::LandsEntered => Some(Count::LandsEntered),
             Tally::CardsDiscarded => Some(Count::CardsDiscarded),
             Tally::CreaturesEntered => Some(Count::CreaturesEntered),
+            Tally::ArtifactsEntered => Some(Count::ArtifactsEntered),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -64,6 +65,7 @@ impl TurnFlag {
             | Tally::PermanentsSacrificed
             | Tally::LandsEntered
             | Tally::CardsDiscarded
+            | Tally::ArtifactsEntered
             | Tally::CreaturesEntered => None,
         }
     }

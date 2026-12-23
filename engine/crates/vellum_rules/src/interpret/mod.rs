@@ -734,6 +734,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

@@ -999,5 +999,12 @@
     "scenario": "Xu-Ifit returns a daybound creature front face up at night",
     "cr": "CR 702.145b (https://yawgatog.com/resources/magic-rules/#R702145b): \"If it is night and this permanent is represented by a double-faced card, it enters transformed\"",
     "reason": "XMage returns the card with daybound and removes its abilities afterward, so it enters transformed. It has no abilities as it enters, so it has no daybound (CR 614.12)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Weftwalking",
+    "scenario": "Weftwalking's caster shuffles away a hand and graveyard for seven cards",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "Weftwalking says \"shuffle your hand and graveyard into your library\", so only its controller shuffles. Forge shuffles the opponent's library too, so the order of that library, which the scenario checks, changes."
   }
 ]

@@ -25,7 +25,10 @@ use small::{
     activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
     zone_governed,
 };
-use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
+use spells::{
+    ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
+    spell_cost_neighbours,
+};
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
     let mut out = Vec::new();
@@ -705,22 +708,13 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             ),
         ],
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
-        G::AlternativeCost { spells, from, cost } => {
-            let mut out: Neighbours<Governed> = filters(spells)
-                .into_iter()
-                .map(|(name, spells)| (name, G::AlternativeCost { spells, from, cost }))
-                .collect();
-            let from = if from.is_some() {
-                None
-            } else {
-                Some(Zone::Hand)
-            };
-            out.push((
-                format!("from {from:?}"),
-                G::AlternativeCost { spells, from, cost },
-            ));
-            out
-        }
+        G::AlternativeCost {
+            spells,
+            from,
+            cost,
+            nth,
+            own_turn,
+        } => alternative_cost_neighbours(spells, from, cost, nth, own_turn),
         G::KeyedCost {
             spells,
             keyword,
@@ -728,7 +722,13 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         } => keyed_cost_neighbours(spells, keyword, cost),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads.
-        G::PreventDamage | G::Goaded => Vec::new(),
+        G::Goaded => Vec::new(),
+        G::PreventDamage { combat_only } => vec![(
+            format!("combat damage only {}", !combat_only),
+            G::PreventDamage {
+                combat_only: !combat_only,
+            },
+        )],
         G::AttacksPlayerIfAble(objects) => operands::objects_matching(objects, &|o| {
             super::effects::accepted(vellum_card::Effect::ChangeRule {
                 rule: leak(RuleChange {

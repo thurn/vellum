@@ -177,6 +177,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.walk(visit),
             Amount::Difference(from, less) => {

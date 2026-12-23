@@ -62,6 +62,10 @@ pub enum Tally {
     /// whether or not they are still there: Spider-UK's "if two or more creatures entered the
     /// battlefield under your control this turn".
     CreaturesEntered,
+    /// The artifacts that entered the battlefield under the player's control, tokens included,
+    /// whether or not they are still there or still artifacts: Mechan Shieldmate's "as long as
+    /// an artifact entered the battlefield under your control this turn", which counts itself.
+    ArtifactsEntered,
     /// Whether the player played a land or cast a spell from anywhere other than their hand:
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".

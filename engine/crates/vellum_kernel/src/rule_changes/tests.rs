@@ -242,6 +242,8 @@ fn a_free_cast_rule_is_a_player_rule() {
             spells,
             from,
             cost: vellum_card::ManaCost::generic(1),
+            nth: None,
+            own_turn: false,
         },
         ..rule
     };

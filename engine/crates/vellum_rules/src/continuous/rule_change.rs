@@ -173,7 +173,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AlternativeCost { .. }
         | Governed::KeyedCost { .. }
         | Governed::CounterAny
-        | Governed::PreventDamage
+        | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)
         | Governed::Player(_)
         | Governed::SpendAsAnyColor(_)

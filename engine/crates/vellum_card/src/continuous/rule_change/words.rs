@@ -154,7 +154,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::CounterAny
-        | Governed::PreventDamage
+        | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }

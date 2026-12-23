@@ -233,6 +233,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -291,6 +292,7 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -359,6 +361,7 @@ impl Ctx {
                         | Amount::Most(..)
                         | Amount::Fewest(..)
                         | Amount::Speed(_)
+                        | Amount::StartingLife(_)
                         | Amount::Tally(..)
                         | Amount::TimesResolvedThisTurn
                         | Amount::SpellsCastBefore
@@ -579,6 +582,7 @@ impl Ctx {
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
                 | Amount::Speed(_)
+                | Amount::StartingLife(_)
                 | Amount::Tally(..)
                 | Amount::TimesResolvedThisTurn
                 | Amount::SpellsCastBefore
@@ -656,6 +660,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

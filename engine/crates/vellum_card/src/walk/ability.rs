@@ -396,7 +396,7 @@ impl crate::RuleChange {
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::CounterAny
-            | Governed::PreventDamage
+            | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }

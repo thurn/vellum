@@ -136,6 +136,7 @@ impl Effect {
             | Effect::LookAt { .. }
             | Effect::LoseGame(_)
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::ManifestDread(_)
             | Effect::May { .. }
             | Effect::MayCast { .. }

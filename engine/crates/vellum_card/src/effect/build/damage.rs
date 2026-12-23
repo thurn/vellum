@@ -120,6 +120,17 @@ pub const fn lose_life(player: Players, amount: u8) -> Effect {
     }
 }
 
+/// [`Effect::SetLife`]: "[player]'s life total becomes [amount]" ([CR 119.5]): "If an effect sets
+/// a player's life total to a specific number, the player gains or loses the necessary amount
+/// of life to end up with the new total." So other cards see a gain or a loss of the difference,
+/// and a player who can't gain life keeps a lower total. The Endstone says it of half your
+/// starting life total.
+///
+/// [CR 119.5]: https://yawgatog.com/resources/magic-rules/#R1195
+pub const fn set_life(player: Players, to: Amount) -> Effect {
+    Effect::SetLife { player, to }
+}
+
 /// [`Effect::Fight`]: "[first] fights [second]"
 /// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a)): "Each of those creatures
 /// deals damage equal to its power to the other creature." Prey Upon and Kraul Harpooner use it.

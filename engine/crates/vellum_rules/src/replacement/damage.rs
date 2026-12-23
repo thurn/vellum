@@ -373,7 +373,7 @@ fn candidates<L: Layout>(
     // prevention effects of a shield counter and of an ability that puts counters are still
     // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
-    let preventable = p.preventable && !unpreventable(s, t);
+    let preventable = p.preventable && !unpreventable(s, t, p.combat);
     if t.can(Capability::CounterReplacements) && shield_counters(s, p) {
         add(Candidate {
             key: Key::ShieldCounter,
@@ -443,11 +443,18 @@ fn candidates<L: Layout>(
     Ok(found)
 }
 
-/// Whether a rule change makes damage unpreventable for everyone. It is in force for the
-/// active player whenever it is in force for any player.
-fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+/// Whether a rule change makes damage, `combat` damage or not, unpreventable for everyone. It is
+/// in force for the active player whenever it is in force for any player.
+fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
     let of_kind = t.rules_of(RuleKind::CantPreventDamage);
-    !of_kind.is_empty() && !s.rules_for(s.turn().active()).common(of_kind).is_empty()
+    !of_kind.is_empty()
+        && (s.rules_for(s.turn().active()).common(of_kind).iter()).any(|id| {
+            combat
+                || !matches!(
+                    t.rule(id).what,
+                    vellum_card::Governed::PreventDamage { combat_only: true }
+                )
+        })
 }
 
 /// Whether `shield` applies to `p`: a shield against any source does, and one for a chosen
@@ -587,6 +594,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
+        | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateCopies { .. }

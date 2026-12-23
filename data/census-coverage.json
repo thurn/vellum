@@ -29,6 +29,7 @@
   "effect:RingTemptsYou": "Effect::RingTempts",
   "effect:Sacrifice": "Effect::Sacrifice",
   "effect:Scry": "Effect::Scry",
+  "effect:SetLife": "Effect::SetLife",
   "effect:Subgame": "Effect::Subgame",
   "effect:Token": "Effect::CreateTokens",
   "effect:Unattach": "Effect::Unattach",

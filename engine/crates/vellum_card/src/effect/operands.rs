@@ -292,6 +292,7 @@ impl Effect {
                 player,
                 amount: count,
             }
+            | Effect::SetLife { player, to: count }
             | Effect::CreateTokens {
                 player,
                 count,

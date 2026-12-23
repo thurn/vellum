@@ -661,11 +661,20 @@ fn defined<L: Layout>(
         }
         Amount::Greatest(
             Stat::ManaValue,
-            &Objects::All {
+            objects @ &(Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            },
-        ) => greatest_mana_value(s, t, filter, by)?,
+            }
+            | Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })),
+        ) => greatest_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)?,
+        // "The number of cards you own in exile", of the controller as layer 2 left the
+        // permanent.
+        Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
+            s.cards_owned_in_exile(Some(by.you))
+        }
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)
                 .expect("card table checks graveyard amounts");
@@ -740,6 +749,7 @@ fn defined<L: Layout>(
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::StartingLife(_)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated

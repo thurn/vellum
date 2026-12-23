@@ -1,6 +1,6 @@
 //! Mutations of per-turn casting limits, spell costs and activation costs.
 
-use vellum_card::{AbilityCost, AbilitySources, Filter, Governed, SpellCost};
+use vellum_card::{AbilityCost, AbilitySources, Filter, Governed, ManaCost, SpellCost, Zone};
 
 use super::{Neighbours, costs, filters, leak, operands};
 
@@ -123,6 +123,49 @@ pub(super) fn spell_cost_neighbours(
                 },
             ));
         }
+    }
+    out
+}
+
+/// The neighbours of an alternative cost a rule gives spells: its filter's, another zone to cast
+/// from, and of a rule about only the nth spell, the next one, every one, and whether it is
+/// only on the caster's own turn.
+pub(super) fn alternative_cost_neighbours(
+    spells: Filter,
+    from: Option<Zone>,
+    cost: ManaCost,
+    nth: Option<u8>,
+    own_turn: bool,
+) -> Neighbours<Governed> {
+    let with = |spells, from, nth, own_turn| Governed::AlternativeCost {
+        spells,
+        from,
+        cost,
+        nth,
+        own_turn,
+    };
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, with(spells, from, nth, own_turn)))
+        .collect();
+    let other = if from.is_some() {
+        None
+    } else {
+        Some(Zone::Hand)
+    };
+    out.push((
+        format!("from {other:?}"),
+        with(spells, other, nth, own_turn),
+    ));
+    if let Some(n) = nth {
+        out.push((
+            "the next one".to_owned(),
+            with(spells, from, Some(n.saturating_add(1)), own_turn),
+        ));
+        out.push(("every one".to_owned(), with(spells, from, None, own_turn)));
+    }
+    if own_turn {
+        out.push(("on any turn".to_owned(), with(spells, from, nth, false)));
     }
     out
 }
