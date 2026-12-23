@@ -1605,11 +1605,6 @@
     "seat": 0
   },
   {
-    "seed": 77,
-    "deck": "legacy-lands",
-    "seat": 1
-  },
-  {
     "seed": 101,
     "deck": "legacy-lands",
     "seat": 0
@@ -1668,11 +1663,6 @@
     "seed": 137,
     "deck": "forgetful-fish",
     "seat": 1
-  },
-  {
-    "seed": 59530792597979182,
-    "deck": "legacy-lands",
-    "seat": 0
   },
   {
     "seed": 59530792597979371,
@@ -1902,11 +1892,6 @@
   {
     "seed": 59530792597982206,
     "deck": "legacy-lands",
-    "seat": 0
-  },
-  {
-    "seed": 59530792597982144,
-    "deck": "legacy-omni-aluren",
     "seat": 0
   },
   {
