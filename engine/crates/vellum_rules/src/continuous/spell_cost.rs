@@ -13,7 +13,7 @@ use vellum_kernel::layout::{Layout, Queue};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
-use super::rule_change::{accepts, in_a_scene, maker_of, merged_rules};
+use super::rule_change::{accepts, any_maker_holds, in_a_scene, maker_of, merged_rules};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -449,7 +449,9 @@ fn cost_rule_holds<L: Layout>(
     id: RuleId,
     lost: bool,
 ) -> bool {
-    let holds = if !lost {
+    let holds = if t.rule_conditions_differ(id) {
+        any_maker_holds(s, t, slot, id)
+    } else if !lost {
         t.rule_condition(id).is_none_or(|c| {
             interpret::without_a_scene(s, slot, c).unwrap_or_else(|| in_a_scene(s, t, slot, id))
         })

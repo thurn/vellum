@@ -574,19 +574,8 @@ fn countered_never<L: Layout>(
     }
     let slot = spell.slot();
     let own = s.definition(slot).rules(t).common(of_spell);
-    own.iter().any(|id| {
-        let holds = match t.rule_condition(id) {
-            None => true,
-            Some(condition) => interpret::without_a_scene(s, slot, condition)
-                .unwrap_or_else(|| in_a_scene(s, t, slot, id)),
-        };
-        // Scenario coverage records the spell's own static ability that made the rule.
-        #[cfg(debug_assertions)]
-        if holds && let Some((_, ability)) = maker_of(s, t, slot, id) {
-            crate::coverage::hit(ability);
-        }
-        holds
-    }) || (!by_controller.is_empty()
+    own.iter().any(|id| own_condition_holds(s, t, slot, id))
+        || (!by_controller.is_empty()
         && counter::protects_spell(s, t, spell, entry.controller(), by_controller))
 }
 
@@ -717,10 +706,14 @@ pub(super) fn own_condition_holds<L: Layout>(
 ) -> bool {
     // Most conditions are read of the permanent, by the rule change's number; any other is
     // read in a scene, for the ability that has it.
-    let holds = match t.rule_condition(id) {
-        None => true,
-        Some(condition) => interpret::without_a_scene(s, slot, condition)
-            .unwrap_or_else(|| in_a_scene(s, t, slot, id)),
+    let holds = if t.rule_conditions_differ(id) {
+        any_maker_holds(s, t, slot, id)
+    } else {
+        match t.rule_condition(id) {
+            None => true,
+            Some(condition) => interpret::without_a_scene(s, slot, condition)
+                .unwrap_or_else(|| in_a_scene(s, t, slot, id)),
+        }
     };
     #[cfg(debug_assertions)]
     if holds && let Some((_, ability)) = maker_of(s, t, slot, id) {
@@ -731,6 +724,33 @@ pub(super) fn own_condition_holds<L: Layout>(
 
 pub(crate) use super::spell_cost::SpellCosts;
 pub use super::spell_cost::spell_cost;
+
+/// Whether the condition of any static ability of the permanent in `slot` that makes the
+/// rule change `id` holds, or one of them has none: for a rule change that abilities with
+/// different conditions make ([`GameTable::rule_conditions_differ`]). Each ability applies
+/// on its own condition (see [CR 604.2]): "Static abilities create continuous effects, some
+/// of which are prevention effects or replacement effects. These effects are active as long
+/// as the permanent with the ability remains on the battlefield and has the ability".
+///
+/// [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
+#[cold]
+#[inline(never)]
+pub(super) fn any_maker_holds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    id: RuleId,
+) -> bool {
+    let rule = t.rule(id);
+    s.abilities(t, slot).any(|(index, ability)| {
+        ability.kind() == AbilityKind::Static
+            && ability.rule().is_some_and(|named| std::ptr::eq(named, rule))
+            && ability.condition().is_none_or(|c| {
+                interpret::without_a_scene(s, slot, c)
+                    .unwrap_or_else(|| interpret::static_condition_holds(s, t, slot, index, ability))
+            })
+    })
+}
 
 /// The static ability of the permanent in `slot` that makes the rule change `id`, and its
 /// place among the permanent's abilities: one of the face that is up, of a card under a merged

@@ -23,7 +23,6 @@ pub enum Unchecked {
     /// a permanent's own loyalty abilities, for any but "you".
     Players,
     /// A static ability changes a rule for players on a condition the layers cannot read.
-    /// Or two abilities make the same rule change for their permanents on different conditions.
     Condition,
     /// The game's cards name more rule changes than a set of them holds
     /// ([`Rules::CAPACITY`]).

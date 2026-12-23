@@ -62,6 +62,9 @@ pub(crate) struct RuleChanges {
     /// For each, the condition of the static ability that makes it for its own permanent,
     /// if it has one ([`RuleChanges::keep_condition`]).
     conditions: Vec<Option<&'static Condition>>,
+    /// Those that static abilities make for their own permanents on different conditions,
+    /// whose conditions are read of the ability and not by number.
+    differing_conditions: Rules,
 }
 
 impl Default for RuleChanges {
@@ -80,6 +83,7 @@ impl Default for RuleChanges {
             changes_x_options: false,
             looks_at_library_top: false,
             conditions: Vec::new(),
+            differing_conditions: Rules::NONE,
             keyed_grants: KeyedGrants::NONE,
         }
     }
@@ -87,8 +91,9 @@ impl Default for RuleChanges {
 
 impl RuleChanges {
     /// The number of `rule`, a new one if no card before named it, or why the engine
-    /// cannot check it. A rule change is the one written at its address: two cards that
-    /// say the same words name two.
+    /// cannot check it. A rule change is the one written at its address. The compiler may
+    /// give two cards that say the same words one address, so one number may be made by
+    /// several cards, on different conditions ([`RuleChanges::keep_condition`]).
     pub(crate) fn number(&mut self, rule: &'static RuleChange) -> Result<RuleId, Unchecked> {
         if let Some(id) = self.id(rule) {
             return Ok(id);
@@ -187,14 +192,14 @@ impl RuleChanges {
 
     /// Keeps `condition` as the one the static ability that makes `rule` for its own
     /// permanent has, so that a check reads it by the rule change's number and walks no
-    /// ability. A rule change is made on one condition: two abilities that name one with
-    /// different conditions are refused.
+    /// ability. When two abilities name one rule change with different conditions, the
+    /// number is marked, and a check reads the condition of each permanent's own ability.
     pub(crate) fn keep_condition(
         &mut self,
         id: RuleId,
         condition: Option<&'static Condition>,
         first: bool,
-    ) -> Result<(), Unchecked> {
+    ) {
         let kept = &mut self.conditions[id.index()];
         let same = match (*kept, condition) {
             (None, None) => true,
@@ -202,10 +207,15 @@ impl RuleChanges {
             _ => false,
         };
         if !first && !same {
-            return Err(Unchecked::Condition);
+            self.differing_conditions = self.differing_conditions.with(id);
         }
         *kept = condition;
-        Ok(())
+    }
+
+    /// Whether the abilities that make the rule change `id` have different conditions.
+    #[inline]
+    pub(crate) fn conditions_differ(&self, id: RuleId) -> bool {
+        !self.differing_conditions.common(Rules::NONE.with(id)).is_empty()
     }
 
     /// The condition of the static ability that makes the rule change `id` for its own

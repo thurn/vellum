@@ -162,7 +162,7 @@ fn number_for(
         (true, true) => Ok(Replaces::PLAYER_RULE_CHANGE),
         // Asked of the permanent, with its condition, as the rule is applied.
         (true, false) => {
-            rules.keep_condition(id, ability.condition(), first)?;
+            rules.keep_condition(id, ability.condition(), first);
             Ok(Replaces::NONE)
         }
         // Started by the ability's effect, on the players it names as it resolves.
