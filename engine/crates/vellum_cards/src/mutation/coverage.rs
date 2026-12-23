@@ -1,6 +1,7 @@
 //! A playable witness for each mutation kind, and a report on generated coverage.
 
 use std::collections::BTreeMap;
+use std::sync::{Mutex, PoisonError};
 
 use vellum_card::Types;
 use vellum_engine::DecisionKind;
@@ -15,11 +16,20 @@ mod mana;
 mod targets;
 mod triggers;
 
+/// `card`'s generated scenarios. Only that card is generated, once in this process: each test
+/// runs in a process of its own, so generating every card would cost every test the whole
+/// catalogue.
 pub(super) fn generated_for(card: &str) -> impl Iterator<Item = &'static Scenario> {
-    derive::all()
-        .iter()
-        .filter(move |(name, _)| *name == card)
-        .flat_map(|(_, scenarios)| scenarios.iter())
+    static GENERATED: Mutex<BTreeMap<&str, &[Scenario]>> = Mutex::new(BTreeMap::new());
+    let def = CARDS.get(card).filter(|def| def.name == card);
+    let scenarios = def.map_or(&[][..], |def| {
+        GENERATED
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(def.name)
+            .or_insert_with(|| derive::of_card(def))
+    });
+    scenarios.iter()
 }
 
 enum Witness {

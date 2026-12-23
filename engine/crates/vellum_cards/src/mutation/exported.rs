@@ -23,10 +23,13 @@ use crate::{CARDS, card_check, derive, library};
 /// its file and of the rules library's entries listed under its name, and its witnesses among
 /// its generated scenarios ([`witnesses_among`]).
 pub fn witnesses(def: &'static CardDef) -> Vec<&'static str> {
-    let generated = derive::all()
-        .iter()
-        .find(|&&(card, _)| card == def.name)
-        .map_or_else(|| derive::for_card(def).scenarios, |&(_, s)| s.to_vec());
+    // A card with a custom body has no scenarios in `derive::of_card`, but its own export
+    // still chooses among the ones it can generate.
+    let generated = if derive::has_custom_body(def) {
+        derive::for_card(def).scenarios
+    } else {
+        derive::of_card(def).to_vec()
+    };
     let mut names: Vec<&'static str> = written(def).iter().map(|s| s.name).collect();
     names.extend(witnesses_among(def, &generated));
     names
@@ -165,11 +168,9 @@ mod tests {
     const CARDS_TESTED: &[&str] = &[crate::names::DAMN, crate::names::COUNTERSPELL];
 
     fn generated_of(def: &'static CardDef) -> &'static [Scenario] {
-        derive::all()
-            .iter()
-            .find(|&&(card, _)| card == def.name)
-            .map(|&(_, s)| s)
-            .expect("the card has generated scenarios")
+        let generated = derive::of_card(def);
+        assert!(!generated.is_empty(), "the card has generated scenarios");
+        generated
     }
 
     /// The exported scenarios kill, as the oracles see it, every mutant that the hand-written and

@@ -3120,5 +3120,10 @@
     "label": "Listing the oracle checks plays each card's generated scenarios and mutants without the engine's checks of itself, which the `card-scenarios` checks still run, and finds partner cards in one sorted list. An unscoped `vellum_scenario dump --generated 100` fell from 88.3 to 10.7 CPU-minutes on a 4-core cloud container, with identical output.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `vellum_cards` mutation coverage tests generate only the cards they check, where each test's process generated and played all 6,570 cards' scenarios first.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
