@@ -7,7 +7,7 @@
 //! Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put
 //! it into your hand, then shuffle.)
 // End of the generated card header.
-// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

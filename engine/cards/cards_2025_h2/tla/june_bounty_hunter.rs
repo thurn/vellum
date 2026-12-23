@@ -6,7 +6,7 @@
 //! {1}, Sacrifice another creature: Create a Clue token. Activate only during your turn. (It's an
 //! artifact with "{2}, Sacrifice this token: Draw a card.")
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::CLUE;

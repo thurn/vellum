@@ -6,7 +6,7 @@
 //! or creature. Activate only as a sorcery. (To surveil 1, look at the top card of your library.
 //! You may put it into your graveyard.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

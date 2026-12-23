@@ -6,7 +6,7 @@
 //! hand. If you don't, put a +1/+1 counter on this creature. (To mill three cards, put the top
 //! three cards of your library into your graveyard.)
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,9 @@ static MILL_THEN_TAKE_LAND: Effect = sequence(&[
     may_choose(
         you(),
         Objects::Matching(&those(), Filter::Types(Types::LAND)),
-        Prompt::new(Purpose::Choose).most(1),
+        Prompt::new(Purpose::Look)
+            .most(1)
+            .places(Place::Hand, Place::None),
     ),
     return_to_hand(those()),
     if_then(

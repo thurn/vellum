@@ -5,7 +5,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! Exhaust — {3}: Put a double strike counter on Mai. (Activate each exhaust ability only once.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

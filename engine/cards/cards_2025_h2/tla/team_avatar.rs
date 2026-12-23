@@ -7,7 +7,7 @@
 //! {2}{W}, Discard this card: It deals damage equal to the number of creatures you control to
 //! target creature.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

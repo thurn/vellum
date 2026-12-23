@@ -5,7 +5,7 @@
 //! When Sokka enters, discard up to two cards, then draw that many cards.
 //! Whenever you cast an artifact or Lesson spell, put a +1/+1 counter on Sokka.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

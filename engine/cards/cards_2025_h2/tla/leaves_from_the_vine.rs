@@ -8,7 +8,7 @@
 //! II — Put a +1/+1 counter on each of up to two target creatures you control.
 //! III — Draw a card if there's a creature or Lesson card in your graveyard.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

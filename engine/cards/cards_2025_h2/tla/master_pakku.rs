@@ -7,7 +7,7 @@
 //! Lesson cards in your graveyard. (They put the top X cards of their library into their
 //! graveyard.)
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

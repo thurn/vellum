@@ -5,7 +5,7 @@
 //! As long as you've drawn two or more cards this turn, this creature has lifelink and menace. (It
 //! can't be blocked except by two or more creatures.)
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

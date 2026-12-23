@@ -5,7 +5,7 @@
 //! First strike
 //! Whenever a player casts a noncreature spell, they lose 2 life.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

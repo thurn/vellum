@@ -7,7 +7,7 @@
 //! Exhaust — {5}: Put two +1/+1 counters on this creature. (Activate each exhaust ability only
 //! once.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

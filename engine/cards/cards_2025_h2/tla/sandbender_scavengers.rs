@@ -6,7 +6,7 @@
 //! When this creature dies, you may exile it. When you do, return target creature card with mana
 //! value less than or equal to this creature's power from your graveyard to the battlefield.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

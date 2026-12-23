@@ -4,7 +4,7 @@
 //!
 //! Each land and Ally you control has "{T}: Add one mana of any color."
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

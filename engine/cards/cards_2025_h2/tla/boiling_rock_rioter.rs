@@ -7,7 +7,7 @@
 //! Whenever this creature attacks, you may cast an Ally spell from among cards you own exiled with
 //! this creature.
 // End of the generated card header.
-// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (no-oracle, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

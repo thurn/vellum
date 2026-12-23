@@ -7,7 +7,7 @@
 //! {T}: Until end of turn, target artifact token you control becomes a 3/1 Construct artifact
 //! creature with flying.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::CLUE;

@@ -6,7 +6,7 @@
 //! {1}, {T}, Sacrifice Professor Zei: Return target instant or sorcery card from your graveyard to
 //! your hand. Activate only during your turn.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

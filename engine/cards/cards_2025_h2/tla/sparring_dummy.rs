@@ -7,19 +7,31 @@
 //! Lesson card is milled this way. (To mill a card, put the top card of your library into your
 //! graveyard.)
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 const LANDS_MILLED: Objects = Objects::Matching(&those(), Filter::Types(Types::LAND));
 
 static TAKE_LAND: Effect = sequence(&[
-    may_choose(you(), LANDS_MILLED, Prompt::new(Purpose::Choose).most(1)),
+    may_choose(
+        you(),
+        LANDS_MILLED,
+        Prompt::new(Purpose::Look)
+            .most(1)
+            .places(Place::Hand, Place::None),
+    ),
     return_to_hand(those()),
 ]);
 
 static TAKE_LAND_AND_GAIN: Effect = sequence(&[
-    may_choose(you(), LANDS_MILLED, Prompt::new(Purpose::Choose).most(1)),
+    may_choose(
+        you(),
+        LANDS_MILLED,
+        Prompt::new(Purpose::Look)
+            .most(1)
+            .places(Place::Hand, Place::None),
+    ),
     return_to_hand(those()),
     gain_life(you(), 2),
 ]);

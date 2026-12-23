@@ -8,7 +8,7 @@
 //! As long as there is a Lesson card in your graveyard, this creature can attack as though it
 //! didn't have defender.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

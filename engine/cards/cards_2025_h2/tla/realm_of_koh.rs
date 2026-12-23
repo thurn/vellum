@@ -7,7 +7,7 @@
 //! {3}{B}, {T}: Create a 1/1 colorless Spirit creature token with "This token can't block or be
 //! blocked by non-Spirit creatures."
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::SPIRIT_AMONG_SPIRITS;
