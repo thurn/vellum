@@ -9,6 +9,7 @@ use super::{Count, TurnFlag};
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::player_set::PlayerSet;
+use crate::seating::Seating as _;
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -86,6 +87,22 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// `now`, the players in the game that `players` names, and for "each opponent" and "each
+    /// player" those who have left too: a tally asks what players did, and see [CR 800.4i]:
+    /// "If an effect requires information from the game about actions players have taken,
+    /// the effect can find actions that were taken by a player who has left the game."
+    ///
+    /// [CR 800.4i]: https://yawgatog.com/resources/magic-rules/#R8004i
+    #[inline]
+    pub fn with_departed_actors(&self, players: Players, now: PlayerSet) -> PlayerSet {
+        match players {
+            Players::EachOpponent | Players::EachPlayer if self.has_departures() => {
+                now.union(self.seating.left())
+            }
+            _ => now,
+        }
+    }
+
     /// The players a static ability's tally names, for the controller `you` of its permanent:
     /// "you", each opponent or each player, the only ones the layers read
     /// ([`crate::static_ability`]).
@@ -118,7 +135,8 @@ impl<L: Layout> State<L> {
         tally: Tally,
         span: Span,
     ) -> i64 {
-        (self.tally_players(you, players).in_seat_order())
+        let named = self.tally_players(you, players);
+        (self.with_departed_actors(players, named).in_seat_order())
             .map(|player| self.tallied(t, tally, span, player))
             .fold(0, i64::saturating_add)
     }
@@ -133,7 +151,8 @@ impl<L: Layout> State<L> {
         tally: Tally,
         span: Span,
     ) -> bool {
-        (self.tally_players(you, players).in_seat_order())
+        let named = self.tally_players(you, players);
+        (self.with_departed_actors(players, named).in_seat_order())
             .any(|player| self.tally_happened(t, tally, span, player))
     }
 }

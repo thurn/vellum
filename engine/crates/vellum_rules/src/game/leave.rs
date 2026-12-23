@@ -113,6 +113,11 @@ pub(crate) fn leave<L: Layout>(
         owned |= s.zone(ZoneKey::Of(player, zone));
     }
     owned |= unstack(s, t, sink, |s, slot| s.object(slot).owner() == Some(player))?;
+    // A phased-out permanent is in no battlefield list. See [CR 702.26k]: "Phased-out
+    // permanents owned by a player who leaves the game also leave the game."
+    //
+    // [CR 702.26k]: https://yawgatog.com/resources/magic-rules/#R70226k
+    owned |= (s.phased_out()).filter(|slot| s.object(*slot).owner() == Some(player));
     event::move_batch(
         s,
         t,

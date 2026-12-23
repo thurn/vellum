@@ -23,7 +23,8 @@ impl<L: Layout> Scene<'_, L> {
         tally: Tally,
         span: Span,
     ) -> i64 {
-        (self.players(players).in_seat_order())
+        let named = self.players(players);
+        (self.s.with_departed_actors(players, named).in_seat_order())
             .map(|player| self.s.tallied(self.t, tally, span, player))
             .fold(0, i64::saturating_add)
     }
@@ -43,7 +44,8 @@ impl<L: Layout> Scene<'_, L> {
             return None;
         };
         let happened = tally.reads_flag(span, comparison, i64::from(n))?;
-        let any = (self.players(players).in_seat_order())
+        let named = self.players(players);
+        let any = (self.s.with_departed_actors(players, named).in_seat_order())
             .any(|player| self.s.tally_happened(self.t, tally, span, player));
         Some(any == happened)
     }

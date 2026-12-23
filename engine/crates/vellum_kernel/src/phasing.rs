@@ -24,7 +24,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::memos::Memo;
 use crate::observation::Observation;
+use crate::player_set::PlayerSet;
 use crate::reference::Permanents;
+use crate::seating::Seating as _;
 use crate::state::{Flag, State, Zone};
 use crate::table::GameTable;
 
@@ -107,6 +109,40 @@ impl<L: Layout> State<L> {
             self.phased_out.insert(slot);
         }
         self.flags.derived_dirty = true;
+        Ok(())
+    }
+
+    /// Passes on what phased out under a player who has left, as the turn goes from `last` to
+    /// `next` past the seat where theirs would have begun. See [CR 702.26n]: "If a
+    /// phased-out permanent phased out under the control of a player who has left the game,
+    /// that permanent phases in during the next untap step after that player's next turn
+    /// would have begun." Each then waits for `next`'s untap step.
+    ///
+    /// [CR 702.26n]: https://yawgatog.com/resources/magic-rules/#R70226n
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn pass_departed_turns(&mut self, last: Seat, next: Seat) -> Result<(), Full> {
+        let seats = self.seated().union(self.seating.left());
+        let mut passed = PlayerSet::NOBODY;
+        let order = Seat::ALL.into_iter().filter(|&seat| seats.contains(seat));
+        for seat in order.clone().chain(order).skip_while(|&seat| seat != last).skip(1) {
+            if seat == next {
+                break;
+            }
+            passed.insert(seat);
+        }
+        for slot in self.phased_out.iter() {
+            let o = self.object(slot);
+            let base = o.base_controller;
+            let under = self.phased_out_under(slot).unwrap_or(base);
+            if self.players().contains(under) || !passed.contains(under) {
+                continue;
+            }
+            self.forget_phased_out_under(Bitboard::single(slot));
+            if next != base {
+                self.remember(slot, Memo::PhasedOutUnder(next))?;
+            }
+        }
         Ok(())
     }
 
