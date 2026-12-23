@@ -1668,6 +1668,36 @@ def test_surveil_queues_the_kept_cards_from_the_bottom_up() -> None:
     ]
 
 
+@pytest.mark.parametrize("discards_hand", [2, None])
+def test_a_discard_of_the_whole_hand_queues_no_picks(
+    discards_hand: int | None,
+) -> None:
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    source = "Bazaar of Baghdad"
+    export = xmage_java.Export(card=source, scenario="discard", method="discard")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseObject",
+            "purpose": "discard",
+            "discards_hand": discards_hand,
+            "stack": [{"name": source, "spell": False}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    pick: card_facts.Json = {"pick": "Card", "card": "Island"}
+    writer.answer({"player": 0, "kind": "ChooseObject", "pick": pick}, position)
+    assert export.body == ([] if discards_hand else ['setChoice(playerA, "Island");'])
+
+
 def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
     # Vellum asks a waterbend's permanents as a mana payment and a crew's creatures as a choice
     # of an object, as it asks an effect's: the trace's purpose says which they are.
