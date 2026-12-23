@@ -57,3 +57,38 @@ def test_a_setup_neither_day_nor_night_with_a_sage_on_the_battlefield_is_unsuppo
     with pytest.raises(Unsupported, match="Firmament Sage"):
         xmage_start.refuse_day_made_by_setup(setup, oracle)
     xmage_start.refuse_day_made_by_setup({**setup, "day_night": "night"}, oracle)
+
+
+class OptionalMain:
+    """A card store whose every card may do something at its first main phase."""
+
+    def abilities(self, card: str, face: int = 0) -> list[Json]:
+        return [
+            {
+                "kind": "Triggered",
+                "trigger": "Step",
+                "trigger_step": "PrecombatMain",
+                "instructions": [{"kind": "Discard", "may": card == "Optional"}],
+            }
+        ]
+
+
+def test_an_optional_trigger_of_the_start_step_is_declined() -> None:
+    """XMage asks for it as its first turn reaches the start step, where Vellum's setup has
+    the trigger behind it. One that isn't optional asks nothing."""
+
+    def declined(card: str, step: str) -> list[str]:
+        setup: Json = {
+            "turn": 3,
+            "step": step,
+            "players": [{"battlefield": [{"card": card}]}, {"battlefield": []}],
+        }
+        player = ["playerA", "playerB"].__getitem__
+        cards = cast(Cards, OptionalMain())
+        return xmage_start.decline_start_triggers(setup, 3, player, cards)
+
+    assert declined("Optional", "PrecombatMain") == [
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
+    ]
+    assert declined("Optional", "Upkeep") == []
+    assert declined("Required", "PrecombatMain") == []
