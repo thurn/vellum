@@ -60,5 +60,17 @@ pub mod scenarios {
                 Resolve,
                 ME.life(17),
             ]),
+        // A small hand, which the choice of a type holds up over its tiles.
+        Scenario::new("Arachne looks at a hand of three cards")
+            .battlefield(P0, &[Card::Plains; 3])
+            .hand(P0, &[ARACHNE])
+            .hand(P1, &[Card::LightningBolt, Card::Mountain, Card::GrizzlyBears])
+            .actions(&[
+                ME.casts(ARACHNE),
+                Resolve,
+                ME.chooses_named("Instant"),
+                ME.has(Zone::Battlefield, ARACHNE, 1),
+                THEM.has(Zone::Hand, Card::LightningBolt, 1),
+            ]),
     ];
 }
