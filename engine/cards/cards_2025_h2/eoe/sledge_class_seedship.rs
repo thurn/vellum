@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::SledgeClassSeedship
             linked: false,
             attacking: None,
             counters: None,
+            changed: &[],
         }),
     ]))])
     .card();
