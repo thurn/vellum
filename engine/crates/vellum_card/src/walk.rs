@@ -170,6 +170,10 @@ impl CardDef {
                     {
                         (visit.borrow_mut())(made);
                     } else if !emblems_only
+                        && let Effect::CreateSizedTokens(sized) = *instruction
+                    {
+                        (visit.borrow_mut())(sized.token);
+                    } else if !emblems_only
                         && let Effect::Keyword(keyword) = *instruction
                         && let Some(made) = keyword.token()
                     {
