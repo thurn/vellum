@@ -284,7 +284,9 @@ def nightly(
     export: Export,
 ) -> list[Listed]:
     """Resume at a whole card so indices restart at one. Read through process exit
-    before committing even a page with a valid trailer."""
+    before committing even a page with a valid trailer. Each page dumped here prints a line,
+    because Ignite kills a listing whose output stays silent for 15 minutes, and all the pages
+    together can take longer than that on the one core a scheduled sweep gets."""
     picked: list[Listed] = []
     start = 0
     while True:
@@ -296,6 +298,11 @@ def nightly(
                 raise ValueError(f"missing dump trailer at card {start}")
             more = page.more
             cache.save_page(key, start, items, more)
+            print(
+                f"oracle: listed the cards from {start}, {len(items)} scenarios",
+                file=sys.stderr,
+                flush=True,
+            )
         else:
             items, more = saved
         picked.extend(items)

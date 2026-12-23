@@ -416,7 +416,7 @@ def test_selected_skips_generated_seeds_when_not_needed(
 
 
 def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     pool: list[dict[str, object]] = [
         {"card": "Front", "name": "cast"},
@@ -454,6 +454,13 @@ def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
         listing()
     assert pages() == [0, 2, 4]
     assert len(fake.exported) == 104
+    # Each finished page prints a line, so a long listing is not killed as silent.
+    printed = capsys.readouterr().err
+    assert [f"cards from {start}," in printed for start in (0, 2, 4)] == [
+        True,
+        True,
+        False,
+    ]
     monkeypatch.delenv("FAIL_PAGE")
     fake.exported.clear()
     resumed = listing()
