@@ -39,6 +39,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -117,6 +118,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

@@ -252,6 +252,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Tapped
             | Filter::EnteredThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -350,6 +351,10 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         crate::interpret::party::different_values::<L, _>(self.select(filter), |slot| {
             rows[at(slot)].power
         })
+    }
+
+    fn counter_kinds(&self, filter: Filter) -> usize {
+        crate::interpret::party::kinds_of_counters(self.s, self.select(filter))
     }
 
     fn devotion(&self, colors: crate::card::Colors) -> u32 {

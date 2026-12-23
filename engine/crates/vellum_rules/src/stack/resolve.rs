@@ -30,14 +30,14 @@ use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
 use crate::state::{
-    CounterKind, Pending, PendingTrigger, Shares, StackEntry, StackItem, State, TargetPlaces, Zone,
-    placed,
+    Pending, PendingTrigger, Shares, StackEntry, StackItem, State, TargetPlaces, Zone, placed,
 };
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
 use vellum_kernel::stacks::TriggerBatch as _;
 
 mod bestow;
+mod cast_for;
 mod cast_memories;
 mod designations;
 pub(crate) mod immediate;
@@ -705,11 +705,7 @@ pub(super) fn enter_battlefield<L: Layout>(
     };
     if !entry.costs().is_empty() {
         how.paid = entry.costs().kinds(face, t.keyed_grants());
-        for option in entry.costs().listed(face) {
-            if let CastingOption::Impending { counters, .. } = option {
-                how.counters = Some((CounterKind::Time, counters.into()));
-            }
-        }
+        cast_for::counters(entry, face, &mut how)?;
     }
     if entry.paid().is_some() {
         how.returned = crate::interpret::returned_mana_value(s, t, entry)?;

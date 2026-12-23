@@ -114,6 +114,7 @@ static RETURNING: CardDef = card(
         .power_toughness(1, 1)
         .casting(&[CastingOption::FromGraveyard {
             parts: &[CostPart::discard(Filter::Any)],
+            enters_with: None,
         }])],
 );
 

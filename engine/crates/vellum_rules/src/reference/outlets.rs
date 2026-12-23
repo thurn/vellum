@@ -107,7 +107,9 @@ fn collect_permanents<L: Layout>(
         }
         // The search taps and sacrifices permanents one slot at a time, so a stack of
         // identical tokens, one slot standing for several permanents, is more than it reads.
-        if s.multiplicity(slot) > 1 {
+        if s.multiplicity(slot) > 1
+            || crate::continuous::rule_change::cant_be_sacrificed(s, t, slot)
+        {
             return None;
         }
         let owner = permanents.len();

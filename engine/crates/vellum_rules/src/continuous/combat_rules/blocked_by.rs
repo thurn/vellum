@@ -21,7 +21,7 @@ use crate::table::GameTable;
 /// Whether a restriction on `attacker` refuses `blocker` as one of its blockers: "can't be
 /// blocked by Walls" of a Wall, "can't be blocked except by creatures with flying" of a
 /// creature without flying, or "can't be blocked by creatures with greater power" of one with
-/// greater power (see [CR 509.1b]). Read as blockers are declared, so a blocker whose power
+/// greater power, or its mirror with less power (see [CR 509.1b]). Read as blockers are declared, so a blocker whose power
 /// or types change afterwards stays blocking. One test while no card of the game says it.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -49,6 +49,7 @@ fn refused_in_force<L: Layout>(
         BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
         BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
         BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
+        BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
         BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) => false,
     })
 }
@@ -93,7 +94,10 @@ fn bounds_in_force<L: Layout>(
         match by {
             BlockedBy::AtLeast(n) => least = least.max(u16::from(n)),
             BlockedBy::AtMost(n) => most = most.min(u16::from(n)),
-            BlockedBy::Matching(_) | BlockedBy::OnlyMatching(_) | BlockedBy::GreaterPower => {}
+            BlockedBy::Matching(_)
+            | BlockedBy::OnlyMatching(_)
+            | BlockedBy::GreaterPower
+            | BlockedBy::LesserPower => {}
         }
         false
     });

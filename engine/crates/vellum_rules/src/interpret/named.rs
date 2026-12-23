@@ -183,6 +183,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Tapped
             | Filter::EnteredThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

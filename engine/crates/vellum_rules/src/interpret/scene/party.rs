@@ -75,3 +75,16 @@ pub(crate) fn different_values<L: Layout, P: PartialEq>(
     let first = objects.filter(|a| !objects.any(|b| b < a && value(b) == value(a)));
     usize::try_from(first.count()).unwrap_or(usize::MAX)
 }
+
+/// The number of different kinds of counters on `objects` together, each counted once however
+/// many of them have it (see [CR 122.1]): "Counters with the same name or description are
+/// interchangeable."
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+#[cold]
+#[inline(never)]
+pub(crate) fn kinds_of_counters<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>) -> usize {
+    (vellum_card::CounterKind::ALL.iter())
+        .filter(|&&kind| objects.any(|slot| s.counters(slot).get(kind) > L::Count::default()))
+        .count()
+}

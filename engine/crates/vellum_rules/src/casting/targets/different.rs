@@ -39,7 +39,11 @@ fn differ<L: Layout>(
             named && !(a.names(t).into_iter().flatten()).any(|name| b.has_name(t, name))
         }
         Quality::Power => s.power(t, a) != s.power(t, b),
-        Quality::CardType | Quality::CreatureType | Quality::BasicLandType | Quality::Color => {
+        Quality::CardType
+        | Quality::CreatureType
+        | Quality::BasicLandType
+        | Quality::Color
+        | Quality::CounterKind => {
             unreachable!("the definition check refuses a quality with several values")
         }
     }

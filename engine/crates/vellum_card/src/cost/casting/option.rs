@@ -2,6 +2,7 @@
 //! is.
 
 use crate::Ability;
+use crate::CounterKind;
 use crate::cost::{Cost, CostPart};
 use crate::ids::Zone;
 use crate::index::AbilityIx;
@@ -289,10 +290,16 @@ pub enum CastingOption {
     /// another effect, that its controller must pay at the same time they pay the spell's mana
     /// cost". The face's mana cost is paid too, the card may be of any type, and nothing exiles
     /// it afterwards, which are the differences from jump-start ([`CostKeyword::JumpStart`]).
-    /// Alien Symbiosis has it, "by discarding a card".
+    /// Alien Symbiosis has it, "by discarding a card". With no `parts` it costs nothing more:
+    /// "You may cast this card from your graveyard." The permanent a spell cast this way becomes
+    /// enters with a counter of the kind `enters_with`, if any: "If you do, it enters with a
+    /// finality counter on it."
     ///
     /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
-    FromGraveyard { parts: &'static [CostPart] },
+    FromGraveyard {
+        parts: &'static [CostPart],
+        enters_with: Option<CounterKind>,
+    },
 }
 
 mod parts;
@@ -691,98 +698,6 @@ impl CastingOption {
             if matches!(keyword.zone(), Zone::Graveyard))
             || matches!(self, CastingOption::Reduced { keyword, .. }
             if matches!(keyword.zone(), Zone::Graveyard))
-    }
-
-    /// Its mana cost: all of it, or the mana part of an evoke or alternative cost.
-    pub fn cost(self) -> ManaCost {
-        match self {
-            CastingOption::Kicker { cost, .. }
-            | CastingOption::Offspring(cost)
-            | CastingOption::Replicate(cost)
-            | CastingOption::Impending { cost, .. }
-            | CastingOption::Rewritten { cost, .. }
-            | CastingOption::Evoke { cost, .. }
-            | CastingOption::Dash(cost)
-            | CastingOption::Warp { cost, .. }
-            | CastingOption::Alternative { cost, .. }
-            | CastingOption::Escape { cost, .. }
-            | CastingOption::Mutate { cost, .. }
-            | CastingOption::Flashback { cost, .. }
-            | CastingOption::Miracle(cost)
-            | CastingOption::Madness(cost)
-            | CastingOption::Foretell(cost)
-            | CastingOption::Blitz { cost, .. }
-            | CastingOption::Reduced { cost, .. }
-            | CastingOption::Bestow(cost)
-            | CastingOption::Disturb(cost)
-            | CastingOption::Buyback(cost)
-            | CastingOption::Entwine { cost, .. }
-            | CastingOption::Additional { cost, .. }
-            | CastingOption::Multikicker(cost)
-            | CastingOption::Squad(cost)
-            | CastingOption::Keyed { cost, .. } => cost,
-            CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
-                ManaCost::generic(3)
-            }
-            // The prototyped face's own mana cost is the spell's: nothing is added to it.
-            CastingOption::Fuse
-            | CastingOption::Prototype { .. }
-            | CastingOption::Retrace
-            | CastingOption::FromGraveyard { .. }
-            | CastingOption::Bargain
-            | CastingOption::Gift
-            | CastingOption::Casualty(_)
-            | CastingOption::Conspire
-            | CastingOption::Evidence(_)
-            | CastingOption::Aftermath => ManaCost::NONE,
-        }
-    }
-
-    /// The parts of its cost that are not mana.
-    pub fn parts(self) -> &'static [CostPart] {
-        match self {
-            CastingOption::Evoke { parts, .. }
-            | CastingOption::Alternative { parts, .. }
-            | CastingOption::Escape { parts, .. }
-            | CastingOption::Flashback { parts, .. }
-            | CastingOption::Blitz { parts, .. }
-            | CastingOption::Warp { parts, .. }
-            | CastingOption::Reduced { parts, .. }
-            | CastingOption::Entwine { parts, .. }
-            | CastingOption::Additional { parts, .. }
-            | CastingOption::FromGraveyard { parts }
-            | CastingOption::Kicker { parts, .. } => parts,
-            CastingOption::Retrace => &RETRACE_PARTS,
-            CastingOption::Keyed { keyword, .. } => keyword.parts(),
-            CastingOption::Bargain => &BARGAIN_PARTS,
-            CastingOption::Conspire => &CONSPIRE_PARTS,
-            CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
-            CastingOption::Casualty(n) => usize::from(n)
-                .checked_sub(1)
-                .and_then(|i| CASUALTY_PARTS.get(i))
-                .map_or(&[], |parts| parts.as_slice()),
-            CastingOption::Offspring(_)
-            | CastingOption::Replicate(_)
-            | CastingOption::Impending { .. }
-            | CastingOption::Rewritten { .. }
-            | CastingOption::Dash(_)
-            | CastingOption::Mutate { .. }
-            | CastingOption::Morph(_)
-            | CastingOption::Megamorph(_)
-            | CastingOption::Disguise(_)
-            | CastingOption::Fuse
-            | CastingOption::Prototype { .. }
-            | CastingOption::Miracle(_)
-            | CastingOption::Madness(_)
-            | CastingOption::Foretell(_)
-            | CastingOption::Bestow(_)
-            | CastingOption::Disturb(_)
-            | CastingOption::Buyback(_)
-            | CastingOption::Multikicker(_)
-            | CastingOption::Squad(_)
-            | CastingOption::Gift
-            | CastingOption::Aftermath => &[],
-        }
     }
 
     /// "Prototype [cost] -- [power]/[toughness]" ([`CastingOption::Prototype`]), as the card

@@ -725,8 +725,11 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Flashback { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
-                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
+                CastingOption::FromGraveyard { enters_with, .. } => {
+                    Capability::GraveyardCasts.bit()
+                        | enters_with.map_or(Capabilities::NONE, counter_capabilities)
+                }
                 CastingOption::Keyed { keyword, .. } => keyed_capabilities(*keyword),
                 // Miracle asks only of the first card a player draws each turn, so the cards
                 // each player drew this turn are counted.

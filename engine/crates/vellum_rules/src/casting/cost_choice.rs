@@ -175,6 +175,9 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::This(CostAction::RemoveCounters(kind, n)) => {
             crate::zones::counters::any::on(s, itself, *kind) >= u64::from(*n)
         }
+        CostPart::This(CostAction::Sacrifice) => {
+            !crate::continuous::rule_change::cant_be_sacrificed(s, t, itself)
+        }
         CostPart::This(_) => true,
         CostPart::Loyalty(_)
         | CostPart::LifeFor(_)

@@ -92,6 +92,29 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
     }
 }
 
+/// [`RuleChange::words`] of [`Governed::BlockedBy`]. The words of "except by N or more" and
+/// "greater power" are those saves hold from before the general entry, so they stay as they were.
+fn blocked_by_words(by: BlockedBy) -> String {
+    match by {
+        BlockedBy::GreaterPower => {
+            "with creatures that creatures with greater power can't block".to_owned()
+        }
+        BlockedBy::LesserPower => {
+            "with creatures that creatures with less power can't block".to_owned()
+        }
+        BlockedBy::AtLeast(n) => {
+            format!("with creatures that can't be blocked by fewer than {n} creatures")
+        }
+        BlockedBy::AtMost(n) => {
+            format!("with creatures that can't be blocked by more than {n} creatures")
+        }
+        BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
+        BlockedBy::OnlyMatching(_) => {
+            "with creatures that only some creatures can block".to_owned()
+        }
+    }
+}
+
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
 pub(super) fn combat_words(what: Governed) -> String {
     match what {
@@ -100,23 +123,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::MustBeBlocked(_) => "with creatures that must be blocked if able".to_owned(),
         Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
-        // The words of "except by N or more" and "greater power" are those saves hold from
-        // before the general entry, so they stay as they were.
-        Governed::BlockedBy { by, .. } => match by {
-            BlockedBy::GreaterPower => {
-                "with creatures that creatures with greater power can't block".to_owned()
-            }
-            BlockedBy::AtLeast(n) => {
-                format!("with creatures that can't be blocked by fewer than {n} creatures")
-            }
-            BlockedBy::AtMost(n) => {
-                format!("with creatures that can't be blocked by more than {n} creatures")
-            }
-            BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
-            BlockedBy::OnlyMatching(_) => {
-                "with creatures that only some creatures can block".to_owned()
-            }
-        },
+        Governed::BlockedBy { by, .. } => blocked_by_words(by),
         Governed::BlocksOnly { .. } => {
             "with creatures restricted in what they can block".to_owned()
         }
@@ -191,6 +198,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
+        | Governed::BeSacrificed(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
@@ -218,6 +226,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -319,6 +328,7 @@ impl RuleChange {
             (Governed::LegendRule(_), _) => {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
+            (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()
             }

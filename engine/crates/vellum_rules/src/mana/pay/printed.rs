@@ -88,9 +88,7 @@ pub(super) fn makes_now<L: Layout>(
         || (made == crate::card::ManaSet::NONE
             && crate::table::has_dynamic_kinds(a)
             && changes::dynamic_kinds(s, t, slot, a, &words()) & (1 << color.index()) != 0);
-    makes_color
-        && ((a.only_if_you_control().is_none() && a.condition().is_none())
-            || allowed(s, t, slot, a, s.controller(slot), words))
+    makes_color && allowed(s, t, slot, a, s.controller(slot), words)
 }
 
 /// Whether live effects might change this ability's fixed mana production.

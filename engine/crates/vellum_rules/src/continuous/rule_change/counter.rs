@@ -104,6 +104,7 @@ fn matches_spell<L: Layout>(
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

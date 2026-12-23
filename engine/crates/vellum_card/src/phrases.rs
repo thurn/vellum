@@ -441,6 +441,14 @@ pub const KEEPS_DAMAGE: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "This token can't be sacrificed.": the rule change Zurgo, Thunder's Decree gives tokens
+/// ([`Governed::BeSacrificed`]), a static ability of the permanent itself.
+pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeSacrificed(Objects::This),
+    when: When::Never,
+};
+
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
 /// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and
 /// Screaming Nemesis's "that player can't gain life for the rest of the game"

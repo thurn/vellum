@@ -44,5 +44,13 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             "can't be blocked".to_owned(),
             Governed::BeBlocked(attackers),
         )],
+        // Evasive against the other side of its power, or against every creature.
+        BlockedBy::LesserPower => vec![
+            with("greater power".to_owned(), BlockedBy::GreaterPower),
+            (
+                "can't be blocked".to_owned(),
+                Governed::BeBlocked(attackers),
+            ),
+        ],
     }
 }

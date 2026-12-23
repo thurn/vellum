@@ -43,6 +43,19 @@ impl Scope<'_> {
         }
     }
 
+    /// "Except by one or more creatures" and "by more than no creatures" say nothing and "can't
+    /// be blocked" ([`Governed::BeBlocked`]): the blocker count reads neither.
+    const fn blocked_by(self, by: BlockedBy) -> Checked {
+        match by {
+            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
+            BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => self.filter(filter),
+            BlockedBy::AtLeast(_)
+            | BlockedBy::AtMost(_)
+            | BlockedBy::GreaterPower
+            | BlockedBy::LesserPower => Ok(()),
+        }
+    }
+
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
@@ -65,16 +78,8 @@ impl Scope<'_> {
                 Err(Malformed::SpellCap)
             };
         }
-        // "Except by one or more creatures" and "by more than no creatures" say nothing and
-        // "can't be blocked" ([`Governed::BeBlocked`]): the blocker count reads neither.
         if let Governed::BlockedBy { by, .. } = rule.what {
-            return match by {
-                BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
-                BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
-                    self.filter(filter)
-                }
-                BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::GreaterPower => Ok(()),
-            };
+            return self.blocked_by(by);
         }
         if let Governed::Counter(Objects::All {
             zone: Zone::Stack,

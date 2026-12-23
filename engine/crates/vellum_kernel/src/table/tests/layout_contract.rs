@@ -128,6 +128,7 @@ fn numbers() {
         (Capability::SetsNames, 157),
         (Capability::LendsTriggers, 158),
         (Capability::CombatDamageDealt, 160),
+        (Capability::DealtDamageMark, 175),
         (Capability::ReadsFormerAttachments, 161),
         (Capability::SeveralRestrictedAbilities, 162),
         (Capability::EntersReadingManaSpent, 163),
@@ -330,6 +331,7 @@ fn store_bits() {
         (ObjectMarks::HARNESSED, 9),
         (ObjectMarks::COUNTERS_PUT, 10),
         (ObjectMarks::SUSPEND, 11),
+        (ObjectMarks::DEALT_DAMAGE, 12),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");

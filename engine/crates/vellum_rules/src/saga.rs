@@ -304,7 +304,9 @@ pub(crate) fn completed<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
             let chapter = |of: &AbilityRef<L, TriggeredAbility>| {
                 of.source == source && trigger::ability(t, of).chapter_numbers().is_some()
             };
-            (!trigger::waiting_or_on_stack(s, chapter)).then_some(slot)
+            (!trigger::waiting_or_on_stack(s, chapter)
+                && !crate::continuous::rule_change::cant_be_sacrificed(s, t, slot))
+            .then_some(slot)
         })
         .collect()
 }

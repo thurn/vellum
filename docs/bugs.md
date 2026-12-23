@@ -111,6 +111,15 @@ was not found and fixed in the same session. Newest first.
   table keeps it for every card that copies one. Guard: the rules test
   `a_spell_countered_in_response_to_its_cast_trigger_is_still_copied`.
 
+- **A game with Karakyk Guardian stopped in debug builds as it dealt its first
+  damage.** "Hexproof as long as it hasn't dealt damage yet" ends when the
+  damage is dealt, so recording the damage marks the computed characteristics
+  stale. The record was made after `settle` had refreshed them, and the next
+  read found them stale. `combat/damage.rs` now records it first. Guard: the
+  debug assertion that no characteristic is read while stale, reached by "a
+  trigger on the first damage a permanent deals can target it" in
+  `vellum_cards/src/library/standing_conditions.rs`.
+
 - **A restricted target was checked against the wrong thing once things moved.**
   With three or more players, Omega still tapped a permanent that had passed to
   another opponent, because "that opponent" was not recorded when the target was

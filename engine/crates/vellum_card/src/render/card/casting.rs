@@ -3,9 +3,10 @@
 
 use super::super::abilities::{blitz_line, warp_line};
 use super::super::filters::Kind;
-use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order};
+use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order, with_article};
 use super::Ctx;
 use super::face_down_line;
+use crate::CounterKind;
 use crate::characteristics::Types;
 use crate::cost::{CastingOption, Cost, CostKeyword, CostPart, Measure, ReducingKeyword};
 use crate::filter::Filter;
@@ -157,14 +158,9 @@ pub(super) fn casting_line(
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
         // An ability no keyword names, in its Oracle words, the last line of the text.
-        CastingOption::FromGraveyard { parts } => (
-            false,
-            format!(
-                "You may cast this card from your graveyard by {} in addition to paying its \
-                 other costs.",
-                list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and")
-            ),
-        ),
+        CastingOption::FromGraveyard { parts, enters_with } => {
+            (false, from_graveyard_line(ctx, parts, enters_with))
+        }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).
@@ -311,4 +307,25 @@ fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
         format!("—{}.", actions.join(", "))
     };
     format!("{keyword}{price} ({reminder})")
+}
+
+/// "You may cast this card from your graveyard. If you do, it enters with a finality counter on
+/// it." and Alien Symbiosis's "You may cast this card from your graveyard by discarding a card in
+/// addition to paying its other costs." ([`CastingOption::FromGraveyard`]).
+fn from_graveyard_line(
+    ctx: &mut Ctx,
+    parts: &'static [CostPart],
+    enters_with: Option<CounterKind>,
+) -> String {
+    let mut line = "You may cast this card from your graveyard".to_owned();
+    if !parts.is_empty() {
+        let costs = list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and");
+        line = format!("{line} by {costs} in addition to paying its other costs");
+    }
+    line.push('.');
+    if let Some(kind) = enters_with {
+        let counter = with_article(&format!("{} counter", kind.name()));
+        line = format!("{line} If you do, it enters with {counter} on it.");
+    }
+    line
 }

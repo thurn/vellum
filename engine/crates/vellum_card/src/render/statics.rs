@@ -102,7 +102,7 @@ impl Ctx {
             if let Some(text) = self.whole_layer(layer) {
                 return vec![text];
             }
-            (layer.condition, self.layered(layer))
+            (layer.condition, self.layered_of(layer))
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on
             // the battlefield.", which works on the stack (CR 113.6).
@@ -190,6 +190,11 @@ impl Ctx {
             Some(Condition::TurnOf(Players::You)) if ability.layer().is_some() => {
                 vec![format!("during your turn, {text}")]
             }
+            // "During your end step, Warrior tokens you control have ..."
+            Some(condition @ Condition::During { .. }) if ability.layer().is_some() => {
+                let when = self.turn_point(condition).unwrap_or_default();
+                vec![format!("{when}, {text}")]
+            }
             Some(condition @ Condition::Holds(_, PlayerDesignation::CitysBlessing)) => {
                 vec![format!("{text} as long as {}", self.condition(condition))]
             }
@@ -275,6 +280,23 @@ impl Ctx {
             },
             None => format!("as long as {condition}, {text}"),
         }
+    }
+
+    /// What a continuous effect does, where the ability it gives tokens names each of them:
+    /// "Warrior tokens you control have "This token can't be sacrificed.""
+    fn layered_of(&mut self, layer: &LayerSpec) -> String {
+        let of_tokens = matches!(
+            layer.affected,
+            Objects::All { filter, .. }
+                if filter.conjunction().is_some_and(|parts| parts.contains(&Filter::Token))
+        );
+        if !of_tokens {
+            return self.layered(layer);
+        }
+        let this = std::mem::replace(&mut self.this, "this token".to_owned());
+        let text = self.layered(layer);
+        self.this = this;
+        text
     }
 
     /// A continuous effect's condition: "as long as this creature has three or more +1/+1

@@ -14,6 +14,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::AlienSymbiosis
     .casting(&[CastingOption::FromGraveyard {
         parts: &[CostPart::discard(Filter::Any)],
+        enters_with: None,
     }])
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),

@@ -173,6 +173,7 @@ fn departed<L: Layout>(
         | Filter::Tapped
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::WithCounter(_)
         | Filter::Commander
         | Filter::Named(_)

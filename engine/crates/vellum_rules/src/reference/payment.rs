@@ -95,6 +95,9 @@ fn reference_units<L: Layout>(
         if d.controller != player || exclude.contains(slot) || mana_locked(s, t, player, slot) {
             continue;
         }
+        if crate::continuous::rule_change::cant_be_sacrificed(s, t, slot) {
+            return None;
+        }
         let can_tap = !(o.is_tapped()
             || (d.types.intersects(Types::CREATURE)
                 && o.is_summoning_sick()

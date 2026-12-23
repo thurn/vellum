@@ -19,6 +19,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         // layers 2 and 4 settle.
         Condition::Is(..)
         | Condition::TurnOf(_)
+        | Condition::During { .. }
         | Condition::Paired(_)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
         // A tally is read of the controller after layer 2, as a life total is.
@@ -31,7 +32,10 @@ pub fn reads_results(condition: &Condition) -> bool {
             matches!(
                 amount,
                 Amount::Count(_)
-                    | Amount::Distinct(vellum_card::Quality::CardType, _)
+                    | Amount::Distinct(
+                        vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
+                        _,
+                    )
                     | Amount::Life(_)
                     | Amount::Fewest(..)
                     | Amount::UnspentMana(_)
@@ -48,6 +52,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                         | Counted::LowestOpposingLife
                         | Counted::UnspentMana(_)
                         | Counted::Devotion(_)
+                        | Counted::CounterKinds(_)
                 )
             )
         }),
@@ -90,7 +95,6 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackedWith(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
-        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }

@@ -60,6 +60,10 @@ impl Inputs {
     /// The cards in exile, which an amount counts: "power is equal to the number of cards you
     /// own in exile".
     pub const EXILE: Inputs = Inputs(512);
+    /// Which step the turn is in, which an "as long as" asks
+    /// ([`vellum_card::Condition::During`]): "during your end step, Warrior tokens you control
+    /// have ...".
+    pub const STEP: Inputs = Inputs(1024);
 
     /// Both sets' inputs.
     #[inline]

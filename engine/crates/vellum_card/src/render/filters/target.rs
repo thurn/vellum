@@ -279,7 +279,11 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
         Some(Quality::Name) => noun.before_zone("with different names".to_owned()),
         Some(Quality::Power) => noun.before_zone("with different powers".to_owned()),
         Some(
-            Quality::CardType | Quality::CreatureType | Quality::BasicLandType | Quality::Color,
+            Quality::CardType
+            | Quality::CreatureType
+            | Quality::BasicLandType
+            | Quality::Color
+            | Quality::CounterKind,
         )
         | None => {}
     }

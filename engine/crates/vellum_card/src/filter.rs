@@ -64,6 +64,14 @@ pub enum Filter {
     AttackedThisTurn,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
+    /// Has dealt damage, combat damage or any other, since it became the object it is
+    /// ([CR 120.1]): "Objects can deal damage to battles, creatures, planeswalkers, and
+    /// players." Its negation is Karakyk Guardian's "it hasn't dealt damage yet". Damage that
+    /// was prevented was not dealt (see CR 615.6), and a permanent that left the battlefield
+    /// and returned is a new object that has dealt none (see CR 400.7).
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    HasDealtDamage,
     /// Has one or more counters of this kind: "creatures you control with +1/+1 counters on
     /// them", "a creature with a +1/+1 counter on it" ([`with_counter`]). With no kind, a
     /// counter of any kind ([`with_any_counter`]): Heartless Act's "creature with no counters on

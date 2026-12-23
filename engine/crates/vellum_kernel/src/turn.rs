@@ -398,6 +398,11 @@ impl<L: Layout> State<L> {
         if step == TurnStep::BeginningOfCombat {
             self.begin_combat_control();
         }
+        // A static ability that applies during one step (`Condition::During`) may begin or stop
+        // applying, as one that applies during one player's turn does in `begin_turn`.
+        if self.layer_inputs.contains(Inputs::STEP) {
+            self.flags.derived_dirty = true;
+        }
         // A new step is not an action: a quiet precombat main phase stays quiet through it.
         let quiet = self.turn.quiet_main;
         self.give_priority(self.turn.active);

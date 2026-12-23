@@ -47,7 +47,8 @@ impl Governed {
                 creatures: objects, ..
             }
             | Governed::LegendRule(objects)
-            | Governed::RemoveDamageInCleanup(objects) => Some(objects),
+            | Governed::RemoveDamageInCleanup(objects)
+            | Governed::BeSacrificed(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)

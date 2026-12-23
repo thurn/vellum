@@ -43,6 +43,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::Commander
             | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
             | Filter::Enchanted { .. }
             | Filter::EnteredThisTurn
             | Filter::Equipped

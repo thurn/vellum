@@ -555,6 +555,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

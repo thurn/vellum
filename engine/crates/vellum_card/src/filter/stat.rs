@@ -126,6 +126,7 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::Tapped
             | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

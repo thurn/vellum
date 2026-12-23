@@ -722,13 +722,14 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
 /// replacement and rule masks. Two of those are read of the permanent instead: the choice of
-/// an additional counter as it enters, and a combat rule about itself.
+/// an additional counter as it enters, and a rule about itself that the rules read of the
+/// permanent.
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 pub fn read_when_granted(ability: &Ability) -> bool {
     match ability.kind() {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
-        AbilityKind::Static if ability.rule().is_some() => combat_rule_of_its_own(ability),
+        AbilityKind::Static if ability.rule().is_some() => rule_of_its_own(ability),
         // A granted effect on objects in every zone would leave the battlefield's layers for
         // reads the kernel makes from the face of the permanent with it (`crate::query::zone_characteristics`),
         // and the granted one is on no face.
@@ -770,14 +771,17 @@ pub fn read_when_granted(ability: &Ability) -> bool {
 }
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with
-/// it, as "This creature attacks each combat if able." does. The declarations of attackers and
-/// blockers read such a rule from the abilities the creature has, granted ones among them
-/// (the rules' `object_rules`).
-fn combat_rule_of_its_own(ability: &Ability) -> bool {
+/// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
+/// sacrificed. The declarations of attackers and blockers, and whatever sacrifices a permanent,
+/// read such a rule from the abilities the permanent has, granted ones among them (the rules'
+/// `object_rules`).
+fn rule_of_its_own(ability: &Ability) -> bool {
     let of_this = ability.rule().is_some_and(|rule| {
         rule.what.about() == Some(Objects::This)
-            && RuleKind::of(rule)
-                .is_ok_and(|kind| RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind))
+            && RuleKind::of(rule).is_ok_and(|kind| {
+                kind == RuleKind::CantBeSacrificed
+                    || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
+            })
     });
     of_this && ability.layer().is_none() && ability.replacement().is_none()
 }

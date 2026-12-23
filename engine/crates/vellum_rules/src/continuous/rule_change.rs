@@ -35,6 +35,7 @@ mod makers;
 mod named;
 mod player;
 mod player_targets;
+mod sacrifice;
 mod stations;
 mod zone;
 
@@ -58,6 +59,7 @@ pub(crate) use player::{
     unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
+pub(crate) use sacrifice::{cant_be_sacrificed, sacrificable};
 pub use stations::stations_with_toughness;
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
@@ -175,6 +177,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapInUntapStep(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
+        | Governed::BeSacrificed(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
@@ -243,6 +246,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

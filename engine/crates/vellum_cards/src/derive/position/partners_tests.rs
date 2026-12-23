@@ -69,6 +69,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Warped

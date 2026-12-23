@@ -17,7 +17,10 @@ use super::player_totals::each_total;
 use super::{GraveyardScope, Inputs, LayerResults, read_by_the_layers, reads_printed};
 
 mod results;
+mod turns;
+
 pub use results::reads_results;
+use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
 
 /// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
 pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condition> {
@@ -222,6 +225,11 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::ANY_COUNTERS,
         ),
         (asks_turn(condition), Inputs::TURN),
+        (asks_step(condition), Inputs::STEP),
+        (
+            compared(|n| matches!(n, Counted::CounterKinds(_))),
+            Inputs::ANY_COUNTERS,
+        ),
     ]
     .into_iter()
     .filter(|&(reads, _)| reads)
@@ -247,43 +255,6 @@ pub fn reads_counters(condition: &Condition, kind: CounterKind) -> bool {
         condition,
         &|n| matches!(n, Counted::Counters(k) if *k == kind),
     )
-}
-
-/// The players of a "during your turn" or "during an opponent's turn" that a static ability's
-/// condition can say ([`Condition::TurnOf`]): you, or each opponent, of the permanent's
-/// controller. `None` for any other player, which the card table refuses.
-const fn turn_of(players: Players) -> Option<Players> {
-    match players {
-        Players::You | Players::EachOpponent => Some(players),
-        Players::EachPlayer
-        | Players::Target(_)
-        | Players::ControllerOf(_)
-        | Players::OwnerOf(_)
-        | Players::Enchanted
-        | Players::ThatPlayer
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::SubgameNonwinners
-        | Players::Unable
-        | Players::EachOther(_) => None,
-    }
-}
-
-/// Whether `condition` asks whose turn it is ([`Condition::TurnOf`]) or compares a tally of the
-/// turn ([`Amount::Tally`]), which the beginning of a turn changes ([`super::Inputs::TURN`]).
-/// A tally also changes during the turn, which marks the results stale while the layers read
-/// one ([`crate::trackers::Tallies::in_layers`]).
-fn asks_turn(condition: &Condition) -> bool {
-    condition.any(&|c| {
-        matches!(c, Condition::TurnOf(_))
-            || matches!(
-                c,
-                Condition::Compare(Amount::Tally(..), _, _)
-                    | Condition::Compare(_, _, Amount::Tally(..))
-            )
-    })
 }
 
 /// The tally a static ability's condition compares only for whether it happened this turn
@@ -334,6 +305,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::Not(condition) => supported(condition),
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
         Condition::TurnOf(players) => turn_of(*players).is_some(),
+        Condition::During { turn, .. } => during_supported(*turn),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::TributeNotPaid
@@ -370,7 +342,6 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackedWith(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
-        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
@@ -427,6 +398,9 @@ enum Counted {
     /// A tally of this turn of the controller of the permanent with the ability, their
     /// opponents or every player ([`Amount::Tally`]).
     Tally(Players, Tally),
+    /// The number of different kinds of counters among the permanents the filter accepts, read
+    /// for the controller of the permanent with the ability ([`Amount::Distinct`]).
+    CounterKinds(Filter),
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -462,6 +436,13 @@ fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).map(Counted::GraveyardTypes)
         }
+        Amount::Distinct(
+            vellum_card::Quality::CounterKind,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) if read_by_the_layers(*filter) => Some(Counted::CounterKinds(*filter)),
         Amount::Devotion {
             players: Players::You,
             colors,
@@ -606,6 +587,7 @@ pub fn holds<L: Layout>(
         }
         Some(Counted::Devotion(colors)) => i64::from(results.devotion(colors)),
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
+        Some(Counted::CounterKinds(filter)) => wide(results.counter_kinds(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
     };
     match condition {
@@ -654,12 +636,8 @@ pub fn holds<L: Layout>(
         Condition::Not(condition) => !holds(s, at, condition, results),
         Condition::All(conditions) => conditions.iter().all(|c| holds(s, at, c, results)),
         Condition::Any(conditions) => conditions.iter().any(|c| holds(s, at, c, results)),
-        // See CR 102.1: "The active player is the player whose turn it is." Read of the
-        // controller after layer 2, as a life total is above.
-        Condition::TurnOf(players) => {
-            let yours = s.turn().active() == results.you();
-            yours == matches!(turn_of(*players), Some(Players::You))
-        }
+        Condition::TurnOf(players) => is_turn_of(s, *players, results),
+        Condition::During { turn, point } => during(s, *turn, *point, results),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::TributeNotPaid
@@ -696,7 +674,6 @@ pub fn holds<L: Layout>(
         | Condition::AttackedWith(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
-        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => {
             unreachable!("the card table refuses a static ability with this condition")

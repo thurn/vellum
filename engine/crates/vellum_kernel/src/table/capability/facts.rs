@@ -201,6 +201,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
         Node::Filter(Filter::DealtDamageThisTurn) => Capability::PermanentDamaged.bit(),
+        Node::Filter(Filter::HasDealtDamage) => Capability::DealtDamageMark.bit(),
         Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),

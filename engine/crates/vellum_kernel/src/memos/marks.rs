@@ -48,6 +48,10 @@ impl ObjectMarks {
     /// The permanent is harnessed (see CR 701.64b), until it leaves the battlefield. The layers
     /// read it: its ∞ abilities are withheld until then.
     pub const HARNESSED: ObjectMarks = ObjectMarks::of(1 << 9);
+    /// The permanent has dealt damage since it became the object it is
+    /// ([`vellum_card::Filter::HasDealtDamage`]), until it leaves the battlefield. The layers
+    /// read it. Written only in a game with [`crate::Capability::DealtDamageMark`].
+    pub const DEALT_DAMAGE: ObjectMarks = ObjectMarks::of(1 << 12);
 
     /// Counters of any kind were put on the permanent this turn, or it was given some as it
     /// entered (see CR 122.6). Written only in a game with
@@ -60,10 +64,11 @@ impl ObjectMarks {
     /// [`crate::Capability::GivesSuspend`].
     pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
 
-    /// The statuses the layers read: renowned, saddled and harnessed.
+    /// The statuses the layers read: renowned, saddled, harnessed and having dealt damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
         .union(ObjectMarks::SADDLED)
-        .union(ObjectMarks::HARNESSED);
+        .union(ObjectMarks::HARNESSED)
+        .union(ObjectMarks::DEALT_DAMAGE);
 
     /// Exerted by `player` ([`ObjectMarks::EXERTED`]).
     #[must_use]

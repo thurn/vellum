@@ -6830,6 +6830,15 @@
       "covered": "Effect::CopySpell"
     }
   ],
+  "Formation Breaker": [
+    {
+      "published_at": "2025-04-04",
+      "hash": "884d80e7c755",
+      "scenario": [
+        "a creature stays blocked when its power grows past its blocker's"
+      ]
+    }
+  ],
   "Forth Eorlingas!": [
     {
       "published_at": "2023-06-16",
@@ -8340,6 +8349,55 @@
       ]
     }
   ],
+  "Hundred-Battle Veteran": [
+    {
+      "published_at": "2025-04-04",
+      "hash": "b28e94b4f530",
+      "scenario": [
+        "two finality counters exile a creature once, though it has no abilities"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "1a8bbb0555c6",
+      "scenario": [
+        "a creature with a finality counter returns to its owner's hand"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "d2063dac59cf",
+      "scenario": [
+        "a creature cast from the graveyard enters with a finality counter"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "051e994c0e90",
+      "scenario": [
+        "two finality counters exile a creature once, though it has no abilities"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "3c803ac81f6a",
+      "scenario": [
+        "a countered spell cast from the graveyard goes back there"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "ec475fb54345",
+      "untestable": "A cast is one step of the rules engine in which no player receives priority, so no scenario can act in the middle of it."
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "8788b585edb5",
+      "scenario": [
+        "a creature cast from the graveyard enters with a finality counter"
+      ]
+    }
+  ],
   "Hydroblast": [
     {
       "published_at": "2004-10-04",
@@ -8930,6 +8988,22 @@
     }
   ],
   "Karakas": [],
+  "Karakyk Guardian": [
+    {
+      "published_at": "2025-04-04",
+      "hash": "3d681fc3e6e9",
+      "scenario": [
+        "a trigger on the first damage a permanent deals can target it"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "0ea87ae02cd1",
+      "scenario": [
+        "a permanent that dealt damage and came back is a new one with hexproof"
+      ]
+    }
+  ],
   "Karmic Guide": [
     {
       "published_at": "2021-06-18",

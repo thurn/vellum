@@ -537,6 +537,8 @@ pub(crate) fn choose_unless_sacrifices<L: Layout>(
         .filter(|slot| game.state.controller(slot) == player)
         & !excluded;
     let words = resolution.words(game);
+    let controlled =
+        crate::continuous::rule_change::sacrificable(game.state, game.table, controlled);
     let candidates = filter.select(game.state, game.table, controlled, player, &words);
     if n > 1 {
         return choose_unless_sacrifices_several(game, resolution, player, candidates, n);

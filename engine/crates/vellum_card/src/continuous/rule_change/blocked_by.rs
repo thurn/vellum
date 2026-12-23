@@ -29,16 +29,22 @@ pub enum BlockedBy {
     /// "Can't be blocked by creatures with greater power", compared as blockers are declared:
     /// the Ring's first ability, Champion of Lambholt, Prehistoric Pet.
     GreaterPower,
+    /// "Creatures with power less than this creature's power can't block it", compared as
+    /// blockers are declared: Formation Breaker.
+    LesserPower,
 }
 
 impl BlockedBy {
     /// Whether this restriction is about each blocker on its own rather than about how many
-    /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`] and
-    /// [`BlockedBy::GreaterPower`].
+    /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
+    /// [`BlockedBy::GreaterPower`] and [`BlockedBy::LesserPower`].
     pub const fn is_per_blocker(self) -> bool {
         matches!(
             self,
-            BlockedBy::Matching(_) | BlockedBy::OnlyMatching(_) | BlockedBy::GreaterPower
+            BlockedBy::Matching(_)
+                | BlockedBy::OnlyMatching(_)
+                | BlockedBy::GreaterPower
+                | BlockedBy::LesserPower
         )
     }
 
@@ -46,7 +52,10 @@ impl BlockedBy {
     pub const fn filter(self) -> Option<&'static Filter> {
         match self {
             BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => Some(filter),
-            BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::GreaterPower => None,
+            BlockedBy::AtLeast(_)
+            | BlockedBy::AtMost(_)
+            | BlockedBy::GreaterPower
+            | BlockedBy::LesserPower => None,
         }
     }
 }

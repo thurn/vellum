@@ -1,6 +1,6 @@
 //! Neighbours of a face's keywords and casting costs.
 
-use vellum_card::{Ability, CastingOption, Condition, Cost, Face, Keywords, Node};
+use vellum_card::{Ability, CastingOption, Condition, Cost, CounterKind, Face, Keywords, Node};
 
 use super::{Kind, at, costs, leak, leak_slice, operands, record, with};
 
@@ -141,6 +141,17 @@ fn conditions(
     })
 }
 
+/// What a card cast with a permission could enter with in place of a counter of `kind`: no
+/// counter, or one of another kind.
+fn other_counters(kind: CounterKind) -> [Option<CounterKind>; 2] {
+    let other = if kind == CounterKind::PlusOne {
+        CounterKind::MinusOne
+    } else {
+        CounterKind::PlusOne
+    };
+    [None, Some(other)]
+}
+
 fn casting_option_parts(
     face: &Face,
     index: usize,
@@ -192,8 +203,24 @@ fn casting_option_parts(
         CastingOption::Flashback { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });
         }
-        CastingOption::FromGraveyard { parts } => {
-            push_parts(parts, &|parts| CastingOption::FromGraveyard { parts });
+        CastingOption::FromGraveyard { parts, enters_with } => {
+            push_parts(parts, &|parts| CastingOption::FromGraveyard {
+                parts,
+                enters_with,
+            });
+            for enters_with in enters_with.into_iter().flat_map(other_counters) {
+                let mut casting = face.casting.to_vec();
+                casting[index] = CastingOption::FromGraveyard { parts, enters_with };
+                out.push((
+                    node.to_owned(),
+                    Kind::CastingOptionPart,
+                    format!("enters with {enters_with:?}"),
+                    Face {
+                        casting: leak_slice(casting),
+                        ..copy()
+                    },
+                ));
+            }
         }
         CastingOption::Blitz { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Blitz { cost, parts });

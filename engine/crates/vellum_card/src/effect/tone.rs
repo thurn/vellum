@@ -583,6 +583,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TakeStep(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
+        | Governed::BeSacrificed(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)

@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{be, how_many, list, starting, with_article};
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{TurnPhase, TurnPoint};
@@ -272,16 +272,7 @@ impl Ctx {
             Condition::SpentMana(cost) => {
                 format!("{} wasn't spent to cast it", super::words::mana_text(cost))
             }
-            Condition::Is(objects, Filter::AttackedThisTurn) => {
-                format!("{} didn't attack this turn", self.objects(objects))
-            }
-            Condition::Is(objects, filter) => {
-                let what = self.objects(objects);
-                let noun = self.noun(filter, Kind::Card(None));
-                let noun =
-                    (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(Kind::Card(None)));
-                format!("{} {noun}", be(&what, self.is_plural(objects), false))
-            }
+            Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::FirstCountersThisTurn(_) => {
                 "it isn't the first time counters have been put on that creature this turn"
                     .to_owned()
@@ -568,6 +559,13 @@ impl Ctx {
                 }
                 let things = self.counted_objects(*objects);
                 Some(format!("there are {many} {things}"))
+            }
+            // "There are three or more different kinds of counters among creatures you control".
+            Amount::Distinct(Quality::CounterKind, objects) => {
+                let among = self.counted_objects(*objects);
+                Some(format!(
+                    "there are {many} different kinds of counters among {among}"
+                ))
             }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".

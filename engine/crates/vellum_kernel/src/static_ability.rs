@@ -497,6 +497,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
+        // The mark of a permanent that has dealt damage marks the results stale as it is made
+        // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
+        | Filter::HasDealtDamage
         // The value the ability's permanent chose is its memo, made before it entered (see
         // CR 614.12a), and the color, types and subtypes compared with it are the layers'.
         | Filter::Chosen(
@@ -530,7 +533,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn => false,
+        | Filter::DealtDamageThisTurn
+        | Filter::AttackedThisTurn => false,
         Filter::Not(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))

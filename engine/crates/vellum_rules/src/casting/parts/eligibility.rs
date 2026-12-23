@@ -4,7 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Chosen, CostAction, CostPart, Measure, Purpose, Words};
-use crate::continuous::rule_change::crew_power;
+use crate::continuous::rule_change::{cant_be_sacrificed, crew_power};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -56,6 +56,7 @@ pub(crate) fn candidates_through<L: Layout>(
                     && s.controller(slot) == player
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
+                    && !(action == CostAction::Sacrifice && cant_be_sacrificed(s, t, slot))
                     && super::among::removes(action)
                         .is_none_or(|kind| s.counters_of(slot, kind) > L::Count::default())
             })

@@ -81,6 +81,11 @@ pub(super) fn passes<L: Layout>(
             .and_then(|at| s.chosen(s.battlefield()[at]))
             .filter(|value| value.kind() == kind)
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
+        // See CR 120.1: "Objects can deal damage to battles, creatures, planeswalkers, and
+        // players."
+        Filter::HasDealtDamage => {
+            (s.marks(s.battlefield()[i])).contains(vellum_kernel::memos::ObjectMarks::DEALT_DAMAGE)
+        }
         // See CR 700.9: "A permanent is modified if it has one or more counters on it (see rule
         // 122), if it is equipped (see rule 301.5), or if it is enchanted by an Aura that is
         // controlled by that permanent's controller (see rule 303.4)."
@@ -191,6 +196,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

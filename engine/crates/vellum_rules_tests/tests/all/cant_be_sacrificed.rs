@@ -1,0 +1,184 @@
+//! "This permanent can't be sacrificed." (`Governed::BeSacrificed`): no effect sacrifices the
+//! permanent or offers it, and no cost that sacrifices it can be paid ([CR 101.2]): "When a rule
+//! or effect allows or directs something to happen, and another effect states that it can't
+//! happen, the "can't" effect takes precedence."
+//!
+//! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+
+use vellum_card::effect::build::{gain_life, lose_life, sacrifice_chosen, sequence, this, you};
+use vellum_card::prelude::CANT_BE_SACRIFICED;
+
+use super::LAND;
+use super::cast::{Game, cast, index_of};
+use crate::facade::card::{
+    Ability, AbilityIx, CardDef, Cost, CostPart, Effect, Face, ManaColor, ManaSet, ObjectAbility,
+    Players, Types,
+};
+use crate::facade::filter::Filter;
+use crate::facade::state::Zone;
+use crate::facade::{CardTable, Opt, Payment, Profile};
+
+const CREATURE: Filter = Filter::Types(Types::CREATURE);
+
+/// A 2/2 creature that can't be sacrificed, with "Sacrifice this creature: Add {R}." and
+/// "Sacrifice this creature: You gain 1 life."
+static IDOL: CardDef = vellum_card::definition::card(
+    "Test Idol",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            Ability::rule_change(&CANT_BE_SACRIFICED),
+            Ability::mana(
+                Cost::of_parts(&[CostPart::SACRIFICE]),
+                ManaSet::one(ManaColor::Red),
+            ),
+            Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE])).effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static BEAR: CardDef = vellum_card::definition::card(
+    "Test Bear",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "Sacrifice a creature: You gain 1 life."
+static EATER: CardDef = vellum_card::definition::card(
+    "Test Eater",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::part(&CostPart::sacrifice(CREATURE)))
+                .effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// {0} sorcery: "Each player sacrifices a creature of their choice."
+static EDICT: CardDef = vellum_card::definition::card(
+    "Test Edict",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sacrifice_chosen(Players::EachPlayer, CREATURE, 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// {R} sorcery: "You gain 5 life."
+static RED: CardDef = vellum_card::definition::card(
+    "Test Red Spell",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{R}"),
+        abilities: &[Ability::spell().effect(&gain_life(you(), 5))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// A creature that can't be sacrificed, with "{0}: Sacrifice this creature. You lose 1 life."
+static MARTYR: CardDef = vellum_card::definition::card(
+    "Test Martyr",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            Ability::rule_change(&CANT_BE_SACRIFICED),
+            Ability::activated(Cost::mana(vellum_card::ManaCost::NONE))
+                .effect(&sequence(&[Effect::Sacrifice(this()), lose_life(you(), 1)])),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+fn game() -> Game {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR]);
+    let deck = &[
+        (30, LAND.name),
+        (2, IDOL.name),
+        (3, BEAR.name),
+        (1, EATER.name),
+        (1, EDICT.name),
+        (1, RED.name),
+        (1, MARTYR.name),
+    ];
+    Game::with(
+        &CARDS,
+        deck,
+        Profile {
+            payment: Payment::KeepMostPayable,
+            ..Profile::EXACT
+        },
+    )
+}
+
+const fn own(ability: u8) -> ObjectAbility {
+    ObjectAbility::Own(AbilityIx::new(ability))
+}
+
+#[test]
+fn no_cost_takes_a_permanent_that_cant_be_sacrificed() {
+    let mut g = game();
+    let idol = g.give(g.me, IDOL.name, Zone::Battlefield);
+    let eater = g.give(g.me, EATER.name, Zone::Battlefield);
+    let red = g.give(g.me, RED.name, Zone::Hand);
+    let eat = Opt::Activate {
+        slot: eater,
+        ability: own(0),
+    };
+    let itself = Opt::Activate {
+        slot: idol,
+        ability: own(2),
+    };
+    assert!(!g.offers_cast(red), "its own mana costs its sacrifice");
+    let d = g.current();
+    assert_eq!(index_of(&d, itself), None);
+    assert_eq!(index_of(&d, eat), None);
+
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    g.pick(eat);
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(idol).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn an_edict_takes_another_creature_or_none() {
+    for with_bear in [false, true] {
+        let mut g = game();
+        let idol = g.give(g.me, IDOL.name, Zone::Battlefield);
+        let bear = with_bear.then(|| g.give(g.me, BEAR.name, Zone::Battlefield));
+        let theirs = g.give(g.them, BEAR.name, Zone::Battlefield);
+        let edict = g.give(g.me, EDICT.name, Zone::Hand);
+        g.pick(cast(edict));
+        g.pass_both();
+        assert_eq!(g.s.object(idol).zone(), Zone::Battlefield);
+        assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
+        if let Some(bear) = bear {
+            assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+        }
+    }
+}
+
+#[test]
+fn an_effect_that_sacrifices_it_does_the_rest() {
+    let mut g = game();
+    let martyr = g.give(g.me, MARTYR.name, Zone::Battlefield);
+    let life = g.s.player(g.me).life();
+    g.pick(Opt::Activate {
+        slot: martyr,
+        ability: own(1),
+    });
+    g.pass_both();
+    assert_eq!(g.s.object(martyr).zone(), Zone::Battlefield);
+    assert_eq!(g.s.player(g.me).life(), life - 1);
+}

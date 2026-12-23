@@ -4,6 +4,7 @@
 use super::super::filters::Kind;
 use super::super::words::{be, list, was, with_article};
 use super::{Ctx, kind_of, whole_zone};
+use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -100,16 +101,13 @@ impl Ctx {
         if let Some(said) = self.said_of_what_left(objects, filter) {
             return said;
         }
-        // "As long as this creature has a counter on it".
+        if filter == Filter::HasDealtDamage {
+            return format!("{} has dealt damage", self.objects(objects));
+        }
         if let Filter::WithCounter(kind) = filter
-            && !self.is_plural(objects)
+            && let Some(said) = self.has_counter(objects, kind)
         {
-            let counter = kind.map_or_else(
-                || "counter".to_owned(),
-                |kind| format!("{} counter", kind.name()),
-            );
-            let counter = with_article(&counter);
-            return format!("{} has {counter} on it", self.objects(objects));
+            return said;
         }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".
@@ -193,5 +191,34 @@ impl Ctx {
             be(&what, self.is_plural(objects), true)
         };
         format!("{verb} {noun}")
+    }
+
+    /// That an object has a counter on it. It is `None` for several objects,
+    /// whose counters other wording describes.
+    fn has_counter(&mut self, objects: Objects, kind: Option<CounterKind>) -> Option<String> {
+        // "As long as this creature has a counter on it".
+        if self.is_plural(objects) {
+            return None;
+        }
+        let counter = kind.map_or_else(
+            || "counter".to_owned(),
+            |kind| format!("{} counter", kind.name()),
+        );
+        let counter = with_article(&counter);
+        Some(format!("{} has {counter} on it", self.objects(objects)))
+    }
+
+    /// "If it isn't a token", "if this creature hasn't dealt damage yet".
+    pub(super) fn is_not_condition(&mut self, objects: Objects, filter: Filter) -> String {
+        let what = self.objects(objects);
+        if filter == Filter::AttackedThisTurn {
+            return format!("{what} didn't attack this turn");
+        }
+        if filter == Filter::HasDealtDamage {
+            return format!("{what} hasn't dealt damage yet");
+        }
+        let noun = self.noun(filter, Kind::Card(None));
+        let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(Kind::Card(None)));
+        format!("{} {noun}", be(&what, self.is_plural(objects), false))
     }
 }

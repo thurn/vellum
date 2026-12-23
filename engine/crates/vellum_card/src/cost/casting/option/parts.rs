@@ -1,9 +1,10 @@
 //! The parts of casting options' costs that are not mana, and the abilities a paid option
 //! supplies, apart from `option.rs` so that a new option fits beside them.
 
+use super::CastingOption;
 use crate::Ability;
 use crate::characteristics::Types;
-use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::effect::Comparison;
 use crate::filter::StatValue;
 use crate::filter::{Filter, Stat};
@@ -119,5 +120,99 @@ impl super::CastingOption {
     /// "Warp [cost]" for a cost of mana alone, as a card file writes it.
     pub const fn warp(cost: ManaCost) -> super::CastingOption {
         super::CastingOption::Warp { cost, parts: &[] }
+    }
+}
+
+impl CastingOption {
+    /// Its mana cost: all of it, or the mana part of an evoke or alternative cost.
+    pub fn cost(self) -> ManaCost {
+        match self {
+            CastingOption::Kicker { cost, .. }
+            | CastingOption::Offspring(cost)
+            | CastingOption::Replicate(cost)
+            | CastingOption::Impending { cost, .. }
+            | CastingOption::Rewritten { cost, .. }
+            | CastingOption::Evoke { cost, .. }
+            | CastingOption::Dash(cost)
+            | CastingOption::Warp { cost, .. }
+            | CastingOption::Alternative { cost, .. }
+            | CastingOption::Escape { cost, .. }
+            | CastingOption::Mutate { cost, .. }
+            | CastingOption::Flashback { cost, .. }
+            | CastingOption::Miracle(cost)
+            | CastingOption::Madness(cost)
+            | CastingOption::Foretell(cost)
+            | CastingOption::Blitz { cost, .. }
+            | CastingOption::Reduced { cost, .. }
+            | CastingOption::Bestow(cost)
+            | CastingOption::Disturb(cost)
+            | CastingOption::Buyback(cost)
+            | CastingOption::Entwine { cost, .. }
+            | CastingOption::Additional { cost, .. }
+            | CastingOption::Multikicker(cost)
+            | CastingOption::Squad(cost)
+            | CastingOption::Keyed { cost, .. } => cost,
+            CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
+                ManaCost::generic(3)
+            }
+            // The prototyped face's own mana cost is the spell's: nothing is added to it.
+            CastingOption::Fuse
+            | CastingOption::Prototype { .. }
+            | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
+            | CastingOption::Bargain
+            | CastingOption::Gift
+            | CastingOption::Casualty(_)
+            | CastingOption::Conspire
+            | CastingOption::Evidence(_)
+            | CastingOption::Aftermath => ManaCost::NONE,
+        }
+    }
+
+    /// The parts of its cost that are not mana.
+    pub fn parts(self) -> &'static [CostPart] {
+        match self {
+            CastingOption::Evoke { parts, .. }
+            | CastingOption::Alternative { parts, .. }
+            | CastingOption::Escape { parts, .. }
+            | CastingOption::Flashback { parts, .. }
+            | CastingOption::Blitz { parts, .. }
+            | CastingOption::Warp { parts, .. }
+            | CastingOption::Reduced { parts, .. }
+            | CastingOption::Entwine { parts, .. }
+            | CastingOption::Additional { parts, .. }
+            | CastingOption::FromGraveyard { parts, .. }
+            | CastingOption::Kicker { parts, .. } => parts,
+            CastingOption::Retrace => &RETRACE_PARTS,
+            CastingOption::Keyed { keyword, .. } => keyword.parts(),
+            CastingOption::Bargain => &BARGAIN_PARTS,
+            CastingOption::Conspire => &CONSPIRE_PARTS,
+            CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
+            CastingOption::Casualty(n) => usize::from(n)
+                .checked_sub(1)
+                .and_then(|i| CASUALTY_PARTS.get(i))
+                .map_or(&[], |parts| parts.as_slice()),
+            CastingOption::Offspring(_)
+            | CastingOption::Replicate(_)
+            | CastingOption::Impending { .. }
+            | CastingOption::Rewritten { .. }
+            | CastingOption::Dash(_)
+            | CastingOption::Mutate { .. }
+            | CastingOption::Morph(_)
+            | CastingOption::Megamorph(_)
+            | CastingOption::Disguise(_)
+            | CastingOption::Fuse
+            | CastingOption::Prototype { .. }
+            | CastingOption::Miracle(_)
+            | CastingOption::Madness(_)
+            | CastingOption::Foretell(_)
+            | CastingOption::Bestow(_)
+            | CastingOption::Disturb(_)
+            | CastingOption::Buyback(_)
+            | CastingOption::Multikicker(_)
+            | CastingOption::Squad(_)
+            | CastingOption::Gift
+            | CastingOption::Aftermath => &[],
+        }
     }
 }

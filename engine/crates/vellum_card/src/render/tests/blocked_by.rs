@@ -84,6 +84,16 @@ fn a_resolved_restriction_lasts_this_turn() {
     );
 }
 
+/// The restriction by the attacker's own power reads as a sentence about the blockers.
+#[test]
+fn weaker_creatures_cant_block_it() {
+    static STRONGER: RuleChange = blocked_by(Objects::This, BlockedBy::LesserPower);
+    assert_eq!(
+        render_creature_rule(&STRONGER),
+        "Creatures with power less than this creature's power can't block it."
+    );
+}
+
 /// How many may block is counted for each attacker, so Oracle says "each creature".
 #[test]
 fn a_count_of_blockers_is_said_of_each_attacker() {

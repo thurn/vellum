@@ -34,6 +34,13 @@ impl Ctx {
         } else {
             self.objects(attackers)
         };
+        // "Creatures with power less than this creature's power can't block it.": said of the
+        // blockers, for want of a word for lesser power that names no number.
+        if matches!(by, BlockedBy::LesserPower) {
+            return format!(
+                "creatures with power less than {attackers}'s power can't block it{when}"
+            );
+        }
         let blockers = match by {
             // "Walls": a creature type alone is its plural.
             BlockedBy::Matching(Filter::SubtypeWord(word)) => {
@@ -47,6 +54,7 @@ impl Ctx {
             BlockedBy::AtMost(1) => "by more than one creature".to_owned(),
             BlockedBy::AtMost(n) => format!("by more than {} creatures", number(n)),
             BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
+            BlockedBy::LesserPower => "by creatures with less power".to_owned(),
         };
         format!("{attackers} can't be blocked{when} {blockers}")
     }

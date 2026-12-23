@@ -25,6 +25,7 @@ use crate::table::{Capability, GameTable};
 use crate::{continuous::rule_change, replacement};
 
 mod as_counters;
+mod dealer;
 pub(crate) mod excess;
 mod gathered;
 mod in_combat;
@@ -321,6 +322,11 @@ fn apply<L: Layout, const GAIN: bool>(
             }
         }
     };
+    // Before the event settles, which recomputes the layers that read the mark: an ability that
+    // triggers on this damage sees a source that has dealt damage.
+    if game.table.can(Capability::DealtDamageMark) {
+        dealer::mark(game.state, source)?;
+    }
     game.settle(e)?;
     if battle {
         super::battles::damaged(game, to, amount)?;

@@ -119,6 +119,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander

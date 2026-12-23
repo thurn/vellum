@@ -8,7 +8,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run, choices};
@@ -20,23 +20,27 @@ use crate::zones;
 
 /// Sacrifices a permanent ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)):
 /// "To sacrifice a permanent, its controller moves it from the battlefield directly to its
-/// owner's graveyard." One that has left the battlefield since is not sacrificed (see CR 400.7).
+/// owner's graveyard." One that has left the battlefield since is not sacrificed (see CR 400.7),
+/// and neither is one that can't be ([`rule_change::cant_be_sacrificed`]).
 #[inline]
 pub fn sacrifice<L: Layout>(game: &mut Game<'_, L>, permanent: Permanent<L>) -> Result<(), Full> {
     let Some(permanent) = game.state.permanent(permanent.into()) else {
         return Ok(());
     };
+    if rule_change::cant_be_sacrificed(game.state, game.table, permanent.slot()) {
+        return Ok(());
+    }
     zones::move_to(game, permanent.into(), Zone::Graveyard, Reason::Sacrifice)
 }
 
 /// Sacrifices a set of permanents simultaneously (CR 701.21a): one event, so "whenever one
-/// or more" abilities see them together.
+/// or more" abilities see them together. Those that can't be sacrificed stay.
 #[inline]
 pub fn sacrifice_all<L: Layout>(
     game: &mut Game<'_, L>,
     permanents: Permanents<L>,
 ) -> Result<(), Full> {
-    let permanents = permanents.slots();
+    let permanents = rule_change::sacrificable(game.state, game.table, permanents.slots());
     zones::move_all(game, permanents, Zone::Graveyard, Reason::Sacrifice)
 }
 
@@ -47,7 +51,11 @@ fn carry_out<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
 ) -> Result<Outcome<L>, Full> {
-    let slots = permanents.slots();
+    let slots = rule_change::sacrificable(run.state(), run.scene().t, permanents.slots());
+    if slots.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let permanents = run.state().permanents_in(slots);
     run.remember(slots)?;
     let read = run.game().table.can(Capability::ReadsPaid);
     let sacrificed = read.then(|| run.scene().sacrificing(slots));
@@ -115,7 +123,8 @@ pub(crate) fn optional_one<L: Layout>(
     Ok(carry_out(run, permanents)?)
 }
 
-/// Permanents the named player can choose to sacrifice (CR 701.21a). With `other`, "another":
+/// Permanents the named player can choose to sacrifice (CR 701.21a), without those that can't be
+/// sacrificed ([`rule_change::cant_be_sacrificed`]). With `other`, "another":
 /// never the ability's source.
 pub(crate) fn candidates<L: Layout>(
     run: &Run<'_, '_, L>,
@@ -127,6 +136,7 @@ pub(crate) fn candidates<L: Layout>(
     let theirs = state
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == player);
+    let theirs = rule_change::sacrificable(state, run.scene().t, theirs);
     let accepted = run.scene().passing(theirs, filter);
     if !other {
         return accepted;
@@ -134,7 +144,7 @@ pub(crate) fn candidates<L: Layout>(
     // "Another creature or an artifact": "another" modifies the first alternative only, so the
     // source stays a candidate where it is accepted by a later one, as an artifact that is
     // also a creature is.
-    let source = run.scene().objects(Objects::This);
+    let source = run.scene().objects(Objects::This) & accepted;
     let kept = if let Filter::AnyOf([_, rest @ ..]) = filter
         && !rest.is_empty()
     {

@@ -553,6 +553,16 @@ pub enum Governed {
     ///
     /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
     RemoveDamageInCleanup(Objects),
+    /// Sacrificing this permanent ([CR 701.21a]): "To sacrifice a permanent, its controller moves
+    /// it from the battlefield directly to its owner's graveyard." With [`When::Never`], "This
+    /// token can't be sacrificed.": no effect sacrifices it or offers it for a sacrifice, and no
+    /// cost that sacrifices it can be paid ([CR 101.2]): "When a rule or effect allows or directs
+    /// something to happen, and another effect states that it can't happen, the "can't" effect
+    /// takes precedence." Zurgo, Thunder's Decree gives it to tokens.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    BeSacrificed(Objects),
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has

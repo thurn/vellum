@@ -287,6 +287,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

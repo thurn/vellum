@@ -142,6 +142,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     if a.cost().untaps() && !can_untap(s, slot) {
         return Some(Failure::Cost);
     }
+    if rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice) {
+        return Some(Failure::Cost);
+    }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
     if a.cost().chooses() {

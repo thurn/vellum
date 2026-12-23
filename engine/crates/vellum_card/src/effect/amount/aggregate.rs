@@ -33,4 +33,10 @@ pub enum Quality {
     /// Names: Field of the Dead's "lands with different names". An object with no name (a
     /// face-down permanent) has none to count.
     Name,
+    /// Kinds of counters on permanents: Hundred-Battle Veteran's "different kinds of counters
+    /// among creatures you control". A kind on several of them counts once
+    /// ([CR 122.1]): "Counters with the same name or description are interchangeable."
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    CounterKind,
 }

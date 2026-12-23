@@ -110,6 +110,11 @@ pub(super) fn combined<L: Layout>(
         // See CR 702.171b: "Once a permanent has become saddled, it stays saddled until the end
         // of the turn or it leaves the battlefield." The mark ends with its permanent.
         Filter::Saddled => s.marks(slot).contains(crate::memos::ObjectMarks::SADDLED),
+        // See CR 120.1: "Objects can deal damage to battles, creatures, planeswalkers, and
+        // players." The mark ends with its permanent, so a card elsewhere has none.
+        Filter::HasDealtDamage => s
+            .marks(slot)
+            .contains(crate::memos::ObjectMarks::DEALT_DAMAGE),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -391,6 +396,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

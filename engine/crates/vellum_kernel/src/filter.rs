@@ -239,6 +239,7 @@ impl Evaluate for Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasDealtDamage
             | Filter::HasFlashback
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
@@ -339,13 +340,13 @@ fn matches_printed(
             .mana_value_with_x(u64::from(x_paid))
             .saturating_add(back.map_or(0, |f| f.cost.mana_value_with_x(0)))
     };
-    let printed_colors = || {
-        let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
-        let keywords = front
+    let keywords = || {
+        front
             .keywords
-            .union(back.map_or(Keywords::NONE, |f| f.keywords));
-        keywords.define_colors(combined)
+            .union(back.map_or(Keywords::NONE, |f| f.keywords))
     };
+    let printed_colors =
+        || keywords().define_colors(front.colors.union(back.map_or(Colors::NONE, |f| f.colors)));
     let passes =
         |subfilter: &Filter| matches_printed(subfilter, front, back, owner, words, x, x_paid);
     match *filter {
@@ -362,10 +363,7 @@ fn matches_printed(
             front.subtypes.read(&Words::NONE).contains(subtype)
                 || back.is_some_and(|f| f.subtypes.read(&Words::NONE).contains(subtype))
         }
-        Filter::Keywords(keywords) => front
-            .keywords
-            .union(back.map_or(Keywords::NONE, |f| f.keywords))
-            .matches(keywords),
+        Filter::Keywords(wanted) => keywords().matches(wanted),
         Filter::ColorWords(colors) => {
             let colors = colors.read(words);
             printed_colors().intersects(colors)
@@ -405,7 +403,9 @@ fn matches_printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
-        | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
+        | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
@@ -578,6 +578,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

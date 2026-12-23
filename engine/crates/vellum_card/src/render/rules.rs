@@ -115,6 +115,9 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            Governed::BeSacrificed(objects) => {
+                return format!("{} can't be sacrificed", self.objects(objects));
+            }
             Governed::LegendRule(objects) => {
                 let objects = self.objects(objects);
                 let objects = objects.strip_prefix("all ").unwrap_or(&objects);
@@ -475,6 +478,7 @@ impl Ctx {
             | Governed::SpendAsAnyColor(_)
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
+            | Governed::BeSacrificed(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }

@@ -316,6 +316,11 @@ pub enum RuleKind {
     ///
     /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
     CrewsWith,
+    /// The permanent with the ability can't be sacrificed (see [CR 101.2]): "the "can't" effect
+    /// takes precedence." Asked of a permanent wherever one is offered or taken for a sacrifice.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantBeSacrificed,
 }
 
 impl RuleKind {
@@ -323,7 +328,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CrewsWith as usize + 1;
+    pub(super) const COUNT: usize = Self::CantBeSacrificed as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -423,6 +428,11 @@ impl RuleKind {
             // permanent itself, whoever's turn it is.
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
                 for_controller(RuleKind::KeepsDamage)
+            }
+            // "This token can't be sacrificed": asked of the permanent itself wherever one is
+            // offered or taken for a sacrifice, and is for "you" or for nobody.
+            (Governed::BeSacrificed(Objects::This), When::Never) => {
+                for_controller(RuleKind::CantBeSacrificed)
             }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
@@ -685,6 +695,7 @@ impl RuleKind {
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
+                | Governed::BeSacrificed(_)
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

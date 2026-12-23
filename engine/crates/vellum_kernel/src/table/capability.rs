@@ -657,6 +657,10 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps both for each player as combat damage is dealt
         /// ([`crate::trackers::Count::CombatDamageTaken`]).
         CombatDamageDealt = 160,
+        /// A card asks whether a permanent has dealt damage
+        /// ([`vellum_card::Filter::HasDealtDamage`]), so a permanent's source of damage is marked
+        /// ([`crate::memos::ObjectMarks::DEALT_DAMAGE`]).
+        DealtDamageMark = 175,
         /// A card reads [`vellum_card::Objects::WasAttachedToThis`], so what is attached to a
         /// permanent is remembered as it leaves the battlefield.
         ReadsFormerAttachments = 161,

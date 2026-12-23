@@ -67,6 +67,7 @@ impl Ctx {
             Quality::Color => "colors",
             Quality::Power => "different powers",
             Quality::Name => "different names",
+            Quality::CounterKind => "different kinds of counters",
         };
         format!(
             "the number of {quality} among {}",
@@ -82,7 +83,11 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
     match quality {
         Quality::Power => Some("powers"),
         Quality::Name => Some("names"),
-        Quality::CardType | Quality::BasicLandType | Quality::CreatureType | Quality::Color => None,
+        Quality::CardType
+        | Quality::BasicLandType
+        | Quality::CreatureType
+        | Quality::Color
+        | Quality::CounterKind => None,
     }
 }
 
@@ -107,6 +112,7 @@ impl Quality {
             Quality::Color => "color",
             Quality::Power => "power",
             Quality::Name => "name",
+            Quality::CounterKind => "kind of counter",
         }
     }
 }

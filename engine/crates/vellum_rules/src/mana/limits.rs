@@ -3,7 +3,8 @@
 //!
 //! Implements: none. Reads for the mana solver the limits the casting module implements.
 
-use crate::card::{Ability, Limit, ObjectAbility, Words};
+use crate::card::{Ability, CostAction, Limit, ObjectAbility, Words};
+use crate::continuous::rule_change;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -30,6 +31,10 @@ pub(super) fn allowed<L: Layout>(
     player: Seat,
     words: impl FnOnce() -> Words,
 ) -> bool {
+    // A permanent that can't be sacrificed can't pay a cost that sacrifices it (see CR 118.3).
+    if rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice) {
+        return false;
+    }
     let (only_if_you_control, condition) = (a.only_if_you_control(), a.condition());
     if only_if_you_control.is_none() && condition.is_none() {
         return true;

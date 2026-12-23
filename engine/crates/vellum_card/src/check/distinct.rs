@@ -94,7 +94,8 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::BasicLandType
             | Quality::Color
             | Quality::Power
-            | Quality::Name,
+            | Quality::Name
+            | Quality::CounterKind,
         ) => false,
     };
     let totals = match spec.total {

@@ -243,7 +243,10 @@ fn candidates<L: Layout>(
             .iter()
             .copied()
             .filter(|&p| {
-                p != slot && s.controller(p) == player && filter.matches(s, t, p, player, &words)
+                p != slot
+                    && s.controller(p) == player
+                    && filter.matches(s, t, p, player, &words)
+                    && !crate::continuous::rule_change::cant_be_sacrificed(s, t, p)
             })
             .collect(),
         EntryAction::RevealFromHand => {

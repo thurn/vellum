@@ -108,6 +108,9 @@ impl<L: Layout> Scene<'_, L> {
                 let n = party::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
+            Quality::CounterKind => {
+                i64::try_from(party::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
+            }
             // A face-down permanent has no name (see CR 708.2a), so it adds none.
             Quality::Name => {
                 let named = slots.filter(|slot| !self.s.permanent_name(self.t, slot).is_empty());

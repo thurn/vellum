@@ -25,6 +25,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

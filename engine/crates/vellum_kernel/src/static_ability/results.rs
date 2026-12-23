@@ -50,6 +50,11 @@ pub trait LayerResults {
     /// Only a condition read after every layer has applied asks it.
     fn different_powers(&self, filter: Filter) -> usize;
 
+    /// The number of different kinds of counters among the permanents that pass `filter`, read
+    /// for the controller of the permanent with the ability ([`vellum_card::Amount::Distinct`] of
+    /// kinds of counters).
+    fn counter_kinds(&self, filter: Filter) -> usize;
+
     /// The devotion to `colors` of the controller of the permanent with the ability (see
     /// CR 700.5): the mana symbols of those colors in the mana costs of the permanents they
     /// control after layer 2, read from those costs after copy effects, layer 1 (see
@@ -99,6 +104,10 @@ impl LayerResults for NoResults {
 
     fn different_powers(&self, _: Filter) -> usize {
         unreachable!("powers are read after the layers apply")
+    }
+
+    fn counter_kinds(&self, _: Filter) -> usize {
+        unreachable!("counters are read as the layer applies")
     }
 
     fn devotion(&self, _: vellum_card::Colors) -> u32 {
