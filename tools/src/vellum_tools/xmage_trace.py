@@ -765,8 +765,7 @@ class Combat:
 
 
 def blocking_name(setup: Json, seat: int, card: str) -> str:
-    """XMage's `block` takes the first permanent of a name, tapped or not. Where the setup's
-    is tapped (CR 509.1a), name the first untapped one by its index, "<card>:1"."""
+    """XMage blocks with the first of a name, even tapped (CR 509.1a): index past it."""
     tapped = [
         cast(bool, p["tapped"])
         for player in cast(list[Json], setup.get("players", []))[seat : seat + 1]
