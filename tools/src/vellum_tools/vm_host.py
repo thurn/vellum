@@ -133,7 +133,7 @@ def low_priority() -> bool:
 
 def background() -> bool:
     """Whether this command is work nobody is waiting for, which is low-priority work. Such a
-    run takes a machine only when no other run is waiting for it (`bench.locked`)."""
+    run takes a machine only when no other run is waiting for it (`vm_lock.locked`)."""
     return low_priority()
 
 

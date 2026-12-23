@@ -62,6 +62,7 @@ defer_platforms = ["windows", "linux"]
 dispatch_paths = [
   "engine/crates/vellum_bench/**",
   "tools/src/vellum_tools/bench.py",
+  "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/calibration.py",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/count_gate.py",
@@ -93,6 +94,7 @@ inputs = [
   "data/set-groups.json",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/bench.py",
+  "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/calibration.py",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/count_gate.py",

@@ -10,7 +10,8 @@
   (`vm_host.NATIVE`). Counts don't depend on load.
   Each worktree builds into a target dir of its own there: Cargo names a path package's
   artifacts the same in every worktree and trusts mtimes, so a shared dir would let one
-  worktree link another's code. Runs take turns under a lock in the VM.
+  worktree link another's code. Runs take turns under a lock in the VM, in the order they
+  arrived.
 - `count-gate` (`count_gate.py`) judges the champion benchmark's counts from that guest.
 
 Extra arguments go to `cargo bench`: `vl bench -p vellum_bench --bench example_abba`.
@@ -33,15 +34,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import paths, system, vm_host
+from .vm_lock import locked, reusing, stored_count
 
 # Compilers and the like, named in the load report: their bursts come and go faster than one
 # CPU sample.
 BUILD_PROCESSES = ("rustc", "cargo", "clippy-driver", "clang", "swift-frontend")
 
 VM = "vellum-bench"
-VM_LOCK = "$HOME/bench-count.lock"  # held while a run provisions, builds and counts
-# Held shared by each run someone waits for, so that a low-priority run goes after it ([`locked`]).
-VM_TURN = "$HOME/bench-turn.lock"
 # Inside the VM, each worktree has a target dir and a
 # Gungraun home named after it, so its artifacts and "old" results are its own.
 VM_TARGETS = "$HOME/targets"
@@ -461,49 +460,20 @@ def vm_shell(script: str, vm: str = VM, workdir: str | None = None) -> int:
     ).returncode
 
 
-def locked(script: str, background: bool | None = None, *, wait: bool = True) -> str:
-    """`script` holding the VM's lock, which the kernel drops when the shell exits, however. A
-    run someone waits for holds `VM_TURN` shared while it waits and runs; a low-priority run
-    (`background`, by default `vm_host.background`) takes `VM_LOCK` only while it can hold
-    `VM_TURN` alone. `flock` hands a freed lock to any waiter, so a worker's `just client gate
-    --gpu` once waited 66 minutes behind low-priority runs. A run that has started still goes
-    first. With `wait=False`, try both locks once without taking a turn ahead of a waiter.
-    """
-    if not wait:
-        return f"""exec 8>"{VM_TURN}"
-exec 9>"{VM_LOCK}"
-if flock -n -x 8 && flock -n 9; then
-  flock -u 8
-  {script}
-else
-  echo "bench: the VM is busy; skipping optional counts" >&2
-  false
-fi"""
-    if background is None:
-        background = vm_host.background()
-    if not background:
-        return f"""exec 8>"{VM_TURN}"
-flock -s 8
-exec 9>"{VM_LOCK}"
-if ! flock -n 9; then
-  echo "bench: another bench-count run is using the VM; waiting for it" >&2
-  while ! flock -w 300 9; do
-    echo "bench: still waiting for the VM lock" >&2
-  done
-fi
-{script}"""
-    return f"""exec 8>"{VM_TURN}"
-exec 9>"{VM_LOCK}"
-waited=""
-while :; do
-  flock -x 8
-  if flock -n 9; then flock -u 8; break; fi
-  flock -u 8
-  [ -n "$waited" ] || echo "bench: the VM is busy or a waited-for run goes first; waiting" >&2
-  waited=1
-  sleep 5
-done
-{script}"""
+def read_stored(key: str) -> str | None:
+    """The stored output of the count `key`, or `None` if there is none."""
+    found = subprocess.run(
+        vm_command(f"cat {stored_count(key)}", workdir="/"),
+        cwd=vm_host.shell_host_cwd(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return found.stdout if found.returncode == 0 and found.stdout else None
+
+
+def forget_stored(key: str) -> None:
+    vm_shell(f"rm -f -- {stored_count(key)}", workdir="/")
 
 
 def count_jobs() -> int:
@@ -524,10 +494,12 @@ def count_script(
     then: list[list[str]] | None = None,
     source: str = "",
     body: str | None = None,
+    key: str | None = None,
 ) -> str:
     """Counts in `name`'s target dir and Gungraun home, as `checkout`'s build, running each
     command of `then` after `cargo` if it succeeded (or `body` when given). A new target dir
     copies the gate's warm one; those of worktrees not in `live` go. The gate's home is emptied.
+    With a `key`, the count is stored and reused ([`reusing`]).
     """
     target = f"{VM_TARGETS}/{shlex.quote(name)}"
     home = f"{VM_GUNGRAUN}/{shlex.quote(name)}"
@@ -569,7 +541,8 @@ fi
     roomy = system.WINDOWS or vm_host.NATIVE
     grant = os.environ.get("IGNITE_CORES") if roomy else "1"
     jobs = f"export CARGO_BUILD_JOBS={shlex.quote(grant)}\n" if grant else ""
-    return locked(f"{source}{provision}{jobs}{prepare}{work}\n")
+    script = f"{source}{provision}{jobs}{prepare}{work}\n"
+    return locked(script) if key is None else reusing(script, key)
 
 
 def wsl_ensure(vm: str = VM) -> int:
@@ -666,9 +639,11 @@ def run_count(
     body: str | None = None,
     capture: bool = True,
     root: Path | None = None,
+    key: str | None = None,
 ) -> tuple[int, str]:
     """Counts with `cargo` in the checkout `root`, by default this one. Only a Linux host
-    counts another checkout: a VM sees this one alone."""
+    counts another checkout: a VM sees this one alone. With a `key`, prints the stored count
+    of that name if there is one ([`reusing`])."""
     from . import calibration
     from .deps import CANNOT_RUN
 
@@ -702,6 +677,7 @@ def run_count(
         then=then,
         source="" if mounted else vm_host.bench_source_script(),
         body=body,
+        key=key,
     )
     if mounted:
         run = subprocess.run(

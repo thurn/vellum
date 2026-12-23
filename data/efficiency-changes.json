@@ -3165,5 +3165,10 @@
     "label": "`ignite test` ends a run once four of its tests have reached the test runner's time limit, and names them. Runs in cloud containers had spent 48 to 65 minutes on up to 40 such tests, and then as long again on their rerun.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just count-gate` serves waiting runs in the order they arrived, prints the stored count of a commit it has already counted, and says on a failure how much of the excess the base commit already had, where a run could lose its turn to a later one and workers measured the same base commits again. One worker on jarvis had waited 67 minutes with no result.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

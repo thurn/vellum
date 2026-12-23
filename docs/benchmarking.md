@@ -336,9 +336,19 @@ The VM:
   warm directory, rebuilding only the workspace; those of removed worktrees are
   deleted.
 - Runs take turns: a run waits on a lock in the VM ("another bench-count run is
-  using the VM") while another provisions, builds or counts. Each worktree keeps
-  its own Gungraun results, so "No change" compares with that worktree's
-  previous run, not another's.
+  using the VM") while another provisions, builds or counts. Waiting runs are
+  served in the order they arrived, and a low-priority run goes after every run
+  that someone waits for. The build stays under the lock because one compiler
+  process of the count gate's build takes over 2 GB, so two builds at once do
+  not fit in the VM's 4 GiB. Each worktree keeps its own Gungraun results, so
+  "No change" compares with that worktree's previous run, not another's.
+- The VM keeps what `just count-gate` counted for each commit, in
+  `$HOME/bench-counts`, for 30 days. A second run on the same commit, with the
+  same tools and the same calibration, prints the stored count without waiting
+  for its turn. A checkout with uncommitted edits or new files is always counted
+  and never stored. When the gate fails, it also says how much of the excess the
+  commit that the work started from already had, if that commit's count is
+  stored on the machine.
 - It keeps running between uses. `limactl stop vellum-bench` frees its memory;
   `limactl delete vellum-bench` removes it (the next `just bench-count`
   recreates it).

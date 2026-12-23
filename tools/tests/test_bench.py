@@ -2,15 +2,17 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import subprocess
 import tarfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from vellum_tools import bench, calibration, count_gate
+from vellum_tools import bench, calibration, count_gate, vm_lock
 
 TOP = """Processes: 812 total
 CPU usage: 15.0% user, 16.28% sys, 68.71% idle
@@ -409,22 +411,267 @@ def test_streamed_runs_share_owner_across_worktrees(
 
 
 def test_a_run_someone_waits_for_goes_before_a_background_run() -> None:
-    """The shell's order is checked by hand in the VM (macOS has no `flock`); this pins the
-    protocol: a waited-for run holds the turn lock shared before it waits for the VM, and a
+    """`test_low_priority_runs_go_last_and_in_their_own_order` plays this with real locks where
+    there is a `flock` (macOS has none); this pins the protocol everywhere: a waited-for run holds the turn lock shared before it waits for the VM, and a
     background run takes the VM only while it can hold the turn lock alone, then lets it go.
     """
-    waited = bench.locked("work", background=False)
+    waited = vm_lock.locked("work", background=False)
     assert (
         waited.index("flock -s 8") < waited.index("flock -n 9") < waited.index("work")
     )
     assert "flock -w 300 9" in waited
-    assert bench.VM_TURN in waited and bench.VM_LOCK in waited
-    swept = bench.locked("work", background=True)
-    loop = swept[swept.index("while :") : swept.index("done")]
+    assert vm_lock.VM_TURN in waited and vm_lock.VM_LOCK in waited
+    swept = vm_lock.locked("work", background=True)
+    loop = swept[swept.index("while :") : swept.rindex("done")]
     assert (
         loop.index("flock -x 8") < loop.index("flock -n 9") < loop.index("flock -u 8")
     )
     assert "flock -s" not in swept and swept.endswith("work")
+
+
+needs_flock: pytest.MarkDecorator = pytest.mark.skipif(
+    shutil.which("flock") is None, reason="macOS and Git for Windows have no flock"
+)
+
+
+class Runs:
+    """Runs of [`vm_lock.locked`] on this machine, whose first run holds the lock until
+    `release`. Each writes its name to a log when its turn comes."""
+
+    def __init__(self, home: Path) -> None:
+        self.home = home
+        self.live: dict[str, subprocess.Popen[bytes]] = {}
+        self.start("holder", hold=True)
+        self.until(lambda: self.order() == ["holder"])
+
+    def start(self, name: str, *, background: bool = False, hold: bool = False) -> None:
+        work = f'echo {name} >>"$HOME/order"\n'
+        if hold:
+            work += 'until [ -e "$HOME/go" ]; do sleep 5; done\n'
+        script = vm_lock.locked(work, background=background)
+        quick = "sleep() { command sleep 0.02; }\n"
+        self.live[name] = subprocess.Popen(
+            ["bash", "-c", quick + script],
+            env={**os.environ, "HOME": str(self.home)},
+            stderr=subprocess.DEVNULL,
+        )
+
+    def wait_in_line(self, name: str, queue: str = "waited-for") -> None:
+        """Starts a run and returns once it has its place in `queue`."""
+        folder = self.home / "bench-queue" / queue
+        before = self.places(folder)
+        self.start(name, background=queue == "low-priority")
+        self.until(lambda: len(self.places(folder)) > len(before))
+
+    def places(self, folder: Path) -> list[str]:
+        if not folder.is_dir():
+            return []
+        return [p.name for p in folder.iterdir() if p.name.isdigit()]
+
+    def order(self) -> list[str]:
+        log = self.home / "order"
+        return log.read_text().split() if log.exists() else []
+
+    def until(self, done: Callable[[], bool]) -> None:
+        # The limit only catches a hang.
+        for _ in range(6000):
+            if done():
+                return
+            time.sleep(0.01)
+        raise AssertionError(f"still waiting; served so far: {self.order()}")
+
+    def release(self) -> list[str]:
+        (self.home / "go").touch()
+        for run in self.live.values():
+            run.wait(timeout=60)
+        return self.order()
+
+
+@needs_flock
+def test_waiting_runs_are_served_in_the_order_they_arrived(tmp_path: Path) -> None:
+    runs = Runs(tmp_path)
+    names = [f"run-{n}" for n in range(12)]
+    for name in names:
+        runs.wait_in_line(name)
+    assert runs.release() == ["holder", *names]
+    # Nobody's place is left behind.
+    assert runs.places(tmp_path / "bench-queue" / "waited-for") == []
+
+
+@needs_flock
+def test_a_waiting_run_that_is_stopped_holds_nobody_up(tmp_path: Path) -> None:
+    runs = Runs(tmp_path)
+    for name in ("first", "stopped", "last"):
+        runs.wait_in_line(name)
+    runs.live["stopped"].kill()
+    # Its children hold its open files until they exit, as they do in the VM.
+    assert runs.release() == ["holder", "first", "last"]
+
+
+@needs_flock
+def test_low_priority_runs_go_last_and_in_their_own_order(tmp_path: Path) -> None:
+    runs = Runs(tmp_path)
+    for name in ("low-1", "low-2"):
+        runs.wait_in_line(name, "low-priority")
+    for name in ("run-1", "run-2"):
+        runs.wait_in_line(name)
+    assert runs.release() == ["holder", "run-1", "run-2", "low-1", "low-2"]
+
+
+RUNTIME = {"rustc": "rustc 1", "valgrind": "valgrind-3", "gungraun": "0.20.0"}
+
+
+def calibrated(
+    bar: int = 1_000_000, runtime: dict[str, str] = RUNTIME
+) -> count_gate.CalibratedGate:
+    profile = calibration.Profile("mac", "a" * 40, "fixture", {}, {"instructions": bar})
+    gate = count_gate.Gate(GATE.benchmark, bar, 1.0)
+    return count_gate.CalibratedGate(profile, gate, runtime)
+
+
+def test_a_changed_commit_tool_or_calibration_names_another_count() -> None:
+    key = count_gate.count_key("c" * 40, calibrated())
+    assert key == count_gate.count_key("c" * 40, calibrated())
+    others = [
+        count_gate.count_key("c" * 12 + "d" * 28, calibrated()),
+        count_gate.count_key("c" * 40, calibrated(bar=1_000_001)),
+        *(
+            count_gate.count_key("c" * 40, calibrated(runtime={**RUNTIME, tool: "2"}))
+            for tool in RUNTIME
+        ),
+    ]
+    assert len({key, *others}) == len(others) + 1
+
+
+def count_once(home: Path, bash: str, key: str, cargo: str) -> tuple[int, str, int]:
+    """Runs the VM script for the count `key` with a stub `cargo`: its status and output, and
+    how often cargo has run in `home`."""
+    script = bench.count_script("", ["cargo", "bench"], "a", "/repo/a", ["a"], key=key)
+    stub = f"""\
+export HOME="$PWD"
+flock() {{ return 0; }}
+cargo() {{ [ "$1" = clean ] && return; echo run >>"$HOME/runs"; {cargo}; }}
+"""
+    done = subprocess.run(
+        [bash, "-c", stub + script],
+        cwd=home,
+        stdout=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    return done.returncode, done.stdout, len((home / "runs").read_text().split())
+
+
+def test_a_stored_count_is_reused_and_any_other_key_counts_again(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    def count(key: str, cargo: str) -> tuple[int, str, int]:
+        return count_once(tmp_path, bash_executable, key, cargo)
+
+    assert count("one", "echo first") == (0, "first\n", 1)
+    assert count("one", "echo second") == (0, "first\n", 1)
+    assert count("two", "echo second") == (0, "second\n", 2)
+    # A run that fails after printing something stores nothing.
+    status, _, runs = count("three", "echo partial; return 3")
+    assert status != 0 and runs == 3
+    assert count("three", "echo whole") == (0, "whole\n", 4)
+
+
+@needs_flock
+def test_a_run_uses_the_count_that_the_run_ahead_of_it_stored(tmp_path: Path) -> None:
+    script = vm_lock.reusing('echo counting >>"$HOME/runs"; sleep 0.2; echo 5\n', "one")
+    env = {**os.environ, "HOME": str(tmp_path)}
+    runs = [
+        subprocess.Popen(
+            ["bash", "-c", script], env=env, stdout=subprocess.PIPE, text=True
+        )
+        for _ in range(3)
+    ]
+    assert [run.communicate(timeout=60)[0] for run in runs] == ["5\n"] * 3
+    assert (tmp_path / "runs").read_text().split() == ["counting"]
+
+
+def commit_file(repo: Path, text: str) -> str:
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+    (repo / "file").write_text(text)
+    subprocess.run([*git, "add", "file"], check=True)
+    commit = [*git, "-c", "commit.gpgsign=false", "commit", "-qm", text]
+    subprocess.run(commit, check=True)
+    head = subprocess.run(
+        [*git, "rev-parse", "HEAD"], check=True, stdout=subprocess.PIPE, text=True
+    )
+    return head.stdout.strip()
+
+
+def test_only_a_checkout_without_edits_measures_a_commit(tmp_path: Path) -> None:
+    assert count_gate.measured_commit(tmp_path / "missing") is None
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    head = commit_file(tmp_path, "one")
+    assert count_gate.measured_commit(tmp_path) == head
+    (tmp_path / "file").write_text("edited")
+    assert count_gate.measured_commit(tmp_path) is None
+    (tmp_path / "file").write_text("one")
+    # The VM receives new files too.
+    (tmp_path / "new").touch()
+    assert count_gate.measured_commit(tmp_path) is None
+
+
+def test_a_failing_gate_says_what_the_base_commit_already_had(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    base = commit_file(tmp_path, "base")
+    subprocess.run(
+        ["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/staging", base],
+        check=True,
+    )
+    head = commit_file(tmp_path, "work")
+    monkeypatch.setattr(bench.paths, "REPO", tmp_path)
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
+    decide: str = GATE.benchmark.rsplit("::", 1)[0]
+    stored: dict[str, str] = {}
+    monkeypatch.setattr(bench, "read_stored", stored.get)
+    keys: list[str | None] = []
+
+    def count(*_args: object, key: str | None, **_kw: object) -> tuple[int, str]:
+        keys.append(key)
+        return 0, summary(decide, 1_030_000)
+
+    monkeypatch.setattr(bench, "run_count", count)
+    args = argparse.Namespace(measure=None, environment=False)
+    assert count_gate.count_gate(args) == 1
+    assert keys == [count_gate.count_key(head, calibrated())]
+    assert f"no count of the base commit {base[:12]}" in capsys.readouterr().err
+
+    stored[count_gate.count_key(base, calibrated())] = summary(decide, 1_020_000)
+    assert count_gate.count_gate(args) == 1
+    said = capsys.readouterr().err
+    assert (
+        f"the base commit {base[:12]} already counted 1,020,000, +20,000 instructions"
+        " (+2.00% of the bar) against the bar; this checkout adds +10,000 instructions"
+        " (+1.00% of the bar)"
+    ) in said
+
+
+def test_a_checkout_edited_during_its_count_stores_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    commit_file(tmp_path, "one")
+    monkeypatch.setattr(bench.paths, "REPO", tmp_path)
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
+    forgotten: list[str] = []
+    monkeypatch.setattr(bench, "forget_stored", forgotten.append)
+
+    def count(*_args: object, key: str, **_kw: object) -> tuple[int, str]:
+        (tmp_path / "file").write_text("edited")
+        assert forgotten == []
+        return 0, summary(GATE.benchmark.rsplit("::", 1)[0], 1_000_000)
+
+    monkeypatch.setattr(bench, "run_count", count)
+    args = argparse.Namespace(measure=None, environment=False)
+    assert count_gate.count_gate(args) == 0
+    assert len(forgotten) == 1
 
 
 def test_the_gate_drops_last_runs_callgrind_outputs_but_a_worktree_keeps_them(
