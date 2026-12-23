@@ -12,7 +12,7 @@ use vellum_kernel::Number as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, Sink};
 use crate::state::{Count, State};
 use crate::table::GameTable;
 
@@ -28,6 +28,7 @@ use crate::table::GameTable;
 pub(super) fn record<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     player: Seat,
     spent: &[L::Mana; 6],
 ) -> Result<(), Full> {
@@ -43,6 +44,9 @@ pub(super) fn record<L: Layout>(
     s.count_by(t, Count::ManaSpentOnSpells, player, by)?;
     let after = s.counted(t, Count::ManaSpentOnSpells, Span::ThisTurn, player);
     if t.listens_anywhere().hears(EventKind::Acted) {
+        // Paying may have changed what the layers read, as sacrificing a Treasure for its mana
+        // does, and matching the trigger reads their results.
+        crate::continuous::layers::refresh(s, t, sink)?;
         crate::stack::trigger::expended(s, t, player, before, after)?;
     }
     Ok(())

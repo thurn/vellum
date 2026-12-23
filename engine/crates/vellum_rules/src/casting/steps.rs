@@ -423,7 +423,7 @@ pub(super) fn pay_mana<L: Layout>(
                 let paying = mana::Paying::entry(s, t, entry);
                 let exclude = spent_by_entry(s, t, entry);
                 let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
-                spent::record(s, t, &c, spent)?;
+                spent::record(s, t, sink, &c, spent)?;
             }
             after_mana(s, t, sink, c)
         }

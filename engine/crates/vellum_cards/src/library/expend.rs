@@ -87,6 +87,36 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.pt(BRUISER, 4, 5),
             ME.has(Zone::Graveyard, BOLT, 1),
         ]),
+    // Sacrificing the Petal for the fourth mana leaves the layer results stale in the middle
+    // of the payment, where expend 4 is matched.
+    Scenario::new("Sacrificing Lotus Petal for the fourth mana expends 4")
+        .interaction(&[BOLT, names::LOTUS_PETAL])
+        .at(2, P0, TurnStep::PostcombatMain)
+        .battlefield(
+            P0,
+            &[
+                BRUISER,
+                names::SWAMP,
+                names::SWAMP,
+                names::FOREST,
+                names::LOTUS_PETAL,
+            ],
+        )
+        .hand(P0, &[TUTOR, GROWTH, BOLT])
+        .library(P0, &[names::PLAINS, names::ISLAND])
+        .actions(&[
+            ME.casts(TUTOR),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, names::PLAINS),
+            ME.casts(GROWTH),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            stack(2),
+            ME.has(Zone::Graveyard, names::LOTUS_PETAL, 1),
+            Resolve,
+            ME.pt(BRUISER, 9, 9),
+        ]),
 ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as

@@ -5590,3 +5590,15 @@ fixed in the same session. Newest first.
   in `engine/crates/vellum_rules/tests/all/entering_visibility.rs`, plus
   `"Show and Tell reveals Griselbrand before Pithing Needle names a card"` in
   `engine/cards/cards_1998/usg/show_and_tell.rs`.
+
+- **An expend trigger was matched against stale characteristics while a spell
+  was being paid for.** When paying changed what the layers read, for example by
+  sacrificing Lotus Petal for the fourth mana spent with Junkblade Bruiser on the
+  battlefield, a debug build panicked with `derived read while dirty` and a
+  release build matched the trigger against out-of-date characteristics. The
+  payment raises expend triggers itself (CR 700.14), between the mana being
+  spent and the engine's next recompute of continuous effects. `record` in
+  `engine/crates/vellum_rules/src/casting/expend.rs` now recomputes before it
+  matches. Guard: the debug assertion in `State::derived`, reached by the
+  scenario `"Sacrificing Lotus Petal for the fourth mana expends 4"` in
+  `engine/crates/vellum_cards/src/library/expend.rs`.
