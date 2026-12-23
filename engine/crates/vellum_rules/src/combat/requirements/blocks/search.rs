@@ -124,6 +124,12 @@ pub(super) fn best_block<L: Layout>(
     for (slot, derived) in s.permanents_with_derived() {
         let o = s.object(slot);
         let is_extra_blocker = extra_block.is_some_and(|(eb, _)| eb == slot);
+        // Another defending player's blockers are no company for a creature that can't block
+        // alone and fill no limit of this player's (see CR 802.4b): `declared` holds only
+        // the blockers that count.
+        if o.is_blocking() && !board.declared.contains(slot) && !is_extra_blocker {
+            continue;
+        }
         let is_blocking = o.is_blocking() || is_extra_blocker;
         if is_blocking {
             already_blockers_count += 1;

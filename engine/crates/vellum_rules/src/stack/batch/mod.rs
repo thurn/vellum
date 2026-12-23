@@ -256,7 +256,7 @@ fn resolve_linear<L: Layout>(
                     of: Objects::This,
                     ..
                 }
-        ) || replaces.replaces(ReplacementKind::Move))
+        ) || replaces.replaces(ReplacementKind::Entry))
     {
         return Ok(BatchOutcome::PeelOne);
     }

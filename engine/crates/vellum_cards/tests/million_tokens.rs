@@ -23,10 +23,16 @@ fn large_game(
     p1_cards: &[(u8, &'static str)],
 ) -> (GameTable, State<Large>) {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [p0_cards, p1_cards]).unwrap();
-    let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
+    let s = first_main(&t);
+    (t, s)
+}
+
+/// A game of `t` at player 0's first precombat main phase.
+fn first_main(t: &GameTable) -> State<Large> {
+    let mut s = State::<Large>::deal(t, 7, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
     loop {
-        match next(&mut s, &t, &mut x, &mut Replay) {
+        match next(&mut s, t, &mut x, &mut Replay) {
             Step::Decide(d)
                 if d.kind == DecisionKind::Priority
                     && d.player == Seat::P0
@@ -35,11 +41,11 @@ fn large_game(
             {
                 break;
             }
-            Step::Decide(_) => apply(&mut s, &t, &mut x, &mut Replay, Choice(0)),
+            Step::Decide(_) => apply(&mut s, t, &mut x, &mut Replay, Choice(0)),
             Step::Over(o) => panic!("unexpected game over: {o:?}"),
         }
     }
-    (t, s)
+    s
 }
 
 fn decide(t: &GameTable, s: &mut State<Large>) -> Decision<Large> {
@@ -708,4 +714,42 @@ fn real_storm_ten_thousand_copies_and_non_stacked_trigger_coalescing() {
         assert_eq!(s.player(p0).life(), 10_020);
         s.check_invariants(&t).unwrap();
     }
+}
+
+/// Rest in Peace says "If a card or token would be put into a graveyard from anywhere, exile it
+/// instead." It replaces no permanent entering, so the landfall triggers of a thousand Scute
+/// Swarms still resolve together, as they must where a turn's decisions are budgeted. A game
+/// with commanders runs every resolution as one that may ask, which is what had them resolve
+/// one at a time.
+#[test]
+fn a_graveyard_replacement_leaves_scute_swarm_triggers_batched() {
+    let lands_and_swarm: &[(u8, &str)] = &[
+        (1, names::SCUTE_SWARM),
+        (1, names::REST_IN_PEACE),
+        (20, names::FOREST),
+    ];
+    let plains: &[(u8, &str)] = &[(20, names::PLAINS)];
+    let leader: &[(u8, &str)] = &[(1, names::ADELINE_RESPLENDENT_CATHAR)];
+    let t = GameTable::with_commanders(
+        Format::COMMANDER,
+        &CARDS,
+        &[lands_and_swarm, plains],
+        &[leader, leader],
+        &[],
+    )
+    .unwrap();
+    let mut s = first_main(&t);
+    let p0 = Seat::P0;
+    put_card(&t, &mut s, p0, names::REST_IN_PEACE, Zone::Battlefield);
+    put_token_stack(&t, &mut s, p0, names::SCUTE_SWARM, 1_000);
+    for _ in 0..5 {
+        put_card(&t, &mut s, p0, names::FOREST, Zone::Battlefield);
+    }
+
+    let land = put_card(&t, &mut s, p0, names::FOREST, Zone::Hand);
+    let d = decide(&t, &mut s);
+    choose(&t, &mut s, &d, |opt| opt == Opt::PlayLand(land));
+    resolve_stack(&t, &mut s);
+
+    assert_eq!(total_by_name(&t, &s, names::SCUTE_SWARM), 2_000);
 }

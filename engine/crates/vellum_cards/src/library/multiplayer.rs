@@ -141,36 +141,63 @@ pub const OPPONENT_CHOICES: &[Scenario] = &[
 ///
 /// [CR 802.3]: https://yawgatog.com/resources/magic-rules/#R8023
 /// [CR 802.4a]: https://yawgatog.com/resources/magic-rules/#R8024a
-pub const ATTACK_TWO_PLAYERS: &[Scenario] = &[POD
-    .titled("two attackers attack two players, and each player blocks its own attacker")
-    .interaction(&[
-        ADELINE,
-        URZA,
-        REKI,
-        names::SAVANNAH_LIONS,
-        names::WHITE_KNIGHT,
-        names::COLOSSAL_DREADMAW,
-    ])
-    .battlefield(P0, &[names::GRIZZLY_BEARS, names::SAVANNAH_LIONS])
-    .battlefield(P1, &[names::WHITE_KNIGHT])
-    .battlefield(P2, &[names::COLOSSAL_DREADMAW])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        Player(P0).passes(),
-        Player(P0).attacks_with(names::GRIZZLY_BEARS),
-        attacks(Player(P0), Player(P1)),
-        Player(P0).attacks_with(names::SAVANNAH_LIONS),
-        attacks(Player(P0), Player(P2)),
-        Player(P1).chooses(DecisionKind::Blocker, names::WHITE_KNIGHT),
-        Player(P2).chooses(DecisionKind::Blocker, names::COLOSSAL_DREADMAW),
-        advance_to(1, TurnStep::EndOfCombat),
-        Player(P0).has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
-        Player(P0).has(Zone::Graveyard, names::SAVANNAH_LIONS, 1),
-        Player(P1).controls(names::WHITE_KNIGHT, 1),
-        Player(P2).controls(names::COLOSSAL_DREADMAW, 1),
-        Player(P1).life(40),
-        Player(P2).life(40),
-    ])];
+pub const ATTACK_TWO_PLAYERS: &[Scenario] = &[
+    POD.titled("two attackers attack two players, and each player blocks its own attacker")
+        .interaction(&[
+            ADELINE,
+            URZA,
+            REKI,
+            names::SAVANNAH_LIONS,
+            names::WHITE_KNIGHT,
+            names::COLOSSAL_DREADMAW,
+        ])
+        .battlefield(P0, &[names::GRIZZLY_BEARS, names::SAVANNAH_LIONS])
+        .battlefield(P1, &[names::WHITE_KNIGHT])
+        .battlefield(P2, &[names::COLOSSAL_DREADMAW])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).attacks_with(names::GRIZZLY_BEARS),
+            attacks(Player(P0), Player(P1)),
+            Player(P0).attacks_with(names::SAVANNAH_LIONS),
+            attacks(Player(P0), Player(P2)),
+            Player(P1).chooses(DecisionKind::Blocker, names::WHITE_KNIGHT),
+            Player(P2).chooses(DecisionKind::Blocker, names::COLOSSAL_DREADMAW),
+            advance_to(1, TurnStep::EndOfCombat),
+            Player(P0).has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+            Player(P0).has(Zone::Graveyard, names::SAVANNAH_LIONS, 1),
+            Player(P1).controls(names::WHITE_KNIGHT, 1),
+            Player(P2).controls(names::COLOSSAL_DREADMAW, 1),
+            Player(P1).life(40),
+            Player(P2).life(40),
+        ]),
+    // CR 802.4b: "When determining whether a defending player's blocks are legal, ignore any
+    // creatures attacking other players and any blocking creatures controlled by other
+    // players." P1's blocker is no company for P2's Mogg Flunkies, which can't block alone.
+    POD.titled("another player's blocker doesn't let Mogg Flunkies block")
+        .interaction(&[
+            ADELINE,
+            URZA,
+            REKI,
+            names::SAVANNAH_LIONS,
+            names::WHITE_KNIGHT,
+            names::MOGG_FLUNKIES,
+        ])
+        .battlefield(P0, &[names::GRIZZLY_BEARS, names::SAVANNAH_LIONS])
+        .battlefield(P1, &[names::WHITE_KNIGHT])
+        .battlefield(P2, &[names::MOGG_FLUNKIES])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).attacks_with(names::GRIZZLY_BEARS),
+            attacks(Player(P0), Player(P1)),
+            Player(P0).attacks_with(names::SAVANNAH_LIONS),
+            attacks(Player(P0), Player(P2)),
+            Player(P1).chooses(DecisionKind::Blocker, names::WHITE_KNIGHT),
+            advance_to(1, TurnStep::EndOfCombat),
+            Player(P2).life(38),
+        ]),
+];
 
 /// As [CR 903.8] says, "A player may cast a commander they own from the command zone. A commander
 /// cast from the command zone costs an additional {2} for each previous time the player casting it

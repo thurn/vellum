@@ -174,6 +174,9 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             }
             (Replaced::PutInto(_, zone), Rewrite::ToZone(instead)) if zone != instead => {
                 mask = mask | ReplacementKind::Move;
+                if zone == Zone::Battlefield {
+                    mask = mask | ReplacementKind::Entry;
+                }
             }
             (Replaced::PutInto(_, zone), Rewrite::ToZoneWithCounter(Zone::Exile, _))
                 if zone != Zone::Exile =>
@@ -182,7 +185,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             }
             // Entering is a move to the battlefield, replaced as the move's destination is.
             (Replaced::Enters { .. }, Rewrite::ToZone(instead)) if instead != Zone::Battlefield => {
-                mask = mask | ReplacementKind::Move;
+                mask = mask | ReplacementKind::Move | ReplacementKind::Entry;
             }
             // "Each other creature you control enters with an additional +1/+1 counter on it":
             // counters placed on the entering object, applied with the other replacements of

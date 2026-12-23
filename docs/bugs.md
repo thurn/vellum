@@ -5645,3 +5645,22 @@ fixed in the same session. Newest first.
   in `engine/crates/vellum_rules/tests/all/entering_visibility.rs`, plus
   `"Show and Tell reveals Griselbrand before Pithing Needle names a card"` in
   `engine/cards/cards_1998/usg/show_and_tell.rs`.
+
+- **Mogg Flunkies could block alone beside another player's blocker.** With two
+  players attacked, a creature that can't block alone was offered as the second
+  defender's only blocker once the first defender had declared one. The blocker
+  search counted every blocking creature, but see CR 802.4b: a player's blocks
+  are checked without blockers other players control. `best_block` in
+  `vellum_rules/src/combat/requirements/blocks/search.rs` now skips them. Guard:
+  `"another player's blocker doesn't let Mogg Flunkies block"` in
+  `vellum_cards/src/library/multiplayer.rs`; the reference check the Commander
+  fuzzer runs found it.
+
+- **Rest in Peace made thousands of Scute Swarm triggers resolve one at a
+  time.** In a game with commanders a seeded four-seat fuzz game ended
+  `Stalled(DecisionsPerTurn)` on turn 114. `resolve_linear` in
+  `vellum_rules/src/stack/batch/mod.rs` gave up batching token creation whenever
+  any replacement of a zone change was in force, though one of a graveyard
+  replaces no permanent entering. It now asks for `ReplacementKind::Entry`.
+  Guard: `a_graveyard_replacement_leaves_scute_swarm_triggers_batched` in
+  `vellum_cards/tests/million_tokens.rs`.

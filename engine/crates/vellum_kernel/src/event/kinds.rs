@@ -299,6 +299,11 @@ vellum_card::bit_kinds! {
         /// owner's library (`vellum_card`'s `Replaced::ThisPutInto`), which can compete with one
         /// that exiles it instead. Each such card also has [`ReplacementKind::Move`].
         MoveChoice,
+        /// A move replacement that can apply to a permanent entering the battlefield
+        /// (`vellum_card`'s `Replaced::Enters`, or `Replaced::PutInto` the battlefield), so
+        /// that one of a graveyard only, as "exile it instead", leaves entering alone. Each
+        /// such card also has [`ReplacementKind::Move`].
+        Entry,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;
