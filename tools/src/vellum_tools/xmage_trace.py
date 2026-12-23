@@ -13,6 +13,7 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
+from .casting_facts import GRANTED_HARMONIZE
 from .xmage_java import REPEATED, Faces, java_string
 from .xmage_trample import blocking_name, division_amounts, queued_amount
 
@@ -118,6 +119,7 @@ class Position:
         costs = cast(int, action["costs"])
         if (
             costs & ESCAPE
+            and costs != GRANTED_HARMONIZE
             and self.graveyard_cards is not None
             and self.graveyard_cards[cast(int, action["player"])] < 4
         ):

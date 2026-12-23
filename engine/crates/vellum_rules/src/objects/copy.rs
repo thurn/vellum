@@ -53,8 +53,8 @@ const TARGETED_BATCH_CAP: u64 = 64;
 /// ...]. You may choose new targets for the copies" (CR 707.10). Each spell still on the stack
 /// is copied `count` times, the spells in the order their entries are on the stack, from the
 /// bottom. The ability's own spell that has left the stack, as a storm trigger's countered
-/// spell has, is copied as it last existed there ([`State::departed_spell`]), since the
-/// ability exists independently of it (see [CR 113.7a]) and uses its last known information
+/// spell has, and the spell that made the ability trigger are copied as they last existed there
+/// ([`State::departed_spell`]), since the ability exists independently of them (see [CR 113.7a]) and uses its last known information
 /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
 /// information." The player `controller` names puts the copies on the stack, so controls and
 /// owns them and chooses their new targets ([CR 707.10]): "A copy of a spell is owned by the
@@ -95,6 +95,11 @@ pub(crate) fn instruction<L: Layout>(
             .filter(|&source| run.state().spell(source).is_none())
             .and_then(|source| run.state().departed_spell(source))
             .cloned(),
+        // "Whenever you cast a spell, copy it": the spell may have been countered in response.
+        Objects::TriggeredOn => (entry.info().and_then(|info| info.object))
+            .filter(|&spell| run.state().spell(spell).is_none())
+            .and_then(|spell| run.state().departed_spell(spell))
+            .cloned(),
         Objects::Target(_)
         | Objects::AttachedTo
         | Objects::Those
@@ -102,7 +107,6 @@ pub(crate) fn instruction<L: Layout>(
         | Objects::LastOfThose
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
-        | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
         | Objects::Granter

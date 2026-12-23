@@ -11,6 +11,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod cast_limit;
+mod granted;
 mod harmonize;
 mod next_turn;
 mod omen;
@@ -772,4 +773,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FIERCE_RETRIBUTION, CLEAVE),
     (names::MAMMOTH_BELLOW, HARMONIZE),
     (names::DIRGUR_ISLAND_DRAGON, omen::SCENARIOS),
+    (names::TEVAL_ARBITER_OF_VIRTUE, granted::DELVE),
+    (names::SONGCRAFTER_MAGE, granted::HARMONIZE),
+    (names::TAIGAM_MASTER_OPPORTUNIST, granted::SUSPEND),
+    (names::MISTRISE_VILLAGE, granted::PROTECTED),
+    (names::KOTIS_THE_FANGKEEPER, granted::ANY_NUMBER),
 ];

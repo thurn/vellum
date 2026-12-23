@@ -8,6 +8,7 @@ import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import FREE, Cards, Json, Unsupported
+from .casting_facts import GRANTED_HARMONIZE
 from .xmage_java import activate_on_stack, java_string
 
 if TYPE_CHECKING:
@@ -21,6 +22,9 @@ def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool
     whether it did."""
     card = cast(str, action["card"])
     costs = cast(int, action["costs"])
+    if costs == GRANTED_HARMONIZE:
+        harmonize(ex, action, p, ex.faces.mana_cost[ex.cards.cast_face(card, face)])
+        return True
     for keyword, cast_with in (
         ("Foretell", foretold),
         ("Harmonize", harmonize),
@@ -37,19 +41,22 @@ def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool
     return False
 
 
-def harmonize(ex: Exporter, action: Json, p: Position) -> None:
-    """Casts a card from its owner's graveyard for its harmonize cost, which XMage activates
-    as the card's "Harmonize {cost}" ability. XMage asks whether to tap a creature and which
+def harmonize(
+    ex: Exporter, action: Json, p: Position, granted: str | None = None
+) -> None:
+    """Casts a card from its owner's graveyard for its harmonize cost, printed on it or
+    `granted` by an effect, which XMage activates as the card's "Harmonize {cost}" ability. XMage asks whether to tap a creature and which
     as the cost is found, which the "tap-cost" answer that follows queues ([`tap_cost`]). Its
     targets follow in the target queue."""
     who = ex.player(action["player"])
     card = cast(str, action["card"])
     found = re.search(r"Harmonize (\{[^\s(]*)", ex.faces.oracle.get(card, ""))
-    if found is None or p.stack:
+    cost = granted or (found.group(1) if found else None)
+    if cost is None or p.stack:
         raise Unsupported(f"harmonize cast of {card} onto a stack")
     ex.prepare(who, p, starts=True)
     ex.pay(who, p, None)
-    text = java_string(f"Harmonize {found.group(1)}")
+    text = java_string(f"Harmonize {cost}")
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
 
 
