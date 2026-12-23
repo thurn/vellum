@@ -94,7 +94,7 @@ impl RolloutPolicy {
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
                     Purpose::Discard
-                        if d.prompt.part == vellum_engine::card::Part::Instead
+                        if d.prompt.part == vellum_engine::card::Part::Whether
                             && t.can(vellum_engine::table::Capability::Dungeons)
                             && t.can(vellum_engine::table::Capability::AlternativeCostRule) =>
                     {

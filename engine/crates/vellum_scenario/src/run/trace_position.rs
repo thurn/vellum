@@ -279,7 +279,10 @@ impl<L: Layout> Runner<L> {
                     // "Unless a player sacrifices a creature" asks whether to, as a sacrifice.
                     || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::Sacrifice)
                     || (d.prompt.purpose == Purpose::Discard
-                        && d.prompt.part == vellum_card::Part::Instead) =>
+                        && matches!(
+                            d.prompt.part,
+                            vellum_card::Part::Whether | vellum_card::Part::Instead
+                        )) =>
             {
                 d.about.sole().map(|slot| self.name(slot))
             }

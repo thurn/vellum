@@ -9,9 +9,10 @@ use vellum_card_names::names::{
     LIFE_AND_LIMB, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE,
     MIND_TWIST, MOTHER_OF_RUNES, MOUNTAIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE,
     SEACHROME_COAST, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE,
-    SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER,
-    THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE, THUNDERTRAP_TRAINER, TIME_SPIRAL,
-    TRINKET_MAGE, TUNDRA, UNDERCITY, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
+    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE,
+    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, WINDS_OF_ABANDON,
+    WORLDGORGER_DRAGON,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -393,6 +394,15 @@ pub(super) const CHOICES: &[Scenario] = &[
             Action::cast(P0, PREDICT),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
         ]),
+    // A removal spell at a creature with "Ward—Discard a card.": the discard may be refused.
+    Scenario::new("choice-ward-discard")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(P0, &[ISLAND_, ISLAND_, ISLAND_])
+        .hand(P0, &[SINK_INTO_STUPOR, PLAINS, COUNTERSPELL])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SUNSET_SABOTEUR])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, SINK_INTO_STUPOR)]),
     // Thirst for Discovery draws three, and the human discards one of two basic lands rather
     // than two cards.
     Scenario::new("choice-thirst")

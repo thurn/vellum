@@ -351,7 +351,8 @@ fn unless_life_about<L: Layout>(
 /// Where the effect is itself a discard by that player, "discard two cards unless you
 /// discard a basic land card", the question is the discard's own, asked as one card
 /// instead of that many ([`Part::Instead`]); and with one card in hand both ways discard
-/// it, so nothing is asked and the effect's discard takes it.
+/// it, so nothing is asked and the effect's discard takes it. Any other effect asks whether to
+/// discard at all ([`Part::Whether`]), as "Ward—Discard a card." does.
 fn unless_discards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,
@@ -366,10 +367,12 @@ fn unless_discards<L: Layout>(
     }
     let words = resolution.words(game);
     let cards = filter.select(game.state, game.table, hand, player, &words);
-    let instead = Prompt::new(Purpose::Discard)
-        .most(u16::from(instead_of.unwrap_or(1)))
-        .part(Part::Instead);
-    may_discard(game, resolution, player, cards, instead)
+    let discard = Prompt::new(Purpose::Discard);
+    let prompt = match instead_of {
+        Some(count) => discard.most(u16::from(count)).part(Part::Instead),
+        None => discard.most(1).part(Part::Whether),
+    };
+    may_discard(game, resolution, player, cards, prompt)
 }
 
 /// Returns the filter and count when `cost` is a pure sacrifice cost of one or more

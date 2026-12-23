@@ -16,6 +16,13 @@ fixed in the same session. Newest first.
   counts, while a paragraph that gives ward to something does not. Guard:
   `counts_paragraphs_as_the_ui_does` in
   `vellum_view/src/protocol/rules_text.rs`.
+- **A player could not refuse to discard to ward.** An opponent who targeted
+  Sunset Saboteur ("Ward—Discard a card.") was asked "Discard a card." with no
+  Decline. Every "unless they discard" was asked as one card discarded in place
+  of several, as Thirst for Discovery asks, where refusing still discards. It is
+  now asked that way only when the effect is itself a discard, and as a yes or
+  no otherwise. Guard: `vellum_cards`' `prompts.rs` fails any scenario that
+  offers one card in place of one.
 
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that

@@ -571,6 +571,17 @@ fn decision_what<L: Layout>(
     {
         return render_cost_permanents(*chosen, &obs.shown().entry_words(e));
     }
+    // Ward's discard names its cards the same way: "Discard a land card?".
+    if d.prompt.purpose == Purpose::Discard
+        && let Some(e) = resolving
+        && let Some(cost) = e.ability_in(t).and_then(vellum_card::Ability::ward_cost)
+        && let [vellum_card::CostPart::Chosen(CostAction::Discard, chosen)] = cost.parts()
+    {
+        return Some(render_card_filter(
+            chosen.filter,
+            &obs.shown().entry_words(e),
+        ));
+    }
     // The cost a permanent spell asks as it enters, such as "discard a land card", names its
     // cards by the filter of the cost.
     if d.prompt.purpose == Purpose::Discard

@@ -1507,6 +1507,7 @@ choice-thirst-crowded
 choice-trigger-order
 choice-two-zone-wide
 choice-untap
+choice-ward-discard
 choice-x-wide
 choose-opponent
 choose-venture-dungeon

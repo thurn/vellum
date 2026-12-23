@@ -250,6 +250,11 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 "{at}"
             );
         }
+        // `Instead` offers one object in place of several and has no Decline, so a player who
+        // may refuse outright is asked `Whether`.
+        if part == Part::Instead {
+            assert!(d.prompt.most > 1, "one card in place of one: {at}");
+        }
         // The object set is what the shape and part say it is, and nothing elsewhere.
         match (shape, part) {
             (_, Part::Whether | Part::Instead | Part::Aim) => {
