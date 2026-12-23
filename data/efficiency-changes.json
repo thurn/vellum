@@ -3285,5 +3285,10 @@
     "label": "A release train leaves the families that run after `master` moves to the sweep, unless a landing in it edits the check or fixes its regression, or the check failed earlier in the train. A landing gate no longer names such a check as a displaced catch. A required family that compiles inside the benchmark guest runs after the others. On December 23 `client-startup-counts` held every reserved core for 16 minutes of train 31's first round on jarvis, while eight families waited.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Ignite resolves each distinct combination of package, digest and input list once when keying a listing. 3,556 of the 4,309 `pytest` checks name a directory, and they share 287 input lists.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

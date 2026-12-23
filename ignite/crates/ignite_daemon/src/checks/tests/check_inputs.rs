@@ -2,9 +2,12 @@
 //! by those and its declared inputs when the tree has no kept listing, rather than listed to
 //! find out, and a check that prints any other input is refused.
 
+use ignite_core::inputs::Package;
 use ignite_core::protocol::hub::RunStage;
+use serde_json::{Value, json};
 
 use super::*;
+use crate::checks::listings::{Listing, Origin};
 
 /// A family whose checks play what a build makes, and print one data file of their own.
 const REPOSITORY: &str = r#"
@@ -122,4 +125,142 @@ fn a_check_printing_an_undeclared_input_is_refused() {
 
     assert!(!gated.run.passed(), "{gated:?}");
     assert_ne!(outcome(&gated.run, "plays:fixture"), Outcome::Pass);
+}
+
+/// Two packages' checks, some digested, for keying a listing.
+const KEYED: &str = r#"
+[family.suite]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister suite"
+run = "runner {checks}"
+inputs = ["tools/plays.py", "docs/**"]
+digest_inputs = ["docs/**"]
+
+[family.suite.package_inputs]
+cards = ["data/decks.json"]
+"#;
+
+const KEYED_TRACKED: &[&str] = &[
+    "cards/src/lib.rs",
+    "data/decks.json",
+    "data/fixtures.json",
+    "docs/notes.md",
+    "engine/src/lib.rs",
+    "tools/plays.py",
+];
+
+/// The inputs and key hash of each of `listed`, keyed as one listing of the `suite` family, and
+/// how many path matches keying them took.
+fn key_suite(listed: &[Value]) -> (Vec<(Vec<String>, InputHash)>, u64) {
+    let world = world(KEYED, &[], FakeHistory::default());
+    let directories = ["cards", "data", "docs", "engine"];
+    for path in KEYED_TRACKED.iter().chain(&directories) {
+        world
+            .git
+            .set_object(path, Oid::new("a".repeat(40)).unwrap());
+    }
+    let mut trees = FakeTrees::new(&world.dir, &[]);
+    trees.tracked = KEYED_TRACKED.iter().map(|s| (*s).to_owned()).collect();
+    trees.graph = CrateGraph {
+        packages: ["cards", "engine"]
+            .map(|name| Package {
+                name: name.to_owned(),
+                dir: name.to_owned(),
+                dep_dirs: Vec::new(),
+                runtime_dep_dirs: Vec::new(),
+                workspace: String::new(),
+                root: String::new(),
+            })
+            .into(),
+    };
+    let checks = daemon(&world, memory(), trees);
+    let (view, tree) = checks
+        .open(&world.ctx, &TreeId::new("tree-01").unwrap())
+        .unwrap();
+    let family = &view.settings.manifest.families["suite"].family;
+    let listing = Listing {
+        partial: false,
+        checks: listed
+            .iter()
+            .map(|listed| serde_json::from_value(listed.clone()).unwrap())
+            .collect(),
+        origin: Origin::Scoped,
+        reads: None,
+    };
+    let before = ignite_core::inputs::matches_tried();
+    let (keyed, broken, _) = view.key_listing(&world.ctx, &tree, ("suite", family), &listing, None);
+    let tried = ignite_core::inputs::matches_tried() - before;
+    assert!(broken.is_empty(), "{broken:?}");
+    let keyed = keyed
+        .into_iter()
+        .map(|k| {
+            let paths = k.inputs.iter().map(|(path, _)| path.clone()).collect();
+            (paths, k.key.hash)
+        })
+        .collect();
+    (keyed, tried)
+}
+
+/// Listing `pytest` took minutes because each of thousands of checks matched the directory it
+/// named against every tracked file, though they shared a few hundred input lists.
+#[test]
+fn checks_sharing_an_input_list_resolve_it_once() {
+    let tried = |checks: usize| {
+        let listed: Vec<Value> = (0..checks)
+            .map(|i| json!({"check": format!("suite:{i}"), "inputs": ["engine"]}))
+            .collect();
+        key_suite(&listed).1
+    };
+
+    let one = tried(1);
+
+    assert!(one > 0, "the directory was matched against the tree");
+    assert_eq!(tried(200), one);
+}
+
+/// Checks keyed in one listing get the keys each gets when it is the only check listed, however
+/// alike their input lists, packages and digests are.
+#[test]
+fn keying_checks_together_keeps_each_checks_key() {
+    let listed: Vec<Value> = [
+        (None, None, vec!["engine"]),
+        (None, None, vec!["cards"]),
+        (None, None, vec!["data/fixtures.json"]),
+        (Some("cards"), None, vec!["crate-closure"]),
+        (Some("engine"), None, vec!["crate-closure"]),
+        (Some("cards"), Some("d1"), vec!["crate-closure"]),
+        (Some("cards"), Some("d2"), vec!["crate-closure"]),
+        (Some("cards"), None, vec!["engine"]),
+        (None, Some("d1"), vec!["engine"]),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (package, digest, inputs))| {
+        let mut listed = json!({"check": format!("suite:{i}"), "inputs": inputs});
+        if let Some(package) = package {
+            listed["package"] = json!(package);
+        }
+        if let Some(digest) = digest {
+            listed["digest"] = json!(digest);
+        }
+        listed
+    })
+    .collect();
+    let twice: Vec<Value> = listed.iter().chain(&listed).cloned().collect();
+
+    let (together, _) = key_suite(&twice);
+
+    let alone: Vec<_> = listed
+        .iter()
+        .map(|one| key_suite(std::slice::from_ref(one)).0.remove(0))
+        .collect();
+    assert_eq!(together[..listed.len()], alone);
+    assert_eq!(together[listed.len()..], alone);
+    assert_eq!(
+        alone[3].0,
+        ["cards", "data/decks.json", "docs", "tools/plays.py"]
+    );
+    assert_eq!(alone[4].0, ["docs", "engine", "tools/plays.py"]);
 }
