@@ -22,6 +22,10 @@ pub enum CostChange {
     /// "Mana of any type can be spent to cast" it: every symbol of its cost may be paid with any
     /// mana ([`vellum_card::ManaCost::as_any_type`]).
     AnyType,
+    /// Life equal to its mana value is paid rather than its mana cost, an alternative cost
+    /// (see CR 118.9), as the rule change that let it be cast from the top of a library says
+    /// (`vellum_card`'s [`Governed::CastFromLibraryTop`](vellum_card::Governed)).
+    LifeForMana,
 }
 
 impl<L: Layout> State<L> {
@@ -68,10 +72,17 @@ impl<L: Layout> State<L> {
     /// ([`CostChange::AnyType`]). With no cost change live on any object, one AND.
     #[inline]
     pub fn paid_with_any_type(&self, object: ObjectRef<L>) -> bool {
+        self.has_cost_change(object, CostChange::AnyType)
+    }
+
+    /// Whether the cost change `change` is on the spell `object`. With no cost change live on
+    /// any object, one AND.
+    #[inline]
+    pub fn has_cost_change(&self, object: ObjectRef<L>, change: CostChange) -> bool {
         let affected = Affects::object(object);
         self.effects
             .of(Kinds::COST)
             .iter()
-            .any(|e| e.affected == affected && e.payload == Payload::Cost(CostChange::AnyType))
+            .any(|e| e.affected == affected && e.payload == Payload::Cost(change))
     }
 }

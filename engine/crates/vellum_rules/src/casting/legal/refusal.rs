@@ -59,6 +59,10 @@ pub(crate) fn refusal<L: Layout>(
 }
 
 #[allow(
+    clippy::too_many_lines,
+    reason = "one step for each way to cast a card, in the order `cast_options` lists them"
+)]
+#[allow(
     clippy::disallowed_methods,
     reason = "reads each face the card may be cast as"
 )]
@@ -136,6 +140,15 @@ pub(super) fn cast<L: Layout>(
         // Sneak's casts, in its caster's declare blockers step (see CR 702.190a).
         if window::open(s, t, player) && ways.plain && !ways.alternative {
             match window::refusal(s, t, now, slot, f, face, ways, in_own_hand, prohibited) {
+                None => return Ok(None),
+                Some(r) => keep_furthest(&mut most, r),
+            }
+        }
+        if t.can(Capability::AlternativeCostRule)
+            && ways.may_be_free()
+            && super::costs_life(s, t, player, slot, f)
+        {
+            match super::library_top::life_refusal(s, t, now, slot, f, ways, prohibited) {
                 None => return Ok(None),
                 Some(r) => keep_furthest(&mut most, r),
             }

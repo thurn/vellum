@@ -316,8 +316,9 @@ vellum_card::bit_kinds! {
         /// A card can make a player venture into a dungeon, so the dungeon's rooms trigger and a
         /// finished dungeon is removed.
         Dungeons = 74,
-        /// A card has a static ability that lets players cast spells for an alternative cost,
-        /// such as without paying their mana costs, so casting offers that way.
+        /// A card has an ability that lets players cast spells for an alternative cost, such as
+        /// without paying their mana costs or for life from the top of a library, so casting
+        /// offers that way.
         AlternativeCostRule = 75,
         /// A spell has a rule that reduces its own cost, such as affinity, so casting reads the
         /// spell's own face for it.
@@ -593,6 +594,12 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Governed::CastExiledWithThis`]), so the priority decision looks for
         /// those cards, and a cast from exile reads the permission's terms.
         CastsExiled = 148,
+        /// A permission lets mana of any type be spent to cast a card, so the cost of a cast under
+        /// a permission is checked for it.
+        AnyTypeMana = 149,
+        /// A permission lasts until its source exiles another card
+        /// ([`crate::state::Duration::UntilAnotherExiled`]), so a card's exile ends it.
+        UntilAnotherExiled = 150,
     }
     numbers below Capabilities::BITS;
 }

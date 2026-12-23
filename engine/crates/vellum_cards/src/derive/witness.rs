@@ -671,7 +671,7 @@ fn plays_library_top(def: &CardDef) -> bool {
         a.rule().is_some_and(|rule| {
             matches!(
                 rule.what,
-                Governed::PlayLandsFrom(CardZone::Library) | Governed::CastFromLibraryTop(_)
+                Governed::PlayLandsFrom(CardZone::Library) | Governed::CastFromLibraryTop { .. }
             )
         })
     })

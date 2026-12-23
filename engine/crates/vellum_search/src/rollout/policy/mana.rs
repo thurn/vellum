@@ -340,8 +340,10 @@ fn card_usable_from_graveyard(
                 && f.casting.iter().any(|opt| {
                     opt.from_graveyard()
                         && (mana_helps_cost(colors, opt.cost())
-                            || (matches!(opt, CastingOption::Retrace)
-                                && f.has_mana_cost
+                            || (matches!(
+                                opt,
+                                CastingOption::Retrace | CastingOption::FromGraveyard { .. }
+                            ) && f.has_mana_cost
                                 && mana_helps_cost(colors, f.cost)))
                 })
             {

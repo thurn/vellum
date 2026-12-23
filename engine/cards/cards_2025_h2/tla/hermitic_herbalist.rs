@@ -12,6 +12,7 @@ use vellum_card::Term;
 
 static FOR_LESSONS: ManaRestriction = ManaRestriction {
     cast: Filter::Subtype(Subtype::Lesson),
+    from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: None,
 };

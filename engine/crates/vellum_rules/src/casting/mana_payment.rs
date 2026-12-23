@@ -15,7 +15,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
-use super::costs::{spent_by_entry, total_cost};
+use super::costs::{From, spent_by_entry, total_cost};
 use super::outlets;
 use super::parts;
 use super::steps::{advance, after_mana, top};
@@ -217,6 +217,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
     face_index: FaceIx,
     face: &'static Face,
     costs: Castings,
+    from: From,
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
@@ -227,6 +228,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
         Some(other) => {
             let paying = Paying::casting(s, t, slot, face_index)
                 .with_tap_cost(t, slot, face_index, face, costs);
+            let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
             other.payable(s, t, mana, exclude, paying)
         }
         None => parts::spell_payable(s, t, player, slot, face, costs),

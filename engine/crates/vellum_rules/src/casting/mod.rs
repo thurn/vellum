@@ -29,6 +29,7 @@ mod graveyard;
 mod keyed;
 pub(crate) mod land;
 mod legal;
+mod life_for_mana;
 mod mana_payment;
 pub(crate) mod modal;
 mod option_triggers;
@@ -61,8 +62,8 @@ pub use costs::{
 pub use divide::divides_among;
 pub use exiled::castable_from_exile;
 pub use legal::{
-    Action, Failure, castable_from_graveyard, miracle_payable, payable_responses,
-    phyrexian_least_life, pointless, why,
+    Action, Failure, castable_from_graveyard, library_life_cost, miracle_payable,
+    payable_responses, phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};
 pub use parts::mana_before_parts;

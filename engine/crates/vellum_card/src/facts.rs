@@ -38,6 +38,7 @@ impl Effect {
                     ..
                 } | Effect::Dig {
                     player: Players::You,
+                    library: None,
                     ..
                 } | Effect::ManifestDread(Players::You)
                     | Effect::Manifest(crate::Manifest {
@@ -452,6 +453,30 @@ impl Effect {
         changed.get()
     }
 
+    /// What drawing from a library, or looking at the top of one, changes.
+    fn changes_libraries(&self) -> Quantities {
+        let mut changed = Quantities::NONE;
+        if let Effect::Dig { library, .. } = self
+            && let Some(library) = library
+        {
+            // Another player's library loses the cards, and no hand gains any.
+            if includes_you(library) {
+                changed |= Quantities::OWN_LIBRARY;
+            }
+            if includes_opponent(library) {
+                changed |= Quantities::OPPONENT_LIBRARY;
+            }
+        } else if let Effect::Draw { player, .. } | Effect::Dig { player, .. } = self {
+            if includes_you(player) {
+                changed |= Quantities::OWN_LIBRARY | Quantities::OWN_HAND;
+            }
+            if includes_opponent(player) {
+                changed |= Quantities::OPPONENT_LIBRARY;
+            }
+        }
+        changed
+    }
+
     /// What this instruction, not one inside it, changes ([`Effect::changes`]).
     fn changes_itself(&self) -> Quantities {
         let mut changed = Quantities::NONE;
@@ -481,14 +506,7 @@ impl Effect {
         {
             changed |= Quantities::OWN_PERMANENTS;
         }
-        if let Effect::Draw { player, .. } | Effect::Dig { player, .. } = self {
-            if includes_you(player) {
-                changed |= Quantities::OWN_LIBRARY | Quantities::OWN_HAND;
-            }
-            if includes_opponent(player) {
-                changed |= Quantities::OPPONENT_LIBRARY;
-            }
-        }
+        changed |= self.changes_libraries();
         if matches!(
             self,
             Effect::ManifestDread(Players::You)

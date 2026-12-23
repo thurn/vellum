@@ -566,7 +566,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
-        | Governed::CastFromLibraryTop(_)
+        | Governed::CastFromLibraryTop { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
     }

@@ -18,6 +18,7 @@ static CANT_BE_COUNTERED: RuleChange = RuleChange {
 
 static CREATURE_OF_THE_CHOSEN_TYPE: ManaRestriction = ManaRestriction {
     cast: Filter::All(&[creature(), Filter::Chosen(ChosenKind::CreatureType)]),
+    from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: Some(&CANT_BE_COUNTERED),
 };

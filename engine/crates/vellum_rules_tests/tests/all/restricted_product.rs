@@ -12,11 +12,12 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::{CardTable, Opt, Payment, Profile};
 use vellum_card::{
     Ability, AbilityIx, AlsoPays, CardDef, Cost, Face, FaceIx, Filter, ManaColor, ManaRestriction,
-    ManaSet, ObjectAbility, Purpose, Term, Types, Zone, mana as cost,
+    ManaSet, ObjectAbility, Purpose, Term, Types, Zone, ZoneSet, mana as cost,
 };
 
 static FOR_SORCERIES: ManaRestriction = ManaRestriction {
     cast: Filter::Types(Types::SORCERY),
+    from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
     rider: None,
 };

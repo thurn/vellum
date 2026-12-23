@@ -213,13 +213,14 @@ fn move_hand_cards_in_order<L: Layout>(
     Ok(())
 }
 
-/// `player` looks at the top `n` cards of their library, or all of it if it has fewer, takes
+/// `player` looks at the top `n` cards of `owner`'s library, their own but for a
+/// [`Taken::FaceDown`], or all of it if it has fewer, takes
 /// some into their hand as `take` says, puts `top_count` of them on top of their library in
 /// any order, and puts the rest where `rest` names. Looking is an exception to
 /// [CR 401.2](https://yawgatog.com/resources/magic-rules/#R4012): "Players can't look at or
 /// change the order of cards in a library." With fewer cards, the player follows the
 /// instructions in order for the cards that are there (see [CR 609.3]). Returns the cards
-/// taken into hand.
+/// taken into hand, or exiled face down.
 ///
 /// What is asked, which saves and rollouts replay ([`choices`]):
 ///
@@ -233,8 +234,8 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
-/// - [`Taken::ExileFaceDown`]: one [`Purpose::Look`] pick of the card to exile face down
-///   ([`hide_one`]).
+/// - [`Taken::FaceDown`]: a [`Purpose::Look`] pick for each card to exile face down
+///   ([`hide`]).
 /// - `top_count > 0`: one pick for each card placed on top (from the top down), then all
 ///   chosen cards move to the top in that order ([CR 401.4]). With `top_optional`, each of
 ///   those picks opens with whether to put another card on top ([`choices::may_pick`]), and
@@ -247,13 +248,14 @@ pub fn dig<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
+    owner: Seat,
     n: u32,
     take: Taken,
     top_count: u8,
     top_optional: bool,
     rest: LibraryRest,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let looked = top(game.state, player, n);
+    let looked = top(game.state, owner, n);
     zones::look_at(game, player, looked);
     let rest_place = match rest {
         LibraryRest::Bottom(_) => prompt::Place::Bottom,
@@ -278,7 +280,7 @@ pub fn dig<L: Layout>(
         Taken::OneOfEachType => {
             taken = revealed::take_by_type(game, resolution, player, looked)?;
         }
-        Taken::ExileFaceDown => hide_one(game, resolution, player, looked, rest_place)?,
+        Taken::FaceDown(n) => taken = hide(game, resolution, player, looked, n, rest_place)?,
     }
     // What is still in the library: not a card hidden in exile.
     let mut left = looked & !taken & game.state.in_zone(Zone::Library);
@@ -357,39 +359,47 @@ fn up_to_on_top<L: Layout>(
     Ok(())
 }
 
-/// [`Taken::ExileFaceDown`]: `player` chooses one of the cards `looked` at and exiles it face
-/// down, linked to the source of what is resolving, as hideaway says
-/// (see [CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "Exile one of them face
-/// down and put the rest on the bottom of your library in a random order." The player looked
-/// at it, so they still know it in exile (see CR 406.3); no other player does. With no cards
-/// looked at, nothing is exiled. A source that has left the battlefield since is a new object,
-/// so the card is linked to nothing (see CR 607.2a). Out of line: only a game with hideaway
-/// comes here.
+/// [`Taken::FaceDown`]: `player` chooses `n` of the cards `looked` at, or all of them if there
+/// are fewer (see CR 609.3), and exiles them face down together, linked to the source of what
+/// is resolving, as hideaway says
+/// (see [CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "Exile one of them
+/// face down and put the rest on the bottom of your library in a random order." The player
+/// looked at the cards, so they still know them in exile (see CR 406.3). No other player who
+/// did not know a card already learns it, its owner included. With no cards looked at, nothing
+/// is exiled. Returns the cards exiled. A source that has left the battlefield since is a new
+/// object, so the cards are linked to nothing (see CR 607.2a). Out of line: only a game with
+/// such an exile comes here.
 #[cold]
 #[inline(never)]
-fn hide_one<L: Layout>(
+fn hide<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
+    n: u8,
     rest_place: prompt::Place,
-) -> Result<(), Stop> {
-    if looked.is_empty() {
-        return Ok(());
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut left = looked;
+    for more in (1..=n).rev() {
+        if left.is_empty() {
+            break;
+        }
+        let pick = Prompt::new(Purpose::Look)
+            .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
+            .most(more.into())
+            .places(prompt::Place::Exile, rest_place);
+        left.remove(choices::pick(game, resolution, player, left, pick)?);
     }
-    let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
-    let pick = Prompt::new(Purpose::Look)
-        .count(count)
-        .most(1)
-        .places(prompt::Place::Exile, rest_place);
-    let slot = choices::pick(game, resolution, player, looked, pick)?;
-    let card = Bitboard::single(slot);
-    zones::exile_face_down_by(game, player, card, Reason::Effect)?;
-    let exiled = card & game.state.in_zone(Zone::Exile);
+    let cards = looked & !left;
+    if cards.is_empty() {
+        return Ok(cards);
+    }
+    zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
+    let exiled = cards & game.state.in_zone(Zone::Exile);
     if let Some(source) = resolution.source() {
         crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;
     }
-    Ok(())
+    Ok(exiled)
 }
 
 /// Takes an optional card accepted by the filter. Reveal the pick if the other players
@@ -679,9 +689,11 @@ pub(crate) fn put_any_on_bottom_instruction<L: Layout>(
 /// [`Effect::Dig`](vellum_card::Effect::Dig): "[Player] looks at the top [look] cards of
 /// their library", takes some into their hand, puts `top` on top, and puts the rest where
 /// `rest` names (CR 401.2, CR 401.4). The outcome is the cards taken.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn dig_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
+    library: Option<&'static Players>,
     look: Amount,
     take: Taken,
     top: u8,
@@ -707,11 +719,19 @@ pub(crate) fn dig_instruction<L: Layout>(
     };
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
+        let owner = match library {
+            None => player,
+            Some(&library) => match run.one(library) {
+                Some(owner) => owner,
+                None => continue,
+            },
+        };
         let (game, resolution) = run.resolving();
         taken |= dig(
             game,
             resolution,
             player,
+            owner,
             look,
             take,
             top,

@@ -83,6 +83,9 @@ impl Ctx {
             }
             (Some(Duration::WhileAttached), _) => "until it becomes unattached".to_owned(),
             (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
+            (Some(Duration::UntilAnotherExiledWithThis), _) => {
+                format!("until you exile another card with {}", self.this)
+            }
             (Some(Duration::WhileSource(bound)), _) => {
                 super::words::source_bound(bound, &self.this)
             }

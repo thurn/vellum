@@ -236,7 +236,10 @@ fn spell_for_restriction(
             card.name != def.name
                 && card.faces.len() == 1
                 && card.front().cost == cost
-                && restriction.is_none_or(|r| matches(r.cast, card, P0, Zone::Hand))
+                && restriction.is_none_or(|r| {
+                    // The opening casts the spell from the hand.
+                    r.from.contains(Zone::Hand) && matches(r.cast, card, P0, Zone::Hand)
+                })
         })
         .min_by_key(|card| {
             let front = card.front();

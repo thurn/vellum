@@ -53,6 +53,21 @@ impl Ability {
         })
     }
 
+    /// Whether the ability's effect can exile several of the cards a player looks at face down
+    /// ([`Taken::FaceDown`](crate::Taken)), as Black Cat, Cunning Thief's does. Hideaway's one
+    /// card is not several.
+    pub fn exiles_several_face_down(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Dig {
+                    take: crate::Taken::FaceDown(2..),
+                    ..
+                }
+            )
+        })
+    }
+
     fn runs_effect(&self, is: &dyn Fn(&Effect) -> bool) -> bool {
         matches!(self.body(), Behavior::Data(effect) if effect.runs(is))
     }

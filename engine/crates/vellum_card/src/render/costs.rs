@@ -249,6 +249,20 @@ impl Ctx {
             .collect()
     }
 
+    /// A cost's parts as "by" introduces them: "discarding a card". Each is its instruction
+    /// ([`Self::cost_actions`]) with the verb as a gerund.
+    pub(super) fn cost_gerunds(&mut self, cost: Cost) -> Vec<String> {
+        let gerund = |action: String| {
+            let (verb, rest) = action.split_once(' ').unwrap_or((&action, ""));
+            let stem = match verb {
+                "tap" | "untap" => format!("{verb}p"),
+                _ => verb.strip_suffix('e').unwrap_or(verb).to_owned(),
+            };
+            format!("{stem}ing {rest}")
+        };
+        self.cost_actions(cost).into_iter().map(gerund).collect()
+    }
+
     /// One part of a cost as an instruction, or `None` for one the cost says elsewhere: a
     /// loyalty change, or the tapping of a waterbend cost.
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {

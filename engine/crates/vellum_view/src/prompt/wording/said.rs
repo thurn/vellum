@@ -365,6 +365,9 @@ impl Holes<'_> {
                 ),
                 ..Said::picks(Msg::prompt_look_battlefield_heading(most))
             },
+            Purpose::Look if self.does == Does::ExileFaceDown && to == Place::Exile => {
+                Said::picks(Msg::prompt_look_exile_face_down(most))
+            }
             // Taking none is asked first (`Part::Whether`) and folded into the look. A look
             // that takes one card the filter describes names it.
             Purpose::Look => {

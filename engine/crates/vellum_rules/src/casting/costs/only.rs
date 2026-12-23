@@ -59,6 +59,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }

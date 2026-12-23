@@ -254,6 +254,7 @@ impl Scope<'_> {
                 duration: Duration::WhileControlled | Duration::WhileAttached,
                 ..
             } => Err(Malformed::WhileControlled),
+            _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {
                 to,
@@ -406,6 +407,7 @@ impl Scope<'_> {
                 under: Some(Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)),
                 ..
             } => Err(Malformed::Under),
+            Effect::Dig { .. } => super::movement::dig(effect),
             Effect::Fateseal { count, .. } => match count {
                 Amount::Fixed(1) => Ok(()),
                 Amount::Fixed(_)
@@ -506,6 +508,7 @@ impl Scope<'_> {
                                         | Duration::WhileSource(_)
                                         | Duration::EndOfCombat
                                         | Duration::EndOfYourNextTurn
+                                        | Duration::UntilAnotherExiledWithThis
                                 )
                             )
                     );
@@ -608,7 +611,6 @@ impl Scope<'_> {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
-            | Effect::Dig { .. }
             | Effect::ExileUntil { .. }
             | Effect::Wish { .. }
             | Effect::Search { .. }

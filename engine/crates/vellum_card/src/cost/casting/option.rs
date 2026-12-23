@@ -276,6 +276,17 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// "You may cast this card from your graveyard by [`parts`] in addition to paying its other
+    /// costs": the permission of an ability no keyword names, with the additional cost it
+    /// asks for ([CR 118.8]): "Some spells and abilities have additional costs. An additional
+    /// cost is a cost listed in a spell's rules text, or applied to a spell or ability from
+    /// another effect, that its controller must pay at the same time they pay the spell's mana
+    /// cost". The face's mana cost is paid too, the card may be of any type, and nothing exiles
+    /// it afterwards, which are the differences from jump-start ([`CostKeyword::JumpStart`]).
+    /// Alien Symbiosis has it, "by discarding a card".
+    ///
+    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+    FromGraveyard { parts: &'static [CostPart] },
 }
 
 mod parts;
@@ -326,6 +337,7 @@ pub enum OptionKind {
     Conspire,
     Evidence,
     Additional,
+    FromGraveyard,
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -401,6 +413,7 @@ impl CastingOption {
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Buyback(_)
@@ -460,6 +473,7 @@ impl CastingOption {
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
@@ -518,6 +532,7 @@ impl CastingOption {
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
             | CastingOption::Casualty(_)
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
@@ -562,6 +577,7 @@ impl CastingOption {
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
             | CastingOption::Conspire
@@ -616,6 +632,7 @@ impl CastingOption {
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,
             CastingOption::Additional { .. } => OptionKind::Additional,
+            CastingOption::FromGraveyard { .. } => OptionKind::FromGraveyard,
         }
     }
 
@@ -650,8 +667,9 @@ impl CastingOption {
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
     /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
     /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
-    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), or harmonize (see CR
-    /// 702.180a). Only a card in its caster's graveyard may be cast for one, and only for one.
+    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), harmonize (see CR 702.180a),
+    /// or a way no keyword names ([`CastingOption::FromGraveyard`]). Only a card in its caster's
+    /// graveyard may be cast for one, and only for one.
     pub const fn from_graveyard(self) -> bool {
         matches!(
             self,
@@ -659,6 +677,7 @@ impl CastingOption {
                 | CastingOption::Flashback { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Aftermath
         ) || matches!(self, CastingOption::Keyed { keyword, .. }
             if matches!(keyword.zone(), Zone::Graveyard))
@@ -701,6 +720,7 @@ impl CastingOption {
             CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Retrace
+            | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
@@ -721,6 +741,7 @@ impl CastingOption {
             | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
             | CastingOption::Additional { parts, .. }
+            | CastingOption::FromGraveyard { parts }
             | CastingOption::Kicker { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),

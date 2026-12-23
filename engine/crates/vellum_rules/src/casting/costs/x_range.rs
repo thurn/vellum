@@ -49,6 +49,7 @@ pub(in crate::casting) fn x_range_start(
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

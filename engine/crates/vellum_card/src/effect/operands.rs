@@ -121,7 +121,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::None
         | Taken::PutIf { .. }
         | Taken::OneOfEachType
-        | Taken::ExileFaceDown
+        | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,
             ..
@@ -394,15 +394,20 @@ impl Effect {
                 super::ExileMatch::SharesTypeWithTriggeringSpell => Operands::of_players(player),
             },
             Effect::Dig {
-                player, look, take, ..
+                player,
+                library,
+                look,
+                take,
+                ..
             } => Operands {
+                others: *library,
                 condition: match take {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
                     | Taken::Choose(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
-                    | Taken::ExileFaceDown => None,
+                    | Taken::FaceDown(_) => None,
                 },
                 ..Operands::of_players(player)
                     .amount(look)

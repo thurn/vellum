@@ -173,6 +173,15 @@ pub(super) fn casting_line(
         CastingOption::Bestow(cost) => (true, format!("Bestow {}", mana_text(cost))),
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
+        // An ability no keyword names, in its Oracle words, the last line of the text.
+        CastingOption::FromGraveyard { parts } => (
+            false,
+            format!(
+                "You may cast this card from your graveyard by {} in addition to paying its \
+                 other costs.",
+                list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and")
+            ),
+        ),
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).

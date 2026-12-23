@@ -19,8 +19,9 @@ static HIDEAWAY: [Effect; HIDEAWAY_MOST as usize + 1] = {
     const fn dig(n: u8) -> Effect {
         Effect::Dig {
             player: Players::You,
+            library: None,
             look: Amount::Fixed(n),
-            take: Taken::ExileFaceDown,
+            take: Taken::FaceDown(1),
             top: 0,
             top_optional: false,
             rest: LibraryRest::Bottom(LibraryOrder::Random),

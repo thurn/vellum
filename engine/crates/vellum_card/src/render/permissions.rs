@@ -21,6 +21,11 @@ pub fn opponents_exiled_counter_card(kind: CounterKind) -> String {
     format!("an exiled card an opponent owns with {name} counter on it")
 }
 
+/// What a permission to cast from the top of a library says of its cost
+/// ([`Governed::CastFromLibraryTop`]'s `pay_life`).
+const PAY_LIFE_FOR_MANA: &str = "if you cast a spell this way, pay life equal to its mana value \
+     rather than pay its mana cost";
+
 impl Ctx {
     /// Wording for choosing an opponent-owned card with a counter and then playing it.
     pub(super) fn choose_exiled_to_play(effects: &[Effect]) -> Option<Vec<String>> {
@@ -116,11 +121,87 @@ impl Ctx {
             }
             Duration::WhileAttached => "until it becomes unattached, ".to_owned(),
             Duration::EndOfCombat => "until end of combat, ".to_owned(),
+            Duration::UntilAnotherExiledWithThis => {
+                format!("until you exile another card with {}, ", self.this)
+            }
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
             Duration::Indefinite => String::new(),
         }
+    }
+
+    /// "You may cast creature spells from the top of your library", and what a cast this way
+    /// costs with `pay_life`.
+    pub(super) fn cast_from_library_top(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        pay_life: bool,
+    ) -> String {
+        let who = self.player(players);
+        let spells = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
+        let whose = self.possessive(players);
+        let cost = if pay_life {
+            format!(". {PAY_LIFE_FOR_MANA}")
+        } else {
+            String::new()
+        };
+        format!("{who} may cast {spells} from the top of {whose} library{cost}")
+    }
+
+    /// "Until end of turn, you may look at the top card of your library any time and you may play
+    /// cards from the top of your library. If you cast a spell this way, pay life equal to its
+    /// mana value rather than pay its mana cost.": three rule changes of one duration, the look,
+    /// the lands and the spells.
+    pub(super) fn play_from_library_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ChangeRule {
+                rule:
+                    look @ RuleChange {
+                        what: Governed::Player(crate::PlayerRules::LOOK_AT_TOP_OF_LIBRARY),
+                        ..
+                    },
+                duration,
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        players: Players::You,
+                        what: Governed::PlayLandsFrom(Zone::Library),
+                        ..
+                    },
+                duration: lands,
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        players: Players::You,
+                        what:
+                            Governed::CastFromLibraryTop {
+                                spells: Filter::Any,
+                                pay_life,
+                            },
+                        ..
+                    },
+                duration: spells,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if duration != lands || duration != spells {
+            return None;
+        }
+        let prefix = self.duration_prefix(*duration);
+        let look = self.rule_change(look);
+        let mut clauses = vec![format!(
+            "{prefix}{look} and you may play cards from the top of your library"
+        )];
+        if *pay_life {
+            clauses.push(PAY_LIFE_FOR_MANA.to_owned());
+        }
+        Some(clauses)
     }
 
     /// "Tap all other artifacts. They don't untap during their controllers' untap steps ..."
@@ -407,6 +488,115 @@ impl Ctx {
         ]
     }
 
+    /// How long a permission for `cards`, said as `what`, lasts: what goes before the clause,
+    /// how the clause names the cards, and what goes after it.
+    fn permitted_when(
+        &self,
+        cards: Objects,
+        what: String,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> (String, String, String) {
+        match duration {
+            // "You may play the exiled cards for as long as they remain exiled."
+            Duration::Indefinite if what == "them" && cards == Objects::Those => (
+                String::new(),
+                "the exiled cards".to_owned(),
+                " for as long as they remain exiled".to_owned(),
+            ),
+            Duration::Indefinite => {
+                let card = if what == "it" {
+                    "that card".to_owned()
+                } else {
+                    what
+                };
+                (
+                    format!("for as long as {card} remains exiled, "),
+                    "it".to_owned(),
+                    String::new(),
+                )
+            }
+            Duration::EndOfTurn
+                if cards == Objects::Those && what == "it" && !terms.worded_this_turn =>
+            {
+                (
+                    "until end of turn, ".to_owned(),
+                    "that card".to_owned(),
+                    String::new(),
+                )
+            }
+            Duration::EndOfTurn if what == "it" && cards == Objects::Those => (
+                String::new(),
+                "that card".to_owned(),
+                " this turn".to_owned(),
+            ),
+            // "Exile the top X cards of your library ... You may play those cards this turn."
+            Duration::EndOfTurn if what == "them" && cards == Objects::Those => (
+                String::new(),
+                "those cards".to_owned(),
+                " this turn".to_owned(),
+            ),
+            Duration::EndOfTurn => (String::new(), what, " this turn".to_owned()),
+            Duration::UntilYourNextTurn => {
+                (String::new(), what, " until your next turn".to_owned())
+            }
+            Duration::UntilYourNextEndStep if what == "it" && cards == Objects::Those => (
+                String::new(),
+                "that card".to_owned(),
+                " until your next end step".to_owned(),
+            ),
+            Duration::UntilYourNextEndStep if what == "them" && cards == Objects::Those => (
+                String::new(),
+                "those cards".to_owned(),
+                " until your next end step".to_owned(),
+            ),
+            Duration::UntilYourNextEndStep => {
+                (String::new(), what, " until your next end step".to_owned())
+            }
+            // "Until the end of your next turn, you may play that card", ahead of the clause.
+            Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (
+                "until the end of your next turn, ".to_owned(),
+                "that card".to_owned(),
+                String::new(),
+            ),
+            Duration::EndOfYourNextTurn if what == "them" && cards == Objects::Those => (
+                "until the end of your next turn, ".to_owned(),
+                "those cards".to_owned(),
+                String::new(),
+            ),
+            Duration::EndOfYourNextTurn => (self.duration_prefix(duration), what, String::new()),
+            // "You may play that card until you exile another card with this creature."
+            Duration::UntilAnotherExiledWithThis => {
+                let card = match what.as_str() {
+                    "it" => "that card".to_owned(),
+                    "them" => "those cards".to_owned(),
+                    _ => what,
+                };
+                let until = format!(" until you exile another card with {}", self.this);
+                (String::new(), card, until)
+            }
+            Duration::WhileControlled => (
+                String::new(),
+                what,
+                " until you lose control of the spell or the permanent it becomes".to_owned(),
+            ),
+            Duration::WhileAttached => (
+                String::new(),
+                what,
+                " until it becomes unattached".to_owned(),
+            ),
+            // "For as long as you control Hama, you may cast the exiled card."
+            Duration::WhileSource(_) if what == "it" && cards == Objects::Those => (
+                self.duration_prefix(duration),
+                "the exiled card".to_owned(),
+                String::new(),
+            ),
+            Duration::EndOfCombat | Duration::WhileSource(_) => {
+                (self.duration_prefix(duration), what, String::new())
+            }
+        }
+    }
+
     /// "Until end of turn, you may cast that card", "you may cast target card this turn", or
     /// "for as long as that card remains exiled, you may play it", with any extra casting terms,
     /// such as "until end of turn, you may play that card without paying its mana cost".
@@ -423,73 +613,9 @@ impl Ctx {
         if terms == CastTerms::PLOTTED && duration == Duration::Indefinite {
             return vec![format!("{what} becomes plotted")];
         }
-        let (before, it, after) = match duration {
-            Duration::Indefinite => {
-                let card = if what == "it" {
-                    "that card".to_owned()
-                } else {
-                    what
-                };
-                (
-                    format!("for as long as {card} remains exiled, "),
-                    "it".to_owned(),
-                    "",
-                )
-            }
-            Duration::EndOfTurn
-                if cards == Objects::Those && what == "it" && !terms.worded_this_turn =>
-            {
-                ("until end of turn, ".to_owned(), "that card".to_owned(), "")
-            }
-            Duration::EndOfTurn if what == "it" && cards == Objects::Those => {
-                (String::new(), "that card".to_owned(), " this turn")
-            }
-            // "Exile the top X cards of your library ... You may play those cards this turn."
-            Duration::EndOfTurn if what == "them" && cards == Objects::Those => {
-                (String::new(), "those cards".to_owned(), " this turn")
-            }
-            Duration::EndOfTurn => (String::new(), what, " this turn"),
-            Duration::UntilYourNextTurn => (String::new(), what, " until your next turn"),
-            Duration::UntilYourNextEndStep if what == "it" && cards == Objects::Those => (
-                String::new(),
-                "that card".to_owned(),
-                " until your next end step",
-            ),
-            Duration::UntilYourNextEndStep if what == "them" && cards == Objects::Those => (
-                String::new(),
-                "those cards".to_owned(),
-                " until your next end step",
-            ),
-            Duration::UntilYourNextEndStep => (String::new(), what, " until your next end step"),
-            // "Until the end of your next turn, you may play that card", ahead of the clause.
-            Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (
-                "until the end of your next turn, ".to_owned(),
-                "that card".to_owned(),
-                "",
-            ),
-            Duration::EndOfYourNextTurn if what == "them" && cards == Objects::Those => (
-                "until the end of your next turn, ".to_owned(),
-                "those cards".to_owned(),
-                "",
-            ),
-            Duration::EndOfYourNextTurn => (self.duration_prefix(duration), what, ""),
-            Duration::WhileControlled => (
-                String::new(),
-                what,
-                " until you lose control of the spell or the permanent it becomes",
-            ),
-            Duration::WhileAttached => (String::new(), what, " until it becomes unattached"),
-            // "For as long as you control Hama, you may cast the exiled card."
-            Duration::WhileSource(_) if what == "it" && cards == Objects::Those => (
-                self.duration_prefix(duration),
-                "the exiled card".to_owned(),
-                "",
-            ),
-            Duration::EndOfCombat | Duration::WhileSource(_) => {
-                (self.duration_prefix(duration), what, "")
-            }
-        };
+        let (before, it, after) = self.permitted_when(cards, what, duration, terms);
         self.may = true;
+        let several = it == "them" || it.ends_with("cards");
         let verb = if terms.played {
             ("play", "plays")
         } else {
@@ -502,7 +628,6 @@ impl Ctx {
         } else {
             ""
         };
-        let several = it == "them" || it.ends_with("cards");
         let free = instead_of_mana_cost(terms, several);
         let cast = self.clause(player, verb, |_| format!("{it}{after}{timing}{free}"));
         let mut clauses = vec![format!("{before}{cast}")];
@@ -511,6 +636,14 @@ impl Ctx {
                 "a spell cast this way costs {{{}}} more to cast",
                 terms.costs_more
             ));
+        }
+        if terms.any_mana {
+            let spells = if several {
+                "spells this way"
+            } else {
+                "that spell"
+            };
+            clauses.push(format!("mana of any type can be spent to cast {spells}"));
         }
         if terms.exiled_instead {
             let graveyard = self.possessive(player);

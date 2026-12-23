@@ -101,6 +101,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     bending::BY_CARD,
     block_triggers::BY_CARD,
     casting::BY_CARD,
+    casting::PERMISSIONS,
     choices::BY_CARD,
     constrained_choices::BY_CARD,
     chosen::BY_CARD,

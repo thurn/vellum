@@ -195,7 +195,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
-        | Governed::CastFromLibraryTop(_) => unreachable!("a rule change about casting"),
+        | Governed::CastFromLibraryTop { .. } => unreachable!("a rule change about casting"),
     }
 }
 

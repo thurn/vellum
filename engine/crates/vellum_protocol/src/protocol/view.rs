@@ -465,6 +465,8 @@ pub struct ObjectView {
     /// cost, as affinity for artifacts does. The card in hand shows it in place of the printed.
     /// In a graveyard, told to every player: the mayhem cost of a card that its discarder may
     /// cast from there this turn in no other way (CR 702.187b).
+    /// On top of the viewer's library, where they may cast it for life rather than its mana
+    /// cost (CR 118.9): the life, as "4 life".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
     /// On the battlefield: its face up has a mana ability ([CR 605.1a]): "An activated ability

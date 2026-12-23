@@ -1,0 +1,63 @@
+//! The names the facts give players, objects, amounts and rules, from their enum variants.
+
+use std::fmt::Debug;
+
+use serde_json::Value;
+use vellum_card::{Amount, Governed, Objects, Players};
+
+use super::Shape;
+
+/// The rule an instruction changes. A permission to cast from the top of a library for life has
+/// a name of its own: the life is the only way to pay there, so the oracles ask nothing of it.
+pub(crate) fn rule_fact(what: &Governed) -> String {
+    if let Governed::CastFromLibraryTop { pay_life: true, .. } = what {
+        "CastFromLibraryTopForLife".to_owned()
+    } else {
+        variant(what)
+    }
+}
+
+pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
+    match *players {
+        Players::ThatPlayer => shape
+            .that_player
+            .clone()
+            .unwrap_or_else(|| "ThatPlayer".to_owned()),
+        Players::Target(i) => format!("Target {}", i.get()),
+        Players::ControllerOf(objects) => format!("ControllerOf {}", objects_name(&objects)),
+        Players::OwnerOf(objects) => format!("OwnerOf {}", objects_name(&objects)),
+        Players::Enchanted => "Enchanted".to_owned(),
+        Players::DefendingPlayer => "DefendingPlayer".to_owned(),
+        Players::GiftRecipient => "GiftRecipient".to_owned(),
+        Players::Chosen => "Chosen".to_owned(),
+        Players::MostLife => "MostLife".to_owned(),
+        Players::SubgameNonwinners => "SubgameNonwinners".to_owned(),
+        Players::EachOther(players) => format!("EachOther {}", players_name(players, shape)),
+        Players::You | Players::EachOpponent | Players::EachPlayer => variant(players),
+    }
+}
+
+pub(crate) fn objects_name(objects: &Objects) -> String {
+    match *objects {
+        Objects::Target(i) => format!("Target {}", i.get()),
+        Objects::InZoneOf { zone, .. } => format!("InZoneOf {}", variant(&zone)),
+        Objects::All { zone, .. } => format!("All {}", variant(&zone)),
+        _ => variant(objects),
+    }
+}
+
+pub(crate) fn amount_value(amount: &Amount) -> Value {
+    match *amount {
+        Amount::Fixed(n) => Value::from(n),
+        _ => Value::from(variant(amount)),
+    }
+}
+
+/// The name of a value's enum variant, from its `Debug` form.
+pub(crate) fn variant(value: &impl Debug) -> String {
+    let debug = format!("{value:?}");
+    let end = debug
+        .find(|c: char| !c.is_alphanumeric() && c != '_')
+        .unwrap_or(debug.len());
+    debug[..end].to_owned()
+}

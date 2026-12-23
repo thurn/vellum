@@ -162,7 +162,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
-        | Governed::CastFromLibraryTop(_)
+        | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_) => unreachable!("a combat rule"),
     }

@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 
 use super::PlayerRules;
 
+mod ability_sources;
 mod another_cost;
 mod assigns;
 mod blocked_by;
@@ -17,6 +18,7 @@ mod hand_size;
 mod spell_cost;
 mod when;
 mod words;
+pub use ability_sources::AbilitySources;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use hand_size::HandSize;
@@ -352,7 +354,18 @@ pub enum Governed {
     /// characteristics. Made with [`When::AsUsual`], as Augur of Autumn and Vizier of the
     /// Menagerie (creature spells) and Mystic Forge (artifact and colorless nonland spells)
     /// say it.
-    CastFromLibraryTop(Filter),
+    ///
+    /// With `pay_life`, "If you cast a spell this way, pay life equal to its mana value rather
+    /// than pay its mana cost.": an alternative cost ([CR 118.9]), which the permission asks
+    /// for, so the spell is cast from there for no other. X is 0 (see CR 107.3b). The cast is
+    /// offered only to a player with that much life ([CR 119.4]): "If a cost or effect allows
+    /// a player to pay an amount of life greater than 0, the player may do so only if their
+    /// life total is greater than or equal to the amount of the payment." Gwenom, Remorseless
+    /// says it.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    CastFromLibraryTop { spells: Filter, pay_life: bool },
     /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
     /// Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player
     /// checks each creature they control to see whether it's affected by any restrictions
@@ -496,7 +509,7 @@ impl Governed {
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
-            | Governed::CastFromLibraryTop(_)
+            | Governed::CastFromLibraryTop { .. }
             | Governed::TriggersAgain { .. }
             | Governed::CastExiledWithThis { .. }
             | Governed::SpendAsAnyColor(_) => None,
@@ -511,39 +524,6 @@ pub static AFFINITY_FOR_ARTIFACTS: RuleChange =
         zone: crate::ids::Zone::Battlefield,
         filter: Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
     }));
-
-/// The sources whose activated abilities a [`Governed::ActivateAbilities`] is about.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AbilitySources {
-    /// Those with a name, wherever they are, as "sources with the chosen name" says.
-    Named(Named),
-    /// The permanents a filter accepts, read for the controller of the permanent that makes
-    /// the change, as "artifacts" in "Activated abilities of artifacts can't be activated."
-    /// says. A filter that names a card type without "card", "spell" or "source" means only
-    /// permanents ([CR 109.2](https://yawgatog.com/resources/magic-rules/#R1092)): "If a spell
-    /// or ability uses a description of an object that includes a card type or subtype, but
-    /// doesn't refer to a specific zone or include the word 'card,' 'spell,' 'source,' or
-    /// 'scheme,' it means a permanent of that card type or subtype on the battlefield." So an
-    /// artifact card's cycling in a hand is not stopped.
-    Matching(Filter),
-    /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
-    /// artifact" says.
-    AttachedTo,
-    /// Every source, wherever it is, as "Abilities you activate" says.
-    Any,
-}
-
-impl AbilitySources {
-    /// The sources in words, as a description of a game names them.
-    const fn words(self) -> &'static str {
-        match self {
-            AbilitySources::Named(_) => "sources with a chosen name",
-            AbilitySources::Matching(_) => "some permanents",
-            AbilitySources::AttachedTo => "the permanent it is attached to",
-            AbilitySources::Any => "any source",
-        }
-    }
-}
 
 /// The sources a [`Governed::ActivateAbilities`] or [`Governed::CastNamed`] names, by their
 /// names.
@@ -757,10 +737,21 @@ impl RuleChange {
             (Governed::PlayLandsFrom(zone), _) => {
                 format!("able to play lands from their {zone:?}")
             }
-            (Governed::CastFromLibraryTop(filter), _) => {
+            (
+                Governed::CastFromLibraryTop {
+                    spells: filter,
+                    pay_life,
+                },
+                _,
+            ) => {
                 format!(
-                    "able to cast {} from the top of their library",
-                    spells(filter)
+                    "able to cast {} from the top of their library{}",
+                    spells(filter),
+                    if pay_life {
+                        " for life equal to their mana values"
+                    } else {
+                        ""
+                    }
                 )
             }
             (Governed::UntapDuringUntapStepOf { .. }, _) => {

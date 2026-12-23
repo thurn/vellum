@@ -110,6 +110,9 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
     }
     let others: &[Duration] = match duration {
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextEndStep],
+        // One until another card is exiled also lasts for good, which shows as that card is,
+        // or until this turn ends, which shows on the next.
+        Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite, Duration::EndOfTurn],
         // One bound to the source lasts past the turn, and ends once the source leaves.
         Duration::WhileSource(_) => &[Duration::EndOfTurn, Duration::Indefinite],
         _ => &[],
@@ -124,7 +127,7 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
 }
 
 /// "During your turn", dropped, and waterbending for the mana value replaced by a free cast and
-/// by the mana cost.
+/// by the mana cost. Mana of any type for the spell becomes mana of its own colors.
 fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     let mut out = Vec::new();
     if terms.during_your_turn {
@@ -144,6 +147,10 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         };
         out.push(("for nothing instead", cost.free()));
         out.push(("for its mana cost", cost));
+    }
+    if terms.any_mana {
+        let any_mana = false;
+        out.push(("paying its own colors", CastTerms { any_mana, ..terms }));
     }
     out
 }

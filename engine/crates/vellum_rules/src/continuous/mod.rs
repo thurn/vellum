@@ -505,8 +505,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "Until it becomes unattached" (see CR 702.151b): the rules end it as they unattach
         // the object or attach it to something else.
         vellum_card::Duration::WhileAttached => Duration::WhileAttached,
-        // "Until end of combat" (see CR 500.5a): it ends as the combat phase ends.
         vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
+        vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
         // duration that asks for control names the player who controls the ability now.
         vellum_card::Duration::WhileSource(bound) => {

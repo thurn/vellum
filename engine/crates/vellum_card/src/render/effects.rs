@@ -15,7 +15,7 @@ use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::cost::{CostAction, CostPart};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop, Taken};
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
@@ -287,6 +287,15 @@ impl Ctx {
             } => self.reveal_until_then(player, filter, *then),
             Effect::Dig {
                 player,
+                library,
+                look,
+                take: Taken::FaceDown(n),
+                rest,
+                ..
+            } => self.dig_face_down(player, library, look, n, rest),
+            Effect::Dig {
+                player,
+                library: _,
                 look,
                 take,
                 top,

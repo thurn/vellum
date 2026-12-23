@@ -275,10 +275,11 @@ pub enum Effect {
     /// up to `top`) on top of their library in any order, and the rest where [`LibraryRest`]
     /// names. Looking at cards of a library is an exception to
     /// [CR 401.2](https://yawgatog.com/resources/magic-rules/#R4012): "Players can't look at
-    /// or change the order of cards in a library." With fewer cards in the library, the player
-    /// looks at them all and follows the instructions in order for the cards there (CR 609.3).
+    /// or change the order of cards in a library." A player looks at all of a smaller library
+    /// (CR 609.3). `library` is another player's, as "target opponent's library", if it is given.
     Dig {
         player: Players,
+        library: Option<&'static Players>,
         look: Amount,
         take: Taken,
         top: u8,

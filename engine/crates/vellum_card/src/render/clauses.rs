@@ -382,6 +382,7 @@ impl Ctx {
             .or_else(|| self.exile_until_then_bottom(effects))
             .or_else(|| self.counters_named_x(effects))
             .or_else(|| self.exile_run(effects))
+            .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.revealed_by_each(effects))
             .or_else(|| self.revealed_to_hand(effects))
             .or_else(|| self.may_instead_after_clash(effects))

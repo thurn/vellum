@@ -541,8 +541,8 @@ impl RuleKind {
             (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
                 for_players(RuleKind::PlayLandsFrom)
             }
-            (Governed::CastFromLibraryTop(filter), When::AsUsual) => {
-                if !of_a_spells_characteristics(filter) {
+            (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::CastFromLibraryTop)
@@ -577,7 +577,7 @@ impl RuleKind {
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
                 | Governed::CastExiledWithThis { .. }
-                | Governed::CastFromLibraryTop(_)
+                | Governed::CastFromLibraryTop { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_),
                 _,

@@ -391,7 +391,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::AbilityCostReduction,
     );
     found |= Capabilities::when(
-        matches!(rule.what, Governed::AlternativeCost { .. }),
+        matches!(
+            rule.what,
+            Governed::AlternativeCost { .. } | Governed::CastFromLibraryTop { pay_life: true, .. }
+        ),
         Capability::AlternativeCostRule,
     ) | Capabilities::when(
         crate::rule_changes::RuleKind::of(rule)
@@ -401,7 +404,8 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found |= Capabilities::when(
         matches!(
             rule.what,
-            Governed::PlayLandsFrom(vellum_card::Zone::Library) | Governed::CastFromLibraryTop(_)
+            Governed::PlayLandsFrom(vellum_card::Zone::Library)
+                | Governed::CastFromLibraryTop { .. }
         ) || matches!(rule.what, Governed::Player(changes)
         if changes.intersects(
             PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED)

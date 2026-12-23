@@ -13,12 +13,14 @@ use crate::{names, props};
 mod cast_limit;
 mod harmonize;
 mod next_turn;
+mod permissions;
 mod sneak;
 mod storm;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub use harmonize::HARMONIZE;
 pub use next_turn::NEXT_TURN;
+pub(crate) use permissions::BY_CARD as PERMISSIONS;
 pub use sneak::SNEAK;
 pub use storm::STORM;
 

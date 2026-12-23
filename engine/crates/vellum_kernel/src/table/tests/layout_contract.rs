@@ -120,6 +120,8 @@ fn numbers() {
         (Capability::ReadsRevealed, 146),
         (Capability::FlashConditions, 147),
         (Capability::CastsExiled, 148),
+        (Capability::AnyTypeMana, 149),
+        (Capability::UntilAnotherExiled, 150),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -424,6 +426,7 @@ fn durations() {
         (Duration::EndOfCombat, 5),
         (Duration::WhileSourceHere, 6),
         (Duration::WhileSourceTapped, 7),
+        (Duration::UntilAnotherExiled, 8),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

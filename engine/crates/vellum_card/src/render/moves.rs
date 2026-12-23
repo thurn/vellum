@@ -13,20 +13,37 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
-    /// A dig that exiles one card face down, as hideaway's trigger does: "Look at the top
-    /// four cards of your library. Exile one of them face down and put the rest on the bottom
-    /// of your library in a random order."
-    pub(super) fn dig_exile_one(
+    /// "Look at the top four cards of your library. Exile one of them face down and put the rest
+    /// on the bottom of your library in a random order.", or of another player's library, "look
+    /// at the top nine cards of target opponent's library, exile two of them face down, then
+    /// put the rest on the bottom of their library in a random order".
+    pub(super) fn dig_face_down(
         &mut self,
         player: Players,
-        looks: String,
+        library: Option<&'static Players>,
+        look: Amount,
+        n: u8,
         rest: LibraryRest,
     ) -> Vec<String> {
+        let cards = super::words::number(n);
+        self.plural = n != 1;
+        if let Some(&library) = library {
+            return vec![self.clause(player, ("look", "looks"), |c| {
+                let top = c.top_cards(library, look);
+                let exile = c.verb("exile", "exiles");
+                let put = c.verb("put", "puts");
+                let rest = dig_rest_place(rest, "their");
+                format!("at {top}, {exile} {cards} of them face down, then {put} the rest {rest}")
+            })];
+        }
+        let looks = self.clause(player, ("look", "looks"), |c| {
+            format!("at {}", c.top_cards(player, look))
+        });
         let exile = self.clause(player, ("exile", "exiles"), |c| {
             let put = c.verb("put", "puts");
             let library = c.possessive(player);
             let rest = dig_rest_place(rest, &library);
-            format!("one of them face down and {put} the rest {rest}")
+            format!("{cards} of them face down and {put} the rest {rest}")
         });
         vec![looks, exile]
     }

@@ -1,7 +1,8 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
 use crate::PutOnto;
-use crate::effect::{Effect, Objects};
+use crate::continuous::Duration;
+use crate::effect::{Effect, LibraryOrder, LibraryRest, Objects, Taken};
 
 use super::{Checked, Malformed};
 
@@ -291,4 +292,50 @@ impl super::Scope<'_> {
             | Objects::Other(_) => self.unmoved(objects),
         }
     }
+}
+
+/// A look at the top of a library ([`Effect::Dig`]). Only the exile of cards face down is
+/// built for a library apart from the looker's: every other way takes cards into the looker's
+/// own hand or puts them in an order.
+pub(super) const fn dig(effect: &Effect) -> Checked {
+    let Effect::Dig {
+        library,
+        take,
+        top,
+        rest,
+        ..
+    } = effect
+    else {
+        return Ok(());
+    };
+    match (take, rest) {
+        (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Random)) if *top == 0 => Ok(()),
+        (Taken::FaceDown(_), _) => Err(Malformed::Dig),
+        _ if library.is_some() => Err(Malformed::Dig),
+        _ => Ok(()),
+    }
+}
+
+/// Whether `effect` lasts until its source exiles another card but is no permission to play one:
+/// only a permission to play a card exiled with the source knows which card is "another".
+pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Modify {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        } | Effect::ChangeText {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        } | Effect::ChangeRule {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        } | Effect::ChangeMana {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        } | Effect::BecomeCopy {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        }
+    )
 }

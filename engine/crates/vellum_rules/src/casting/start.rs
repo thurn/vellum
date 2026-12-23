@@ -8,6 +8,8 @@
 //!
 //! Implements: CR 608.2g
 
+use std::num::NonZeroU16;
+
 use vellum_card::{Amount, CastFace, CastTerms, Objects, OptionKind, PermitStatus, Players};
 use vellum_kernel::reference::Spell;
 
@@ -392,7 +394,9 @@ fn grant<L: Layout>(
         replacement: terms
             .exiled_instead
             .then_some(MoveReplacement::ExileInsteadOfGraveyard),
-        unavailable_on_turn: terms.later_turns.then(|| game.state.turn().number()),
+        unavailable_on_turn: (terms.later_turns)
+            .then(|| NonZeroU16::new(game.state.turn().number()))
+            .flatten(),
         free: terms.free,
         // The definition check holds `instead` to generic mana.
         instead: if terms.waterbends_mana_value {
@@ -402,6 +406,7 @@ fn grant<L: Layout>(
         },
         during_your_turn: terms.during_your_turn,
         plays_land: terms.played,
+        any_mana: terms.any_mana,
         status: terms.status,
     };
     permit(game, resolution, object, terms, duration)
@@ -525,6 +530,10 @@ pub(crate) fn begin_on_spell<L: Layout>(
         let cost = Continuous::Cost(spell, CostChange::Waterbend(bends));
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
+    if terms.any_mana {
+        let cost = Continuous::Cost(spell, CostChange::AnyType);
+        s.start_effect(source, cost, Duration::Indefinite)?;
+    }
     if let Some(replacement) = terms.replacement {
         let goes = Continuous::Move(spell.into(), replacement);
         s.start_effect(source, goes, Duration::Indefinite)?;
@@ -595,6 +604,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         }
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
+        vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         vellum_card::Duration::UntilYourNextTurn
         | vellum_card::Duration::WhileControlled
         | vellum_card::Duration::WhileAttached

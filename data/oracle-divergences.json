@@ -971,5 +971,12 @@
     "scenario": "Superior Spider-Man exiles nothing once the copied card has left",
     "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
     "reason": "XMage's SuperiorSpiderManCopyEffect names the copied card by its ID alone (a FixedTarget with a dynamic zone change counter), so it exiles the card from its owner's hand after the copied Gravedigger's trigger has returned it there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Black Cat, Cunning Thief",
+    "scenario": "Black Cat exiles the one card left in the library",
+    "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
+    "reason": "XMage asks for exactly two cards and exiles none when the library holds only one. Exiling two cards is impossible, so the player exiles the one there is."
   }
 ]

@@ -56,7 +56,12 @@ from .card_facts import (
 from . import xmage_counters, xmage_start
 from .xmage_start import declined_transforms, life_setup
 from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
-from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
+from .xmage_exile import asked_costs
+from .xmage_payment import (
+    REPEATED,
+    Payments,
+    cast_choices,
+)
 from .xmage_meld import meld_partner
 from .xmage_trace import (
     Combat,
@@ -619,7 +624,7 @@ class Exporter:
                 self.cards,
                 who,
                 card,
-                chosen.costs,
+                asked_costs(self.cards, chosen.costs),
                 cost_face,
                 at=self.at(p),
                 asks_replicate=bool(following and following[0].purpose in REPEATED),
@@ -723,7 +728,7 @@ class Exporter:
         self.prepare(who, p, starts=not text.startswith(("Foretell", "Plot")))
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         self.pay(who, p, card if taps_itself else None)
-        remove_any_counters(self, who, written, how, index)
+        xmage_counters.remove_any_counters(self, who, written, how, index)
         xmage_counters.activated(self, written, how, index)
         activated_take(self, card, how, index)
         if text.startswith("Plot"):

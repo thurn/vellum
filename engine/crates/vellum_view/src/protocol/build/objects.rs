@@ -17,6 +17,12 @@ pub(super) fn cost_to_cast<L: Layout>(
     slot: L::Slot,
 ) -> Option<String> {
     let object = obs.object(slot);
+    // A card the viewer may cast from the top of their library for life rather than its mana
+    // cost (see CR 118.9) shows the life: "4 life".
+    if object.zone() == Zone::Library && obs.knows(slot) {
+        return vellum_engine::library_life_cost(obs.shown(), t, obs.viewer(), slot)
+            .map(|life| format!("{life} life"));
+    }
     let cost = if object.zone() == Zone::Exile {
         vellum_engine::cost_from_exile(obs.shown(), t, obs.viewer(), slot)
     } else if object.owner() == Some(obs.viewer())

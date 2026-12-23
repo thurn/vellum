@@ -10,13 +10,15 @@ use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
     Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, Condition,
     Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification, Objects,
-    Players, TargetSpec, TriggerEvent, Words,
+    TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
 mod arrival;
 mod costs;
+mod names;
 mod parts;
+use names::{amount_value, objects_name, players_name, rule_fact, variant};
 use parts::{
     KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, take_fact, target_facts,
 };
@@ -703,7 +705,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             }
         }
         Effect::ChangeRule { rule, .. } => {
-            out.rule = Some(variant(&rule.what));
+            out.rule = Some(rule_fact(&rule.what));
             if let Governed::BlocksIfAble { blockers, .. } = rule.what {
                 out.objects = Some(objects_name(&blockers));
             }
@@ -711,49 +713,4 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         _ => {}
     }
     out
-}
-
-fn players_name(players: &Players, shape: &Shape) -> String {
-    match *players {
-        Players::ThatPlayer => shape
-            .that_player
-            .clone()
-            .unwrap_or_else(|| "ThatPlayer".to_owned()),
-        Players::Target(i) => format!("Target {}", i.get()),
-        Players::ControllerOf(objects) => format!("ControllerOf {}", objects_name(&objects)),
-        Players::OwnerOf(objects) => format!("OwnerOf {}", objects_name(&objects)),
-        Players::Enchanted => "Enchanted".to_owned(),
-        Players::DefendingPlayer => "DefendingPlayer".to_owned(),
-        Players::GiftRecipient => "GiftRecipient".to_owned(),
-        Players::Chosen => "Chosen".to_owned(),
-        Players::MostLife => "MostLife".to_owned(),
-        Players::SubgameNonwinners => "SubgameNonwinners".to_owned(),
-        Players::EachOther(players) => format!("EachOther {}", players_name(players, shape)),
-        Players::You | Players::EachOpponent | Players::EachPlayer => variant(players),
-    }
-}
-
-fn objects_name(objects: &Objects) -> String {
-    match *objects {
-        Objects::Target(i) => format!("Target {}", i.get()),
-        Objects::InZoneOf { zone, .. } => format!("InZoneOf {}", variant(&zone)),
-        Objects::All { zone, .. } => format!("All {}", variant(&zone)),
-        _ => variant(objects),
-    }
-}
-
-fn amount_value(amount: &Amount) -> Value {
-    match *amount {
-        Amount::Fixed(n) => Value::from(n),
-        _ => Value::from(variant(amount)),
-    }
-}
-
-/// The name of a value's enum variant, from its `Debug` form.
-fn variant(value: &impl Debug) -> String {
-    let debug = format!("{value:?}");
-    let end = debug
-        .find(|c: char| !c.is_alphanumeric() && c != '_')
-        .unwrap_or(debug.len());
-    debug[..end].to_owned()
 }

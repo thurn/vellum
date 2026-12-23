@@ -1,12 +1,13 @@
 """Casts the XMage exporter makes with an ability of the card itself, from the graveyard or
-exile: flashback, harmonize and a foretold card's "Foretell {cost}"."""
+exile: flashback, harmonize and a foretold card's "Foretell {cost}". Also the casts from the top
+of a library that XMage asks nothing about."""
 
 from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Json, Unsupported
+from .card_facts import FREE, Cards, Json, Unsupported
 from .xmage_java import activate_on_stack, java_string
 
 if TYPE_CHECKING:
@@ -162,3 +163,16 @@ def object_only_payment(who: str, payment: ObjectPayment) -> list[str]:
         *(f"addTarget({who}, {java_string(card)});" for card, _ in payment.objects),
         *(f"setChoice({who}, {java_string(card)});" for card in payment.delve),
     ]
+
+
+def asked_costs(cards: Cards, costs: int) -> int:
+    """The casting options among `costs` that XMage asks about. A spell cast from the top of a
+    library for life rather than its mana cost has no other way to be cast from there, so XMage
+    pays the life without offering a menu, where Vellum names the cost as it does any that a rule
+    gives (`Castings::FREE`)."""
+    for_life = any(
+        i.get("rule") == "CastFromLibraryTopForLife"
+        for card in cards.faces
+        for i in cards.instructions(card)
+    )
+    return costs & ~FREE if for_life else costs

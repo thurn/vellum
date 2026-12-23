@@ -448,6 +448,7 @@ fn the_operands_of_every_entry_are_checked() {
     }))];
     const DIG: &[Ability] = &[Ability::spell().effect(&Effect::Dig {
         player: you(),
+        library: None,
         look: Amount::ManaValue(target()),
         take: taken_into_hand(1),
         top: 0,
@@ -789,6 +790,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
 
 mod bending;
 mod dice;
+mod dig;
 mod distinct;
 mod flanking;
 mod mill;

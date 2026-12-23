@@ -18,6 +18,7 @@ const LANDS: Objects = permanents(Filter::All(&[
 pub static CARD: CardDef = Printed::SeismicSense
     .abilities(&[Ability::spell().effect(&Effect::Dig {
         player: you(),
+        library: None,
         look: Amount::Count(&LANDS),
         take: Taken::Choose(&may_reveal_into_hand(Filter::AnyOf(&[
             Filter::Types(Types::CREATURE),

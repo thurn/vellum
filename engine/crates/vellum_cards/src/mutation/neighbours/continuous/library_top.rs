@@ -1,0 +1,26 @@
+//! Neighbours of a permission to cast spells from the top of a library
+//! ([`Governed::CastFromLibraryTop`]).
+
+use vellum_card::{Filter, Governed};
+
+/// The permission for other spells (`filters`), and for the mana cost where it asks for life.
+/// The other way round is no neighbour: a permission that says nothing of its cost names no
+/// life to pay.
+pub(super) fn neighbours(
+    filters: Vec<(String, Filter)>,
+    spells: Filter,
+    pay_life: bool,
+) -> Vec<(String, Governed)> {
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, spells)| (name, Governed::CastFromLibraryTop { spells, pay_life }))
+        .collect();
+    if pay_life {
+        let pays_mana = Governed::CastFromLibraryTop {
+            spells,
+            pay_life: false,
+        };
+        out.push(("paying the mana cost".to_owned(), pays_mana));
+    }
+    out
+}

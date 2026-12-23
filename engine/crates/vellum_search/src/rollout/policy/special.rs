@@ -4,6 +4,7 @@ use super::{
     Candidate, Candidates, Capability, Choice, Decision, DecisionKind, Layout, Opt, Pick, Policy,
     Queue,
 };
+use crate::bounded::Quantity as _;
 
 /// Specialized scoring is reached only in games whose cards need it. The common
 /// scoring loop has no ability-use test in its priority or target candidate scores.
@@ -61,6 +62,15 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
         && p.t.can(Capability::Dungeons)
         && p.t.can(Capability::AlternativeCostRule)
         && super::super::dungeon::repeated_venture(p, slot)
+    {
+        return None;
+    }
+    // A cast for life from the top of a library is held back as a costly Phyrexian payment is.
+    if p.t.can(Capability::LibraryTop)
+        && let Opt::Cast { slot, costs, .. } = o
+        && costs.is_free()
+        && let Some(life) = vellum_engine::library_life_cost(p.obs.shown(), p.t, p.me, slot)
+        && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
     {
         return None;
     }

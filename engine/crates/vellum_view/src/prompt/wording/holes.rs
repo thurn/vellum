@@ -40,4 +40,6 @@ pub enum Does {
     ChooseOpponent,
     /// An entering permanent asks for the color it will remember.
     ColorAsEnters,
+    /// A look that exiles several of the cards face down.
+    ExileFaceDown,
 }

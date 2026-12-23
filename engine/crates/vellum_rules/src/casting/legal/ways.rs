@@ -16,7 +16,7 @@ use crate::table::{Capability, GameTable};
 use super::super::costs::{From, option_sets, x_range_start};
 use super::super::start;
 use super::super::{commander, graveyard, land};
-use super::{Situation, copies};
+use super::{Situation, copies, library_top};
 
 mod granted;
 mod printed;
@@ -429,7 +429,7 @@ fn graveyard_permits<L: Layout>(
     costs: Castings,
 ) -> bool {
     if s.object(slot).zone() == Zone::Library {
-        return library_top_permits(s, t, player, face);
+        return library_top::permits(s, t, player, face, false);
     }
     (t.can(Capability::GraveyardCasts)
         && self_graveyard_permission(s, t, player, slot, face).is_some())
@@ -509,51 +509,6 @@ const ELSEWHERE: [Capability; 4] = [
     Capability::CastsExiled,
 ];
 
-/// The top card of `player`'s library, if a rule change in force for them lets them cast a
-/// face of it from there, as "You may cast creature spells from the top of your library."
-/// does (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
-/// that player to cast it". The rule's filter reads the face's own characteristics. Out of
-/// line: only a game with such a rule comes here.
-///
-/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
-fn library_top_source<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
-    let Some(top) = s.library_cards_from_top(player).next() else {
-        return Bitboard::EMPTY;
-    };
-    let castable = copies::castable_def(s, t, top, From::Priority).is_some_and(|def| {
-        def.face_ixs()
-            .map(|f| def.face(f))
-            .any(|face| face.playable() && library_top_permits(s, t, player, face))
-    });
-    if castable {
-        Bitboard::single(top)
-    } else {
-        Bitboard::EMPTY
-    }
-}
-
-/// Whether a rule change in force for `player` lets them cast `face` from the top of their
-/// library: its filter accepts the spell's own characteristics (see CR 601.3).
-#[cold]
-#[inline(never)]
-fn library_top_permits<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
-    s.rules_for(player)
-        .common(t.rules_of(RuleKind::CastFromLibraryTop))
-        .iter()
-        .any(|id| {
-            let Governed::CastFromLibraryTop(spells) = t.rule(id).what else {
-                unreachable!("a rule of kind CastFromLibraryTop");
-            };
-            rule_change::accepts(spells, face, 0)
-        })
-}
-
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
 /// flashback cost, their own static ability, or a permanent's permission, the top card of
 /// their library if a rule change lets them cast it, and the cards a permanent that exiled them
@@ -569,7 +524,7 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
         cards |= printed_graveyard_sources(s, t, player);
     }
     if !t.rules_of(RuleKind::CastFromLibraryTop).is_empty() {
-        cards |= library_top_source(s, t, player);
+        cards |= library_top::source(s, t, player);
     }
     cards | super::super::exiled::castable_from_exile(s, t, player)
 }

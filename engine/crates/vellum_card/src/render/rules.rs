@@ -288,10 +288,8 @@ impl Ctx {
                 return format!("{who} may play lands from {place}");
             }
             // "You may cast creature spells from the top of your library."
-            Governed::CastFromLibraryTop(filter) => {
-                let spells = self.noun(filter, Kind::Spell).every(Kind::Spell, true);
-                let whose = self.possessive(rule.players);
-                return format!("{who} may cast {spells} from the top of {whose} library");
+            Governed::CastFromLibraryTop { spells, pay_life } => {
+                return self.cast_from_library_top(rule.players, spells, pay_life);
             }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
             Governed::KeyedCost {
@@ -457,7 +455,7 @@ impl Ctx {
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
             | Governed::CastExiledWithThis { .. }
-            | Governed::CastFromLibraryTop(_)
+            | Governed::CastFromLibraryTop { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::LegendRule(_) => unreachable!("a combat rule"),
         }

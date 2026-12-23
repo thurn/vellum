@@ -130,7 +130,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
-        | Governed::CastFromLibraryTop(_)
+        | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_) => Err(Unchecked::Rule),
     }

@@ -349,7 +349,7 @@ fn a_later_turn_cast_permission_marks_only_its_holder_and_opens_next_turn() {
         .unwrap();
     let source = state.card_behind(slot).unwrap();
     let terms = Permission {
-        unavailable_on_turn: Some(state.turn().number()),
+        unavailable_on_turn: std::num::NonZeroU16::new(state.turn().number()),
         ..Permission::new(Seat::P0)
     };
     state

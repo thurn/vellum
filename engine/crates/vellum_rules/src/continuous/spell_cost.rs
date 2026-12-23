@@ -46,8 +46,13 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     } else {
         changed_cost(s, t, of_kind, player, spell, face, x, cost)?
     };
-    // "Mana of any type can be spent to cast those spells", of the total as it stands.
-    if t.can(Capability::CastsExiled) && s.paid_with_any_type(s.object_ref(spell)) {
+    // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
+    // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
+    // (see CR 107.4f).
+    if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
+        && cost.phyrexian() == 0
+        && s.paid_with_any_type(s.object_ref(spell))
+    {
         return Ok(cost.as_any_type());
     }
     Ok(cost)

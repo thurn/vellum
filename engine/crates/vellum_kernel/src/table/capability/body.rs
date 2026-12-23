@@ -56,6 +56,10 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                 matches!(
                     instruction,
                     Effect::Keyword(vellum_card::KeywordEffect::ExileFaceDown(_))
+                        | Effect::Dig {
+                            take: vellum_card::Taken::FaceDown(_),
+                            ..
+                        }
                         | Effect::Search {
                             found: vellum_card::Found::ExileFaceDown,
                             ..
@@ -156,11 +160,20 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
         }
-        if let Effect::PermitCast { terms, .. } = instruction
-            && terms.waterbends_mana_value
+        if let Effect::PermitCast {
+            duration, terms, ..
+        } = instruction
         {
-            // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
-            walked.set(walked.get() | Capability::PaysWithObjects.bit());
+            if terms.waterbends_mana_value {
+                // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
+                walked.set(walked.get() | Capability::PaysWithObjects.bit());
+            }
+            let any_mana = Capabilities::when(terms.any_mana, Capability::AnyTypeMana);
+            let until = Capabilities::when(
+                *duration == vellum_card::Duration::UntilAnotherExiledWithThis,
+                Capability::UntilAnotherExiled,
+            );
+            walked.set(walked.get() | any_mana | until);
         }
         if let Effect::Modify { duration, .. }
         | Effect::ChangeText { duration, .. }

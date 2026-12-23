@@ -533,6 +533,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         }
         crate::continuous::Duration::WhileAttached => " until it becomes unattached".to_owned(),
         crate::continuous::Duration::EndOfCombat => " until end of combat".to_owned(),
+        crate::continuous::Duration::UntilAnotherExiledWithThis => {
+            format!(" until you exile another card with {this}")
+        }
         crate::continuous::Duration::WhileSource(bound) => {
             format!(" {}", source_bound(bound, this))
         }

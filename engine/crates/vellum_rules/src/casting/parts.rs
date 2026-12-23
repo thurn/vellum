@@ -266,6 +266,11 @@ fn spell_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
+    if t.can(Capability::LibraryTop)
+        && !super::life_for_mana::payable(s, t, player, slot, face, costs)
+    {
+        return Ok(false);
+    }
     if moving::has_moving_parts(t, face, costs) {
         return moving::payable(s, t, player, slot, face, costs);
     }
