@@ -739,6 +739,6 @@ fn void_reads_whether_what_left_was_a_land() {
     g.give(them, "Test Bear", Zone::Battlefield);
     cast_from_library(&mut g, me, "Test Wipe", None);
     assert_eq!(draws(&mut g), 1, "an opponent's nonland permanent left");
-    g.s.begin_turn(&g.t).unwrap();
+    next_turn(&mut g, me);
     assert_eq!(draws(&mut g), 0, "the turn clears it");
 }
