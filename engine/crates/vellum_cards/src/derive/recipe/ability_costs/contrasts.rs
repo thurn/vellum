@@ -272,23 +272,18 @@ fn gain_life(
     true
 }
 
-#[allow(clippy::too_many_arguments)]
-fn emit_condition_openings(
-    def: &'static CardDef,
-    place: Place,
-    face_name: &'static str,
-    source: &'static str,
-    index: u8,
-    ability: &Ability,
-    fixed: ManaCost,
-    lands: &[Permanent],
-    all_battlefield_tap: bool,
-    kind: ActivatedCondition,
-    openings: &mut Vec<Opening>,
-) {
-    let apply = |out: &mut Opening, satisfied: bool, base_lands: &[Permanent]| -> bool {
-        let mut res = base_lands.to_vec();
-        match kind {
+impl ActivatedCondition {
+    /// Set up `lands` and a position where the condition is met, or just misses being met where
+    /// `satisfied` is false. False where no such position can be set up.
+    fn arrange(
+        self,
+        out: &mut Opening,
+        def: &'static CardDef,
+        satisfied: bool,
+        lands: &[Permanent],
+    ) -> bool {
+        let mut res = lands.to_vec();
+        match self {
             ActivatedCondition::EmptyHand => {
                 out.start.setup.players[P0.index()].hand = if satisfied {
                     &[]
@@ -323,6 +318,25 @@ fn emit_condition_openings(
             ActivatedCondition::LifeGained(n) => return gain_life(out, def, n, satisfied, res),
         }
         true
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_condition_openings(
+    def: &'static CardDef,
+    place: Place,
+    face_name: &'static str,
+    source: &'static str,
+    index: u8,
+    ability: &Ability,
+    fixed: ManaCost,
+    lands: &[Permanent],
+    all_battlefield_tap: bool,
+    kind: ActivatedCondition,
+    openings: &mut Vec<Opening>,
+) {
+    let apply = |out: &mut Opening, satisfied: bool, lands: &[Permanent]| {
+        kind.arrange(out, def, satisfied, lands)
     };
 
     let activate = Stimulus::Try(Action::activate(P0, source, index));
