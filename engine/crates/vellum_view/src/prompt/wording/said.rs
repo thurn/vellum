@@ -600,7 +600,7 @@ impl Holes<'_> {
             Purpose::MayDamage => {
                 let count = i64::from(self.count);
                 Said::may(match (self.source, what) {
-                    (Some(source), Some(card)) => Msg::prompt_may_damage_title(card, count, source),
+                    (Some(source), Some(card)) => Msg::prompt_may_damage_title(source, count, card),
                     _ => Msg::prompt_may_damage_unnamed(count),
                 })
             }
