@@ -39,7 +39,8 @@ const CARDS_LEAVE_TOGETHER: &[Scenario] = &[
             ME.activates(CRYPT, 0),
             ME.targets_player(ME),
             Resolve,
-            ME.has_cards(Zone::Exile, 3),
+            // The Crypt, sacrificed to pay for its ability, is in the graveyard too.
+            ME.has_cards(Zone::Exile, 4),
             stack(1),
             Resolve,
             ME.controls(tokens::TREASURE_TOKEN, 1),
@@ -171,6 +172,9 @@ const FIRST_COUNTERS: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.counters(ELK, PLUS, 2),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(3, TurnStep::PrecombatMain),
             ME.casts(GROWTH),
             ME.targets(ELK),
@@ -208,7 +212,6 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
         .hand(P1, &[COUNTER])
         .actions(&[
             ME.casts(ELK),
-            ME.passes(),
             THEM.casts(COUNTER),
             stack(3),
             Resolve,
@@ -224,7 +227,6 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
         .hand(P1, &[COUNTER])
         .actions(&[
             ME.casts(props::ARTIFACT.card),
-            ME.passes(),
             THEM.casts(COUNTER),
             stack(2),
             Resolve,
@@ -240,6 +242,7 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
         .hand(P1, &[names::FROST_BREATH])
         .actions(&[
             THEM.casts(names::FROST_BREATH),
+            THEM.target_count(2),
             THEM.targets(SURRAK),
             THEM.targets(ELK),
             stack(3),
@@ -258,7 +261,6 @@ const DIES_UNDER_YOUR_CONTROL: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 4])
         .actions(&[
             ME.casts(MEASURES),
-            ME.targets(ELK),
             Resolve,
             ME.has(Zone::Graveyard, ELK, 1),
             stack(1),
@@ -272,7 +274,6 @@ const DIES_UNDER_YOUR_CONTROL: &[Scenario] = &[
         .battlefield(P1, &[ELK])
         .actions(&[
             ME.casts(MEASURES),
-            ME.targets(ELK),
             Resolve,
             THEM.has(Zone::Graveyard, ELK, 1),
             stack(0),
@@ -299,10 +300,8 @@ const DIES_UNDER_YOUR_CONTROL: &[Scenario] = &[
         .battlefield(P1, &[BEAR])
         .actions(&[
             ME.casts(MEASURES),
-            ME.targets(BEAR),
             Resolve,
             ME.casts(names::TRAITOROUS_INSTINCT),
-            ME.targets(BEAR),
             Resolve,
             ME.controls(BEAR, 1),
             ME.casts(names::LIGHTNING_BOLT),
