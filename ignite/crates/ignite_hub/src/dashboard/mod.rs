@@ -3,6 +3,7 @@
 //! Pages are server-rendered HTML; each page module renders itself and its fragments, and
 //! [`serve::serve`] routes a request to them.
 
+mod activity;
 pub mod assets;
 pub mod attachments;
 pub mod attention;

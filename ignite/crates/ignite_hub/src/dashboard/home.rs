@@ -16,12 +16,13 @@ use ignite_core::shares::{DEFAULT_GENERAL_ALLOCATION, Source};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::fleet_settings;
 
+use super::activity::mark_active;
 use super::attention;
 use super::common::{
     SITE_ICONS, allocation_chip, brand, ticket_dot, work_progress, worker_unlinked,
 };
 use super::components::{self as c, Feed, PageOptions, Tone, esc};
-use super::data::{Forecasts, HomeCard, ReadError, home_data, mark_ready};
+use super::data::{Card, Forecasts, HomeCard, ReadError, home_data, mark_ready};
 use super::edit;
 use super::quota;
 use super::references::{display_id, ticket_url};
@@ -153,6 +154,15 @@ fn inbox_line(root: &str, reports: &[&HomeCard]) -> String {
     )
 }
 
+/// The time in a card's corner: when its worker was last active, or for a ticket nobody is
+/// working, when the ticket last changed.
+fn card_time(card: &Card) -> String {
+    match &card.active_at {
+        Some(at) => format!("Active {}", c::time(Some(at), "")),
+        None => c::time(Some(&card.updated_at), ""),
+    }
+}
+
 /// Builds the home page for the project at `root`, at feed position `seq`.
 #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 fn page(
@@ -236,7 +246,7 @@ fn page(
                     "<div class=\"c-card-top\">{}<span class=\"c-card-time\">{}</span></div>\
                      <h3 class=\"c-card-title\">{}</h3><div class=\"c-card-foot\">{foot}</div>",
                     c::mono(&display_id(&card.id)),
-                    c::time(Some(&card.updated_at), ""),
+                    card_time(card),
                     esc(&card.title)
                 ),
                 None,
@@ -451,6 +461,7 @@ pub(crate) fn options(
 ) -> Result<PageOptions, ReadError> {
     let (mut cards, forecasts) = home_data(conn)?;
     mark_ready(conn, cards.iter_mut().map(|ticket| &mut ticket.card), now)?;
+    mark_active(conn, cards.iter_mut().map(|ticket| &mut ticket.card))?;
     let settings = fleet_settings::settings(conn)?;
     let usage = ignite_store::hub::provider_usage::Usage::read(conn, &settings, now)?;
     let attention_cards = attention::cards(conn, root, now, &settings, &usage)?;

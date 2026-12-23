@@ -54,7 +54,11 @@ pub struct Card {
     pub status: Status,
     pub allocation: Option<u32>,
     pub assignee: Option<String>,
+    /// When the ticket itself last changed. Work on it does not count.
     pub updated_at: String,
+    /// When the session working the ticket was last active. Set by
+    /// [`super::activity::mark_active`] on a ticket in progress.
+    pub active_at: Option<String>,
     /// The ticket's own pins.
     pub pins: ignite_core::pins::Pins,
     /// Set by [`mark_ready`] on an open ticket whose work is finished and waits to land.
@@ -250,6 +254,7 @@ fn card(row: &Row) -> rusqlite::Result<Card> {
         allocation: row.get(5)?,
         assignee: row.get(6)?,
         updated_at: row.get(7)?,
+        active_at: None,
         pins: ignite_core::pins::from_labels(&labels_of(&row.get::<_, String>(8)?)),
         ready: None,
     })

@@ -274,6 +274,7 @@ mod tests {
             allocation: None,
             assignee: None,
             updated_at: String::new(),
+            active_at: None,
             pins: ignite_core::pins::Pins::default(),
             ready: Some(Ready {
                 hold: hold.map(str::to_owned),

@@ -15,6 +15,7 @@ use ignite_core::protocol::tickets::Status;
 use ignite_core::time::Timestamp;
 use ignite_core::work_estimate::duration;
 
+use super::activity::mark_active;
 use super::common::{
     SITE_ICONS, allocation_chip, brand, person, ticket_dot, ticket_heading, work_progress, worker,
 };
@@ -506,6 +507,9 @@ pub fn page(
     }
     properties.push(("Type".into(), esc(&kind)));
     properties.push(("Created".into(), c::time(Some(&ticket.created_at), "")));
+    if let Some(active_at) = &card.active_at {
+        properties.push(("Worker active".into(), c::time(Some(active_at), "")));
+    }
     properties.push(("Updated".into(), c::time(Some(&card.updated_at), "")));
     if let Some(closed_at) = &ticket.closed_at {
         properties.push(("Closed".into(), c::time(Some(closed_at), "")));
@@ -675,6 +679,7 @@ pub(crate) fn options(
             .chain(&mut data.references),
         now,
     )?;
+    mark_active(conn, std::iter::once(&mut data.ticket.card))?;
     let [machine, provider, tier, effort] =
         pins::properties(conn, id, &data.ticket.labels, site.editable)?;
     let needs = pins::needs(conn, id, now)?;
