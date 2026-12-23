@@ -17,7 +17,7 @@ const FIT_MARGIN: f32 = 0.9999;
 /// holds: the stacked edge of a pile of five. A pile of twenty tokens that stepped each copy a
 /// full step rose some eighty points over the row above and covered its permanents, so a larger
 /// pile packs its copies closer within that edge.
-const MOST_PILE_STEPS: f32 = 4.0;
+pub const MOST_PILE_STEPS: f32 = 4.0;
 
 /// An item tucked under the face of a group, showing past the face's left edge.
 pub struct Tuck {

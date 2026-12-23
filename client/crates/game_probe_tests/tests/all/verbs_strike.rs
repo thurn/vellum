@@ -1,16 +1,21 @@
 //! The verb `strike`: a creature lunges at what it strikes and comes back to its place
 //! (docs/vellum-3d.md, "Verbs"), for each case of the verb in data/ui-conventions.json.
 
-use crate::common::{MS, empty_frame, frame, show};
+use crate::common::{MS, empty_frame, frame, show, window};
 use game_play::play::Show;
 use game_play::play::record::ScriptRecord;
-use game_probe::agent::steps::{no_jumps, rest_equals_placement, step_times};
+use game_probe::agent::bare_copies;
+use game_probe::agent::steps::{card_of, no_jumps, rest_equals_placement, step_times};
+use game_table::table::Table;
 use game_table::table::badges::{BadgeSizes, style};
 use glam::{Vec2, Vec3};
+use kit_base::data::profiles::SizeClass;
+use kit_frame::frame::{Frame, Material};
+use kit_probe::agent::Context;
 use kit_text::text::{Glyphs, Text, glyph_key};
-use kit_ui::input::{GlyphCell, GlyphKey};
+use kit_ui::input::{GlyphCell, GlyphKey, Insets};
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{CardType, ObjectId, PowerToughness, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Combat, ObjectId, PowerToughness, Side, ZoneName};
 use vellum_protocol::script::{Act, Phase, StepTiming, Subject};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, timing};
 
@@ -396,6 +401,110 @@ fn the_damage_of_a_blow_shows_as_it_lands() {
         assert!(
             draws(&mut unhurt, HIT + 0.05) != draws(&mut hurt, HIT + 0.05),
             "once the blow has landed (back {back}) the Wall shows its damage"
+        );
+    }
+}
+
+/// Two attackers alike in one pile on a phone, whose power and toughness are not the ones
+/// printed on them, strike in turn. The copy under the pile's top card wears no badges there,
+/// since the top card shows them for both. Whichever of the two strikes, both cards are in the
+/// open, so the copy wears the numbers of its record too.
+#[test]
+fn a_copy_wears_its_power_while_a_strike_parts_its_pile() {
+    let mut builder = ViewBuilder::new();
+    let [top, copy] = [(); 2].map(|()| {
+        let card = builder.card(ZoneName::Battlefield, Side::YOU, "Jumbo Cactuar");
+        card.types = vec![CardType::Creature];
+        card.tapped = true;
+        card.pt = Some(PowerToughness {
+            power: 10_000,
+            toughness: 7,
+        });
+        card.combat = Some(Combat::Attacking {
+            planeswalker: None,
+            player: None,
+            target_departed: None,
+            blocked: false,
+        });
+        card.slot
+    });
+    builder.script(ScriptBuilder::reset().build());
+    let start = builder.update();
+    let mut after = start.clone();
+    let mut script = ScriptBuilder::default();
+    for source in [top, copy] {
+        script.beat([Act::Strike {
+            source,
+            to: Subject::Player {
+                player: Side::OPPONENT,
+            },
+            amount: 10_000,
+            object: None,
+        }]);
+    }
+    after.view.script = Some(script.build());
+    let mut show = Show::new(Table::new(crate::test_data::data(), window(393.0, 852.0)));
+    show.record();
+    shape_badges(&mut show);
+    show.push(Box::new(start), Vec::new());
+    show.push(
+        Box::new(after),
+        vec![strike_timing("unblocked attacker", 3); 2],
+    );
+    let mut scratch = empty_frame();
+    scratch.looking = true;
+    let resting = frame(&mut show, &mut scratch, 0);
+    let card = |frame: &Frame, slot: ObjectId| {
+        card_of(frame, usize::from(slot.0)).expect("the card is drawn")
+    };
+    let numbers = |frame: &Frame, slot: ObjectId| -> Vec<[u16; 4]> {
+        let card = card(frame, slot);
+        (frame.draws.iter().zip(&frame.owners))
+            .filter(|&(draw, &owner)| owner == card && draw.material == Material::Glyph as u8)
+            .map(|(draw, _)| draw.uv)
+            .collect()
+    };
+    assert_eq!(
+        resting.resolved[card(&resting, copy) as usize].count,
+        0,
+        "the two attackers share a pile"
+    );
+    assert_eq!(numbers(&resting, copy), Vec::<[u16; 4]>::new());
+    let record = show.history().last().expect("a script is recorded").clone();
+    // As the top card rears back, as each blow lands, and just before the copy is back, when it is painted over the top card.
+    for (step, percent) in [(0, 15), (0, 25), (1, 25), (1, 97)] {
+        let step = &record.steps[step];
+        let at = step.from + (step.to - step.from) * percent / 100;
+        let now = record.real(at).expect("the script has started");
+        let mut drawn = frame(&mut show, &mut scratch, now);
+        // The plaque is the first badge drawn, and the top card's pile count follows it.
+        let worn = numbers(&drawn, copy);
+        assert!(
+            !worn.is_empty() && numbers(&drawn, top).starts_with(&worn),
+            "{percent}% into {}, the copy wears the numbers of its record",
+            step.describe()
+        );
+        let data = crate::test_data::data();
+        let size = window(393.0, 852.0).size;
+        let context = Context {
+            size_class: SizeClass::Compact,
+            audit: data.audit,
+            checks: data.profiles.for_size_class(SizeClass::Compact).checks,
+            size,
+            safe_area: Insets::default(),
+            at: now,
+        };
+        assert_eq!(bare_copies(&drawn, &context), Vec::new());
+        let bared = card(&drawn, copy);
+        for (draw, &owner) in drawn.draws.iter_mut().zip(&drawn.owners) {
+            if owner == bared {
+                draw.tint[3] = 0;
+            }
+        }
+        assert_eq!(
+            bare_copies(&drawn, &context).len(),
+            1,
+            "a copy in the open without its numbers is a fault"
         );
     }
 }

@@ -6,8 +6,10 @@ use vellum_protocol::script::{Act, Fact};
 
 use game_art::faces::stack_spell_x;
 
-use super::Objects;
+use super::{Objects, SceneObject};
 use crate::table::Place;
+use kit_base::pose::Pose;
+use kit_space::arrange::row::MOST_PILE_STEPS;
 use kit_space::motion::Track;
 
 /// What moves while a script plays: a track for each object that moves, by slot, and for each
@@ -212,6 +214,65 @@ impl<'a> Motion<'a> {
 }
 
 impl super::Table {
+    /// Whether the card in `slot`, drawn as `object` says, lies under a card that wears its
+    /// badges for it. Copies in a pile share the badges of its top card. While a script plays,
+    /// one of them can leave the others, as each of two attackers in one pile strikes in turn:
+    /// neither the striker nor the copy that the top card leaves behind is covered then.
+    pub(super) fn beneath_pile(
+        &self,
+        slot: usize,
+        object: &SceneObject,
+        motion: Motion<'_>,
+    ) -> bool {
+        if object.copies > 0 || !object.place.on_battlefield() {
+            return true;
+        }
+        // A card that a step's act carries is painted over the cards that lie in their rows
+        // (`PaintBand::Moving`), however low it flies: a striker coming back to its pile lies
+        // over the top card until it lands.
+        let flies = |slot: usize| {
+            (motion.tracks.get(slot))
+                .is_some_and(|track| track.crossing(motion.t) || track.paused(motion.t))
+        };
+        let flying = flies(slot);
+        // The cards of a pile rest within `MOST_PILE_STEPS` of its top card. While they stay a
+        // pile, they keep the same distance on the screen, to within one step.
+        let step = self.layout.pile_step * object.pose.scale;
+        let screen = |pose: Pose| self.camera.to_screen(pose.position);
+        let drawn = screen(object.pose);
+        let slack = Pose {
+            position: object.pose.position + step.extend(0.0),
+            ..object.pose
+        };
+        let slack = screen(slack).distance(drawn);
+        [&self.objects, motion.finals].into_iter().any(|objects| {
+            let Some(rest) = objects.cards.get(slot).copied().flatten() else {
+                return false;
+            };
+            objects.cards.iter().enumerate().any(|(other, top)| {
+                let Some(top) = top.as_ref().filter(|top| {
+                    other != slot && top.visible && top.copies > 0 && top.place == object.place
+                }) else {
+                    return false;
+                };
+                let apart = top.pose.position.truncate() - rest.pose.position.truncate();
+                if apart.length() > step.length() * (MOST_PILE_STEPS + 1.0) {
+                    return false;
+                }
+                let pose = motion
+                    .tracks
+                    .get(other)
+                    .filter(|track| !track.segments().is_empty())
+                    .map_or(top.pose, |track| track.pose_at(motion.t));
+                let over = flies(other);
+                let shifted = (screen(pose) - drawn) - (screen(top.pose) - screen(rest.pose));
+                (over || !flying)
+                    && (over != flying || pose.position.z >= object.pose.position.z)
+                    && shifted.length() <= slack
+            })
+        })
+    }
+
     /// A card waiting between steps can still be drawn in an earlier zone while its record
     /// already names its destination. A press would act on the card before it arrives.
     pub(super) fn waiting_between_zones(&self, slot: usize, motion: Motion<'_>) -> bool {
