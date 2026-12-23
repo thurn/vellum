@@ -24,18 +24,19 @@ pub mod scenarios {
 
     const MEOWER: &str = Card::MaskedMeower;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Masked Meower discards a card and sacrifices itself to draw a card",
-    )
-    .battlefield(P0, &[MEOWER])
-    .hand(P0, &[Card::Mountain])
-    .library(P0, &[Card::Forest])
-    .actions(&[
-        ME.activates(MEOWER, 0),
-        ME.has(Zone::Graveyard, Card::Mountain, 1),
-        ME.has(Zone::Graveyard, MEOWER, 1),
-        stack(1),
-        Resolve,
-        ME.has(Zone::Hand, Card::Forest, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Masked Meower discards a card and sacrifices itself to draw a card")
+                .battlefield(P0, &[MEOWER])
+                .hand(P0, &[Card::Mountain])
+                .library(P0, &[Card::Forest])
+                .actions(&[
+                    ME.activates(MEOWER, 0),
+                    ME.has(Zone::Graveyard, Card::Mountain, 1),
+                    ME.has(Zone::Graveyard, MEOWER, 1),
+                    stack(1),
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Forest, 1),
+                ]),
+        ];
 }

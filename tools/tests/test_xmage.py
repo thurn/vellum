@@ -3405,5 +3405,5 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
     ]
 
 
-def test_a_token_xmage_names_otherwise_is_written_by_its_name():
+def test_a_token_xmage_names_otherwise_is_written_by_its_name() -> None:
     assert xmage_java.java_string("Human Citizen Token") == '"Human Token"'
