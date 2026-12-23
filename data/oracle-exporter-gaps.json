@@ -1895,5 +1895,11 @@
     "card": "Terrapact Intimidator",
     "scenario": "generated 6: create Lander Token and activate its ability 0 from hand",
     "gap": "The Forge harness does not answer the opponent's choice whether to have you create the tokens, and the game ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wrath of the Skies",
+    "scenario": "With X = 0 and no energy, cards and tokens with mana value 0 are destroyed",
+    "gap": "XMage's test setup applies Mox Diamond's replacement effect to a Mox Diamond that starts on the battlefield. Its controller holds no card, so XMage puts the card into the graveyard and still leaves a permanent on the battlefield that Wrath of the Skies can't destroy."
   }
 ]

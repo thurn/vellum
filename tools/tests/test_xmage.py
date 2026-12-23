@@ -3957,3 +3957,13 @@ def test_a_sacrifice_taken_without_asking_as_a_cost_says_yes_to_xmage(
     cast_action: card_facts.Json = {"card": "Bargain", "face": 0, "player": 0}
     xmage_costs.settled_first_cost(cast(Any, exporter), cast_action, cast(Any, None))
     assert lines == ["setChoice(playerA, true);"] * yes
+
+
+def test_a_blocker_after_a_tapped_one_of_its_name_is_named_by_index() -> None:
+    def setup(*tapped: bool) -> card_facts.Json:
+        battlefield = [{"card": "Wetland Sambar", "tapped": t} for t in tapped]
+        return {"players": [{"battlefield": []}, {"battlefield": battlefield}]}
+
+    name = "Wetland Sambar"
+    assert xmage_trace.blocking_name(setup(True, False), 1, name) == f"{name}:1"
+    assert xmage_trace.blocking_name(setup(False, True), 1, name) == name
