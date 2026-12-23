@@ -395,9 +395,7 @@ def put_count_before_duration(text: str, context: Context) -> str:
 
 
 # "You gain 2 life. Create a Lander token."
-LIFE_THEN_TOKENS: re.Pattern[str] = re.compile(
-    r"\b([Yy]ou gain \w+ life)\. [Cc]reate "
-)
+LIFE_THEN_TOKENS: re.Pattern[str] = re.compile(r"\b([Yy]ou gain \w+ life)\. [Cc]reate ")
 
 
 def join_life_and_tokens(text: str, context: Context) -> str:
