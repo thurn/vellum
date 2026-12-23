@@ -279,7 +279,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let Ok(cost) = super::super::costs::activation_mana(s, t, player, slot, a) else {
         return false;
     };
-    let cost = cost.with_x(0);
+    let cost = cost.with_x(a.least_x().into());
     // The activation's nonmana costs have already been checked. A zero mana cost needs
     // no source scan, even if some of its other costs consume potential mana sources.
     if cost.is_zero() {
@@ -296,7 +296,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let spent = spent_by_cost(slot, a);
     let paying = mana::Paying::activating(s, t, slot);
     let substitute = if a.cost().chooses() {
-        parts::substitute(a.cost().parts())
+        parts::substitute(a.cost().parts(), a.least_x().into())
     } else {
         None
     };
@@ -370,7 +370,7 @@ fn phyrexian_symbols<L: Layout>(
 ) -> Option<u8> {
     let cost = super::super::costs::activation_mana(s, t, player, slot, a)
         .ok()?
-        .with_x(0);
+        .with_x(a.least_x().into());
     let spent = spent_by_cost(slot, a);
     (1..=mana::life_symbols(s, t, player, cost.phyrexian())).find(|&life| {
         mana::payable(

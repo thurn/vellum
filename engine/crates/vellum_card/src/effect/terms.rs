@@ -151,6 +151,21 @@ pub struct CastTerms {
     /// `free`, and of generic mana alone, the one kind of cost a casting permission keeps (the
     /// definition check refuses both).
     pub instead: Option<ManaCost>,
+    /// "By waterbending {X} rather than paying its mana cost, where X is its mana value", as
+    /// Hama, the Bloodbender says of the card exiled: an alternative cost of generic mana, as
+    /// `instead` is, equal to the card's mana value as the permission starts, each of which may be
+    /// paid by tapping an artifact or creature ([CR 701.67a]): "“Waterbend [cost]” means “Pay
+    /// [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature
+    /// you control rather than pay that mana.”" Never with `free` or `instead`.
+    ///
+    /// [CR 701.67a]: https://yawgatog.com/resources/magic-rules/#R70167a
+    pub waterbends_mana_value: bool,
+    /// "During your turn": the player may cast the card only while they are the active player
+    /// ([CR 102.1]): "The active player is the player whose turn it is." The card's own timing
+    /// rules apply as well.
+    ///
+    /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
+    pub during_your_turn: bool,
     /// Whether the card is plotted or foretold while the permission lasts, as plot and
     /// foretell make it ([`PermitStatus`]).
     pub status: PermitStatus,
@@ -187,6 +202,8 @@ impl CastTerms {
         later_turns: false,
         free: false,
         instead: None,
+        waterbends_mana_value: false,
+        during_your_turn: false,
         status: PermitStatus::None,
         worded_this_turn: false,
     };
@@ -219,6 +236,25 @@ impl CastTerms {
     pub const fn from_later_turns(self) -> CastTerms {
         CastTerms {
             later_turns: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "during your turn".
+    #[must_use]
+    pub const fn during_your_turn(self) -> CastTerms {
+        CastTerms {
+            during_your_turn: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "by waterbending {X} rather than paying its mana cost, where X is its
+    /// mana value" (CR 701.67a).
+    #[must_use]
+    pub const fn waterbending_mana_value(self) -> CastTerms {
+        CastTerms {
+            waterbends_mana_value: true,
             ..self
         }
     }

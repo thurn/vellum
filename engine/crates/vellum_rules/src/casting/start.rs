@@ -25,8 +25,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
-    Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Pending, Permission,
-    Permitted, State,
+    Continuous, CostChange, Duration, Instead, Memo, MoveReplacement, ObjectRef, Pending,
+    Permission, Permitted, State,
 };
 use crate::table::{Capability, GameTable};
 
@@ -394,8 +394,13 @@ fn grant<L: Layout>(
             .then_some(MoveReplacement::ExileInsteadOfGraveyard),
         unavailable_on_turn: terms.later_turns.then(|| game.state.turn().number()),
         free: terms.free,
-        // The definition check holds it to generic mana.
-        instead: terms.instead.map(|cost| cost.generic),
+        // The definition check holds `instead` to generic mana.
+        instead: if terms.waterbends_mana_value {
+            Some(Instead::waterbend(waterbent_mana_value(game, object)))
+        } else {
+            terms.instead.map(|cost| Instead::pay(cost.generic))
+        },
+        during_your_turn: terms.during_your_turn,
         plays_land: terms.played,
         status: terms.status,
     };
@@ -427,6 +432,20 @@ pub(crate) fn permit<L: Layout>(
     (game.state).start_effect(source, Continuous::Cast(object, terms), duration)
 }
 
+/// The mana value of the exiled card `object`, for a permission to cast it "by waterbending {X}
+/// rather than paying its mana cost, where X is its mana value". A card's mana value away from
+/// the stack doesn't change, so the permission keeps it as it starts. More than a byte holds
+/// stops at 255.
+#[cold]
+#[inline(never)]
+fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> u8 {
+    if !game.state.is_current(object) {
+        return 0;
+    }
+    let value = game.state.mana_value(game.table, object.slot);
+    u8::try_from(value).unwrap_or(u8::MAX)
+}
+
 /// The permission that lets `player` cast the card in `slot`, if one does.
 pub(crate) fn permission<L: Layout>(
     s: &State<L>,
@@ -434,7 +453,7 @@ pub(crate) fn permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Option<Permitted<L>> {
-    let turn = s.turn().number();
+    let turn = s.turn();
     let found = s.cast_permissions().find(|p| {
         p.card.slot == slot
             && p.terms.player == player
@@ -468,9 +487,8 @@ fn plotted_permission<L: Layout>(
         p.card.slot == slot
             && p.terms.player == player
             && p.terms.allows_face(face)
-            && p.terms.available(s.turn().number(), || {
-                super::timing::sorcery_timing(s, player)
-            })
+            && p.terms
+                .available(s.turn(), || super::timing::sorcery_timing(s, player))
     })
 }
 
@@ -497,9 +515,14 @@ pub(crate) fn begin_on_spell<L: Layout>(
     permission: Permitted<L>,
 ) -> Result<(), Full> {
     let Permitted { terms, source, .. } = permission;
-    let generic = terms.generic();
+    let bends = terms.waterbend();
+    let generic = terms.generic() - bends;
     if generic > 0 {
         let cost = Continuous::Cost(spell, CostChange::Increase(generic));
+        s.start_effect(source, cost, Duration::Indefinite)?;
+    }
+    if bends > 0 {
+        let cost = Continuous::Cost(spell, CostChange::Waterbend(bends));
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
     if let Some(replacement) = terms.replacement {

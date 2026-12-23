@@ -112,7 +112,12 @@ impl Holes<'_> {
                     Some(cost) if count > 0 => Msg::prompt_pay_cost_and_life(cost, count),
                     _ => pay_title(),
                 },
-                yes: Msg::prompt_auto_pay(),
+                // A yes to "unless you waterbend {2}" opens the payment, where its player picks
+                // what to tap, so it does not say the cost pays itself.
+                yes: match self.cost {
+                    Some(cost) if most > 0 => Msg::prompt_pay_cost_yes(cost),
+                    _ => Msg::prompt_auto_pay(),
+                },
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },

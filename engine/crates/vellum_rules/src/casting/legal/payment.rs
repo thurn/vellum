@@ -6,7 +6,7 @@ use super::super::costs;
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
-    x_range_start,
+    waterbend, x_range_start,
 };
 use vellum_kernel::layout::PaymentCost;
 
@@ -26,6 +26,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     face: FaceIx,
     face_ref: &Face,
     costs: Castings,
+    increase: u8,
 ) -> bool {
     if t.can(Capability::RemembersMana)
         && t.restrictions()
@@ -54,7 +55,10 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
             && delve::delve_pays(s, t, funds, player, slot, face, costs, cost))
             || convoke::part_of(face_ref).is_some_and(|index| {
                 convoke::convoke_pays(s, t, funds, player, slot, face, index, cost)
-            }))
+            })
+            || waterbend::card_pays(
+                s, t, funds, player, slot, face, face_ref, costs, increase, cost,
+            ))
     {
         return true;
     }
@@ -85,9 +89,9 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
     ((t.can_either(Capability::RemembersMana, Capability::PricedMana)
         | t.can(Capability::ManaChanges)
         || (t.can(Capability::PaysWithObjects)
-            && face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS)))
+            && (increase > 0 || face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS))))
         && pays_otherwise(
-            s, t, now, funds, cost, player, slot, face_index, face, costs,
+            s, t, now, funds, cost, player, slot, face_index, face, costs, increase,
         ))
         || (t.can(Capability::Phyrexian)
             && phyrexian_cast_symbols(
@@ -210,7 +214,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
             if let Some(funds) = funds {
                 funds.pays(s, t, cost, Bitboard::EMPTY)
                     || pays_otherwise(
-                        s, t, now, funds, cost, player, slot, face_index, face, costs,
+                        s, t, now, funds, cost, player, slot, face_index, face, costs, increase,
                     )
             } else {
                 delve::pays_without_mana(s, t, player, slot, face, costs, cost)

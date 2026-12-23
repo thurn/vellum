@@ -13,7 +13,7 @@ use super::{
     GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State, Zone,
     after_free_substitutes, candidates_through, collapse, collapse_in_order, convoke,
     graveyard_start, itself, mana, part_being_paid, pay_with, payable_with_substitutes, step, top,
-    total_cost,
+    total_cost, waterbend,
 };
 
 /// The answers while paying generic mana with objects (see CR 701.67a): tap one more, while the
@@ -61,6 +61,8 @@ pub(super) fn substitute_options<L: Layout>(
     }
     let can_end = if delving {
         delve::after_delve_pays(s, t, entry, funds.as_ref(), cost)
+    } else if paying_objects.part == waterbend::PART {
+        waterbent_rest_pays(s, t, entry, funds.as_ref(), cost, 0, Bitboard::EMPTY)
     } else if no_mana {
         cost.is_zero()
     } else {
@@ -141,6 +143,8 @@ fn object_options<L: Layout>(
         let keeps = if delving {
             let most = (left - 1).min(u8::try_from(later.count()).unwrap_or(u8::MAX));
             delve::after_delve_pays(s, t, entry, funds, delve::after_delving::<L>(fewer, most))
+        } else if paying_objects.part == waterbend::PART {
+            waterbent_rest_pays(s, t, entry, funds, fewer, left - 1, rest)
         } else if let Some(activation) = activation {
             let funds = funds.expect("activation costs can spend mana");
             let after =
@@ -188,4 +192,22 @@ fn substitute_mana_payable<L: Layout>(
         Bitboard::EMPTY,
         mana::Paying::entry(s, t, entry),
     )
+}
+
+/// Whether the caster of the spell `entry` can still pay `cost`, waterbending up to `most` of its
+/// generic mana with none of `used` ([`waterbend::pays`]).
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+fn waterbent_rest_pays<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    funds: Option<&Funds<L>>,
+    cost: PaymentCost<L>,
+    most: u8,
+    used: Bitboard<L::Slot>,
+) -> bool {
+    let face = t.def(entry.card()).face(entry.face());
+    let paying = mana::Paying::entry(s, t, entry);
+    let player = entry.controller();
+    waterbend::pays(s, t, funds, player, face, cost, most, used, paying)
 }

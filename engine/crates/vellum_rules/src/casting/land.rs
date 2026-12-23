@@ -386,7 +386,7 @@ pub(crate) fn permitted_lands<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    let turn = s.turn().number();
+    let turn = s.turn();
     let mut lands = Bitboard::EMPTY;
     for p in s.cast_permissions() {
         if p.terms.plays_land

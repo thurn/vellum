@@ -479,6 +479,12 @@ impl Ctx {
                 " until you lose control of the spell or the permanent it becomes",
             ),
             Duration::WhileAttached => (String::new(), what, " until it becomes unattached"),
+            // "For as long as you control Hama, you may cast the exiled card."
+            Duration::WhileSource(_) if what == "it" && cards == Objects::Those => (
+                self.duration_prefix(duration),
+                "the exiled card".to_owned(),
+                "",
+            ),
             Duration::EndOfCombat | Duration::WhileSource(_) => {
                 (self.duration_prefix(duration), what, "")
             }
@@ -491,22 +497,13 @@ impl Ctx {
         };
         let timing = if terms.later_turns {
             " on a later turn"
+        } else if terms.during_your_turn {
+            " during your turn"
         } else {
             ""
         };
-        // "You may play them this turn without paying their mana costs" (see CR 118.9).
-        // "By paying {2} rather than its mana cost" (see CR 118.9), as airbend's reminder means.
-        let instead;
-        let free = if let Some(cost) = terms.instead {
-            instead = format!(" by paying {} rather than its mana cost", mana_text(cost));
-            instead.as_str()
-        } else if !terms.free {
-            ""
-        } else if it == "them" || it.ends_with("cards") {
-            " without paying their mana costs"
-        } else {
-            " without paying its mana cost"
-        };
+        let several = it == "them" || it.ends_with("cards");
+        let free = instead_of_mana_cost(terms, several);
         let cast = self.clause(player, verb, |_| format!("{it}{after}{timing}{free}"));
         let mut clauses = vec![format!("{before}{cast}")];
         if terms.costs_more > 0 {
@@ -616,5 +613,24 @@ impl Ctx {
             );
         }
         clauses
+    }
+}
+
+/// What a permission has its player do rather than pay the mana cost (see CR 118.9), after
+/// "you may cast it", of one card or of `several`: "you may play them this turn without paying
+/// their mana costs", "by paying {2} rather than its mana cost" as airbend's reminder means,
+/// "by waterbending {X} rather than paying its mana cost, where X is its mana value".
+fn instead_of_mana_cost(terms: CastTerms, several: bool) -> String {
+    if let Some(cost) = terms.instead {
+        format!(" by paying {} rather than its mana cost", mana_text(cost))
+    } else if terms.waterbends_mana_value {
+        " by waterbending {X} rather than paying its mana cost, where X is its mana value"
+            .to_owned()
+    } else if !terms.free {
+        String::new()
+    } else if several {
+        " without paying their mana costs".to_owned()
+    } else {
+        " without paying its mana cost".to_owned()
     }
 }

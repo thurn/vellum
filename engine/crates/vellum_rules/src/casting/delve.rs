@@ -26,6 +26,7 @@ use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
 use super::parts::{candidates, payable_with_substitutes};
+use super::waterbend;
 
 /// What delve has its spell's caster do rather than pay generic mana
 /// ([CR 702.66a]): "For each generic mana in this spell's total cost, you may exile a card
@@ -167,7 +168,8 @@ pub(super) fn entry_pays<L: Layout>(
     ))
 }
 
-/// Whether the cost remaining after delve is payable, with convoke if the spell has it.
+/// Whether the cost remaining after delve is payable, with waterbending if the permission it is
+/// cast by says so and with convoke if the spell has it.
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(super) fn after_delve_pays<L: Layout>(
@@ -187,6 +189,12 @@ pub(super) fn after_delve_pays<L: Layout>(
         unreachable!("delve is a spell ability");
     };
     let player = entry.controller();
+    let bends = waterbend::most(s, entry);
+    if bends > 0 {
+        let paying = mana::Paying::entry(s, t, entry);
+        let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);
+        return waterbend::pays(s, t, funds, player, face, cost, bends, used, paying);
+    }
     if let Some(part) = convoke::part_of(t.def(card).face(face)) {
         return match funds {
             Some(funds) => {

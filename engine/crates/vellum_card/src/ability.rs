@@ -253,6 +253,7 @@ const _: () = assert!(size_of::<Ability>() == 128);
 const SHARES_PARAGRAPH: u8 = 1 << 0;
 const CONDITION_AT_TRIGGER_ONLY: u8 = 1 << 1;
 const ENLIST: u8 = 1 << 2;
+const X_NOT_ZERO: u8 = 1 << 3;
 
 /// The builders: one for each kind of ability.
 impl Ability {
@@ -594,6 +595,26 @@ impl Ability {
         );
         Ability {
             timing: Timing::YourTurn,
+            ..self
+        }
+    }
+
+    /// "X can't be 0", of an activated ability with {X} in its cost: the player announces an X of
+    /// 1 or more ([CR 107.3a]): "If a spell or activated ability has a mana cost, alternative
+    /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the value
+    /// of X isn't defined by the text of that spell or ability, the controller of that spell or
+    /// ability chooses and announces the value of X as part of casting the spell or activating
+    /// the ability." "Waterbend {X}: ... X can't be 0." says it (Katara, Water Tribe's Hope).
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    #[must_use]
+    pub const fn x_not_zero(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated) && self.cost.mana.x > 0,
+            "only an activated ability with {{X}} in its cost says X can't be 0"
+        );
+        Ability {
+            flags: self.flags | X_NOT_ZERO,
             ..self
         }
     }

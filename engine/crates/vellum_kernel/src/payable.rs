@@ -143,7 +143,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::TotalPower(_) | Measure::ForGeneric(_),
+                measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::ForGenericX,
                 ..
             },
         ) => context != CostContext::Spell,

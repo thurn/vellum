@@ -16,6 +16,11 @@ impl Ctx {
             let pays = if bare_verb { "pay" } else { "pays" };
             return format!("{who} {pays} {}", words::mana_text(cost.mana));
         }
+        // "Unless you waterbend {2}" (CR 701.67a).
+        if cost.waterbends().is_some() {
+            let bends = if bare_verb { "waterbend" } else { "waterbends" };
+            return format!("{who} {bends} {}", words::mana_text(cost.mana));
+        }
         let actions = self.cost_actions(cost);
         let actions = if bare_verb {
             actions

@@ -3,7 +3,7 @@
 
 use super::{
     Ability, AbilityKind, Behavior, CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface,
-    ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing,
+    ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -144,6 +144,13 @@ impl Ability {
     #[inline]
     pub const fn rule(&self) -> Option<&'static RuleChange> {
         self.rule
+    }
+
+    /// The least X its controller may announce: 1 where it says "X can't be 0"
+    /// ([`Ability::x_not_zero`]), and otherwise 0.
+    #[inline]
+    pub const fn least_x(&self) -> u8 {
+        (self.flags & X_NOT_ZERO != 0) as u8
     }
 
     /// Whether its card's rules text says it in the paragraph of the ability before it

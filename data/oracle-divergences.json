@@ -756,13 +756,6 @@
     "reason": "XMage offers the activation with only Mana Crypt available. Producing two mana taps it before payment, leaving no untapped artifact for the third mana."
   },
   {
-    "oracle": "forge",
-    "card": "Aang's Iceberg",
-    "scenario": "A creature that just entered can pay for waterbend",
-    "cr": "CR 701.67a (https://yawgatog.com/resources/magic-rules/#R70167a): \"'Waterbend [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature you control rather than pay that mana.'\"",
-    "reason": "Forge refuses to activate the Iceberg with two Plains and a creature that just entered. Waterbend can tap that untapped creature because the cost belongs to the Iceberg."
-  },
-  {
     "oracle": "xmage",
     "card": "Aang's Iceberg",
     "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
@@ -883,6 +876,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Waterbending Lesson",
+    "scenario": "Tapping a creature and an artifact as the spell resolves keeps the card",
+    "cr": "CR 701.67a (https://yawgatog.com/resources/magic-rules/#R70167a): \"'Waterbend [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature you control rather than pay that mana.'\"",
+    "reason": "XMage pays the Lesson's waterbend cost with mana alone: it never asks which permanents to tap, so with every land tapped the creature and the artifact stay untapped and the card is discarded."
+  },
+  {
+    "oracle": "xmage",
     "card": "Spider-Verse",
     "scenario": "A copy of a creature spell from exile becomes a token with haste",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
@@ -908,5 +908,19 @@
     "scenario": "generated 1: cast from hand",
     "cr": "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To sacrifice a permanent, its controller moves it from the battlefield directly to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or something that's a permanent they don't control. Sacrificing a permanent doesn't destroy it, so regeneration or other effects that replace destruction can't affect this action.\"",
     "reason": "XMage's SacrificeAllEffect asks the opponent to choose two creatures when they control exactly two, and its test player fails on a question with no scripted answer. Both creatures must be sacrificed, so there is no choice to make: Vellum asks nothing and sacrifices both, as Forge does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Unagi of Kyoshi Island",
+    "scenario": "The spell's controller waterbends for ward with their own permanents",
+    "cr": "CR 701.67a (https://yawgatog.com/resources/magic-rules/#R70167a): \"'Waterbend [cost]' means 'Pay [cost]. For each generic mana in that cost, you may tap an untapped artifact or creature you control rather than pay that mana.'\"",
+    "reason": "XMage pays ward's waterbend cost with mana alone: it never asks which permanents to tap, so the two creatures and the artifact stay untapped."
+  },
+  {
+    "oracle": "forge",
+    "card": "Katara, Water Tribe's Hope",
+    "scenario": "An ability whose X can't be 0 needs something to pay 1 with",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "Forge offers the ability although Katara is tapped and nothing else can pay for the least X the ability allows, which is 1."
   }
 ]

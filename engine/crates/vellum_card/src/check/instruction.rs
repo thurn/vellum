@@ -125,7 +125,8 @@ const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                     },
                 ),
             ] => no_mana && *n > 0,
-            _ => false,
+            // "Ward—Waterbend {4}".
+            _ => cost.waterbends().is_some(),
         }
 }
 

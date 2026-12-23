@@ -179,3 +179,41 @@ fn an_unnamed_additional_cost_renders_as_the_card_says() {
         "If this spell's additional cost was paid, draw a card."
     );
 }
+
+/// Waterbending Lesson's "unless", The Unagi of Kyoshi Island's ward and Hama's permission.
+#[test]
+fn waterbending_in_a_resolution_renders_as_the_cards_say() {
+    use crate::effect::build::{discard, unless};
+    static DISCARD: Effect = discard(you(), 1);
+    const TWO: Cost = Cost::of(mana("{2}"), &[CostPart::waterbend(2)]);
+    const FOUR: Cost = Cost::of(mana("{4}"), &[CostPart::waterbend(4)]);
+    static UNLESS: Effect = unless(&DISCARD, you(), TWO);
+    static THEIRS: Effect = unless(&DISCARD, Players::ThatPlayer, TWO);
+    static CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
+    static PERMIT: Effect = permit_cast(
+        you(),
+        target(),
+        Duration::EndOfTurn,
+        CastTerms::PLAIN
+            .during_your_turn()
+            .waterbending_mana_value(),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&UNLESS)),
+        "Discard a card unless you waterbend {2}."
+    );
+    let theirs = render_ability(&Ability::spell().effect(&THEIRS));
+    assert!(theirs.ends_with(" waterbends {2}."), "{theirs}");
+    assert_eq!(
+        render_ability(&Ability::ward(FOUR)),
+        "Ward\u{2014}Waterbend {4}."
+    );
+    let text = render_ability(&Ability::spell().target(&CARD).effect(&PERMIT));
+    assert!(
+        text.ends_with(
+            " during your turn by waterbending {X} rather than paying its mana cost, where X is \
+             its mana value."
+        ),
+        "{text}"
+    );
+}

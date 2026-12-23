@@ -18,13 +18,13 @@ use crate::mana::{self, Funds};
 use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::convoke;
 use super::costs::{From, base_spell_cost, foretold_sets, only_sets, option_sets, x_range_start};
 use super::delve;
 use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
+use super::{convoke, waterbend};
 use cast_condition::{cast_condition_holds, in_time};
 
 mod activation;

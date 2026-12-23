@@ -18,8 +18,11 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 }
 
 /// Whether the cost a permission has its caster pay rather than the mana cost is generic mana
-/// alone, and the cast not free too ([`Malformed::CastInstead`]).
+/// alone, and the cast has one such cost and is not free too ([`Malformed::CastInstead`]).
 pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
+    if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
+        return Err(Malformed::CastInstead);
+    }
     let Some(cost) = terms.instead else {
         return Ok(());
     };

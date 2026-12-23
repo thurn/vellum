@@ -1785,5 +1785,11 @@
     "card": "Shadow of the Goblin",
     "scenario": "generated 4: wait for a step twice on the battlefield",
     "gap": "The scenario starts inside the first main phase, after its trigger. XMage plays that step from its beginning, so the ability triggers once more and its discard takes the answer scripted for a later turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Waterbending Lesson",
+    "scenario": "One creature can't waterbend {2}, so the card is discarded",
+    "gap": "XMage asks whether to pay a cost of mana even when the player cannot pay for it. The exporter has no answer to this extra choice."
   }
 ]

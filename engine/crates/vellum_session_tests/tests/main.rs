@@ -90,6 +90,7 @@ mod script;
 mod script_build;
 mod shortcuts;
 mod spree_and_special_actions;
+mod waterbend_costs;
 mod write_failures;
 
 mod script_order;

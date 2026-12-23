@@ -102,7 +102,7 @@ pub(super) fn part(index: u8) -> Option<&'static CostPart> {
 /// The untapped creatures or artifacts `player` controls that the part at `index` may tap.
 /// A creature that came under its controller's control this turn may be tapped: it is tapped
 /// by the spell's cost, not by an ability of its own with {T} (see CR 302.6).
-fn objects<L: Layout>(s: &State<L>, player: Seat, index: u8) -> Bitboard<L::Slot> {
+pub(super) fn objects<L: Layout>(s: &State<L>, player: Seat, index: u8) -> Bitboard<L::Slot> {
     let types = if index == CONVOKE_PART {
         Types::CREATURE
     } else {
@@ -161,16 +161,20 @@ pub(super) fn objects_pay<L: Layout>(
     FreeSubstitutes::objects_only(s, able, |slot| kinds(s, part, slot)).pays(cost)
 }
 
-/// Whether the spell being cast can pay `cost` with its object-payment keywords, using
-/// mana for any remainder its abilities allow.
+/// Whether the spell being cast can pay `cost` with its object-payment keywords or by
+/// waterbending, or the ability being activated by waterbending (`entry`, which may announce an
+/// X that is only tried), using mana for any remainder its abilities allow.
 #[allow(clippy::disallowed_methods, reason = "the face being cast")]
 pub(super) fn entry_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
+    entry: &StackEntry<L>,
     cost: PaymentCost<L>,
 ) -> Result<bool, Full> {
-    let entry = super::steps::top(s);
+    if super::waterbend::entry_pays(s, t, c, entry, cost)? {
+        return Ok(true);
+    }
     let StackItem::Spell { card, face, .. } = entry.item else {
         return Ok(false);
     };
@@ -224,7 +228,7 @@ pub(super) fn improvise_mana<L: Layout>(
             let source = after.permanent_at(slot).expect("an offered mana source");
             mana::activate(after, t, sink, source, color)
         })?;
-        if entry_pays(&after, t, cast, remaining)? {
+        if entry_pays(&after, t, cast, super::steps::top(&after), remaining)? {
             out.push(option)?;
         }
     }

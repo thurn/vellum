@@ -419,8 +419,8 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # CR 702.141a: "Encore [cost]" means "[Cost], Exile this card from your graveyard: For
         # each opponent, create a token that's a copy of this card ..."
         return f"Encore {cost.get('mana', '')}"
-    if any("for_generic" in p for p in parts):
-        # Waterbend {N}: each permanent tapped for it pays for {1}.
+    if any("for_generic" in p or p.get("for_generic_x") for p in parts):
+        # Waterbend {N} or {X}: each permanent tapped for it pays for {1}.
         return f"waterbend {cost.get('mana', '')}"
     return None
 

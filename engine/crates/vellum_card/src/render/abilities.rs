@@ -657,6 +657,8 @@ impl Ctx {
     pub(super) fn base_pt(&mut self, power: Amount, toughness: Amount) -> String {
         match (power, toughness) {
             (Amount::Fixed(p), Amount::Fixed(t)) => format!("base power and toughness {p}/{t}"),
+            // "Base power and toughness X/X".
+            (Amount::X, Amount::X) => "base power and toughness X/X".to_owned(),
             (p, t) if p == t => format!(
                 "base power and base toughness each equal to {}",
                 self.amount(p)

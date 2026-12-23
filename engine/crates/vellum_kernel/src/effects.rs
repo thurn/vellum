@@ -52,7 +52,7 @@ mod while_controlled;
 pub use change::{Characteristics, LayerChange, Resolved, read_layer};
 pub use mana::ManaEffect;
 pub use on::EffectsOn;
-pub use permission::{Permission, Permitted};
+pub use permission::{Instead, Permission, Permitted};
 pub use prevention::{ChosenSource, Shield, ShieldAt, ShieldLimit, ShieldScope};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
@@ -275,6 +275,10 @@ pub enum MoveReplacement {
 pub enum CostChange {
     /// It costs this much generic mana more.
     Increase(u8),
+    /// Its cost includes "waterbend" of this much generic mana, which its caster pays rather than
+    /// its mana cost: it costs this much more than the mana cost they do not pay, and they may
+    /// tap an artifact or creature rather than pay each of it (see CR 701.67a).
+    Waterbend(u8),
 }
 
 /// What a continuous effect does, as an entry keeps it beside its [`Affects`].

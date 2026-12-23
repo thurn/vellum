@@ -510,9 +510,8 @@ pub(super) fn cast_sources<L: Layout>(
     let mut cards = s.zone(ZoneKey::Of(player, Zone::Hand));
     for p in s.cast_permissions() {
         if p.terms.player == player
-            && p.terms.available(s.turn().number(), || {
-                super::super::timing::sorcery_timing(s, player)
-            })
+            && p.terms
+                .available(s.turn(), || super::super::timing::sorcery_timing(s, player))
         {
             cards.insert(p.card.slot);
         }
@@ -643,7 +642,7 @@ pub fn castable_from_graveyard<L: Layout>(
     for p in s.cast_permissions() {
         if p.terms.player == player
             && graveyard.contains(p.card.slot)
-            && p.terms.available_on(s.turn().number())
+            && p.terms.available_on(s.turn())
         {
             cards.insert(p.card.slot);
         }

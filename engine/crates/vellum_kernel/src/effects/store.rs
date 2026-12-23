@@ -390,8 +390,27 @@ impl<L: Layout> State<L> {
             .filter(|e| e.affected == affected)
             .fold(0, |total, e| {
                 if let Payload::Cost(change) = e.payload {
-                    let CostChange::Increase(n) = change;
+                    let (CostChange::Increase(n) | CostChange::Waterbend(n)) = change;
                     total + u64::from(n)
+                } else {
+                    total
+                }
+            })
+    }
+
+    /// How much of the generic mana in the cost of the spell `object` its caster may tap
+    /// artifacts and creatures for, as the permission it was cast by says
+    /// ([`CostChange::Waterbend`]).
+    #[inline]
+    pub fn cost_waterbend(&self, object: ObjectRef<L>) -> u8 {
+        let affected = Affects::object(object);
+        self.effects
+            .of(Kinds::COST)
+            .iter()
+            .filter(|e| e.affected == affected)
+            .fold(0, |total: u8, e| {
+                if let Payload::Cost(CostChange::Waterbend(n)) = e.payload {
+                    total.saturating_add(n)
                 } else {
                     total
                 }
