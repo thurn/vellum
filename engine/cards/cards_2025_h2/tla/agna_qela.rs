@@ -6,7 +6,7 @@
 //! {T}: Add {U}.
 //! {2}{U}, {T}: Draw a card, then discard a card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
