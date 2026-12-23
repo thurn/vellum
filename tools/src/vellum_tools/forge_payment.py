@@ -149,6 +149,29 @@ def resolve_after_cast(before: JsonObject, after: JsonObject) -> JsonObject | No
     return {"op": "resolve", "stack": len(stack) + 1}
 
 
+def resolve_after_activation(
+    steps: Sequence[JsonObject], before: JsonObject, after: JsonObject
+) -> JsonObject | None:
+    """Replay an ability that Vellum resolved as it was activated. Vellum gives no priority to a
+    player who could only pass (a player with nothing left after sacrificing the source for the
+    cost), so the trace goes from the activation to a priority with the same stack, while Forge
+    still holds the ability. A mana ability uses no stack (CR 605.3b), and `activation` tells the
+    harness to skip the step where Forge put nothing on the stack, as for a special action.
+    """
+    activated = next((s for s in reversed(steps) if s["op"] == "activate"), None)
+    if activated is None or activated.get("mana"):
+        return None
+    if after.get("kind") != "Priority" or (before.get("turn"), before.get("step")) != (
+        after.get("turn"),
+        after.get("step"),
+    ):
+        return None
+    stack = cast(list[JsonObject], before.get("stack", []))
+    if cast(list[JsonObject], after.get("stack", [])) != stack:
+        return None
+    return {"op": "resolve", "stack": len(stack) + 1, "activation": True}
+
+
 def resolved_in_cast(
     actions: Sequence[JsonObject], trace: Sequence[JsonObject], resolve: int
 ) -> int:
