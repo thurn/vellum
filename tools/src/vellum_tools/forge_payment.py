@@ -238,6 +238,7 @@ def record_payment_pick(
         "station",
         "crew",
         "saddle",
+        "discard",
     ):
         return False
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
@@ -250,6 +251,12 @@ def record_payment_pick(
         options = str(paying.get("cost", "")).split(",")
         if "Conspire" not in options:
             return False
+    # A discard is a cost only of an activation that says how many cards it takes; a
+    # spell's, and what an ability does as it resolves, are not scripted here.
+    if purpose == "discard" and len(
+        cast(list[JsonObject], paying.get("discard-cost", []))
+    ) >= cast(int, paying.get("discards", 0)):
+        return False
     if (
         purpose == "delve"
         and paying.get("cost") != "Escape"
@@ -257,15 +264,12 @@ def record_payment_pick(
     ):
         return False
     exile = purpose in ("exile-cost", "exile-other-cost")
-    # An activated ability is selected by its cost where that exiles permanents its player
-    # chooses, "{6}{B}, {T}, Exile a creature you control".
-    exiles_permanents = paying["op"] == "activate" and str(
-        paying.get("ability")
-    ).endswith("Exile")
+    # An activation's cost exiles what its player chooses, "Exile a creature you control"
+    # or "Exile a card from your graveyard".
     if (
         exile
         and paying.get("cost") not in ("Escape", "Evoke")
-        and not exiles_permanents
+        and paying["op"] != "activate"
     ):
         return False
     pick = cast(JsonObject, answer["pick"])
@@ -281,6 +285,8 @@ def record_payment_pick(
         key = "sacrifice-cost"
     elif purpose == "blight":
         key = "blight-cost"
+    elif purpose == "discard":
+        key = "discard-cost"
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))

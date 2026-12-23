@@ -43,7 +43,7 @@ def command(names: list[str]) -> list[str]:
     return [sys.executable, "-m", "vellum_tools.cli", "oracle", *names, "--no-sim"]
 
 
-def problems(by_engine: dict[str, list[Json]]) -> list[tuple[str, str]]:
+def problems(card: str, by_engine: dict[str, list[Json]]) -> list[tuple[str, str]]:
     """Each bucket the card's scenarios fall in, with what was found there, by scenario."""
     names = sorted({str(s["name"]) for found in by_engine.values() for s in found})
     out: dict[str, list[str]] = {}
@@ -66,7 +66,9 @@ def problems(by_engine: dict[str, list[Json]]) -> list[tuple[str, str]]:
             if s is None:
                 bucket = f"oracle:{engine}:not played"
             elif s["status"] == "unsupported":
-                bucket = f"oracle:{engine}:{s.get('reason', 'unsupported')}"
+                # The card's name would keep cards with one cause from grouping.
+                reason = str(s.get("reason", "unsupported")).replace(card, "CARD")
+                bucket = f"oracle:{engine}:{reason}"
             else:
                 bucket = f"oracle:{engine}:{s['status']}"
             out.setdefault(bucket, []).append(name)
@@ -157,7 +159,7 @@ class Oracles:
                     card, "oracle", "no scenario was exported", "oracle:no scenarios"
                 )
                 continue
-            found = problems(by_engine)
+            found = problems(card.name, by_engine)
             if not found:
                 passed.append(card)
                 continue

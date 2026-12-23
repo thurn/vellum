@@ -2290,3 +2290,104 @@ def test_forge_replays_a_sacrifice_that_made_mana_of_any_color() -> None:
             "sacrifice": True,
         }
     ]
+
+
+def chosen(action: str, zone: str) -> Json:
+    return {"action": action, "of": "Chosen", "zone": zone, "count": 1}
+
+
+def chosen_cost_cards(*abilities: tuple[Json, str]) -> Cards:
+    """A made-up card with one activated ability for each cost part and Oracle paragraph."""
+    described: dict[str, object] = {
+        "Made-Up Altar": {
+            "faces": [
+                {
+                    "name": "Made-Up Altar",
+                    "abilities": [
+                        {
+                            "index": f"Own {i}",
+                            "kind": "Activated",
+                            "cost": {"parts": [part]},
+                        }
+                        for i, (part, _) in enumerate(abilities)
+                    ],
+                }
+            ]
+        }
+    }
+    return Cards(described, {"Made-Up Altar": "\n".join(p for _, p in abilities)})
+
+
+@pytest.mark.parametrize(
+    ("part", "paragraph", "selected"),
+    [
+        (
+            chosen("Sacrifice", "Battlefield"),
+            "Sacrifice a creature: Draw a card.",
+            "Draw a card",
+        ),
+        (
+            chosen("Discard", "Hand"),
+            "Discard a card: Draw a card.",
+            "Draw a card",
+        ),
+        (
+            chosen("Exile", "Graveyard"),
+            "Exile a card from your graveyard: You gain 1 life.",
+            "You gain 1",
+        ),
+    ],
+)
+def test_a_cost_of_a_chosen_object_selects_its_ability(
+    part: Json, paragraph: str, selected: str
+) -> None:
+    cards = chosen_cost_cards((part, paragraph))
+    assert forge.ability_selector(cards, "Made-Up Altar", "Own", 0) == selected
+
+
+def test_abilities_with_the_same_opening_cost_words_are_told_apart() -> None:
+    sacrifice = chosen("Sacrifice", "Battlefield")
+    cards = chosen_cost_cards(
+        (sacrifice, "Sacrifice a creature: Draw a card."),
+        (sacrifice, "Sacrifice a land: Draw a card."),
+    )
+    assert [
+        forge.ability_selector(cards, "Made-Up Altar", "Own", i) for i in (0, 1)
+    ] == ["Sacrifice a creature:", "Sacrifice a land:"]
+
+
+def test_landcycling_is_selected_by_its_keyword() -> None:
+    cycling: Json = {
+        "index": "Own 0",
+        "kind": "Activated",
+        "cost": {"mana": "{1}", "parts": [{"action": "Discard", "of": "This"}]},
+        "instructions": [{"kind": "Search"}],
+    }
+    described: dict[str, object] = {
+        "Made-Up Elk": {"faces": [{"name": "Made-Up Elk", "abilities": [cycling]}]}
+    }
+    oracle = {"Made-Up Elk": "Basic landcycling {1} ({1}, Discard this card: Search.)"}
+    cards = Cards(described, oracle)
+    selector = forge.ability_selector(cards, "Made-Up Elk", "Own", 0)
+    assert selector == "Basic landcycling"
+
+
+@pytest.mark.parametrize(
+    ("purpose", "key"),
+    [
+        ("sacrifice", "sacrifice-cost"),
+        ("discard", "discard-cost"),
+        ("exile-cost", "exile-cost"),
+    ],
+)
+def test_the_object_vellum_paid_is_put_on_the_activation(
+    purpose: str, key: str
+) -> None:
+    pick: Json = {"pick": "Card", "card": "Island"}
+    answer: Json = {"action": "Answer", "player": 0, "pick": pick}
+    paying: Json = {"op": "activate", "player": 0, "ability": "Draw", "discards": 1}
+    assert record_payment_pick(paying, answer, purpose)
+    assert paying[key] == [pick]
+    # A later discard is the resolving ability's, not the cost's.
+    if purpose == "discard":
+        assert not record_payment_pick(paying, answer, purpose)

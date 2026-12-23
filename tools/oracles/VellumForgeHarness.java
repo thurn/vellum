@@ -1633,7 +1633,8 @@ public final class VellumForgeHarness {
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
             // its own picks to be used up.
             boolean hasExile = step.has("exile-cost") && exilePayment == null;
-            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile) {
+            boolean hasDiscard = step.has("discard-cost");
+            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1654,6 +1655,12 @@ public final class VellumForgeHarness {
                 ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
                 payment.getCostParts().replaceAll(part -> part instanceof CostExile exile && !exile.payCostFromSource()
                         ? new ScriptedExile(exile, exile.getFrom().get(0), picks) : part);
+            }
+            if (hasDiscard) {
+                // "Discard a card": the AI would choose the card, or decline to discard one.
+                ArrayDeque<JsonObject> picks = costPicks(step, "discard-cost");
+                payment.getCostParts().replaceAll(part -> part instanceof CostDiscard discard && !discard.payCostFromSource()
+                        ? new ScriptedCostDiscard(discard, picks) : part);
             }
             if (hasStation) {
                 // CR 702.184a: station's cost is "Tap another untapped creature you control". The
@@ -1734,6 +1741,33 @@ public final class VellumForgeHarness {
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        /** Replays the cards Vellum discarded for an activated ability's cost. */
+        private final class ScriptedCostDiscard extends CostDiscard {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedCostDiscard(CostDiscard cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    // The script's choice is applied when the cost is paid.
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Hand),
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }

@@ -15,22 +15,19 @@ from .casting_facts import ESCAPE as ESCAPE
 from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
+from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
     before_short_name,
-    cut_card_name,
-    nonmana_paragraphs,
     SELF_REFERENCE,
     SYMBOLS,
     has_variable_mana_tap,
     limit_prefix,
-    rule_start,
     sacrifice_tap_text,
     priced_ability_text,
     priced_made_text,
     removes_counter,
     split_color_tap,
     tap_text,
-    word_prefix,
 )
 from .payment_trace import CAST_CHOICES as CAST_CHOICES
 from .payment_trace import payment_position as payment_position
@@ -51,10 +48,6 @@ CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 KEEP_BY_TYPE = "keep-by-type"
 SEARCH_PURPOSES = ("search", "search-pair", "search-different-names")
 _SPELL_TARGET_KINDS = ("Spell", "SpellOrPermanent", "SpellOrTriggeredAbility")
-
-# How many words of an ability's effect follow its cost in the text that names it: enough to
-# tell two abilities of one cost apart, but not past a sentence's end (XMage's reminders).
-EFFECT_WORDS = 3
 
 
 class Cards:
@@ -253,50 +246,7 @@ class Cards:
     def ability_text(self, card: str, how: str, index: int) -> str | None:
         """The start of an activated or loyalty ability's text in XMage, which its
         `activateAbility` matches, or None where the exporter cannot say it."""
-        ability = self.ability(card, how, index)
-        if ability is None:
-            return None
-        cost = cast(Json, ability.get("cost", {}))
-        parts = cast(list[Json], cost.get("parts", []))
-        if ability.get("reconfigure") == "Unattach":
-            # XMage's rule text of reconfigure's second ability, which no Oracle paragraph
-            # prints: "{2}: Unattach this permanent."
-            return f"{cost.get('mana', '')}: Unattach"
-        if ability.get("craft"):
-            # XMage's rule text of craft is its keyword line, "Craft with creature {4}{B}".
-            return "Craft with"
-        if ability.get("channel"):
-            # XMage's selector matches the raw HTML ability word and printed cost.
-            return f"<i>Channel</i> &mdash; {cost['mana']}, Discard this card"
-        start = rule_start(ability, cost, parts)
-        if start is None:
-            return None
-        text, oracle = start
-        if not text.endswith(":"):
-            # XMage writes a flavor or ability word before this cost too, as
-            # "<i>Fateful Bite</i> &mdash; {2}, Sacrifice {this}:".
-            found = self.paragraphs(self.written_on(card, how))
-            words = {word_prefix(p, oracle) for p in found if oracle in p}
-            word = words.pop() if len(words) == 1 else None
-            return text if word is None else f"<i>{word}</i> &mdash; {text}"
-        # A full cost ends at its colon, where another permanent's ability of the same cost
-        # would match too, as a land's "{T}: Add" does an ability "{T}: Draw", or Teferi's
-        # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:
-        # its first words tell them apart.
-        written = []
-        for p in nonmana_paragraphs(self.paragraphs(self.written_on(card, how))):
-            if p.startswith(f"{oracle} "):
-                written.append(p)
-            elif word := word_prefix(p, f"{oracle} "):
-                # XMage writes a flavor or ability word first: "<i>Search the Room</i> &mdash;".
-                written.append(p[len(word) + len(" \u2014 ") :])
-                text = f"<i>{word}</i> &mdash; {text}"
-        if len(written) != 1:
-            return None
-        effect = SELF_REFERENCE.split(written[0][len(oracle) :], maxsplit=1)[0]
-        # XMage's rule text keeps `{this}` or uses the full name where Oracle text names it.
-        effect = cut_card_name(effect, self.printed_name(self.written_on(card, how)))
-        return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]
+        return rule_text(self, card, how, index)
 
     def crafts(self, card: str) -> bool:
         """Whether `card` has a craft ability (CR 702.167a), whose cost exiles materials
