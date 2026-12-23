@@ -5,8 +5,9 @@
 
 use crate::common::english;
 use vellum_cards::names::{
-    COUNTERSPELL, DOOMSDAY, ELITE_SPELLBINDER, ISLAND, OVERLORD_OF_THE_BALEMURK, PLAINS, REANIMATE,
-    SNAPCASTER_MAGE, SURGICAL_EXTRACTION, SWAMP, TUNDRA,
+    COUNTERSPELL, DOOMSDAY, ELITE_SPELLBINDER, ISLAND, MECHANICAL_MOBSTER,
+    OVERLORD_OF_THE_BALEMURK, PLAINS, REANIMATE, SNAPCASTER_MAGE, SURGICAL_EXTRACTION, SWAMP,
+    TUNDRA,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Scenario};
@@ -113,6 +114,42 @@ fn either_graveyard_can_supply_a_target() {
     });
     assert_eq!(play.on(your_creature), None);
     assert_eq!(play.game.state(), direct.game.state());
+}
+
+/// Mechanical Mobster cast into a board with `yours` in P0's graveyard and a card in P1's,
+/// stopped at the first target of its trigger: "exile up to one target card from a graveyard.
+/// Target creature you control connives."
+fn mobster_exiles(yours: &'static [&'static str]) -> Play {
+    let scenario = Scenario::new("mobster")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[MECHANICAL_MOBSTER])
+        .battlefield(P0, &[SWAMP; 3])
+        .graveyard(P0, yours)
+        .graveyard(P1, &[SNAPCASTER_MAGE])
+        .library(P0, &[SWAMP; 6])
+        .library(P1, &[SWAMP; 6]);
+    let mut play = Play::scenario(&scenario);
+    play.choose(|candidate| matches!(candidate, Candidate::Cast { .. }));
+    while !play.decision().prompt.is(Purpose::Target) {
+        play.choose(|candidate| *candidate == Candidate::Pass);
+    }
+    play
+}
+
+/// The first of an ability's two targets is optional, so its prompt says "up to one" over
+/// Submit 0, whether the cards lie in both graveyards, behind a tab for each, or in one.
+#[test]
+fn an_optional_graveyard_target_says_up_to_one() {
+    let play = mobster_exiles(&[ELITE_SPELLBINDER]);
+    let prompt = &play.decision().prompt;
+    assert_eq!(english(&prompt.title), "Choose One");
+    assert_eq!(english(&prompt.subtitle), "Target up to one card.");
+    assert!(play.prompt().contains("[Submit 0]"), "{}", play.prompt());
+
+    let play = mobster_exiles(&[]);
+    let prompt = &play.decision().prompt;
+    assert_eq!(english(&prompt.title), "Target up to one card.");
+    assert!(play.prompt().contains("[Submit 0]"), "{}", play.prompt());
 }
 
 /// Overlord of the Balemurk in hand with the mana to cast it, over a library whose top four

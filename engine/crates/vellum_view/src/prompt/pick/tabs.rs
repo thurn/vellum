@@ -3,7 +3,7 @@
 //! search of its caster's library and graveyard.
 
 use vellum_card::Subtype;
-use vellum_card::render::render_card_filter;
+use vellum_card::render::{render_card_filter, render_optional_card_filter};
 use vellum_engine::Layout;
 use vellum_engine::state::Pending;
 use vellum_messages::Msg;
@@ -186,10 +186,11 @@ impl Tabs {
     }
 }
 
-/// The target's filter supplies the instruction, including any current text changes. It is
-/// empty where the prompt has no filter to say.
+/// The target's filter supplies the instruction, including any current text changes. A target
+/// that may be left out is "up to one", as in the pick of a permanent or a player. It is empty
+/// where the prompt has no filter to say.
 fn instruction<L: Layout>(table: &Table<'_, L>) -> Msg {
-    let subject = (|| {
+    (|| {
         let Pending::Casting(casting) = *table.shown.pending() else {
             return None;
         };
@@ -206,13 +207,13 @@ fn instruction<L: Layout>(table: &Table<'_, L>) -> Msg {
         let words = table.shown.entry_words(entry);
         let face = table.t.def(entry.card()).face(entry.face());
         let aura = entry.spell().is_some() && face.subtypes.read(&words).contains(Subtype::Aura);
-        Some((render_card_filter(spec.filter, &words), aura))
-    })();
-    subject.map_or_else(Msg::default, |(what, aura)| {
-        if aura {
-            Msg::prompt_graveyard_target_aura(what)
+        Some(if spec.optional && !spec.several() {
+            Msg::prompt_target_up_to_one(render_optional_card_filter(spec.filter, &words))
+        } else if aura {
+            Msg::prompt_graveyard_target_aura(render_card_filter(spec.filter, &words))
         } else {
-            Msg::prompt_graveyard_target_subtitle(what)
-        }
-    })
+            Msg::prompt_graveyard_target_subtitle(render_card_filter(spec.filter, &words))
+        })
+    })()
+    .unwrap_or_default()
 }
