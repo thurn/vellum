@@ -3390,5 +3390,10 @@
     "label": "`ignite test 'rust:*<name>*'` compiles only the test programs of the packages that could hold the name, not those of every package changed since the last listing. In the seven days to 10:30 AM Pacific on December 23, workers' own `rust-tests` builds used 100.5 core-hours. In the last 24 hours of them, builds that compiled the test programs of eight or more packages took 36 of 56 core-hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The recursive mana-assignment and target-payability searches in `vellum_rules` take `&mut dyn FnMut` callbacks, so each compiles once per state layout instead of once per caller. A non-incremental compile of `vellum_engine` alone, on a Linux cloud container, went from 176.5 to 170.7 CPU-seconds, and its instantiations from 104,576 to 102,631.",
+    "metric": "slow-crate core-hours a week for vellum_engine",
+    "expect": "down"
   }
 ]

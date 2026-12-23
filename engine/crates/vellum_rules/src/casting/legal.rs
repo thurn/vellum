@@ -369,7 +369,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             && t.can(Capability::ModalSpells)
             && super::modal::entwine_refused(s, t, face, costs, player, itself))
         || (target_costs::priced(t)
-            && !target_costs::some_payable(s, t, ability, face, player, itself, 0, |raise| {
+            && !target_costs::some_payable(s, t, ability, face, player, itself, 0, &mut |raise| {
                 let x = u64::from(least.unwrap_or(0));
                 let mut cost = base(x);
                 cost.generic = target_costs::add(cost.generic, raise);
