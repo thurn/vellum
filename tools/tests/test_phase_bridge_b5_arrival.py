@@ -442,3 +442,10 @@ def test_a_quoted_ability_phase_does_not_report_is_rejected() -> None:
     with pytest.raises(Unsupported) as error:
         read_quoting("Pest Summoning", silent, description)
     assert error.value.node_kind == "effect:Token.record"
+
+
+def test_an_arrival_phase_drops_from_a_quoting_token_is_rejected() -> None:
+    node, description = quoted_token("Pest Summoning")
+    said = description.replace("two 1/1", "two tapped and attacking 1/1")
+    with pytest.raises(Unsupported, match="Phase does not"):
+        read_quoting("Pest Summoning", node, said)

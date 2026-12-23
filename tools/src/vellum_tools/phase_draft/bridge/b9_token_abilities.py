@@ -141,6 +141,13 @@ def token_abilities(code: Node, build: Build) -> TokenAbilities | None:
     spoken: list[str] = quotations(build.description)
     if len(entries) != len(spoken):
         raise reject("Phase's abilities differ in number from the quoted ones")
+    # Phase can drop how the token arrives, which the card's ability must not.
+    arrives = QUOTED.sub("", build.description).casefold()
+    for flag, word in (("tapped", "tapped"), ("enters_attacking", "attacking")):
+        if not code.fields.get(flag) and re.search(
+            rf"\bcreates?\b.*\b{word}\b", arrives
+        ):
+            raise reject(f"the description says {word} and Phase does not", RECORD)
     expressions: list[str] = []
     for entry in entries:
         own = token_build(code, build)
