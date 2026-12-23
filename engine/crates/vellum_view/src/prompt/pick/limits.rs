@@ -2,7 +2,7 @@
 
 use vellum_card::{Filter, Quality};
 use vellum_engine::{
-    Layout, Number as _, SlotId as _,
+    Layout, Number as _, Seat, SlotId as _,
     card::{CostAction, Purpose},
     filter::Evaluate as _,
 };
@@ -18,6 +18,9 @@ pub(super) enum Limit {
     None,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
+    /// Each card's owner or each permanent's controller, and whether the picks must all have
+    /// one ("from a single graveyard") or each another ("for each opponent").
+    Seats(Vec<(ObjectId, Seat)>, bool),
     Pair(Vec<(ObjectId, [bool; 2])>),
     /// How many counters of the kind a cost removes each permanent has: how often it may be
     /// picked, one counter each time.
@@ -98,7 +101,9 @@ impl Limit {
     pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
         match self {
             Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
-            Self::None | Self::Power(..) | Self::Names(_) | Self::Pair(_) => eligible.len(),
+            Self::None | Self::Power(..) | Self::Names(_) | Self::Seats(..) | Self::Pair(_) => {
+                eligible.len()
+            }
         }
     }
 
@@ -122,13 +127,30 @@ impl Limit {
         if !counted {
             return Self::None;
         }
-        let different = (table.s.stack().last())
+        let Some((spec, _)) = (table.s.stack().last())
             .and_then(|entry| pending_target_spec(table.t, table.shown, entry))
-            .and_then(|(spec, _)| spec.different);
-        if different != Some(Quality::Name) {
+        else {
+            return Self::None;
+        };
+        let s = table.shown;
+        if spec.same_owner || spec.per_opponent {
+            let seats = eligible.iter().filter_map(|&on| {
+                let Subject::Object { slot: id } = on else {
+                    return None;
+                };
+                let slot = L::Slot::from_num(id.0)?;
+                let seat = if spec.same_owner {
+                    s.object(slot).owner()?
+                } else {
+                    s.controller(slot)
+                };
+                Some((id, seat))
+            });
+            return Self::Seats(seats.collect(), spec.same_owner);
+        }
+        if spec.different != Some(Quality::Name) {
             return Self::None;
         }
-        let s = table.shown;
         let names = eligible.iter().filter_map(|&on| {
             let Subject::Object { slot: id } = on else {
                 return None;
@@ -168,6 +190,18 @@ impl Limit {
         } else {
             &[]
         };
+        let (seats, same) = if let Self::Seats(list, same) = self {
+            (list.as_slice(), *same)
+        } else {
+            (&[][..], false)
+        };
+        let taken = move |&(id, seat): &(ObjectId, Seat)| {
+            (!picked.contains(&card(id))
+                && seats.iter().any(|&(other, theirs)| {
+                    picked.contains(&card(other)) && (theirs == seat) != same
+                }))
+            .then_some(id)
+        };
         names
             .iter()
             .filter_map(move |&(id, names_here)| {
@@ -188,5 +222,6 @@ impl Limit {
                     }))
                 .then_some(id)
             }))
+            .chain(seats.iter().filter_map(taken))
     }
 }

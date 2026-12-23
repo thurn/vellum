@@ -80,7 +80,10 @@ impl Effect {
             Effect::ReturnToHand(objects) => {
                 if !is_target_obj(objects, target) {
                     ToneAcc::None
-                } else if kind == TargetKind::GraveyardCard {
+                } else if matches!(
+                    kind,
+                    TargetKind::GraveyardCard | TargetKind::GraveyardOrExiledCard
+                ) {
                     ToneAcc::One(TargetTone::Beneficial)
                 } else {
                     ToneAcc::One(TargetTone::Harmful)

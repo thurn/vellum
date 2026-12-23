@@ -201,7 +201,10 @@ impl<L: Layout> Policy<'_, L> {
         let Some(spec) = a.targets().first() else {
             return v;
         };
-        let friendly = friendly || matches!(whose(&spec.filter), Some(Players::You));
+        // A card to return from a graveyard or exile is one of ours.
+        let friendly = friendly
+            || spec.kind == TargetKind::GraveyardOrExiledCard
+            || matches!(whose(&spec.filter), Some(Players::You));
         let min = match spec.kind {
             _ if friendly => 0,
             TargetKind::Spell
@@ -289,6 +292,16 @@ impl<L: Layout> Policy<'_, L> {
         .iter()
         .filter(|&&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
         .map(|&slot| self.value(slot));
+        let either = spec.kind == TargetKind::GraveyardOrExiledCard;
+        let either = if either {
+            let mine = |zone| self.obs.zone(ZoneKey::Of(me, zone));
+            (mine(Zone::Graveyard) | mine(Zone::Exile)).sorted(|slot| slot)
+        } else {
+            Default::default()
+        }
+        .into_iter()
+        .filter(move |&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
+        .map(|slot| self.value(slot));
         let player = matches!(
             spec.kind,
             TargetKind::Player | TargetKind::PermanentOrPlayer
@@ -297,6 +310,7 @@ impl<L: Layout> Policy<'_, L> {
         on_battlefield
             .chain(on_stack)
             .chain(graveyard)
+            .chain(either)
             .chain(player)
     }
 
@@ -369,6 +383,7 @@ impl<L: Layout> Policy<'_, L> {
             Some(FaceAbility::Grant(_)) | None => u8::MAX,
         };
         let friendly = self.values.get(e.card()).friendly(index)
+            || spec.kind == TargetKind::GraveyardOrExiledCard
             || matches!(whose(&spec.filter), Some(Players::You));
         Some((spec, friendly))
     }
