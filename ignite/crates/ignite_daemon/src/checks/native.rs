@@ -20,7 +20,8 @@ struct Sweep {
     failures: Vec<native::Failure>,
     incomplete: Option<String>,
     findings: Vec<(String, Failure)>,
-    build_failed: bool,
+    /// A build failed, or the family's `list` command did, so the pin itself is in the way.
+    blocked: bool,
 }
 
 impl Checks {
@@ -70,7 +71,7 @@ impl Checks {
             failures,
             incomplete,
             findings,
-            build_failed,
+            blocked,
         } = result.unwrap_or_else(|error| Sweep {
             incomplete: Some(error.to_string()),
             ..Sweep::default()
@@ -94,7 +95,7 @@ impl Checks {
             } else {
                 incomplete
             },
-            blocked: (build_failed && !stopped).then_some(native::Blocker::Build),
+            blocked: (blocked && !stopped).then_some(native::Blocker::Build),
             missing_manifest,
             stopped,
         })
@@ -271,7 +272,9 @@ impl Sweep {
             failures,
             incomplete,
             findings,
-            build_failed: !run.build_failures.is_empty() || !run.listing_build_failures.is_empty(),
+            blocked: !run.build_failures.is_empty()
+                || !run.listing_build_failures.is_empty()
+                || run.incomplete_families.iter().any(|(f, _)| f == family),
         }
     }
 }

@@ -423,3 +423,36 @@ inputs = ["src"]
     assert_eq!(row.verified, Some(repaired));
     assert_eq!(row.unfinished, None);
 }
+
+/// On cygnus in December 2026, the `list` command of `oracle-nightly` was killed at its
+/// 900-second hang limit. The report did not say the pin was at fault, so the sweep kept its
+/// commit for a day after master had the faster listing. A failed listing now moves the sweep.
+#[test]
+fn a_failed_listing_moves_the_sweep_to_master() {
+    let world = turns_world();
+    let mut hub = hub(&world);
+    let ctx = at(&world, REPAIR_AFTER_S);
+    let now = ctx.clock.now();
+    let claim = |hub: &mut rusqlite::Connection, master: &str, at| {
+        let master = Commit::new(master).unwrap();
+        let claim = Request::Claim {
+            master,
+            yielding: None,
+        };
+        let reply = native::apply(hub, &ctx.machine, &claim, at).unwrap();
+        reply.job.unwrap()
+    };
+    let first = claim(&mut hub, "abc1234", now);
+    *world.launcher.list_exit.lock().unwrap() = 1;
+    let failed = world
+        .checks
+        .native_report(&ctx, &tree(), &first, true)
+        .unwrap();
+    assert_eq!(counts(&failed), (0, 0, false), "{failed:?}");
+    native::apply(&mut hub, &ctx.machine, &failed, now).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    assert!(row.unfinished.unwrap().contains("`list` command failed"));
+
+    let retry = claim(&mut hub, "def5678", row.next_try);
+    assert_eq!(retry.target, Commit::new("def5678").ok());
+}

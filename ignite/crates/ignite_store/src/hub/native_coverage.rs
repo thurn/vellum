@@ -540,11 +540,12 @@ fn shared_pin(
 /// listing and inputs of its commit, and an interruption otherwise keeps the pin until a full
 /// pass, so a change on master that would let the sweep finish could never reach it. The pin
 /// moves, when `master` has moved on, in three cases:
-/// - A build or a listed suite ended without progress (`stuck`). A tree denial, stop or
+/// - A build, the listing or a listed suite ended without progress (`stuck`). A tree denial, stop or
 ///   lost lease alone cannot show that the pin is stuck. In December 2026 jarvis retried
 ///   a `client-interface-frame-limits` pin for days after master had cut the check from
 ///   35 CPU-minutes of silent output to a three-minute sample. The check on the old pin
-///   reached the 900-second hang limit every time.
+///   reached the 900-second hang limit every time. Later that month cygnus's `oracle-nightly`
+///   listing hung on a pin for a day after master had split the listing into pages.
 /// - The family's CPU share on master differs from its share when the sweep was pinned
 ///   (`pinned_share`), so master declares the family differently. On cygnus in December 2026 a
 ///   `client-interface-nightly` pin kept its listing of 283,712 checks after master cut the

@@ -95,8 +95,8 @@ pub struct Coverage {
     /// deadline goes ahead of the host's other due sweeps only while its attempts progress.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stalled: bool,
-    /// Whether the last run on this pin made no progress because a build failed or a
-    /// listed suite ended without a verdict. A tree denial gives no new evidence about
+    /// Whether the last run on this pin made no progress because a build or the
+    /// listing failed, or a listed suite ended without a verdict. A tree denial gives no new evidence about
     /// that pin. The next claim moves a stuck pin to master (see the hub's `stale_pin`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stuck: bool,
@@ -267,6 +267,8 @@ pub struct Failure {
 #[serde(rename_all = "kebab-case")]
 pub enum Blocker {
     NoTree,
+    /// A build failed, or the family's `list` command failed or was killed as hung. The pinned
+    /// commit is what failed, so the next claim moves to `master`.
     Build,
 }
 
