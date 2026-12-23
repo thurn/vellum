@@ -3433,6 +3433,32 @@ def test_ability_text_stops_before_card_self_reference(
 
 
 @pytest.mark.parametrize(
+    ("oracle", "expected"),
+    [
+        (
+            '''Enchanted creature has "{T}: This creature deals 1 damage to any target."''',
+            "{T}:",
+        ),
+        (
+            '''Equipped creature has "{T}: Scry 1." (To scry, look at a card.)''',
+            "{T}: Scry 1",
+        ),
+    ],
+)
+def test_the_selector_of_a_granted_ability(oracle: str, expected: str) -> None:
+    ability: card_facts.Json = {
+        "kind": "Activated",
+        "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+    }
+    name = "Made-Up Aura"
+    cards = card_facts.Cards(
+        {name: {"faces": [{"name": name, "abilities": [], "grants": [ability]}]}},
+        {name: oracle},
+    )
+    assert xmage_costs.ability_text(cards, name, "Granted", 0) == expected
+
+
+@pytest.mark.parametrize(
     ("is_hand_put", "expected"),
     [
         (True, ["setChoice(playerA, true);", 'setChoice(playerA, "Plains");']),
