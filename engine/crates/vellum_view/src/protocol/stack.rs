@@ -4,6 +4,7 @@ use vellum_engine::card::{
     Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
     ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
 };
+use vellum_engine::card::CardShape as Shape;
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::{AbilityTarget, StackEntry};
@@ -235,7 +236,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
-        || (source, def.face_name(e.face()).to_owned(), None, text),
+        || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (Some(land), name, Some("Earthbend".to_owned()), Some(words)),
     );
     StackItem::Ability {
@@ -289,6 +290,23 @@ fn chapter_numbers<L: Layout>(
         .iter()
         .filter_map(vellum_engine::card::Ability::chapter_numbers);
     Some((number, all.map(|(_, last)| last).fold(last, u8::max)))
+}
+
+/// The card an ability on the stack is named after: the one its definition is, or the exiled
+/// card itself for suspend's abilities that an effect gave it, whose definition is no card.
+fn ability_name<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+) -> String {
+    let def = t.def(e.card());
+    let given = (def.shape == Shape::Inherent)
+        .then(|| e.source().filter(|&source| obs.shown().is_current(source)))
+        .flatten()
+        .and_then(|source| name(t, obs, source.slot));
+    given
+        .unwrap_or_else(|| def.face_name(e.face()))
+        .to_owned()
 }
 
 /// The Vehicle or Mount that the triggering creature helped crew or saddle.

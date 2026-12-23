@@ -38,6 +38,20 @@ fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/counters_put.rs`. No type yet stops a caller of
   `State::add_counters` from pushing its event unmatched.
 
+- **X was announced as if emerge or harmonize reduced nothing.** A player who
+  cast Blaze with harmonize and could tap a creature with power 3 was offered
+  only the values of X that their lands alone pay, because the choice of X is
+  checked before the creature is chosen (CR 601.2b, CR 702.180b).
+  `casting::reduced::pays` now lets the choice of X count each object that may
+  be chosen. Guard: the rules-library scenario "The X of a card given harmonize
+  is announced and reduced".
+- **A spell countered in response to its own cast trigger was not copied.**
+  "Whenever you cast a spell, copy it" made no copy once the spell had left the
+  stack, although the ability uses the spell as it last existed there
+  (CR 608.2h). Only a spell's own triggers, such as storm, read the kept spell.
+  `objects::copy` now reads it for the triggering spell too, and the game's
+  table keeps it for every card that copies one. Guard: the rules test
+  `a_spell_countered_in_response_to_its_cast_trigger_is_still_copied`.
 - **A restricted target was checked against the wrong thing once things moved.**
   With three or more players, Omega still tapped a permanent that had passed to
   another opponent, because "that opponent" was not recorded when the target was

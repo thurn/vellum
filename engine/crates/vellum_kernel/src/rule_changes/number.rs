@@ -1,6 +1,6 @@
 //! Numbering the rule changes named by a card and its mana riders.
 
-use vellum_card::{Ability, AbilityKind, CardDef, Filter, Governed, Objects, RuleChange};
+use vellum_card::{Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange};
 
 use crate::event::Replaces;
 
@@ -199,6 +199,9 @@ fn number_for(
         {
             Ok(Replaces::NONE)
         }
+        // "The next spell you cast this turn can't be countered": started on that spell as it
+        // becomes cast (the rules' `interpret::protect_next_spell`).
+        (false, false) if std::ptr::eq(rule, &raw const CANT_BE_COUNTERED) => Ok(Replaces::NONE),
         (false, false) => Err(Unchecked::Rule),
     }
 }
