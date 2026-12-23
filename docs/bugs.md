@@ -36,6 +36,7 @@ fixed in the same session. Newest first.
   `vellum_cards/src/library/references.rs`, played by XMage and Forge too. No
   type yet forces each amount read of the triggering spell to say what it reads
   once the spell has left.
+
 - **Some pairs of cards could not be in the same game.** A game with June,
   Bounty Hunter and Secret Tunnel, or with Tiger-Dillo and The Lion-Turtle,
   failed to build. Each pair writes the same rule change on a different
@@ -6018,6 +6019,7 @@ fixed in the same session. Newest first.
   `a_budget_may_choose_no_mode` in
   `engine/crates/vellum_rules_tests/tests/all/mode_ranges.rs` casts one. The
   invariant check that caught it is the guard for every other memo.
+
 - A "you may exile it" prompt about another player's card said "Exile that card
   from your graveyard?" (seen on `Koh, the Face Stealer`). The `Purpose::Move`
   wording picked its words from the card's zone alone, and its destinations said

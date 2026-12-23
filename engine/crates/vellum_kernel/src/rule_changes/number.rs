@@ -91,7 +91,7 @@ fn number_for(
             if kind.permits_playing()
                 && (ability.condition()).is_some_and(crate::static_ability::reads_as_asked) =>
         {
-            rules.keep_condition(id, ability.condition(), first)?;
+            rules.keep_condition(id, ability.condition(), first);
             Ok(Replaces::PLAYER_RULE_CHANGE)
         }
         (true, true)

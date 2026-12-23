@@ -21,7 +21,7 @@ use crate::card::Face;
 use crate::filter::{self, Evaluate, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleId, RuleKind, Rules, State};
+use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
 mod cast_limit;
@@ -695,29 +695,6 @@ fn player_rules_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rul
     } else {
         own
     }
-}
-
-/// The permanents whose static ability makes a rule change of `kind`, one asked of the
-/// permanents that say it, with the rule and the permanent's controller, whose condition holds
-/// now. Out of line: a reader comes here only in a game with a card that says one.
-#[cold]
-#[inline(never)]
-pub(crate) fn makers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    kind: RuleKind,
-) -> impl Iterator<Item = (L::Slot, RuleId, Seat)> {
-    let of_kind = t.rules_of(kind);
-    let lost = s.any_abilities_lost();
-    s.permanents_with_derived().flat_map(move |(maker, d)| {
-        let made = object_rules(s, t, maker).common(of_kind);
-        made.iter()
-            .filter(move |&id| {
-                (!lost || maker_of(s, t, maker, id).is_some())
-                    && own_condition_holds(s, t, maker, id)
-            })
-            .map(move |id| (maker, id, d.controller))
-    })
 }
 
 pub(crate) use super::spell_cost::SpellCosts;
