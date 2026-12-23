@@ -67,9 +67,10 @@ impl Ctx {
         self.clause(player, ("cast", "casts"), |c| {
             let limit = match below {
                 Some(Amount::Plus(1, &most)) => {
-                    let most = match most {
-                        Amount::Fixed(_) => c.amount(most),
-                        _ => "X".to_owned(),
+                    let most = if matches!(most, Amount::Fixed(_)) {
+                        c.amount(most)
+                    } else {
+                        "X".to_owned()
                     };
                     format!(" with mana value {most} or less")
                 }
