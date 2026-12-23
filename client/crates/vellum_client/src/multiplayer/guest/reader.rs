@@ -10,6 +10,7 @@ use vellum_host::{Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, LinkError, Outbox};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState, RoomView, SeatPlayer, SeatReply};
 
+use super::super::attempt::{self, Attempt, Stage as Step};
 use super::super::peers::Peers;
 use super::{Guest, Last, PINGS, Phase, Stage, join_failed, lock};
 use crate::cards::CardFeed;
@@ -64,12 +65,17 @@ impl First {
 
 /// Dials the host `invite` names. The guest's lock is held only to read its settings, never
 /// while the dial runs.
-fn connect(guest: &Mutex<Guest>, invite: &Invite) -> Result<Connection<Message>, LinkError> {
+fn connect(
+    guest: &Mutex<Guest>,
+    invite: &Invite,
+    attempt: &Attempt,
+) -> Result<Connection<Message>, LinkError> {
     let (dial, ping) = {
         let guest = lock(guest);
         (Arc::clone(&guest.dial), guest.timing.ping)
     };
-    let link = (lock(&dial))(invite)?;
+    attempt.dialing();
+    let link = (lock(&dial))(invite, attempt)?;
     Connection::new(link, PINGS, ping)
 }
 
@@ -89,8 +95,8 @@ pub(super) struct Reader {
     pub(super) local: Option<CardFeed>,
     pub(super) guest: Arc<Mutex<Guest>>,
     pub(super) invite: Invite,
-    /// The `attempt` of the `Hello` of every dial.
-    pub(super) attempt: String,
+    /// The press of Join that every dial and `Hello`, the redials too, belongs to.
+    pub(super) attempt: Arc<Attempt>,
     pub(super) outbox: Arc<Mutex<Option<Outbox<Message>>>>,
     pub(super) answers: Sender<Answer>,
     /// Moved before the client is told of the change, as `Joined::phase` says.
@@ -123,14 +129,9 @@ impl Reader {
             if self.leaving() {
                 return;
             }
+            attempt::link_dropped(Some(self.attempt.id()), &error);
             if let Some(first) = &mut self.first {
                 first.failed(error);
-            } else {
-                vellum_session::journal::warn(
-                    "multiplayer",
-                    "the link to the host dropped",
-                    serde_json::json!({ "error": error.to_string() }),
-                );
             }
         }
     }
@@ -157,6 +158,9 @@ impl Reader {
                             leave(connection);
                             return Ok(());
                         }
+                        self.attempt.reached(Step::Welcome, None);
+                        let route = connection.peer().route;
+                        self.attempt.finish("welcomed", Some(route), None);
                         if let Some(local) = &self.local {
                             local.forget();
                         }
@@ -178,11 +182,14 @@ impl Reader {
                         return Ok(());
                     }
                     self.refused();
-                    self.inbox.send(Input::Failure(match refusal {
-                        Refusal::Mismatch { .. } => Failure::VersionMismatch,
-                        Refusal::Full => Failure::RoomFull,
-                        Refusal::Started => Failure::GameStarted,
-                    }));
+                    let (outcome, failure) = match refusal {
+                        Refusal::Mismatch { .. } => ("version mismatch", Failure::VersionMismatch),
+                        Refusal::Full => ("room full", Failure::RoomFull),
+                        Refusal::Started => ("game started", Failure::GameStarted),
+                    };
+                    let route = connection.peer().route;
+                    self.attempt.finish(outcome, Some(route), None);
+                    self.inbox.send(Input::Failure(failure));
                     return Ok(());
                 }
                 // What only a guest sends, or probe traffic, which a seated guest ignores.
@@ -228,14 +235,14 @@ impl Reader {
             vellum_session::journal::warn(
                 "multiplayer",
                 "the last invite could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
+                serde_json::json!({ "error": attempt::text(&error) }),
             );
         }
         if let Err(error) = Peers::record(&data, self.invite.key, &host, Some(self.invite.relay)) {
             vellum_session::journal::warn(
                 "multiplayer",
                 "the peer history could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
+                serde_json::json!({ "error": attempt::text(&error) }),
             );
         }
     }
@@ -255,7 +262,7 @@ impl Reader {
             vellum_session::journal::warn(
                 "multiplayer",
                 "the refused game could not be saved",
-                serde_json::json!({ "error": error.to_string() }),
+                serde_json::json!({ "error": attempt::text(&error) }),
             );
         }
     }
@@ -302,8 +309,9 @@ impl Reader {
             // hearing the stop. A connection that arrives after the stop is dropped with
             // the channel, before the host is sent a `Hello`.
             let (guest, invite, done) = (Arc::clone(&self.guest), self.invite, self.stop.clone());
+            let attempt = Arc::clone(&self.attempt);
             spawn_named("multiplayer-dial", move || {
-                let _ = done.send(Event::Dialed(connect(&guest, &invite)));
+                let _ = done.send(Event::Dialed(connect(&guest, &invite, &attempt)));
             });
             let dialed = match self.hear(None) {
                 Heard::Dialed(dialed) => dialed,
@@ -312,10 +320,13 @@ impl Reader {
             };
             let greeted = dialed.and_then(|connection| {
                 connection.outbox().send(&self.hello())?;
+                self.attempt.reached(Step::Hello, None);
                 Ok(connection)
             });
             match greeted {
-                Ok(connection) => {
+                Ok(mut connection) => {
+                    let id = self.attempt.id().to_owned();
+                    connection.watch_route(move |route| attempt::route_changed(Some(&id), route));
                     *lock(&self.outbox) = Some(connection.outbox());
                     // The session sends the stop before it closes `outbox`, so a stop that
                     // missed this connection is heard here.
@@ -362,7 +373,7 @@ impl Reader {
             } else {
                 JoinFailure::NoAnswer
             };
-            join_failed(&self.inbox, failure, first.error.as_ref());
+            join_failed(&self.inbox, &self.attempt, failure, first.error.as_ref());
         }
         None
     }
@@ -373,7 +384,7 @@ impl Reader {
             wire: vellum_protocol::WIRE_HASH.to_owned(),
             version: guest.version.clone(),
             name: guest.name.clone(),
-            attempt: self.attempt.clone(),
+            attempt: self.attempt.id().to_owned(),
             relay: guest.home_relay(),
         }
     }

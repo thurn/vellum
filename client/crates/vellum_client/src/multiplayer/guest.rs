@@ -21,7 +21,6 @@
 
 mod reader;
 
-use std::hash::{BuildHasher, RandomState};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -38,10 +37,12 @@ use vellum_protocol::ipc::{
 };
 use vellum_protocol::multiplayer::{Message, SeatCommand, SeatReply};
 
+use super::attempt::{Attempt, Kind};
 use reader::{Answer, Event, Reader};
 
 /// Opens a link to the host an invite names, authenticated with this install's guest key.
-pub type Dial = Box<dyn FnMut(&Invite) -> Result<Box<dyn Link>, LinkError> + Send>;
+/// It tells the attempt each stage it reaches.
+pub type Dial = Box<dyn FnMut(&Invite, &Attempt) -> Result<Box<dyn Link>, LinkError> + Send>;
 
 /// The heartbeats of the multiplayer messages.
 pub const PINGS: Pings<Message> = Pings {
@@ -213,16 +214,19 @@ impl Phase {
     }
 }
 
-/// Tells the client that a join failed, and writes why to the journal.
-pub(super) fn join_failed(inbox: &Inbox, failure: JoinFailure, error: Option<&LinkError>) {
-    vellum_session::journal::warn(
-        "multiplayer",
-        "a join failed",
-        serde_json::json!({
-            "failure": format!("{failure:?}"),
-            "error": error.map(ToString::to_string),
-        }),
-    );
+/// Tells the client that the join `attempt` failed, and records why.
+pub(super) fn join_failed(
+    inbox: &Inbox,
+    attempt: &Attempt,
+    failure: JoinFailure,
+    error: Option<&LinkError>,
+) {
+    let outcome = match failure {
+        JoinFailure::BadInvite => "bad invite",
+        JoinFailure::Offline => "offline",
+        JoinFailure::NoAnswer => "no answer",
+    };
+    attempt.finish(outcome, None, error);
     inbox.send(Input::Joining(JoinState::Failed(failure)));
 }
 
@@ -240,6 +244,8 @@ pub struct Remote {
     /// The feed of this app's own games, which forgets what the client was given once the
     /// joined game's cards replace it.
     local: Option<CardFeed>,
+    /// What the player pressed, which the next join is recorded as.
+    kind: Kind,
 }
 
 /// Whether a guest session is joined to a game another player's app hosts, read by threads
@@ -283,6 +289,7 @@ struct Joined {
     stop: Option<Sender<Event>>,
     thread: Option<Handle<()>>,
     watch: JoinedWatch,
+    attempt: Arc<Attempt>,
 }
 
 impl Joined {
@@ -292,6 +299,7 @@ impl Joined {
         if !self.phase.advance(Stage::Joining, Stage::Over) {
             return false;
         }
+        self.attempt.finish("cancelled", None, None);
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(Event::Stop);
         }
@@ -338,7 +346,14 @@ impl Remote {
             next: 0,
             watch: JoinedWatch::default(),
             local: None,
+            kind: Kind::default(),
         }
+    }
+
+    /// The same session, whose joins are recorded as `kind`.
+    pub(super) fn pressed(mut self, kind: Kind) -> Self {
+        self.kind = kind;
+        self
     }
 
     /// The same session, which shows whether it is joined through `watch`.
@@ -379,7 +394,7 @@ impl Remote {
         self.joined = None;
         self.inbox.send(Input::Joining(JoinState::Connecting));
         // Every dial of this press of Join, the redials too, says the same `attempt`.
-        let attempt = format!("{:08x}", RandomState::new().hash_one(()) as u32);
+        let attempt = Arc::new(Attempt::start(self.kind));
         let (stop, stopped) = mpsc::channel();
         let (answers_in, answers) = mpsc::channel();
         let outbox = Arc::new(Mutex::new(None));
@@ -391,7 +406,7 @@ impl Remote {
             local: self.local.clone(),
             guest: Arc::clone(&self.guest),
             invite,
-            attempt,
+            attempt: Arc::clone(&attempt),
             outbox: Arc::clone(&outbox),
             answers: answers_in,
             phase: Arc::clone(&phase),
@@ -409,6 +424,7 @@ impl Remote {
             stop: Some(stop),
             thread: Some(thread),
             watch: self.watch.clone(),
+            attempt,
         });
     }
 
@@ -471,7 +487,9 @@ impl crate::session::Session for Remote {
                         Ok(invite) => self.join(invite),
                         Err(error) => {
                             self.joined = None;
-                            join_failed(&self.inbox, JoinFailure::BadInvite, Some(&error));
+                            let attempt = Attempt::start(self.kind);
+                            let failure = JoinFailure::BadInvite;
+                            join_failed(&self.inbox, &attempt, failure, Some(&error));
                         }
                     }
                     Reply::Done(Ok(()))

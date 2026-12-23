@@ -13,7 +13,7 @@ use app_client::{Client, Config, Input};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, Size};
 use vellum_client::console::ConsoleService;
-use vellum_client::multiplayer::Guest;
+use vellum_client::multiplayer::{Attempt, Guest};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory};
@@ -207,7 +207,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
     let folder = guest_data.clone();
     let mut guest = Live::new(Some(dirs), Inbox::new(sender, || true)).joining_as(move || {
         let links = links.clone();
-        let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+        let dial = move |_: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
             let (guest_end, host_end) = memory::pair();
             (links.send(Box::new(host_end.with_peer_key([1; 32]))))
                 .map_err(|_| LinkError::Closed)?;

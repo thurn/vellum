@@ -16,7 +16,8 @@ use vellum_link::{Invite, Link, LinkError, LinkSender, PeerInfo, Route, frame_le
 use vellum_net::Limits;
 
 use crate::{
-    ALPN, Endpoints, Identity, Network, OwnedRuntime, endpoints::Node, io_error, relay_urls, wait,
+    ALPN, Endpoints, Identity, Network, OwnedRuntime, endpoints::Node, endpoints::Reached,
+    io_error, relay_urls, wait,
 };
 use crate::{Cancel, Search};
 
@@ -100,13 +101,19 @@ pub(crate) fn host_address(invite: &Invite, network: &Network) -> Result<Endpoin
 }
 
 /// Dial `address` on `endpoint`, open the bidirectional stream and write its marker.
-pub(crate) async fn dial(endpoint: &Endpoint, address: EndpointAddr) -> Result<Opened, LinkError> {
+pub(crate) async fn dial(
+    endpoint: &Endpoint,
+    address: EndpointAddr,
+    report: &(dyn Fn(Reached) + Sync),
+) -> Result<Opened, LinkError> {
     let connection = endpoint
         .connect(address, ALPN)
         .await
         .map_err(|error| connect_error(&error))?;
+    report(Reached::Dial);
     let (mut send, receive) = connection.open_bi().await.map_err(io_error)?;
     send.write_all(&STREAM_MARKER).await.map_err(io_error)?;
+    report(Reached::Stream);
     Ok(Opened {
         connection,
         send,

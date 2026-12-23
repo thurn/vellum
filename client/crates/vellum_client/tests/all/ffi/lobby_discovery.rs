@@ -95,7 +95,9 @@ impl Mesh {
                 Guest::new(
                     String::new(),
                     data,
-                    Box::new(move |invite| mesh.dial_peer(key, invite.key).map(|(link, _)| link)),
+                    Box::new(move |invite, _| {
+                        mesh.dial_peer(key, invite.key).map(|(link, _)| link)
+                    }),
                 )
             };
             let probe =

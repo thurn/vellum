@@ -12,7 +12,7 @@
 //! relays at most once every [`Intervals::other_relays`]. Another `WatchLobbies(true)` is the
 //! page opening again, which forgets all of that and probes every peer now.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -24,6 +24,7 @@ use vellum_link::{Connection, Invite, Link, LinkError, Outbox, PING_INTERVAL};
 use vellum_link_iroh::{Cancel, Search};
 use vellum_protocol::multiplayer::{LobbyOffer, Message};
 
+use super::attempt::{self, Sweep};
 use super::guest::PINGS;
 use super::peers::{Peer, Peers};
 
@@ -78,6 +79,8 @@ pub(crate) struct Discovery {
     /// Stopped watchers whose background thread may still be finishing an in-flight probe,
     /// joined on [`Self::end`] so no threads leak when the session shuts down.
     stopping: Vec<Handle<()>>,
+    /// The open lobbies last shown, which a join of one of them is recorded as.
+    offers: Arc<Mutex<Vec<LobbyOffer>>>,
     intervals: Intervals,
     read_timeout: Duration,
 }
@@ -88,6 +91,7 @@ impl Default for Discovery {
             probe: None,
             active: None,
             stopping: Vec::new(),
+            offers: Arc::default(),
             intervals: Intervals::default(),
             read_timeout: PROBE_READ_TIMEOUT,
         }
@@ -165,6 +169,18 @@ impl Discovery {
         }
     }
 
+    /// Whether `invite` names the host of a lobby in the list last shown.
+    pub(crate) fn offered(&self, invite: &str) -> bool {
+        let key = |text: &str| Invite::parse(text).ok().map(|invite| invite.key);
+        let Some(joined) = key(invite) else {
+            return false;
+        };
+        let offers = self.offers.lock().unwrap_or_else(PoisonError::into_inner);
+        offers
+            .iter()
+            .any(|offer| key(&offer.invite) == Some(joined))
+    }
+
     /// Starts watching for open lobbies, or tells the active watcher that the page opened again.
     /// The watcher probes only while `busy` says no.
     pub(crate) fn start(&mut self, data: Option<&Path>, inbox: &Inbox, busy: Busy) {
@@ -188,6 +204,7 @@ impl Discovery {
             data,
             signal: run_signal,
             busy,
+            shown: Arc::clone(&self.offers),
             read_timeout: self.read_timeout,
         };
         let intervals = self.intervals;
@@ -248,6 +265,8 @@ struct Known {
     others_tried: Option<Instant>,
     /// The open room the peer last answered with.
     offer: Option<LobbyOffer>,
+    /// Whether the peer answered its last probe, or why it did not. `None` until one ends.
+    last: Option<Result<(), String>>,
 }
 
 impl Known {
@@ -257,6 +276,7 @@ impl Known {
             wait: intervals.poll,
             others_tried: None,
             offer: None,
+            last: None,
         }
     }
 
@@ -264,11 +284,13 @@ impl Known {
     fn heard(&mut self, outcome: Outcome, now: Instant, intervals: Intervals) {
         match outcome {
             Outcome::Answered(offer) => {
+                self.last = Some(Ok(()));
                 self.offer = offer;
                 self.wait = intervals.poll;
                 self.due = now + intervals.poll;
             }
-            Outcome::Silent => {
+            Outcome::Silent(why) => {
+                self.last = Some(Err(why));
                 self.offer = None;
                 self.due = now + self.wait;
                 self.wait = (self.wait * 2).min(intervals.longest);
@@ -281,7 +303,8 @@ impl Known {
 enum Outcome {
     /// The peer's app answered, with its open room if it has one. Refusing the link is an answer.
     Answered(Option<LobbyOffer>),
-    Silent,
+    /// Why nothing answered, as a record holds it.
+    Silent(String),
 }
 
 /// What the watcher thread works with.
@@ -290,6 +313,8 @@ struct Watched {
     data: PathBuf,
     signal: Arc<Signal>,
     busy: Busy,
+    /// [`Discovery::offers`].
+    shown: Arc<Mutex<Vec<LobbyOffer>>>,
     read_timeout: Duration,
 }
 
@@ -298,6 +323,7 @@ impl Watched {
         let mut known: HashMap<[u8; 32], Known> = HashMap::new();
         let mut reopened = 0;
         let mut last_emitted: Option<Vec<LobbyOffer>> = None;
+        let mut last_recorded: Option<Sweep> = None;
         while !self.signal.stopped.load(Ordering::Acquire) {
             let cancel = {
                 let mut state = self.signal.lock();
@@ -361,7 +387,30 @@ impl Watched {
                         .iter()
                         .filter_map(|peer| known.get(&peer.key)?.offer.clone())
                         .collect();
+                    // What every peer last said, so that a sweep of the few that are due
+                    // does not read as a change.
+                    let heard = peers.iter().filter_map(|peer| known.get(&peer.key));
+                    let errors: BTreeSet<&String> = heard
+                        .clone()
+                        .filter_map(|entry| entry.last.as_ref()?.as_ref().err())
+                        .collect();
+                    let found = Sweep {
+                        peers: peers.len(),
+                        reached: heard
+                            .filter(|entry| matches!(entry.last, Some(Ok(()))))
+                            .count(),
+                        open: offers.len(),
+                        errors: errors.into_iter().cloned().collect(),
+                    };
+                    if last_recorded.as_ref() != Some(&found) {
+                        found.record();
+                        last_recorded = Some(found);
+                    }
                     if last_emitted.as_ref() != Some(&offers) {
+                        self.shown
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .clone_from(&offers);
                         inbox.send(Input::Lobbies(offers.clone()));
                         last_emitted = Some(offers);
                     }
@@ -427,20 +476,21 @@ impl Watched {
         let (link, relay) = match (self.probe)(peer.key, search) {
             Ok(reached) => reached,
             Err(LinkError::Refused(_)) => return Outcome::Answered(None),
-            Err(_) => return Outcome::Silent,
+            Err(error) => return Outcome::Silent(attempt::text(&error)),
         };
         if peer.relay != Some(relay) {
             let _ = Peers::set_relay(&self.data, &peer.key, relay);
         }
-        let Ok(connection) = Connection::<Message>::new(link, PINGS, PING_INTERVAL) else {
-            return Outcome::Silent;
+        let connection = match Connection::<Message>::new(link, PINGS, PING_INTERVAL) {
+            Ok(connection) => connection,
+            Err(error) => return Outcome::Silent(attempt::text(&error)),
         };
         let outbox = connection.outbox();
         {
             let mut state = self.signal.lock();
             if search.cancel.is_cancelled() {
                 outbox.close();
-                return Outcome::Silent;
+                return Outcome::Silent(attempt::text(&LinkError::Closed));
             }
             state.waiting.push(outbox.clone());
         }
@@ -449,7 +499,7 @@ impl Watched {
         };
         if outbox.send(&probe).is_err() {
             outbox.close();
-            return Outcome::Silent;
+            return Outcome::Silent(attempt::text(&LinkError::Closed));
         }
         let reply = connection.receive_timeout(self.read_timeout).ok().flatten();
         outbox.close();
@@ -467,7 +517,7 @@ impl Watched {
                     seats: summary.seats,
                 }
             })),
-            _ => Outcome::Silent,
+            _ => Outcome::Silent("The peer did not answer the search.".into()),
         }
     }
 }

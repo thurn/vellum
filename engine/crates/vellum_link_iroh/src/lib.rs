@@ -16,7 +16,7 @@ mod identity;
 mod search;
 mod transport;
 
-pub use endpoints::Endpoints;
+pub use endpoints::{Endpoints, Reached};
 pub use host::IrohHost;
 pub use identity::Identity;
 pub use search::{Cancel, Search};

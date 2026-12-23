@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand};
 use game_art::faces::FaceList;
-use vellum_client::multiplayer::{Dial, Endpoint, Guest, Open, Remote, Timing};
+use vellum_client::multiplayer::{Attempt, Dial, Endpoint, Guest, Open, Remote, Timing};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
 use vellum_link::{Invite, Link, LinkError, LinkSender, PeerInfo, memory, wire};
@@ -291,7 +291,7 @@ fn memory_network(guest_key: u8, setup: &Setup) -> Transport {
         })
     };
     let (priming, cut) = (setup.priming.clone(), setup.cut.clone());
-    let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+    let dial = move |_: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
         let (guest, host) = memory::pair();
         links
             .send(Box::new(host.with_peer_key([guest_key; 32])))
@@ -325,7 +325,7 @@ fn iroh_network(data: &Path, setup: &Setup) -> Transport {
     };
     let key = data.join("guest.key");
     let (priming, cut) = (setup.priming.clone(), setup.cut.clone());
-    let dial = move |invite: &Invite| -> Result<Box<dyn Link>, LinkError> {
+    let dial = move |invite: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
         let network = Network::Loopback(port.load(Ordering::SeqCst));
         let link = IrohLink::connect_on(Identity::open(&key)?, invite, network, LIMITS)?;
         Ok(joining(Box::new(link), &priming, &cut))

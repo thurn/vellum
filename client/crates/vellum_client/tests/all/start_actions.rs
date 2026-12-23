@@ -38,7 +38,7 @@ use vellum_client::ffi::{
     vellum_client_pointer,
 };
 use vellum_client::multiplayer::connect::connect_this_thread_with;
-use vellum_client::multiplayer::{Endpoint, Guest, connect};
+use vellum_client::multiplayer::{Attempt, Endpoint, Guest, connect};
 use vellum_client::session::Live;
 use vellum_link::{Invite, Link, LinkError};
 use vellum_session::journal;
@@ -600,8 +600,9 @@ fn connect_in_memory() {
                 })
             },
             |data| {
-                let dial =
-                    |_: &Invite| -> Result<Box<dyn Link>, LinkError> { Err(LinkError::Closed) };
+                let dial = |_: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
+                    Err(LinkError::Closed)
+                };
                 Guest::new(String::new(), data, Box::new(dial))
             },
             |_, _| Err(LinkError::Closed),

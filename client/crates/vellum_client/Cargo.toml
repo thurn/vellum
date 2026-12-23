@@ -178,6 +178,8 @@ cc = "1.11.2"
 vellum_test_files = { path = "../../../engine/crates/vellum_test_files" }
 # The crate itself with `tools`, so that its tests and the binary they run can replay fixtures.
 vellum_client = { path = ".", features = ["tools"] }
+# The relay on loopback that the join records are tested over, in place of a second one.
+vellum_test_relay = { path = "../../../engine/crates/vellum_test_relay" }
 # Gives tests a temporary folder in place of a hand-made one.
 tempfile = "3"
 # The list of network clients and their limits, which `tests/all/offline_services.rs` drives

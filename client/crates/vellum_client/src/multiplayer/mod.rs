@@ -1,6 +1,7 @@
 //! Games between several players' apps: the host's room and its guests' links ([`host`]), and
 //! the guest's session ([`guest`]), which plays a game another player's app hosts.
 
+mod attempt;
 pub mod connect;
 pub mod discover;
 pub mod guest;
@@ -17,6 +18,7 @@ use vellum_host::Inbox;
 use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
+pub use attempt::Attempt;
 pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path, probe_iroh};
 pub use discover::{Intervals, Probe};
 pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
@@ -45,6 +47,7 @@ impl Joining {
         inbox: &Inbox,
         local: &CardFeed,
         command: &SessionCommand,
+        open_game: bool,
     ) -> Option<Reply> {
         let (text, name) = match command {
             SessionCommand::Join { invite, name } => (Some(invite.as_str()), name.as_str()),
@@ -74,13 +77,20 @@ impl Joining {
         } else {
             name.trim().to_owned()
         };
+        let kind = match text {
+            None => attempt::Kind::Rejoin,
+            Some(_) if open_game => attempt::Kind::OpenGame,
+            Some(_) => attempt::Kind::Join,
+        };
         // Rejoin joins the invite that `last.json` keeps, as `Join` joins the one it carries.
         let saved = || Some(Last::read(guest.data.as_deref()?)?.invite);
         let Some(text) = text.map(str::to_owned).or_else(saved) else {
-            guest::join_failed(inbox, JoinFailure::BadInvite, None);
+            let attempt = Attempt::start(kind);
+            guest::join_failed(inbox, &attempt, JoinFailure::BadInvite, None);
             return Some(Reply::Done(Ok(())));
         };
         let remote = Remote::new(guest, inbox.clone())
+            .pressed(kind)
             .watched(self.watch.clone())
             .replacing(local.clone());
         let remote = self.remote.insert(remote);
@@ -397,7 +407,9 @@ impl Live {
             return Some(Reply::Done(Ok(())));
         }
         let inbox = self.inbox();
-        if let Some(reply) = self.joining.run(&inbox, &self.cards, command) {
+        let open_game = matches!(command, SessionCommand::Join { invite, .. }
+            if self.discovery.offered(invite));
+        if let Some(reply) = self.joining.run(&inbox, &self.cards, command, open_game) {
             if matches!(
                 command,
                 SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }

@@ -15,7 +15,7 @@
 #[cfg(target_os = "android")]
 mod android;
 mod exports;
-mod library_log;
+pub(crate) mod library_log;
 mod new;
 mod request_kinds;
 #[cfg(test)]
