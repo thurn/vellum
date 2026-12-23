@@ -149,6 +149,7 @@ const LEGENDARY_COPY: &[Scenario] = &[
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
     Scenario::new("With Tapestry Warden a 0/2 stations with its toughness")
+        .interaction(&[GUNSHIP])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, THOPTER])
         .actions(&[
@@ -159,7 +160,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.pt(THOPTER, 0, 2),
         ]),
     Scenario::new("With Tapestry Warden a creature that is no artifact uses its toughness too")
-        .interaction(&[TURTLE])
+        .interaction(&[GUNSHIP, TURTLE])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, TURTLE])
         .actions(&[
@@ -179,6 +180,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             THEM.life(16),
         ]),
     Scenario::new("With Tapestry Warden a 3/1 still stations with its power")
+        .interaction(&[GUNSHIP])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, FLIER])
         .actions(&[
@@ -187,6 +189,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.counters(GUNSHIP, CounterKind::Charge, 3),
         ]),
     Scenario::new("With Tapestry Warden a creature with equal stats stations with its power")
+        .interaction(&[GUNSHIP])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, BEARS])
         .actions(&[
@@ -195,7 +198,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.counters(GUNSHIP, CounterKind::Charge, 2),
         ]),
     Scenario::new("A creature that died in response stations with its last known toughness")
-        .interaction(&[BOLT])
+        .interaction(&[GUNSHIP, BOLT])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, THOPTER])
         .battlefield(P1, &[names::MOUNTAIN])
@@ -209,7 +212,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.counters(GUNSHIP, CounterKind::Charge, 2),
         ]),
     Scenario::new("A creature stations with its power once Tapestry Warden has left")
-        .interaction(&[BOLT])
+        .interaction(&[GUNSHIP, BOLT])
         .permanents(
             P0,
             &[Permanent::new(WARDEN)
@@ -228,6 +231,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.counters(GUNSHIP, CounterKind::Charge, 0),
         ]),
     Scenario::new("An opponent's creature stations with its power despite Tapestry Warden")
+        .interaction(&[GUNSHIP])
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[WARDEN])
         .battlefield(P1, &[GUNSHIP, THOPTER])
@@ -259,6 +263,7 @@ const GUNSHIP_ATTACKS: [Action; 4] = [
 /// "This ability costs {3} less to activate if you attacked with a Spacecraft this turn."
 const ATTACKED_WITH: &[Scenario] = &[
     Scenario::new("Thaumaton Torpedo costs {3} less after attacking with a Spacecraft")
+        .interaction(&[GUNSHIP])
         .permanents(P0, &[charged(GUNSHIP, 6)])
         .battlefield(
             P0,
@@ -285,6 +290,7 @@ const ATTACKED_WITH: &[Scenario] = &[
             THEM.has(Zone::Graveyard, EQUIPMENT, 1),
         ]),
     Scenario::new("Thaumaton Torpedo costs {6} with a Spacecraft that stayed home")
+        .interaction(&[GUNSHIP])
         .permanents(P0, &[charged(GUNSHIP, 6)])
         .battlefield(
             P0,
@@ -313,7 +319,7 @@ const ATTACKED_WITH: &[Scenario] = &[
             THEM.has(Zone::Graveyard, EQUIPMENT, 1),
         ]),
     Scenario::new("A Spacecraft that attacked and then died still makes Thaumaton Torpedo cheaper")
-        .interaction(&[BOLT])
+        .interaction(&[GUNSHIP, BOLT])
         .permanents(P0, &[charged(GUNSHIP, 6)])
         .battlefield(
             P0,
@@ -339,6 +345,7 @@ const ATTACKED_WITH: &[Scenario] = &[
             THEM.has(Zone::Graveyard, EQUIPMENT, 1),
         ]),
     Scenario::new("An opponent's attack with a Spacecraft does not make Thaumaton Torpedo cheaper")
+        .interaction(&[GUNSHIP])
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(
             P0,

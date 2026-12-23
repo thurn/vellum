@@ -73,7 +73,7 @@ const SKITTERMAW: &str = names::INSATIABLE_SKITTERMAW;
 const MECHAN: &str = names::RED_TIGER_MECHAN;
 /// "Exile target creature. Its controller gains life equal to its power."
 const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
-const BEARS: &str = names::GRIZZLY_BEARS;
+const BEARS: &str = props::GREEN_CREATURE.card;
 /// Player 0 casts Red Tiger Mechan for its warp cost.
 const WARPS_MECHAN: Action = Action::Cast {
     player: P0,
@@ -137,7 +137,7 @@ pub const VOID: &[Scenario] = &[
         ]),
     Scenario::new("An opponent's permanent that left turns void on for one turn")
         .at(1, P0, TurnStep::PostcombatMain)
-        .interaction(&[SWORDS, BEARS])
+        .interaction(&[SWORDS])
         .battlefield(P0, &[SKITTERMAW, names::PLAINS])
         .hand(P0, &[SWORDS])
         .battlefield(P1, &[BEARS])

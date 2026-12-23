@@ -37,11 +37,13 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // The states' pin changed when `canonical_hash` stopped using SipHash. The states it hashes
-    // did not change.
+    // The states' pin last changed when `carry_mana_spent` began to keep the mana spent on every
+    // permanent spell in a game where some card reads what another spell cost, so that a permanent
+    // entering as a copy can count it. One position, of a deck with Lavinia, Azorius Renegade,
+    // now remembers the one mana spent on a permanent. Nothing else in any position changed.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0x2439_2b3b_4811_bb2e),
+        (0x0c4e_123b_158b_c624, 0xebb9_548c_eed7_d4b1),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );

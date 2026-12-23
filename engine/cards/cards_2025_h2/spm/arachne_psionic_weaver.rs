@@ -62,6 +62,7 @@ pub mod scenarios {
             ]),
         // A small hand, which the choice of a type holds up over its tiles.
         Scenario::new("Arachne looks at a hand of three cards")
+            .interaction(&[Card::LightningBolt])
             .battlefield(P0, &[Card::Plains; 3])
             .hand(P0, &[ARACHNE])
             .hand(
