@@ -8,7 +8,6 @@ from .casting_facts import GRANTED_HARMONIZE, GRANTED_MAYHEM, GRANTED_RETRACE
 from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
 from .given_costs import given_keyed
 
-
 # What Forge calls each way to cast that a rule or an effect gives, by a Cast's `costs`. It names
 # a keyword an effect grants as it names a printed one.
 GRANTED_KEYWORDS: dict[int, str] = {
