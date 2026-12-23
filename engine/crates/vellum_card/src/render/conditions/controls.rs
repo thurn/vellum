@@ -87,6 +87,13 @@ impl Ctx {
                 return format!("{what} entered under {whose} control");
             }
         }
+        // Another player declined: "If they don't, ...".
+        if condition == Condition::Not(&Condition::Did)
+            && let Some(Effect::May { player, .. }) = previous
+            && *player != Players::You
+        {
+            return "they don't".to_owned();
+        }
         self.condition(condition)
     }
 

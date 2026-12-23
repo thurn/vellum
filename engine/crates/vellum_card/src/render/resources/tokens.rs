@@ -138,6 +138,8 @@ impl Ctx {
                 format!("{named} token{with}"),
                 format!("{named} tokens{with}"),
             )
+        } else if subtypes.is_empty() {
+            self.named_tokens(token, face, adjectives)
         } else {
             (
                 format!("{adjectives}{subtypes} token"),
@@ -156,6 +158,37 @@ impl Ctx {
         }
         self.count_of(count, &one, &many)
     }
+    /// A token with no subtype is named by the effect: "a colorless artifact token named
+    /// Munitions with "..."". The singular and the plural, without an article or a count.
+    fn named_tokens(&mut self, token: &CardDef, face: &Face, adjectives: &str) -> (String, String) {
+        let colors = words::colors_in_pair_order(face.defined_colors());
+        let colors = if colors.is_empty() {
+            "colorless".to_owned()
+        } else {
+            words::list(&colors, "and")
+        };
+        let types = words::types(face.types.minus(Types::KINDRED)).join(" ");
+        let spell_this = std::mem::replace(&mut self.this, "this token".to_owned());
+        let mut abilities = words::keywords(face.keywords);
+        abilities.extend(self.token_abilities(face));
+        self.this = spell_this;
+        let with = if abilities.is_empty() {
+            String::new()
+        } else {
+            format!(" with {}", words::list(&abilities, "and"))
+        };
+        let name = token.name.strip_suffix(" Token").unwrap_or(token.name);
+        let mut supertypes = words::supertypes(face.supertypes).join(" ");
+        if !supertypes.is_empty() {
+            supertypes.push(' ');
+        }
+        let named = format!("{adjectives}{supertypes}{colors} {types}");
+        (
+            format!("{named} token named {name}{with}"),
+            format!("{named} tokens named {name}{with}"),
+        )
+    }
+
     /// Each ability of a token as the text creating it quotes it. Two rules that Oracle says
     /// as one sentence ([`Ctx::combat_only_with`]) are one quotation.
     fn token_abilities(&mut self, face: &Face) -> Vec<String> {

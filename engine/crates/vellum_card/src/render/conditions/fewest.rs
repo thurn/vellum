@@ -1,7 +1,7 @@
 //! Wording for the most or the fewest any of some players has ([`Amount::Most`],
 //! [`Amount::Fewest`]), and for a condition on the fewest.
 
-use crate::{Amount, Comparison, Players, Zone};
+use crate::{Amount, Comparison, Filter, Objects, Players, Zone};
 
 use super::{Ctx, how_many, whole_zone, zone_name};
 
@@ -42,6 +42,20 @@ pub(super) fn fewest_has(
     } else {
         "an opponent"
     };
+    // "A player controls no creatures": the fewest permanents any of them controls is none.
+    if let Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Battlefield,
+        players: &Players::You,
+        filter,
+    }) = inner
+        && n == 0
+        && matches!(comparison, Comparison::Equal | Comparison::AtMost)
+        && let Filter::Types(types) = filter
+        && super::super::words::types(types).len() == 1
+    {
+        let kinds = super::super::words::types(types).join(" ");
+        return Some(format!("{who} controls no {kinds}s"));
+    }
     if let Amount::Count(objects) = inner {
         // Each player's own zone, read in their place: "a library".
         let (Players::You, zone @ (Zone::Library | Zone::Graveyard)) = whole_zone(*objects)? else {

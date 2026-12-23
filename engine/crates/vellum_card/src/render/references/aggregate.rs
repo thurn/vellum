@@ -54,6 +54,12 @@ impl Ctx {
 
     /// "The number of basic land types among lands you control" ([`crate::Amount::Distinct`]).
     pub(super) fn distinct(&mut self, quality: Quality, objects: Objects) -> String {
+        // "The number of differently named lands you control": names are counted as an
+        // adjective of the objects, not as a quality among them.
+        if quality == Quality::Name {
+            let objects = self.counted_objects(objects);
+            return format!("the number of differently named {objects}");
+        }
         let quality = match quality {
             Quality::CardType => "card types",
             Quality::BasicLandType => "basic land types",

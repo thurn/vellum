@@ -1,0 +1,108 @@
+//! One of some objects, with its article: "a card exiled with this artifact", "a creature
+//! they control".
+
+use super::super::Ctx;
+use super::super::filters::{Kind, zone_name};
+use super::super::words::list;
+use crate::effect::{Objects, Players};
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+impl Ctx {
+    /// "A creature they control": one permanent of those the players control.
+    fn one_controlled(&mut self, players: Players, filter: Filter) -> String {
+        let noun = self.noun(filter, Kind::Permanent);
+        let noun = noun.indefinite(Kind::Permanent);
+        match players {
+            Players::You => format!("{noun} you control"),
+            Players::ThatPlayer => format!("{noun} they control"),
+            Players::EachPlayer => format!("{noun} a player controls"),
+            Players::EachOpponent => format!("{noun} an opponent controls"),
+            other @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::SubgameNonwinners
+            | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
+        }
+    }
+
+    /// One of the objects, with its article: "a card exiled with this artifact".
+    pub(in crate::render) fn one_of(&mut self, objects: Objects) -> String {
+        match objects {
+            Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
+            Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
+            Objects::Those if self.plural => "one of them".to_owned(),
+            Objects::Convoked => "a creature that convoked it".to_owned(),
+            Objects::DrawnThisTurn(&players) => {
+                format!(
+                    "a card in {} hand drawn this turn",
+                    self.possessive(players)
+                )
+            }
+            Objects::All { zone, filter } => {
+                let kind = Kind::of_zone(zone);
+                self.noun(filter, kind).indefinite(kind)
+            }
+            // A permanent is not a card "in" a player's battlefield.
+            Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players,
+                filter,
+            } => self.one_controlled(*players, filter),
+            Objects::InZoneOf {
+                zone,
+                players,
+                filter,
+            } => {
+                let owner = self.possessive(*players);
+                let noun = self.noun(filter, Kind::Card(None));
+                format!(
+                    "{} in {owner} {}",
+                    noun.indefinite(Kind::Card(None)),
+                    zone_name(zone)
+                )
+            }
+            Objects::CardsIn { players, zones } => {
+                let owner = self.possessive(*players);
+                let names: Vec<String> = zones.iter().map(|&z| zone_name(z).to_owned()).collect();
+                format!("a card in {owner} {}", list(&names, "or"))
+            }
+            Objects::Other(&Objects::All { zone, filter }) => {
+                let kind = Kind::of_zone(zone);
+                format!("another {}", self.noun(filter, kind).singular(kind))
+            }
+            // "A creature card from among the top ten cards of your library".
+            Objects::Matching(objects, filter) => {
+                let kind = Kind::of_matching(*objects);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} from among {}", self.objects(*objects))
+            }
+            Objects::Other(_)
+            | Objects::RevealedBy(_)
+            | Objects::LibraryTop { .. }
+            | Objects::ExceptThose(_)
+            | Objects::Everywhere(_)
+            | Objects::This
+            | Objects::Target(_)
+            | Objects::AttachedTo
+            | Objects::Those
+            | Objects::Each
+            | Objects::LastOfThose
+            | Objects::Sacrificed
+            | Objects::TriggeredOn
+            | Objects::TriggeredOnIn(_)
+            | Objects::ThisIn(_)
+            | Objects::Granter
+            | Objects::Carried
+            | Objects::CarriedYouControl
+            | Objects::Pair
+            | Objects::And(..)
+            | Objects::Paid(_) => self.objects(objects),
+        }
+    }
+}

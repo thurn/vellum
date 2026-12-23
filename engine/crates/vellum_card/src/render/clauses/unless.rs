@@ -63,6 +63,7 @@ impl Ctx {
         &mut self,
         condition: Condition,
         then: &Effect,
+        previous: Option<&Effect>,
     ) -> Option<Vec<String>> {
         let group = self.group?;
         if subject_of(then) != Some(Players::ThatPlayer) {
@@ -71,7 +72,12 @@ impl Ctx {
         let chose = if condition == Condition::Did {
             "does"
         } else if condition == Condition::Not(&Condition::Did) {
-            "doesn't"
+            // A discard is not offered, so a player who didn't was unable to.
+            if matches!(previous, Some(Effect::Discard { .. })) {
+                "can't"
+            } else {
+                "doesn't"
+            }
         } else {
             return None;
         };

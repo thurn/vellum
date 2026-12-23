@@ -75,6 +75,35 @@ impl Ctx {
         }))
     }
 
+    /// "Each opponent chooses a creature they control and exiles it": each chooses in turn,
+    /// and the chosen are then exiled together (CR 101.4).
+    pub(super) fn each_chooses_and_exiles(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            choices @ Effect::ForEachPlayer {
+                effect:
+                    Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among:
+                            Objects::InZoneOf {
+                                zone: crate::Zone::Battlefield,
+                                players: Players::ThatPlayer,
+                                ..
+                            },
+                        optional: false,
+                        ..
+                    },
+                ..
+            },
+            Effect::ExileLinked(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(choices);
+        clauses.last_mut()?.push_str(" and exiles it");
+        Some(clauses)
+    }
+
     /// Each player chooses a permanent or none among those some players control, and all the
     /// chosen permanents are exiled: "Each player chooses up to one creature from among
     /// permanents your opponents control. Exile those permanents."

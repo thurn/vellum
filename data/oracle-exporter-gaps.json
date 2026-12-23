@@ -1839,5 +1839,41 @@
     "card": "Dubious Delicacy",
     "scenario": "generated 61: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "Both activated abilities have the same cost text, and the exporter picks XMage's ability by its cost, so it activates the life gain instead of the life loss."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Singularity Rupture",
+    "scenario": "generated 6: cast from hand with regeneration shields",
+    "gap": "XMage asks for the target players, and the exporter sets no target definition when the scenario chooses none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sothera, the Supervoid",
+    "scenario": "generated 45: to End of turn 3 on the battlefield with contrasting creatures of your own",
+    "gap": "XMage raises a choice in the end step that the exporter's queued answers do not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Survey Mechan",
+    "scenario": "generated 22: activate ability 0 on the battlefield with a creature of toughness 10",
+    "gap": "XMage does not take the queued creature target while the ability is activated, so the exporter's target list is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Terrapact Intimidator",
+    "scenario": "generated 12: create Lander Token, tap it, and verify ability 0 cannot activate from hand",
+    "gap": "The Forge harness does not answer the opponent's choice whether to have you create the tokens, and the game ends before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Terrapact Intimidator",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The Forge harness does not answer the opponent's choice whether to have you create the tokens, and the game ends before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Terrapact Intimidator",
+    "scenario": "generated 6: create Lander Token and activate its ability 0 from hand",
+    "gap": "The Forge harness does not answer the opponent's choice whether to have you create the tokens, and the game ends before that step."
   }
 ]

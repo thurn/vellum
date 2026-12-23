@@ -88,6 +88,14 @@ impl Ctx {
             }
             None => (self.objects(objects), Kind::Card(None)),
         };
+        // "If that creature has flying": a permanent's keyword is something it has.
+        if let Filter::Keywords(keywords) = filter
+            && kind == Kind::Permanent
+            && !self.is_plural(objects)
+            && let [keyword] = &crate::render::words::keywords(keywords)[..]
+        {
+            return format!("{what} has {keyword}");
+        }
         let noun = self.noun(filter, kind);
         let noun = noun
             .adjectives_only()

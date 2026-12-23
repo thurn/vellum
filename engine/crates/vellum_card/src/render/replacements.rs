@@ -467,7 +467,7 @@ impl Ctx {
         } else {
             let rest = match kind {
                 Some(_) => counters.clone(),
-                None => "of those counters".to_owned(),
+                None => "of each of those kinds of counters".to_owned(),
             };
             format!(
                 "if one or more {counters} would be put on {on}, {many} {rest} are put on it \
