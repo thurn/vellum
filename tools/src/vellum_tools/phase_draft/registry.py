@@ -119,6 +119,12 @@ SacrificerReader = Callable[[Build, int], str]
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
 
 
+# A creature token's abilities as `Ability` expressions, with the check of the store record
+# the token is matched to, or None for a token without any.
+TokenAbilities = tuple[list[str], Callable[[dict[str, object]], None]]
+TokenAbilityReader = Callable[[Node, Build], TokenAbilities | None]
+
+
 class TriggerRegistry(Registry[TriggerReader]):
     """Trigger readers can validate their node before common modifiers are consumed."""
 
@@ -226,6 +232,9 @@ TRIGGER_LISTS: Ordered[TriggerList] = Ordered("triggers", bridge_only=True)
 SACRIFICERS: Registry[SacrificerReader] = Registry(
     "controller", "effect:Sacrifice.controller", bridge_only=True
 )
+TOKEN_ABILITIES: Ordered[TokenAbilityReader] = Ordered(
+    "static_abilities", bridge_only=True
+)
 
 
 class Listed(Protocol):
@@ -262,4 +271,5 @@ ALL: dict[str, Listed] = {
     "GATES": GATES,
     "TRIGGER_LISTS": TRIGGER_LISTS,
     "SACRIFICERS": SACRIFICERS,
+    "TOKEN_ABILITIES": TOKEN_ABILITIES,
 }

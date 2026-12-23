@@ -524,7 +524,7 @@
   "rulings": [
    {
     "date": "2024-04-12",
-    "text": "You don\u2019t choose a target for Generous Plunderer\u2019s first triggered ability at the time it triggers. Rather, a second \u201creflexive\u201d ability triggers when you create a Treasure token this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal. Notably, the triggered ability isn\u2019t a crime, but the reflexive triggered ability potentially is."
+    "text": "You don’t choose a target for Generous Plunderer’s first triggered ability at the time it triggers. Rather, a second “reflexive” ability triggers when you create a Treasure token this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal. Notably, the triggered ability isn’t a crime, but the reflexive triggered ability potentially is."
    }
   ],
   "scryfall_oracle_id": "91c835d1-22ca-4c90-9ba6-c8e01bbc0347",
@@ -813,23 +813,23 @@
   "rulings": [
    {
     "date": "2024-04-12",
-    "text": "A player can commit only one crime per spell or ability they control. Targeting multiple opponents, permanents, spells, abilities, and/or cards with the same spell or ability doesn\u2019t constitute committing multiple crimes."
+    "text": "A player can commit only one crime per spell or ability they control. Targeting multiple opponents, permanents, spells, abilities, and/or cards with the same spell or ability doesn’t constitute committing multiple crimes."
    },
    {
     "date": "2024-04-12",
-    "text": "A player commits a crime as they cast a spell, activate an ability, or put a triggered ability on the stack that targets at least one opponent, at least one permanent, spell, or ability an opponent controls, and/or at least one card in an opponent\u2019s graveyard."
+    "text": "A player commits a crime as they cast a spell, activate an ability, or put a triggered ability on the stack that targets at least one opponent, at least one permanent, spell, or ability an opponent controls, and/or at least one card in an opponent’s graveyard."
    },
    {
     "date": "2024-04-12",
-    "text": "Changing the target or targets of a spell or ability won\u2019t affect whether or not the controller of that spell or ability has committed a crime. Only the initial targets chosen for that spell or ability are used to determine whether or not its controller committed a crime."
+    "text": "Changing the target or targets of a spell or ability won’t affect whether or not the controller of that spell or ability has committed a crime. Only the initial targets chosen for that spell or ability are used to determine whether or not its controller committed a crime."
    },
    {
     "date": "2024-04-12",
-    "text": "For example, an ability that triggers when you cast a spell that targets an opponent will trigger at the same time as an ability that triggers whenever you commit a crime. Those abilities can be put on the stack in either order (if you control them both), and they\u2019ll both resolve before the spell that caused them to trigger."
+    "text": "For example, an ability that triggers when you cast a spell that targets an opponent will trigger at the same time as an ability that triggers whenever you commit a crime. Those abilities can be put on the stack in either order (if you control them both), and they’ll both resolve before the spell that caused them to trigger."
    },
    {
     "date": "2024-04-12",
-    "text": "The spell or ability that constituted a crime doesn\u2019t have to have resolved yet or at all. As soon as you\u2019re finished casting the spell, activating the ability, or putting the triggered ability on the stack, you\u2019ve committed a crime."
+    "text": "The spell or ability that constituted a crime doesn’t have to have resolved yet or at all. As soon as you’re finished casting the spell, activating the ability, or putting the triggered ability on the stack, you’ve committed a crime."
    }
   ],
   "scryfall_oracle_id": "7fd2beb8-f823-4723-beec-e59b62127490",
@@ -998,7 +998,7 @@
    },
    {
     "date": "2022-02-18",
-    "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any \u201cAs [this creature] enters the battlefield\u201d or \u201c[This creature] enters the battlefield with\u201d abilities of the copied creature will also work."
+    "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any “As [this creature] enters the battlefield” or “[This creature] enters the battlefield with” abilities of the copied creature will also work."
    },
    {
     "date": "2022-02-18",
@@ -1351,11 +1351,11 @@
   "rulings": [
    {
     "date": "2025-02-07",
-    "text": "If Aatchik is dealt lethal damage at the same time as another Insect you control, Aatchik\u2019s last ability will still trigger, causing each opponent to lose 1 life, but Aatchik won\u2019t get a +1/+1 counter in time to save it."
+    "text": "If Aatchik is dealt lethal damage at the same time as another Insect you control, Aatchik’s last ability will still trigger, causing each opponent to lose 1 life, but Aatchik won’t get a +1/+1 counter in time to save it."
    },
    {
     "date": "2025-02-07",
-    "text": "If a card in your graveyard is an artifact creature card, count it only once when determining how many Insect tokens to create for Aatchik\u2019s first ability."
+    "text": "If a card in your graveyard is an artifact creature card, count it only once when determining how many Insect tokens to create for Aatchik’s first ability."
    }
   ]
  },
@@ -2863,6 +2863,570 @@
   "printings": [
    "CMB1",
    "CMB2"
+  ]
+ },
+ "Pest Summoning": {
+  "name": "Pest Summoning",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "BlackGreen",
+    "BlackGreen"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Lesson"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Create two 1/1 black and green Pest creature tokens with \"When this token dies, you gain 1 life.\"",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Token",
+     "name": "Pest",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "types": [
+      "Creature",
+      "Pest"
+     ],
+     "colors": [
+      "Black",
+      "Green"
+     ],
+     "keywords": [],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false,
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "GrantTrigger",
+         "trigger": {
+          "mode": "ChangesZone",
+          "execute": {
+           "kind": "Spell",
+           "effect": {
+            "type": "GainLife",
+            "amount": {
+             "type": "Fixed",
+             "value": 1
+            }
+           },
+           "cost": null,
+           "sub_ability": null,
+           "duration": null,
+           "description": null,
+           "target_prompt": null,
+           "condition": null,
+           "optional_targeting": false,
+           "optional": false,
+           "forward_result": false
+          },
+          "valid_card": {
+           "type": "SelfRef"
+          },
+          "origin": "Battlefield",
+          "destination": "Graveyard",
+          "trigger_zones": [
+           "Graveyard"
+          ],
+          "phase": null,
+          "optional": false,
+          "damage_kind": "Any",
+          "secondary": false,
+          "valid_target": null,
+          "valid_source": null,
+          "description": "When ~ dies, you gain 1 life.",
+          "constraint": null,
+          "condition": null,
+          "batched": false
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ]
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Create two 1/1 black and green Pest creature tokens with \"When ~ dies, you gain 1 life.\"",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "f6e0cb77-4115-4948-8e1e-fdb774b1b254",
+  "metadata": {
+   "related_token_ids": [
+    "ef89b1c0-dd6f-59fd-9f80-d329f2fb5a2e"
+   ],
+   "source_printing_ids": [
+    "6267e19a-a777-4767-8433-86b6624362b6"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "STX"
+  ],
+  "rulings": [
+   {
+    "date": "2021-04-16",
+    "text": "Although you may want to include Lessons in your sideboard if you're playing with cards that instruct you to learn, Lesson cards can be included in your main deck like other instant or sorcery cards."
+   },
+   {
+    "date": "2021-04-16",
+    "text": "Lesson is a spell subtype found on some instant and sorcery cards in the Strixhaven set. The Lesson subtype has no special rules associated with it."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Harried Spearguard": {
+  "name": "Harried Spearguard",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Haste\nWhen this creature dies, create a 1/1 black Rat creature token with \"This token can't block.\"",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Rat",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Rat"
+      ],
+      "colors": [
+       "Black"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "static_abilities": [
+       {
+        "mode": "CantBlock",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't block."
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, create a 1/1 black Rat creature token with \"~ can't block.\"",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "e3542d0f-fcee-4df7-aa95-b55138caa2ab",
+  "metadata": {
+   "related_token_ids": [
+    "2ff9f472-d654-56b6-bba6-cb501a09ad5d"
+   ],
+   "source_printing_ids": [
+    "1db79785-4f55-445f-93f2-14c6e4606fc5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "WOE"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Barbed Spike": {
+  "name": "Barbed Spike",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this Equipment enters, create a 1/1 colorless Thopter artifact creature token with flying, then attach this Equipment to it.\nEquipped creature gets +1/+0.\nEquip {2}",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {2}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Thopter",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Artifact",
+       "Creature",
+       "Thopter"
+      ],
+      "colors": [],
+      "keywords": [
+       "Flying"
+      ],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Attach",
+       "target": {
+        "type": "LastCreated"
+       },
+       "selection": {
+        "at_resolution": {}
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, create a 1/1 colorless Thopter artifact creature token with flying, then attach ~ to it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +1/+0."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "28b22709-3e69-4eb7-8a3d-b75b6e65f30e",
+  "metadata": {
+   "related_token_ids": [
+    "1f1c1d57-2f8f-5e0e-9d59-3f7dfd405b41",
+    "bb5d293a-75af-53c0-9279-f560c2a9ffce"
+   ],
+   "source_printing_ids": [
+    "c75c8631-e630-402b-a559-f1b1aa49763c",
+    "cb4c1fc1-090f-4fef-9c49-19351ae6e305"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J21",
+   "MH2",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2021-06-18",
+    "text": "Creating the Thopter token and attaching Barbed Spike to it happen as part of the resolution of the same ability. There is no time for an opponent to react after the token is created but before the Equipment is attached."
+   },
+   {
+    "date": "2021-06-18",
+    "text": "The token will still be created even if Barbed Spike is not able to be attached to it (perhaps because it was destroyed in response to the ability)."
+   }
+  ],
+  "rarities": [
+   "uncommon"
   ]
  }
 }

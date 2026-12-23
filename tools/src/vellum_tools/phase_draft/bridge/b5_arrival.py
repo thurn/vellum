@@ -30,7 +30,7 @@ from ... import set_groups
 from ..amounts import amount
 from ..build import Build, token_constant, token_face
 from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
-from ..registry import EFFECTS
+from ..registry import EFFECTS, TOKEN_ABILITIES, TokenAbilities
 from ..targets import objects_of
 
 # Predefined tokens (CR 111.10): Phase's name, Vellum's static in `crate::tokens`, and the
@@ -77,8 +77,13 @@ SIMPLE_KEYWORDS: dict[str, str] = {
 }
 # The clause of the description that creates tokens: from "create" to the end of its sentence.
 CREATE_CLAUSE: re.Pattern[str] = re.compile(r"\bcreates?\b[^.]*", re.I)
+# The list ends before a word that starts the next instruction ("with flying, then ...").
+NEXT_INSTRUCTION = (
+    r"(?!(?:then|where|you|create|put|attach|draw|that|they|it|its|for|each)\b)"
+)
 TOKEN_WITH: re.Pattern[str] = re.compile(
-    r"\btokens?\s+with\s+(?P<list>[a-z]+(?: strike)?(?:(?:, | and |, and )[a-z]+(?: strike)?)*)",
+    r"\btokens?\s+with\s+(?P<list>[a-z]+(?: strike)?"
+    rf"(?:(?:, | and |, and ){NEXT_INSTRUCTION}[a-z]+(?: strike)?)*)",
     re.I,
 )
 
@@ -196,6 +201,14 @@ def unaccounted_clause(build: Build) -> bool:
     return bool(re.search(r"[\"“”]|\b(?:with|has|have|gains?|gets?)\b", text, re.I))
 
 
+def token_abilities(code: Node, build: Build) -> TokenAbilities | None:
+    for reader in TOKEN_ABILITIES:
+        found = reader(code, build)
+        if found is not None:
+            return found
+    return None
+
+
 def token_record(code: Node, name: str, keywords: list[str], build: Build) -> Json:
     """The store's record of a creature token, which must be the only record among the
     tokens the card makes with this name, types, colors, power, toughness and keywords.
@@ -293,9 +306,12 @@ def named_static(code: Node, name: str, build: Build) -> str:
             f"Token.name: no predefined token {name!r}", "effect:Token.name"
         )
     keywords = token_keywords(code, build)
-    if unaccounted_clause(build):
+    abilities = token_abilities(code, build)
+    if abilities is None and unaccounted_clause(build):
         raise reject_record("the description has a clause Phase's fields do not")
     record = token_record(code, name, keywords, build)
+    if abilities is not None:
+        abilities[1](record)
     # When the cards of this card's crate link printings of the token that differ, the
     # crate's build script names each with a suffixed constant, and the file names its own.
     token_name = str(record["name"])
@@ -312,6 +328,8 @@ def named_static(code: Node, name: str, build: Build) -> str:
             + ")" * (len(keywords) - 1)
             + ")"
         )
+    if abilities is not None:
+        declaration += f".abilities(&[{', '.join(abilities[0])}])"
     declaration += ".card();"
     other = [d for d in build.statics if d.startswith(f"static {static}:")]
     if other and other != [declaration]:

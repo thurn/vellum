@@ -360,3 +360,85 @@ def test_a_dropped_keyword_still_fails_a_named_token() -> None:
     node = {**NURGLE_TOKEN, "keywords": ["Flying"]}
     with pytest.raises(Unsupported):
         read(node, NURGLE_TEXT, Build(made_tokens=lambda: made(NURGLE)))
+
+
+def read_quoting(name: str, node: object, description: str) -> tuple[str, Build]:
+    return read(node, description, Build(made_tokens=lambda: made(name)))
+
+
+def quoted_token(name: str) -> tuple[Json, str]:
+    """The card's `Token` node and the Oracle line that creates it."""
+    lines = str(CARDS[name]["oracle_text"]).splitlines()
+    return token_node(name), next(line for line in lines if "reate" in line)
+
+
+@pytest.mark.parametrize(
+    ("name", "declaration"),
+    [
+        (
+            "Pest Summoning",
+            "static PEST: CardDef = Token::PestToken.abilities(&[Ability::triggered("
+            "&Trigger::DIES).effect(&gain_life(you(), 1))]).card();",
+        ),
+        (
+            "Harried Spearguard",
+            "static RAT: CardDef = Token::RatToken.abilities(&[Ability::rule_change("
+            "&RuleChange { players: Players::You, what: Governed::Block(Objects::This), "
+            "when: When::Never })]).card();",
+        ),
+    ],
+)
+def test_a_quoted_ability_is_the_tokens_ability(name: str, declaration: str) -> None:
+    node, description = quoted_token(name)
+    _, build = read_quoting(name, node, description)
+    assert build.statics == [declaration]
+    assert build.targets == []
+
+
+def test_a_keyword_list_ends_before_the_next_instruction() -> None:
+    node, description = quoted_token("Barbed Spike")
+    assert ", then attach" in description
+    result, build = read_quoting("Barbed Spike", node, description)
+    assert result == "create_tokens(you(), &THOPTER, 1)"
+    assert build.statics == [
+        "static THOPTER: CardDef = "
+        "Token::ThopterToken.keywords(Keywords::FLYING).card();"
+    ]
+    with pytest.raises(Unsupported) as error:
+        read_quoting(
+            "Barbed Spike", node, description.replace(", then", " and banding, then")
+        )
+    assert error.value.node_kind == "effect:Token.record"
+
+
+def test_a_quoted_ability_that_differs_from_the_records_is_rejected() -> None:
+    node, description = quoted_token("Pest Summoning")
+    with pytest.raises(Unsupported, match="differs from the record's text"):
+        read_quoting("Pest Summoning", node, description.replace("1 life", "2 life"))
+
+
+def test_two_records_for_a_quoted_ability_are_rejected() -> None:
+    node, description = quoted_token("Pest Summoning")
+    records = made("Pest Summoning")
+    build = Build(made_tokens=lambda: records + records)
+    with pytest.raises(Unsupported, match="2 store records match"):
+        read(node, description, build)
+
+
+def test_an_ability_the_text_does_not_quote_is_rejected() -> None:
+    node, _ = quoted_token("Pest Summoning")
+    with pytest.raises(Unsupported) as error:
+        read_quoting(
+            "Pest Summoning",
+            node,
+            "Create two 1/1 black and green Pest creature tokens.",
+        )
+    assert error.value.node_kind == "effect:Token.static_abilities"
+
+
+def test_a_quoted_ability_phase_does_not_report_is_rejected() -> None:
+    node, description = quoted_token("Pest Summoning")
+    silent = {k: v for k, v in node.items() if k != "static_abilities"}
+    with pytest.raises(Unsupported) as error:
+        read_quoting("Pest Summoning", silent, description)
+    assert error.value.node_kind == "effect:Token.record"
