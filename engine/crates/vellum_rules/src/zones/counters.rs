@@ -506,7 +506,7 @@ pub(crate) fn put_all_of<L: Layout>(
         for &(kind, count) in held.iter().flatten() {
             match &mut together {
                 Some(together) => {
-                    together.add(run.game(), object, kind, count, CounterAction::Plain)?
+                    together.add(run.game(), object, kind, count, CounterAction::Plain)?;
                 }
                 None => add(run.game(), object, kind, count, by)?,
             }
