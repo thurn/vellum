@@ -65,6 +65,7 @@ enum Kind {
     Boxes,
     Pick,
     RevealPick,
+    Look,
     SingleBox,
     Surveil,
     Scry,
@@ -107,7 +108,7 @@ impl Kind {
 impl<'a> Piles<'a> {
     #[must_use]
     pub fn is_reveal_pick(self) -> bool {
-        self.kind == Kind::RevealPick
+        matches!(self.kind, Kind::RevealPick | Kind::Look)
     }
 
     /// The cards `prompt` holds up: a pick's non-empty tray, a split's two piles, or the cards
@@ -185,9 +186,7 @@ impl<'a> Piles<'a> {
                 Some(one(about, Kind::Boxes))
             }
             // A hand looked at before a choice from a list lies in one row over the list.
-            ShapeBody::Catalog { about, .. } if !about.is_empty() => {
-                Some(one(about, Kind::RevealPick))
-            }
+            ShapeBody::Catalog { about, .. } if !about.is_empty() => Some(one(about, Kind::Look)),
             ShapeBody::Split { piles } => match &piles[..] {
                 [first, second] if closed_empty(first) || closed_empty(second) => {
                     let (shown, index) = if closed_empty(first) {
@@ -240,6 +239,7 @@ impl<'a> Piles<'a> {
             Kind::Boxes => TrayKind::Boxes,
             Kind::Pick => TrayKind::Pick,
             Kind::RevealPick => TrayKind::RevealPick,
+            Kind::Look => TrayKind::Look,
             Kind::SingleBox => TrayKind::SingleBox,
             Kind::Surveil => TrayKind::Surveil,
             Kind::Scry => TrayKind::Scry,
