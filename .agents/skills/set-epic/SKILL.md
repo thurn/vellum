@@ -108,8 +108,10 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    **What other epics are adding.** Read the Design of every open set epic
    (`ignite ticket list --label set-epic`) and the titles of `EAB13`'s open
    vocabulary tickets. Do not file a clause or mechanic that one of them already
-   adds. Put its cards in the leftovers ticket, with the ID of the ticket that
-   adds the vocabulary.
+   adds. When a set epic adds it, put its cards in a card ticket that depends on
+   the ticket that adds the vocabulary ("Set epics may depend on each other" in
+   section 3). When `EAB13` does, put them in the leftovers ticket, with the ID
+   of the ticket that adds it.
 3. **Escalations.** Read `data/card-escalations.json` for the set's cards and
    any other card a new mechanic would release.
 4. **The mechanics.** Read the set's release notes and mechanics article, and
@@ -353,6 +355,14 @@ Children of the Playable epic, in the order they can start:
   Bare `ignite ticket list`, `ignite ticket dep remove`, `ignite ticket close`,
   `ignite ticket update` and `ignite ticket batch` still keep ordinary card
   tickets off the cloud.
+- **Set epics may depend on each other.** The user has approved a blocking
+  dependency on a ticket of an earlier set's epic, for every epic filed with this
+  skill. Add it with `"external": true` on the batch's `dep_add` wherever a ticket
+  needs what the other one adds. The dependency makes sure that the vocabulary is
+  there, so never tell a worker to look whether another epic's ticket has landed, or
+  to build its clause if it has not. Depend on the one ticket that adds the clause,
+  never on a whole epic, and never on a later set, so that no two epics wait for
+  each other.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
 - **Keep the critical path at five**: foundation, mechanic, its cards, leftovers, last
