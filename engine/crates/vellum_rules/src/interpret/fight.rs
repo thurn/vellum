@@ -133,6 +133,7 @@ pub(crate) fn deal_from<L: Layout>(
     }
     let mut total = L::Count::default();
     let mut shielded = false;
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
     for &(slot, n) in hits.as_slice() {
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
@@ -144,9 +145,13 @@ pub(crate) fn deal_from<L: Layout>(
             n,
             false,
             shielded,
+            prevented.as_mut(),
         )?;
         shielded |= shield;
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
+    }
+    if let Some(prevented) = prevented {
+        prevented.put(run.game())?;
     }
     Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
 }

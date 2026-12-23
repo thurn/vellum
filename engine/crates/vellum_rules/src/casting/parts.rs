@@ -33,6 +33,7 @@ use super::costs::{graveyard_start, remember_cost_pick, total_cost};
 use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
 use super::steps::{finish, pay_mana, top};
 
+mod among;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
 mod decision;
@@ -408,6 +409,17 @@ pub(super) fn pay<L: Layout>(
                     counters::remove(game, source, CounterKind::Loyalty, amount.into())?;
                 }
             }
+            CostPart::Chosen(
+                action,
+                Chosen {
+                    measure: Measure::Count(n),
+                    ..
+                },
+            ) if among::removes(action).is_some() => {
+                if among::pay_or_ask(s, t, sink, c, index, n)? {
+                    return Ok(());
+                }
+            }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
                 // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one
@@ -573,6 +585,10 @@ fn pay_with_object<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let (action, chosen) = part_being_paid(t, top(s), &c);
+    if let Some(kind) = among::removes(action) {
+        let slot = object.expect("a permanent to take a counter from");
+        return among::perform(s, t, sink, c, kind, slot);
+    }
     let mut paying = step(&c);
     match chosen.measure {
         Measure::CardTypes(_) | Measure::TotalManaValue(_) => {

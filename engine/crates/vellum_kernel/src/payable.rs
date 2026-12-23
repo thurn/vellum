@@ -52,6 +52,7 @@ enum CostContext {
 
 /// Which printed cost parts the shared casting and activation steps can pay. Mana
 /// abilities paid by their own paths are checked separately.
+#[allow(clippy::too_many_lines, reason = "one pattern per kind of cost part")]
 fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
         CostPart::Life(_)
@@ -123,6 +124,17 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | CostAction::RemoveCounters(..),
         )
         | CostPart::Loyalty(_)
+        // "Remove two +1/+1 counters from among artifacts you control": one counter for each
+        // pick of a permanent, of an activation (see CR 118.3).
+        | CostPart::Chosen(
+            CostAction::RemoveCounter(Some(_)),
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(_),
+                other: false,
+                ..
+            },
+        )
         // Craft's materials, exactly as many as it says (see CR 702.167a).
         | CostPart::Materials(Chosen { measure: Measure::Count(_), .. })
         | CostPart::Chosen(
@@ -272,6 +284,25 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                     .filter(|part| matches!(part, CostPart::Chosen(CostAction::Sacrifice, _)))
                     .nth(1)
             })
+    {
+        return Err(Unpayable::Part(*conflict));
+    }
+    // Counters taken from among permanents are found with every counter where it is as the
+    // ability is offered, so no other part may take one of those counters or permanents first.
+    if cost.parts().iter().any(CostPart::removes_counters_among)
+        && let Some(conflict) = cost
+            .parts()
+            .iter()
+            .filter(|part| {
+                matches!(
+                    part,
+                    CostPart::Chosen(..)
+                        | CostPart::This(
+                            CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..)
+                        )
+                )
+            })
+            .nth(1)
     {
         return Err(Unpayable::Part(*conflict));
     }

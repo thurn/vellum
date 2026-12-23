@@ -133,6 +133,13 @@ impl Ctx {
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
+                let name = kind.name();
+                vec![format!(
+                    "if damage would be dealt to {this}, prevent that damage and put that many \
+                     {name} counters on it"
+                )]
+            }
             (
                 Replaced::Tokens { .. } | Replaced::Counters { .. },
                 Rewrite::Multiply(_) | Rewrite::Plus(_),
@@ -149,6 +156,7 @@ impl Ctx {
                 | Replaced::BeginTurn
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
+                | Replaced::DamageToThis
                 | Replaced::Tokens { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -162,6 +170,7 @@ impl Ctx {
                 | Rewrite::Plus(_)
                 | Rewrite::Madness
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::RevealAndShuffleIntoLibrary,
             ) => self.body(ability.body()),
         };
@@ -358,7 +367,8 @@ impl Ctx {
             | Replaced::ThisPutInto(_)
             | Replaced::BeginTurn
             | Replaced::Damage(_)
-            | Replaced::DamageTo(_) => String::new(),
+            | Replaced::DamageTo(_)
+            | Replaced::DamageToThis => String::new(),
         }
     }
 
@@ -538,6 +548,7 @@ impl Count {
             | Rewrite::Choose(..)
             | Rewrite::Madness
             | Rewrite::PreventAll
+            | Rewrite::PreventAndAddCounters(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)

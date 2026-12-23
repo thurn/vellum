@@ -123,7 +123,10 @@ impl Effect {
                 }
             }
             Effect::AddCounters { objects, kind, .. }
-            | Effect::DoubleCounters { objects, kind } => {
+            | Effect::DoubleCounters {
+                objects,
+                kind: Some(kind),
+            } => {
                 if is_target_obj(objects, target) {
                     counter_tone(kind, false)
                 } else {
@@ -302,6 +305,7 @@ impl Effect {
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { kind: None, .. }
+            | Effect::DoubleCounters { kind: None, .. }
             | Effect::RemoveAllCounters(_)
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)

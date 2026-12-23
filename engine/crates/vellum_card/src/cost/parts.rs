@@ -117,6 +117,32 @@ impl CostPart {
         CostPart::This(CostAction::RemoveCounters(Some(kind), n))
     }
 
+    /// "Remove `count` [kind] counters from among [filter]s you control", for `count` of 2 or
+    /// more, as Iron Spider, Stark Upgrade's "Remove two +1/+1 counters from among artifacts you
+    /// control". Each pick of a permanent takes one counter from it, and the same permanent may
+    /// be picked again while it has another, so one permanent may supply them all.
+    pub const fn remove_counters_among(kind: CounterKind, count: u8, filter: Filter) -> CostPart {
+        assert!(count >= 2, "one counter comes from one permanent");
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(count),
+            },
+        )
+    }
+
+    /// Whether it removes counters from among permanents its player chooses
+    /// ([`CostPart::remove_counters_among`]).
+    pub const fn removes_counters_among(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(CostAction::RemoveCounter(Some(_)), _)
+        )
+    }
+
     /// "Remove a counter from this creature": one counter of any kind, as Loch Mare's and
     /// Flitterwing Nuisance's.
     pub const fn remove_any() -> CostPart {

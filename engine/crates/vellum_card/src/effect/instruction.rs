@@ -470,8 +470,13 @@ pub enum Effect {
     /// "Double the number of [kind] counters on [objects]"
     /// ([CR 701.10e](https://yawgatog.com/resources/magic-rules/#R70110e)): "To double the
     /// number of a kind of counters on a player or permanent, give that player or permanent as
-    /// many of those counters as that player or permanent already has."
-    DoubleCounters { objects: Objects, kind: CounterKind },
+    /// many of those counters as that player or permanent already has." With no kind, "double
+    /// the number of each kind of counter on [objects]", as Ultimate Spider-Man says: each kind
+    /// each permanent has is doubled on its own.
+    DoubleCounters {
+        objects: Objects,
+        kind: Option<CounterKind>,
+    },
     /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]).
     /// Graft (Aquastrand Spider, Cytoplast Manipulator), Nesting Grounds and Daghatar the
     /// Adamant use it.

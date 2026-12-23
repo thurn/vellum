@@ -94,6 +94,13 @@ pub enum Amount {
     ManaValue(Objects),
     /// "The number of [kind] counters on [objects]".
     Counters(Objects, CounterKind),
+    /// "The number of counters on [objects]": those of every kind together ([CR 122.1]): "A
+    /// counter is a marker placed on an object or player that modifies its characteristics
+    /// and/or interacts with a rule, ability, or effect." Cheering Crowd adds {C} "for each
+    /// counter on it", and Spider-Man Noir surveils "the number of counters on it".
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    AllCounters(&'static Objects),
     /// "Your life total", "their life total" ([CR 119.1]): "Each player begins the game with a
     /// starting life total of 20." Of several players, their total.
     ///
@@ -360,7 +367,8 @@ impl Amount {
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
-            | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
+            | Amount::Distinct(_, objects)
+            | Amount::AllCounters(objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -419,7 +427,8 @@ impl Amount {
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
-            | Amount::Distinct(_, objects) => objects.names_paid(),
+            | Amount::Distinct(_, objects)
+            | Amount::AllCounters(objects) => objects.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

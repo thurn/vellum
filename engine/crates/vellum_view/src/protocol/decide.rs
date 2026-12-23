@@ -2,8 +2,8 @@
 
 use vellum_card::render::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
-    render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_created_tokens,
-    render_divided_recipients, render_optional_target_subject,
+    render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
+    render_created_tokens, render_divided_recipients, render_optional_target_subject,
 };
 use vellum_card::{Behavior, Effect, Filter, Objects};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
@@ -447,6 +447,7 @@ fn decision_what<L: Layout>(
             | Purpose::ExileCost
             | Purpose::ExileOtherCost
             | Purpose::Sacrifice
+            | Purpose::RemoveCountersAmong
             | Purpose::Discard
     ) {
         let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t);
@@ -479,6 +480,13 @@ fn decision_what<L: Layout>(
                         ..*chosen
                     };
                     render_cost_permanents(chosen, &words)
+                }
+                (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
+                    let chosen = vellum_card::Chosen {
+                        measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
+                        ..*chosen
+                    };
+                    render_counters_among(kind, chosen, &words)
                 }
                 // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
                 // as an exile cost does.

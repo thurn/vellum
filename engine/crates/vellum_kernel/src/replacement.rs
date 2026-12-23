@@ -223,6 +223,9 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 }
                 mask = mask | ReplacementKind::Damage;
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_)) => {
+                mask = mask | ReplacementKind::Damage;
+            }
             (Replaced::Tokens { players }, Rewrite::Multiply(n)) if n > 1 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
@@ -253,6 +256,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::BeginTurn
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
+                | Replaced::DamageToThis
                 | Replaced::Tokens { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -278,6 +282,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::PlusAmount(_)
                 | Rewrite::Madness
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary,

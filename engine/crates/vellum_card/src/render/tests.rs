@@ -12,6 +12,7 @@ mod casting_options;
 mod casts;
 mod commander;
 mod countdowns;
+mod counters;
 mod creature_types;
 mod designations;
 mod dice;

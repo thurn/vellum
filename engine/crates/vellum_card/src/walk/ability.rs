@@ -159,6 +159,7 @@ impl Ability {
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::BeginTurn
+                | Replaced::DamageToThis
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_),
             )
@@ -177,7 +178,9 @@ impl Ability {
                     filter.walk(visit);
                 }
                 Rewrite::Tribute(_) => visit(Node::PlacedCounter(CounterKind::PlusOne)),
-                Rewrite::MayAddCounter { kind, .. } => visit(Node::PlacedCounter(*kind)),
+                Rewrite::MayAddCounter { kind, .. } | Rewrite::PreventAndAddCounters(kind) => {
+                    visit(Node::PlacedCounter(*kind));
+                }
                 Rewrite::Sunburst => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     visit(Node::PlacedCounter(CounterKind::Charge));

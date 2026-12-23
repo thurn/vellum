@@ -259,6 +259,7 @@ impl<L: Layout> State<L> {
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)

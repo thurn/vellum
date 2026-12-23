@@ -114,6 +114,7 @@ impl Scope<'_> {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

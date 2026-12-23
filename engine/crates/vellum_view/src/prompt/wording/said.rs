@@ -256,6 +256,11 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Composed: the keyword and its number, as Arena titles a fabricate choice.
+            Purpose::RemoveCountersAmong => Said::picks(named(
+                what,
+                |what| Msg::prompt_remove_counters_among_title(what),
+                Msg::prompt_remove_counters_among_unnamed(),
+            )),
             Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),
             // A card of the chooser's own hand to exile, as Gemstone Caverns' and Karn
             // Liberated's, is worded as a hand cost is: "(Gemstone Caverns) Exile a card."

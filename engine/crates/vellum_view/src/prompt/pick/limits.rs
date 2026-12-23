@@ -1,7 +1,11 @@
 //! Restrictions that apply to the whole selection while a player edits it.
 
 use vellum_card::Filter;
-use vellum_engine::{Layout, Number as _, SlotId as _, card::Purpose, filter::Evaluate as _};
+use vellum_engine::{
+    Layout, Number as _, SlotId as _,
+    card::{CostAction, Purpose},
+    filter::Evaluate as _,
+};
 
 use super::card;
 use crate::prompt::held::Table;
@@ -14,6 +18,9 @@ pub(super) enum Limit {
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
     Pair(Vec<(ObjectId, [bool; 2])>),
+    /// How many counters of the kind a cost removes each permanent has: how often it may be
+    /// picked, one counter each time.
+    Counters(Vec<(Subject, usize)>),
 }
 
 impl Limit {
@@ -33,6 +40,21 @@ impl Limit {
                     .map(|(id, slot)| (card(id), s.power(table.t, slot).to_i64()))
                     .collect(),
             ),
+            Purpose::RemoveCountersAmong => {
+                let Some((CostAction::RemoveCounter(Some(kind)), ..)) =
+                    vellum_engine::chosen_cost_being_paid(s, table.t)
+                else {
+                    return Self::None;
+                };
+                Self::Counters(
+                    cards
+                        .map(|(id, slot)| {
+                            let has = s.counters_of(slot, kind).to_i64();
+                            (card(id), usize::try_from(has).unwrap_or(0))
+                        })
+                        .collect(),
+                )
+            }
             Purpose::SearchDifferentNames => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
@@ -69,6 +91,23 @@ impl Limit {
             }
             _ => Self::None,
         }
+    }
+
+    /// How many picks `eligible` permits in all: one of each object, or one for each counter.
+    pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
+        match self {
+            Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
+            Self::None | Self::Power(..) | Self::Names(_) | Self::Pair(_) => eligible.len(),
+        }
+    }
+
+    /// Whether `on`, already among `picked`, may be picked again: it has another counter.
+    pub(super) fn again(&self, picked: &[Subject], on: Subject) -> bool {
+        let Self::Counters(has) = self else {
+            return false;
+        };
+        let times = picked.iter().filter(|&&p| p == on).count();
+        has.iter().any(|&(p, n)| p == on && times < n)
     }
 
     pub(super) fn power(&self, picked: &[Subject]) -> Option<(i64, i64)> {

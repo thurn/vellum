@@ -337,6 +337,17 @@ pub(crate) const fn mana_color(color: ManaColor) -> &'static str {
     }
 }
 
+/// What an object that becomes exactly these colors is: "white", "blue and red", or
+/// "colorless" with none ([CR 105.2c](https://yawgatog.com/resources/magic-rules/#R1052c)):
+/// "A colorless object has no color."
+pub(super) fn color_words(set: Colors) -> String {
+    if set == Colors::NONE {
+        "colorless".to_owned()
+    } else {
+        list(&colors(set), "and")
+    }
+}
+
 /// The wording of one or more hexproof abilities with color qualities (CR 702.11f).
 pub(crate) fn hexproof_from(set: Colors) -> String {
     let from: Vec<_> = colors(set)

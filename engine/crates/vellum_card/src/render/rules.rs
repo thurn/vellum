@@ -629,6 +629,10 @@ impl Ctx {
                 kind.name(),
                 self.objects(objects)
             ),
+            Amount::AllCounters(objects) => format!(
+                "{{1}} less to {action} for each counter on {}",
+                self.objects(*objects)
+            ),
             other @ (Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany

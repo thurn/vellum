@@ -114,7 +114,7 @@ pub(super) fn add_instruction<L: Layout>(
 pub(super) fn double<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    kind: CounterKind,
+    kind: Option<CounterKind>,
 ) -> Result<Outcome<L>, Full> {
     let mut together = Together::new();
     let outcome = super::double_with(run, objects, kind, |game, object, kind, n| {

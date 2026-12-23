@@ -17,6 +17,7 @@ import forge.card.ICardFace;
 import forge.deck.Deck;
 import forge.game.Game;
 import forge.game.GameEntity;
+import forge.game.GameEntityCounterTable;
 import forge.game.GameObject;
 import forge.game.GameRules;
 import forge.game.GameStage;
@@ -41,6 +42,7 @@ import forge.game.cost.CostExile;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
 import forge.game.cost.CostPartWithList;
+import forge.game.cost.CostRemoveAnyCounter;
 import forge.game.cost.CostReturn;
 import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
@@ -1512,7 +1514,8 @@ public final class VellumForgeHarness {
             boolean hasReturn = step.has("return-to-hand-cost");
             boolean hasSacrifice = step.has("sacrifice-cost");
             boolean hasStation = step.has("station");
-            if (!hasReturn && !hasSacrifice && !hasStation) {
+            boolean hasCounters = step.has("remove-counters-among");
+            if (!hasReturn && !hasSacrifice && !hasStation && !hasCounters) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1535,8 +1538,46 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
                         ? new ScriptedTapType(tap, picks) : part);
             }
+            if (hasCounters) {
+                ArrayDeque<JsonObject> picks = costPicks(step, "remove-counters-among");
+                payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters && !counters.payCostFromSource()
+                        ? new ScriptedCounters(counters, picks) : part);
+            }
             ability.setPayCosts(payment);
             return ability;
+        }
+
+        /**
+         * "Remove two +1/+1 counters from among artifacts you control": each scripted pick takes
+         * one counter from its permanent. Vellum stops asking once there is one way to pay the
+         * rest, so counters with no pick left come from the permanents that still have one.
+         */
+        private final class ScriptedCounters extends CostRemoveAnyCounter {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedCounters(CostRemoveAnyCounter cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.counter, cost.getType(), cost.getTypeDescription(), cost.oneOrMore);
+                this.picks = picks;
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                GameEntityCounterTable table = new GameEntityCounterTable();
+                for (int i = 0; i < getAbilityAmount(ability); i++) {
+                    List<Card> left = candidates.stream()
+                            .filter(card -> card.getCounters(counter) > table.get(null, card, counter))
+                            .collect(Collectors.toList());
+                    JsonObject pick = picks.poll();
+                    if (left.isEmpty()) {
+                        throw new StepFailed("no counter left to remove for " + this);
+                    }
+                    Card card = pick == null ? left.get(0) : (Card) resolvePick(pick, left);
+                    table.put(null, card, counter, 1);
+                }
+                return super.payAsDecided(payer, PaymentDecision.counters(table), ability, effect);
+            }
         }
 
         /** The AI chooses what to return internally. Use the script's choice when Forge pays. */

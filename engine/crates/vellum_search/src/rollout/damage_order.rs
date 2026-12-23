@@ -33,6 +33,8 @@ impl<L: Layout> Policy<'_, L> {
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
             Some(match self.damage_change(slot) {
+                // A permanent that counts what it prevents gets the most counters last.
+                Some(Rewrite::PreventAndAddCounters(_)) => -1,
                 None => 2,
                 Some(Rewrite::Multiply(_)) => 1,
                 Some(_) => 0,
@@ -57,7 +59,10 @@ impl<L: Layout> Policy<'_, L> {
                 (
                     Replaced::Damage(_),
                     rewrite @ (Rewrite::Multiply(_) | Rewrite::PlusAmount(_) | Rewrite::Plus(_)),
-                ) => Some(rewrite),
+                )
+                | (Replaced::DamageToThis, rewrite @ Rewrite::PreventAndAddCounters(_)) => {
+                    Some(rewrite)
+                }
                 _ => None,
             })
     }

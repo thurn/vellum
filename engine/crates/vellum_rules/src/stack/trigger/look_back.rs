@@ -371,8 +371,8 @@ fn keep_saddled_sources<L: Layout>(
     Ok(())
 }
 
-/// Whether `ability` names the controller of the object it triggered on, or reads its power or
-/// toughness.
+/// Whether `ability` names the controller of the object it triggered on, or reads its power,
+/// toughness or counters.
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = false;
     ability.walk(&mut |node| {
@@ -380,7 +380,9 @@ fn reads_triggering_object(ability: &Ability) -> bool {
             node,
             Node::Players(Players::ControllerOf(Objects::TriggeredOn))
                 | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn) | Amount::Toughness(Objects::TriggeredOn)
+                    Amount::Power(Objects::TriggeredOn)
+                        | Amount::Toughness(Objects::TriggeredOn)
+                        | Amount::AllCounters(Objects::TriggeredOn)
                 )
         );
     });

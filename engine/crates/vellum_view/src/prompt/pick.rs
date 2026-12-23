@@ -371,7 +371,8 @@ impl Objects {
                 })
                 .collect()
         };
-        let all = u16::try_from(eligible.len()).unwrap_or(u16::MAX);
+        let limit = limits::Limit::open(table, &eligible);
+        let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
         let most = table.record.most.max(1).min(all);
         let picked = if purpose == Purpose::Untap {
             untap::opening(table, &eligible, usize::from(most))
@@ -381,7 +382,7 @@ impl Objects {
         Objects {
             purpose,
             title: prompt.title.clone(),
-            limit: limits::Limit::open(table, &eligible),
+            limit,
             eligible,
             tray,
             tabs: None,
@@ -400,6 +401,7 @@ impl Objects {
             confirmed: matches!(
                 purpose,
                 Purpose::ReturnToHandCost
+                    | Purpose::RemoveCountersAmong
                     | Purpose::ExileCost
                     | Purpose::ExileOtherCost
                     | Purpose::Delve
@@ -417,6 +419,7 @@ impl Objects {
             cancel: (matches!(
                 purpose,
                 Purpose::ReturnToHandCost
+                    | Purpose::RemoveCountersAmong
                     | Purpose::ExileCost
                     | Purpose::ExileOtherCost
                     | Purpose::Delve
@@ -534,6 +537,11 @@ impl Objects {
             || (self.tabs.as_ref()).is_some_and(|tabs| tabs.picks_shown_only() && !tabs.shows(on))
         {
             return Clicked::Same;
+        }
+        let full = self.picked.len() >= usize::from(self.most);
+        if !full && self.picked.contains(&on) && self.limit.again(&self.picked, on) {
+            self.picked.push(on);
+            return Clicked::Changed;
         }
         if let Some(at) = self.picked.iter().position(|&p| p == on) {
             self.picked.remove(at);
@@ -699,7 +707,10 @@ impl Objects {
                         mark: Mark::Blocked,
                     });
                 }
-                let selected = self.picked.contains(&on) || self.evidence_has(on);
+                // One that a click picks again is outlined as one still to pick.
+                let selected = (self.picked.contains(&on)
+                    && !(open && self.limit.again(&self.picked, on)))
+                    || self.evidence_has(on);
                 let mark = match (selected, &self.friendly) {
                     (true, None) => Mark::Selected,
                     (true, Some(friendly)) if friendly.contains(&on) => Mark::FriendlyTarget,

@@ -123,6 +123,7 @@ impl Change {
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::PreventAll
+            | Rewrite::PreventAndAddCounters(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => None,
         }

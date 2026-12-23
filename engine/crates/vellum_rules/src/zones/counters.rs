@@ -340,7 +340,8 @@ fn add_divided<L: Layout>(
 /// [kind] counters on [objects]" ([CR 701.10e]): "To double the number of a kind of counters on
 /// a player or permanent, give that player or permanent as many of those counters as that
 /// player or permanent already has." Each permanent is given its counters by an effect, so the
-/// replacement effects of counters apply to each placement. The outcome is the counters put.
+/// replacement effects of counters apply to each placement. With no kind, each kind of counter
+/// the permanent has is doubled, each a placement of its own. The outcome is the counters put.
 ///
 /// [`Full`] when the number given does not fit beside the number it has.
 ///
@@ -348,7 +349,7 @@ fn add_divided<L: Layout>(
 pub(crate) fn double<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    kind: CounterKind,
+    kind: Option<CounterKind>,
 ) -> Result<Outcome<L>, Full> {
     if together::listened(run.game().table) {
         return together::double(run, objects, kind);
@@ -362,17 +363,26 @@ pub(crate) fn double<L: Layout>(
 fn double_with<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    kind: CounterKind,
+    kind: Option<CounterKind>,
     mut add: impl FnMut(&mut Game<'_, L>, Permanent<L>, CounterKind, L::Count) -> Result<(), Full>,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects);
-    let before = counters_on(run, permanents, Some(kind));
+    let before = counters_on(run, permanents, kind);
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
+        let Some(kind) = kind else {
+            for &kind in CounterKind::ALL {
+                let has = run.state().counters_of(object.slot(), kind);
+                if !has.is_zero() {
+                    add(run.game(), object, kind, has)?;
+                }
+            }
+            continue;
+        };
         let has = run.state().counters_of(object.slot(), kind);
         add(run.game(), object, kind, has)?;
     }
-    let after = counters_on(run, permanents, Some(kind));
+    let after = counters_on(run, permanents, kind);
     Ok(Outcome::of_count(
         permanents.slots(),
         L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,

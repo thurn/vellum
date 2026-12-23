@@ -79,14 +79,18 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("remove", "removes"), |_| from.clone())]
     }
 
-    /// "Double the number of +1/+1 counters on each creature you control".
+    /// "Double the number of +1/+1 counters on each creature you control", or with no kind
+    /// "double the number of each kind of counter on each creature you control".
     pub(in crate::render) fn double_counters(
         &mut self,
         objects: crate::Objects,
-        kind: crate::CounterKind,
+        kind: Option<crate::CounterKind>,
     ) -> Vec<String> {
         let target = self.each_of(objects);
-        let on = format!("the number of {} counters on {target}", kind.name());
+        let on = match kind {
+            Some(kind) => format!("the number of {} counters on {target}", kind.name()),
+            None => format!("the number of each kind of counter on {target}"),
+        };
         vec![self.clause(crate::Players::You, ("double", "doubles"), |_| on.clone())]
     }
 

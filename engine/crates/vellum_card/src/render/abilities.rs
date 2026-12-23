@@ -589,7 +589,7 @@ impl Ctx {
                 format!("can't have or gain {}", list(&keywords(set), "and"))
             }
             Modification::SetColorWords(set) => {
-                format!("{is} {}", list(&colors(set.read(&self.words)), "and"))
+                format!("{is} {}", super::words::color_words(set.read(&self.words)))
             }
             Modification::AddColorWords(set) => format!(
                 "{is} {} in addition to {its} other colors",

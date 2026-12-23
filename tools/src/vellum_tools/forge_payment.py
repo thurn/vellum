@@ -185,6 +185,7 @@ def record_payment_pick(
         "exile-cost",
         "exile-other-cost",
         "return-to-hand-cost",
+        "remove-counters-among",
         "sacrifice",
         "blight",
         "cost-choice",

@@ -27,6 +27,9 @@ use crate::table::{Capability, GameTable};
 use vellum_card::{Filter, Words};
 
 mod modifiers;
+mod prevented;
+
+pub(crate) use prevented::{Prevented, puts_counters};
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).
@@ -43,9 +46,10 @@ pub(crate) struct Damage<L: Layout> {
     /// damage “can’t be prevented.” If unpreventable damage would be dealt, any applicable
     /// prevention effects are still applied to it. Those effects won’t prevent any damage,
     /// but any additional effects they have will take place. Existing damage prevention
-    /// shields won’t be reduced by damage that can’t be prevented." The one prevention effect
-    /// here with an additional effect is a shield counter's, which removes a shield counter
-    /// even from a permanent dealt damage that can't be prevented ([`Change::ShieldCounter`]).
+    /// shields won’t be reduced by damage that can’t be prevented." Two prevention effects
+    /// here have an additional effect, which applies even to a permanent dealt damage that
+    /// can't be prevented: a shield counter's, which removes a shield counter
+    /// ([`Change::ShieldCounter`]), and [`Change::PreventForCounters`], which puts counters.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,
@@ -71,6 +75,10 @@ pub(crate) struct Damage<L: Layout> {
 /// shield is on anything and no card in the game uses shield counters, the proposal is
 /// returned as built after three ANDs.
 ///
+/// `together` keeps the counters that a prevention effect puts for this damage, for a caller
+/// that deals the damage of several sources at the same time and puts them once it is done
+/// ([`Prevented::put`]). With none, they are put here.
+///
 /// [`Full`] if the layout's scratch lists fill or a choice of order stops the run
 /// ([`super::answer`]).
 ///
@@ -80,6 +88,7 @@ pub(crate) struct Damage<L: Layout> {
 pub(crate) fn damage<L: Layout>(
     game: &mut Game<'_, L>,
     proposal: Damage<L>,
+    together: Option<&mut Prevented<L>>,
 ) -> Result<Damage<L>, Full> {
     if game.table().can(Capability::Morph) && proposal.amount > L::Count::default() {
         turn_up_before_damage(game, &proposal)?;
@@ -97,7 +106,7 @@ pub(crate) fn damage<L: Layout>(
     {
         return Ok(proposal);
     }
-    replaced(game, proposal)
+    replaced(game, proposal, together)
 }
 
 /// Whether the shield counters' prevention effect applies to `p` ([CR 122.1c]): its recipient
@@ -192,6 +201,10 @@ enum Change {
     /// [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     ShieldCounter { prevents: bool },
+    /// Prevents all of it, and that many counters of this kind go on the permanent it would be
+    /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
+    /// the counters are put (see CR 615.12).
+    PreventForCounters { kind: CounterKind, prevents: bool },
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -226,7 +239,16 @@ type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[cold]
 #[inline(never)]
-fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damage<L>, Full> {
+fn replaced<L: Layout>(
+    game: &mut Game<'_, L>,
+    mut p: Damage<L>,
+    together: Option<&mut Prevented<L>>,
+) -> Result<Damage<L>, Full> {
+    let mut own = None;
+    let counters = match together {
+        Some(together) => together,
+        None => own.insert(Prevented::new()),
+    };
     let mut applied = L::Queue::<Option<Key<L::Slot>>, MOST>::default();
     while p.amount > L::Count::default() {
         let found = candidates(game.state(), game.table(), &p, applied.as_slice())?;
@@ -247,6 +269,16 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damag
                     .ok_or_else(Full::here)?;
                 vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
             }
+            Change::PreventForCounters { kind, prevents } => {
+                if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
+                    counters.add(on, ability, kind, p.amount)?;
+                }
+                if prevents {
+                    L::Count::default()
+                } else {
+                    p.amount
+                }
+            }
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
                     && let Recipient::Permanent(r) = p.to
@@ -262,6 +294,9 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damag
                 }
             }
         };
+    }
+    if let Some(own) = own {
+        own.put(game)?;
     }
     Ok(p)
 }
@@ -284,8 +319,9 @@ fn candidates<L: Layout>(
         }
     };
     // CR 615.12: "Existing damage prevention shields won’t be reduced by damage that
-    // can’t be prevented." Protection and shields here have no additional effects, and a
-    // shield counter's prevention effect is still applied for its additional effect.
+    // can’t be prevented." Protection and shields here have no additional effects, and the
+    // prevention effects of a shield counter and of an ability that puts counters are still
+    // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
     let preventable = p.preventable && !unpreventable(s, t);
     if t.can(Capability::CounterReplacements) && shield_counters(s, p) {
@@ -297,6 +333,13 @@ fn candidates<L: Layout>(
             at: 0,
             shown: None,
         })?;
+    }
+    if let Recipient::Permanent(to) = p.to
+        && s.is_current(to)
+        && s.replacing()
+            .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+    {
+        prevented::candidates(s, t, to, preventable, &mut add)?;
     }
     if preventable {
         let protected = match p.to {

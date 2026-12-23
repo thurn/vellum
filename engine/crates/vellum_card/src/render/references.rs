@@ -610,6 +610,15 @@ impl Ctx {
                 kind.name(),
                 self.objects(objects)
             ),
+            Amount::AllCounters(objects) => {
+                let group = matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. });
+                let on = if group {
+                    self.counted_objects(*objects)
+                } else {
+                    self.objects(*objects)
+                };
+                format!("the number of counters on {on}")
+            }
             Amount::PlayerCounters(players, kind) => {
                 format!(
                     "the number of {} {} counters",
@@ -755,6 +764,7 @@ impl Ctx {
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)

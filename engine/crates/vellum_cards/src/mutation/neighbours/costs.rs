@@ -118,6 +118,15 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             }));
             out
         }
+        // "Remove two +1/+1 counters from among": the kind too.
+        CostPart::Chosen(action @ CostAction::RemoveCounter(Some(kind)), chosen) => {
+            let mut out = chosen_changes(action, chosen);
+            out.extend(operands::counters(kind).into_iter().map(|(name, kind)| {
+                let action = CostAction::RemoveCounter(Some(kind));
+                (name, CostPart::Chosen(action, chosen))
+            }));
+            out
+        }
         CostPart::Chosen(action, chosen) => chosen_changes(action, chosen),
         // Craft's materials: how many and which filter.
         CostPart::Materials(chosen) => {
