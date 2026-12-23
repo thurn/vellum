@@ -78,7 +78,9 @@ def targeted(value: str) -> None:
                 re.IGNORECASE,
             )
         ):
-            raise refused(value, f"where the text does not say target {word} sacrifices")
+            raise refused(
+                value, f"where the text does not say target {word} sacrifices"
+            )
         return "target_player()"
 
     SACRIFICERS.register(value, read)
