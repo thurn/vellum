@@ -194,7 +194,9 @@ impl<L: Layout> SpellCosts<L> {
             let Governed::SpellCosts { spells, change } = t.rule(*id).what else {
                 unreachable!("a rule change about what a spell costs");
             };
-            let applies = if spells == Filter::Chosen(vellum_card::ChosenKind::CardName) {
+            let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
+                false
+            } else if spells == Filter::Chosen(vellum_card::ChosenKind::CardName) {
                 has_chosen_name(s, t, *source, spell, face)
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
@@ -295,6 +297,37 @@ fn last_drop_in_filter(
     }
 }
 
+/// Whether `player` casts `spell` from the zone `spells` asks for ([`Filter::cast_zone`]), as
+/// "Spells you cast from your graveyard" does; true of a filter that asks for none. A card
+/// that is not on the stack yet would be cast from where it is, and a spell remembers its zone
+/// ([`State::cast_from`]) in a game with a card that asks. "Your graveyard" is the caster's
+/// own, so a spell cast from another player's is not one of these.
+#[inline]
+fn cast_from_its_zone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    spells: Filter,
+) -> bool {
+    !t.can(Capability::RemembersCastZone) || cast_from_zone(s, player, spell, spells)
+}
+
+#[cold]
+#[inline(never)]
+fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells: Filter) -> bool {
+    let Some(zone) = spells.cast_zone() else {
+        return true;
+    };
+    let object = s.object(spell);
+    let (from, own) = if object.zone() == Zone::Stack {
+        (s.cast_from(spell), object.owner() == Some(player))
+    } else {
+        (Some(object.zone()), s.holds(player, spell))
+    };
+    from == Some(zone) && (own || zone == Zone::Exile)
+}
+
 /// Checks the name of the spell face being cast. Before casting, that face may differ
 /// from the one the card has in its current zone (see [CR 709.3b]): "While on the stack,
 /// only the characteristics of the half being cast exist." A fused spell has both halves' names
@@ -390,6 +423,7 @@ fn own_changes<L: Layout>(
         } else {
             accepts(spells, face, x)
         };
+        let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
         if !ability.zones().contains(Zone::Stack)
             || !filter::is_for(&rule.players, player, player)
             || !applies
@@ -492,7 +526,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         };
         if spells == Filter::Chosen(vellum_card::ChosenKind::CardName)
             || spells.reads_spell_targets()
-            || accepts(spells, face, x)
+            || accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells)
         {
             matching = matching.with(id);
         }

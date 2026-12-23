@@ -715,6 +715,7 @@ impl Act {
                         .map(|(_, &option)| option.into())
                         .chain(costs.is_free().then_some(CastingName::WithoutPaying))
                         .chain(costs.escapes().then_some(CastingName::Escape))
+                        .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))
                         .collect(),
                 }
             }

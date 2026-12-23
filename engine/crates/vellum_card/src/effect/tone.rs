@@ -480,6 +480,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddSupertypes(_) => ToneAcc::None,
         };
         acc = acc.merge(tone);

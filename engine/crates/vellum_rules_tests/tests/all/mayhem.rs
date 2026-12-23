@@ -3,16 +3,16 @@
 //!
 //! [CR 702.187b]: https://yawgatog.com/resources/magic-rules/#R702187b
 
-use vellum_card::effect::build::{discard, gain_life, mill, sequence, you};
-use vellum_card::{Cost, CostPart};
+use vellum_card::effect::build::{discard, gain_life, mill, nonland, sequence, you};
+use vellum_card::{CastingKind, Cost, CostPart, RuleChange, SpellCost, Zone as CardZone};
 
 use super::cast::{Game, cast, index_of};
 use super::{LAND, begin};
 use crate::Other as _;
 use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{
-    Ability, CardDef, CastingOption, Castings, CostKeyword, Face, FaceIx, ManaCost, Players,
-    Trigger, Types,
+    Ability, CardDef, CastingOption, Castings, CostKeyword, Face, FaceIx, LayerSpec, ManaCost,
+    Modification, Objects, Players, Trigger, Types,
 };
 use crate::facade::casting::castable_from_graveyard;
 use crate::facade::filter::Filter;
@@ -90,7 +90,71 @@ static ENGINE: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &GOBLIN, &BOLT, &OUTLET, &MILL, &ENGINE]);
+/// "Each nonland card in your graveyard has mayhem. The mayhem cost is equal to its mana cost."
+static GRANT: LayerSpec = LayerSpec {
+    affected: Objects::Everywhere(Filter::All(&[
+        nonland(),
+        Filter::Whose(&Players::You),
+        Filter::InZone(CardZone::Graveyard),
+    ])),
+    condition: None,
+    modifications: &[Modification::GrantMayhem],
+};
+
+/// An enchantment that grants mayhem.
+static GRANTER: CardDef = vellum_card::card(
+    "Test Mayhem Granter",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&GRANT)])],
+);
+
+/// "Spells you cast from your graveyard cost {2} less to cast."
+static DISCOUNT: CardDef = vellum_card::card(
+    "Test Mayhem Discount",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::InZone(CardZone::Graveyard),
+            SpellCost::Less(2),
+        ))])],
+);
+
+/// An instant with no mana cost: "You gain 1 life."
+static COSTLESS: CardDef = vellum_card::card(
+    "Test Mayhem Costless",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: false,
+        ..Face::EMPTY
+    }],
+);
+
+/// An instant that costs {2}: "You gain 1 life."
+static GAIN: CardDef = vellum_card::card(
+    "Test Mayhem Gain",
+    &[Face {
+        types: Types::INSTANT,
+        cost: ManaCost::generic(2),
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A land with mayhem without a cost.
+static PLAYED: CardDef = vellum_card::card(
+    "Test Mayhem Land",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::MAYHEM_LAND])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &GOBLIN, &BOLT, &OUTLET, &MILL, &ENGINE, &GRANTER, &DISCOUNT, &COSTLESS, &GAIN, &PLAYED,
+]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (2, "Test Mayhem Goblin"),
@@ -98,6 +162,11 @@ const DECK: &Decklist = &[
     (2, "Test Mayhem Outlet"),
     (2, "Test Mayhem Mill"),
     (1, "Test Mayhem Engine"),
+    (1, "Test Mayhem Granter"),
+    (1, "Test Mayhem Discount"),
+    (1, "Test Mayhem Costless"),
+    (2, "Test Mayhem Gain"),
+    (3, "Test Mayhem Land"),
 ];
 
 /// The cast of `slot` for its mayhem cost, the one option its face lists.
@@ -354,4 +423,119 @@ fn a_game_with_no_mayhem_card_remembers_no_discard() {
     cast_free(&mut g, me, OUTLET.name);
     assert_eq!(g.s.object(land).zone(), Zone::Graveyard);
     assert_eq!(g.s.memos(land).iter().count(), 0);
+}
+
+/// The cast of `slot` with the mayhem an effect grants it.
+const fn with_mayhem(slot: Slot) -> Opt {
+    Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: Castings::GRANTED_MAYHEM,
+    }
+}
+
+/// Whether the player with priority is offered `slot` with the mayhem an effect grants it.
+fn granted(g: &mut Game, slot: Slot) -> bool {
+    index_of(&g.current(), with_mayhem(slot)).is_some()
+}
+
+#[test]
+fn a_granted_mayhem_cost_is_the_mana_cost() {
+    let (mut g, gain) = discarded(GAIN.name);
+    assert!(!granted(&mut g, gain));
+    assert!(!castable_from_graveyard(&g.s, &g.t, g.me).contains(gain));
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert!(granted(&mut g, gain));
+    assert!(castable_from_graveyard(&g.s, &g.t, g.me).contains(gain));
+    assert!(!castable_from_graveyard(&g.s, &g.t, g.them).contains(gain));
+    let life = g.s.player(g.me).life();
+    g.pick(with_mayhem(gain));
+    settle(&mut g);
+    let (face, costs) = (&GAIN.faces[0], g.s.stack()[0].costs());
+    assert!(costs.kinds(face).contains(CastingKind::Mayhem));
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), life + 1);
+    assert_eq!(g.s.object(gain).zone(), Zone::Graveyard);
+    assert!(!granted(&mut g, gain));
+}
+
+/// Two copies of one card in the graveyard, of which only one was discarded this turn.
+#[test]
+fn granted_mayhem_reads_each_card_apart() {
+    let (mut g, gain) = discarded(GAIN.name);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    let other = g.give(g.me, GAIN.name, Zone::Graveyard);
+    assert!(granted(&mut g, gain));
+    assert!(!granted(&mut g, other));
+}
+
+/// See CR 118.6: a card with no mana cost has a mayhem cost that can't be paid.
+#[test]
+fn a_card_with_no_mana_cost_is_not_cast_with_granted_mayhem() {
+    let (mut g, costless) = discarded(COSTLESS.name);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert!(!granted(&mut g, costless));
+    assert!(!castable_from_graveyard(&g.s, &g.t, g.me).contains(costless));
+}
+
+/// A card that prints mayhem {1} and costs {4}, with four lands: both ways are offered.
+#[test]
+fn a_card_with_both_mayhem_abilities_is_offered_both_costs() {
+    let (mut g, bolt) = discarded(BOLT.name);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert!(offered(&mut g, bolt));
+    assert!(!granted(&mut g, bolt));
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(offered(&mut g, bolt) && granted(&mut g, bolt));
+}
+
+/// "Spells you cast from your graveyard cost {2} less": {4} is paid with two lands from the
+/// graveyard and not from the hand, both as the cast is offered and as it is paid for.
+#[test]
+fn only_a_spell_cast_from_the_graveyard_costs_less() {
+    let (mut g, bolt) = discarded(BOLT.name);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    g.give(g.me, DISCOUNT.name, Zone::Battlefield);
+    let held = g.give(g.me, BOLT.name, Zone::Hand);
+    assert!(index_of(&g.current(), cast(held)).is_none());
+    let life = g.s.player(g.me).life();
+    g.pick(with_mayhem(bolt));
+    settle(&mut g);
+    assert_eq!(g.s.object(bolt).zone(), Zone::Stack);
+    let untapped = (g.s.battlefield().iter())
+        .filter(|&&slot| g.s.definition_name(&g.t, slot) == LAND.name)
+        .filter(|&&slot| g.s.derived(slot).controller == g.me && !g.s.object(slot).is_tapped())
+        .count();
+    assert_eq!(untapped, 0, "{{4}} less {{2}} takes both lands");
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), life + 1);
+}
+
+#[test]
+fn a_discarded_land_with_mayhem_is_played_as_the_turns_land() {
+    let (mut g, land) = discarded(PLAYED.name);
+    let milled = g.give(g.me, PLAYED.name, Zone::Graveyard);
+    assert!(index_of(&g.current(), Opt::PlayLand(milled)).is_none());
+    let playable = castable_from_graveyard(&g.s, &g.t, g.me);
+    assert!(playable.contains(land) && !playable.contains(milled));
+    g.pick(Opt::PlayLand(land));
+    assert_eq!(g.s.object(land).zone(), Zone::Battlefield);
+    assert_eq!(g.s.player(g.me).lands_played(), 1);
+    // The land play is used up.
+    let held = g.give(g.me, PLAYED.name, Zone::Hand);
+    assert!(index_of(&g.current(), Opt::PlayLand(held)).is_none());
+}
+
+#[test]
+fn a_land_discarded_on_the_opponents_turn_is_not_played() {
+    let mut g = game();
+    let land = g.give(g.me, PLAYED.name, Zone::Hand);
+    let (me, them) = (g.me, g.them);
+    g.main(them);
+    g.s.board().set_priority(me);
+    cast_free(&mut g, me, OUTLET.name);
+    g.s.board().set_priority(me);
+    assert_eq!(g.s.discarded_this_turn_by(land), Some(me));
+    assert!(index_of(&g.current(), Opt::PlayLand(land)).is_none());
 }

@@ -120,6 +120,7 @@ impl<L: Layout> State<L> {
                     | Modification::AddProtection(_)
                     | Modification::GrantEscape
                     | Modification::GrantRetrace
+                    | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
                     | Modification::AddEveryCreatureType
                     | Modification::Lend(_) => {}

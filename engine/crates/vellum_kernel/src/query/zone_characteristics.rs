@@ -19,8 +19,9 @@
 //! An effect reaching other objects is a static ability of a permanent whose affected set is
 //! [`vellum_card::Objects::Everywhere`]. The card table admits only those whose parts change
 //! card types, subtypes and colors (layers 4 and 5, `vellum_card`'s `Malformed::Everywhere`),
-//! which this module applies, or grant escape or retrace to cards in a graveyard, which the
-//! casting rules ask of a card there ([`State::escape_from`], [`State::retrace_from`]).
+//! which this module applies, or grant escape, retrace or mayhem to cards in a graveyard, which the
+//! casting rules ask of a card there ([`State::escape_from`], [`State::retrace_from`],
+//! [`State::mayhem_from`]).
 //!
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
@@ -206,9 +207,12 @@ impl<L: Layout> State<L> {
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
-            // Escape and retrace are abilities, read by `escape_from` and `retrace_from`: no
-            // characteristic here.
-            if matches!(change, LayerChange::GrantEscape | LayerChange::GrantRetrace) {
+            // Escape, retrace and mayhem are abilities, read by `escape_from`, `retrace_from`
+            // and `mayhem_from`: no characteristic here.
+            if matches!(
+                change,
+                LayerChange::GrantEscape | LayerChange::GrantRetrace | LayerChange::GrantMayhem
+            ) {
                 continue;
             }
             let you = self.controller(reach.source);
@@ -366,8 +370,18 @@ impl<L: Layout> State<L> {
         self.granted_from(t, card.slot(), Modification::GrantRetrace)
     }
 
-    /// The first effect that grants the card in `slot` the ability `granted` says (escape or
-    /// retrace) now. The part's modification is compared as printed, before anything is
+    /// The first effect that gives this graveyard card mayhem now, for a mayhem cost equal to
+    /// its mana cost (see CR 702.187b). Whether its player discarded it this turn is
+    /// [`State::discarded_this_turn_by`]. The filter sees the card after any changes to its
+    /// types or colors, since mayhem is granted in layer 6 (see CR 613.1f).
+    #[cold]
+    #[inline(never)]
+    pub fn mayhem_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
+        self.granted_from(t, card.slot(), Modification::GrantMayhem)
+    }
+
+    /// The first effect that grants the card in `slot` the ability `granted` says (escape,
+    /// retrace or mayhem) now. The part's modification is compared as printed, before anything is
     /// resolved, so a game with effects of other kinds reads little. The effect's condition,
     /// the only kind the card table admits on such an effect, asks whose turn it is, of the
     /// controller of the effect's source (see [CR 109.5]): "For a static ability, this is the
@@ -537,6 +551,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantMayhem
         | LayerChange::Lend { .. } => {
             unreachable!("the card table admits only changes of types, colors and keywords here")
         }
@@ -559,6 +574,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::AddKeywords(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantMayhem
             | LayerChange::AddEveryCreatureType
     )
 }

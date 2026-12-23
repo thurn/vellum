@@ -4,7 +4,9 @@
 # Cut // Ribbons casts its second half from a graveyard with aftermath, and Mammoth Bellow is
 # cast from a graveyard with harmonize, tapping a creature to reduce its cost. Raging
 # Goblinoids is cast with mayhem in the turn it is discarded, as to jump-start's cost
-# (Chemister's Insight). The partners are a creature to retrace (Grizzly Bears), a creature that
+# (Chemister's Insight), Green Goblin grants mayhem to every
+# nonland card in its controller's graveyard, Oscorp Industries is played from there, and
+# Sandman's Quicksand reads whether its mayhem cost was paid. The partners are a creature to retrace (Grizzly Bears), a creature that
 # makes mana for the costs (Llanowar Elves) and an instant to kill or counter with (Lightning
 # Bolt).
 cards = [
@@ -15,6 +17,9 @@ cards = [
     "Chemister's Insight",
     "Channeled Dragonfire",
     "Raging Goblinoids",
+    "Norman Osborn",
+    "Oscorp Industries",
+    "Sandman's Quicksand",
     "Llanowar Elves",
     "Grizzly Bears",
     "Lightning Bolt",

@@ -9,7 +9,9 @@ use vellum_card::{Comparison, Stat, StatValue};
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
     match filter {
-        Filter::Any => true,
+        // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
+        // beside the rest of the filter ([`Filter::cast_zone`]).
+        Filter::Any | Filter::InZone(_) => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(supertypes) => face.supertypes.intersects(supertypes),
         // A rule in force is known by its card, not by the permanent whose text says it, and
@@ -67,8 +69,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::InZone(_) => {
+        | Filter::Chosen(_) => {
             unreachable!("the card table refuses a filter that is not of a spell's own")
         }
     }

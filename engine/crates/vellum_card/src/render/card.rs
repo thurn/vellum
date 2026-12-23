@@ -70,7 +70,7 @@ fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOpt
     matches!(option, CastingOption::Alternative { .. })
         && costs.is_some_and(|costs| {
             !costs.contains(CastingIx::new(
-                u8::try_from(index).expect("at most six options"),
+                u8::try_from(index).expect("at most five options"),
             ))
         })
 }
@@ -316,18 +316,25 @@ fn push_keywords(lines: &mut Vec<String>, flags: Keywords) {
     }
 }
 
-/// A spell's permission to cast its own card from the ability's zone.
+/// The line of [`Ability::MAYHEM_LAND`] with its reminder text, which says its condition.
+pub(super) const MAYHEM_LAND: &str = "Mayhem (You may play this card from your graveyard if you discarded \
+                           it this turn. Timing rules still apply.)";
+
+/// A card's permission to be cast or, as a land, played from the ability's zone.
 pub(super) fn self_cast_line(ability: &Ability) -> Option<String> {
     if let Some((zone, option)) = ability.self_cast_using() {
         return Some(super::abilities::cast_self_using(zone, option));
     }
-    let zone = ability.self_cast_zone()?;
+    let (verb, zone) = match ability.self_play_zone() {
+        Some(zone) => ("play", zone),
+        None => ("cast", ability.self_cast_zone()?),
+    };
     let from = if zone == crate::Zone::Exile {
         "exile".to_owned()
     } else {
         format!("your {}", super::filters::zone_name(zone))
     };
-    Some(format!("you may cast this card from {from}"))
+    Some(format!("you may {verb} this card from {from}"))
 }
 
 /// One ability's rules text, for an ability with no card to read: it refers to itself as

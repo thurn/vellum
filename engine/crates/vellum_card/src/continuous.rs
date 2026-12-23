@@ -285,6 +285,16 @@ pub enum Modification {
     ///
     /// [CR 702.81a]: https://yawgatog.com/resources/magic-rules/#R70281a
     GrantRetrace,
+    /// Layer 6: "has mayhem. The mayhem cost is equal to its mana cost.", of a card in a
+    /// graveyard, as "Each nonland card in your graveyard has mayhem." says ([CR 702.187b]):
+    /// "“Mayhem [cost]” means “As long as you discarded this card this turn, you may cast it
+    /// from your graveyard by paying [cost] rather than paying its mana cost.”" Like
+    /// [`Modification::GrantEscape`], only an effect on [`crate::Objects::Everywhere`]
+    /// reaches it. Cast for it, the card is cast with [`crate::Castings::GRANTED_MAYHEM`]. A
+    /// card with no mana cost has no mayhem cost that can be paid (see CR 118.6).
+    ///
+    /// [CR 702.187b]: https://yawgatog.com/resources/magic-rules/#R702187b
+    GrantMayhem,
     /// Layer 4: "is [supertypes] in addition to its other types", as In Bolas's Clutches's
     /// "It's legendary." and the Ring's "Your Ring-bearer is legendary" say ([CR 613.1d]):
     /// "Layer 4: Type-changing effects are applied. These include effects that change an
@@ -413,6 +423,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => None,
         }
@@ -450,6 +461,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => false,
@@ -487,6 +499,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_) => None,

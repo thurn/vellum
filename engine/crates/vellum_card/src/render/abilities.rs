@@ -40,6 +40,9 @@ pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using};
 
+/// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
+const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";
+
 impl Ctx {
     /// One ability as its paragraph of rules text, each clause a sentence.
     pub(super) fn paragraph(&mut self, ability: &Ability) -> String {
@@ -580,6 +583,7 @@ impl Ctx {
             ),
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),
+            Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
             Modification::Lend(lent) => format!("{has} {}", self.lent(lent)),
             // "Creatures you control are every creature type", as Maskwood Nexus says.
             Modification::AddEveryCreatureType => format!("{is} every creature type"),

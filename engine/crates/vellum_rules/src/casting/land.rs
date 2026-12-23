@@ -1,6 +1,6 @@
 //! Playing a land: the special action and the questions a land asks as it enters.
 //!
-//! Implements: CR 116.2a, CR 116.3, CR 305.1
+//! Implements: CR 116.2a, CR 116.3, CR 305.1, CR 702.187c
 
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, Opt};
@@ -33,8 +33,8 @@ use vellum_card::Governed;
 /// total is greater than or equal to the amount of the payment."
 ///
 /// The land is in its owner's hand, in exile under a permission to play it
-/// ([`permitted_lands`]), or in a graveyard or on top of a library under a rule change
-/// ([`rule_lands`]).
+/// ([`permitted_lands`]), in a graveyard or on top of a library under a rule change
+/// ([`rule_lands`]), or in a graveyard under its own permission ([`self_permitted_lands`]).
 pub(crate) fn play_land<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -46,6 +46,12 @@ pub(crate) fn play_land<L: Layout>(
         s.object(slot).zone(),
         Zone::Hand | Zone::Exile | Zone::Graveyard | Zone::Library
     ));
+    if cfg!(debug_assertions)
+        && s.object(slot).zone() == Zone::Graveyard
+        && let Some(ability) = own_permission(s, t, player, slot)
+    {
+        crate::coverage::hit(ability);
+    }
     s.count_land_played(player);
     if t.can(Capability::PlayedFromElsewhere) {
         super::note_played(s, t, player, slot, s.object(slot).zone());
@@ -452,6 +458,54 @@ pub(crate) fn rule_lands<L: Layout>(
         });
     }
     lands
+}
+
+/// The land cards in `player`'s graveyard that a permission of their own lets them play from
+/// there ([`vellum_card::Ability::play_self_from`]), as mayhem without a cost does ([CR 702.187c]):
+/// "“Mayhem” without a cost means “You may play this card from your graveyard if you discarded
+/// it this turn.”" The permission's condition is read for `player`, so in a game whose players
+/// share a graveyard only the one who discarded the card may play it. Out of line: only a game
+/// with a card that changes land plays comes here.
+///
+/// [CR 702.187c]: https://yawgatog.com/resources/magic-rules/#R702187c
+#[cold]
+#[inline(never)]
+pub(crate) fn self_permitted_lands<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Bitboard<L::Slot> {
+    s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
+        own_permission(s, t, player, slot).is_some()
+            && !crate::continuous::rule_change::prohibits_enter_from_zone(
+                s,
+                t,
+                slot,
+                Zone::Graveyard,
+                Some(player),
+            )
+    })
+}
+
+/// The ability of the land card in `slot`, in a graveyard, that lets `player` play it from
+/// there now, if it has one.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed permission on the land face that would be played"
+)]
+fn own_permission<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<&'static vellum_card::Ability> {
+    let face = s.copiable(slot).turned(t, land_face(s, t, slot)?).face(t);
+    face.abilities.iter().find(|ability| {
+        ability.self_play_zone() == Some(Zone::Graveyard)
+            && ability
+                .condition()
+                .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+    })
 }
 
 /// The land cards of `cards` that `player` may play as a resolving effect lets them, as

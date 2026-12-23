@@ -6,7 +6,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, FaceIx, Prompt, Purpose, Types};
 use crate::casting::land::{
     answer_paying, choosing_page, enter_chosen, enter_or_choose, enter_with_choice,
-    paying_decision, permitted_lands, rule_lands,
+    paying_decision, permitted_lands, rule_lands, self_permitted_lands,
 };
 use crate::continuous::land_plays;
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
@@ -319,11 +319,12 @@ fn other_lands<L: Layout>(
     if land_plays::land_plays_left(s, t, player) == 0 {
         return Err(Refusal::LandPlayed);
     }
-    Ok(if t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
+    let by_rule = if t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
         Bitboard::EMPTY
     } else {
         rule_lands(s, t, player)
-    })
+    };
+    Ok(by_rule | self_permitted_lands(s, t, player))
 }
 
 /// Whether `d` is a priority decision whose only action is passing, but for activating mana

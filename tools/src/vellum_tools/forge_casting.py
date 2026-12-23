@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from .casting_facts import GRANTED_RETRACE
+from .casting_facts import GRANTED_MAYHEM, GRANTED_RETRACE
 from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
 
 
@@ -27,6 +27,8 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
         return "WithoutManaCost"
     if costs == ESCAPE:
         return "Escape"
+    if costs == GRANTED_MAYHEM:
+        return "Mayhem"
     if costs == GRANTED_RETRACE:
         # Forge names the retrace an effect grants as it names a printed one.
         return "Retrace"

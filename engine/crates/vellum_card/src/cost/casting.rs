@@ -17,17 +17,19 @@ pub use option::{
 
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its
 /// decision option and stack entry record them. A bit for each option the face lists, at
-/// most [`Castings::MOST`], [`Castings::FREE`] for a cast without paying its mana cost that a
-/// rule change gives, and [`Castings::ESCAPE`] for a cast with the escape an effect grants
-/// the card.
+/// most [`Castings::MOST`], and above them a code of three bits for a way of casting that no
+/// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
+/// gives, and [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`] and
+/// [`Castings::GRANTED_MAYHEM`] for a cast with the ability an effect grants the card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
-// The face's options, the free cast and the granted escape each have their own bits.
+// The code of a way no face lists is above the face's options, and the free cast and the
+// granted escape keep the bits that saved scenarios hold.
 const _: () = assert!(
-    Castings::FREE.0 == 1 << Castings::MOST
-        && Castings::ESCAPE.0 == 1 << (Castings::MOST + 1)
-        && Castings::MOST + 2 == u8::BITS as usize
+    Castings::UNLISTED == !((1 << Castings::MOST) - 1)
+        && Castings::FREE.0 == 1 << 6
+        && Castings::ESCAPE.0 == 1 << 7
 );
 
 impl Castings {
@@ -35,19 +37,22 @@ impl Castings {
     /// The fuse option of the combined spell characteristics.
     pub const FUSE: Castings = Castings::only(0);
 
-    /// The most options a face lists: the last two bits are [`Castings::FREE`] and
-    /// [`Castings::ESCAPE`].
-    pub const MOST: usize = 6;
+    /// The most options a face lists: the last three bits are [`Castings::UNLISTED`].
+    pub const MOST: usize = 5;
+
+    /// The bits of the code of a way of casting that no face lists. A cast has at most one
+    /// such way.
+    const UNLISTED: u8 = 0b1110_0000;
 
     /// Cast without paying its mana cost, the alternative cost a rule change in force gives
     /// ([`crate::Governed::AlternativeCost`]), as Omniscience's "You may cast spells from your
     /// hand without paying their mana costs." It lists no option of the face, and no
     /// alternative cost of the face is paid with it (see CR 118.9a).
-    pub const FREE: Castings = Castings(1 << Castings::MOST);
+    pub const FREE: Castings = Castings(1 << 6);
 
     /// Cast with the escape an effect grants the card ([`CastingOption::Escape`]), its cost
     /// the card's mana cost and [`ESCAPE_EXILES`].
-    pub const ESCAPE: Castings = Castings(1 << (Castings::MOST + 1));
+    pub const ESCAPE: Castings = Castings(1 << 7);
 
     /// Cast with the retrace an effect grants the card, as Six's "nonland permanent cards in
     /// your graveyard have retrace" and Wrenn and Six's emblem grant it: from a graveyard, for
@@ -58,17 +63,22 @@ impl Castings {
     /// costs, so no cast has both of their bits, and this is the value with both set.
     pub const GRANTED_RETRACE: Castings = Castings(Castings::FREE.0 | Castings::ESCAPE.0);
 
+    /// Cast with the mayhem an effect grants the card ([`crate::Modification::GrantMayhem`]):
+    /// from a graveyard, by the player who discarded it this turn, for a mayhem cost equal to
+    /// the card's mana cost.
+    pub const GRANTED_MAYHEM: Castings = Castings(1 << 5);
+
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
-        assert!((i as usize) < Castings::MOST, "six options at most");
+        assert!((i as usize) < Castings::MOST, "five options at most");
         Castings(1 << i)
     }
 
     /// The same options, with the option at index `i` in [`Face::casting`] too, counting from 0.
     #[must_use]
     pub const fn with(self, i: u8) -> Castings {
-        assert!((i as usize) < Castings::MOST, "six options at most");
+        assert!((i as usize) < Castings::MOST, "five options at most");
         Castings(self.0 | (1 << i))
     }
 
@@ -76,7 +86,7 @@ impl Castings {
     pub fn subsets(face: &Face) -> impl Iterator<Item = Castings> {
         let n = face.casting.len();
         debug_assert!(n <= Castings::MOST);
-        (0..(1u16 << n)).map(|m| Castings(u8::try_from(m).expect("six options at most")))
+        (0..(1u16 << n)).map(|m| Castings(u8::try_from(m).expect("five options at most")))
     }
 
     /// The same options, with the granted escape too.
@@ -91,6 +101,12 @@ impl Castings {
         Castings(self.0 | Castings::GRANTED_RETRACE.0)
     }
 
+    /// The same options, with the granted mayhem too ([`Castings::GRANTED_MAYHEM`]).
+    #[must_use]
+    pub const fn with_mayhem(self) -> Castings {
+        Castings(self.0 | Castings::GRANTED_MAYHEM.0)
+    }
+
     /// The same options, cast without paying the mana cost under a rule ([`Castings::FREE`]).
     #[must_use]
     pub const fn with_free(self) -> Castings {
@@ -100,18 +116,23 @@ impl Castings {
     /// Whether it is a cast without paying the mana cost under a rule ([`Castings::FREE`]),
     /// and not [`Castings::GRANTED_RETRACE`], which sets that bit too.
     pub const fn is_free(self) -> bool {
-        self.0 & Castings::GRANTED_RETRACE.0 == Castings::FREE.0
+        self.0 & Castings::UNLISTED == Castings::FREE.0
     }
 
     /// Whether it is a cast with the escape an effect grants ([`Castings::ESCAPE`]), and not
     /// [`Castings::GRANTED_RETRACE`], which sets that bit too.
     pub const fn escapes(self) -> bool {
-        self.0 & Castings::GRANTED_RETRACE.0 == Castings::ESCAPE.0
+        self.0 & Castings::UNLISTED == Castings::ESCAPE.0
     }
 
     /// Whether it is a cast with the retrace an effect grants ([`Castings::GRANTED_RETRACE`]).
     pub const fn retraces(self) -> bool {
-        self.0 & Castings::GRANTED_RETRACE.0 == Castings::GRANTED_RETRACE.0
+        self.0 & Castings::UNLISTED == Castings::GRANTED_RETRACE.0
+    }
+
+    /// Whether it is a cast with the mayhem an effect grants ([`Castings::GRANTED_MAYHEM`]).
+    pub const fn has_granted_mayhem(self) -> bool {
+        self.0 & Castings::UNLISTED == Castings::GRANTED_MAYHEM.0
     }
 
     /// Whether it pays either a printed or a granted escape cost.
@@ -145,8 +166,8 @@ impl Castings {
         self.0
     }
 
-    /// The indices in [`Face::casting`] of its options, in order: not the granted escape or
-    /// the free cast, which the face doesn't list.
+    /// The indices in [`Face::casting`] of its options, in order: not a way of casting
+    /// ([`Castings::FREE`] and those effects grant), which the face doesn't list.
     pub fn indices(self) -> impl Iterator<Item = CastingIx> {
         (0..u8::try_from(Castings::MOST).expect("the option count fits in a byte"))
             .filter(move |&i| self.0 & (1 << i) != 0)
@@ -154,16 +175,21 @@ impl Castings {
     }
 
     /// The options of `face` it has, in the face's order, and then the granted escape, its
-    /// cost the face's mana cost ([`CastingOption::Escape`]), or the granted retrace, an
-    /// additional cost ([`CastingOption::Retrace`]).
+    /// cost the face's mana cost ([`CastingOption::Escape`]), the granted retrace, an
+    /// additional cost ([`CastingOption::Retrace`]), or the granted mayhem, its cost the
+    /// face's mana cost too ([`CostKeyword::Mayhem`]).
     pub fn paid(self, face: &Face) -> impl Iterator<Item = CastingOption> + '_ {
-        let granted = match self.0 & Castings::GRANTED_RETRACE.0 {
+        let granted = match self.0 & Castings::UNLISTED {
             0 => None,
             bits if bits == Castings::ESCAPE.0 => Some(CastingOption::Escape {
                 cost: face.cost,
                 parts: &ESCAPE_EXILES,
             }),
             bits if bits == Castings::GRANTED_RETRACE.0 => Some(CastingOption::Retrace),
+            bits if bits == Castings::GRANTED_MAYHEM.0 => Some(CastingOption::Keyed {
+                keyword: CostKeyword::Mayhem,
+                cost: face.cost,
+            }),
             _ => None,
         };
         face.casting
@@ -202,6 +228,9 @@ impl Castings {
         }
         if self.escapes() {
             kinds = kinds.with(CastingKind::Escape);
+        }
+        if self.has_granted_mayhem() {
+            kinds = kinds.with(CastingKind::Mayhem);
         }
         kinds
     }

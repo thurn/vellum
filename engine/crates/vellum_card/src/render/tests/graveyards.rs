@@ -70,6 +70,75 @@ fn granted_retrace_during_your_turn_renders_as_its_oracle_sentence() {
     );
 }
 
+/// Green Goblin's "Each nonland card in your graveyard has mayhem. The mayhem cost is equal to its
+/// mana cost." and "Spells you cast from your graveyard cost {2} less to cast."
+#[test]
+fn granted_mayhem_and_cheaper_graveyard_spells_render_as_their_oracle_sentences() {
+    use crate::continuous::{LayerSpec, Modification, RuleChange, SpellCost};
+    use crate::effect::Objects;
+    use crate::effect::build::nonland;
+
+    static GRANT: LayerSpec = LayerSpec {
+        affected: Objects::Everywhere(Filter::All(&[
+            nonland(),
+            Filter::Whose(&Players::You),
+            Filter::InZone(Zone::Graveyard),
+        ])),
+        condition: None,
+        modifications: &[Modification::GrantMayhem],
+    };
+    static LESS: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::InZone(Zone::Graveyard),
+        SpellCost::Less(2),
+    );
+    static FROM_EXILE: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::All(&[
+            Filter::Types(crate::Types::CREATURE),
+            Filter::InZone(Zone::Exile),
+        ]),
+        SpellCost::Less(1),
+    );
+    assert_eq!(
+        render_ability(&Ability::static_ability(&GRANT)),
+        "Each nonland card in your graveyard has mayhem. The mayhem cost is equal to its mana cost."
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&LESS)),
+        "Spells you cast from your graveyard cost {2} less to cast."
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&FROM_EXILE)),
+        "Creature spells you cast from exile cost {1} less to cast."
+    );
+}
+
+/// Oscorp Industries's "Mayhem", and the same permission with no condition.
+#[test]
+fn a_land_played_from_its_graveyard_renders_as_its_oracle_line() {
+    assert!(render_ability(&Ability::MAYHEM_LAND).starts_with(
+        "Mayhem (You may play this card from your graveyard if you discarded it this turn."
+    ));
+    assert_eq!(
+        render_ability(&Ability::play_self_from(Zone::Graveyard)),
+        "You may play this card from your graveyard."
+    );
+}
+
+/// Oscorp Industries's "When this land enters from a graveyard".
+#[test]
+fn entering_from_a_graveyard_names_no_owner() {
+    use crate::trigger::{Subject, TriggerEvent};
+
+    static ENTERS: Trigger = Trigger::of(TriggerEvent::EntersFrom(Zone::Graveyard), Subject::This);
+    let text = render_ability(&Ability::triggered(&ENTERS).effect(&GAIN));
+    assert!(
+        text.ends_with(" enters from a graveyard, you gain 1 life."),
+        "{text}"
+    );
+}
+
 /// Sanitarium Skeleton's "{2}{B}: Return this card from your graveyard to your hand." and a
 /// normal battlefield bounce that still returns the permanent to its owner's hand.
 #[test]

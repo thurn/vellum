@@ -15,6 +15,9 @@ pub(crate) fn number(def: &CardDef, rules: &mut RuleChanges) -> Result<Replaces,
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {
             mask |= named_by(ability, rules)?;
+            // A land card's permission to be played from another zone is no rule change, but
+            // the land plays read it in the same place (see CR 116.2a).
+            rules.changes_land_plays |= ability.self_play_zone().is_some();
             if let Some(rider) = ability.spend().and_then(|restriction| restriction.rider) {
                 number_rider(rider, rules)?;
             }

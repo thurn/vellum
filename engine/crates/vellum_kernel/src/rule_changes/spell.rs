@@ -25,6 +25,11 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     {
         return Ok(RuleKind::SpellCost);
     }
+    // "Spells you cast from your graveyard cost {2} less": the zone is read of the spell as its
+    // cost is determined (`vellum_rules`' `spell_cost`).
+    if matches!(what, Governed::SpellCosts { .. }) && of_cast_zone_and_characteristics(spells) {
+        return Ok(RuleKind::SpellCost);
+    }
     if !of_a_spells_characteristics(spells) {
         return Err(Unchecked::Filter);
     }
@@ -79,6 +84,18 @@ fn of_cast_prohibition(filter: Filter) -> bool {
         filters.iter().copied().all(of_cast_prohibition)
     } else {
         of_spell_characteristics(filter, false)
+    }
+}
+
+/// Whether a filter asks for the zone a spell is cast from ([`Filter::cast_zone`]), itself or
+/// in a conjunction, and otherwise only for what the spell is by its own characteristics.
+fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filter.cast_zone().is_some()
+            && (filters.iter())
+                .all(|&f| of_cast_zone_and_characteristics(f) || of_a_spells_characteristics(f))
+    } else {
+        matches!(filter, Filter::InZone(_))
     }
 }
 

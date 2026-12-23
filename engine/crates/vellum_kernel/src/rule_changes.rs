@@ -40,7 +40,7 @@ pub(crate) struct RuleChanges {
     /// Both kinds of attack prohibition, so declaring attackers can test one set.
     restricting_attacks: Rules,
     /// Whether any card can change the number of land plays or where lands can be played from.
-    changes_land_plays: bool,
+    pub(crate) changes_land_plays: bool,
     /// All kinds of activation prohibition, so listing activations can test one set.
     prohibiting_activation: Rules,
     /// Those that stop activating the abilities of the permanents of some card types for each

@@ -140,7 +140,8 @@ pub enum Governed {
     /// total cost ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as
     /// determined in rule 601.2b), plus all additional costs and cost increases, and minus
     /// all cost reductions." Made with [`When::AsUsual`]: the spells are cast when they
-    /// always may be.
+    /// always may be. A [`Filter::InZone`] in `spells` is the zone the spell is cast from, as
+    /// "Spells you cast from your graveyard cost {2} less to cast." says.
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     SpellCosts { spells: Filter, change: SpellCost },

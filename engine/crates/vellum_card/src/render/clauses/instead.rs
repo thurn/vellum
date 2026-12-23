@@ -86,8 +86,10 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let (Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker), Some(instruction)) =
-            (condition, otherwise)
+        let (
+            Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker | CastingKind::Mayhem),
+            Some(instruction),
+        ) = (condition, otherwise)
         else {
             return None;
         };
@@ -120,6 +122,11 @@ impl Ctx {
             let noun = self.target_phrase(spec);
             let noun = noun.strip_prefix("target ").unwrap_or(&noun).to_owned();
             *first = format!("that {noun} {rest}");
+            alternative.last_mut()?.push_str(" instead");
+            prefix_first(&mut alternative, &format!("if {condition}, "));
+        } else if matches!(then, Effect::Modify { .. }) {
+            // "Creatures your opponents control get -2/-2 until end of turn instead": a
+            // clause whose subject is what changes ends with "instead" too.
             alternative.last_mut()?.push_str(" instead");
             prefix_first(&mut alternative, &format!("if {condition}, "));
         } else {

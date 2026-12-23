@@ -15,7 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, with_filter_partners};
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
-/// from there: escape and retrace.
+/// from there: escape, retrace and mayhem.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other modification grants no way to cast"
@@ -26,6 +26,7 @@ pub(super) fn graveyard_grants(modifications: &[Modification]) -> impl Iterator<
         .filter_map(|modification| match modification {
             Modification::GrantEscape => Some(Recipe::Escape),
             Modification::GrantRetrace => Some(Recipe::Retrace),
+            Modification::GrantMayhem => Some(Recipe::Mayhem),
             _ => None,
         })
 }
@@ -86,6 +87,27 @@ impl Opening {
             face: FaceIx::FRONT,
             costs: Castings::NONE.with_retrace(),
         }));
+        self
+    }
+
+    /// P0 discards their hand with One with Nothing, then casts a creature card of it from the
+    /// graveyard with the mayhem the source grants.
+    pub(super) fn granted_mayhem(mut self) -> Self {
+        let card = props::VANILLA.card;
+        let setup = &mut self.start.setup.players[P0.index()];
+        setup.hand = Vec::leak(vec![names::ONE_WITH_NOTHING, card]);
+        self.start.interaction =
+            Vec::leak([self.start.interaction, &[names::ONE_WITH_NOTHING]].concat());
+        self.stimuli.extend([
+            Stimulus::Try(Action::cast(P0, names::ONE_WITH_NOTHING)),
+            Stimulus::Try(Action::Resolve),
+            Stimulus::Try(Action::Cast {
+                player: P0,
+                card,
+                face: FaceIx::FRONT,
+                costs: Castings::GRANTED_MAYHEM,
+            }),
+        ]);
         self
     }
 

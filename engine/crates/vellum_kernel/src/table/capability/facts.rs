@@ -363,6 +363,12 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             Capability::NoncreatureSpellsCast.bit()
         };
     }
+    // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it
+    // is on the stack when its cost is determined.
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::SpellCosts { spells, .. } if spells.cast_zone().is_some()),
+        Capability::RemembersCastZone,
+    );
     found |= Capabilities::when(
         matches!(rule.what, Governed::AbilityCosts(_)),
         Capability::AbilityCostReduction,
