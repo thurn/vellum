@@ -8,7 +8,7 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 
 use super::{CacheGate, key};
-use crate::checks::{CheckRun, RunOptions};
+use crate::checks::{Carried, CheckRun, RunOptions};
 use crate::land::env::GateTree;
 use crate::server::Context;
 
@@ -114,5 +114,27 @@ impl CacheGate {
         }
         self.passes.lock().unwrap().push(ran);
         run
+    }
+}
+
+impl CacheGate {
+    /// Whether a gate given `carried` carries `family` over instead of judging it, as the real
+    /// gate decides it. A family reads the files its checks name.
+    pub(super) fn carries(&self, carried: Option<&Carried>, family: &str) -> bool {
+        let reads = |files: &[String]| {
+            self.checks.iter().any(|(name, paths)| {
+                CheckName::new(*name).unwrap().family() == family
+                    && paths.iter().any(|p| files.iter().any(|m| m == p))
+            })
+        };
+        carried.is_some_and(|c| match &c.repatched {
+            None => {
+                c.families.iter().any(|f| f == family) && !(c.rejudges(family) && reads(&c.moved))
+            }
+            Some(files) => {
+                let builds = self.builds.lock().unwrap().contains(&family);
+                c.keeps(family, files, builds, reads)
+            }
+        })
     }
 }

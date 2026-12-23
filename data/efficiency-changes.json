@@ -3430,5 +3430,10 @@
     "label": "A release train searches for the culprits of its failures one check family at a time, records each as soon as it is confirmed, and reverts all those confirmed with one commit when the 30-minute repair window ends, instead of finishing one search over every failure first. Repairs ended the searches of trains 27 to 30 and 32 before they reported anything. Trains 28 to 32 spent 59 to 142 minutes repairing, and train 32 took 6.1 hours.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "After a worker rebases and resolves a conflict, the landing's gate judges only the families that can read a file whose patch changed, and carries over the rest from the verdict before the rebase. Of 59 repeat gates of engine changes to December 23, 22 had an unchanged engine patch and still compiled `engine-bins` again, up to 945 CPU-seconds each.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

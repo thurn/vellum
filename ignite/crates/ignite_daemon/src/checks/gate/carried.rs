@@ -1,5 +1,10 @@
 //! What an earlier gate of the same landing, which passed, lets a later pass skip.
 
+use ignite_core::manifest::Family;
+
+use super::super::{Checks, OpenTree};
+use crate::server::Context;
+
 /// What an earlier gate of the same landing, which passed, lets a later pass skip.
 ///
 /// A landing that lost the race for the tip rebases onto the new tip and gates again. The
@@ -28,6 +33,21 @@ pub struct Carried {
     /// replayed every card moment, about 25 minutes, because about 30 commits an hour touching
     /// the engine and client landed meanwhile, and each such commit had passed its own gate.
     pub rejudged: Option<Vec<String>>,
+    /// The files whose patch differs from the version of the change the passing gate judged,
+    /// when that version was on another base; `None` when the change is the same. A family whose
+    /// inputs these files touch is judged again. Any other family reads the patch that already
+    /// passed, so it is carried over whatever landed since, as it is when a landing replays a
+    /// passed change onto a newer tip. `moved` sends back only the families a replay runs again,
+    /// which are those that build and those of `recheck_on_overlap`, and those that block every
+    /// landing whatever it changed, which read the whole repository. A family with an
+    /// `always_when` blocks only the landings that change those paths, so the commits landed
+    /// since that could alter its answer each passed it themselves.
+    ///
+    /// Of the 83 times to 2026-12-23 that a machine's landing passed the gate a second time on a
+    /// newer base, 59 were for changes to the engine. In 22 of those the engine's part of the
+    /// patch was the same, and the conflict was in documentation, tools or the client. Each
+    /// built the engine's programs and played its checks again.
+    pub repatched: Option<Vec<String>>,
 }
 
 impl Carried {
@@ -37,5 +57,73 @@ impl Carried {
         self.rejudged
             .as_ref()
             .is_none_or(|only| only.iter().any(|f| f == family))
+    }
+
+    /// Whether `family` passed on an earlier version of the change and is carried over to this
+    /// one: `repatched` holds the files whose patch differs, `reads` says whether the family can
+    /// read any of the paths it is given, and `on_replay` whether what landed since can send it
+    /// back (see [`Carried::repatched`]).
+    pub fn keeps(
+        &self,
+        family: &str,
+        repatched: &[String],
+        on_replay: bool,
+        reads: impl Fn(&[String]) -> bool,
+    ) -> bool {
+        self.families.iter().any(|f| f == family)
+            && !reads(repatched)
+            && !(on_replay && reads(&self.moved))
+    }
+}
+
+impl Checks {
+    /// Splits the families the change can affect into those to judge again and the names of
+    /// those `carried` carries over: a family the earlier gate judged, whose inputs the files
+    /// in `carried.moved` touch none of or that `carried` does not judge again whatever moved
+    /// (see [`Carried::rejudges`]). A family the earlier gate did not judge, such as one the
+    /// commits landed since declared, is always judged.
+    pub(super) fn carry<'a>(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        among: Vec<(&'a str, &'a Family)>,
+        carried: &Carried,
+    ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
+        if let Some(repatched) = &carried.repatched {
+            let (kept, again): (Vec<_>, Vec<_>) = among.into_iter().partition(|(name, family)| {
+                let whole_repository = family.always && family.always_when.is_empty();
+                let on_replay = family.builds
+                    || whole_repository
+                    || ctx
+                        .config
+                        .land
+                        .recheck_on_overlap
+                        .iter()
+                        .any(|check| check.family() == *name);
+                carried.keeps(name, repatched, on_replay, |paths| {
+                    self.may_read(ctx, tree, (*name, *family), paths)
+                })
+            });
+            return (
+                again,
+                kept.iter().map(|(name, _)| (*name).to_owned()).collect(),
+            );
+        }
+        let (judged, new): (Vec<_>, Vec<_>) = among
+            .iter()
+            .copied()
+            .partition(|(name, _)| carried.families.iter().any(|f| f == name));
+        let (judged, kept): (Vec<_>, Vec<_>) = judged
+            .into_iter()
+            .partition(|(name, _)| carried.rejudges(name));
+        let (touched, mut untouched) = self.scope(ctx, tree, &judged, &carried.moved);
+        untouched.extend(kept.iter().map(|(name, _)| (*name).to_owned()));
+        let again = among
+            .into_iter()
+            .filter(|(name, _)| {
+                new.iter().any(|(n, _)| n == name) || touched.iter().any(|(n, _)| n == name)
+            })
+            .collect();
+        (again, untouched)
     }
 }

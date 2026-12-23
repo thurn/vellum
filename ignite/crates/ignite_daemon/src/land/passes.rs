@@ -240,6 +240,7 @@ impl Passed {
             families: self.gated.scoped.clone(),
             moved: ctx.git.changed(&self.head, head)?,
             rejudged,
+            repatched: None,
         }))
     }
 

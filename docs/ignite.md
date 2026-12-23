@@ -3277,7 +3277,19 @@ The steps, in order:
    Before this, a rebase changed the key. In the week to 2026-12-16, 130 land
    commands ran the whole gate again after the ticket's earlier gate had passed
    and nothing had been edited since, which cost 61 core-hours. About a third of
-   them followed only an `ignite sync` or a `git rebase`.
+   them followed only an `ignite sync` or a `git rebase`. When the rebase did
+   change the change, usually because a conflict was resolved, the gate runs but
+   starts from that last verdict (`Landing::reworked`). `Git::repatched` lists
+   the files whose patch differs between the two versions. A family that passed
+   for the earlier version and can read none of them is carried over, and is
+   neither built for nor run. Three kinds of family are judged again if the
+   commits between the two bases touch their inputs: those that build, those of
+   `recheck_on_overlap`, and those that block every landing whatever it changed.
+   The other families are treated as in step 4, where a replay does not run them
+   either. No family is carried past `max_base_age_hours`, counted from the base
+   it was last judged on. Of the 83 times to 2026-12-23 that a machine's landing
+   passed the gate again on a newer base, 59 were for changes to the engine, and
+   in 22 of those the engine's part of the patch had not changed.
 4. Reuse the earlier replay if its ticket head and tip are still current.
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip

@@ -375,6 +375,7 @@ fn a_later_pass_runs_only_the_checks_that_the_change_and_the_landed_commits_both
             families: first.scoped.clone(),
             moved: vec![moved],
             rejudged: Some(vec!["clippy".to_owned()]),
+            repatched: None,
         };
         let gated = checks.gate_carrying(
             &world.ctx,

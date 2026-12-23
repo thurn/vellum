@@ -22,6 +22,13 @@
 //! and after the rebase, and so does its base, so the patch is the same. The landing then
 //! treats the verdict's base as the gated base: a replay past it runs the build families and
 //! the overlap checks, as it would have without the rebase.
+//!
+//! When the rebase did change the change, usually because the worker resolved a conflict, the
+//! gate runs again, but only for what the new version can answer differently
+//! ([`Landing::reworked`]). It starts from the noted verdict and carries over every family that
+//! passed and reads no file whose patch differs between the two versions
+//! ([`crate::checks::Carried::repatched`]). A conflict in a document no longer compiles the
+//! engine and plays its checks again.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -34,7 +41,9 @@ use ignite_core::protocol::hub::{Verdict, VerdictKey, verdict_settings};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
+use super::super::passes::Passed;
 use super::super::{Landing, Rebased};
+use crate::checks::{Carried, GateRun};
 use crate::server::Context;
 
 /// The last verdict a landing of one ticket stored on this machine.
@@ -43,6 +52,24 @@ struct Noted {
     key: VerdictKey,
     head: Commit,
     at: Timestamp,
+    /// The oldest base that a family of the verdict was judged on, when the gate carried it over
+    /// from an earlier version of the change; `None` when every family was judged on `key.base`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    since: Option<Commit>,
+}
+
+impl Noted {
+    fn oldest_base(&self) -> &Commit {
+        self.since.as_ref().unwrap_or(&self.key.base)
+    }
+}
+
+/// An earlier version of a landing's change, which passed the gate on another base.
+pub(super) struct Reworked {
+    pub passed: Passed,
+    pub carried: Carried,
+    /// The oldest base a family of that gate was judged on.
+    pub since: Commit,
 }
 
 /// Notes older than this are deleted when another is written: a verdict is fresh for two
@@ -58,6 +85,7 @@ impl Landing {
         ticket: &TicketId,
         key: &VerdictKey,
         head: &Commit,
+        since: Option<Commit>,
     ) {
         let dir = self.records.verdicts_dir();
         let now = ctx.clock.now();
@@ -65,6 +93,7 @@ impl Landing {
             key: key.clone(),
             head: head.clone(),
             at: now,
+            since,
         };
         let written = fs::create_dir_all(&dir).and_then(|()| {
             let text = serde_json::to_vec(&noted).map_err(std::io::Error::other)?;
@@ -93,6 +122,57 @@ impl Landing {
         at: &Rebased,
         changed: &[String],
     ) -> Option<(Verdict, Option<Commit>)> {
+        let (_, verdict) = self.noted(ctx, ticket, tree, at)?;
+        let base = verdict.key.base.clone();
+        if !same_change(ctx, (&base, &verdict.head), (&at.onto, &at.head), changed).ok()? {
+            return None;
+        }
+        Some((verdict, Some(base)))
+    }
+
+    /// The version of the change that `ticket`'s noted verdict judged, when the branch has since
+    /// been rebased onto `at.onto`, with what the gate of `at.head` carries over from it.
+    pub(super) fn reworked(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+        changed: &[String],
+    ) -> Option<Reworked> {
+        let (noted, verdict) = self.noted(ctx, ticket, tree, at)?;
+        let before = (&verdict.key.base, &verdict.head);
+        let repatched = ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?;
+        let moved = ctx.git.changed(before.0, &at.onto).ok()?;
+        let since = noted.oldest_base().clone();
+        let gated = GateRun {
+            scoped: verdict.families.clone(),
+            left: verdict.left_to_tip as usize,
+            deferred_builds: verdict.deferred_builds,
+            displaced_catches: verdict.displaced_catches,
+            ..GateRun::default()
+        };
+        Some(Reworked {
+            passed: Passed::new(verdict.head, changed.to_vec(), gated),
+            carried: Carried {
+                families: verdict.families,
+                moved,
+                rejudged: None,
+                repatched: Some(repatched),
+            },
+            since,
+        })
+    }
+
+    /// The verdict noted for `ticket` on a base other than `at.onto`, while it is fresh and no
+    /// family of it was judged on a base older than `max_base_age_hours`.
+    fn noted(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        tree: &Path,
+        at: &Rebased,
+    ) -> Option<(Noted, Verdict)> {
         let noted = read(&self.records.verdicts_dir().join(format!("{ticket}.json")))?;
         if noted.key.base == at.onto || noted.key.settings != verdict_settings(&ctx.config) {
             return None;
@@ -102,15 +182,9 @@ impl Landing {
             .verdict(ctx, &noted.key)
             .filter(|v| v.key == noted.key && v.head == noted.head)
             .filter(|v| crate::verdicts::fresh(ctx, v))?;
-        let base = verdict.key.base.clone();
-        let committed = ctx.git.committed_at(tree, &base).ok()?;
-        if ctx.clock.now().seconds_since(committed) / 3600.0 > ctx.config.land.max_base_age_hours {
-            return None;
-        }
-        if !same_change(ctx, (&base, &verdict.head), (&at.onto, &at.head), changed).ok()? {
-            return None;
-        }
-        Some((verdict, Some(base)))
+        let committed = ctx.git.committed_at(tree, noted.oldest_base()).ok()?;
+        let age_h = ctx.clock.now().seconds_since(committed) / 3600.0;
+        (age_h <= ctx.config.land.max_base_age_hours).then_some((noted, verdict))
     }
 }
 

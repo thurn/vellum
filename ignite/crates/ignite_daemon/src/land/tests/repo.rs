@@ -118,6 +118,22 @@ impl Repo {
         }
     }
 
+    /// [`ignite_core::traits::Git::repatched`]: every file `after`'s head holds otherwise than `before`'s change merged onto its base,
+    /// and every file that both the change and the two bases changed differently.
+    pub fn repatched(&self, before: (&Commit, &Commit), after: (&Commit, &Commit)) -> Vec<String> {
+        let at = |commit: &Commit, path: &String| self.files[commit].get(path).cloned();
+        let commits = [before.0, before.1, after.0, after.1];
+        let paths: std::collections::BTreeSet<&String> =
+            commits.iter().flat_map(|c| self.files[*c].keys()).collect();
+        let differs = |path: &&String| {
+            let [old, change, moved, now] = commits.map(|c| at(c, path));
+            let merged = if change == old { &moved } else { &change };
+            let conflict = change != old && moved != old && moved != change;
+            conflict || now != *merged
+        };
+        paths.into_iter().filter(differs).cloned().collect()
+    }
+
     /// [`ignite_core::traits::Git::replay`]: `head`'s changes since its merge base with `tip`,
     /// as one new commit on `tip`. No tree's branch, base or checkout changes. A replay of the
     /// commit a tree has checked out conflicts when that tree's rebase would.

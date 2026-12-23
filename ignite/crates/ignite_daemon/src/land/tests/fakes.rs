@@ -302,6 +302,15 @@ impl Git for TestGit {
         Ok(self.repo.lock().unwrap().replay(head, tip))
     }
 
+    fn repatched(
+        &self,
+        _repo: &Path,
+        before: (&Commit, &Commit),
+        after: (&Commit, &Commit),
+    ) -> Result<Vec<String>> {
+        Ok(self.repo.lock().unwrap().repatched(before, after))
+    }
+
     fn merge_base(&self, _repo: &Path, a: &Commit, b: &Commit) -> Result<Commit> {
         Ok(self.repo.lock().unwrap().merge_base(a, b))
     }
@@ -423,18 +432,10 @@ impl LandGate for CacheGate {
                 scoped.push(family);
             }
         }
-        let carry = |family: &str| {
-            carried.is_some_and(|c| {
-                c.families.iter().any(|f| f == family)
-                    && !(c.rejudges(family)
-                        && self.checks.iter().any(|(name, paths)| {
-                            CheckName::new(*name).unwrap().family() == family
-                                && paths.iter().any(|p| c.moved.iter().any(|m| m == p))
-                        }))
-            })
-        };
-        let (carried, judged): (Vec<String>, Vec<String>) =
-            scoped.iter().cloned().partition(|f| carry(f));
+        let (carried, judged): (Vec<String>, Vec<String>) = scoped
+            .iter()
+            .cloned()
+            .partition(|f| self.carries(carried, f));
         if judged.is_empty() && !carried.is_empty() {
             return GateRun {
                 scoped,

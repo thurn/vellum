@@ -76,6 +76,21 @@ fn check_version(version: &str) -> std::result::Result<(), String> {
 /// object. Exit status 1 with a tree line followed by paths is a conflict; anything else that
 /// is not 0 is an error.
 pub(crate) fn merge(repo: &Path, base: &Commit, ours: &Commit, theirs: &Commit) -> Result<Merged> {
+    let (tree, conflicts) = merge_all(repo, base, ours, theirs)?;
+    Ok(match conflicts {
+        None => Merged::Clean(tree),
+        Some(files) => Merged::Conflict(files),
+    })
+}
+
+/// [`merge`], with the tree it writes even when files conflict, in which those files hold
+/// conflict markers. The files are `None` when the merge is clean.
+pub(crate) fn merge_all(
+    repo: &Path,
+    base: &Commit,
+    ours: &Commit,
+    theirs: &Commit,
+) -> Result<(String, Option<Vec<String>>)> {
     let mut command = cmd::git(
         repo,
         [
@@ -92,16 +107,14 @@ pub(crate) fn merge(repo: &Path, base: &Commit, ours: &Commit, theirs: &Commit) 
     let out = cmd::output(&mut command)?;
     let text = String::from_utf8_lossy(&out.stdout);
     let mut fields = text.split('\0').filter(|field| !field.is_empty());
-    match out.status.code() {
-        Some(0) => match fields.next() {
-            Some(tree) => Ok(Merged::Clean(tree.trim().to_owned())),
-            None => Err(Error::Io(cmd::failure(&command, &out))),
-        },
-        Some(1) if fields.next().is_some() => {
+    let tree = fields.next().map(|tree| tree.trim().to_owned());
+    match (out.status.code(), tree) {
+        (Some(0), Some(tree)) => Ok((tree, None)),
+        (Some(1), Some(tree)) => {
             let mut files: Vec<String> = fields.map(str::to_owned).collect();
             files.sort();
             files.dedup();
-            Ok(Merged::Conflict(files))
+            Ok((tree, Some(files)))
         }
         _ => Err(Error::Io(cmd::failure(&command, &out))),
     }

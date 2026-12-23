@@ -283,6 +283,7 @@ fn later_pass_carries(zero_extra_builds: bool) {
         families: gated.scoped.clone(),
         moved: vec!["data/client/layout.json".to_owned()],
         rejudged: None,
+        repatched: None,
     };
     let again = first.gate_carrying(
         &world.ctx,
@@ -316,6 +317,7 @@ fn later_pass_carries(zero_extra_builds: bool) {
         families: gated.scoped.clone(),
         moved: vec!["tools/unread.py".to_owned()],
         rejudged: None,
+        repatched: None,
     };
     let none = first.gate_carrying(
         &world.ctx,
@@ -698,4 +700,40 @@ zero_extra_builds_always_when = ["client/**"]"#,
         "{requests:?}"
     );
     assert_eq!(gated.run.cold_families, ["client-interface"]);
+}
+
+/// After a rebase in which the worker resolved a conflict, a family is judged again when it can
+/// read a file whose patch changed. What landed since sends back only a family that builds.
+#[test]
+fn a_reworked_change_is_judged_by_the_families_that_read_the_rework() {
+    let mut world = repository();
+    world.ctx.config.gate.zero_extra_builds = true;
+    listed_at_the_tip(&world);
+    let core = Oid::new("b".repeat(40)).unwrap();
+    world.git.set_object("rust/crates/core", core.clone());
+    world.git.set_object("rust/crates", core);
+    let changed = ["rust/crates/core/src/lib.rs"];
+    let tree = TreeId::new("tree-01").unwrap();
+    let checks = daemon(&world, memory(), tree_with(&world, &changed));
+    let gated = checks.gate(&world.ctx, &tree, &landing());
+    assert_eq!(gated.scoped, ["client-interface", "rust"]);
+    let carried_with = |repatched: &str, moved: &str| {
+        let carried = Carried {
+            families: gated.scoped.clone(),
+            moved: vec![moved.to_owned()],
+            rejudged: None,
+            repatched: Some(vec![repatched.to_owned()]),
+        };
+        let none = crate::checks::Excused::new();
+        checks
+            .gate_carrying(&world.ctx, &tree, &landing(), Some(&carried), &none)
+            .carried
+    };
+
+    let unread = "tools/unread.py";
+    let layout = "data/client/layout.json";
+    assert_eq!(carried_with(unread, unread), gated.scoped);
+    assert_eq!(carried_with(unread, layout), gated.scoped);
+    assert_eq!(carried_with(layout, unread), ["rust"]);
+    assert!(carried_with(changed[0], unread).is_empty());
 }

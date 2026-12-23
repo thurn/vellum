@@ -48,6 +48,40 @@ pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
     )
 }
 
+/// The files whose patch differs between two versions of one change (see
+/// [`ignite_core::traits::Git::repatched`]).
+pub fn repatched(
+    repo: &Path,
+    before: (&Commit, &Commit),
+    after: (&Commit, &Commit),
+) -> Result<Vec<String>> {
+    objects::require_merge_tree(repo)?;
+    let (merged, conflicts) = objects::merge_all(repo, before.0, after.0, before.1)?;
+    let resolved = objects::tree_of(repo, after.1)?;
+    let differing = cmd::run(
+        repo,
+        [
+            "diff-tree",
+            "-r",
+            "-z",
+            "--no-renames",
+            "--name-only",
+            &merged,
+            &resolved,
+        ],
+    )?;
+    let mut files = conflicts.unwrap_or_default();
+    files.extend(
+        differing
+            .split('\0')
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned),
+    );
+    files.sort();
+    files.dedup();
+    Ok(files)
+}
+
 /// Replays only the specified patches, in caller order. No other ancestor is included.
 pub fn replay_selected(repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
     objects::require_merge_tree(repo)?;

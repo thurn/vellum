@@ -274,6 +274,7 @@ impl Landing {
         let mut gate_rebases = 0;
         let mut replay_before_gate = None;
         let mut last_passed: Option<Passed> = None;
+        let mut oldest_base = None;
         let mut excused = Excused::new();
         let mut left_to_replay = Vec::new();
         let mut gate_cause = String::new();
@@ -286,7 +287,8 @@ impl Landing {
             };
             // A whole-gate verdict does not identify which checks passed. Run the gate
             // for a repair so the landing can carry the result keys for its regressions.
-            let found = if reverted || off.any() || off.has_regressions() {
+            let whole = reverted || off.any() || off.has_regressions();
+            let found = if whole {
                 None
             } else {
                 self.gate
@@ -314,9 +316,13 @@ impl Landing {
                 tree: held.tree.clone(),
                 path: held.path.clone(),
             };
-            let carried = match &last_passed {
-                Some(earlier) => earlier.carried(ctx, &at.head, &changed, None).map_err(io)?,
-                None => None,
+            let reworked = (!whole && last_passed.is_none())
+                .then(|| self.reworked(ctx, &ticket, &held.path, &at, &changed))
+                .flatten();
+            oldest_base = reworked.as_ref().map(|r| r.since.clone()).or(oldest_base);
+            let carried = match (&last_passed, &reworked) {
+                (Some(earlier), _) => earlier.carried(ctx, &at.head, &changed, None).map_err(io)?,
+                (None, reworked) => reworked.as_ref().map(|r| r.carried.clone()),
             };
             // Another tree's build may leave less to compile at the rebased commit, or hold a
             // product the gate needs that this tree never built (see `trees/seed_gate.rs`).
@@ -332,7 +338,9 @@ impl Landing {
                 rebased: &at,
                 options: &options,
                 carried: carried.as_ref(),
-                earlier: last_passed.as_ref(),
+                earlier: last_passed
+                    .as_ref()
+                    .or(reworked.as_ref().map(|r| &r.passed)),
                 onto_tip: at.onto == tip,
                 replays: true,
                 own: off.open(),
@@ -439,7 +447,7 @@ impl Landing {
                 let noted = key.clone();
                 match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
                     Ok(()) => {
-                        self.note_verdict(ctx, &ticket, &noted, &at.head);
+                        self.note_verdict(ctx, &ticket, &noted, &at.head, oldest_base);
                         "stored for this tree".to_owned()
                     }
                     Err(error) => format!("not stored: {error}"),

@@ -525,36 +525,6 @@ impl Checks {
             super::spent::GateMemory(&conn).observe(ctx.clock.now(), billions, running_s);
         }
     }
-
-    /// Splits the families the change can affect into those to judge again and the names of
-    /// those `carried` carries over: a family the earlier gate judged, whose inputs the files
-    /// in `carried.moved` touch none of or that `carried` does not judge again whatever moved
-    /// (see [`Carried::rejudges`]). A family the earlier gate did not judge, such as one the
-    /// commits landed since declared, is always judged.
-    fn carry<'a>(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        among: Vec<(&'a str, &'a Family)>,
-        carried: &Carried,
-    ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
-        let (judged, new): (Vec<_>, Vec<_>) = among
-            .iter()
-            .copied()
-            .partition(|(name, _)| carried.families.iter().any(|f| f == name));
-        let (judged, kept): (Vec<_>, Vec<_>) = judged
-            .into_iter()
-            .partition(|(name, _)| carried.rejudges(name));
-        let (touched, mut untouched) = self.scope(ctx, tree, &judged, &carried.moved);
-        untouched.extend(kept.iter().map(|(name, _)| (*name).to_owned()));
-        let again = among
-            .into_iter()
-            .filter(|(name, _)| {
-                new.iter().any(|(n, _)| n == name) || touched.iter().any(|(n, _)| n == name)
-            })
-            .collect();
-        (again, untouched)
-    }
 }
 
 impl GateRun {

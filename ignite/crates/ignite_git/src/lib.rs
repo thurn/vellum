@@ -147,6 +147,15 @@ impl Git for GitCli {
         replay::replay(repo, head, tip)
     }
 
+    fn repatched(
+        &self,
+        repo: &Path,
+        before: (&Commit, &Commit),
+        after: (&Commit, &Commit),
+    ) -> Result<Vec<String>> {
+        replay::repatched(repo, before, after)
+    }
+
     fn replay_selected(&self, repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
         replay::replay_selected(repo, tip, commits)
     }

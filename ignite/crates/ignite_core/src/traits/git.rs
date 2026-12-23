@@ -169,6 +169,20 @@ pub trait Git: Send + Sync {
         Err(git_not_supported("replay commits"))
     }
 
+    /// The files whose patch differs between two versions of one change, each given as its base
+    /// and its head: every file in which `after.1` differs from the change `before` merged onto
+    /// `after.0`, and every file where that merge conflicts, whatever the resolution. A file the
+    /// rebase merged by itself is not among them. Nothing but the object database changes.
+    fn repatched(
+        &self,
+        repo: &Path,
+        before: (&Commit, &Commit),
+        after: (&Commit, &Commit),
+    ) -> Result<Vec<String>> {
+        let _ = (repo, before, after);
+        Err(git_not_supported("compare two versions of a change"))
+    }
+
     /// Applies only the listed commits to `tip`, in order, each against its first parent.
     /// As with [`Git::replay`], empty changes are dropped and no ref moves. There is no
     /// branch base to count from, so `landed_since` is zero.

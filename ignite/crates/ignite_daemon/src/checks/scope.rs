@@ -394,6 +394,49 @@ impl Checks {
         patterns
     }
 
+    /// Whether `family` can read any of `paths`: its declared inputs, the paths of its
+    /// `always_when`, or what the checks of its newest listing were seen to read. That listing may predate the change, so an answer of
+    /// `false` holds only for files the change did not move into the family's reach: a `jsonl`
+    /// family that was never listed, and does not declare what its checks may print, can read
+    /// anything.
+    pub(super) fn may_read(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        paths: &[String],
+    ) -> bool {
+        if paths.is_empty() {
+            return false;
+        }
+        let index = ChangedPaths::new(paths);
+        let listing = self.latest_listing(name);
+        if listing.is_none() && family.adapter != Adapter::Nextest && family.check_inputs.is_empty()
+        {
+            return true;
+        }
+        let mut patterns = self.declared_patterns(ctx, tree, name, family);
+        let declared = family.check_inputs.iter().cloned();
+        // A gate may have listed only the checks of its own edits, which `gate_list_paths` bounds.
+        let bounds = family.gate_list_paths.iter().chain(&family.always_when);
+        let bounds = bounds.cloned();
+        patterns.extend(declared.chain(bounds).map(InputPattern::from));
+        if let Some(listing) = &listing {
+            if listing
+                .checks
+                .iter()
+                .any(|c| plan::edited(&c.check, &index))
+            {
+                return true;
+            }
+            patterns.extend(Self::source_patterns(tree, family, &listing.checks));
+            let observed = listing.reads.iter().flat_map(observed::every_path);
+            patterns.extend(observed.map(InputPattern::Path));
+            patterns.extend(self.run_read_paths(ctx, tree, (name, family), &listing.checks));
+        }
+        inputs::touches(&patterns, &tree.graph, &index).unwrap_or(true)
+    }
+
     /// Every path the kept read lists of a recording family's packages name (see
     /// `run_reads`), as patterns; none for a family that does not record them.
     fn run_read_paths(
