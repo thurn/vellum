@@ -3325,5 +3325,10 @@
     "label": "A release train round past its deadline chooses its obligations without reading any check record from the hub, and an earlier round reads records without the runs in each area, which its ranking does not use. On December 23 the second generation of train 31 spent 19.4 of its 31 minutes reading the records of 18 families (one was 525 MB), required 133 checks and deferred 384,756.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Listing the `script` checks replays each scene once while its script is recorded, not twice, and compares tables without copying them. Over 60 cards the list took 320.3 billion instructions, not 363.8, with the same digests. A full list took 47,204 billion on December 23.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

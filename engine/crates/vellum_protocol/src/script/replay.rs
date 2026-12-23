@@ -52,22 +52,16 @@ pub fn check(before: Table, script: &Script, after: &Table) -> Option<String> {
     } else {
         before
     };
-    checked(start, script, after).err()
+    match replay(start, script) {
+        Err(wrong) => Some(format!("{wrong}\nin the script\n{script}")),
+        Ok(table) if table.shows(after) => None,
+        Ok(table) => Some(unlike(&table, script, after)),
+    }
 }
 
-/// Replay and keep the table that passed the check, including its ability numbers.
-/// For a reset the caller supplies the table of the incoming view as `start`.
-///
-/// # Errors
-///
-/// As in [`check`], the first unplayable step or difference from `after`.
-pub fn checked(start: Table, script: &Script, after: &Table) -> Result<Table, String> {
-    let wrong = match replay(start, script) {
-        Err(e) => e,
-        Ok(table) if table.shows(after) => return Ok(table),
-        Ok(table) => difference(&table, after),
-    };
-    Err(format!("{wrong}\nin the script\n{script}"))
+/// What [`check`] says of a `script` that replays to a table other than the view's.
+pub fn unlike(replayed: &Table, script: &Script, after: &Table) -> String {
+    format!("{}\nin the script\n{script}", difference(replayed, after))
 }
 
 /// The first part of `replayed` that differs from `view`'s, by its path in the table.

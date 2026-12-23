@@ -217,7 +217,21 @@ pub fn timed(script: &Script) -> Result<(), String> {
 /// `table` with the spans `open` plays it: `table` is the table of the view before, or with a
 /// reset, the table of the view the script came with. An error names the first step that
 /// breaks a rule invariant, and the rule.
-pub fn carried(mut table: Table, open: &[Open], script: &Script) -> Result<Vec<Open>, String> {
+pub fn carried(table: Table, open: &[Open], script: &Script) -> Result<Vec<Open>, String> {
+    played(table, open, script).map(|(_, open)| open)
+}
+
+/// [`carried`], with the table `script` leaves. Holding a step to the rules plays it, so a caller
+/// that also checks the table needs no second replay, and so no second copy of the table.
+///
+/// # Errors
+///
+/// The first step that breaks a rule invariant, and the rule, or that cannot be played.
+pub fn played(
+    mut table: Table,
+    open: &[Open],
+    script: &Script,
+) -> Result<(Table, Vec<Open>), String> {
     let mut open = open.to_vec();
     if let Some(reset) = &script.reset {
         // A reset drops every span with the table.
@@ -230,7 +244,7 @@ pub fn carried(mut table: Table, open: &[Open], script: &Script) -> Result<Vec<O
             rule(&mut table, &mut open, &mut beat, step).map_err(|e| format!("`{step}`: {e}"))?;
         }
     }
-    Ok(open)
+    Ok((table, open))
 }
 
 /// Holds one step to the rules and plays it.

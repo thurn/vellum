@@ -188,27 +188,25 @@ impl Screen {
 /// of its steps.
 #[cfg(debug_assertions)]
 fn verify(before: Table, open: &[Open], script: &Script, after: &Table, spans: &[Open]) {
-    // The builder only calls this for a continuation. With no steps the
-    // spans stay open, so replay can take the timing pass's starting table.
+    // The builder only calls this for a continuation.
     debug_assert!(script.reset.is_none());
-    let rules = (!script.beats.is_empty()).then(|| before.clone());
-    if let Some(failure) = super::replay::check(before, script, after) {
-        panic!("a script does not replay to its view: {failure}");
-    }
     if let Err(untimed) = check::timed(script) {
         panic!("a script is not timed step for step: {untimed}\nin the script\n{script}");
     }
-    let carried = match rules {
-        Some(start) => check::carried(start, open, script),
-        None => Ok(open.to_vec()),
-    };
-    match carried {
+    // Holding the steps to the rules plays them, so the table they leave is checked here too.
+    let (table, carried) = match check::played(before, open, script) {
+        Ok(played) => played,
         Err(broken) => panic!("a script breaks a rule: {broken}\nin the script\n{script}"),
-        Ok(carried) => assert!(
-            carried == spans,
-            "a script leaves open {carried:?}, and its screen holds {spans:?}\n{script}"
-        ),
-    }
+    };
+    assert!(
+        table.shows(after),
+        "a script does not replay to its view: {}",
+        super::replay::unlike(&table, script, after)
+    );
+    assert!(
+        carried == spans,
+        "a script leaves open {carried:?}, and its screen holds {spans:?}\n{script}"
+    );
 }
 
 /// A script in the making.

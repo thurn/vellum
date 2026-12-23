@@ -155,8 +155,18 @@ impl Table {
     /// viewer ([`super::Heard::stack`]).
     /// An engine ability `names` has no number for stays unnumbered.
     pub fn named(view: &PlayerView, names: &[Subject]) -> Table {
-        let objects: BTreeMap<ObjectId, ObjectView> =
-            view.objects.iter().map(|o| (o.slot, o.clone())).collect();
+        let objects: BTreeMap<ObjectId, ObjectView> = view.objects.iter().map(|o| (o.slot, o.clone())).collect();
+        let around = Table::around(view, &objects, names);
+        Table { objects, ..around }
+    }
+
+    /// [`Table::named`] with no objects of its own: `objects` are the ones it goes around, which
+    /// say whether a spell's card is still on the stack.
+    fn around(
+        view: &PlayerView,
+        objects: &BTreeMap<ObjectId, ObjectView>,
+        names: &[Subject],
+    ) -> Table {
         let stack = view
             .stack_with_resolving()
             .enumerate()
@@ -183,7 +193,7 @@ impl Table {
             command: Vec::new(),
         });
         Table {
-            objects,
+            objects: BTreeMap::new(),
             battlefield: view.battlefield.clone(),
             stack,
             players: view
@@ -203,8 +213,12 @@ impl Table {
 
     /// Whether two tables show the same game. Ability numbers are local to their scripts.
     pub fn shows(&self, other: &Table) -> bool {
-        self.objects == other.objects
-            && self.battlefield == other.battlefield
+        self.objects == other.objects && self.shows_around(other)
+    }
+
+    /// [`Table::shows`] of everything but the objects.
+    fn shows_around(&self, other: &Table) -> bool {
+        self.battlefield == other.battlefield
             && self.stack.len() == other.stack.len()
             && self
                 .stack
@@ -214,6 +228,22 @@ impl Table {
             && self.players == other.players
             && self.shared == other.shared
             && self.turn == other.turn
+    }
+
+    /// Whether the table shows `view`: [`Table::shows`] of [`Table::of`], without copying the
+    /// view's objects when each is the table's.
+    pub fn shows_view(&self, view: &PlayerView) -> bool {
+        let same_objects = self.objects.len() == view.objects.len()
+            && view
+                .objects
+                .iter()
+                .all(|object| self.objects.get(&object.slot) == Some(object));
+        if same_objects {
+            self.shows_around(&Table::around(view, &self.objects, &[]))
+        } else {
+            // A view that lists a slot twice has fewer objects on its table than in its list.
+            self.shows(&Table::of(view))
+        }
     }
 
     /// The piles of `player`: the shared ones for either side in a shared-deck game, whose
