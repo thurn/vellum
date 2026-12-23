@@ -8,6 +8,7 @@
 //! help. Each one pays for {1}.)
 //! Whenever an opponent draws their second card each turn, you draw two cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
