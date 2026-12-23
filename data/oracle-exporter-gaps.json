@@ -1821,5 +1821,11 @@
     "card": "Terminal Velocity",
     "scenario": "generated 14: put a permanent from hand with only P0 holding a match from hand",
     "gap": "The exporter's answer to the optional choice of a card in hand is not one XMage accepts here. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Susurian Voidborn",
+    "scenario": "generated 6: destroy a creature on the battlefield",
+    "gap": "The harness casts Get Lost on turn 4 and it resolves, but the two lands the scenario taps for it are reported untapped. XMage plays the scenario and agrees with Vellum."
   }
 ]
