@@ -482,11 +482,12 @@ fn a_disk_too_short_for_the_required_target_is_skipped_with_the_numbers() {
     let f = Fixture::new("too-short", true, RUSTC);
     let own = f.own_build();
     let outcome = f.unpack_with_free(None, &|_| Some(12 * GB)).unwrap();
-    let Outcome::Skipped(reason) = outcome else {
+    let Outcome::NoRoom(short) = outcome else {
         panic!("not skipped: {outcome:?}");
     };
+    assert_eq!(short.missing, 2 * GB);
     assert_eq!(
-        reason,
+        short.reason,
         "even without ignite/target, gate, the pack needs 14.0 GB, and the disk has 12.0 GB free \
          (35.0 GB for the whole pack, with a margin of 4.0 GB)"
     );
@@ -543,7 +544,7 @@ fn family_gated_outside_folder_is_deferred_until_its_family_runs_and_checked_for
         &fetch,
     )
     .unwrap();
-    assert!(matches!(short, Outcome::Skipped(_)), "{short:?}");
+    assert!(matches!(short, Outcome::NoRoom(_)), "{short:?}");
     assert!(!f.home.join("targets/gate").exists());
 
     // With enough room, extracting for `"bench-counts"` places `targets/gate` and clears the

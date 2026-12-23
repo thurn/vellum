@@ -98,36 +98,7 @@ impl Trees {
                 return Ok(RoomReclaim::Blocked(reason));
             }
         };
-        let _step = crate::steps::during(format!("reclaiming outputs in {tree} for disk space"));
-        let mut passes = Vec::new();
-        let eviction = if self.config().checkout_only {
-            Eviction::Largest
-        } else {
-            Eviction::Oldest
-        };
-        let mut released = reclaim(
-            &dirs,
-            needed,
-            &BTreeSet::new(),
-            Size::Logical,
-            eviction,
-            |stage, bytes| {
-                passes.push(stage);
-                self.report_cleanup(format!(
-                    "cleaned {stage} in {tree} to make room for the build ({bytes} bytes)"
-                ));
-            },
-        )?;
-        if released > 0 {
-            self.record_tree_event(
-                &self.lock(),
-                tree,
-                "clean",
-                Some(passes.join(",")),
-                Some(released),
-                None,
-            );
-        }
+        let mut released = self.reclaim_locked(tree, &dirs, needed, "the build")?;
         let path = Path::new(&row.path);
         let mut invalidated = false;
         for dir in directories(path, candidates) {
@@ -158,6 +129,50 @@ impl Trees {
             );
         }
         Ok(RoomReclaim::Cleaned(released))
+    }
+
+    /// Trims replaced builds and incremental caches in `dirs`, the output directories of `tree`,
+    /// until `needed` more bytes are free or nothing is left to trim, and returns the bytes freed.
+    /// The caller holds the tree's exclusive command lock. `purpose` ends the reported line "to
+    /// make room for ...".
+    pub(super) fn reclaim_locked(
+        &self,
+        tree: &TreeId,
+        dirs: &[PathBuf],
+        needed: u64,
+        purpose: &str,
+    ) -> Result<u64> {
+        let _step = crate::steps::during(format!("reclaiming outputs in {tree} for disk space"));
+        let mut passes = Vec::new();
+        let eviction = if self.config().checkout_only {
+            Eviction::Largest
+        } else {
+            Eviction::Oldest
+        };
+        let released = reclaim(
+            dirs,
+            needed,
+            &BTreeSet::new(),
+            Size::Logical,
+            eviction,
+            |stage, bytes| {
+                passes.push(stage);
+                self.report_cleanup(format!(
+                    "cleaned {stage} in {tree} to make room for {purpose} ({bytes} bytes)"
+                ));
+            },
+        )?;
+        if released > 0 {
+            self.record_tree_event(
+                &self.lock(),
+                tree,
+                "clean",
+                Some(passes.join(",")),
+                Some(released),
+                None,
+            );
+        }
+        Ok(released)
     }
 
     /// Configured compiler targets that may be discarded for this request. A requested target

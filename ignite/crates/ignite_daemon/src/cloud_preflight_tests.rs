@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::config::Config;
@@ -22,6 +23,7 @@ struct FakePacks {
     probe_calls: Mutex<usize>,
     unpack_calls: Mutex<usize>,
     last_fallback: Mutex<Option<Commit>>,
+    outputs: AtomicBool,
 }
 
 impl FakePacks {
@@ -45,6 +47,7 @@ impl FakePacks {
             probe_calls: Mutex::new(0),
             unpack_calls: Mutex::new(0),
             last_fallback: Mutex::new(None),
+            outputs: AtomicBool::new(false),
         })
     }
 
@@ -94,6 +97,7 @@ impl PackBackend for FakePacks {
                 shortfall: shortfall.clone(),
             }),
             Ok(PackProbe::Unusable(reason)) => Ok(PackProbe::Unusable(reason.clone())),
+            Ok(PackProbe::NoRoom(short)) => Ok(PackProbe::NoRoom(short.clone())),
             Err(err) => Err(err.clone()),
         }
     }
@@ -126,8 +130,13 @@ impl PackBackend for FakePacks {
                 shortfall: shortfall.clone(),
             }),
             Ok(PackOutcome::Skipped(reason)) => Ok(PackOutcome::Skipped(reason.clone())),
+            Ok(PackOutcome::NoRoom(short)) => Ok(PackOutcome::NoRoom(short.clone())),
             Err(err) => Err(err.clone()),
         }
+    }
+
+    fn has_outputs(&self, _tree: &TreeId, _required: &[String]) -> bool {
+        self.outputs.load(Ordering::Relaxed)
     }
 }
 
@@ -303,45 +312,6 @@ fn passing_preflight_prints_verdict_and_unpacks_pack() {
     assert_eq!(packs.unpack_calls(), 1);
     assert_eq!(packs.probe_calls(), 0);
     assert!(world.desk.releases.lock().unwrap().is_empty());
-
-    let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn pack_fit_failure_releases_ticket_with_reason() {
-    let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
-    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
-    world
-        .desk
-        .add(ticket("T.2", "Engine work", "Edit `core/lib.rs`."));
-    launcher.script(
-        &["list-meter"],
-        script_output(
-            &dir,
-            "meter.out",
-            r#"{"check":"meter:rollouts","inputs":[],"digest":"d3700cb3ecde9999"}"#,
-            0,
-        ),
-    );
-    let packs = FakePacks::fitting();
-    packs.set_unpack(Ok(PackOutcome::Skipped(
-        "even without app/target, the pack needs 22.0 GB, and the disk has 18.0 GB free".to_owned(),
-    )));
-
-    let reply = run_start(&world, packs.clone(), "T.2");
-    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
-    assert!(reply.text.contains("preflight fail"), "{}", reply.text);
-    assert!(reply.text.contains("needs 22.0 GB"), "{}", reply.text);
-    assert!(reply.text.contains("released T.2:"), "{}", reply.text);
-
-    let releases = world.desk.releases.lock().unwrap();
-    assert_eq!(releases.len(), 1);
-    assert_eq!(releases[0].ticket.as_str(), "T.2");
-    assert!(
-        releases[0].note.contains("needs 22.0 GB"),
-        "{}",
-        releases[0].note
-    );
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -561,15 +531,16 @@ fn combined_failures_are_reported_in_one_verdict() {
         ),
     );
     let packs = FakePacks::fitting();
-    packs.set_probe(Ok(PackProbe::Unusable(
-        "the mirror has no pack of bbbbbbb".to_owned(),
-    )));
+    packs.set_probe(Ok(PackProbe::NoRoom(crate::trees::NoRoom {
+        reason: "the pack needs 22.0 GB".to_owned(),
+        missing: 1,
+    })));
 
     let reply = run_start(&world, packs.clone(), "T.7");
     assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
     assert!(reply.text.contains("preflight fail"), "{}", reply.text);
     assert!(
-        reply.text.contains("the mirror has no pack of bbbbbbb"),
+        reply.text.contains("the pack needs 22.0 GB"),
         "{}",
         reply.text
     );
@@ -585,7 +556,7 @@ fn combined_failures_are_reported_in_one_verdict() {
     );
     let releases = world.desk.releases.lock().unwrap();
     assert_eq!(releases.len(), 1);
-    assert!(releases[0].note.contains("no pack"));
+    assert!(releases[0].note.contains("the pack needs 22.0 GB"));
     assert!(releases[0].note.contains("desktop: no calibration digest"));
     assert!(releases[0].note.contains("meter: no calibration digest"));
 
@@ -777,3 +748,6 @@ inputs = ["core/**"]
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[path = "cloud_preflight_pack_tests.rs"]
+mod pack;

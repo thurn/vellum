@@ -89,33 +89,44 @@ impl Stream {
     /// Reads the tar stream's first member, which must be the file `name` at its root, and
     /// returns its content.
     pub(super) fn first_member(&mut self, name: &str) -> Result<Vec<u8>, String> {
-        let out = self
+        let mut out = self
             .out
-            .as_mut()
+            .take()
             .ok_or("the pack's stream was already read")?;
-        let failed = |e: io::Error| format!("reading the pack's first member: {e}");
-        let mut header = [0; BLOCK];
-        out.read_exact(&mut header).map_err(failed)?;
-        let field = |range: std::ops::Range<usize>| {
-            let bytes = &header[range];
-            let end = bytes.iter().position(|b| *b == 0).unwrap_or(bytes.len());
-            String::from_utf8_lossy(&bytes[..end]).trim().to_owned()
-        };
-        let member = field(0..100);
-        let member = member.strip_prefix("./").unwrap_or(&member);
-        // A regular file's type is `0`, or NUL in tars older than POSIX.1-1988.
-        let regular = matches!(header[156], b'0' | 0);
-        if member != name || !regular {
-            return Err(format!(
-                "the pack's first member is {member:?}, not the file {name}"
-            ));
+        let member = read_member(&mut out, name);
+        match member {
+            Ok(content) => {
+                self.out = Some(out);
+                content
+            }
+            Err(error) => {
+                drop(out);
+                Err(self.cut_short(&error))
+            }
         }
-        let size: usize = usize::from_str_radix(&field(124..136), 8)
-            .map_err(|_| format!("the pack's {name} has the size {:?}", field(124..136)))?;
-        let mut content = vec![0; size.div_ceil(BLOCK) * BLOCK];
-        out.read_exact(&mut content).map_err(failed)?;
-        content.truncate(size);
-        Ok(content)
+    }
+
+    /// Why the stream ended inside the pack's first member: what the feeding thread or `zstd`
+    /// failed with, since the read error alone says only that the stream ended.
+    fn cut_short(&mut self, error: &io::Error) -> String {
+        // The feeding thread closes `zstd`'s input only once its own result is settled, so
+        // stopping it here cannot replace the reason a download failed.
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = self.zstd.kill();
+        let fed = self.join_feeder();
+        let mut zstd = String::new();
+        if let Some(mut stderr) = self.zstd.stderr.take() {
+            let _ = stderr.read_to_string(&mut zstd);
+        }
+        let _ = self.zstd.wait();
+        let mut why = format!("reading the pack's first member: {error}");
+        for cause in [fed.err().unwrap_or_default(), zstd] {
+            if !cause.trim().is_empty() {
+                why.push_str("; ");
+                why.push_str(cause.trim());
+            }
+        }
+        why
     }
 
     /// Unpacks the rest of the tar stream into `into`, leaving out each folder of `exclude`
@@ -192,6 +203,55 @@ impl Drop for Stream {
         let _ = self.zstd.wait();
         let _ = self.join_feeder();
     }
+}
+
+/// Reads the first member of the tar stream `out`, which must be the file `name` at its root.
+/// The outer error is a failed read, and the inner one says why the member is not that file.
+fn read_member(out: &mut impl Read, name: &str) -> io::Result<Result<Vec<u8>, String>> {
+    let mut header = [0; BLOCK];
+    out.read_exact(&mut header)?;
+    let field = |range: std::ops::Range<usize>| {
+        let bytes = &header[range];
+        let end = bytes.iter().position(|b| *b == 0).unwrap_or(bytes.len());
+        String::from_utf8_lossy(&bytes[..end]).trim().to_owned()
+    };
+    let member = field(0..100);
+    let member = member.strip_prefix("./").unwrap_or(&member);
+    // A regular file's type is `0`, or NUL in tars older than POSIX.1-1988.
+    let regular = matches!(header[156], b'0' | 0);
+    if member != name || !regular {
+        return Ok(Err(format!(
+            "the pack's first member is {member:?}, not the file {name}"
+        )));
+    }
+    let Ok(size) = usize::from_str_radix(&field(124..136), 8) else {
+        return Ok(Err(format!(
+            "the pack's {name} has the size {:?}",
+            field(124..136)
+        )));
+    };
+    let mut content = vec![0; size.div_ceil(BLOCK) * BLOCK];
+    out.read_exact(&mut content)?;
+    content.truncate(size);
+    Ok(Ok(content))
+}
+
+/// Runs `download`, and once more if it fails, since a download the network cut short usually
+/// arrives whole the second time. `staging` is emptied between the two. A command that was told
+/// to stop does not start again.
+pub(super) fn twice<T>(
+    staging: &Path,
+    download: impl Fn() -> Result<T, String>,
+) -> Result<T, String> {
+    let first = match download() {
+        Err(error) if !crate::steps::current().is_some_and(|activity| activity.cancelled()) => {
+            error
+        }
+        result => return result,
+    };
+    eprintln!("ignite: downloading the cloud build pack once more: {first}");
+    super::clear(staging)?;
+    download()
 }
 
 /// One part being downloaded.

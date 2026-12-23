@@ -60,13 +60,13 @@ use ignite_git::{changed, refs, tracked};
 use serde::Deserialize;
 
 use super::Trees;
-use super::seed::{Seeding, path_pair, rewrite_target, set_modified};
+use super::seed::{path_pair, rewrite_target, set_modified};
 use super::slots::try_exclusive;
-pub use fit::Shortfall;
+pub use fit::{NoRoom, Shortfall};
 pub use lookup::fetch;
 use lookup::{Fetch, Found};
 pub use outside::PackProbe;
-use stream::Stream;
+use stream::{Stream, twice};
 
 /// The file at the pack's root that describes it.
 const MANIFEST: &str = "cloud-pack.json";
@@ -132,6 +132,8 @@ pub enum Outcome {
     },
     /// Nothing was changed, for the reason given.
     Skipped(String),
+    /// Nothing was changed, because the disk has no room for the pack.
+    NoRoom(NoRoom),
 }
 
 /// One unpack, as [`unpack`] needs it.
@@ -168,49 +170,6 @@ pub fn free_bytes(path: &Path) -> Option<u64> {
 }
 
 impl Trees {
-    /// Replaces `tree`'s Cargo target directories with the mirror's pack nearest its checked-out
-    /// commit, while every build in the tree waits ([`super::wait_until_seeded`]), and records
-    /// the pack's commit as the tree's build. `required` are `[pool.cloud] repack_paths`
-    /// ([`Pack::required`]). `Err` says why nothing was unpacked, and the tree then builds as it
-    /// would have.
-    pub fn unpack_cloud_pack(
-        &self,
-        tree: &TreeId,
-        url: &str,
-        required: &[String],
-        fallback: Option<&Commit>,
-    ) -> Result<Outcome, String> {
-        let checkout = self
-            .path(tree)
-            .ok_or_else(|| format!("tree {tree} has no path"))?;
-        let _command = lock_for_pack(&checkout, tree)?;
-        let _seeding = Seeding::start(checkout.clone(), tree.clone());
-        let _step = crate::steps::during("unpacking the cloud build pack");
-        let built = self
-            .row(tree)
-            .ok()
-            .and_then(|row| row.built_commit)
-            .and_then(|commit| Commit::new(&commit).ok());
-        let rustc = rustc_version(&checkout)?;
-        let outcome = unpack(&Pack {
-            url: url.trim_end_matches('/'),
-            checkout: &checkout,
-            dirs: &self.inner.config.keep.get(),
-            rustc: &rustc,
-            cargo_home: &cargo_home()?,
-            home: &home()?,
-            built: built.as_ref(),
-            required,
-            free: &free_bytes,
-            fallback,
-        })?;
-        if matches!(outcome, Outcome::Unpacked { .. }) {
-            self.inner.builds.forget(tree);
-        }
-        self.took(tree, &checkout, &outcome)?;
-        Ok(outcome)
-    }
-
     /// After an unpack, records the pack's commit as the tree's build and in the file beside
     /// the checkout that [`recorded`] reads.
     pub(super) fn took(
@@ -387,6 +346,36 @@ pub fn unpack(pack: &Pack) -> Result<Outcome, String> {
     outside::unpack(pack)
 }
 
+/// A pack's manifest, what was left out for lack of space, and the pack's compressed bytes.
+type Downloaded = (Manifest, Option<Shortfall>, u64);
+
+/// Downloads the pack `found` through `staging` and extracts what fits the disk into `new`.
+/// The inner error is the outcome of an unpack that cannot use this pack.
+fn download(
+    pack: &Pack,
+    found: &Found,
+    staging: &Path,
+    targets: &[String],
+    new: &Path,
+) -> Result<Result<Downloaded, Outcome>, String> {
+    if let Err(short) = fit::parts_fit(&found.parts, (pack.free)(staging)) {
+        return Ok(Err(Outcome::NoRoom(short)));
+    }
+    let mut stream = Stream::start(pack.url, &found.parts, staging)?;
+    let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
+        Ok(manifest) => manifest,
+        Err(reason) => return Ok(Err(Outcome::Skipped(reason))),
+    };
+    let free = (pack.free)(staging);
+    let plan = match outside::plan_fit(&manifest, targets, pack.required, free) {
+        Ok(plan) => plan,
+        Err(short) => return Ok(Err(Outcome::NoRoom(short))),
+    };
+    fs::create_dir_all(new).map_err(|e| format!("{}: {e}", new.display()))?;
+    let bytes = stream.extract_rest(new, &plan.left_out)?;
+    Ok(Ok((manifest, plan.shortfall, bytes)))
+}
+
 /// [`unpack`] once a pack is found, using `staging` beside the checkout.
 fn unpack_in(
     pack: &Pack,
@@ -395,23 +384,14 @@ fn unpack_in(
     before_replace: impl FnOnce() -> Result<(), String>,
 ) -> Result<Outcome, String> {
     let checkout = pack.checkout;
-    let mut stream = Stream::start(pack.url, &found.parts, staging)?;
-    let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
-        Ok(manifest) => manifest,
-        Err(reason) => return Ok(Outcome::Skipped(reason)),
-    };
     let targets = outermost(pack.dirs);
-    let outside::FitPlan {
-        deferred,
-        left_out,
-        shortfall,
-    } = match outside::plan_fit(&manifest, &targets, pack.required, (pack.free)(staging)) {
-        Ok(planned) => planned,
-        Err(reason) => return Ok(Outcome::Skipped(reason)),
-    };
     let new = staging.join("new");
-    fs::create_dir_all(&new).map_err(|e| format!("{}: {e}", new.display()))?;
-    let bytes = stream.extract_rest(&new, &left_out)?;
+    // Nothing outside `staging` is touched until the whole pack has arrived.
+    let downloaded = twice(staging, || download(pack, found, staging, &targets, &new))?;
+    let (manifest, shortfall, bytes) = match downloaded {
+        Ok(downloaded) => downloaded,
+        Err(outcome) => return Ok(outcome),
+    };
     let dirs: Vec<String> = targets
         .into_iter()
         .filter(|dir| new.join(dir).is_dir())
@@ -480,7 +460,7 @@ fn unpack_in(
     } else {
         let _ = fs::remove_file(&root_record);
     }
-    outside::save_deferred(checkout, &found.commit, &deferred)?;
+    outside::save_deferred(checkout, &found.commit, &outside::deferred(&manifest))?;
     Ok(Outcome::Unpacked {
         commit: found.commit.clone(),
         behind: found.behind,
@@ -744,6 +724,8 @@ mod outside;
 mod outside_reclaim;
 pub(crate) use outside_reclaim::{OutsideCleanup, OutsideReclaim};
 
+#[path = "seed_room.rs"]
+mod room;
 #[path = "seed_stream.rs"]
 mod stream;
 

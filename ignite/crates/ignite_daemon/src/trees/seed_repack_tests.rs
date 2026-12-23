@@ -12,7 +12,7 @@ use super::*;
 const URL: &str = "https://mirror.example";
 const PATHS: [&str; 1] = ["engine/crates/**"];
 
-fn git(dir: &Path, args: &[&str]) -> String {
+pub(in super::super) fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .current_dir(dir)
         .args(args)
@@ -154,7 +154,7 @@ fn refresh_uses_the_recent_index_and_stops_at_the_recorded_pack() {
 }
 
 /// Write a pack with one target directory and a disk admission size that fits the test tree.
-fn local_pack(source: &Path, commit: &Commit, checkout: &Path) -> String {
+pub(in super::super) fn local_pack(source: &Path, commit: &Commit, checkout: &Path) -> String {
     use super::super::MANIFEST;
     use super::super::lookup::name;
 

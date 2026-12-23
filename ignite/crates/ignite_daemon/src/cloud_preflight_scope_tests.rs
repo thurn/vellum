@@ -22,6 +22,10 @@ use crate::trees::{PackOutcome, PackProbe};
 struct NoPacks;
 
 impl PackBackend for NoPacks {
+    fn has_outputs(&self, _tree: &TreeId, _required: &[String]) -> bool {
+        false
+    }
+
     fn probe(
         &self,
         _: &TreeId,

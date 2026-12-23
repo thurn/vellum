@@ -53,6 +53,40 @@ pub(super) fn gb(bytes: u64) -> String {
     format!("{:.1} GB", bytes as f64 / 1e9)
 }
 
+/// Why a pack was not taken for lack of disk space.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoRoom {
+    /// The sizes compared, for the command's output.
+    pub reason: String,
+    /// How many more bytes must be free before the pack can be tried again.
+    pub missing: u64,
+}
+
+impl fmt::Display for NoRoom {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+
+/// Whether the compressed `parts` of a pack (object name and bytes) can be downloaded with
+/// `free` bytes free. They are downloaded side by side, so for a moment the disk may hold them
+/// all. Without this check, a download onto a nearly full disk fails partway and looks like a
+/// pack that was cut short.
+pub(super) fn parts_fit(parts: &[(String, u64)], free: Option<u64>) -> Result<(), NoRoom> {
+    let bytes: u64 = parts.iter().map(|(_, bytes)| *bytes).sum();
+    match free {
+        Some(free) if free < bytes => Err(NoRoom {
+            reason: format!(
+                "downloading the pack needs {}, and the disk has {} free",
+                gb(bytes),
+                gb(free)
+            ),
+            missing: bytes - free,
+        }),
+        _ => Ok(()),
+    }
+}
+
 /// What fits.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Fit {
@@ -61,7 +95,7 @@ pub(super) enum Fit {
     /// Everything fits once these folders are left out.
     Without(Shortfall),
     /// Not even the folders that are never left out fit, for the reason given.
-    Nothing(String),
+    Nothing(NoRoom),
 }
 
 /// Which of the pack's folders to leave out. `sizes` are the manifest's (folder and unpacked
@@ -97,7 +131,7 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
         left_out.push((dir.clone(), *bytes));
     }
     if left > free {
-        return Fit::Nothing(format!(
+        let reason = format!(
             "even without {}, the pack needs {}, and the disk has {} free ({} for the whole \
              pack, with a margin of {})",
             if left_out.is_empty() {
@@ -113,7 +147,11 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
             gb(free),
             gb(needed),
             gb(MARGIN)
-        ));
+        );
+        return Fit::Nothing(NoRoom {
+            reason,
+            missing: left - free,
+        });
     }
     Fit::Without(Shortfall {
         left_out,

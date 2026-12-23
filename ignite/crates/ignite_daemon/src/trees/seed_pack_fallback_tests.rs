@@ -41,7 +41,7 @@ fn probe_checks_pack_fit_without_extracting() {
     // Fails when even `engine/target` plus margin does not fit.
     let too_small = probe_with(&|_| Some(10 * GB), None);
     assert!(
-        matches!(too_small, PackProbe::Unusable(ref reason) if reason.contains("engine/target") || reason.contains("free")),
+        matches!(too_small, PackProbe::NoRoom(ref short) if short.reason.contains("free")),
         "{too_small:?}"
     );
 
@@ -200,7 +200,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_newer() {
     })
     .unwrap();
     assert!(
-        matches!(without_fallback, PackProbe::Unusable(ref reason) if reason.contains("free")),
+        matches!(without_fallback, PackProbe::NoRoom(ref short) if short.reason.contains("free")),
         "{without_fallback:?}"
     );
 

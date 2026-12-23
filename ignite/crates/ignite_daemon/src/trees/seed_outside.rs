@@ -16,9 +16,9 @@ use ignite_core::ids::{Commit, TreeId};
 use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
-use super::fit::{Fit, Shortfall, fit, fit_required};
+use super::fit::{Fit, NoRoom, Shortfall, fit, fit_required, parts_fit};
 use super::lookup::{ANCESTORS, find, recent};
-use super::stream::Stream;
+use super::stream::{Stream, twice};
 use super::{
     Fetch, Found, MANIFEST, Manifest, Outcome, Outside, Pack, cargo_home, clear, fetch, free_bytes,
     home, outermost, place_outside, read_manifest, rustc_version, staging, unpack_in,
@@ -27,26 +27,30 @@ use crate::trees::seed::path_pair;
 use ignite_git::refs;
 
 /// Result of partitioning `outside` folders and checking disk fit for a pack unpack.
-pub(super) struct FitPlan<'a> {
-    pub deferred: Vec<&'a Outside>,
+pub(super) struct FitPlan {
     pub left_out: Vec<String>,
     pub shortfall: Option<Shortfall>,
 }
 
-/// Partitions `manifest.outside` into deferred family-gated entries and active entries, runs
-/// [`fit`] on the active folders (allowing active `outside` folders to be dropped when disk is
-/// short), and returns a [`FitPlan`] or `Err(skip_reason)`.
-pub(super) fn plan_fit<'a>(
-    manifest: &'a Manifest,
-    targets: &[String],
-    required: &[String],
-    free: Option<u64>,
-) -> Result<FitPlan<'a>, String> {
-    let deferred: Vec<&Outside> = manifest
+/// The `outside` folders of `manifest` that wait until one of their check families runs.
+pub(super) fn deferred(manifest: &Manifest) -> Vec<&Outside> {
+    manifest
         .outside
         .iter()
         .filter(|entry| !entry.families.is_empty())
-        .collect();
+        .collect()
+}
+
+/// Partitions `manifest.outside` into deferred family-gated entries and active entries, runs
+/// [`fit`] on the active folders (allowing active `outside` folders to be dropped when disk is
+/// short), and returns a [`FitPlan`] or the space that is missing.
+pub(super) fn plan_fit(
+    manifest: &Manifest,
+    targets: &[String],
+    required: &[String],
+    free: Option<u64>,
+) -> Result<FitPlan, NoRoom> {
+    let deferred = deferred(manifest);
     let deferred_dirs: HashSet<&str> = deferred.iter().map(|e| e.dir.as_str()).collect();
     let active_sizes: Vec<(String, u64)> = manifest
         .sizes
@@ -61,7 +65,7 @@ pub(super) fn plan_fit<'a>(
     let shortfall = match fit_required(&active_sizes, targets, required, free) {
         Fit::All => None,
         Fit::Without(shortfall) => Some(shortfall),
-        Fit::Nothing(reason) => return Err(reason),
+        Fit::Nothing(short) => return Err(short),
     };
     let mut left_out: Vec<String> = shortfall
         .iter()
@@ -73,7 +77,6 @@ pub(super) fn plan_fit<'a>(
         }
     }
     Ok(FitPlan {
-        deferred,
         left_out,
         shortfall,
     })
@@ -189,7 +192,9 @@ pub(super) fn unpack_outside(
     };
     let staging = staging(checkout);
     clear(&staging)?;
-    let result = unpack_outside_in(pack, &found, family, &staging);
+    let result = twice(&staging, || {
+        unpack_outside_in(pack, &found, family, &staging)
+    });
     let _ = fs::remove_dir_all(&staging);
     result
 }
@@ -234,8 +239,8 @@ fn unpack_outside_in(
         .collect();
     // Check that the requested outside folder(s) fit in free space before writing anything.
     // Nothing is droppable here because we are extracting only what this family asked for.
-    if let Fit::Nothing(reason) = fit(&wanted_sizes, &[], (pack.free)(staging)) {
-        return Ok(Outcome::Skipped(reason));
+    if let Fit::Nothing(short) = fit(&wanted_sizes, &[], (pack.free)(staging)) {
+        return Ok(Outcome::NoRoom(short));
     }
     // Exclude every folder in the pack except the requested outside folder(s).
     let mut exclude: Vec<String> = outermost(pack.dirs);
@@ -398,8 +403,10 @@ pub enum PackProbe {
         behind: usize,
         shortfall: Option<Shortfall>,
     },
-    /// No usable pack exists or it does not fit the free disk, for the reason given.
+    /// No usable pack exists, for the reason given.
     Unusable(String),
+    /// The disk has no room for the pack.
+    NoRoom(NoRoom),
 }
 
 /// Checks whether a compatible build pack exists for `pack.checkout`'s HEAD commit (falling back
@@ -410,13 +417,13 @@ pub fn probe(pack: &Pack) -> Result<PackProbe, String> {
 }
 
 pub(super) fn probe_with(pack: &Pack, fetch: &Fetch<'_>) -> Result<PackProbe, String> {
-    Ok(with_pack(pack, fetch, |found| {
+    let found = with_pack(pack, fetch, |found| {
         Ok(match probe_found(pack, found)? {
-            PackProbe::Unusable(reason) => Err(reason),
+            unusable @ (PackProbe::Unusable(_) | PackProbe::NoRoom(_)) => Err(unusable),
             outcome => Ok(outcome),
         })
-    })?
-    .unwrap_or_else(PackProbe::Unusable))
+    })?;
+    Ok(found.unwrap_or_else(|unusable| unusable.unwrap_or_else(PackProbe::Unusable)))
 }
 
 fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
@@ -431,7 +438,10 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
     }
     let stage = staging(checkout);
     clear(&stage)?;
-    let result = (|| {
+    let result = twice(&stage, || {
+        if let Err(short) = parts_fit(&found.parts, (pack.free)(&stage)) {
+            return Ok(PackProbe::NoRoom(short));
+        }
         let mut stream = Stream::start(pack.url, &found.parts, &stage)?;
         let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
             Ok(manifest) => manifest,
@@ -444,9 +454,9 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
                 behind: found.behind,
                 shortfall: planned.shortfall,
             }),
-            Err(reason) => Ok(PackProbe::Unusable(reason)),
+            Err(short) => Ok(PackProbe::NoRoom(short)),
         }
-    })();
+    });
     let _ = fs::remove_dir_all(&stage);
     result
 }
@@ -459,26 +469,28 @@ pub(super) fn unpack(pack: &Pack) -> Result<Outcome, String> {
 }
 
 pub(super) fn unpack_with(pack: &Pack, fetch: &Fetch<'_>) -> Result<Outcome, String> {
-    Ok(with_pack(pack, fetch, |found| {
+    let found = with_pack(pack, fetch, |found| {
         if let Some(skip) = up_to_date(pack, found) {
             return Ok(Ok(Outcome::Skipped(skip)));
         }
         Ok(match unpack_staged(pack, found)? {
-            Outcome::Skipped(reason) => Err(reason),
+            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_)) => Err(skipped),
             outcome @ Outcome::Unpacked { .. } => Ok(outcome),
         })
-    })?
-    .unwrap_or_else(Outcome::Skipped))
+    })?;
+    Ok(found.unwrap_or_else(|skipped| skipped.unwrap_or_else(Outcome::Skipped)))
 }
 
 /// Try the nearby pack, then published packs farther back on HEAD's first-parent line. If those
 /// cannot be used, keep the explicit fallback ref's nearby search for saved branches. The inner
-/// error is a compatibility or disk-fit reason that lets the search continue.
+/// error of `check` is an outcome that lets the search continue, such as a pack with no room on
+/// the disk. When no pack can be used, returns the first such outcome, or the reason that the
+/// mirror has no pack.
 fn with_pack<T>(
     pack: &Pack,
     fetch: &Fetch<'_>,
-    check: impl Fn(&Found) -> Result<Result<T, String>, String>,
-) -> Result<Result<T, String>, String> {
+    check: impl Fn(&Found) -> Result<Result<T, T>, String>,
+) -> Result<Result<T, Result<T, String>>, String> {
     let checkout = pack.checkout;
     let leased = refs::head(checkout).map_err(|e| e.to_string())?;
     let mut tried = HashSet::new();
@@ -503,9 +515,9 @@ fn with_pack<T>(
         && let Some(found) = find(pack.url, checkout, fallback, None, fetch)?
         && !tried.contains(&found.commit)
     {
-        return check(&found);
+        return Ok(check(&found)?.map_err(Ok));
     }
-    Ok(Err(unusable.unwrap_or_else(|| {
+    Ok(Err(unusable.ok_or_else(|| {
         missing_pack_reason(&leased, pack.fallback)
     })))
 }

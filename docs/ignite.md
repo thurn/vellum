@@ -7785,10 +7785,31 @@ information, including for packs whose manifest omitted the family tags.
 After extraction, Ignite swaps the checkout's target directories by renaming
 them. The initial unpack runs before `ignite start` returns, about a minute,
 because the session's daemon ends with the command that started it, and builds
-in that daemon wait for it. It changes nothing, and leaves a normal cold build,
-when no pack is found, when the checkout's recorded build is as new as the pack,
-when the pack's `rustc` differs from the checkout's, and on any failure. Each
-outcome is a line on the command's output that starts with `ignite: checkout`.
+in that daemon wait for it. It changes nothing, and leaves the build the
+checkout has, when no pack is found, when the checkout's recorded build is as
+new as the pack, when the pack's `rustc` differs from the checkout's, and on any
+failure. Each outcome is a line on the command's output that starts with
+`ignite: checkout`.
+
+`ignite start` also runs again in a container that has worked for hours, for
+example to update its `ignite`. Its checkout then holds the pack it started from
+and everything built since, and a newer pack is unpacked beside all of that
+before it replaces it. The cleanups before builds and check commands free about
+10 GB, but a pack needs more: on 2026-12-23 the smallest part of it that is
+worth unpacking needed 19.4 GB with the margin, two containers had 4.3 and 5.7
+GB free, and both lost their tickets. So the unpack and the preflight that
+`ignite start` runs handle a pack that cannot be used in this order
+(`trees/seed_room.rs`, `cloud_preflight.rs`):
+
+- A pack that does not fit makes the unpack trim replaced outputs and
+  incremental caches, and try again.
+- A download that is cut short or cannot be read is tried once more. The message
+  names what the download failed with. A download that the free space cannot
+  hold is not started.
+- If the pack still cannot be used, the session keeps its ticket and builds what
+  the checkout lacks. That can be a full build in a new container.
+- Only a pack that does not fit in a container with no build outputs of its own
+  releases the ticket, since a full build has no room there either.
 
 If the client build fails, the producer logs the failure and publishes the
 engine and count gate builds. Cloud checks that need the client can build it
