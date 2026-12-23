@@ -8192,6 +8192,7 @@ dependencies = [
  "vellum_shell",
  "vellum_telemetry",
  "vellum_test_files",
+ "vellum_test_relay",
  "vellum_update",
  "vellum_words",
  "windows-sys 0.61.2",

@@ -260,7 +260,7 @@ fn guest_app(data: &Path, net: &Arc<Net>, key: u8) -> App {
     App::new(data, 0x5EED_0002, move |live, data| {
         let join = move |data: Option<PathBuf>| {
             let net = Arc::clone(&net);
-            let mut guest = Guest::new(String::new(), data, Box::new(move |_| net.dial(key)));
+            let mut guest = Guest::new(String::new(), data, Box::new(move |_, _| net.dial(key)));
             guest.timing = guest::Timing {
                 retry: Duration::from_millis(20),
                 window: WAIT,

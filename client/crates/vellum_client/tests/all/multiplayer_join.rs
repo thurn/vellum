@@ -8,7 +8,7 @@ use std::time::Duration;
 use app_client::command::{Reply, SessionCommand, SessionError};
 use app_client::{Failure, Input, JoinFailure, JoinState};
 use vellum_client::multiplayer::guest::PINGS;
-use vellum_client::multiplayer::{Guest, Timing};
+use vellum_client::multiplayer::{Attempt, Guest, Timing};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory};
@@ -71,7 +71,7 @@ fn app(first: Duration) -> App {
     let folder = data.path().to_owned();
     let live = Live::new(Some(dirs), Inbox::new(sender, || true)).joining_as(move || {
         let dialing: Sender<Dialing> = dialing.clone();
-        let dial = move |invite: &Invite| -> Result<Box<dyn Link>, LinkError> {
+        let dial = move |invite: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
             let (answer, answered) = channel();
             let invite = *invite;
             let _ = dialing.send(Dialing { invite, answer });

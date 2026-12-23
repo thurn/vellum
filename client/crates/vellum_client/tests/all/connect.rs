@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand};
-use vellum_client::multiplayer::{Endpoint, Guest, connect};
+use vellum_client::multiplayer::{Attempt, Endpoint, Guest, connect};
 use vellum_client::session::{Session, Setup};
 use vellum_host::Inbox;
 use vellum_link::{Invite, Link, LinkError, memory};
@@ -79,7 +79,7 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
         app(&guest_data).build_connected(Inbox::new(guest_sender, || true), |live, data| {
             let join = move |data: Option<PathBuf>| {
                 let links = links.clone();
-                let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+                let dial = move |_: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
                     let (guest, host) = memory::pair();
                     links
                         .send(Box::new(host.with_peer_key([1; 32])))

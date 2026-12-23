@@ -3,7 +3,7 @@
 //! shows no standard error, and to the journal with source `library`, which puts it in bug
 //! reports. Keys, IP addresses and invites are masked first ([`mask`]).
 
-mod mask;
+pub(crate) mod mask;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;

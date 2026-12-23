@@ -9,7 +9,7 @@ use app_client::Input;
 use app_client::command::{Reply, SessionCommand};
 use app_screens::screens::start::Continuable;
 use vellum_client::multiplayer::guest::PINGS;
-use vellum_client::multiplayer::{Guest, Last};
+use vellum_client::multiplayer::{Attempt, Guest, Last};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory};
@@ -41,7 +41,7 @@ fn app(data: &std::path::Path) -> App {
     let dirs = Dirs::new(data, data.join("logs"), &Profile::default());
     let live = Live::new(Some(dirs), Inbox::new(sender, || true)).joining_as(move || {
         let (hosts, seen) = (Arc::clone(&hosts), Arc::clone(&seen));
-        let dial = move |invite: &Invite| -> Result<Box<dyn Link>, LinkError> {
+        let dial = move |invite: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
             seen.lock().unwrap().push(*invite);
             let (guest_end, host_end) = memory::pair();
             let host = Connection::new(host_end, PINGS, WAIT * 6).expect("the host's end runs");

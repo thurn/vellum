@@ -146,7 +146,7 @@ fn host_and_guest_record_each_other_in_peers_json() {
     let guest = Guest::new(
         "Bo".into(),
         Some(guest_data.path().to_owned()),
-        Box::new(move |_| {
+        Box::new(move |_, _| {
             let (client, server) = memory::pair();
             links
                 .send(Box::new(server.with_peer_key(guest_key)))

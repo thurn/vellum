@@ -13,7 +13,7 @@ use app_client::{Failure, Input, JoinState};
 use game_art::faces::FaceList;
 use game_probe::story::{Body, Story};
 use vellum_client::multiplayer::guest::PINGS;
-use vellum_client::multiplayer::{Guest, Last, Remote, Timing};
+use vellum_client::multiplayer::{Attempt, Guest, Last, Remote, Timing};
 use vellum_client::session::Session;
 use vellum_host::Inbox;
 use vellum_link::{Connection, Invite, Link, LinkError, memory};
@@ -65,7 +65,7 @@ fn guest(window: Duration) -> (Remote, Receiver<Input>, FakeHost, tempfile::Temp
     let reachable = Arc::new(AtomicBool::new(true));
     let dials = Arc::new(AtomicUsize::new(0));
     let (up, count) = (Arc::clone(&reachable), Arc::clone(&dials));
-    let dial = move |invite: &Invite| -> Result<Box<dyn Link>, LinkError> {
+    let dial = move |invite: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
         assert_eq!(*invite, INVITE);
         count.fetch_add(1, Ordering::SeqCst);
         if !up.load(Ordering::SeqCst) {
@@ -538,7 +538,7 @@ fn leaving_while_a_dial_is_in_progress_does_not_wait_for_it() {
     let (release, released) = channel::<()>();
     let released = Mutex::new(released);
     let count = Arc::clone(&dials);
-    let dial = move |_: &Invite| -> Result<Box<dyn Link>, LinkError> {
+    let dial = move |_: &Invite, _: &Attempt| -> Result<Box<dyn Link>, LinkError> {
         if count.fetch_add(1, Ordering::SeqCst) > 0 {
             let _ = released.lock().unwrap().recv_timeout(WAIT);
             return Err(LinkError::Io("unreachable".into()));

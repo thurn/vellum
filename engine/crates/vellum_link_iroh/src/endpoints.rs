@@ -14,6 +14,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     task::Poll,
+    time::Duration,
 };
 
 use iroh::{Endpoint, EndpointAddr, EndpointId, RelayUrl, TransportAddr, Watcher};
@@ -31,6 +32,22 @@ use crate::{
     transport::{Opened, dial, host_address},
     wait,
 };
+
+/// The longest a dial waits for the app's home relay before it goes ahead without one.
+const RELAY_HEAD_START: Duration = Duration::from_secs(3);
+
+/// How far a dial has got, as [`Endpoints::connect_reporting`] tells its caller.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reached {
+    /// The app's endpoint is bound.
+    Endpoint,
+    /// The endpoint is connected to its home relay, so the app is not offline.
+    Relay,
+    /// The host answered, and the connection to it is open.
+    Dial,
+    /// The stream to the host is open and its marker is written.
+    Stream,
+}
 
 /// The endpoints of one app, one for each public key it uses.
 ///
@@ -104,15 +121,31 @@ impl Endpoints {
         invite: &Invite,
         limits: Limits,
     ) -> Result<IrohLink, LinkError> {
+        self.connect_reporting(identity, invite, limits, &|_, _| {})
+    }
+
+    /// [`Endpoints::connect`], which tells `report` each stage it reaches, with the index in
+    /// [`RELAYS`](crate::RELAYS) of the home relay once there is one.
+    pub fn connect_reporting(
+        &self,
+        identity: Identity,
+        invite: &Invite,
+        limits: Limits,
+        report: &(dyn Fn(Reached, Option<u8>) + Sync),
+    ) -> Result<IrohLink, LinkError> {
         let address = host_address(invite, &self.network)?;
         let runtime = OwnedRuntime::acquire()?;
         self.run(&runtime, identity.public_key(), limits, async {
             let node = self.node(identity, 0, &runtime).await?;
             // Set before the dial, so that a dial cut off by `limits.total` counts as failed.
             node.failed.store(true, Ordering::Release);
-            let opened = timeout(limits.connect, dial(&node.endpoint, address))
-                .await
-                .unwrap_or_else(|_| Err(node.unanswered()))?;
+            report(Reached::Endpoint, node.home_relay());
+            let opened = timeout(limits.connect, {
+                let head_start = (limits.connect / 4).min(RELAY_HEAD_START);
+                node.dial_reporting(address, head_start, report)
+            })
+            .await
+            .unwrap_or_else(|_| Err(node.unanswered()))?;
             node.failed.store(false, Ordering::Release);
             Ok(IrohLink::new(node, opened))
         })
@@ -146,9 +179,10 @@ impl Endpoints {
                 let dialing = async {
                     match loopback {
                         Some(address) => {
-                            let opened = timeout(limits.connect, dial(&node.endpoint, address))
-                                .await
-                                .unwrap_or_else(|_| Err(node.unanswered()))?;
+                            let opened =
+                                timeout(limits.connect, dial(&node.endpoint, address, &|_| {}))
+                                    .await
+                                    .unwrap_or_else(|_| Err(node.unanswered()))?;
                             Ok((opened, 0))
                         }
                         None => node.dial_relays(peer, search, limits).await,
@@ -309,6 +343,36 @@ impl Node {
         }
     }
 
+    /// [`dial`], which also reports when the endpoint reaches its home relay. A dial does not
+    /// wait for that, so it could finish first: the relay is given `head_start` to be reached
+    /// before the dial begins, which a connected endpoint needs none of.
+    async fn dial_reporting(
+        &self,
+        address: EndpointAddr,
+        head_start: Duration,
+        report: &(dyn Fn(Reached, Option<u8>) + Sync),
+    ) -> Result<Opened, LinkError> {
+        let online = async {
+            self.endpoint.online().await;
+            report(Reached::Relay, self.home_relay());
+        };
+        tokio::pin!(online);
+        let mut waiting = !self.relays.is_empty();
+        if waiting && timeout(head_start, &mut online).await.is_ok() {
+            waiting = false;
+        }
+        let report_dial = |reached| report(reached, self.home_relay());
+        let dialed = dial(&self.endpoint, address, &report_dial);
+        tokio::pin!(dialed);
+        loop {
+            tokio::select! {
+                biased;
+                () = &mut online, if waiting => waiting = false,
+                opened = &mut dialed => return opened,
+            }
+        }
+    }
+
     /// Dial `peer` through the preferred relay of `search`, then, if it asks for them, through
     /// the other relays in parallel. Returns the first connection to succeed and the index of the
     /// relay it uses.
@@ -333,7 +397,7 @@ impl Node {
                 let endpoint = self.endpoint.clone();
                 let address = EndpointAddr::new(peer).with_relay_url(relay.clone());
                 dials.spawn(async move {
-                    let dialed = timeout(limits.connect, dial(&endpoint, address)).await;
+                    let dialed = timeout(limits.connect, dial(&endpoint, address, &|_| {})).await;
                     (index, dialed)
                 });
             }

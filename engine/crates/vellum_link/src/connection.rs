@@ -20,9 +20,12 @@ use serde::{Serialize, de::DeserializeOwned};
 use vellum_threads::{Handle, spawn_named};
 
 use crate::{
-    Link, LinkError, LinkSender, PeerInfo,
+    Link, LinkError, LinkSender, PeerInfo, Route,
     wire::{decode, encode_frame},
 };
+
+/// What [`Connection::watch_route`] is given.
+type RouteWatcher = Box<dyn FnMut(Route) + Send>;
 
 /// How long a side waits for the peer's first message, and for a final frame to be written.
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
@@ -174,6 +177,8 @@ pub struct Connection<M> {
     outbox: Outbox<M>,
     pings: Pings<M>,
     heartbeat: Heartbeat,
+    /// The route last seen, and what [`Connection::watch_route`] calls when it changes.
+    routed: Option<(Route, RouteWatcher)>,
     inbox: Option<mpsc::Receiver<Incoming>>,
     writer: Option<Handle<()>>,
     reader: Option<Handle<()>>,
@@ -228,6 +233,7 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
             },
             pings,
             heartbeat: Heartbeat::new(ping_interval),
+            routed: None,
             inbox: Some(inbox),
             writer: Some(writer_thread),
             reader: Some(reader_thread),
@@ -241,6 +247,12 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
 
     pub fn peer(&self) -> PeerInfo {
         self.outbox.peer()
+    }
+
+    /// Calls `changed` from [`Connection::receive`] when the transport's route is no longer
+    /// the one it is now, or the one of the last call. A heartbeat is enough to show it.
+    pub fn watch_route(&mut self, changed: impl FnMut(Route) + Send + 'static) {
+        self.routed = Some((self.peer().route, Box::new(changed)));
     }
 
     /// The next message, or `None` when none arrives within `timeout`. Sends no pings and
@@ -278,6 +290,13 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
             let Some(message) = self.receive_timeout(self.heartbeat.wait(Instant::now()))? else {
                 continue;
             };
+            let route = self.peer().route;
+            if let Some((last, changed)) = &mut self.routed
+                && *last != route
+            {
+                *last = route;
+                changed(route);
+            }
             match (self.pings.read)(&message) {
                 Some(Beat::Ping(n)) => self.send_heartbeat(&(self.pings.pong)(n))?,
                 Some(Beat::Pong(n)) => {

@@ -19,6 +19,7 @@
 mod answer;
 mod handle;
 mod own;
+mod probe;
 mod room;
 
 use std::path::{Path, PathBuf};
@@ -29,12 +30,14 @@ use std::time::{Duration, Instant};
 use app_client::{Failure, Input};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, Link, LinkError, Outbox, PING_INTERVAL};
-use vellum_protocol::multiplayer::{LobbySummary, Message, Refusal, RoomState};
+use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
+use super::attempt::{self, GuestLink, Stage};
 use handle::handle;
+use probe::probe_summary;
 pub(crate) use room::Room;
 pub use room::{CONSTRUCTED, DANDAN};
 use room::{Key, Place, Player, Reopened};
@@ -608,7 +611,13 @@ fn serve_link(
     if shared.closing.load(Ordering::Acquire) {
         return;
     }
-    let (name, relay) = match connection.receive_timeout(shared.timing.hello) {
+    let started = Instant::now();
+    // A link that fails before its `Hello` has no `attempt`.
+    let unnamed = |outcome: &str, error: Option<&LinkError>| {
+        let route = connection.peer().route;
+        GuestLink::accepted(started, None, None, route).finish(outcome, route, error);
+    };
+    let (name, relay, mut log) = match connection.receive_timeout(shared.timing.hello) {
         Ok(Some(Message::Probe { wire })) => {
             drop(pending);
             let _ = outbox.finish(&Message::Lobby(probe_summary(shared, &wire, key)));
@@ -618,18 +627,31 @@ fn serve_link(
             wire,
             version,
             name,
+            attempt,
             relay,
-            ..
         })) => {
+            let route = connection.peer().route;
+            let mut log = GuestLink::accepted(started, Some(attempt), relay, route);
+            log.reached(Stage::Hello);
             if let Some(refusal) = mismatch(shared, &wire, version.as_deref()) {
+                log.finish("version mismatch", route, None);
                 let _ = outbox.finish(&Message::Refused(refusal));
                 return;
             }
-            (name, relay)
+            (name, relay, log)
         }
-        Ok(Some(_)) => return close(outbox, "a guest's first message was not Hello"),
-        Ok(None) => return close(outbox, "a guest did not say Hello in time"),
-        Err(error) => return warn("a guest's Hello did not arrive", &error),
+        Ok(Some(_)) => {
+            unnamed("not Hello", None);
+            return close(outbox, "a guest's first message was not Hello");
+        }
+        Ok(None) => {
+            unnamed("no Hello", None);
+            return close(outbox, "a guest did not say Hello in time");
+        }
+        Err(error) => {
+            unnamed("no Hello", Some(&error));
+            return warn("a guest's Hello did not arrive", &error);
+        }
     };
     drop(pending);
     let Some(key) = key else {
@@ -638,10 +660,20 @@ fn serve_link(
     let (seat, take_back) = match admit(shared, Key(key), (&name, relay), outbox, generation) {
         Ok(admitted) => admitted,
         Err(refusal) => {
+            let outcome = match refusal {
+                Refusal::Mismatch { .. } => "version mismatch",
+                Refusal::Full => "room full",
+                Refusal::Started => "game started",
+            };
+            log.finish(outcome, connection.peer().route, None);
             let _ = outbox.finish(&Message::Refused(refusal));
             return;
         }
     };
+    log.reached(Stage::Welcome);
+    log.finish("welcomed", connection.peer().route, None);
+    let id = log.attempt().map(str::to_owned);
+    connection.watch_route(move |route| attempt::route_changed(id.as_deref(), route));
     if let Some(session) = take_back
         && let Err(error) = (shared.sessions).take_back(Seat::ALL[usize::from(seat)], session)
     {
@@ -657,9 +689,11 @@ fn serve_link(
                     break;
                 }
             },
-            Err(LinkError::Closed) => break,
             Err(error) => {
-                warn("a guest's link is closed for a bad frame", &error);
+                // Ending the room closes every link, which is no drop.
+                if !shared.closing.load(Ordering::Acquire) {
+                    attempt::link_dropped(log.attempt(), &error);
+                }
                 break;
             }
         }
@@ -674,43 +708,6 @@ fn serve_link(
         }
         state.broadcast(shared, None);
     }
-}
-
-/// The room summary this host answers a [`Message::Probe`] with, or `None` when the wire
-/// differs, the caller is not in this install's `peers.json`, or the room is not gathering
-/// with an open seat.
-fn probe_summary(shared: &Shared, wire: &str, key: Option<[u8; 32]>) -> Option<LobbySummary> {
-    if wire != vellum_protocol::WIRE_HASH {
-        return None;
-    }
-    let key = key?;
-    let data = shared.data.as_deref()?;
-    if !super::peers::Peers::load(data).contains(&key) {
-        return None;
-    }
-    let state = shared.lock();
-    if state.room.state() != RoomState::Gathering {
-        return None;
-    }
-    let open = state
-        .room
-        .seats
-        .iter()
-        .filter(|place| matches!(place.player, Player::Open))
-        .count();
-    if open == 0 {
-        return None;
-    }
-    let host = match state.room.seats.first().map(|place| &place.player) {
-        Some(Player::Host { name }) => name.clone(),
-        _ => String::new(),
-    };
-    Some(LobbySummary {
-        host,
-        format: state.room.format.clone(),
-        open_seats: u8::try_from(open).unwrap_or(u8::MAX),
-        seats: u8::try_from(state.room.seats.len()).unwrap_or(u8::MAX),
-    })
 }
 
 /// The refusal of a guest whose app is another version: another wire, or another release
@@ -781,7 +778,7 @@ pub(super) fn warn(what: &str, error: &dyn std::fmt::Display) {
     vellum_session::journal::warn(
         "multiplayer",
         what,
-        serde_json::json!({ "error": error.to_string() }),
+        serde_json::json!({ "error": attempt::text(error) }),
     );
 }
 

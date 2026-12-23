@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use vellum_link::{Link, LinkError};
-use vellum_link_iroh::{Endpoints, Identity, Network, Search};
+use vellum_link_iroh::{Endpoints, Identity, Network, Reached, Search};
 use vellum_net::Limits;
 
+use super::attempt::Stage;
 use super::discover::ProbeResult;
 use super::{Dial, Endpoint, Guest};
 use crate::session::Live;
@@ -127,6 +128,12 @@ pub fn identity_key_path(data: &Path) -> PathBuf {
 /// `<data>/multiplayer/identity.key` (migrating any legacy `guest.key`). Without a data folder
 /// it has no key file and cannot dial. `Joining` sets its name from the command.
 pub fn guest(endpoints: Arc<Endpoints>, data: Option<PathBuf>) -> Guest {
+    guest_within(endpoints, data, Limits::MULTIPLAYER)
+}
+
+/// [`guest`], whose dials wait on the network as long as `limits` says.
+#[must_use]
+pub fn guest_within(endpoints: Arc<Endpoints>, data: Option<PathBuf>, limits: Limits) -> Guest {
     let data_for_dial = data.clone();
     let data_for_relay = data.clone();
     let relaying = Arc::clone(&endpoints);
@@ -134,13 +141,23 @@ pub fn guest(endpoints: Arc<Endpoints>, data: Option<PathBuf>) -> Guest {
         let identity = Identity::open(identity_key_path(data_for_relay.as_ref()?)).ok()?;
         relaying.home_relay(&identity)
     };
-    let dial: Dial = Box::new(move |invite| {
+    let dial: Dial = Box::new(move |invite, attempt| {
         let data = data_for_dial.as_ref().ok_or(LinkError::Closed)?;
         let key = identity_key_path(data);
         if let Some(folder) = key.parent() {
             std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
         }
-        let link = endpoints.connect(Identity::open(&key)?, invite, Limits::MULTIPLAYER)?;
+        let report = |reached, relay| {
+            let stage = match reached {
+                Reached::Endpoint => Stage::Endpoint,
+                Reached::Relay => Stage::Relay,
+                Reached::Dial => Stage::Dial,
+                Reached::Stream => Stage::Stream,
+            };
+            attempt.reached(stage, relay);
+        };
+        let identity = Identity::open(&key)?;
+        let link = endpoints.connect_reporting(identity, invite, limits, &report)?;
         Ok(Box::new(link) as Box<dyn Link>)
     });
     Guest::new(String::new(), data, dial).with_home_relay(home_relay)

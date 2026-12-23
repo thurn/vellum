@@ -9,7 +9,7 @@ const KEY_DIGITS: usize = 32;
 
 /// `text` with each invite, IP address and run of [`KEY_DIGITS`] or more hex digits replaced by
 /// `<invite>`, `<ip>` and `<key>`. A port stays.
-pub(super) fn mask(text: &str) -> String {
+pub(crate) fn mask(text: &str) -> String {
     let text = replace_runs(text, code_byte, |run| {
         Invite::parse(run).ok().map(|_| "<invite>".to_owned())
     });
