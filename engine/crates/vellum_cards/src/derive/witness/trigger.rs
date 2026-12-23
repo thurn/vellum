@@ -32,6 +32,9 @@ pub(in crate::derive) fn condition_contrasts(generator: &mut crate::derive::Gene
         let face = def.face(ix);
         for (index, ability) in face.abilities.iter().enumerate() {
             let Some(condition) = ability.condition() else {
+                if ability.layer().is_some() {
+                    recipe::counted_permanents(def, place, ability, index, &mut openings);
+                }
                 continue;
             };
             if ability.trigger().is_some_and(|t| t.delayed) {

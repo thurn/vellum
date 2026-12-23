@@ -6,6 +6,14 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Showing a player's mana pool read the rules in force in games where no card
+  keeps unspent mana.** A debug build stopped with "rules read while dirty" when
+  a view was built just after a permanent moved. The function that says what
+  happens to unspent mana now returns early unless a card in the game keeps or
+  replaces that mana. The view test
+  `a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage` builds a
+  view in that state.
+
 - **A creature that gets a bonus for each tapped permanent kept its old size
   when one was tapped.** The engine recomputes characteristics only when
   something that a static ability reads has changed. It looked for "tapped" and

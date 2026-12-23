@@ -2,8 +2,8 @@
 //! oracle exporters identify generated scenarios by number.
 
 use vellum_card::{
-    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Subject, Subtype,
-    Trigger, TriggerEvent, TurnStep, Types, Zone,
+    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Players, Subject,
+    Subtype, TargetKind, TargetSpec, Trigger, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -11,9 +11,9 @@ use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 use super::super::combat;
 use super::events::{add_mana_for, has_subtype, repeated_casts, with_targets};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, TURN, partners};
-use crate::derive::recipe::{Opening, players, source_name};
-use crate::{names, props};
+use crate::derive::position::{OPPONENT_PERMANENTS, Place, TURN, partners};
+use crate::derive::recipe::{self, Opening, players, source_name};
+use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -40,6 +40,7 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
                 }
                 (TriggerEvent::Enters | TriggerEvent::EntersUntapped, _) => {
                     enters(def, place, face, t, &mut out);
+                    out.extend(aim_at_the_entering_creature(def, place, ability, t));
                 }
                 (TriggerEvent::Attacks, Subject::This) => {
                     out.extend(crew_attack(def, place, face));
@@ -133,6 +134,42 @@ fn enters(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
         }
         _ => {}
     }
+}
+
+/// "Whenever another creature you control enters, target creature you control gets +1/+1": the
+/// creature the ordinary opening casts shares its name with one of the opponent's, so no script
+/// names it as the target and every play targets the source. Cast one with a name of its own
+/// and target it.
+fn aim_at_the_entering_creature(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    t: &Trigger,
+) -> Option<Opening> {
+    let Subject::Another(filter) = t.subject else {
+        return None;
+    };
+    let entering = names::BALDUVIAN_BEARS;
+    let shared = recipe::cast_partner(def, P0, filter, Zone::Battlefield)
+        .is_some_and(|card| OPPONENT_PERMANENTS.iter().any(|p| p.card == card));
+    let own_creature = |target: &TargetSpec| {
+        target.kind == TargetKind::Permanent
+            && matches!(target.filter, Filter::All(parts)
+                if parts.contains(&Filter::Types(Types::CREATURE))
+                    && parts.contains(&Filter::Whose(&Players::You)))
+    };
+    if !shared
+        || !matches!(ability.targets(), [target] if own_creature(target))
+        || !recipe::matches(filter, CARDS.get(entering)?, P0, Zone::Battlefield)
+    {
+        return None;
+    }
+    let mut opening = Opening::new(def, place, "target the creature that entered");
+    add_mana_for(&mut opening, P0, entering, 1);
+    opening.cast(def, P0, entering);
+    opening.aim(P0, entering);
+    opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
 }
 
 /// A Vehicle cannot attack before crew resolves. Give it enough power to

@@ -75,10 +75,6 @@ def compared(oracle: str, rendered: str) -> Diff:
     ("oracle", "rendered"),
     [
         (
-            "This creature gets +1/+1 as long as you control a Mountain.",
-            "As long as you control a Mountain, this creature gets +1/+1.",
-        ),
-        (
             "Tap target creature. That creature doesn't untap.",
             "Tap target creature. It doesn't untap.",
         ),

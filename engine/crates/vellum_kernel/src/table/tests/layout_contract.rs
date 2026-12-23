@@ -106,12 +106,13 @@ fn numbers() {
         (Capability::KeepsUnspentMana, 134),
         (Capability::ExcessDamage, 135),
         (Capability::ReadsUnspentMana, 136),
+        (Capability::AbilityTriggers, 137),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
+    assert!((Capability::AbilityTriggers as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),

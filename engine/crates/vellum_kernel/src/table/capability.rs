@@ -247,8 +247,6 @@ pub enum Capability {
     /// permanent, the rows of the table of grants it has (`vellum_rules`' `trigger`), for the
     /// kinds those abilities listen to ([`super::GameTable::listens_granted`]).
     GrantsTriggers,
-    /// A trigger listens for another ability triggering (see CR 603.3b).
-    AbilityTriggers,
     /// A card has a dies, leaves-the-battlefield or leaves-a-graveyard trigger, which is
     /// matched before the objects move (see CR 603.10a).
     LooksBackOnLeaving,
@@ -543,9 +541,11 @@ pub enum Capability {
     /// A card reads how much unspent mana a player has ([`Amount::UnspentMana`]), so a payment
     /// brings the layer results up to date after each change to the pool.
     ReadsUnspentMana,
+    /// A trigger listens for another ability triggering (see CR 603.3b).
+    AbilityTriggers,
 }
 
-const _: () = assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::AbilityTriggers as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()
