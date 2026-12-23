@@ -6270,6 +6270,14 @@ The dashboard is at the hub's root and a ticket's page is at `/<id>` (for
 example `/TBEJE.34`). Only the API is under the project name (`/by/api`). Page
 addresses under `/by/` redirect to the root.
 
+The Cards page (`/cards`) shows how many cards are implemented and charts that
+number over the last 6 hours, 24 hours, 7 days or 30 days. `[cards] files` in
+`ignite.toml` holds the git pathspecs that match one file per card. The hub
+stores no counts: it counts the files at `staging`'s tip and works backwards
+through the commits that added or deleted one, so the history is complete from
+the first view. A path the files had before a directory move stays in the list,
+or the move would look like new cards.
+
 On the private listener, a person edits a ticket from its page. The public
 listener shows no edit controls and refuses every write.
 

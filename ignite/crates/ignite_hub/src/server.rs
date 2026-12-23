@@ -44,6 +44,7 @@ use ignite_store::hub;
 use crate::artifacts::ArtifactFiles;
 use crate::attachments::AttachmentFiles;
 use crate::auth;
+use crate::card_counts::CardFiles;
 use crate::dashboard;
 use crate::routes::{self, Request, Response};
 use crate::rules;
@@ -167,7 +168,14 @@ impl HubServer {
             test_paths: self.config.repository.test_paths.clone(),
             release: crate::staging_landings::ReleaseRef::of(&self.config.repository),
         };
-        self.start_with(Listener::Private, None, Some(staging), github_repository)
+        let cards = self.card_files(&staging.repo);
+        self.start_with(
+            Listener::Private,
+            None,
+            Some(staging),
+            github_repository,
+            cards,
+        )
     }
 
     /// Like [`HubServer::start`], but the server answers only `GET` and `HEAD` requests and
@@ -177,9 +185,29 @@ impl HubServer {
         self.start_as(Listener::Public)
     }
 
-    /// Like [`HubServer::start_read_only`], with dashboard commit links for `repo`.
+    /// Like [`HubServer::start_read_only`], with dashboard commit links and card counts for
+    /// `repo`.
     pub fn start_read_only_with_repo(&self, repo: &Path) -> io::Result<RunningHub> {
-        self.start_with(Listener::Public, None, None, self.github_repository(repo))
+        self.start_with(
+            Listener::Public,
+            None,
+            None,
+            self.github_repository(repo),
+            self.card_files(repo),
+        )
+    }
+
+    /// The files the Cards page counts in `repo`, if `ignite.toml` names any.
+    fn card_files(&self, repo: &Path) -> Option<CardFiles> {
+        let repository = &self.config.repository;
+        (!self.config.cards.files.is_empty()).then(|| {
+            CardFiles::new(
+                repo.to_owned(),
+                repository.remote.clone(),
+                repository.staging.clone(),
+                self.config.cards.clone(),
+            )
+        })
     }
 
     fn github_repository(&self, repo: &Path) -> Option<String> {
@@ -191,7 +219,7 @@ impl HubServer {
     /// (`routes::dispatch::Routing`). A cloud listener started this way has no checkout to
     /// push a session's saved work from, and answers 503 to it; see [`HubServer::start_cloud`].
     pub fn start_as(&self, listener: Listener) -> io::Result<RunningHub> {
-        self.start_with(listener, None, None, None)
+        self.start_with(listener, None, None, None, None)
     }
 
     /// Starts the cloud listener, which pushes the bundles of saved work that cloud sessions
@@ -204,7 +232,7 @@ impl HubServer {
             staging: self.config.repository.staging.clone(),
             master: self.config.repository.master.clone(),
         };
-        self.start_with(Listener::Cloud, Some(target), None, None)
+        self.start_with(Listener::Cloud, Some(target), None, None, None)
     }
 
     fn start_with(
@@ -213,6 +241,7 @@ impl HubServer {
         bundles: Option<routes::cloud::BundleTarget>,
         staging: Option<crate::staging_landings::StagingRepo>,
         github_repository: Option<String>,
+        cards: Option<CardFiles>,
     ) -> io::Result<RunningHub> {
         let mut first = hub::open(&self.database).map_err(io::Error::other)?;
         if listener == Listener::Private {
@@ -240,6 +269,7 @@ impl HubServer {
             aliases: self.config.hub.aliases.clone(),
             wordmark: self.wordmark.clone(),
             github_repository,
+            cards,
             rules: self.config.rules.clone(),
             test_paths: self.config.repository.test_paths.clone(),
             worker_pool: self.config.pool.clone(),
@@ -352,6 +382,8 @@ struct Shared {
     /// See [`HubServer::wordmark`].
     wordmark: Option<String>,
     github_repository: Option<String>,
+    /// The files the dashboard's Cards page counts.
+    cards: Option<CardFiles>,
     /// The improvement rules' settings, evaluated when records or efficiency rows arrive.
     rules: Rules,
     test_paths: Vec<String>,
@@ -816,6 +848,7 @@ fn page(
             pool: Some(&shared.worker_pool),
             actions: Some(&shared.actions),
             tip_billions: shared.tip_billions,
+            cards: shared.cards.as_ref(),
             local_offset_minutes: ignite_os::system::local_offset_minutes(),
         },
         now,

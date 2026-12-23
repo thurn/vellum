@@ -8,6 +8,7 @@ pub mod assets;
 pub mod attachments;
 pub mod attention;
 pub mod available;
+pub mod cards;
 pub mod checks;
 pub mod common;
 pub mod components;

@@ -264,6 +264,13 @@ url = "https://cache.playvellum.com"
 command = ["tools/cloud/r2_put.sh", "{file}", "{name}"]
 refresh_hours = { cloud-target = 18, ignite-linux = 144 }
 
+# What the dashboard's Cards page (`/cards`) counts: one file per card. The page rebuilds the
+# count's history from `staging`'s commits, so the paths the files had before a move stay listed:
+# without `rust/cards`, the rename of 2026-11-23 would look like 167 new cards.
+[cards]
+files = [":(glob)engine/cards/*/*/*.rs", ":(glob)rust/cards/*/*/*.rs"]
+note = "Cards with a definition file on staging. Creatures with only keyword abilities need no file and are not counted."
+
 # The install and publish buttons in the dashboard's Builds dialog (docs/ignite.md, "Dashboard actions").
 # Each install makes a release build from the newest commit on `staging` on jarvis, where the
 # iPhone and iPad are paired, installs it and opens it. The commands print `ignite-step:` lines

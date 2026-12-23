@@ -22,8 +22,8 @@ use super::components::{self as c, PageOptions, esc};
 use super::data::ReadError;
 use super::references::{dashboard_root, percent_encode, ticket_url};
 use super::{
-    assets, available, efficiency, explore, home, landings, machines, pool, reports, session,
-    status, ticket, tips, train, train_checks, trains, vizier,
+    assets, available, cards, efficiency, explore, home, landings, machines, pool, reports,
+    session, status, ticket, tips, train, train_checks, trains, vizier,
 };
 use crate::routes::{Request, Response};
 
@@ -377,6 +377,8 @@ pub struct Site<'a> {
     /// `[tip] billions` from `ignite.toml`, which the Checks page measures a check's cost
     /// against. Without it the page leaves that column out.
     pub tip_billions: Option<f64>,
+    /// The files the Cards page counts, on a hub that knows the repository's checkout.
+    pub cards: Option<&'a crate::card_counts::CardFiles>,
     /// The hub's local time minus UTC, in minutes, against which an action's daily `at` time
     /// is read.
     pub local_offset_minutes: i32,
@@ -454,7 +456,8 @@ fn serve_pages(
         }
         Route::MachinesRedirect => redirect("/fleet", &request.query),
         Route::Fleet(page) => {
-            match fleet_options(conn, page, site, (&root, &seq), now).map(brand) {
+            let range = request.param("range");
+            match fleet_options(conn, page, site, (&root, &seq), range, now).map(brand) {
                 Err(error) => failed(&error),
                 Ok(options) if fragment_kind == Some("all") => {
                     fragment(&seq, regions(&options), head)
@@ -541,17 +544,20 @@ fn train_reply(
     }
 }
 
-/// The page `page` from the dashboard's navigation, for the listener `site`.
+/// The page `page` from the dashboard's navigation, for the listener `site`. `range` is the
+/// request's `range` parameter, which the Cards page reads.
 fn fleet_options(
     conn: &Connection,
     page: &str,
     site: &Site,
     (root, seq): (&str, &str),
+    range: Option<&str>,
     now: Timestamp,
 ) -> Result<PageOptions, ReadError> {
     let editor = site.editable.then_some(site.project);
     match page {
         available::PATH => available::options(conn, root, seq, now),
+        cards::PATH => Ok(cards::options(root, seq, site.cards, range, now)),
         "fleet" => {
             // The action buttons and their runs are served only on the private listener
             // (`routes::actions`), so the public page lists no scheduled actions either.

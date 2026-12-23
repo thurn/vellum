@@ -32,10 +32,11 @@ const IDLE_MACHINES_KEPT: super::memo::Lifetime = super::memo::Lifetime {
 };
 
 /// The fleet pages, as `(path after the project home, label)`.
-pub const PAGES: [(&str, &str); 12] = [
+pub const PAGES: [(&str, &str); 13] = [
     ("available", "Available"),
     ("fleet", "Fleet"),
     ("efficiency", "Efficiency"),
+    (super::cards::PATH, "Cards"),
     ("pool", "Pool"),
     ("epics", "Epics"),
     ("landings", "Landings"),

@@ -9,6 +9,7 @@ mod cmd;
 pub mod commit;
 pub mod committed;
 pub mod fastforward;
+pub mod file_counts;
 pub mod holds;
 mod objects;
 pub mod push;

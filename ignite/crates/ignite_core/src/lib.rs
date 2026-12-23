@@ -6,6 +6,7 @@ pub mod actions;
 pub mod admission;
 pub mod budget;
 pub mod capacity;
+pub mod cards;
 pub mod cli;
 pub mod config;
 pub mod dispatch;

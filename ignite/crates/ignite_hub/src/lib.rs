@@ -5,6 +5,7 @@
 //! - [`artifacts`] keeps the public build artifacts.
 //! - [`attachments`] keeps the image files attached to tickets.
 //! - [`auth`] checks the write token and the actor on every write.
+//! - [`card_counts`] rebuilds how many cards were implemented at each moment from git.
 //! - [`delegations`] holds the commands cloud sessions asked fleet machines to run.
 //! - [`rules`] find sources of waste in the records and file improvement tickets.
 //! - [`upkeep`] files regression and flaky-check tickets and frees stuck work.
@@ -12,6 +13,7 @@
 pub mod artifacts;
 pub mod attachments;
 pub mod auth;
+pub mod card_counts;
 pub mod dashboard;
 pub mod delegations;
 pub mod routes;

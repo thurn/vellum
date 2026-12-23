@@ -135,6 +135,9 @@ pub struct Config {
     /// The dashboard's action buttons ([`crate::actions`]); unset shows none.
     #[serde(default)]
     pub actions: crate::actions::Actions,
+    /// The files the dashboard's Cards page counts; unset counts none.
+    #[serde(default)]
+    pub cards: crate::cards::Cards,
     /// What machines offer and tickets need beyond check families; unset declares none.
     #[serde(default)]
     pub capabilities: Capabilities,

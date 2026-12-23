@@ -1,0 +1,28 @@
+/* The Cards page: its count beside the range control, over a chart drawn with the Efficiency
+   page's chart styles. Hovering anywhere above or below a point shows it. */
+
+.c-cards-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-5);
+}
+
+.c-cards-head .c-checks-window {
+  margin-bottom: 0;
+}
+
+.c-cards-hit {
+  fill: transparent;
+}
+
+.c-cards-cross {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  opacity: 0;
+}
+
+.c-eff-point:hover .c-cards-cross {
+  opacity: 1;
+}

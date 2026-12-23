@@ -1,0 +1,165 @@
+//! The Cards page against a temporary repository: it counts one file per card at `staging`'s
+//! tip and rebuilds the earlier counts from the commits' times.
+
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+use rusqlite::Connection;
+
+use ignite_core::cards::Cards;
+use ignite_core::time::Timestamp;
+use ignite_hub::card_counts::CardFiles;
+use ignite_hub::dashboard::serve::{Site, serve_with};
+use ignite_hub::routes::Request;
+use ignite_store::hub;
+
+/// 4 AM Pacific.
+const NOW: &str = "2026-12-06T12:00:00.000Z";
+
+/// A checkout whose `staging` was last fetched at the newest commit made here.
+struct Repo(PathBuf);
+
+impl Repo {
+    fn new(name: &str) -> Repo {
+        let path = ignite_core::test_files::temp_dir()
+            .join(format!("ignite-hub-cards-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        let repo = Repo(path);
+        repo.git(&["init", "--quiet"], NOW);
+        repo
+    }
+
+    fn git(&self, args: &[&str], at: &str) {
+        let out = Command::new("git")
+            .current_dir(&self.0)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .env("GIT_COMMITTER_DATE", at)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+    }
+
+    fn add(&self, file: &str) {
+        let path = self.0.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, file).unwrap();
+    }
+
+    /// Lands every change in the directory on `staging` at `at`.
+    fn land(&self, at: &str) {
+        self.git(&["add", "--all"], at);
+        self.git(&["commit", "--quiet", "-m", "land"], at);
+        self.git(&["update-ref", "refs/remotes/origin/staging", "HEAD"], at);
+    }
+
+    fn files(&self) -> CardFiles {
+        CardFiles::new(
+            self.0.clone(),
+            "origin".to_owned(),
+            "staging".to_owned(),
+            Cards {
+                files: vec![
+                    ":(glob)new/*/*.rs".to_owned(),
+                    ":(glob)old/*/*.rs".to_owned(),
+                ],
+                note: "One file per card.".to_owned(),
+            },
+        )
+    }
+}
+
+impl Drop for Repo {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn page(conn: &Connection, files: Option<&CardFiles>, range: Option<&str>) -> String {
+    let request = Request {
+        method: "GET".to_owned(),
+        path: "/cards".to_owned(),
+        query: range
+            .map(|range| ("range".to_owned(), range.to_owned()))
+            .into_iter()
+            .collect(),
+        writer: None,
+        body: Vec::new(),
+        headers: Vec::new(),
+    };
+    let site = Site {
+        project: "proj",
+        cards: files,
+        ..Site::default()
+    };
+    let reply = serve_with(conn, &request, &site, Timestamp::parse(NOW).unwrap()).unwrap();
+    assert_eq!(reply.status, 200);
+    String::from_utf8(reply.body).unwrap()
+}
+
+#[test]
+fn each_range_shows_the_counts_that_the_history_of_staging_gives() {
+    let repo = Repo::new("ranges");
+    repo.add("old/lea/a.rs");
+    repo.add("old/lea/b.rs");
+    repo.add("old/lib.rs");
+    repo.land("2026-10-01T12:00:00Z");
+    // The directory moves: no card is added.
+    fs::rename(repo.0.join("old"), repo.0.join("new")).unwrap();
+    repo.land("2026-11-20T12:00:00Z");
+    repo.add("new/lea/c.rs");
+    repo.add("new/lea/d.rs");
+    repo.add("new/lea/e.rs");
+    repo.land("2026-12-03T12:00:00Z");
+    fs::remove_file(repo.0.join("new/lea/a.rs")).unwrap();
+    repo.land("2026-12-06T09:30:00Z");
+
+    let conn = hub::open_in_memory().unwrap();
+    let files = repo.files();
+    for (range, change) in [
+        ("6h", "−1 in the last 6 hours"),
+        ("24h", "−1 in the last 24 hours"),
+        ("7d", "+2 in the last 7 days"),
+        ("30d", "+2 in the last 30 days"),
+    ] {
+        let page = page(&conn, Some(&files), Some(range));
+        assert!(page.contains("<span class=\"c-eff-value\">4</span>"));
+        assert!(page.contains(change), "{range}: {page}");
+        assert!(page.contains(&format!("?range={range}\" aria-current=\"true\"")));
+    }
+    let hours = page(&conn, Some(&files), Some("6h"));
+    assert!(hours.contains("Sun Dec 6 1:25 AM: 5 cards"), "{hours}");
+    assert!(hours.contains("Sun Dec 6 1:30 AM: 4 cards"), "{hours}");
+    let month = page(&conn, Some(&files), Some("30d"));
+    assert!(month.contains("Fri Nov 20 10:00 AM: 2 cards"), "{month}");
+    assert!(month.contains("One file per card."));
+    assert_eq!(
+        page(&conn, Some(&files), Some("nonsense")),
+        page(&conn, Some(&files), None)
+    );
+    assert!(page(&conn, Some(&files), None).contains("in the last 7 days"));
+}
+
+#[test]
+fn a_landing_after_the_first_view_is_counted_by_the_next() {
+    let repo = Repo::new("landing");
+    repo.add("new/lea/a.rs");
+    repo.land("2026-12-05T12:00:00Z");
+    let conn = hub::open_in_memory().unwrap();
+    let files = repo.files();
+    assert!(page(&conn, Some(&files), None).contains("+1 in the last 7 days"));
+    repo.add("new/lea/b.rs");
+    repo.land("2026-12-06T11:00:00Z");
+    assert!(page(&conn, Some(&files), None).contains("+2 in the last 7 days"));
+}
+
+#[test]
+fn a_hub_without_card_files_says_so_and_every_page_links_it() {
+    let conn = hub::open_in_memory().unwrap();
+    let page = page(&conn, None, None);
+    assert!(page.contains("No card files are configured"), "{page}");
+    assert!(page.contains("href=\"/cards\""));
+}
