@@ -107,13 +107,14 @@ impl<L: Layout> Paying<L> {
     /// that cost cannot be exchanged freely for another that makes the same mana.
     pub(crate) fn with_tap_cost(
         mut self,
+        t: &GameTable,
         slot: L::Slot,
         face: FaceIx,
         def: &Face,
         costs: Castings,
     ) -> Self {
         if def
-            .cost_parts(costs)
+            .cost_parts(costs, t.keyed_grants())
             .any(|part| part.required_tap().is_some())
         {
             self.tap_cost = Some((slot, face, costs));
@@ -135,7 +136,10 @@ impl<L: Layout> Paying<L> {
         let (slot, face, costs) = self.tap_cost?;
         let def = s.copiable(slot).turned(t, face).face(t);
         let mut eligible = Bitboard::EMPTY;
-        for chosen in def.cost_parts(costs).filter_map(CostPart::required_tap) {
+        for chosen in def
+            .cost_parts(costs, t.keyed_grants())
+            .filter_map(CostPart::required_tap)
+        {
             eligible |=
                 crate::casting::parts::candidates(s, t, player, slot, CostAction::Tap, chosen);
         }
@@ -156,7 +160,7 @@ impl<L: Layout> Paying<L> {
             } = entry.item
             && let Some(spell) = entry.spell()
         {
-            return paying.with_tap_cost(spell.slot, face, t.def(card).face(face), costs);
+            return paying.with_tap_cost(t, spell.slot, face, t.def(card).face(face), costs);
         }
         paying
     }

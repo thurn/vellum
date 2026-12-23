@@ -12,12 +12,12 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::super::costs::{From, foretold_sets, option_sets};
+use super::super::costs::{From, foretold_sets};
 use super::super::start;
 use super::super::timing::instant_speed;
 use super::activation::activatable;
-use super::ways::{Ways, free_as_instant, free_by_rule};
-use super::{Situation, preparation, refused_on_face, special, window};
+use super::ways::{Ways, free_as_instant};
+use super::{Situation, granted, preparation, refused_on_face, special, window};
 
 /// Keeps in `most` whichever of it and `r` got further through [`refused`]'s checks, which
 /// run in the order of `progress`.
@@ -139,21 +139,22 @@ pub(super) fn cast<L: Layout>(
                 Some(r) => keep_furthest(&mut most, r),
             }
         }
-        if t.can(Capability::AlternativeCostRule)
-            && ways.may_be_free()
-            && free_by_rule(s, t, player, slot, face)
+        if t.can_either(Capability::AlternativeCostRule, Capability::KeyedCostRule)
+            && granted::castable(
+                s,
+                t,
+                now,
+                slot,
+                f,
+                face,
+                ways,
+                from,
+                in_own_hand,
+                prohibited,
+                &mut most,
+            )?
         {
-            for costs in option_sets::<false>(face, true, || in_own_hand, |_| false) {
-                let costs = costs.with_free();
-                if !ways.permitted(s, t, player, slot, face, costs) {
-                    continue;
-                }
-                let free = from.without_paying();
-                let Some(r) = check(f, costs, free, ways.increase, prohibited) else {
-                    return Ok(None);
-                };
-                keep_furthest(&mut most, r);
-            }
+            return Ok(None);
         }
     }
     for (face, costs) in special::casts(s, t, player, slot, def, ways) {

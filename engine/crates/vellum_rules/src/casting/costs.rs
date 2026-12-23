@@ -5,7 +5,8 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, Castings, Chosen, CostAction, FACE_DOWN, Face, FaceIx, ManaCost, Types, Words,
+    Ability, Castings, Chosen, CostAction, FACE_DOWN, Face, FaceIx, KeyedGrants, ManaCost, Types,
+    Words,
 };
 use crate::continuous::ability_cost;
 use crate::continuous::rule_change;
@@ -52,7 +53,7 @@ pub(super) fn announces_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free:
     match entry.item {
         StackItem::Spell {
             card, face, costs, ..
-        } => x_range_start(t.def(card).face(face), costs, free).is_some(),
+        } => x_range_start(t.def(card).face(face), costs, t.keyed_grants(), free).is_some(),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => false,
     }
 }
@@ -76,6 +77,7 @@ pub(super) fn announces_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free:
 pub(super) fn base_spell_cost(
     face: &Face,
     costs: Castings,
+    grants: &KeyedGrants,
     x: u64,
     increase: u64,
     free: bool,
@@ -83,7 +85,7 @@ pub(super) fn base_spell_cost(
     let cost = if costs.is_empty() {
         mana_cost(face, free).map_generic(u64::from)
     } else {
-        with_options(face, costs, free)
+        with_options(face, costs, grants, free)
     };
     ManaCost {
         generic: cost
@@ -113,7 +115,7 @@ pub(super) fn spell_cost<L: Layout>(
     c: &Casting<L>,
     targets: usize,
 ) -> Result<PaymentCost<L>, Full> {
-    let mut cost = base_spell_cost(face, costs, x, increase, free);
+    let mut cost = base_spell_cost(face, costs, t.keyed_grants(), x, increase, free);
     if c.cost_choice().is_some() {
         cost = super::cost_choice::with_spell_choice(face, c, cost);
     }
@@ -204,15 +206,15 @@ fn mana_cost(face: &Face, free: bool) -> ManaCost {
 /// the common path, which pays the mana cost directly.
 #[cold]
 #[inline(never)]
-fn with_options(face: &Face, costs: Castings, free: bool) -> ManaCost<u64> {
+fn with_options(face: &Face, costs: Castings, grants: &KeyedGrants, free: bool) -> ManaCost<u64> {
     let mut cost = mana_cost(face, free);
-    for o in costs.paid(face) {
+    for o in costs.paid(face, grants) {
         if o.is_alternative() {
             cost = o.cost();
         }
     }
     let mut generic = u64::from(cost.generic);
-    for o in costs.paid(face).filter(|o| !o.is_alternative()) {
+    for o in costs.paid(face, grants).filter(|o| !o.is_alternative()) {
         generic += u64::from(o.cost().generic);
         cost = cost.plus(o.cost());
     }

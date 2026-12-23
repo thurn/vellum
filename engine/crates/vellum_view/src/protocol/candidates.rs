@@ -631,7 +631,7 @@ fn cast_candidate<L: Layout>(
         Some(Msg::prompt_candidate_face_down())
     } else if let Some(card) = obs.card(slot) {
         let face = t.def(card).face(face);
-        let options = costs.paid(face);
+        let options = costs.paid(face, t.keyed_grants());
         // A flashback permission refers to this incarnation of the card. Escape uses
         // its own cost instead even when a flashback permission also exists.
         let flashback = !costs.pays_escape(face)

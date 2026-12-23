@@ -18,6 +18,9 @@ ESCAPE = 1 << 7
 GRANTED_RETRACE: int = FREE | ESCAPE
 # The mayhem an effect grants, whose cost is the card's mana cost.
 GRANTED_MAYHEM = 1 << 5
+# The bits of a cast for a keyword cost that a rule gives the spell, as Amazing Spider-Man gives
+# web-slinging. A granted retrace may set its own bits too.
+KEYED: int = FREE | GRANTED_MAYHEM
 
 # The scenario wire value of Vellum's FaceIx::DOWN.
 FACE_DOWN = 255

@@ -194,9 +194,10 @@ pub enum Malformed {
     /// An [`Ability::room`] that leads to a room its face does not have, or on a face that is
     /// no dungeon.
     Room,
-    /// A [`crate::Rewrite::EntersWithCounters`] of an amount other than a number, X, or a
-    /// count of the cards exiled with the permanent (those exiled to pay its spell's cost),
-    /// which is all the engine reads as a permanent enters.
+    /// A [`crate::Rewrite::EntersWithCounters`] of an amount other than a number, X, a
+    /// count of the cards exiled with the permanent (those exiled to pay its spell's cost), or
+    /// the mana value of the permanent returned to pay its spell's cost, which is all the
+    /// engine reads as a permanent enters.
     EntersWith,
     /// A [`Filter::Stat`] that compares with an [`crate::StatValue::Amount`] where nothing
     /// evaluates that amount: "equal to" an amount works only as a cast trigger's subject

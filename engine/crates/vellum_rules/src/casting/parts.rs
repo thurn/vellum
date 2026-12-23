@@ -134,7 +134,7 @@ fn part_listed<L: Layout>(
     if face.additional_cost.is_empty() && costs.is_empty() {
         return None;
     }
-    moving::ordered_parts(face, costs).nth(index)
+    moving::ordered_parts(t, face, costs).nth(index)
 }
 
 /// The spell or ability on top of the stack has just been paid for as the casting `c`: if a
@@ -269,12 +269,12 @@ fn spell_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    if moving::has_moving_parts(face, costs) {
+    if moving::has_moving_parts(t, face, costs) {
         return moving::payable(s, t, player, slot, face, costs);
     }
     let mut has_object_cost = false;
     let mut shares_objects = false;
-    for part in face.cost_parts(costs) {
+    for part in face.cost_parts(costs, t.keyed_grants()) {
         let fits = match part {
             CostPart::Chosen(action, chosen) => {
                 shares_objects |= has_object_cost;
@@ -282,9 +282,9 @@ fn spell_parts_payable<L: Layout>(
                 payable(s, t, player, slot, *action, chosen)
             }
             CostPart::Life(n) => life::can_pay(s, t, player, *n),
-            CostPart::PayCounters(kind, _) => {
-                counter_parts_fit(s, t, player, *kind, || face.cost_parts(costs))
-            }
+            CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
+                face.cost_parts(costs, t.keyed_grants())
+            }),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::least_spell_cost`]).
             CostPart::OneOf(alternatives) => alternatives.iter().any(|cost| {
@@ -546,7 +546,7 @@ pub(super) fn pay_substitutes<L: Layout>(
             let face = t.def(card).face(face);
             if delves(face) {
                 let cards = delve_candidates(s, t, c.player, itself(entry));
-                Some((DELVE_PART, delve_most(face, costs, cards)))
+                Some((DELVE_PART, delve_most(t, face, costs, cards)))
             } else {
                 return next_substitute(s, t, sink, c);
             }
@@ -714,7 +714,7 @@ fn pay_with_object<L: Layout>(
                 materials::pay(s, t, sink, c.player, source, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             } else if paying.left == 0 {
-                if keeps_paid(t, top(s)) {
+                if keeps_paid(t, top(s), action) {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;

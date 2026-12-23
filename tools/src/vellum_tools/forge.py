@@ -48,7 +48,7 @@ from .card_facts import (
     named_cards,
 )
 from .forge_abilities import ability_selector as ability_selector
-from .forge_casting import casting_option, placed_face, splices_onto_cast
+from .forge_casting import cast_cost, casting_option, placed_face, splices_onto_cast
 from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
 
@@ -247,7 +247,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             out["from_graveyard"] = True  # Forge casts the half by name.
             cost = None
         if cost is not None:
-            out["cost"] = cost
+            out.update(cast_cost(cards, card, costs, cost))
         if cards.forbids_spending_mana(card, face):
             out["forbids_spending_mana"] = True
         divided = cards.divided_total(card, face)

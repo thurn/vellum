@@ -170,6 +170,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::KeyedCost { .. }
         | Governed::PreventDamage
         | Governed::TakeStep(_)
         | Governed::Player(_)

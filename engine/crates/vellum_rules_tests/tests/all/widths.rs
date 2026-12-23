@@ -456,6 +456,7 @@ fn stack_mana_value_counts_every_x_and_checks_narrow_effect_amounts() {
             face: FaceIx::FRONT,
             controller: p,
             costs: Castings::NONE,
+            paid: None,
         })
     };
     let mut scratch = Scratch::new();

@@ -63,6 +63,12 @@ fixed in the same session. Newest first.
   `a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage` builds a
   view in that state.
 
+- **A permanent that enters with counters "if it was cast" for a certain cost
+  entered without them.** The condition was read of the permanent, which
+  remembers what its spell paid only after it has entered. It is now read of how
+  the permanent is entering. The rules test
+  `x_counts_as_zero_in_the_returned_creatures_mana_value` casts such a creature.
+
 - **A creature that gets a bonus for each tapped permanent kept its old size
   when one was tapped.** The engine recomputes characteristics only when
   something that a static ability reads has changed. It looked for "tapped" and

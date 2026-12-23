@@ -10,13 +10,15 @@ use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, ta
 mod assigns;
 mod blocked_by;
 mod combat;
+mod keyed;
 mod modifications;
 mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
+use keyed::keyed_cost_neighbours;
 use modifications::modifications_of;
-use small::{player_rule_neighbours, skipped_steps};
+use small::{activate_abilities, player_rule_neighbours, skipped_steps};
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -700,6 +702,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             ));
             out
         }
+        G::KeyedCost {
+            spells,
+            keyword,
+            cost,
+        } => keyed_cost_neighbours(spells, keyword, cost),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads.
         G::PreventDamage | G::Goaded => Vec::new(),
@@ -767,28 +774,4 @@ fn objects_of(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbou
         .into_iter()
         .map(|(name, objects)| (name, build(objects)))
         .collect()
-}
-
-/// The neighbours of a prohibition on activating abilities: mana abilities stopped or not, and
-/// of a filter, the same prohibition on other permanents.
-fn activate_abilities(sources: AbilitySources, mana_abilities: bool) -> Neighbours<Governed> {
-    let mut out = vec![(
-        format!("mana abilities {}", !mana_abilities),
-        Governed::ActivateAbilities {
-            sources,
-            mana_abilities: !mana_abilities,
-        },
-    )];
-    if let AbilitySources::Matching(filter) = sources {
-        out.extend(filters(filter).into_iter().map(|(name, f)| {
-            (
-                name,
-                Governed::ActivateAbilities {
-                    sources: AbilitySources::Matching(f),
-                    mana_abilities,
-                },
-            )
-        }));
-    }
-    out
 }

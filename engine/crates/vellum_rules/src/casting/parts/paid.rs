@@ -25,24 +25,34 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
     }
 }
 
-/// Whether `entry` is an activated ability whose effect reads what its cost took
-/// ([`vellum_card::Objects::Paid`]), which the card table allows only of an ability whose
-/// cost has one chosen part, of one object (`vellum_kernel`'s `payable::keeps_paid_object`).
+/// Whether the stack keeps what the part of `entry`'s cost that does `action` took
+/// ([`vellum_card::Objects::Paid`]). An activated ability keeps it where its effect reads it,
+/// which the card table allows only of an ability whose cost has one chosen part, of one object
+/// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
+/// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
+/// that reads it.
 #[inline]
-pub(super) fn keeps_paid<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+pub(super) fn keeps_paid<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    action: CostAction,
+) -> bool {
     t.can(Capability::ReadsPaid)
-        && matches!(entry.item, StackItem::Activated { .. })
-        && entry
-            .ability_in(t)
-            .is_some_and(vellum_card::Ability::names_paid)
+        && match entry.item {
+            StackItem::Spell { .. } => action == CostAction::ReturnToHand,
+            StackItem::Activated { .. } => entry
+                .ability_in(t)
+                .is_some_and(vellum_card::Ability::names_paid),
+            StackItem::Triggered { .. } => false,
+        }
 }
 
-/// Records on the ability being activated the one object its cost chose, before the cost
-/// does its action to it (see [CR 608.2k]): "If an ability's effect refers to a specific
+/// Records on the spell or ability being cast or activated the one object its cost chose,
+/// before the cost does its action to it (see [CR 608.2k]): "If an ability's effect refers to a specific
 /// untargeted object that has been previously referred to by that ability's cost or trigger
 /// condition, it still affects that object even if the object has changed characteristics."
-/// A permanent about to be sacrificed keeps its last-known information, which its effect
-/// reads once it is gone (see CR 608.2h).
+/// A permanent about to be sacrificed or returned to a hand keeps its last-known information,
+/// which its effect reads once it is gone (see CR 608.2h).
 ///
 /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
 #[cold]
@@ -57,7 +67,7 @@ pub(super) fn record_paid<L: Layout>(
     let Some(slot) = chosen.sole() else {
         return Ok(());
     };
-    if action == CostAction::Sacrifice
+    if matches!(action, CostAction::Sacrifice | CostAction::ReturnToHand)
         && let Some(permanent) = s.permanent_at(slot)
     {
         crate::continuous::layers::refresh(s, t, sink)?;

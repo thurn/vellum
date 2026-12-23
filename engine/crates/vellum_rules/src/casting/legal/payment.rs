@@ -196,8 +196,10 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
 ) -> Option<u8> {
     let player = now.player;
     let face = s.copiable(slot).turned(t, face_index).face(t);
-    let x = x.unwrap_or_else(|| u64::from(x_range_start(face, costs, free).unwrap_or(0)));
-    let base = base_spell_cost(face, costs, x, increase.into(), free);
+    let x = x.unwrap_or_else(|| {
+        u64::from(x_range_start(face, costs, t.keyed_grants(), free).unwrap_or(0))
+    });
+    let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
     let max = base.phyrexian();
     if max == 0 {
         return (start == 0).then_some(0);

@@ -544,6 +544,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::KeyedCost { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)

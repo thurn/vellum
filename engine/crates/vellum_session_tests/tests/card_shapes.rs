@@ -745,3 +745,43 @@ fn a_saved_activation_records_which_permanent_is_monstrous() {
     .unwrap_or_else(|e| panic!("{e}"));
     assert!(checked, "the monstrous Colossus could activate again");
 }
+
+/// A creature that prints web-slinging, beside a permanent that gives it another web-slinging
+/// cost, is offered both, and a save tells the two casts apart.
+#[test]
+fn a_saved_cast_tells_a_printed_web_slinging_from_a_given_one() {
+    use vellum_engine::{Choice, Opt};
+    use vellum_scenario::prelude::ME;
+    use vellum_scenario::{P0, Permanent, Scenario};
+    use vellum_session::save::Act;
+
+    const LANDS: &[&str] = &[
+        names::MOUNTAIN,
+        names::FOREST,
+        names::PLAINS,
+        names::ISLAND,
+        names::FOREST,
+    ];
+    const SCENARIO: Scenario = Scenario::new("Two web-slinging costs")
+        .battlefield(P0, LANDS)
+        .permanents(
+            P0,
+            &[Permanent::new(names::PETER_PARKER).transformed().tapped()],
+        )
+        .hand(P0, &[names::SCARLET_SPIDER_BEN_REILLY])
+        .actions(&[ME.casts(names::SCARLET_SPIDER_BEN_REILLY)]);
+    let mut casts: Vec<Act> = Vec::new();
+    vellum_scenario::visit(&CARDS, &SCENARIO, |t, s, d| {
+        for choice in (0..u16::try_from(d.len()).unwrap()).map(Choice) {
+            if let Some(Opt::Cast { .. }) = d.candidates.option(choice) {
+                let act = Act::of(t, s, d, choice);
+                let json = serde_json::to_value(&act).unwrap();
+                assert_eq!(serde_json::from_value::<Act>(json).unwrap(), act);
+                casts.push(act);
+            }
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(casts.len(), 3, "its mana cost and two web-slinging costs");
+    assert!(casts[0] != casts[1] && casts[1] != casts[2] && casts[0] != casts[2]);
+}

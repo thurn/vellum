@@ -152,7 +152,7 @@ pub(super) fn option_sets_for<
         let mut from_graveyard = false;
         let mut foretelling = false;
         let mut windowed = false;
-        for option in costs.paid(face) {
+        for option in costs.listed(face) {
             // A face's permission to cast its card from a graveyard using one of its options,
             // as "You may cast this card from your graveyard using its blitz ability.", makes
             // that option a way to cast it from there.

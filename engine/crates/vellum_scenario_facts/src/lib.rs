@@ -17,7 +17,9 @@ use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 mod arrival;
 mod costs;
 mod parts;
-use parts::{casting_facts, mana_facts, mana_text, take_fact, target_facts};
+use parts::{
+    KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, take_fact, target_facts,
+};
 #[cfg(test)]
 mod tests;
 
@@ -47,6 +49,10 @@ pub struct FaceFacts {
     pub grants: Vec<AbilityFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub casting: Vec<CastingFacts>,
+    /// The keyword costs its rule changes give spells ("each legendary spell you cast ... has
+    /// web-slinging {G}{W}{U}").
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gives_keyed: Vec<KeyedFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub additional_cost: Vec<PartFacts>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -385,6 +391,7 @@ fn face_facts(name: &'static str, face: &'static Face, transformed: bool) -> Fac
             .enumerate()
             .map(|(bit, &option)| casting_facts(bit, option))
             .collect(),
+        gives_keyed: keyed_facts(face),
         cast_condition: vellum_card::render::render_cast_condition(face, name),
         additional_cost: face.additional_cost.iter().map(part_facts).collect(),
     }

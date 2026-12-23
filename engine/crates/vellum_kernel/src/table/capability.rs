@@ -488,10 +488,11 @@ pub enum Capability {
     /// {1}" and forage are, so casting and activating ask which alternative is paid before the
     /// total cost is found.
     CostChoices,
-    /// An activated ability's effect reads what its cost took (`vellum_card`'s
-    /// `Objects::Paid`), as station's "the tapped creature's power" and "the sacrificed
-    /// creature's toughness" do, so a permanent such an ability's stack entry names keeps its
-    /// last-known information as it leaves the battlefield.
+    /// An activated ability's effect, or a replacement as a spell's permanent enters, reads
+    /// what its cost took (`vellum_card`'s `Objects::Paid`), as station's "the tapped
+    /// creature's power", "the sacrificed creature's toughness" and web-slinging's "the
+    /// returned creature" do, so a permanent such a stack entry names keeps its last-known
+    /// information as it leaves the battlefield.
     ReadsPaid,
     /// An ability asks whether a permanent is saddled (`vellum_card`'s `Filter::Saddled`), as
     /// Caustic Bronco's attack trigger does of itself, so a saddled permanent that an ability
@@ -569,9 +570,12 @@ pub enum Capability {
     /// ([`vellum_card::TargetSpec::sharing`]), so a target of one that leaves the battlefield
     /// keeps its last-known information.
     SharingTargets,
+    /// A card has a static ability that gives some spells a keyword cost, such as
+    /// web-slinging, so casting offers that way.
+    KeyedCostRule,
 }
 
-const _: () = assert!((Capability::SharingTargets as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::KeyedCostRule as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

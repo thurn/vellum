@@ -68,7 +68,7 @@ pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
     if costs.is_empty() {
         return None;
     }
-    costs.paid(face).find_map(|option| {
+    costs.listed(face).find_map(|option| {
         let CastingOption::Reduced { keyword, parts, .. } = option else {
             return None;
         };

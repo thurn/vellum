@@ -53,12 +53,17 @@ impl<L: Layout> std::hash::Hash for StackItem<L> {
                 card,
                 face,
                 costs,
+                paid,
             } => {
                 object.hash(h);
                 controller.hash(h);
                 card.hash(h);
                 face.hash(h);
                 costs.hash(h);
+                // What a cost took, only where a permanent reads it as it enters.
+                if let Some(paid) = paid {
+                    paid.hash(h);
+                }
             }
             StackItem::Activated { of, modes, paid } => {
                 of.hash(h);

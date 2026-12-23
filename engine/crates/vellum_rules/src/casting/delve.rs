@@ -79,7 +79,7 @@ pub(super) fn delve_pays<L: Layout>(
 ) -> bool {
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
-    let most = delve_most(face_ref, costs, cards);
+    let most = delve_most(t, face_ref, costs, cards);
     if let Some(part) = convoke::part_of(face_ref) {
         return convoke::convoke_pays(
             s,
@@ -120,7 +120,7 @@ pub(super) fn pays_without_mana<L: Layout>(
     }
     if delves(face) && cost.generic != L::Mana::default() {
         let cards = delve_candidates(s, t, player, slot);
-        cost = after_delving::<L>(cost, delve_most(face, costs, cards));
+        cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
     }
     cost.is_zero()
         || convoke::part_of(face).is_some_and(|part| convoke::objects_pay(s, player, part, cost))
@@ -238,9 +238,14 @@ pub(super) fn delve_candidates<L: Layout>(
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 /// [`ESCAPE_EXILES`]: crate::card::ESCAPE_EXILES
-pub(super) fn delve_most<S: SlotId>(face: &Face, costs: Castings, cards: Bitboard<S>) -> u8 {
+pub(super) fn delve_most<S: SlotId>(
+    t: &GameTable,
+    face: &Face,
+    costs: Castings,
+    cards: Bitboard<S>,
+) -> u8 {
     let held: u32 = face
-        .cost_parts(costs)
+        .cost_parts(costs, t.keyed_grants())
         .map(|part| match part {
             CostPart::Chosen(
                 _,

@@ -404,6 +404,17 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         )),
         Capability::LibraryTop,
     );
+    if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
+        found |= Capability::KeyedCostRule.bit();
+        found |= Capabilities::when(
+            keyword.parts().iter().any(CostPart::requires_permanent),
+            Capability::UsesPermanentToCast,
+        );
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+        if let Some(condition) = keyword.condition() {
+            found |= facts_read_by_condition(condition);
+        }
+    }
     if let Governed::Player(changes) = rule.what {
         found |=
             Capabilities::when(

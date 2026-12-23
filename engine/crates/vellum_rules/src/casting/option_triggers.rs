@@ -33,6 +33,7 @@ pub(super) fn trigger_on_cast<L: Layout>(s: &mut State<L>, t: &GameTable) -> Res
         card,
         face,
         costs,
+        ..
     } = super::steps::top(s).item
     else {
         return Ok(());

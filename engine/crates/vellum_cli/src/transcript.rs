@@ -336,7 +336,7 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
             }
             let spell = s.copiable(slot).turned(t, face);
             let mut text = format!("cast {}", spell.name(t));
-            for option in costs.paid(spell.face(t)) {
+            for option in costs.paid(spell.face(t), t.keyed_grants()) {
                 text.push_str(option_words(option));
             }
             text

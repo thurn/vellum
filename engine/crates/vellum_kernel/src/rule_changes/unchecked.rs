@@ -28,4 +28,7 @@ pub enum Unchecked {
     /// The game's cards name more rule changes than a set of them holds
     /// ([`Rules::CAPACITY`]).
     Rules,
+    /// The game's cards give spells more different keyword costs than a cast can name
+    /// ([`vellum_card::KeyedGrants::MOST`]).
+    KeyedGrants,
 }

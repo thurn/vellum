@@ -385,7 +385,7 @@ impl Policy<'_> {
             return 0;
         }
         let mut v = i32::from(info.value);
-        for option in costs.paid(f) {
+        for option in costs.paid(f, self.t.keyed_grants()) {
             v += match option {
                 // Escape and flashback: a card back from the graveyard, for its cost. Mutate:
                 // a cheaper creature whose mutate ability triggers, on one already there.
@@ -436,7 +436,7 @@ impl Policy<'_> {
         // ([CR 702.96a](https://yawgatog.com/resources/magic-rules/#R70296a)): "change its
         // text by replacing all instances of the word 'target' with the word 'each.'"
         let overloaded = costs
-            .paid(f)
+            .paid(f, self.t.keyed_grants())
             .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if overloaded
             && let Some(spec) = f.spell_ability().and_then(|a| a.targets().first())

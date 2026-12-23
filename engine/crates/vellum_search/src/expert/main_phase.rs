@@ -272,7 +272,7 @@ impl<L: Layout> Expert<'_, L> {
         }
         // Overloaded, a removal spell is a sweeper, weighed as the rollout policy does.
         let overloaded = costs
-            .paid(f)
+            .listed(f)
             .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if !overloaded && let Some(removal) = self.removal_score(slot, name, face, -1) {
             // Instant-speed removal waits for an attacker or the end step unless its target
@@ -304,7 +304,7 @@ impl<L: Layout> Expert<'_, L> {
         }
         // Subtlety's evoke is two cards for its enters ability, which answers only a spell.
         if costs
-            .paid(f)
+            .listed(f)
             .any(|o| matches!(o, CastingOption::Evoke { .. }))
         {
             return 0;

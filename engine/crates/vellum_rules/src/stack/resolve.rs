@@ -657,7 +657,7 @@ pub(super) fn finish_spell<L: Layout>(
 /// [CR 702.140a]: https://yawgatog.com/resources/magic-rules/#R702140a
 pub(super) fn mutating<L: Layout>(face: &Face, entry: &StackEntry<L>) -> bool {
     !entry.costs().is_empty()
-        && (entry.costs().paid(face)).any(|o| matches!(o, CastingOption::Mutate { .. }))
+        && (entry.costs().listed(face)).any(|o| matches!(o, CastingOption::Mutate { .. }))
 }
 
 /// A permanent spell resolves, entering with what it was cast with: kicked, its offspring
@@ -703,12 +703,15 @@ pub(super) fn enter_battlefield<L: Layout>(
         ..Entry::default()
     };
     if !entry.costs().is_empty() {
-        how.paid = entry.costs().kinds(face);
-        for option in entry.costs().paid(face) {
+        how.paid = entry.costs().kinds(face, t.keyed_grants());
+        for option in entry.costs().listed(face) {
             if let CastingOption::Impending { counters, .. } = option {
                 how.counters = Some((CounterKind::Time, counters.into()));
             }
         }
+    }
+    if entry.paid().is_some() {
+        how.returned = crate::interpret::returned_mana_value(s, t, entry)?;
     }
     if t.can(Capability::ManaSpent) {
         crate::casting::carry_mana_spent(s, t, spell.slot, entry.card(), entry.face(), &mut how);

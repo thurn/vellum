@@ -45,8 +45,9 @@ fn supplies_cost_objects(part: &CostPart) -> bool {
     returns_to_hand(part) || moves_to_graveyard(part)
 }
 
-pub(super) fn has_moving_parts(face: &Face, costs: Castings) -> bool {
-    face.cost_parts(costs).any(supplies_cost_objects)
+pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> bool {
+    face.cost_parts(costs, t.keyed_grants())
+        .any(supplies_cost_objects)
 }
 
 /// Return permanents before paying costs that use cards from hand. Pay sacrifices and
@@ -54,18 +55,19 @@ pub(super) fn has_moving_parts(face: &Face, costs: Castings) -> bool {
 /// and says "Partial payments are not allowed."
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-pub(super) fn ordered_parts(
-    face: &Face,
+pub(super) fn ordered_parts<'a>(
+    t: &'a GameTable,
+    face: &'a Face,
     costs: Castings,
-) -> impl Iterator<Item = &'static CostPart> + '_ {
-    face.cost_parts(costs)
+) -> impl Iterator<Item = &'static CostPart> + use<'a> {
+    face.cost_parts(costs, t.keyed_grants())
         .filter(|part| returns_to_hand(part))
         .chain(
-            face.cost_parts(costs)
+            face.cost_parts(costs, t.keyed_grants())
                 .filter(|part| moves_to_graveyard(part)),
         )
         .chain(
-            face.cost_parts(costs)
+            face.cost_parts(costs, t.keyed_grants())
                 .filter(|part| !supplies_cost_objects(part)),
         )
 }
@@ -88,7 +90,7 @@ pub(super) fn payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    let parts = collect_parts::<L>(ordered_parts(face, costs))?;
+    let parts = collect_parts::<L>(ordered_parts(t, face, costs))?;
     Payment { t, player, spell }.can_finish(s, parts.as_slice())
 }
 
@@ -114,10 +116,10 @@ pub(super) fn completable_choices<L: Layout>(
         return Ok(able);
     };
     let face = t.def(card).face(face);
-    if !has_moving_parts(face, costs) {
+    if !has_moving_parts(t, face, costs) {
         return Ok(able);
     }
-    let parts = collect_parts::<L>(ordered_parts(face, costs).skip(usize::from(paying.part)))?;
+    let parts = collect_parts::<L>(ordered_parts(t, face, costs).skip(usize::from(paying.part)))?;
     // The alternative chosen of a choice of costs is paid alone: its objects are not shared
     // out with the other parts'.
     if let Some(CostPartRef(CostPart::OneOf(_))) = parts.as_slice().first() {
@@ -369,8 +371,11 @@ fn remember_attacked<L: Layout>(
     let entry = top(s);
     let enters_attacking = if let Some(spell) = entry.spell() {
         let face = t.def(entry.card()).face(entry.face());
-        let sneak =
-            !face.is_instant_or_sorcery() && entry.costs().kinds(face).contains(CastingKind::Sneak);
+        let sneak = !face.is_instant_or_sorcery()
+            && entry
+                .costs()
+                .kinds(face, t.keyed_grants())
+                .contains(CastingKind::Sneak);
         sneak.then_some(spell.slot)
     } else {
         let ninjutsu = entry.ability_in(t).is_some_and(|ability| {
@@ -503,7 +508,7 @@ pub(super) fn parts_share_enough<L: Layout>(
     let mut counted: [(Zone, u32, Bitboard<L::Slot>); MOST] =
         [(Zone::Graveyard, 0, Bitboard::EMPTY); MOST];
     let mut len = 0;
-    for part in face.cost_parts(costs) {
+    for part in face.cost_parts(costs, t.keyed_grants()) {
         if let CostPart::Chosen(action, chosen) = part
             && let Measure::Count(n) = chosen.measure
             && len < MOST

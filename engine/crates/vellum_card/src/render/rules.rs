@@ -256,6 +256,11 @@ impl Ctx {
                 return format!("{who} may cast {spells} from the top of {whose} library");
             }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
+            Governed::KeyedCost {
+                spells,
+                keyword,
+                cost,
+            } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(
@@ -406,6 +411,7 @@ impl Ctx {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
+            | Governed::KeyedCost { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
@@ -554,7 +560,7 @@ impl Ctx {
             } else {
                 "they"
             };
-            let price = super::words::mana_text(cost);
+            let price = super::words::mana_text_in_pair_order(cost);
             return format!(
                 "{who} may pay {price} rather than pay the mana cost for {noun} {caster} cast"
             );
@@ -763,33 +769,5 @@ impl Ctx {
         };
         let designation = if prepared { "prepared" } else { "unprepared" };
         format!("{} {verb} {designation}", self.objects(objects))
-    }
-
-    /// "This creature can't attack unless defending player controls an Island"
-    /// ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
-    fn attack_restriction(
-        &mut self,
-        attackers: Objects,
-        unless_defender_controls: Option<Filter>,
-        when: When,
-    ) -> String {
-        // "Creatures you control can't attack.": a rule about a set names it without "all".
-        let creatures = if let Objects::All { filter, .. } = attackers {
-            self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
-        } else {
-            self.objects(attackers)
-        };
-        let unless = unless_defender_controls.map_or(String::new(), |filter| {
-            let permanent = self
-                .noun(filter, Kind::Permanent)
-                .indefinite(Kind::Permanent);
-            format!(" unless defending player controls {permanent}")
-        });
-        match when {
-            When::Never => format!("{creatures} can't attack{unless}"),
-            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
-                format!("{creatures} can attack only at a changed time")
-            }
-        }
     }
 }

@@ -52,6 +52,7 @@ import forge.game.cost.ICostVisitor;
 import forge.game.cost.PaymentDecision;
 import forge.game.keyword.Keyword;
 import forge.card.mana.ManaAtom;
+import forge.card.mana.ManaCost;
 import forge.game.mana.Mana;
 import forge.game.mana.ManaPool;
 import forge.game.phase.PhaseHandler;
@@ -1355,6 +1356,9 @@ public final class VellumForgeHarness {
                     break;
                 }
                 boolean conditional = "ConditionalAlternative".equals(cost);
+                if (step.has("given_mana") && !costsMana(sa, step.get("given_mana").getAsString())) {
+                    continue; // The same keyword as the card prints it, for another cost.
+                }
                 if (alternative && cost != null && (conditional
                         ? sa.canPlay()
                         // Forge has no alternative cost named for cleave: its cleave cast is
@@ -1404,6 +1408,13 @@ public final class VellumForgeHarness {
             }
             conspirePayment = step.has("tap-cost") ? costPicks(step, "tap-cost") : null;
             return chosen;
+        }
+
+        /** Whether the spell costs as much mana, of the same colors, as `mana`, such as "{W}{U}". */
+        static boolean costsMana(SpellAbility spell, String mana) {
+            ManaCost wanted = new ManaCost(mana.replace("}{", " ").replace("{", "").replace("}", ""));
+            ManaCost paid = spell.getPayCosts().getTotalMana();
+            return paid.getCMC() == wanted.getCMC() && paid.getColorProfile() == wanted.getColorProfile();
         }
 
         static List<OptionalCostValue> optionalCosts(SpellAbility spell, String cost) {

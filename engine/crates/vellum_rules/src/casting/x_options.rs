@@ -43,7 +43,7 @@ pub(super) fn x_options<L: Layout>(
     let least = u64::from(match entry.item {
         StackItem::Spell {
             card, face, costs, ..
-        } => x_range_start(t.def(card).face(face), costs, c.free()).unwrap_or(0),
+        } => x_range_start(t.def(card).face(face), costs, t.keyed_grants(), c.free()).unwrap_or(0),
         // "X can't be 0" on an ability (see CR 107.3a).
         StackItem::Activated { .. } | StackItem::Triggered { .. } => {
             entry.ability_in(t).map_or(0, vellum_card::Ability::least_x)

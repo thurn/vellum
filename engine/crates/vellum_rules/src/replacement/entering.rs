@@ -18,7 +18,7 @@ mod choose;
 mod others;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Amount, ChosenKind, Filter, Prompt};
+use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects, Prompt};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::query::Copiable;
@@ -163,7 +163,9 @@ pub(super) fn entering<L: Layout>(
         // A replacement applies only while its ability's condition holds, read as the
         // permanent would enter: bloodthirst's "If an opponent was dealt damage this turn"
         // (see CR 702.54a).
-        if ability.condition().is_some() && !condition_holds(s, t, slot, controller, ability) {
+        if ability.condition().is_some()
+            && !condition_holds(s, t, slot, controller, &entry, ability)
+        {
             continue;
         }
         match replacement.rewrite {
@@ -203,6 +205,9 @@ pub(super) fn entering<L: Layout>(
             // of its multikicker payments (see CR 702.33c); a permanent not cast counts none.
             Rewrite::EntersWithCounters(kind, Amount::TimesKicked) => {
                 entry.counters = Some((kind, s.times_kicked(slot)));
+            }
+            Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
+                entry.counters = Some((kind, entry.returned));
             }
             Rewrite::EntersWithCounters(kind, &amount) => {
                 entry.counters = Some((kind, exiled_to_pay(s, t, slot, amount)?.into()));
@@ -272,7 +277,7 @@ pub(super) fn entering<L: Layout>(
 }
 
 /// The value of `amount`, a count of the cards exiled with the object in `slot`, as it enters
-/// the battlefield. The card table accepts no other amount of counters but a number and X. The
+/// the battlefield. The other amounts of counters the card table accepts are read before this. The
 /// object is still the spell, so the cards linked to it are the ones exiled to pay its cost,
 /// which the permanent will count as exiled with it (see [CR 607.2q]): "The second ability
 /// refers only to cards exiled to pay the cost of the spell that became that permanent." Only
@@ -747,7 +752,10 @@ fn sunburst<L: Layout>(
 }
 
 /// Whether the condition of `ability`, a replacement of the object in `slot` entering under
-/// `controller`, holds as it would enter.
+/// `controller`, holds as it would enter. Which costs its spell paid is read of how it enters:
+/// the permanent does not remember them yet. (See [CR 702.33d] for "if it was kicked".)
+///
+/// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
 #[cold]
 #[inline(never)]
 fn condition_holds<L: Layout>(
@@ -755,9 +763,13 @@ fn condition_holds<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     controller: Seat,
+    entry: &Entry<L>,
     ability: &Ability,
 ) -> bool {
-    ability
-        .condition()
-        .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, controller, condition))
+    match ability.condition() {
+        None => true,
+        Some(&Condition::Paid(kind)) => entry.paid.contains(kind),
+        Some(&Condition::Not(&Condition::Paid(kind))) => !entry.paid.contains(kind),
+        Some(condition) => crate::interpret::holds_for(s, t, slot, controller, condition),
+    }
 }

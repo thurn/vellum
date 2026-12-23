@@ -834,7 +834,7 @@ impl Expert<'_> {
             return 0;
         };
         let evoke = costs
-            .paid(self.p.t.def(card).front())
+            .paid(self.p.t.def(card).front(), self.p.t.keyed_grants())
             .any(|o| matches!(o, CastingOption::Evoke { .. }));
         match evoke {
             false if threat >= MAJOR => 160,
@@ -1150,7 +1150,7 @@ impl Expert<'_> {
         }
         // Overloaded, a removal spell is a sweeper, weighed as the rollout policy does.
         let overloaded = costs
-            .paid(f)
+            .paid(f, self.p.t.keyed_grants())
             .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if !overloaded && let Some(removal) = self.removal_score(slot, name, face, -1) {
             // Instant-speed removal waits for an attacker or the end step unless its target
@@ -1182,7 +1182,7 @@ impl Expert<'_> {
         }
         // Subtlety's evoke is two cards for its enters ability, which answers only a spell.
         if costs
-            .paid(f)
+            .paid(f, self.p.t.keyed_grants())
             .any(|o| matches!(o, CastingOption::Evoke { .. }))
         {
             return 0;
@@ -1339,7 +1339,7 @@ impl Expert<'_> {
     /// The mana we would have left after casting face `f` with the casting options `costs`.
     fn mana_after(&self, f: &Face, costs: Castings) -> i32 {
         let mut cost = i32::from(f.cost.mana_value());
-        for option in costs.paid(f) {
+        for option in costs.paid(f, self.p.t.keyed_grants()) {
             match option {
                 CastingOption::Kicker { cost: c, min_x, .. } => {
                     cost += i32::from(c.mana_value() + min_x);

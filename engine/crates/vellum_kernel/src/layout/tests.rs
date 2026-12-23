@@ -150,6 +150,7 @@ fn large_stack_x_memo_x_and_opt_number_exceed_32_bit_and_reject_small_relayout()
         card: LargeCardIx::FIRST,
         face: FaceIx::FRONT,
         costs: Castings::NONE,
+        paid: None,
     });
     entry.x = big_x;
     assert_eq!(spell_mana_value(&t, &entry), big_x);

@@ -95,6 +95,15 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
         matches!(rule.when, crate::When::Never)
             && !zones.is_empty()
             && crate::ZoneSet::ALL.includes(zones)
+    } else if let Some(rule) = rule
+        && let crate::Governed::KeyedCost { keyword, cost, .. } = rule.what
+    {
+        // A keyword that is a way to cast from a graveyard, or in a window of its own, is
+        // found on the face that prints it, and no code asks for the X of a granted cost.
+        matches!(rule.when, crate::When::AsUsual)
+            && keyword.alternative()
+            && keyword.window().is_none()
+            && cost.x == 0
     } else {
         true
     }

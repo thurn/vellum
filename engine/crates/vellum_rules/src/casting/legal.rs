@@ -32,6 +32,7 @@ mod cast_condition;
 mod castable;
 mod copies;
 mod costed;
+mod granted;
 mod others;
 mod payment;
 mod preparation;
@@ -191,7 +192,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let player = now.player;
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
     let spell = || s.copiable(slot).turned(t, face_index);
-    let min_x = || u64::from(x_range_start(face, costs, from.free()).unwrap_or(0));
+    let min_x =
+        || u64::from(x_range_start(face, costs, t.keyed_grants(), from.free()).unwrap_or(0));
     if !timing_checked && !in_time(s, t, now, face, from) {
         return Some(Refusal::Timing { by: None });
     }
@@ -214,7 +216,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // once for the decision, first, and the targets, which read the battlefield, last.
     // [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "A player can't pay a
     // cost without having the necessary resources to pay it fully."
-    let least = x_range_start(face, costs, free);
+    let least = x_range_start(face, costs, t.keyed_grants(), free);
     let cost_refusal = |x, base| {
         let cost = now.apply_spell_cost(s, t, slot, face, x, base);
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
@@ -276,7 +278,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         None
     };
     let base = |x| {
-        let base = base_spell_cost(face, costs, x, increase.into(), free);
+        let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
         super::cost_choice::least_spell_cost(s, t, player, slot, face, base)
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
@@ -463,6 +465,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
             if sneak && ways.plain && !ways.alternative {
                 window::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
             }
+            granted::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
             if free_rule || ways.has_extra() {
                 if free_rule && ways.may_be_free() {
                     free_options(s, t, now, slot, f, ways, from, &in_own_hand, out)?;

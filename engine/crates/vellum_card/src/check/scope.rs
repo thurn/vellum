@@ -142,7 +142,8 @@ impl Scope<'_> {
                     | Amount::X
                     | Amount::Count(
                         Objects::ExiledWithThis | Objects::Matching(Objects::ExiledWithThis, _),
-                    ),
+                    )
+                    | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand)),
                 )
                 | Rewrite::Instead
                 | Rewrite::Dredge(_)

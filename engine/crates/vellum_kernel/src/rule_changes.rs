@@ -12,7 +12,8 @@
 //! Implements: none. Classifies and indexes rule changes described by card definitions.
 
 use vellum_card::{
-    AbilityKind, AbilitySources, CardDef, Condition, Face, Filter, Governed, Players, RuleChange,
+    AbilityKind, AbilitySources, CardDef, Condition, Face, Filter, Governed, KeyedGrant,
+    KeyedGrants, Players, RuleChange,
 };
 
 mod kinds;
@@ -32,6 +33,8 @@ pub use kind::RuleKind;
 #[derive(Clone, Debug)]
 pub(crate) struct RuleChanges {
     list: Vec<&'static RuleChange>,
+    /// The keyword costs they give spells ([`Governed::KeyedCost`]), each once.
+    pub(crate) keyed_grants: KeyedGrants,
     of_kind: [Rules; RuleKind::COUNT],
     /// Those that govern casting every spell, whatever it is.
     of_every_spell: Rules,
@@ -74,6 +77,7 @@ impl Default for RuleChanges {
             changes_x_options: false,
             looks_at_library_top: false,
             conditions: Vec::new(),
+            keyed_grants: KeyedGrants::NONE,
         }
     }
 }
@@ -89,6 +93,11 @@ impl RuleChanges {
         let kind = RuleKind::of(rule)?;
         if self.list.len() == Rules::CAPACITY {
             return Err(Unchecked::Rules);
+        }
+        if let Governed::KeyedCost { keyword, cost, .. } = rule.what
+            && !self.keyed_grants.add(KeyedGrant { keyword, cost })
+        {
+            return Err(Unchecked::KeyedGrants);
         }
         let id = RuleId(u8::try_from(self.list.len()).expect("fewer than 64 rule changes"));
         self.list.push(rule);

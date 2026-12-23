@@ -413,6 +413,7 @@ fn choose_new_targets<L: Layout>(
         card: copy.card(),
         face: copy.face(),
         costs: copy.costs(),
+        paid: copy.paid(),
     };
     let colors = game
         .table
@@ -645,6 +646,7 @@ fn put_copy<L: Layout>(
         card,
         face,
         costs: copy.costs(),
+        paid: copy.paid(),
     };
     if L::Batch::SUPPORTED {
         copy.batch = L::Batch::of(batch_count, false).expect("spell copy batch count >= 1");

@@ -115,12 +115,13 @@ fn numbers() {
         (Capability::AbilityTriggers, 142),
         (Capability::ReadsGranter, 143),
         (Capability::SharingTargets, 144),
+        (Capability::KeyedCostRule, 145),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::SharingTargets as u32) < Capabilities::BITS);
+    assert!((Capability::KeyedCostRule as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),

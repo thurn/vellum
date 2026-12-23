@@ -1,11 +1,11 @@
 //! Small rule-change neighbour tables split out of `continuous.rs`.
 
 use vellum_card::{
-    Ability, Added, DamageMatch, Filter, Governed, ManaChange, ManaColor, PlayerRules, Recipients,
-    Replaced, Tapped, Types,
+    Ability, AbilitySources, Added, DamageMatch, Filter, Governed, ManaChange, ManaColor,
+    PlayerRules, Recipients, Replaced, Tapped, Types,
 };
 
-use super::{Kind, Neighbours, costs, leak};
+use super::{Kind, Neighbours, costs, filters, leak};
 
 pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
     let bits = [
@@ -211,6 +211,33 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
             }
             Recipients::Players(_) => {}
         }
+    }
+    out
+}
+
+/// The neighbours of a prohibition on activating abilities: mana abilities stopped or not, and
+/// of a filter, the same prohibition on other permanents.
+pub(super) fn activate_abilities(
+    sources: AbilitySources,
+    mana_abilities: bool,
+) -> Neighbours<Governed> {
+    let mut out = vec![(
+        format!("mana abilities {}", !mana_abilities),
+        Governed::ActivateAbilities {
+            sources,
+            mana_abilities: !mana_abilities,
+        },
+    )];
+    if let AbilitySources::Matching(filter) = sources {
+        out.extend(filters(filter).into_iter().map(|(name, f)| {
+            (
+                name,
+                Governed::ActivateAbilities {
+                    sources: AbilitySources::Matching(f),
+                    mana_abilities,
+                },
+            )
+        }));
     }
     out
 }

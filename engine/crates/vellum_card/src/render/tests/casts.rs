@@ -1,8 +1,11 @@
+use super::one_face;
+use crate::characteristics::Types;
+use crate::definition::{CardDef, Face};
 use crate::prelude::{
     Ability, Amount, Comparison, Condition, CounterKind, Effect, Filter, Objects, Players, Trigger,
     counter, mana,
 };
-use crate::render::render_ability;
+use crate::render::{render, render_ability};
 
 /// Chalice of the Void's second ability: a cast trigger whose spell's mana value is compared
 /// with an amount read for the artifact ([`crate::StatValue::Amount`]).
@@ -70,5 +73,54 @@ fn a_fixed_cast_limit_renders_the_first_prohibited_mana_value() {
     assert_eq!(
         render_ability(&LIMIT),
         "Noncreature spells with mana value 4 or greater can't be cast."
+    );
+}
+
+/// Amazing Spider-Man's web-slinging for other spells.
+#[test]
+fn a_given_keyword_cost_renders_as_oracle_text() {
+    static GIVEN: crate::RuleChange = crate::RuleChange::spells_have(
+        crate::Players::You,
+        Filter::All(&[
+            Filter::Supertypes(crate::Supertypes::LEGENDARY),
+            Filter::Colored,
+        ]),
+        crate::CostKeyword::WebSlinging,
+        crate::mana("{G}{W}{U}"),
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&GIVEN)),
+        "Each legendary spell you cast that's one or more colors has web-slinging {G}{W}{U}."
+    );
+}
+
+/// The creature that Scarlet Spider's web-slinging returned.
+#[test]
+fn a_creature_a_keyword_cost_returned_renders_as_oracle_text() {
+    static RETURNED: CardDef = one_face(
+        "Test Spider",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .casting(&[crate::CastingOption::keyed(
+                crate::CostKeyword::WebSlinging,
+                crate::mana("{R}{G}"),
+            )])
+            .abilities(&[
+                Ability::replacing(&crate::Replacement::enters_with_counters(
+                    crate::CounterKind::PlusOne,
+                    &crate::Amount::ManaValue(crate::Objects::Paid(
+                        crate::CostAction::ReturnToHand,
+                    )),
+                ))
+                .only_if(&crate::Condition::Paid(crate::CastingKind::WebSlinging)),
+            ])],
+    );
+    let text = render(&RETURNED);
+    assert!(
+        text.ends_with(
+            "cast using web-slinging, this creature enters with X +1/+1 counters on it, where X \
+             is the mana value of the returned creature."
+        ),
+        "{text}"
     );
 }

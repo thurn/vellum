@@ -18,9 +18,9 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CostAction,
-    CounterKind, Effect, Filter, Governed, HandSize, Objects, PlayerRules, Players, Seat,
-    SpellCost, Subject, Subtype, TriggerEvent, Types,
+    Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Castings, Comparison, Condition,
+    CostAction, CounterKind, Effect, FaceIx, Filter, Governed, HandSize, Objects, PlayerRules,
+    Players, Seat, SpellCost, Subject, Subtype, TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
@@ -52,6 +52,9 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                 match rule.what {
                     Governed::SpellCosts { spells, change } => {
                         out.extend(cost_openings(def, place, spells, change));
+                    }
+                    Governed::KeyedCost { spells, .. } => {
+                        out.extend(keyed_openings(def, place, spells));
                     }
                     Governed::AttackDespiteDefender(objects) if objects != Objects::This => {
                         out.extend(defender_openings(def, place));
@@ -418,6 +421,34 @@ fn cost_openings(
         Some(out)
     })
     .collect()
+}
+
+/// Player 0 casts a spell that `spells` accepts, and then one it does not, for the keyword cost
+/// the rule gives, with a tapped creature for web-slinging to return (see CR 702.188a). Player
+/// 0's lands pay the cost.
+fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter) -> Vec<Opening> {
+    let other = Filter::Not(Box::leak(Box::new(spells)));
+    [(spells, "a matching"), (other, "a nonmatching")]
+        .into_iter()
+        .filter_map(|(filter, words)| {
+            let card = cost_partner(def, P0, filter, 0)?;
+            let label = format!("cast {words} spell for a granted keyword cost");
+            let mut out = Opening::new(def, place, label);
+            let setup = &mut out.start.setup.players[P0.index()];
+            let tapped = Permanent::new(props::VANILLA.card).tapped();
+            setup.permanents = Vec::leak([setup.permanents, &[tapped]].concat());
+            out.hand(P0, card);
+            out.admit(def, card);
+            out.stimuli.push(Stimulus::Try(Action::Cast {
+                player: P0,
+                card,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE.with_keyed(0),
+            }));
+            out.stimuli.push(Stimulus::Keep);
+            Some(out)
+        })
+        .collect()
 }
 
 /// The spell with the fewest abilities, then the cheapest, among the props first, that matches `filter` as `player` casts it, has at
