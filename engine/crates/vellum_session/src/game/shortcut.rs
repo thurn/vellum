@@ -9,9 +9,10 @@
 //! sequence of game choices, for all players". Each other player then answers it
 //! ([CR 733.2b]): "Each other player, in turn order starting after the player who suggested the
 //! shortcut, may either accept the proposed sequence, or shorten it by naming a place where
-//! they will make a game choice that's different than what's been proposed." A player who could
-//! only pass in the trial's first iteration accepts; one who could do more names the first
-//! iteration ([`vellum_search::shortcut::respond`]).
+//! they will make a game choice that's different than what's been proposed." Every other human
+//! is asked, even one who could only pass. An agent that could only pass in the trial's first
+//! iteration accepts; one that could do more names the first iteration
+//! ([`vellum_search::shortcut::respond`]).
 //!
 //! The run plays each iteration as real casts, resolutions and answers, with the session
 //! answering the proposer's decisions from the shortcut's definition. The other players decide
