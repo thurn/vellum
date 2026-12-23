@@ -16,6 +16,7 @@ fixed in the same session. Newest first.
   counts, while a paragraph that gives ward to something does not. Guard:
   `counts_paragraphs_as_the_ui_does` in
   `vellum_view/src/protocol/rules_text.rs`.
+
 - **A player could not refuse to discard to ward.** An opponent who targeted
   Sunset Saboteur ("Ward—Discard a card.") was asked "Discard a card." with no
   Decline. Every "unless they discard" was asked as one card discarded in place
