@@ -143,10 +143,10 @@ runs short.
 
 A round does not plan a set. It files a planning ticket, whose Opus worker
 follows the `set-epic` skill and files the set's two top-level epics, Playable
-and Proven, parked. A later round checks the plan before it releases the Playable
-epic. That check is the only review a plan gets, so the body lists what it covers.
-After each set, one ticket measures how it went and improves the skill, so that
-the next plan starts from what the last one taught.
+and Proven, parked. A later round checks the plan before it releases the
+Playable epic. That check is the only review a plan gets, so the body lists what
+it covers. After each set, one ticket measures how it went and improves the
+skill, so that the next plan starts from what the last one taught.
 
 The Proven epic settles the testing that the cards still owe. It stays parked
 until the operator releases it, because new sets matter more to him than that
