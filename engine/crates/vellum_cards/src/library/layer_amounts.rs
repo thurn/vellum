@@ -27,6 +27,7 @@ const HUMAN: &str = props::FLASH_CREATURE.card;
 /// card in the graveyard. An opponent's Lesson and another card of yours do not.
 const LESSON_IN_GRAVEYARD: &[Scenario] = &[
     Scenario::new("A Lesson in your graveyard gives Fire Nation Cadets firebending 2")
+        .interaction(&[LESSON])
         .battlefield(P0, &[CADETS])
         .graveyard(P0, &[LESSON])
         .actions(&[
@@ -39,6 +40,7 @@ const LESSON_IN_GRAVEYARD: &[Scenario] = &[
             ME.mana(ManaColor::Red, 2),
         ]),
     Scenario::new("Fire Nation Cadets has no firebending without a Lesson in your graveyard")
+        .interaction(&[LESSON])
         .battlefield(P0, &[CADETS])
         .graveyard(P0, &[props::SORCERY.card])
         .graveyard(P1, &[LESSON])
@@ -97,6 +99,12 @@ const COUNTERS_ON_LANDS: &[Scenario] =
 const COLORS_AMONG: &[Scenario] =
     &[
         Scenario::new("Earthen Ally gets +1/+0 for each color among Allies you control")
+            .interaction(&[
+                names::KAZANDU_BLADEMASTER,
+                names::UMARA_RAPTOR,
+                names::HADA_FREEBLADE,
+                names::KAZUUL_WARLORD,
+            ])
             .battlefield(
                 P0,
                 &[
@@ -119,6 +127,7 @@ const COLORS_AMONG: &[Scenario] =
 const CREATURE_TYPES: &[Scenario] =
     &[
         Scenario::new("Diligent Zookeeper counts the creature types of each non-Human creature")
+            .interaction(&[names::CHAMELEON_COLOSSUS])
             .battlefield(
                 P0,
                 &[
