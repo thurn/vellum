@@ -721,6 +721,11 @@ pub const MIGRATIONS: &[Migration] = &[
               CREATE INDEX tickets_landed ON tickets(landed) WHERE landed IS NOT NULL;",
         code: None,
     },
+    Migration {
+        version: 126,
+        sql: "ALTER TABLE machine_snapshots ADD COLUMN urgent_wait TEXT;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

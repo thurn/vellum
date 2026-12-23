@@ -77,6 +77,7 @@ pub(super) fn record(conn: &Connection, machine: &str, report: &CapacityReport, 
         active_memory_pressure: None,
         fseventsd_rss_mib: None,
         state_free_bytes: None,
+        urgent_wait: None,
     };
     machine_snapshots::record(conn, machine, &snapshot, Some(report)).unwrap();
 }

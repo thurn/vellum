@@ -114,6 +114,7 @@ fn snapshot(
         active_memory_pressure: Some(false),
         fseventsd_rss_mib: None,
         state_free_bytes: None,
+        urgent_wait: None,
     }
 }
 

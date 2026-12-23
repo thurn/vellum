@@ -7,6 +7,7 @@ use ignite_core::protocol::hub::{Heartbeat, MachineFree, ProviderOffer, Room};
 use ignite_core::protocol::machine_state::{
     MachineSample, MachineSnapshot, PROVIDER_WAIT, StartBlock,
 };
+use ignite_core::shares;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{emergency, machine_asks, machine_snapshots};
 use ignite_store::{Result, StoreError};
@@ -43,6 +44,7 @@ pub(in crate::routes::dispatch) fn record(
         active_memory_pressure: sample.active_memory_pressure,
         fseventsd_rss_mib: sample.fseventsd_rss_mib,
         state_free_bytes: sample.state_free_bytes,
+        urgent_wait: None,
     };
     // Keep the queue and capacity reads consistent. Release the read snapshot before writing
     // so a dispatch on another connection cannot prevent upgrading this transaction.
@@ -151,13 +153,8 @@ fn project_next_start(
         });
     let budget = &capacity.budget;
     let adaptive = crate::routes::dispatch::adaptive::load(conn, now)?;
-    let mut next = None;
-    for ticket in candidates {
-        result.ready_tickets += 1;
-        if matches!(next, Some((_, None))) {
-            continue;
-        }
-        let block = held_back(pause.as_ref(), master_only.as_ref(), ticket).or_else(|| {
+    let (next, urgent) = first_starts(result, candidates, |ticket| {
+        held_back(pause.as_ref(), master_only.as_ref(), ticket).or_else(|| {
             let waits = ticket_block(
                 &free, sample, ticket, budget, &adaptive, state, pending, holds_one,
             );
@@ -167,13 +164,63 @@ fn project_next_start(
                 |offered| choose(ticket, offered),
                 waits,
             )
-        });
-        if next.is_none() || block.is_none() {
+        })
+    });
+    record_next(result, next, no_provider);
+    result.urgent_wait = urgent_wait(result, urgent);
+    Ok(())
+}
+
+/// A ticket and what blocks it on this machine, if anything.
+type Start<'a> = (&'a ReadyTicket, Option<(StartBlock, String)>);
+
+/// Counts the candidates and returns two of them: the next start (the first that nothing blocks,
+/// or else the first), and the first urgent ticket. `ignite status` says why the urgent one waits
+/// even when another ticket is the next start, because a ready urgent fix that no machine takes
+/// is the first thing an operator needs to see.
+fn first_starts<'a>(
+    result: &mut MachineSnapshot,
+    candidates: impl Iterator<Item = &'a ReadyTicket>,
+    block_of: impl Fn(&ReadyTicket) -> Option<(StartBlock, String)>,
+) -> (Option<Start<'a>>, Option<Start<'a>>) {
+    let mut next: Option<Start<'a>> = None;
+    let mut urgent = None;
+    for ticket in candidates {
+        result.ready_tickets += 1;
+        let settled = matches!(next, Some((_, None)));
+        let first_urgent = urgent.is_none() && shares::urgent(ticket.allocation);
+        if settled && !first_urgent {
+            continue;
+        }
+        let block = block_of(ticket);
+        if first_urgent {
+            urgent = Some((ticket, block.clone()));
+        }
+        if !settled && (next.is_none() || block.is_none()) {
             next = Some((ticket, block));
         }
     }
-    record_next(result, next, no_provider);
-    Ok(())
+    (next, urgent)
+}
+
+/// Why the first urgent ticket would not start on this machine, unless it is the next start or
+/// nothing blocks it. The reason names the ticket, so an operator reading `ignite status` sees
+/// which fix waits and for what.
+fn urgent_wait(result: &MachineSnapshot, urgent: Option<Start<'_>>) -> Option<String> {
+    let (ticket, block) = urgent?;
+    let (_, reason) = block?;
+    if result.next_ticket.as_ref() == Some(&ticket.id) {
+        return None;
+    }
+    let reason = if reason.starts_with(ticket.id.as_str()) {
+        reason
+    } else {
+        format!("{} waits: {reason}", ticket.id)
+    };
+    Some(format!(
+        "{reason} (allocation {}, not placed here)",
+        ticket.allocation
+    ))
 }
 
 /// Records the next ticket and its block. With no ticket to name, a provider that could take no

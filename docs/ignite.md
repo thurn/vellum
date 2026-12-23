@@ -7950,6 +7950,15 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   heavy command wait for cores; admission only keeps the expected load of the
   tickets in progress within what the machine has.
 
+- An **urgent** ticket is one whose own allocation is 1,000 or more. It does not
+  wait for admitted cores or for the pause between build-ticket handoffs, and it
+  may take a machine one build ticket past its limit, so it starts in the next
+  dispatch round when every machine is at its limit and the cloud is at its cap.
+  It still needs a free build slot, and still waits while the queue is
+  backlogged. When a machine cannot start it, that machine's snapshot in
+  `ignite status` says why after `Urgent:`, unless the ticket is already the one
+  named as the next start.
+
 - The `pool` line in `ignite status` and the Fleet page show the latest reason a
   machine received no ticket. It may have no ready work, no tree or worker room,
   or no free cores or build slots. A ready ticket may need another provider,

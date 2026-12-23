@@ -122,6 +122,11 @@ pub struct MachineSnapshot {
     /// volume (see [`MachineSample::state_free_bytes`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state_free_bytes: Option<u64>,
+    /// Why the first urgent ticket this machine could take (see
+    /// [`crate::shares::URGENT_TICKET_ALLOCATION`]) would not start here, when it is not the
+    /// next start. Absent when there is no such ticket or it could start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub urgent_wait: Option<String>,
 }
 
 impl MachineSnapshot {
@@ -167,11 +172,15 @@ impl MachineSnapshot {
                 )
             },
         );
-        let starts = if let Some(reason) = &self.start_reason {
+        let mut starts = if let Some(reason) = &self.start_reason {
             format!("{next}. {reason}")
         } else {
             next
         };
+        if let Some(wait) = &self.urgent_wait {
+            starts.push_str(". Urgent: ");
+            starts.push_str(wait);
+        }
         [
             ("Disk", format!("{free} free, {reclaimable}")),
             (

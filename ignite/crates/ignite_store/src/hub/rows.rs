@@ -209,6 +209,7 @@ crate::tables! {
         stalled_workers: i64, down_workers: i64, ready_tickets: i64, capacity: Option<String>,
         last_disk_cleanup_at: Option<String>, active_memory_pressure: Option<i64>,
         fseventsd_rss_mib: Option<i64>, state_free_bytes: Option<i64>,
+        urgent_wait: Option<String>,
     }
 
     MachineTreeVolumes = "machine_tree_volumes" {

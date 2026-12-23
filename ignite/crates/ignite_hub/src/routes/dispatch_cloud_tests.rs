@@ -869,3 +869,5 @@ mod paused;
 mod recovery;
 #[path = "dispatch_cloud_tests/refused.rs"]
 mod refused;
+#[path = "dispatch_cloud_tests/urgent.rs"]
+mod urgent;

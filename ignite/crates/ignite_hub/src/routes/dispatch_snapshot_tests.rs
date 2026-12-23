@@ -165,3 +165,44 @@ fn a_machine_under_an_adaptive_resource_drain_pause_reports_the_pacing_block() {
     let reason = snapshot.start_reason.unwrap();
     assert!(reason.contains(RESOURCE_DRAIN_WAIT), "{reason}");
 }
+
+#[test]
+fn an_urgent_ticket_that_waits_is_named_while_another_ticket_starts_first() {
+    let mut conn = open();
+    register(&mut conn);
+    let mut held = two_build_tickets_held(&mut conn);
+    let mut body = claim(held[2].as_str(), "cli-2");
+    body["tree"] = json!("tree-02");
+    assert_eq!(post(&mut conn, "/claims", &body, at(2.0)).0, 200);
+    let ids = file(&mut conn, &[("urgent", &[], &[]), ("docs", &[], &[])]);
+    conn.execute(
+        "UPDATE tickets SET cores = 0.25, body = 'Edit `app/src/main.rs`', allocation = 1000
+         WHERE id = ?1",
+        [ids[0].as_str()],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE tickets SET cores = 0.1, body = 'Edit `docs/guide.md`' WHERE id = ?1",
+        [ids[1].as_str()],
+    )
+    .unwrap();
+    held.truncate(3);
+
+    // Three build tickets against a limit of 2 is one past it, the most an urgent ticket may
+    // take, so the urgent ticket waits while the light ticket can start.
+    let snapshot = heartbeat(&mut conn, &held, CLAUDE);
+
+    assert_eq!(snapshot.next_ticket.as_ref(), Some(&ids[1]), "{snapshot:?}");
+    assert_eq!(snapshot.start_reason, None, "{snapshot:?}");
+    let wait = snapshot.urgent_wait.clone().unwrap();
+    assert!(wait.starts_with(ids[0].as_str()), "{wait}");
+    assert!(
+        wait.contains("3 build tickets held, limit 2 and 1 more for allocation 1000"),
+        "{wait}"
+    );
+    let next_start = &snapshot.readings()[4].1;
+    assert!(
+        next_start.contains(&format!("Urgent: {wait}")),
+        "{next_start}"
+    );
+}

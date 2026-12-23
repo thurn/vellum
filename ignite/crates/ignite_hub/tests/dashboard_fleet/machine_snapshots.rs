@@ -35,6 +35,7 @@ fn fleet_shows_the_latest_machine_snapshot() {
         active_memory_pressure: None,
         fseventsd_rss_mib: None,
         state_free_bytes: None,
+        urgent_wait: None,
     };
     hub::machine_snapshots::record(&conn, "m-j", &snapshot, None).unwrap();
     snapshot.at = now.plus_seconds(-30.0);

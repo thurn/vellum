@@ -444,10 +444,13 @@ pub fn unfit_families<'a>(ticket: &'a ReadyTicket, os: Os, families: &[String]) 
 
 /// Whether the scheduler admits the ticket's expected core use. Justiciar and regression tickets
 /// and tip repairs always fit: they are what frees a busy fleet, and a machine whose builds use
-/// every core would otherwise never be offered them.
+/// every core would otherwise never be offered them. An urgent ticket always fits for the same
+/// reason: a machine at its build-ticket limit has usually admitted all its cores too, and
+/// [`crate::dispatch_pressure::Budget::blocked`] lets it hold only one build ticket past that.
 pub fn cores_fit(free: &MachineFree, ticket: &ReadyTicket) -> bool {
     ticket.kind == TicketKind::Regression
         || ticket.holds_tip
+        || crate::shares::urgent(ticket.allocation)
         || ticket
             .labels
             .iter()

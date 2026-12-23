@@ -3,7 +3,6 @@
 //! if the answer is about workers, never if it is about tickets or cores.
 
 use super::{JUSTICIAR, ReadyTicket, TicketKind, label, suits};
-use crate::admission;
 use crate::placement::{self, MachineView, PlacementTicket};
 use crate::protocol::hub::MachineFree;
 use crate::shares::Group;
@@ -316,9 +315,7 @@ pub fn blocker_with(
             unfit.join(", ")
         ));
     }
-    if ticket.kind != TicketKind::Regression
-        && !admission::fits(free.free_cores, ticket.expected_cores)
-    {
+    if !crate::dispatch::cores_fit(free, ticket) {
         return Some(format!(
             "needs {:.1} cores, {:.1} free",
             ticket.expected_cores,
