@@ -610,7 +610,7 @@ fn legendary<L: Layout>(s: &State<L>, t: &GameTable) -> Legendary<L> {
 
 /// Whether the permanents in `a` and `b` have the same name.
 fn same_name<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
-    s.permanent_name(t, a) == s.permanent_name(t, b)
+    s.same_permanent_name(t, a, b)
 }
 
 /// Whether some player controls two legendary permanents of `legendary` with the same name:

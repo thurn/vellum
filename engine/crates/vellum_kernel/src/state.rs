@@ -634,17 +634,31 @@ impl<L: Layout> State<L> {
     ///
     /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
     /// [CR 708.2]: https://yawgatog.com/resources/magic-rules/#R7082
+    #[inline]
     pub fn name(&self, t: &crate::table::GameTable, slot: L::Slot) -> &'static str {
         if self.object(slot).flags.has(Flag::Copy)
-            && let Some(name) = self.copiable(slot).excepted_name(t)
+            && let Some(name) = self.copy_excepted_name(t, slot)
         {
             return name;
         }
         self.face_name(t, slot)
     }
 
+    /// The name a copy's exception gives the object in `slot`, out of line: most objects are
+    /// no copy.
+    #[cold]
+    #[inline(never)]
+    fn copy_excepted_name(
+        &self,
+        t: &crate::table::GameTable,
+        slot: L::Slot,
+    ) -> Option<&'static str> {
+        self.copiable(slot).excepted_name(t)
+    }
+
     /// [`State::name`] without the name a copy's exception gives it: the name of the card
     /// whose values the object has, which a save finds them by.
+    #[inline]
     pub fn face_name(&self, t: &crate::table::GameTable, slot: L::Slot) -> &'static str {
         let def = t.def(self.card(slot));
         let object = self.object(slot);

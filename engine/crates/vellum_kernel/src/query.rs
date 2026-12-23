@@ -118,6 +118,19 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether the permanents in `a` and `b` have the same name, as the legend rule asks (see
+    /// CR 704.5j). Where no effect sets a name and neither is a copy, two of one card with the
+    /// same face up do, and telling so reads no name.
+    #[inline]
+    pub fn same_permanent_name(&self, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
+        let (x, y) = (self.object(a), self.object(b));
+        if t.can(Capability::SetsNames) || x.flags.has(Flag::Copy) || y.flags.has(Flag::Copy) {
+            return self.permanent_name(t, a) == self.permanent_name(t, b);
+        }
+        (x.card == y.card && x.face == y.face)
+            || t.def(x.card).face_name(x.face) == t.def(y.card).face_name(y.face)
+    }
+
     /// Whether the object in `slot` has the card name `name`: the one a continuous effect sets
     /// ([`State::name_set`]), or else one of its copiable values.
     #[inline]
@@ -731,6 +744,7 @@ impl<L: Layout> State<L> {
     /// [`State::named`] without what the abilities waiting to be put on the stack name:
     /// for the rule that compares those abilities with one another, to which each one's
     /// own source would otherwise never be like another's.
+    #[inline]
     pub fn named_apart_from_waiting_triggers(&self) -> Bitboard<L::Slot> {
         let mut named = self.store_names() | self.named_by_stack();
         // A set, built the same in any order. Only a permanent is attached or in combat

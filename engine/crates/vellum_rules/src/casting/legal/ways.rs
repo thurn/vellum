@@ -5,7 +5,7 @@
 use vellum_card::{Governed, PermitStatus, When};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind};
+use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind, Types};
 use crate::continuous::{rule_change, spell_cost};
 use crate::ids::Seat;
 use crate::keywords::flashback;
@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::state::ZoneKey;
 use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::rule_changes::Rules;
 
 use super::super::costs::{From, option_sets, x_range_start};
 use super::super::start;
@@ -333,13 +334,44 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
     }
 }
 
+/// The rule changes in force for `player` that let spells be cast without paying their mana
+/// costs, or for another cost. Most of the time there are none, even in a game with such a
+/// card, so callers test this before they read a card.
+#[inline]
+pub(super) fn alternative_cost_rules<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Rules {
+    s.rules_for(player)
+        .common(t.rules_of(RuleKind::AlternativeCost))
+}
+
+/// The rules of [`alternative_cost_rules`] that also let the spell be cast at instant speed.
+pub(super) fn instant_free_rules<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Rules {
+    (alternative_cost_rules(s, t, player).iter())
+        .filter(|&id| t.rule(id).when == When::AsInstant)
+        .fold(Rules::NONE, Rules::with)
+}
+
+/// [`free_as_instant`] for a caller that has read [`instant_free_rules`] and left out lands.
+#[inline]
+pub(super) fn freed_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    instant: Rules,
+) -> bool {
+    free_by_rule_mode::<L, true>(s, t, player, slot, face, instant)
+}
+
 /// Whether a rule change in force for `player` lets them cast `face` of the card in `slot`
 /// from where it is without paying its mana cost, as Omniscience's "You may cast spells from
 /// your hand without paying their mana costs." does: the filter reads the spell's own
-/// characteristics, and "your hand" is the player's own. Out of line: only a game with such a
-/// rule comes here ([`Ways::may_be_free`]).
-#[cold]
-#[inline(never)]
+/// characteristics, and "your hand" is the player's own.
+#[inline]
 pub(super) fn free_by_rule<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -347,12 +379,17 @@ pub(super) fn free_by_rule<L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> bool {
-    free_by_rule_mode::<L, false>(s, t, player, slot, face)
+    // No rule frees a land (see CR 305.9): "If an object is both a land and another card
+    // type, it can be played only as a land. It can't be cast as a spell."
+    if face.types.contains(Types::LAND) {
+        return false;
+    }
+    let rules = alternative_cost_rules(s, t, player);
+    !rules.is_empty() && free_by_rule_mode::<L, false>(s, t, player, slot, face, rules)
 }
 
 /// Whether an applicable rule gives both the free cost and permission to cast as an instant.
-#[cold]
-#[inline(never)]
+#[inline]
 pub(super) fn free_as_instant<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -360,22 +397,26 @@ pub(super) fn free_as_instant<L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> bool {
-    t.can(Capability::AlternativeCostRule) && free_by_rule_mode::<L, true>(s, t, player, slot, face)
+    if !t.can(Capability::AlternativeCostRule) || face.types.contains(Types::LAND) {
+        return false;
+    }
+    let rules = alternative_cost_rules(s, t, player);
+    !rules.is_empty() && free_by_rule_mode::<L, true>(s, t, player, slot, face, rules)
 }
 
+/// [`free_by_rule`] and [`free_as_instant`] with rules to read. Not marked cold: while such a
+/// rule is in force, it runs for every card at every priority.
 fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: &Face,
+    in_force: Rules,
 ) -> bool {
     let object = s.object(slot);
     let zone = object.zone();
     let own = zone != Zone::Hand || object.owner() == Some(player);
-    let in_force = s
-        .rules_for(player)
-        .common(t.rules_of(RuleKind::AlternativeCost));
     own && in_force.iter().any(|id| {
         let rule = t.rule(id);
         let Governed::AlternativeCost {

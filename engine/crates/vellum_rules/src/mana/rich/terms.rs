@@ -567,7 +567,12 @@ fn eval_activation<L: Layout>(
         limited: a.limit().is_once(),
         removes: removed_counter(a),
         counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
-        life: mana_life(a),
+        // Only a game that says so has a mana ability whose cost takes life.
+        life: if t.can(Capability::LifeOrUnlimitedMana) {
+            mana_life(a)
+        } else {
+            0
+        },
     };
     let no_changes = MatchingChanges::default();
     let changes = if a.cost().does(CostAction::Tap) {

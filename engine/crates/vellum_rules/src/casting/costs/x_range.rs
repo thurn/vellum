@@ -81,8 +81,7 @@ pub(in crate::casting) fn x_range_start(
 }
 
 /// Whether `face`'s additional cost has {X} ([`crate::card::CostPart::spell_waterbend`]).
-#[cold]
-#[inline(never)]
+#[inline]
 fn additional_x(face: &Face) -> bool {
     face.additional_cost
         .iter()

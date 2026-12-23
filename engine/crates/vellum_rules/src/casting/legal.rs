@@ -580,8 +580,8 @@ fn free_options<L: Layout, const TARGETS: bool>(
     Ok(())
 }
 
-/// Retains candidates whose timing is legal through a free alternative cost.
-#[cold]
+/// Retains candidates whose timing is legal through a free alternative cost. Not marked cold:
+/// while a rule that frees spells at instant speed is in force, every priority comes here.
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
@@ -593,13 +593,22 @@ fn free_at_instant_speed<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
+    // The rules that free a spell at instant speed, read once for all the cards.
+    let instant = ways::instant_free_rules(s, t, player);
+    if instant.is_empty() {
+        return Bitboard::EMPTY;
+    }
     cards.filter(|slot| {
         copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
             def.face_ixs().any(|f| {
                 let face = def.face(f);
                 face.playable()
+                    // No rule frees a land, which is never cast (see CR 305.9): "If an object is
+                    // both a land and another card type, it can be played only as a land. It
+                    // can't be cast as a spell."
+                    && !face.types.contains(Types::LAND)
                     && cast_condition_holds(s, t, player, slot, face)
-                    && ways::free_as_instant(s, t, player, slot, face)
+                    && ways::freed_by(s, t, player, slot, face, instant)
             })
         })
     })

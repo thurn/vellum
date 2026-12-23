@@ -324,9 +324,10 @@ fn ready<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &Shortc
 /// [`rule`] looks ahead only where it holds: each look ahead plays the rest of the step.
 fn at_hand<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &ShortcutDef) -> bool {
     let held = |&(card, zone): &(&str, Zone)| {
+        // Each zone is looked in once, though the piece's own may be one of the other two.
         has(t, s, player, (card, zone))
-            || has(t, s, player, (card, Zone::Hand))
-            || has(t, s, player, (card, Zone::Battlefield))
+            || (zone != Zone::Hand && has(t, s, player, (card, Zone::Hand)))
+            || (zone != Zone::Battlefield && has(t, s, player, (card, Zone::Battlefield)))
     };
     shortcut.pieces.iter().all(held)
         && (shortcut.needs_one.is_empty() || shortcut.needs_one.iter().any(held))
@@ -335,7 +336,8 @@ fn at_hand<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, shortcut: &Shor
 /// Whether `player` has `card` in `zone`, controlling it on the battlefield.
 fn has<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, (card, zone): (&str, Zone)) -> bool {
     s.zone(ZoneKey::Of(player, zone)).any(|slot| {
-        s.name(t, slot) == card && (zone != Zone::Battlefield || s.controller(slot) == player)
+        // The controller first: reading it is cheaper than reading the name.
+        (zone != Zone::Battlefield || s.controller(slot) == player) && s.name(t, slot) == card
     })
 }
 

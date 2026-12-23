@@ -275,7 +275,8 @@ fn limit_allows<L: Layout>(
 }
 
 /// Whether the activation can fund its mana and any part paid in place of generic mana.
-#[inline]
+#[allow(clippy::inline_always)]
+#[inline(always)]
 fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
