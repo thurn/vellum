@@ -471,7 +471,7 @@ fn the_actions_are_the_size_of_the_main_menu_s_buttons() {
 }
 
 #[test]
-fn a_phone_reaches_every_action_clear_of_the_build_number() {
+fn a_compact_window_reaches_every_action_clear_of_the_build_number() {
     for (width, height) in [(393.0, 759.0), (780.0, 360.0)] {
         let mut page = game(Size { width, height }, true, false);
         page.client_mut().set_build_commit("abcd123456789");
