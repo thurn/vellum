@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, sacrifice an artifact or creature.
 //! Destroy target creature or Spacecraft.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
