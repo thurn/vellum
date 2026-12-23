@@ -1,7 +1,9 @@
-//! The first step of a cloud session's `ignite start`: running the release branch's `ignite`
-//! when this one is older (see `ignite_daemon::cloud_version`). It runs before the one-time
-//! code is traded, so the newer executable can still trade it. It first fetches the whole
-//! history when the container's clone is shallow.
+//! Running the release branch's `ignite` when this one is older (see
+//! `ignite_daemon::cloud_version`), before a cloud session's `ignite start` and before each of its
+//! landings. `ignite start` does it before the one-time code is traded, so the newer executable can
+//! still trade it. A landing does it because the session may have started hours earlier, and a fix
+//! to how landings work helps only a landing that runs it. The whole history is fetched first when
+//! the container's clone is shallow.
 
 use std::path::Path;
 
@@ -9,14 +11,25 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_daemon::cloud_version::{self, Version};
 use ignite_daemon::update::{ExecutableStore, Home};
 
+/// Set for the newer executable to the commit it was built from, so that it runs the command
+/// without comparing again, even when the release branch moved during the build. It names a commit
+/// rather than being a plain flag because every process the command starts inherits it.
+const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
+
 /// When this executable is behind the release branch, builds the newer one, links it in place
 /// of this one and runs this command again with it, answering with its exit code; it printed
-/// its own output. `None` when this executable is current or its version is unknown, and when
+/// its own output. Its notes go to standard error, so `--json` output stays one object. `None` when
+/// this executable is current, is itself that newer one, or its version is unknown, and when
 /// the newer one cannot be built, which is noted on standard error and leaves this one to run.
 pub fn run_newest(cwd: &Path) -> Option<Reply> {
-    let (repo, config) = crate::config_above(cwd).ok()?;
     let own = std::env::current_exe().ok()?;
     let version = ExecutableStore::version_of(&own);
+    if let (Some(version), Ok(updated)) = (&version, std::env::var(UPDATED_TO))
+        && version.as_str() == updated
+    {
+        return None;
+    }
+    let (repo, config) = crate::config_above(cwd).ok()?;
     let release = config.repository.release_branch();
     let remote = &config.repository.remote;
     match cloud_version::unshallow(&repo, remote) {
@@ -34,10 +47,12 @@ pub fn run_newest(cwd: &Path) -> Option<Reply> {
     }
     let master = match cloud_version::compare(&repo, remote, release, version.as_ref()) {
         Ok(Version::Behind { newest, master }) => {
-            eprintln!(
-                "step     building ignite at {master}: {newest} changed Ignite after this \
-                 executable's commit"
-            );
+            if !cloud_version::is_stored(&own, &master) {
+                eprintln!(
+                    "step     building ignite at {master}: {newest} changed Ignite after this \
+                     executable's commit"
+                );
+            }
             master
         }
         Ok(Version::Current | Version::Unknown) => return None,
@@ -60,6 +75,7 @@ pub fn run_newest(cwd: &Path) -> Option<Reply> {
     }
     let status = std::process::Command::new(&newer)
         .args(std::env::args_os().skip(1))
+        .env(UPDATED_TO, master.as_str())
         .status();
     let exit = match status {
         Ok(status) => status

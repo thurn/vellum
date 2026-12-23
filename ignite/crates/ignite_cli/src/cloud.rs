@@ -179,6 +179,9 @@ const MAX_PAUSE: Duration = Duration::from_secs(2);
 ///
 /// The command that serves the daemon can die first, as when its shell's time limit ends it.
 /// This one then goes on without it: see [`until_admitted`].
+///
+/// A `land` first runs the release branch's `ignite` in its place when this one is older
+/// ([`crate::cloud_version::run_newest`]).
 pub fn send(
     session: &CloudSessionFile,
     mut request: Request,
@@ -188,6 +191,12 @@ pub fn send(
     let provider = CloudProvider::of(&session.tokens.session);
     if let Some(refused) = piped_refusal(&request.verb, stdout_is_pipe(), json, provider) {
         return refused;
+    }
+    // The session may have started hours ago, so each landing starts on the current `ignite`.
+    if request.verb == "land"
+        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd)
+    {
+        return reply;
     }
     let alone = crate::client::UNRECORDED_VERBS.contains(&request.verb.as_str());
     match SessionId::new(session.tokens.session.as_str()) {

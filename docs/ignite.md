@@ -7508,6 +7508,26 @@ three reporting routes below, and expires 2 hours after the work token ends. A
 route refuses a token of the other scope, and the listener answers 404 to every
 other path.
 
+**When a session updates its `ignite`.** The container's `ignite` can be days
+old when a session starts and hours old when it lands. `ignite start` (before it
+trades the code) and each `ignite land` therefore fetch the release ref and
+compare it with the commit the running executable was built from. When Ignite's
+source has changed since, the command prints a `step` line, builds the release
+ref's `ignite`, points the link on `PATH` at it and runs again with it, once,
+with the same arguments, output and exit code. When nothing has changed, nothing
+is built. When the build fails, the command prints a `note` line and goes on
+with the older executable. A landing that is already running keeps its
+executable between passes, and a landing sent to a daemon that another command
+of the session serves runs that command's `ignite`. No other verb compares.
+
+Until 2026-12-23 only `ignite start` did this. That day two sessions claimed
+before a fix to landings that lose passes to a moved `staging` lost 8 more
+passes, 61 minutes, after the fix was released. In the transcripts of 400
+sessions, an `ignite start` that built `ignite` took a median of 408 s and one
+that did not took 68 s, so a build from nothing costs a container about 6
+minutes. A session's builds share one worktree, `update/cloud-tree` in Ignite's
+home folder, so that a later build compiles only what changed.
+
 **Reporting.** The repository's hooks in `.claude/settings.json` run
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at
 every turn end, so a call shows on the session page while it runs. It posts new

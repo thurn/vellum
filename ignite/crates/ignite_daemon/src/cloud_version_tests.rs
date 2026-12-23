@@ -141,3 +141,46 @@ fn a_shallow_clone_is_deepened_and_a_full_one_left_alone() {
     assert!(!unshallow(&clone, "origin").unwrap());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A session that is behind twice builds both times in the same worktree, so the second build
+/// starts from the first one's output, and each commit's executable is stored under its own name.
+#[test]
+fn a_second_rebuild_uses_the_first_ones_worktree() {
+    let dir = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-cloud-rebuild-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let repo = dir.join("repo");
+    let source = repo.join("ignite/src");
+    std::fs::create_dir_all(&source).unwrap();
+    git(&repo, &["init", "-q", "-b", "master"]);
+    std::fs::write(
+        repo.join("ignite/Cargo.toml"),
+        "[package]\nname = \"ignite_cli\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\
+         [[bin]]\nname = \"ignite\"\npath = \"src/main.rs\"\n\n[workspace]\n",
+    )
+    .unwrap();
+    let release = |says: &str| {
+        let main = format!("fn main() {{ println!(\"{says}\"); }}\n");
+        std::fs::write(source.join("main.rs"), main).unwrap();
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "-q", "-m", says]);
+        Commit::new(git(&repo, &["rev-parse", "HEAD"])).unwrap()
+    };
+    let work = dir.join("update");
+    let mut own = dir.join("bin").join("0".repeat(40)).join("ignite");
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, "").unwrap();
+    for says in ["first", "second"] {
+        let commit = release(says);
+        assert!(!is_stored(&own, &commit));
+        let newer = rebuild(&repo, &own, &commit, &work).unwrap();
+        assert!(is_stored(&own, &commit));
+        assert_eq!(ExecutableStore::version_of(&newer), Some(commit));
+        let output = Command::new(&newer).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), says);
+        own = newer;
+    }
+    let trees = git(&repo, &["worktree", "list", "--porcelain"]);
+    assert_eq!(trees.matches("worktree ").count(), 2, "{trees}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

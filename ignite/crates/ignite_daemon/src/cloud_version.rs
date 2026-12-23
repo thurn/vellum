@@ -4,9 +4,9 @@
 //! setup installs that executable in an executable store, `$HOME/.ignite/bin/<commit>/ignite`,
 //! linked from a folder on `PATH`, so [`ExecutableStore::version_of`] names the commit it was
 //! built from. When the newest commit that changed Ignite's source (`ignite/`) on the remote's
-//! release branch is not in that commit's history, `ignite start` builds the release branch's
-//! `ignite` first, stores it beside the old one, points the link on `PATH` at it, and runs the
-//! start again with it.
+//! release branch is not in that commit's history, `ignite start` and `ignite land` build the
+//! release branch's `ignite` first, store it beside the old one, point the link on `PATH` at it,
+//! and run the command again with it.
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +18,9 @@ use crate::update::{Builder, CheckoutBuilder, ExecutableStore};
 
 /// Ignite's own workspace in the repository, as the release builder builds it.
 const IGNITE_SOURCE: &str = "ignite/";
+
+/// The worktree every rebuild in a container uses, so that a later one compiles only what changed.
+const BUILD_TREE: &str = "cloud-tree";
 
 /// What a cloud session's executable is, against the release branch.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,16 +84,45 @@ pub fn compare(repo: &Path, remote: &str, release: &str, own: Option<&Commit>) -
     Ok(Version::Behind { newest, master })
 }
 
-/// Builds `ignite` at `master` in a worktree under `work`, stores it in the executable store
-/// that holds `own` (the running executable), and returns the stored executable.
+/// Whether the store that holds `own` (the running executable) already has `master`'s `ignite`,
+/// so that [`rebuild`] compiles nothing.
+pub fn is_stored(own: &Path, master: &Commit) -> bool {
+    store_of(own).is_ok_and(|store| store.has(master))
+}
+
+/// Builds `ignite` at `master` in the worktree [`BUILD_TREE`] under `work`, stores it in the
+/// executable store that holds `own` (the running executable), and returns the stored
+/// executable. The worktree and its compiled output are kept for the session's next rebuild.
 pub fn rebuild(repo: &Path, own: &Path, master: &Commit, work: &Path) -> Result<PathBuf> {
     let store = store_of(own)?;
-    if store.path(master).is_file() {
+    if store.has(master) {
         return Ok(store.path(master));
     }
-    let tree = work.join(format!("cloud-{master}"));
-    if !tree.join(".git").exists() {
-        std::fs::create_dir_all(work)?;
+    std::fs::create_dir_all(work)?;
+    // Two commands of the session must not check out and compile in the worktree at once. The
+    // lock ends with this function, or with the process.
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(work.join("cloud-tree.lock"))?;
+    lock.lock()?;
+    if store.has(master) {
+        return Ok(store.path(master));
+    }
+    let tree = work.join(BUILD_TREE);
+    if tree.join(".git").exists() {
+        git(
+            &tree,
+            &[
+                "checkout",
+                "--quiet",
+                "--force",
+                "--detach",
+                master.as_str(),
+            ],
+        )?;
+    } else {
         git(
             repo,
             &[

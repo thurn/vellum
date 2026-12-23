@@ -24,6 +24,8 @@ use ignite_store::hub::{self, cloud_tokens, tickets};
 
 #[cfg(unix)]
 mod host_dies;
+#[cfg(unix)]
+mod newest;
 mod skips;
 
 const SESSION: &str = "cse_0123456789abcdefghijKLMN";
@@ -264,9 +266,14 @@ impl Container {
     /// whose output is a pipe, as it would be under `| tail`, so a test that captured it through
     /// a pipe failed there while passing on macOS.
     fn ignite_split(&self, args: &[&str]) -> (Option<i32>, String, String) {
+        self.split(crate::bin::ignite_bin(), args)
+    }
+
+    /// [`Container::ignite_split`] with `command` as the `ignite` that runs.
+    fn split(&self, mut command: Command, args: &[&str]) -> (Option<i32>, String, String) {
         let out_path = self.checkout.with_extension("stdout");
         let out_file = std::fs::File::create(&out_path).unwrap();
-        let output = crate::bin::ignite_bin()
+        let output = command
             .args(args)
             .current_dir(&self.checkout)
             .env("IGNITE_HOME", &self.home)
