@@ -637,7 +637,9 @@ def queue_answer(
         discard_together = (
             purpose == "discard"
             and ("each opponent discards" in text or "each player discards" in text)
-            and xmage_classes.uses(resolving, "DiscardEachPlayerEffect")
+            and xmage_classes.uses(
+                exporter.cards.card_of(resolving), "DiscardEachPlayerEffect"
+            )
         )
         if discard_together:
             command = "addTarget"

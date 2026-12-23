@@ -1,5 +1,11 @@
 [
   {
+    "oracle": "xmage",
+    "card": "Jecht, Reluctant Guardian",
+    "scenario": "generated 21: reach chapter 3 on the battlefield transformed",
+    "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
+  },
+  {
     "oracle": "forge",
     "card": "Qutrub Forayer",
     "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
@@ -2149,12 +2155,6 @@
     "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
   },
   {
-    "oracle": "xmage",
-    "card": "Sorceress's Schemes",
-    "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
-    "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
-  },
-  {
     "oracle": "forge",
     "card": "Valley Rally",
     "scenario": "generated 12: cast with options 1 from hand with exclusive partners",
@@ -2189,5 +2189,11 @@
     "card": "Stormcatch Mentor",
     "scenario": "generated 39: cast a matching spell on the battlefield",
     "gap": "XMage asks which card Aang's Journey finds as a target choice, which the exporter does not queue, so XMage reports a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sorceress's Schemes",
+    "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
+    "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
   }
 ]
