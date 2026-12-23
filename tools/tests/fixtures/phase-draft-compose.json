@@ -1731,5 +1731,721 @@
     "batched": false
    }
   ]
+ },
+ "Bad River": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Island"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Swamp"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "reveal": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{T}, Sacrifice ~: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Bant Panorama": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Forest"
+         }
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasSupertype",
+          "value": "Basic"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Plains"
+         }
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasSupertype",
+          "value": "Basic"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Island"
+         }
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasSupertype",
+          "value": "Basic"
+         }
+        ]
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "reveal": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": true,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{1}, {T}, Sacrifice ~: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Bogbrew Witch": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Named",
+          "name": "festering newt"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Named",
+          "name": "bubbling cauldron"
+         }
+        ]
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "reveal": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": true,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{2}, {T}: Search your library for a card named Festering Newt or Bubbling Cauldron, put it onto the battlefield tapped, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "District Guide": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "HasSupertype",
+           "value": "Basic"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Land",
+          {
+           "Subtype": "Gate"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "reveal": true
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Hand",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Shuffle",
+        "target": {
+         "type": "Controller"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you may search your library for a basic land card or Gate card, reveal it, put it into your hand, then shuffle.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "Krosan Verge": {
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Forest"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Plains"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "reveal": false,
+     "selection_constraint": {
+      "type": "MatchEachFilter",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Forest"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Plains"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": true,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{2}, {T}, Sacrifice ~: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "Alpine Houndmaster": {
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [],
+         "controller": null,
+         "properties": [
+          {
+           "type": "Named",
+           "name": "alpine watchdog"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [],
+         "controller": null,
+         "properties": [
+          {
+           "type": "Named",
+           "name": "igneous cur"
+          }
+         ]
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "reveal": true
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Hand",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Shuffle",
+        "target": {
+         "type": "Controller"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you may search your library for a card named Alpine Watchdog and/or a card named Igneous Cur, reveal them, put them into your hand, then shuffle.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
  }
 }
