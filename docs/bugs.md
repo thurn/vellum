@@ -25,6 +25,7 @@ fixed in the same session. Newest first.
   included. Guard: it matches every `CostAction` by name, so a new action must
   say whether it moves a permanent, and "The Soul Stone is harnessed by exiling
   the creature that paid for it" in `vellum_cards/src/library/designations.rs`.
+
 - **A trigger for gaining or losing life could stop a game.** A trigger written
   with the gain of life first and the loss second stopped the game with "a life
   loss trigger counts life lost" once combat damage was dealt. The engine tracks

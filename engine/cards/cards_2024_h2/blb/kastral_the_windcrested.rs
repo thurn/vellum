@@ -34,6 +34,7 @@ static MODES: Modal = Modal::choose_one(&[
                 tapped: false,
                 linked: false,
                 attacking: None,
+                attacking_if: None,
                 counters: Some((CounterKind::Finality, 1)),
                 changed: &[],
             }),

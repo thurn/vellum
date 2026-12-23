@@ -33,6 +33,7 @@ static REANIMATE: PutOnto = PutOnto {
     tapped: false,
     linked: false,
     attacking: None,
+    attacking_if: None,
     counters: Some((CounterKind::Finality, 1)),
     changed: &[],
 };

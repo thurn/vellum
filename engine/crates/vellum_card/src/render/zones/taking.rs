@@ -7,6 +7,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::{counted, number};
+use crate::CastTerms;
 use crate::characteristics::Types;
 use crate::effect::{
     Amount, Choose, Comparison, Condition, Effect, LibraryRest, Objects, Players, PutTo, Taken,
@@ -135,7 +136,7 @@ impl Ctx {
                     &Effect::MayCast {
                         player: Players::You,
                         card: Objects::Those,
-                        free: true,
+                        terms: &CastTerms { free: true, .. },
                         free_below: None,
                         ..
                     },
