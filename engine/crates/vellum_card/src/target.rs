@@ -1,7 +1,7 @@
 //! Targets: what one instance of the word "target" may choose.
 
 use crate::characteristics::Types;
-use crate::cost::CastingKind;
+use crate::cost::{CastingKind, CastingKinds};
 use crate::effect::{Amount, Players, Quality};
 use crate::filter::{Filter, Stat};
 
@@ -201,6 +201,9 @@ pub struct TargetSpec {
     /// "If this spell was kicked, ... target": a target the spell has only if this kind of cost
     /// was paid as it was cast ([`TargetSpec::if_paid`]).
     pub if_paid: Option<CastingKind>,
+    /// "If the gift was promised, instead [other target]": a target the spell has only if this
+    /// kind of cost was NOT paid as it was cast ([`TargetSpec::unless_paid`]).
+    pub unless_paid: Option<CastingKind>,
     /// "From a single graveyard": each target after the first has the owner of the first
     /// ([`TargetSpec::same_owner`]).
     pub same_owner: bool,
@@ -230,6 +233,7 @@ impl TargetSpec {
             exactly_x: false,
             different: None,
             if_paid: None,
+            unless_paid: None,
             same_owner: false,
             per_opponent: false,
         }
@@ -285,6 +289,28 @@ impl TargetSpec {
             if_paid: Some(kind),
             ..self
         }
+    }
+
+    /// The same spec for the target a spell has only while a cost is not paid, beside an
+    /// alternative spec with [`TargetSpec::if_paid`] of the same kind ([CR 601.2c]):
+    /// "Similarly, a spell may require alternative targets only if an alternative or
+    /// additional cost was chosen for it."
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn unless_paid(self, kind: CastingKind) -> TargetSpec {
+        TargetSpec {
+            unless_paid: Some(kind),
+            ..self
+        }
+    }
+
+    /// Whether a spell cast with costs of the kinds in `paid` has this target at all.
+    #[inline]
+    #[must_use]
+    pub fn asked(&self, paid: CastingKinds) -> bool {
+        self.if_paid.is_none_or(|kind| paid.contains(kind))
+            && self.unless_paid.is_none_or(|kind| !paid.contains(kind))
     }
 
     /// "Up to one target".

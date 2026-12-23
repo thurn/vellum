@@ -52,7 +52,10 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         }
         // Only a spell has costs paid as it was cast: a triggered ability that asks says so of
         // itself as a whole ([`Ability::only_if`]).
-        if targets[i].if_paid.is_some() && !spell {
+        // One target cannot need a cost both paid and not paid.
+        let (paid, unpaid) = (targets[i].if_paid, targets[i].unless_paid);
+        if ((paid.is_some() || unpaid.is_some()) && !spell) || (paid.is_some() && unpaid.is_some())
+        {
             return Err(Malformed::PaidTarget);
         }
         if spell && targets[i].other {

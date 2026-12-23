@@ -298,7 +298,11 @@ impl<L: Layout> Policy<'_, L> {
                 && ability.is_some_and(|a| self.values.get(card).draws(index_of(f, a))));
         }
 
-        let target = ability.and_then(|a| a.targets().first());
+        let costs = match o {
+            Opt::Cast { costs, .. } => costs,
+            _ => Castings::NONE,
+        };
+        let target = ability.and_then(|a| self.cast_target(a, f, costs));
         let enters_target = if permanent_spell {
             targeted_enters(f).next().and_then(|a| a.targets().first())
         } else {
@@ -448,7 +452,7 @@ impl<L: Layout> Policy<'_, L> {
             .listed(f)
             .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if overloaded
-            && let Some(spec) = f.spell_ability().and_then(|a| a.targets().first())
+            && let Some(spec) = (f.spell_ability()).and_then(|a| self.cast_target(a, f, costs))
             && self.sweep(spec) < self.weights.removal_min
         {
             return 0;
@@ -457,7 +461,8 @@ impl<L: Layout> Policy<'_, L> {
             Some(a) if face == FaceIx::FRONT && info.draws(index_of(f, a)) && !self.may_draw() => 0,
             Some(a) => {
                 let i = index_of(f, a);
-                self.worth_targeting(a, info.friendly(i), info.bounces(i), v, false)
+                let spec = self.cast_target(a, f, costs);
+                self.worth_targeting(spec, info.friendly(i), info.bounces(i), v, false)
             }
             None => self.enters_worth(f, info, v, self.rules.waste && evoked),
         }
@@ -480,7 +485,8 @@ impl<L: Layout> Policy<'_, L> {
         }
         enters.fold(v, |v, a| {
             let i = index_of(f, a);
-            self.worth_targeting(a, info.friendly(i), info.bounces(i), v, require_target)
+            let spec = a.targets().first();
+            self.worth_targeting(spec, info.friendly(i), info.bounces(i), v, require_target)
         })
     }
 
@@ -581,7 +587,8 @@ impl<L: Layout> Policy<'_, L> {
             }
             None => 15,
         };
-        self.worth_targeting(a, info.friendly(i), info.bounces(i), v, false)
+        let spec = a.targets().first();
+        self.worth_targeting(spec, info.friendly(i), info.bounces(i), v, false)
     }
 
     /// Value the public card a self-sacrificing ability would let us play, less the
