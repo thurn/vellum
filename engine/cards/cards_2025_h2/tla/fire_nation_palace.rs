@@ -7,7 +7,7 @@
 //! {1}{R}, {T}: Target creature you control gains firebending 4 until end of turn. (Whenever it
 //! attacks, add {R}{R}{R}{R}. This mana lasts until end of combat.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

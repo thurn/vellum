@@ -6,7 +6,7 @@
 //! Return target creature card from your graveyard to your hand. If this spell was kicked, instead
 //! put that card onto the battlefield tapped.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

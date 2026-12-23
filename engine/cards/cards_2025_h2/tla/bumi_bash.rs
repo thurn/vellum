@@ -6,7 +6,7 @@
 //! • Bumi Bash deals damage equal to the number of lands you control to target creature.
 //! • Destroy target land creature or nonbasic land.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

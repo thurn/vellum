@@ -5,7 +5,7 @@
 //! Target creature you control gets +2/+2 until end of turn. If that creature is an Ally, it also
 //! gains flying until end of turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

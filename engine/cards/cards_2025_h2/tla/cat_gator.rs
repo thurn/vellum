@@ -6,7 +6,7 @@
 //! When this creature enters, it deals damage equal to the number of Swamps you control to any
 //! target.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -5,7 +5,7 @@
 //! Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a
 //! card.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

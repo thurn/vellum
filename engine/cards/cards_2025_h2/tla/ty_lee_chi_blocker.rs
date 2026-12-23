@@ -7,7 +7,7 @@
 //! When Ty Lee enters, tap up to one target creature. It doesn't untap during its controller's
 //! untap step for as long as you control Ty Lee.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

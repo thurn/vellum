@@ -4,7 +4,7 @@
 //!
 //! {T}: Add {G}. If you control a creature with power 4 or greater, add {G}{G} instead.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

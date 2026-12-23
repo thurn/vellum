@@ -6,7 +6,7 @@
 //! on the bottom of your library in any order. Put each of those cards into your hand instead if
 //! there are three or more Lesson cards in your graveyard.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

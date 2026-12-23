@@ -6,7 +6,7 @@
 //! for a basic land card, put it onto the battlefield tapped, then shuffle.
 //! Draw a card.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
