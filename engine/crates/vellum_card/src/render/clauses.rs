@@ -16,6 +16,8 @@ use crate::ids::TurnStep;
 use crate::target::TargetKind;
 use crate::trigger::TriggerEvent;
 
+mod any_number;
+pub use any_number::render_any_number;
 mod chosen;
 mod exile;
 mod instead;
@@ -339,8 +341,7 @@ impl Ctx {
             .or_else(|| self.cast_exiled_then_hand(effects))
             .or_else(|| self.repeat_on_exiled(effects))
             .or_else(|| self.each_player_steps(effects))
-            .or_else(|| self.chosen_then_exiled(effects))
-            .or_else(|| self.each_chooses_and_exiles(effects))
+            .or_else(|| self.chosen_and_acted_on(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))
             .or_else(|| self.if_you_did_not(effects))
@@ -440,6 +441,7 @@ impl Ctx {
         self.hidden_put(effect, next)
             .or_else(|| self.chosen_attach(effect, next))
             .or_else(|| self.chapter_self_return(effect, next))
+            .or_else(|| self.any_number_and(effect, next))
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))

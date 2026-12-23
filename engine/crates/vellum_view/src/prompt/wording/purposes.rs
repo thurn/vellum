@@ -128,6 +128,20 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Mana, and cards exiled from the payer's graveyard with it.
+            Purpose::MayPay if count > 0 => Said {
+                title: match self.source.filter(|_| self.does == Does::Transform) {
+                    Some(source) => Msg::prompt_may_pay_exile_transform(
+                        count,
+                        self.cost.unwrap_or("{0}"),
+                        source,
+                    ),
+                    None => Msg::prompt_may_pay_exile_title(count, self.cost.unwrap_or("{0}")),
+                },
+                yes: Msg::prompt_may_pay_exile_yes(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::MayPay => Said {
                 title: Msg::prompt_pay_cost_optional(self.cost.unwrap_or("{0}")),
                 yes: Msg::prompt_auto_pay(),
@@ -364,7 +378,7 @@ impl Holes<'_> {
 }
 
 /// The name of the counter kind at `index` of [`CounterKind::ALL`], as "+1/+1".
-fn counter_name(index: u16) -> &'static str {
+pub(super) fn counter_name(index: u16) -> &'static str {
     CounterKind::ALL
         .get(usize::from(index))
         .map_or("+1/+1", |kind| kind.name())

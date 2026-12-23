@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_java import STEPS, java_string
-from .xmage_take import conditionally_takes
+from .xmage_take import chooses_creature, conditionally_takes
 from .xmage_trace import (
     FORCED_ASKED,
     FORCED_CHOICES,
@@ -25,16 +25,20 @@ def searching(exporter: Exporter, top: str | None) -> bool:
     """Whether the object that resolved last, `top` or the latest one on the stack in an
     earlier position, searches in a way XMage asks as a target (`Cards.choices_as_targets`).
     A forced answer belongs to the position after its object resolved."""
-    if top is None:
-        top = next(
-            (
-                cast(str, q.stack[-1]["name"])
-                for q in reversed(exporter.trace[: exporter.index + 1])
-                if q.stack
-            ),
-            None,
-        )
+    top = top or resolved_last(exporter)
     return top is not None and exporter.cards.choices_as_targets(top)
+
+
+def resolved_last(exporter: Exporter) -> str | None:
+    """The latest object on top of the stack in this position or an earlier one."""
+    return next(
+        (
+            cast(str, q.stack[-1]["name"])
+            for q in reversed(exporter.trace[: exporter.index + 1])
+            if q.stack
+        ),
+        None,
+    )
 
 
 def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
@@ -95,6 +99,12 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     if kind == "ChooseUpTo" and hiding:
         exporter.answer(answer, p, hiding[0])
         return
+    if answer.get("purpose") == "choose":
+        source = top or resolved_last(exporter)
+        if source is not None and chooses_creature(source):
+            # XMage takes the one creature it could choose from its target queue.
+            exporter.answer(answer, p, source)
+            return
     if (
         asked
         or exporter.may_choose is not None

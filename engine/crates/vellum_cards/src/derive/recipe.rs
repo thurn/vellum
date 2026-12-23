@@ -347,8 +347,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // no recipe of another object reaches, and "when you cycle this card" as its own
         // cycling ability is activated, which the recipes of that ability reach. No recipe yet
         // takes a card out of a graveyard, makes the source's controller lose life, or cycles
-        // another card.
+        // another card. A player who loses the game leaves it only in a game of three or more,
+        // which no recipe plays.
         TriggerEvent::LosesLife
+        | TriggerEvent::PlayerLoses
         | TriggerEvent::LeavesGraveyard
         | TriggerEvent::BecomesMonstrous
         | TriggerEvent::TurnedFaceUp

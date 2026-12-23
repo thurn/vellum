@@ -116,6 +116,9 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
+        if let Some(clauses) = self.after_choosing(previous, effect) {
+            return Some(clauses);
+        }
         // "If you don't cast that card this way, put it into your hand": the cast was offered
         // only within a mana value, so "if you don't" could be of an offer never made.
         if let (

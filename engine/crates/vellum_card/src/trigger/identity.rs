@@ -4,6 +4,10 @@ use super::TriggerEvent;
 
 impl PartialEq for TriggerEvent {
     #[inline]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per event"
+    )]
     fn eq(&self, other: &TriggerEvent) -> bool {
         match self {
             TriggerEvent::Chapter { first, last } => {
@@ -77,6 +81,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::PlayerLoses
             | TriggerEvent::MainPhase
             | TriggerEvent::CreatesTokens
             | TriggerEvent::Casts
@@ -155,6 +160,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::PlayerLoses
             | TriggerEvent::MainPhase
             | TriggerEvent::CreatesTokens
             | TriggerEvent::Casts

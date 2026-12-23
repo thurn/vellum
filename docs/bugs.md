@@ -137,6 +137,13 @@ fixed in the same session. Newest first.
   permanent stuck in Summoner's Sanctum can't be activated", which passes
   through that untap step.
 
+- **An emblem's "whenever a creature dies" never triggered.** Sephiroth's emblem
+  took no life when a creature died. A trigger on a permanent leaving the
+  battlefield looks back at the abilities that existed just before the move, and
+  that search visited permanents and the cards in other zones but no emblem. It
+  now visits the emblems of a game that has one waiting for such a move. Guard:
+  the scenario `EMBLEM_AS_IT_TRANSFORMS`, which XMage and Forge also play.
+
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
   sacrifices itself for mana could not pay {1}{G}, but casting legality and the
@@ -6048,6 +6055,7 @@ fixed in the same session. Newest first.
   card is another player's, and the words are "its owner's". Guard:
   `a_move_of_another_players_card_never_calls_it_yours` in
   `vellum_view/src/prompt/wording/tests.rs`.
+
 - **Rent Is Due asked to tap "up to one untapped creature" when it wanted two
   creatures and/or Treasures.** The prompt names what may be tapped by looking
   up the cost's filter among the filters of the ability, and `Effect::operands`

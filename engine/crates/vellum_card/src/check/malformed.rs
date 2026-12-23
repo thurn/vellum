@@ -288,8 +288,8 @@ pub enum Malformed {
     /// one card, or the sacrifice of one or more permanents, with no X.
     WardCost,
     /// An [`Effect::MayPay`](crate::Effect::MayPay) whose cost the engine cannot offer as it
-    /// resolves. It can take mana, N life alone or with mana, or N of a player's own counters
-    /// with no mana.
+    /// resolves. It can take mana, N life alone or with mana, N cards exiled from the payer's
+    /// graveyard with mana, or N of a player's own counters with no mana.
     MayPayCost,
     /// A [`crate::StackEffect::ChangeTargets`] whose spell or ability is not one of its
     /// ability's targets on the stack, or "change the target" of a target without
@@ -591,7 +591,7 @@ impl Malformed {
                 "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
-                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, one `CostPart::collect_evidence(n)` with no mana, or one part that taps, or sacrifices, a number of permanents with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
+                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::exile(n, Zone::Graveyard, ..)` with mana, one `CostPart::PayCounters(kind, n)` with no mana, one `CostPart::collect_evidence(n)` with no mana, or one part that taps, or sacrifices, a number of permanents with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"

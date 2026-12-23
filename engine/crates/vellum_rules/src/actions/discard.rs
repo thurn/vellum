@@ -197,12 +197,49 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), cards));
     }
     let count = run.scene().count_amount(count)?;
+    if matches!(
+        players,
+        Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
+    ) && run.in_turn_order(players).nth(1).is_some()
+    {
+        return together(run, players, count);
+    }
     let mut discarded = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         discarded |= discard_cards(game, resolution, player, count)?;
     }
     Ok(Outcome::acted_on(run.state(), discarded))
+}
+
+/// Several players each discard `n` cards of their choice, or their whole hand if it has fewer: they
+/// choose in turn order, and then all the cards are discarded at once (see [CR 101.4]): "If
+/// multiple players would make choices and/or take actions at the same time, the active player (the
+/// player whose turn it is) makes any choices required, then the next player in turn order (usually
+/// the player seated to the active player's left) makes any choices required, followed by the
+/// remaining nonactive players in turn order. Then the actions happen simultaneously."
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+#[cold]
+#[inline(never)]
+fn together<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    n: u32,
+) -> Result<Outcome<L>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let mut hand = game.state.cards_in(player, Hand).slots();
+        for remaining in (1..=n.min(hand.count())).rev() {
+            let left = u16::try_from(remaining).unwrap_or(u16::MAX);
+            let prompt = Prompt::new(Purpose::Discard).most(left);
+            let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
+            hand.remove(slot);
+            chosen.insert(slot);
+        }
+    }
+    discard_batch(run, chosen)
 }
 
 /// The owners discard the named cards from their hands (CR 701.9a).

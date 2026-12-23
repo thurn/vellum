@@ -60,6 +60,11 @@ impl Trigger {
         Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "When [whose] loses the game" ([`TriggerEvent::PlayerLoses`]).
+    pub const fn player_loses(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::PlayerLoses, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever [whose] create one or more tokens" that `tokens` accepts.
     pub const fn creates_tokens(whose: Players, tokens: Filter) -> Trigger {
         Trigger::of(TriggerEvent::CreatesTokens, Subject::A(tokens)).whose(whose)

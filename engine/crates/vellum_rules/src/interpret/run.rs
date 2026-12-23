@@ -216,6 +216,24 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.game.state.in_game_order(self.game.table, objects)
     }
 
+    /// Keeps `objects` as what a choice of "any number of" them took, in the order the player
+    /// chose them ([`Run::in_picked_order`]).
+    pub(crate) fn picked(&mut self, objects: Vec<L::Slot>) {
+        self.registers.picked = objects;
+    }
+
+    /// `objects` in the order the last choice of any number of objects took them, or in game order
+    /// where that choice did not take them all.
+    pub(crate) fn in_picked_order(&self, objects: Bitboard<L::Slot>) -> Result<Vec<L::Slot>, Full> {
+        let picked: Vec<_> = (self.registers.picked.iter().copied())
+            .filter(|&slot| objects.contains(slot))
+            .collect();
+        if picked.iter().copied().collect::<Bitboard<_>>() == objects {
+            return Ok(picked);
+        }
+        Ok(self.in_game_order(objects)?.iter().copied().collect())
+    }
+
     /// What the ability's expressions are read against, as the game is now.
     pub fn scene(&self) -> Scene<'_, L> {
         let entry = &self.resolving.entry;

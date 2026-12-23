@@ -1,7 +1,7 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, Effect, KeywordEffect, Objects};
+use super::{Branches, CastFace, Condition, Effect, KeywordEffect, Objects};
 use crate::ability::{Ability, Behavior};
 
 impl Effect {
@@ -37,6 +37,44 @@ impl Ability {
     /// ([`KeywordEffect::Connive`]), as Ledger Shredder's and Raffine's Informant's do.
     pub fn connives(&self) -> bool {
         self.runs_effect(&|effect| matches!(effect, Effect::Keyword(KeywordEffect::Connive { .. })))
+    }
+
+    /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
+    /// `up_to`), as "you may sacrifice any number of other creatures" does.
+    pub fn any_number_of(&self) -> Option<Objects> {
+        let found = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            effect.any(&|instruction| {
+                if let Effect::ChooseCards {
+                    among, up_to: true, ..
+                } = *instruction
+                {
+                    found.set(Some(among));
+                }
+                found.get().is_some()
+            });
+        }
+        found.get()
+    }
+
+    /// Whether this ability offers its controller a transform in place, as "you may transform this
+    /// creature" does, or for a cost, as "you may pay {4}{U}. If you do, transform this creature".
+    pub fn may_transform(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::May {
+                        effect: Effect::Transform(_),
+                        ..
+                    } | Effect::If {
+                        condition: Condition::Did,
+                        then: Effect::Transform(_),
+                        otherwise: None,
+                    }
+                )
+            })
+        })
     }
 
     /// Whether the ability's effect can let a player play a card ([`CastFace::Played`]), as

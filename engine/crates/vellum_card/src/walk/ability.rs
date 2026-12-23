@@ -162,6 +162,7 @@ impl Ability {
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
+                | Replaced::ThisTransforms
                 | Replaced::BeginTurn
                 | Replaced::DamageToThis
                 | Replaced::Discarded
@@ -201,6 +202,7 @@ impl Ability {
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Instead
+                | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)

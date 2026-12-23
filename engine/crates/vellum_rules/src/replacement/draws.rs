@@ -55,22 +55,10 @@ impl<L: Layout> DrawReplacement<L> {
         (self.permanent.into(), self.index)
     }
 
-    /// The card whose ability it is, that card's face and the ability's index on it: the
-    /// permanent's face that is up, or, for an ability of a card under a merged permanent,
-    /// that card (see [CR 702.140e]): "A mutated permanent has all abilities of each card and token
-    /// that represents it."
-    ///
-    /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
+    /// The card whose ability it is, that card's face and the ability's index on it
+    /// ([`ability_card`]).
     pub fn card(&self, s: &State<L>, t: &GameTable) -> (L::Card, FaceIx, AbilityIx) {
-        let slot = self.permanent.slot();
-        if let Some((card, face, index, _)) = s.merged_ability(t, slot, self.index) {
-            return (card, face, index);
-        }
-        let ObjectAbility::Own(index) = self.index else {
-            unreachable!("the card table refuses a granted replacement of draws");
-        };
-        let (card, face) = s.definition(slot).record(t);
-        (card, face, index)
+        ability_card(s, t, self.permanent.slot(), self.index)
     }
 
     /// Who caused what happens instead, should it end the game: the permanent, and the card
@@ -84,6 +72,28 @@ impl<L: Layout> DrawReplacement<L> {
             ability: Some(FaceAbility::Own(index)),
         }
     }
+}
+
+/// The card whose replacement ability `index` of the permanent in `slot` is, that card's face and
+/// the ability's index on it: the permanent's face that is up, or, for an ability of a card under
+/// a merged permanent, that card (see [CR 702.140e]): "A mutated permanent has all abilities of
+/// each card and token that represents it."
+///
+/// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
+pub(crate) fn ability_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    index: ObjectAbility,
+) -> (L::Card, FaceIx, AbilityIx) {
+    if let Some((card, face, index, _)) = s.merged_ability(t, slot, index) {
+        return (card, face, index);
+    }
+    let ObjectAbility::Own(index) = index else {
+        unreachable!("the card table refuses a granted replacement effect");
+    };
+    let (card, face) = s.definition(slot).record(t);
+    (card, face, index)
 }
 
 /// The rewritten count and the effects that have already modified this draw instruction.

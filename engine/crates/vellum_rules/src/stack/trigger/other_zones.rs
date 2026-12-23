@@ -430,6 +430,49 @@ pub(super) fn look_back_away<L: Layout>(
     Ok(())
 }
 
+/// [`super::match_look_back`] for the abilities of each player's emblems (see [CR 114.4]):
+/// "Abilities of emblems function in the command zone." An emblem that says "whenever a creature
+/// dies" sees each creature of the batch die. An emblem has no source on the battlefield and no
+/// words of its own changed. Out of line: only a game with such an emblem comes here
+/// ([`crate::table::Capability::EmblemsLookBack`]).
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[cold]
+#[inline(never)]
+pub(super) fn look_back_emblems<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone, Reason)>,
+) -> Result<(), Full> {
+    for (left, to, reason) in leaving {
+        let object = s.object_ref(left);
+        let waiting = s.triggers().len();
+        for controller in s.players().in_seat_order() {
+            for index in 0..s.player(controller).emblems().len() {
+                let card = s.player(controller).emblems()[index];
+                for kind in look_back_kinds(to, reason) {
+                    for l in t.listeners(card, FaceIx::FRONT, kind) {
+                        if l.trigger.batched {
+                            continue;
+                        }
+                        let of = AbilityRef {
+                            source: None,
+                            card,
+                            face: FaceIx::FRONT,
+                            ability: TriggeredAbility::own(l.ability),
+                            controller: controller.into(),
+                        };
+                        let departure = Departure { object, to };
+                        look_back(s, t, l.trigger, of, &Words::NONE, departure, false)?;
+                    }
+                }
+            }
+        }
+        keep_last_known(s, object, waiting)?;
+    }
+    Ok(())
+}
+
 /// Out of line: matches triggered abilities of player designations (monarch, initiative) in
 /// games that have them.
 #[cold]

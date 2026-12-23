@@ -12,6 +12,8 @@ mod amounts;
 pub(crate) use amounts::returned_mana_value;
 mod carried;
 mod conditions;
+mod outcome;
+pub(crate) use outcome::Outcome;
 pub(crate) mod party;
 mod players;
 
@@ -21,12 +23,10 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Current;
 
-use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Castings;
 use crate::casting;
 use crate::filter::{Evaluate, Filter};
-use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
 use crate::objects::linked;
@@ -37,77 +37,6 @@ use crate::state::{
     TargetPlaces, Zone, ZoneKey, placed,
 };
 use crate::table::GameTable;
-
-/// What the instruction before did (`vellum_card`'s `effect` module, "What the instruction
-/// before did"): the objects it acted on, as they are now, how many or how much it did, and
-/// whether it did anything.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Outcome<L: Layout> {
-    pub(crate) objects: Bitboard<L::Slot>,
-    pub(crate) number: L::Count,
-    pub(crate) did: bool,
-    pub(crate) hidden: bool,
-    pub(crate) subgame_nonwinners: PlayerSet,
-    /// The card an [`vellum_card::Effect::RevealUntil`] stopped at, which
-    /// [`Objects::LastOfThose`] names. Every other instruction leaves it `None`.
-    pub(crate) last: Option<L::Slot>,
-}
-
-impl<L: Layout> Outcome<L> {
-    /// The outcome of an instruction that did nothing.
-    pub(crate) const NOTHING: Outcome<L> = Outcome {
-        objects: Bitboard::EMPTY,
-        number: L::Count::ZERO,
-        did: false,
-        hidden: false,
-        subgame_nonwinners: PlayerSet::NOBODY,
-        last: None,
-    };
-
-    /// The outcome of an instruction that acted on `objects`, counting any stacked tokens by
-    /// their multiplicity in `s`.
-    pub(crate) fn acted_on(s: &State<L>, objects: Bitboard<L::Slot>) -> Outcome<L> {
-        let count =
-            i64::try_from(s.count_objects(objects)).expect("count_objects caps at i64::MAX");
-        Outcome {
-            objects,
-            number: L::Count::try_from_i64(count).expect("a layout's slot count fits in its Count"),
-            did: count > 0,
-            ..Self::NOTHING
-        }
-    }
-
-    /// The outcome of an instruction that did `number` of something to `objects`.
-    pub(crate) fn of(objects: Bitboard<L::Slot>, number: u32) -> Result<Outcome<L>, Full> {
-        Ok(Self::of_count(
-            objects,
-            L::Count::try_from_i64(i64::from(number)).ok_or(Full::here())?,
-        ))
-    }
-
-    /// The outcome of an instruction that did `number` of something to `objects`.
-    pub(crate) fn of_count(objects: Bitboard<L::Slot>, number: L::Count) -> Outcome<L> {
-        Outcome {
-            objects,
-            number,
-            did: !number.is_zero(),
-            ..Self::NOTHING
-        }
-    }
-
-    /// This outcome and `other`'s together, as those of each player an instruction was done
-    /// for.
-    pub(crate) fn with(self, other: Outcome<L>) -> Result<Outcome<L>, Full> {
-        Ok(Outcome {
-            objects: self.objects | other.objects,
-            number: self.number.checked_add(other.number).ok_or(Full::here())?,
-            did: self.did || other.did,
-            hidden: self.hidden || other.hidden,
-            subgame_nonwinners: self.subgame_nonwinners.union(other.subgame_nonwinners),
-            last: other.last.or(self.last),
-        })
-    }
-}
 
 /// What the effect still knows of a target it has moved
 /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
@@ -193,6 +122,10 @@ pub(crate) struct Registers<L: Layout> {
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
+    /// What the last choice of "any number of" objects took, in the order the player chose them
+    /// ([`vellum_card::Effect::ChooseCards`] with `up_to`), for an instruction that acts on one
+    /// after another. Empty until such a choice.
+    pub(crate) picked: Vec<L::Slot>,
 }
 
 impl<L: Layout> Default for Registers<L> {
@@ -210,6 +143,7 @@ impl<L: Layout> Default for Registers<L> {
             revealed: None,
             sacrificed: Sacrificed::default(),
             destroyed: Bitboard::EMPTY,
+            picked: Vec::new(),
         }
     }
 }

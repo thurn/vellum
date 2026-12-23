@@ -98,6 +98,7 @@ impl Ctx {
                 format!("as {this} enters, you may pay {n} life"),
                 "if you don't, it enters tapped".to_owned(),
             ],
+            (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]
@@ -206,6 +207,7 @@ impl Ctx {
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Instead
+                | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::PlusAmount(_)
@@ -418,6 +420,7 @@ impl Ctx {
             } => self.replaced_counters(objects, kind, only_effects, count),
             Replaced::None
             | Replaced::ThisEnters
+            | Replaced::ThisTransforms
             | Replaced::Draw(..)
             | Replaced::DrawOfAny(_)
             | Replaced::PutInto(..)
@@ -695,6 +698,7 @@ impl Count {
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::Madness

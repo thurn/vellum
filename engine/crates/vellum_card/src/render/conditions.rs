@@ -384,14 +384,11 @@ impl Ctx {
 
     /// One amount held against another, in the words a card uses for the common shapes.
     fn compare(&mut self, left: Amount, comparison: Comparison, right: Amount) -> String {
-        if (left, comparison, right)
-            == (
-                Amount::TimesResolvedThisTurn,
-                Comparison::Equal,
-                Amount::Fixed(2),
-            )
+        if let (Amount::TimesResolvedThisTurn, Comparison::Equal, Amount::Fixed(n)) =
+            (left, comparison, right)
         {
-            return "this is the second time this ability has resolved this turn".to_owned();
+            let nth = super::words::ordinal(n);
+            return format!("this is the {nth} time this ability has resolved this turn");
         }
         // Unravel's "if the amount of mana spent to cast that spell was less than its mana
         // value".

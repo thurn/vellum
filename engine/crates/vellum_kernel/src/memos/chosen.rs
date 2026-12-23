@@ -4,6 +4,7 @@
 
 use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ChosenValue;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Filter};
@@ -22,6 +23,22 @@ impl<L: Layout> State<L> {
             }
         };
         self.memos.find(Kinds::CHOSEN, slot, chosen)
+    }
+
+    /// Has the permanent in `slot` remember `value` as the one it chose, in place of any it
+    /// remembered, as one that chooses each time it transforms into a face does (see CR 701.27i).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn choose_anew(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
+        if self.chosen(slot).is_some() {
+            let done = (self.memos).end(|e| !(e.slot == slot && matches!(e.memo, Memo::Chosen(_))));
+            self.settle_ended(done);
+        }
+        self.remember(slot, Memo::Chosen(value))
     }
 
     /// The player the permanent in `slot` chose as it entered, as Stuffy Doll's "the chosen

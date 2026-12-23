@@ -71,6 +71,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
+        | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
@@ -252,6 +253,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
+        | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }

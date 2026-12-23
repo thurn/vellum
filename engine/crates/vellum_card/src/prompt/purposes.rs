@@ -546,4 +546,11 @@ purposes! {
     /// Whether to have the asking card deal damage to a permanent as an optional effect (see
     /// CR 608.2d). The prompt's count is the damage, and the question is about the permanent.
     MayDamage = "may-damage" => YesNo,
+    /// Which Equipment to attach, as "you may attach any number of Equipment you control to target
+    /// creature you control" (see CR 701.3a).
+    AttachEach = "attach-each" => Pick,
+    /// Which permanents to remove a counter from, one from each, as "you may remove a lore counter
+    /// from each of any number of Sagas you control". The prompt's count is the kind of counter's
+    /// place in [`crate::CounterKind::ALL`] ([`super::Prompt::remove_counter_each`]).
+    RemoveCounterEach = "remove-counter-each" => Pick,
 }

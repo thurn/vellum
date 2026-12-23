@@ -160,6 +160,7 @@ pub const fn choose_cards(player: Players, among: Objects, count: u8) -> Effect 
         player,
         among,
         count: Amount::Fixed(count),
+        up_to: false,
         prompt: Prompt::new(crate::Purpose::Search),
     }
 }
@@ -173,7 +174,25 @@ pub const fn choose_cards_among(player: Players, among: Objects, count: u8) -> E
         player,
         among,
         count: Amount::Fixed(count),
+        up_to: false,
         prompt: Prompt::new(crate::Purpose::Choose),
+    }
+}
+
+/// [`Effect::ChooseCards`] of "any number of [among]", none included, which `prompt` says what
+/// is done with: the choice of an instruction such as "you may sacrifice any number of other
+/// creatures" ([CR 107.1c](https://yawgatog.com/resources/magic-rules/#R1071c)): "If a rule or
+/// ability instructs a player to choose “any number,” that player may choose any positive number
+/// or zero, unless something (such as damage or counters) is being divided or distributed among
+/// “any number” of players and/or objects." The objects chosen are [`Objects::Those`] to the next
+/// instruction, and how many they are its [`Amount::ThatMany`].
+pub const fn choose_any_number(player: Players, among: Objects, prompt: Prompt) -> Effect {
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(u8::MAX),
+        up_to: true,
+        prompt,
     }
 }
 

@@ -3,10 +3,19 @@
 //! player chooses and sacrifices.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
+use crate::Zone;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// A whole sequence that chooses objects and then acts on those chosen.
+    pub(super) fn chosen_and_acted_on(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.chosen_then_exiled(effects)
+            .or_else(|| self.each_chooses_and_exiles(effects))
+            .or_else(|| self.any_number_of_counters(effects))
+    }
+
     /// "Shuffle your library, then mill four cards": a shuffle of your own library names it
     /// when a mill of that library follows.
     pub(super) fn shuffle_then_mill(&mut self, shuffle: &Effect, mill: &Effect) -> Option<String> {
@@ -599,5 +608,59 @@ impl Ctx {
                 ctx.noun(*filter, kind).indefinite(kind)
             )
         }))
+    }
+
+    /// An instruction about a choice made earlier in the ability: the delayed ability that carries
+    /// the object the instruction before left out ([`Ctx::others_but_chosen`]), or a draw for each
+    /// card type among the cards several players chose to discard.
+    pub(in crate::render) fn after_choosing(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        if let Effect::Delay {
+            ability,
+            object: Some(Objects::ExceptThose(&Objects::Other(&Objects::All { zone, filter }))),
+            ..
+        } = *effect
+        {
+            let kind = Kind::of_zone(zone);
+            let chosen = format!("the chosen {}", self.noun(filter, kind).singular(kind));
+            let saved = self.carried_left_out.replace(chosen);
+            let clauses = self.delay(ability, None, None);
+            self.carried_left_out = saved;
+            return Some(clauses);
+        }
+        if let (Some(Effect::Discard { .. }), Effect::Draw { player, count }) = (previous, effect)
+            && *count == Amount::CardTypesAmong(&Objects::Those)
+        {
+            // The players who discarded are not the one who draws, so the text says who does.
+            self.state_you = true;
+            let draw = self.clause(*player, ("draw", "draws"), |_| {
+                "a card for each card type among cards discarded this way".to_owned()
+            });
+            self.state_you = false;
+            return Some(vec![draw]);
+        }
+        None
+    }
+
+    /// "Creatures other than [this] and the chosen creature": every object that passes `filter` but
+    /// the one the ability is on and the one just chosen.
+    pub(in crate::render) fn others_but_chosen(&mut self, zone: Zone, filter: Filter) -> String {
+        let kind = Kind::of_zone(zone);
+        let noun = self.noun(filter, kind);
+        let (all, one) = (noun.plural(kind), noun.singular(kind));
+        format!("{all} other than {} and the chosen {one}", self.this)
+    }
+
+    /// The object a delayed trigger waits on: "that creature", or "the chosen creature" where the
+    /// instruction before it left that creature out.
+    pub(in crate::render) fn carried_subject(&mut self, filter: Filter) -> String {
+        if let Some(chosen) = &self.carried_left_out {
+            return chosen.clone();
+        }
+        let noun = self.noun(filter, Kind::Permanent);
+        format!("that {}", noun.singular(Kind::Permanent))
     }
 }

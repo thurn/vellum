@@ -15,7 +15,8 @@ use crate::{names, props};
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
-        Replaced::None => vec![],
+        // An instruction transforms the source, which the recipes of its ability reach.
+        Replaced::None | Replaced::ThisTransforms => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         Replaced::BeginTurn => vec![Recipe::BeginTurnWithTappedSource],
         Replaced::ThisEnters => vec![Recipe::PlaySource],

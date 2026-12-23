@@ -142,6 +142,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::GainsLife => Event::Draws(vellum_card::Draws::Each),
         // The other way a life total changes.
         Event::LosesLife => Event::GainsLife,
+        // Losing any life, instead of the game.
+        Event::PlayerLoses => Event::LosesLife,
         // Another event about a player and a permanent that names the player.
         Event::TappedForMana => Event::PlaysLand,
         Event::MainPhase => Event::Step(TurnStep::PrecombatMain),

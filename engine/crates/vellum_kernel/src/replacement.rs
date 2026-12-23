@@ -167,7 +167,23 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             {
                 return Err(Unreplaced::Rewrite);
             }
+            // What this permanent does as it transforms into the face with the ability is read
+            // from that face as it is turned up, so it adds no kind. The transform asks what is
+            // chosen, and carries out an instruction that asks nothing. Day and night turn a
+            // permanent over outside any resolution, where neither can be done.
+            (Replaced::ThisTransforms, Rewrite::Choose(..) | Rewrite::Also)
+                if def.faces.iter().flat_map(|face| face.abilities)
+                    .any(|a| a.is_daybound() || a.is_nightbound()) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
+            (Replaced::ThisTransforms, Rewrite::Also)
+                if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
             (
+                Replaced::ThisTransforms,
+                Rewrite::Choose(ChosenKind::Player | ChosenKind::Opponent, None),
+            )
+            | (
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
                 | Rewrite::EntersPrepared
@@ -311,6 +327,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (
                 Replaced::None
                 | Replaced::ThisEnters
+                | Replaced::ThisTransforms
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)
@@ -340,6 +357,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Instead
+                | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)

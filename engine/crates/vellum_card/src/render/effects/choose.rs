@@ -77,9 +77,21 @@ impl Ctx {
         player: Players,
         among: Objects,
         count: crate::Amount,
-        prompt: crate::prompt::Prompt,
+        (up_to, prompt): (bool, crate::prompt::Prompt),
     ) -> Vec<String> {
         self.those_yours = own_cards(among);
+        if up_to {
+            self.plural = true;
+            return vec![self.clause(player, ("choose", "chooses"), |c| {
+                let among = c.objects(among);
+                let among = among.strip_prefix("all ").unwrap_or(&among);
+                if count == crate::Amount::Fixed(u8::MAX) {
+                    format!("any number of {among}")
+                } else {
+                    format!("up to {} from among {among}", c.count_of(count, "one", ""))
+                }
+            })];
+        }
         let clause = if prompt.purpose == crate::Purpose::Search {
             self.clause(player, ("search", "searches"), |c| {
                 let cards = c.count_of(count, "card", "cards");

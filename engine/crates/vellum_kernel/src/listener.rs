@@ -213,6 +213,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::DesignationTaken(_)
         | ClassifiedTrigger::LifeGained
         | ClassifiedTrigger::LifeLost
+        | ClassifiedTrigger::PlayerLost
         // The criminal.
         | ClassifiedTrigger::Crime
         // The player who discarded one or more cards.
@@ -286,6 +287,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         Players::EachPlayer => Ok(()),
         Players::Enchanted
             if kind == EventKind::Step && !trigger.delayed && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
+        // "When the chosen player loses the game": the player a permanent remembers choosing.
+        Players::Chosen
+            if kind == EventKind::PlayerLost
+                && !trigger.delayed
+                && zones == ZoneSet::BATTLEFIELD =>
         {
             Ok(())
         }
@@ -400,6 +409,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Untapped
         | EventKind::LifeGained
         | EventKind::LifeLost
+        | EventKind::PlayerLost
         | EventKind::Sacrificed
         | EventKind::Cycled
         | EventKind::CountersPut
@@ -631,6 +641,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Untapped
             | EventKind::LifeGained
             | EventKind::LifeLost
+            | EventKind::PlayerLost
             | EventKind::CountersPut
             | EventKind::Crime
             | EventKind::SpellCopied

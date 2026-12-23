@@ -7,6 +7,7 @@ use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Permanent;
 
+use crate::bitboard::Bitboard;
 use crate::card::{Subtype, Types};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -265,7 +266,7 @@ fn stop_being_a_creature<L: Layout>(
 /// Aura, Equipment, or Fortification to the object or player it's already attached to, the
 /// effect does nothing." An Equipment or a creature that has left the battlefield is not
 /// there to attach (see CR 400.7), and an Equipment can't equip more than one creature
-/// (see CR 301.5c), so the instruction moves at most one Equipment onto one creature. An Aura moves
+/// (see CR 301.5c). Several Equipment go onto the creature one after another ([`several`]). An Aura moves
 /// onto what its enchant abilities allow ([`may_enchant`]).
 ///
 /// When the instruction names several objects to attach to, as living weapon does after an
@@ -277,12 +278,45 @@ pub(crate) fn instruction<L: Layout>(
     objects: Objects,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let (Some(attached), Some(host)) = (
-        run.permanents(objects).slots().sole(),
-        run.permanents(to).slots().min(|slot| slot),
-    ) else {
+    let attachments = run.permanents(objects).slots();
+    let Some(host) = run.permanents(to).slots().min(|slot| slot) else {
         return Ok(Outcome::NOTHING);
     };
+    let Some(attached) = attachments.sole() else {
+        return several(run, attachments, host);
+    };
+    attach_one(run, attached, host)
+}
+
+/// Attaches `attachments`, several Equipment or none, to the permanent in `host`, one after another
+/// in the order the player chose them ([`Run::in_picked_order`]), so the last gets the latest
+/// timestamp (see [CR 613.7e]): "An Aura, Equipment, or Fortification receives a new timestamp each
+/// time it becomes attached to an object or player." The outcome is those that moved.
+///
+/// [CR 613.7e]: https://yawgatog.com/resources/magic-rules/#R6137e
+#[cold]
+#[inline(never)]
+fn several<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    attachments: Bitboard<L::Slot>,
+    host: L::Slot,
+) -> Result<Outcome<L>, Full> {
+    let mut moved = Bitboard::EMPTY;
+    for attached in run.in_picked_order(attachments)? {
+        // Whether the next one may be attached is read from the layers the last one changed.
+        let game = run.game();
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        moved |= attach_one(run, attached, host)?.objects;
+    }
+    Ok(Outcome::acted_on(run.state(), moved))
+}
+
+/// Attaches the permanent in `attached` to the one in `host`, if it may be and isn't already.
+fn attach_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    attached: L::Slot,
+    host: L::Slot,
+) -> Result<Outcome<L>, Full> {
     let game = run.game();
     let (s, t) = (&*game.state, game.table);
     let aura = t

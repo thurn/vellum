@@ -87,6 +87,7 @@ pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
 pub mod tokens;
+pub mod transforming;
 pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;
@@ -199,6 +200,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
     tokens::BY_CARD,
+    transforming::BY_CARD,
     triggers::BY_CARD,
     turn::BY_CARD,
     zones::BY_CARD,

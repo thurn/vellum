@@ -78,14 +78,14 @@ pub enum Effect {
         optional: bool,
         hidden: bool,
     },
-    /// "[Player] searches [zones] for [count] cards": the player chooses exactly `count` of
-    /// `among`, or all of them if there are fewer (CR 609.3), and the instruction after does
-    /// something to [`Objects::Those`]. Cards of a hidden zone are looked at, not revealed
-    /// (CR 701.23e). The `prompt` names the pick, as Doomsday's and Gifts Ungiven's.
+    /// "[Player] searches [zones] for [count] cards": exactly `count` of `among`, or all if there
+    /// are fewer (CR 609.3), or with `up_to` any number up to `count`. The next instruction acts on
+    /// [`Objects::Those`]. A hidden zone's cards are looked at, not revealed (CR 701.23e).
     ChooseCards {
         player: Players,
         among: Objects,
         count: Amount,
+        up_to: bool,
         prompt: Prompt,
     },
     /// "[Player] chooses a [kind]" as reached (CR 608.2d), kept for "the chosen name": a game

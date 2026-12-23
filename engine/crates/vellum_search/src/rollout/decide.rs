@@ -209,8 +209,15 @@ impl RolloutPolicy {
                 })
             }
             // Amplify reveals every card it can: revealing costs nothing, and each card adds
-            // counters. Its scores are fixed, so a hand of many is one pass a pick.
-            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Amplify => {
+            // counters. So does attaching each of any number of Equipment to a creature of the
+            // seat's, and removing a counter from each of its own permanents, which the card
+            // rewards. The scores are fixed, so a choice among many is one pass a pick.
+            DecisionKind::ChooseUpTo
+                if matches!(
+                    d.prompt.purpose,
+                    Purpose::Amplify | Purpose::AttachEach | Purpose::RemoveCounterEach
+                ) =>
+            {
                 pick.choose_fixed(d, |c| Some(i32::from(c.object().is_some())))
             }
             // A proliferate's end comes first, so the default would never proliferate.

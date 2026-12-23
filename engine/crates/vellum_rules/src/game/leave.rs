@@ -30,7 +30,8 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
+use crate::replacement::event::{self, Entry, Event, LossCause, MatchedEvent, Reason, Sink};
+use crate::stack::trigger;
 use crate::state::{StackEntry, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
@@ -105,6 +106,12 @@ pub(crate) fn leave<L: Layout>(
     cause: LossCause<L>,
 ) -> Result<(), Full> {
     let before = question::Before::read(s, t, sink, player)?;
+    // "When the chosen player loses the game": matched while that player is still in the game,
+    // so a permanent that remembers choosing them still names them. A player who concedes loses
+    // too (see CR 104.3a).
+    if t.listens_anywhere().hears(event::EventKind::PlayerLost) {
+        trigger::match_built(s, t, &MatchedEvent::PlayerLost { player })?;
+    }
     s.forget_pass_of(player);
     sink.push(Event::LeftGame { player, cause });
     crate::game::designations::pass_on(s, t, sink, player)?;

@@ -16,6 +16,7 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
+use super::asker::{any_number_what, asker_does};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
@@ -518,6 +519,9 @@ fn decision_what<L: Layout>(
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    if let Some(said) = any_number_what(t, obs, d, resolving) {
+        return Some(said);
+    }
     if matches!(
         d.prompt.purpose,
         Purpose::ReturnToHandCost
@@ -726,24 +730,4 @@ fn exiled_counter_choice<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Opt
         return None;
     };
     Some(opponents_exiled_counter_card(*kind))
-}
-
-/// What the resolving ability that asks does, for the prompts Arena words after it.
-fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Does {
-    let Some(ability) = resolving.and_then(|e| e.ability_in(t)) else {
-        return Does::Nothing;
-    };
-    if ability.connives() {
-        Does::Connive
-    } else if ability.is_modular_dies() {
-        Does::Modular
-    } else if ability.plays_a_card() {
-        Does::PlayCard
-    } else if ability.is_siege() {
-        Does::Siege
-    } else if ability.exiles_several_face_down() {
-        Does::ExileFaceDown
-    } else {
-        Does::Nothing
-    }
 }

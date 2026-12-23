@@ -120,6 +120,7 @@ impl Change {
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::Madness

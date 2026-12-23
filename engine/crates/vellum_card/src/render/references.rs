@@ -87,6 +87,9 @@ impl Ctx {
             Objects::ExceptThose(&Objects::ExiledWithThis) => {
                 format!("other cards exiled with {}", self.this)
             }
+            Objects::ExceptThose(&Objects::Other(&Objects::All { zone, filter })) => {
+                self.others_but_chosen(zone, filter)
+            }
             Objects::ExceptThose(objects) => {
                 format!("{} other than those", self.objects(*objects))
             }

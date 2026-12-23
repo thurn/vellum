@@ -183,6 +183,8 @@ impl ChosenKind {
             | Purpose::Madness
             | Purpose::Exert
             | Purpose::Enlist
+            | Purpose::AttachEach
+            | Purpose::RemoveCounterEach
             | Purpose::EntryCounter
             | Purpose::Graft
             | Purpose::Fight

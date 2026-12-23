@@ -540,6 +540,18 @@ pub(super) fn fires<L: Layout>(
             let amount = amount.to_layout::<L::Count>().ok_or_else(Full::here)?;
             Some(info(None, player, amount))
         }
+        // "The chosen player" is the one this permanent remembers choosing.
+        MatchedEvent::PlayerLost { player } => {
+            let ClassifiedTrigger::PlayerLost = classified else {
+                return Ok(None);
+            };
+            let lost = if trigger.whose == vellum_card::Players::Chosen {
+                this.and_then(|slot| s.chosen_player(slot)) == Some(player)
+            } else {
+                whose(player)
+            };
+            lost.then(|| info(None, player, L::Count::ZERO))
+        }
         MatchedEvent::CountersPut {
             object,
             kind,

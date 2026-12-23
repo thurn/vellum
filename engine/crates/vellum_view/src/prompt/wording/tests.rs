@@ -247,12 +247,19 @@ fn payment_words_say_the_cost_and_the_life() {
         Purpose::MayPay,
         Holes {
             cost: Some("{1}{C}"),
+            count: 0,
             ..holes
         },
     );
     assert_eq!(english(&may.title), "Pay {1}{C}.");
     assert_eq!(english(&may.yes), "Auto Pay");
     assert_eq!(english(&may.no), "Decline");
+    // A count is the cards exiled with the mana as one cost. The cards are picked next, so the
+    // yes does not say that the cost pays itself.
+    let exiling = said(Purpose::MayPay, holes);
+    assert_eq!(english(&exiling.title), "Pay {2}{U} and exile three cards?");
+    assert_eq!(english(&exiling.yes), "Pay");
+    assert_eq!(english(&exiling.no), "Decline");
     let counters = said(
         Purpose::PayCounters,
         Holes {

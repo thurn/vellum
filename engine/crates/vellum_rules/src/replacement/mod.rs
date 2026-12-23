@@ -57,12 +57,12 @@ pub(crate) mod protection;
 pub(crate) mod turns;
 
 pub use draws::dredges;
-pub(crate) use draws::{DrawReplacement, draw, draw_count, dredge};
+pub(crate) use draws::{DrawReplacement, ability_card, draw, draw_count, dredge};
 pub(crate) use enchant::{Enchants, enchants, has_nothing_to_enchant, may_enter_enchanting};
 pub use entering::life_to_enter;
 pub(crate) use entering::{
-    chosen_to_enter, controls_at_least, entering_player, entering_values, few_other_lands,
-    pay_life_to_enter,
+    choose_player, chosen_to_enter, controls_at_least, entering_player, entering_values,
+    few_other_lands, pay_life_to_enter,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{adding_counter, for_each, tribute};
@@ -612,8 +612,9 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// met with the first candidate. In a game with a card that grants an entering choice
 /// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
 /// resolution may. A battle whose controller has several opponents asks which of them protects
-/// it as it enters ([`Capability::Battles`]). A game with none of them pays the ANDs
-/// [`may_ask`] does and six more.
+/// it as it enters ([`Capability::Battles`]). An instruction to transform may ask what a permanent
+/// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]). A game with none of
+/// them pays the ANDs [`may_ask`] does and seven more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -642,6 +643,11 @@ pub(crate) fn resolution_may_ask<L: Layout>(
             && crate::combat::battles::protector_may_ask(s, t, entry, ability))
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
         || t.can(Capability::GrantsEntryChoice)
+        || (t.can(Capability::ActsAsTransforms)
+            && ability.is_some_and(|a| {
+                (a.data_effects())
+                    .any(|e| e.any(&|e| matches!(e, vellum_card::Effect::Transform(_))))
+            }))
 }
 
 /// Whether a printed face is an Aura or has an entering replacement that asks its controller.
@@ -653,7 +659,7 @@ fn face_enters_choosing_or_aura(face: &crate::card::Face) -> bool {
         || face
             .abilities
             .iter()
-            .any(|a| a.replacement().is_some_and(|r| r.rewrite.asks_as_enters()))
+            .any(|a| a.replacement().is_some_and(Replacement::asks_as_enters))
 }
 
 /// Whether `ability`'s body (which [`Ability::may_enter_permanent`] said may put a permanent
@@ -726,7 +732,7 @@ fn enters_choosing<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>
         .face(t)
         .abilities
         .iter()
-        .any(|a| a.replacement().is_some_and(|r| r.rewrite.asks_as_enters()))
+        .any(|a| a.replacement().is_some_and(Replacement::asks_as_enters))
 }
 
 /// The answer to a choice `d` asked below code that has no resolution to ask through: a

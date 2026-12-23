@@ -10,6 +10,7 @@
 
 mod choosing;
 mod leaving;
+mod losing;
 
 use choosing::{
     CARPET_TARGETS, COMBINED_IDENTITY, COMMANDER_COMPANION, COMMANDER_WITHOUT_ABILITIES,
@@ -22,6 +23,7 @@ use leaving::{
     KARN_EXILED_COMMANDER, KARN_LEAVER, KARN_RESETS, PHASED_OUT_THIEF_LEAVES, PROTECTOR_CHOSEN,
     PROTECTOR_LEAVES, REANIMATE_LEAVES, SPECTACLE_LEAVER,
 };
+use losing::CHOSEN_PLAYER_LOSES;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to};
@@ -584,4 +586,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GUT_TRUE_SOUL_ZEALOT, TWO_COMMANDERS),
     (names::COMMAND_TOWER, COMBINED_IDENTITY),
     (names::ROGRAKH_SON_OF_ROHGAHH, SEPARATE_DAMAGE),
+    (names::ZENOS_YAE_GALVUS, CHOSEN_PLAYER_LOSES),
 ];

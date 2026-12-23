@@ -557,6 +557,16 @@ impl Holes<'_> {
                     Said::picks(Msg::prompt_sacrifice_any_number(kind))
                 }
             }
+            Purpose::Sacrifice if self.optional && self.does == Does::AnyNumber => {
+                Said::picks(Msg::prompt_any_number_sacrifice(what.unwrap_or_default()))
+            }
+            Purpose::AttachEach => {
+                Said::picks(Msg::prompt_any_number_attach(what.unwrap_or_default()))
+            }
+            Purpose::RemoveCounterEach => Said::picks(Msg::prompt_any_number_counter(
+                super::purposes::counter_name(count),
+                what.unwrap_or_default(),
+            )),
             Purpose::Sacrifice => Said::picks(named(
                 what,
                 |what| Msg::prompt_sacrifice_title(what),
@@ -622,6 +632,16 @@ impl Holes<'_> {
             Purpose::May if self.does == Does::CopyThatSpell => {
                 Said::may(Msg::prompt_may_copy_spell_title())
             }
+            // Arena answers Vincent Valentine's "you may transform it" with "Transform" and
+            // "Decline" (`9NBkUDWlVXc` 34:48.0).
+            Purpose::May if self.does == Does::Transform => Said {
+                yes: Msg::prompt_may_transform_yes(),
+                ..Said::may(named(
+                    self.source,
+                    |source| Msg::prompt_may_title(source),
+                    Msg::prompt_may_unnamed(),
+                ))
+            },
             Purpose::May => Said::may(if let Some(what) = what {
                 Msg::prompt_may_create_tokens_title(what)
             } else {

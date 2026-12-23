@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
 from .xmage_java import java_string
@@ -93,6 +94,7 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         any(i["kind"] in CHOOSE_AS_TARGETS for i in cards.instructions(source))
         or any(not i.get("optional") for i in cards.hand_exile_choices(source))
         or chooses_destroyed(cards, source)
+        or chooses_creature(source)
     )
 
 
@@ -105,6 +107,12 @@ def chooses_destroyed(cards: Cards, source: str) -> bool:
     )
 
 
+def chooses_creature(source: str) -> bool:
+    """Whether resolving `source` chooses a creature with XMage's `ChooseCreatureEffect` ("choose a
+    creature an opponent controls"), which takes it from the target queue."""
+    return bool(source) and xmage_classes.uses(source, "ChooseCreatureEffect")
+
+
 def choice_command(
     exporter: Exporter, source: str | None, kind: str, purpose: object = None
 ) -> str:
@@ -114,6 +122,7 @@ def choice_command(
     targets = kind in ("ChooseObject", "ChooseUpTo") and (
         exporter.cards.choices_as_targets(source or "")
         or chooses_destroyed(exporter.cards, source or "")
+        or chooses_creature(source or "")
     )
     return "addTarget" if targets else "setChoice"
 

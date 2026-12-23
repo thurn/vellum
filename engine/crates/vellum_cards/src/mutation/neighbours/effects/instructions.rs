@@ -10,6 +10,7 @@ use super::super::operands::{
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
 mod battlefield;
+mod cards;
 mod casting;
 mod counters;
 mod damage;
@@ -143,37 +144,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::ChooseCards {
-            player,
-            among,
-            count,
-            prompt,
-        } => {
-            let build = |player, count| Effect::ChooseCards {
-                player,
-                among,
-                count,
-                prompt,
-            };
-            for (name, count) in amounts(count) {
-                add(Kind::Amount, name, build(player, count));
-            }
-            let choose = |among| Effect::ChooseCards {
-                player,
-                among,
-                count,
-                prompt,
-            };
-            for (name, among) in objects_in(among, &choose) {
-                let changed = Effect::ChooseCards {
-                    player,
-                    among,
-                    count,
-                    prompt,
-                };
-                add(Kind::EffectObjects, name, changed);
-            }
-        }
+        Effect::ChooseCards { .. } => cards::chosen(*effect, &mut add),
         Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
             sacrifice::neighbours(*effect, &mut add);
         }

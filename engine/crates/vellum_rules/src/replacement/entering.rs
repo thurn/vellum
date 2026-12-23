@@ -17,6 +17,7 @@
 mod choose;
 mod copying;
 mod others;
+pub(crate) use choose::player as choose_player;
 pub(super) use copying::entering_copy;
 
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
@@ -263,6 +264,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::Multiply(_)
@@ -397,6 +399,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::MaySkipTurnToUntap
@@ -522,7 +525,9 @@ pub(crate) fn chosen_to_enter<L: Layout>(
 fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&'static Filter>))> {
     (0u8..)
         .zip(face.abilities)
-        .find_map(|(n, a)| match a.replacement()?.rewrite {
+        .filter_map(|(n, a)| Some((n, a.replacement()?)))
+        .filter(|(_, r)| r.replaces == Replaced::ThisEnters)
+        .find_map(|(n, r)| match r.rewrite {
             Rewrite::Choose(kind, among) => Some((AbilityIx::new(n), (kind, among))),
             Rewrite::None
             | Rewrite::ToZone(_)
@@ -540,6 +545,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::Multiply(_)

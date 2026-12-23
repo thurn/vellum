@@ -176,6 +176,10 @@ vellum_card::bit_kinds! {
         /// ([`crate::event::MatchedEvent::DealtTotal`]), only in a game whose cards listen to
         /// it.
         DealtTotal = 40,
+        /// A player losing a game that goes on without them: the rules match it as that player is
+        /// about to leave ([`crate::event::MatchedEvent::PlayerLost`]), only in a game whose cards
+        /// listen to it.
+        PlayerLost = 41,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

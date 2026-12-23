@@ -51,6 +51,7 @@ impl Scope<'_> {
                     | Amount::ManaSpent(Objects::This),
                 )
                 | Rewrite::Instead
+                | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::MaySkipTurnToUntap

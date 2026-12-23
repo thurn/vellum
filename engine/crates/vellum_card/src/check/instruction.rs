@@ -448,7 +448,6 @@ impl Scope<'_> {
                                 | Objects::And(..)
                                 | Objects::LibraryTop { .. }
                                 | Objects::Matching(..)
-                                | Objects::ExceptThose(_)
                         )
                     );
                 if delayed {

@@ -102,6 +102,7 @@ pub use card::{
     render_activation_of, render_cast_choice, render_casting_option, render_chosen_modes,
     render_face, render_face_read, render_granted_ability, render_mode,
 };
+pub use clauses::render_any_number;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,
     render_divided_recipients, render_optional_card_filter, render_optional_target_subject,
@@ -200,6 +201,9 @@ struct Ctx {
     /// Whether a delayed ability being written carries several cards that the instruction
     /// before exiled, which it calls "the exiled cards".
     carried_exiled: bool,
+    /// What a delayed ability being written carries, where the instruction before left it out:
+    /// "the chosen creature" ([`Ctx::delay_for_left_out`]).
+    carried_left_out: Option<String>,
     /// Whether the carried tokens are "the token" rather than "it" ([`Ctx::delay`]).
     carried_the_tokens: bool,
     /// What the text calls the card one player picked from a hand and put onto the battlefield
@@ -372,6 +376,7 @@ impl Ctx {
             linked_this_way: false,
             carried_tokens_plural: None,
             carried_exiled: false,
+            carried_left_out: None,
             carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,

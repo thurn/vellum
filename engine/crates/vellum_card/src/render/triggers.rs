@@ -422,6 +422,7 @@ impl Ctx {
             }
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
+            TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),
             // "When Dark Depths has no ice counters on it": the object is the subject.
             TriggerEvent::State(&Condition::Compare(
                 Amount::Counters(Objects::This, kind),
@@ -521,13 +522,7 @@ impl Ctx {
             Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
                 ("when", "it".to_owned())
             }
-            Subject::Carried(filter) => (
-                "when",
-                format!(
-                    "that {}",
-                    self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-                ),
-            ),
+            Subject::Carried(filter) => ("when", self.carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
             Subject::A(filter) => (
                 "whenever",
@@ -629,6 +624,7 @@ impl Ctx {
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::PlayerLoses
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
             | TriggerEvent::LastCounterRemoved(_)
@@ -655,7 +651,7 @@ impl Ctx {
 
     /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
     /// ability.
-    fn transforms_into(&self, event: TriggerEvent) -> String {
+    pub(super) fn transforms_into(&self, event: TriggerEvent) -> String {
         let enters = if matches!(event, TriggerEvent::EntersOrTransformsInto) {
             "enters or "
         } else {
@@ -784,6 +780,7 @@ impl Ctx {
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::PlayerLoses
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard

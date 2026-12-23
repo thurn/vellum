@@ -25,8 +25,8 @@ pub use entry_choice::EntryAction;
 /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)): "Some continuous effects
 /// are replacement effects." It is what it replaces ([`Replaced`]) and what happens instead
 /// ([`Rewrite`]). Whether it applies at a given moment is also its ability's
-/// [`condition`](crate::Ability::condition), and a [`Rewrite::Instead`] is its ability's
-/// [`body`](crate::Ability::body).
+/// [`condition`](crate::Ability::condition), and a [`Rewrite::Instead`] or [`Rewrite::Also`] is its
+/// ability's [`body`](crate::Ability::body).
 ///
 /// The engine applies the pairs it has code for and refuses the rest when it builds a game's
 /// card table.
@@ -37,6 +37,12 @@ pub struct Replacement {
 }
 
 impl Replacement {
+    /// Whether its permanent's controller is asked something as the permanent enters
+    /// ([`Rewrite::asks_as_enters`]): not by what happens as it transforms.
+    pub const fn asks_as_enters(&self) -> bool {
+        !matches!(self.replaces, Replaced::ThisTransforms) && self.rewrite.asks_as_enters()
+    }
+
     /// No replacement: the ability is of another kind.
     pub const NONE: Replacement = Replacement {
         replaces: Replaced::None,
@@ -135,6 +141,15 @@ impl Replacement {
     /// [CR 607.2q]: https://yawgatog.com/resources/magic-rules/#R6072q
     pub const fn enters_with_counters(kind: CounterKind, n: &'static Amount) -> Replacement {
         Replacement::this_enters(Rewrite::EntersWithCounters(kind, n))
+    }
+
+    /// "As this creature transforms into [name]": `rewrite` is done as this permanent transforms
+    /// to the face with the ability ([`Replaced::ThisTransforms`]).
+    pub const fn this_transforms(rewrite: Rewrite) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisTransforms,
+            rewrite,
+        }
     }
 
     /// "As this enters, choose a color" (or a creature type, or a card name)
@@ -411,6 +426,13 @@ pub enum Replaced {
     /// It applies to that object only, in each zone its ability works in
     /// ([`crate::Ability::zones`]), and a copy of it applies to the copy alone.
     ThisPutInto(Zone),
+    /// "As this creature transforms into [name]" ([CR 701.27i]): this permanent transforms and the
+    /// face turned up is the one that has the ability, which applies "while that permanent is
+    /// transforming", so nothing uses the stack. A permanent that enters with the face up does not
+    /// transform. Sephiroth, One-Winged Angel's and Shinryu, Transcendent Rival's.
+    ///
+    /// [CR 701.27i]: https://yawgatog.com/resources/magic-rules/#R70127i
+    ThisTransforms,
 }
 
 impl crate::Ability {
@@ -603,6 +625,11 @@ pub enum Rewrite {
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     LookAtHand(Players),
+    /// "As this creature transforms into [name], [do something]": the event happens, and the
+    /// ability's [`body`](crate::Ability::body) is done with it. The body is an instruction that
+    /// asks nothing, and "you" is the permanent's controller. Sephiroth, One-Winged Angel's "you
+    /// get an emblem".
+    Also,
 }
 
 impl Rewrite {

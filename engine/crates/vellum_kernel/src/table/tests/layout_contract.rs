@@ -156,6 +156,7 @@ fn numbers() {
         (EventKind::DiscardBatch, 38),
         (EventKind::Played, 39),
         (EventKind::DealtTotal, 40),
+        (EventKind::PlayerLost, 41),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

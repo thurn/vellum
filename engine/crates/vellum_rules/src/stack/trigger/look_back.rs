@@ -113,6 +113,9 @@ fn match_leaving_triggers<L: Layout>(
             other_zones::look_back_granted(s, t, leaving.clone())?;
         }
     }
+    if t.can(Capability::EmblemsLookBack) {
+        other_zones::look_back_emblems(s, t, leaving.clone())?;
+    }
     // In a game with mutate, a card under a merged permanent may listen where no permanent's
     // face does.
     let merges = t.can(Capability::Merges);

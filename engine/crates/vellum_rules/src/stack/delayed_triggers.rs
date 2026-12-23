@@ -103,9 +103,13 @@ pub(crate) fn instruction<L: Layout>(
     // nothing the delayed ability could do later (see CR 603.7: "An effect may create a delayed
     // triggered ability that can do something at a later time."), so none is created:
     // "Sacrifice that creature at the beginning of the next end step" after no creature was put
-    // onto the battlefield. A delay that names its object some other way, as Animate Dead's
-    // does, is created whatever the object turns out to be.
-    if object == Some(Objects::Those) && objects == Bitboard::EMPTY {
+    // onto the battlefield. So it is of what that instruction left out: "the chosen creature"
+    // after "creatures other than the chosen creature get -2/-2", with no creature to choose.
+    // A delay that names its object some other way, as Animate Dead's does, is created whatever
+    // the object turns out to be.
+    if matches!(object, Some(Objects::Those | Objects::ExceptThose(_)))
+        && objects == Bitboard::EMPTY
+    {
         return Ok(Outcome::NOTHING);
     }
     let (game, resolution) = run.resolving();

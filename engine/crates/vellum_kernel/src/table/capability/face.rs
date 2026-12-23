@@ -68,6 +68,9 @@ impl Capability {
         if defs.iter().any(|def| gives_static_emblem(def)) {
             capabilities |= Self::EmblemStatics.bit();
         }
+        if defs.iter().any(|def| gives_emblem_looking_back(def)) {
+            capabilities |= Self::EmblemsLookBack.bit();
+        }
         if capabilities.intersects(
             Self::SpellsCast.bit()
                 | Self::SpellsCastThisGame.bit()
@@ -99,8 +102,8 @@ impl Capability {
         if !face.grants.is_empty() {
             found |= Capability::Grants.bit();
         }
-        let grants_choice = (face.grants.iter())
-            .any(|a| a.replacement().is_some_and(|r| r.rewrite.asks_as_enters()));
+        let grants_choice =
+            (face.grants.iter()).any(|a| a.replacement().is_some_and(Replacement::asks_as_enters));
         found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
@@ -363,6 +366,18 @@ fn gives_static_emblem(def: &CardDef) -> bool {
     found
 }
 
+/// Whether `def` gives a player an emblem with an ability that triggers as a permanent leaves the
+/// battlefield ([`Capability::EmblemsLookBack`]).
+fn gives_emblem_looking_back(def: &CardDef) -> bool {
+    let mut found = false;
+    def.emblems(&mut |emblem| {
+        found |= crate::listener::of(emblem).is_ok_and(|(listeners, _)| {
+            (listeners.iter()).any(|l| crate::event::Listens::LEAVING.hears(l.kind))
+        });
+    });
+    found
+}
+
 /// The capabilities a mana ability gives a game: none for any other ability.
 fn mana_capabilities(a: &Ability) -> Capabilities {
     if a.kind() != AbilityKind::Mana {
@@ -463,7 +478,9 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     ) {
         found |= Capability::FirstTokensEachTurn.bit();
     }
-    if replacement.rewrite.asks_as_enters() {
+    if matches!(replacement.replaces, Replaced::ThisTransforms) {
+        found |= Capability::ActsAsTransforms.bit();
+    } else if replacement.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found

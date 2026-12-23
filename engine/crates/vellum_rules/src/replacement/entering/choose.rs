@@ -20,13 +20,14 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{State, Zone, ZoneKey};
 
-/// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters,
+/// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters or
+/// transforms,
 /// asked through the record of answers, or `None` where no player can be chosen.
 ///
 /// Out of line: only a game with a card that chooses a player comes here.
 #[cold]
 #[inline(never)]
-pub(super) fn player<L: Layout>(
+pub(crate) fn player<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,

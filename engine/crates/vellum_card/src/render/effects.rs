@@ -12,7 +12,6 @@ use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
 use crate::ability::Behavior;
 use crate::continuous::Duration;
-use crate::cost::{CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
@@ -69,8 +68,9 @@ impl Ctx {
                 player,
                 among,
                 count,
+                up_to,
                 prompt,
-            } => self.choose_cards(player, among, count, prompt),
+            } => self.choose_cards(player, among, count, (up_to, prompt)),
             Effect::ChooseValue {
                 player,
                 kind,
@@ -555,34 +555,7 @@ impl Ctx {
                 self.paid_this_way = Some(format!("{counted} paid this way"));
                 vec![self.clause(player, ("pay", "pays"), |_| paid)]
             }
-            // "you may collect evidence 3" (CR 701.59a).
-            Effect::MayPay { player, cost }
-                if let [part] = cost.parts()
-                    && let Some(n) = part.evidence() =>
-            {
-                self.may = true;
-                vec![self.clause(player, ("collect", "collects"), |_| format!("evidence {n}"))]
-            }
-            // "you may tap two untapped creatures and/or Treasures you control".
-            Effect::MayPay { player, cost }
-                if let [CostPart::Chosen(CostAction::Tap, chosen)] = cost.parts() =>
-            {
-                self.may = true;
-                let things = self.untapped_things(*chosen);
-                vec![self.clause(player, ("tap", "taps"), |_| things)]
-            }
-            // "you may sacrifice three other nonland permanents".
-            Effect::MayPay { player, cost }
-                if let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = cost.parts() =>
-            {
-                self.may = true;
-                let things = self.sacrificed_things(*chosen);
-                vec![self.clause(player, ("sacrifice", "sacrifices"), |_| things)]
-            }
-            Effect::MayPay { player, cost } => {
-                self.may = true;
-                vec![self.clause(player, ("pay", "pays"), |_| super::costs::paid(cost))]
-            }
+            Effect::MayPay { player, cost } => self.may_pay(player, cost),
             Effect::RemoveCounters {
                 objects,
                 kind: Some(kind),

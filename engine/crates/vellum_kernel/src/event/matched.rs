@@ -169,6 +169,10 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         amount: L::Life,
     },
+    /// `player` lost the game and is about to leave it (see CR 800.4a): only from the rules.
+    PlayerLost {
+        player: Seat,
+    },
     /// `source` dealt `amount` damage in all at one time, to every recipient: only from the
     /// rules, once a combat damage step or an instruction has dealt its damage. Of a stack of
     /// tokens, what each token dealt.
@@ -271,6 +275,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Untapped { .. } => EventKind::Untapped,
             Self::LifeGained { .. } => EventKind::LifeGained,
             Self::LifeLost { .. } => EventKind::LifeLost,
+            Self::PlayerLost { .. } => EventKind::PlayerLost,
             Self::CountersPut { .. } => EventKind::CountersPut,
             Self::Cycled { .. } => EventKind::Cycled,
             Self::Crime { .. } => EventKind::Crime,

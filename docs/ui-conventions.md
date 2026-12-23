@@ -2976,6 +2976,14 @@ recordings do not show them.
   the inspector with the reason under its face: "Tapped", "Summoning sickness",
   "Defender needs <subtype>" (reflecting text-changing effects), or "Can't
   attack".
+- **Words: any number of permanents, and mana paid with exiled cards.** An
+  attack trigger's picks among other creatures: "Sacrifice any number of
+  {what}." Equipment attached together: "Attach any number of {what}." A counter
+  removed from each permanent picked: "Remove a {kind} counter from any number
+  of {what}." Each is ended by Submit and the number picked, Submit 0 included.
+  Mana paid and cards exiled as one cost while an ability resolves: "Pay {cost}
+  and exile {most:words} cards to transform {source}?", or "Pay {cost} and exile
+  {most:words} cards?" where it transforms nothing, over "Pay" and "Decline".
 - **Words: assigning damage as though unblocked.** Before combat damage, the
   controller of a blocked creature that may assign damage as though it were
   unblocked sees "Assign damage as though unblocked?" with "Take Action" and

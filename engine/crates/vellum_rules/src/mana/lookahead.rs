@@ -294,6 +294,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead
+            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::MaySkipTurnToUntap

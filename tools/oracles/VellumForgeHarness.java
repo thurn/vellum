@@ -3541,6 +3541,12 @@ public final class VellumForgeHarness {
                     return true;
                 }
             }
+            // "Do you want to attach Bonesplitter to Beatrix?" of the one Equipment there is: Vellum
+            // asks which of any number of Equipment, so a pick is a yes.
+            if (sa != null && sa.getApi() == ApiType.Attach && anyNumberNext("attach-each")) {
+                JsonObject pick = run.take(player, Set.of("ChooseUpTo"), "confirm " + message);
+                return !pick.get("pick").getAsString().equals("Done");
+            }
             // "Cancel Search? Up to 1 more card(s) can be selected": Forge asks one card at a
             // time and then whether to stop, where Vellum asks for one card after another and
             // takes a Done to stop. A Done of the same purpose as the last pick is that stop; a
@@ -3565,10 +3571,25 @@ public final class VellumForgeHarness {
             return yes(YES_NO, "put " + c + " on top of the library", true);
         }
 
+        /** Whether Vellum's next answer is a pick of any number of objects for `purpose`. */
+        private boolean anyNumberNext(String purpose) {
+            JsonObject head = run.peekPastAsserts();
+            return run.isAnswerFor(head, player, purpose) && run.isAnswer(head, player, Set.of("ChooseUpTo"));
+        }
+
         @Override
         public boolean confirmTrigger(WrappedAbility wrapper) {
             if (wrapper.isMandatory()) {
                 return true;
+            }
+            // "You may sacrifice any number of other creatures": Forge asks whether to and then
+            // which. Vellum asks one pick after another, so ending at the first is the no.
+            if (anyNumberNext("sacrifice")) {
+                if (!run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
+                    return true;
+                }
+                run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
+                return false;
             }
             return yes(YES_NO, "optional trigger " + wrapper, true);
         }
@@ -3614,6 +3635,25 @@ public final class VellumForgeHarness {
                 Cost payment = ability.getPayCosts().copy();
                 payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? run.new ScriptedSacrifice(sac, picks) : part);
+                ability.setPayCosts(payment);
+            }
+            // "You may sacrifice any number of other creatures. If you do, draw that many cards" is a
+            // cost of the trigger in Forge, X creatures, and its AI chooses X. Vellum's picks say
+            // which creatures, and how many.
+            if (ability.getPayCosts() != null && ability.getPayCosts().hasXInAnyCostPart() && anyNumberNext("sacrifice")) {
+                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+                for (JsonObject pick = run.takeFor(player, "sacrifice");
+                        pick != null && !pick.get("pick").getAsString().equals("Done");
+                        pick = run.takeFollowingFor(player, "sacrifice")) {
+                    picks.add(pick);
+                }
+                String count = String.valueOf(picks.size());
+                ability.setXManaCostPaid(picks.size());
+                Cost payment = ability.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
+                        ? run.new ScriptedSacrifice(
+                                new CostSacrifice(count, sac.getType(), sac.getTypeDescription()), picks)
+                        : part);
                 ability.setPayCosts(payment);
             }
             // "You may sacrifice an artifact or creature. If you do, ..." is a cost of the trigger

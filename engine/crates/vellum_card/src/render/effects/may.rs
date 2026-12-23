@@ -3,9 +3,33 @@
 
 use super::super::Ctx;
 use super::super::clauses::prefix;
+use crate::cost::{Cost, CostAction, CostPart};
 use crate::effect::{Effect, Players};
 
 impl Ctx {
+    /// "You may pay {1}", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
+    /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
+    /// or "you may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard".
+    pub(super) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
+        self.may = true;
+        let (verb, what) = match cost.parts() {
+            [part] if let Some(n) = part.evidence() => {
+                (("collect", "collects"), format!("evidence {n}"))
+            }
+            [CostPart::Chosen(CostAction::Tap, chosen)] => {
+                (("tap", "taps"), self.untapped_things(*chosen))
+            }
+            [CostPart::Chosen(CostAction::Sacrifice, chosen)] => {
+                (("sacrifice", "sacrifices"), self.sacrificed_things(*chosen))
+            }
+            [CostPart::Chosen(CostAction::Exile, chosen)] => {
+                (("pay", "pays"), self.paid_and_exiled(cost.mana, *chosen))
+            }
+            _ => (("pay", "pays"), super::super::costs::paid(cost)),
+        };
+        vec![self.clause(player, verb, |_| what)]
+    }
+
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
     pub(super) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {

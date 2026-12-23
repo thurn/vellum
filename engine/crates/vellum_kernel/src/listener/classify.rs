@@ -195,6 +195,8 @@ pub enum ClassifiedTrigger {
     RingTempted,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
     LifeLost,
+    /// A player loses the game ([`TriggerEvent::PlayerLoses`]).
+    PlayerLost,
     /// Counters of a kind, or any with `None`, are put on a permanent
     /// ([`TriggerEvent::CountersPut`]). Whether it triggers once per counter or once per
     /// placement is the trigger's `batched`.
@@ -305,6 +307,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CastsOrCopies => Self::CastOrCopy,
             TriggerEvent::GainsLife => Self::LifeGained,
             TriggerEvent::LosesLife => Self::LifeLost,
+            TriggerEvent::PlayerLoses => Self::PlayerLost,
             TriggerEvent::CountersPut(kind) => Self::CountersPut(kind),
             TriggerEvent::Transforms => Self::Transformed,
             TriggerEvent::EntersOrTransformsInto => Self::Enters(EntersTrigger::EntersOrTransforms),
@@ -355,6 +358,7 @@ impl ClassifiedTrigger {
             Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,
             Self::LifeLost => EventKind::LifeLost,
+            Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_) => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::Cycled => EventKind::Cycled,

@@ -111,6 +111,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Instead
+                | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::MaySkipTurnToUntap

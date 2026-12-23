@@ -503,6 +503,19 @@ pub enum TriggerEvent {
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     LosesLife,
+    /// "When [whose] loses the game" ([CR 104.3]): a player has lost and is about to leave the
+    /// game ([CR 104.3a], [CR 800.4a]). It triggers as that player leaves, so it does something
+    /// only while two other players or more remain ([CR 104.2a]): "A player still in the game wins
+    /// the game if that player's opponents have all left the game. This happens immediately and
+    /// overrides all effects that would preclude that player from winning the game." No subject.
+    /// The player is the one who lost. The ability of Shinryu, Transcendent Rival, whose player is
+    /// the chosen one ([`Players::Chosen`](crate::Players::Chosen)).
+    ///
+    /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
+    /// [CR 104.3]: https://yawgatog.com/resources/magic-rules/#R1043
+    /// [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
+    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    PlayerLoses,
     /// "Whenever one or more [kind] counters are put on [subject]", or with `None` any kind of
     /// counter: counters put on a permanent, including those it is given as it enters
     /// ([CR 122.6]). Without [`Trigger::batched`] it triggers once for each counter put

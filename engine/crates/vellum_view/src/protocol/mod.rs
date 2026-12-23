@@ -2,6 +2,7 @@
 //! [`Observation`](vellum_engine::Observation), so a view carries nothing that player does not
 //! know.
 
+mod asker;
 mod build;
 mod candidates;
 mod costs;

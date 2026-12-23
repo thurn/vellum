@@ -6,7 +6,7 @@
 use vellum_card::{Objects, Players};
 
 use crate::bitboard::Bitboard;
-use crate::card::{FaceIx, Types};
+use crate::card::{FaceIx, Stop, Types};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -18,6 +18,8 @@ use crate::state::{ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
 use vellum_kernel::reference::Permanent;
+
+mod as_transforms;
 
 /// Turns a permanent to its other face ([CR 701.27a]): "To transform a permanent, turn
 /// it over so that its other face is up." A single-faced card that copies a double-faced
@@ -115,11 +117,13 @@ fn raise_transformed<L: Layout>(
 }
 
 /// Carries out a transform and refreshes the layers before the next instruction reads
-/// characteristics. The affected object stays the same (CR 701.27c).
+/// characteristics. The affected object stays the same (CR 701.27c). What each one's new face says
+/// it does as it transforms comes before anything triggers on the transform
+/// ([`as_transforms::apply`]).
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     let mut affected = Bitboard::EMPTY;
     let objects = run.scene().objects(objects);
     for &slot in run.in_game_order(objects)?.iter() {
@@ -146,6 +150,12 @@ pub(crate) fn instruction<L: Layout>(
         let game = run.game();
         layers::refresh(game.state, game.table, game.sink)?;
         crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
+        if game.table.can(Capability::ActsAsTransforms) {
+            for &slot in run.in_game_order(affected)?.iter() {
+                as_transforms::apply(run, slot)?;
+            }
+        }
+        let game = run.game();
         let mut transformed_ones = game.state.permanents_in(affected);
         while let Some(permanent) = game.state.next_permanent(&mut transformed_ones) {
             transformed(game.state, game.table, permanent.slot())?;

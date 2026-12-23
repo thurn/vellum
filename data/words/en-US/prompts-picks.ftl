@@ -499,6 +499,14 @@ prompt-sacrifice =
            *[other] Sacrifice any number of permanents
         }
 
+# Composed: from `prompt-sacrifice`, a choice of any number of permanents, ended by "Submit" and the
+# number picked, Submit 0 included. `$what` names them in the plural ("other creatures", "Equipment",
+# "Sagas") and `$kind` a counter ("lore").
+prompt-any-number =
+    .sacrifice = Sacrifice any number of { $what }.
+    .attach = Attach any number of { $what }.
+    .counter = Remove a { $kind } counter from any number of { $what }.
+
 # Composed: from the heading of a sorting tray, which names the action ("Surveil",
 # iRr-GeSF0lI 1:01:36.5), over the players and permanents a proliferate may choose, answered by
 # "Submit" and the number picked or by Submit 0.
@@ -575,6 +583,25 @@ prompt-may-sacrifice =
 # Decline and Take Action. `$card` is the card.
 prompt-may-put-onto-battlefield =
     .title = Put { $card } onto the battlefield?
+
+# Arena: 9NBkUDWlVXc 34:48.0 ("Transform" and "Decline", Vincent Valentine's "you may transform it").
+prompt-may-transform =
+    .yes = Transform
+
+# Composed: from `prompt-pay-cost` and `prompt-exile-cost`, mana paid and cards exiled from a
+# graveyard as one cost, over "Pay" and Decline. `$source` is the permanent it transforms.
+prompt-may-pay-exile =
+    .title =
+        { $most ->
+            [1] Pay { $cost } and exile a card?
+           *[other] Pay { $cost } and exile { prompt-number-word } cards?
+        }
+    .transform =
+        { $most ->
+            [1] Pay { $cost } and exile a card to transform { $source }?
+           *[other] Pay { $cost } and exile { prompt-number-word } cards to transform { $source }?
+        }
+    .yes = Pay
 
 # Arena: I3Te0m1bBFw 17:50.8 ("Create a Treasure token?", over Decline and Take Action).
 prompt-may-create-tokens =

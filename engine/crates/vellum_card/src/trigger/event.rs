@@ -29,6 +29,7 @@ impl TriggerEvent {
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::GainsLife
                     | Self::LosesLife
+                    | Self::PlayerLoses
                     // The active player of the step: Copper Tablet's "At the beginning of each
                     // player's upkeep, this artifact deals 1 damage to that player."
                     | Self::Step(_)

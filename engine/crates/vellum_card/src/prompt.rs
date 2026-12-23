@@ -358,6 +358,11 @@ impl Prompt {
             .most(kind as u16)
     }
 
+    /// A pick of the permanents that each lose a counter of `kind`.
+    pub const fn remove_counter_each(kind: CounterKind) -> Prompt {
+        Self::new(Purpose::RemoveCounterEach).count(kind as u16)
+    }
+
     /// The kind of counter paid, for [`Purpose::PayCounters`] and [`Purpose::PayAnyCounters`].
     pub fn counter_kind(self) -> Option<CounterKind> {
         if matches!(self.purpose, Purpose::PayCounters | Purpose::PayAnyCounters) {
