@@ -18,7 +18,9 @@ static MILL_THEN_TAKE_LAND: Effect = sequence(&[
     may_choose(
         you(),
         Objects::Matching(&those(), Filter::Types(Types::LAND)),
-        Prompt::new(Purpose::Choose).most(1),
+        Prompt::new(Purpose::Look)
+            .most(1)
+            .places(Place::Hand, Place::None),
     ),
     return_to_hand(those()),
 ]);
@@ -90,17 +92,21 @@ pub mod scenarios {
         Scenario::new(
             "A retraced spell that is countered returns to the graveyard and can be retraced again",
         )
+        .interaction(&[Card::GiantGrowth])
         .battlefield(
             P0,
             &[SIX, Card::Forest, Card::Forest, Card::Forest, Card::Forest],
         )
         .graveyard(P0, &[BEARS])
-        .hand(P0, &[Card::Forest, Card::Forest])
+        // With a response in hand, player 0 gets priority while Counterspell is on the stack.
+        .hand(P0, &[Card::Forest, Card::Forest, Card::GiantGrowth])
         .battlefield(P1, &[Card::Island, Card::Island])
         .hand(P1, &[Prop::Instant])
         .actions(&[
             RETRACE_BEARS,
+            ME.passes(),
             THEM.casts(Prop::Instant),
+            Resolve,
             ME.has(Zone::Graveyard, BEARS, 1),
             RETRACE_BEARS,
             Resolve,
