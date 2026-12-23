@@ -5351,13 +5351,13 @@ shipped. An offline verifier does not hold it off: a receipt that waits twelve
 hours freezes landings whatever the reason, and a verifier's heartbeat or a hub
 restart does not restart its clock. While it holds, ordinary landings stop, but
 recovery, propagation and reconciliation continue and the train drains waiting
-work at once. The frozen receipts are the ones that had already waited 24
-hours when landings froze. Upkeep ends the freeze once those shipped, or have
-verified exclusions with repair owners, and the train reconciled. A receipt that
-was still on schedule when landings froze does not hold the freeze: it ships
-with a later train, and if it waits 24 hours in turn it declares a freeze of
-its own. It never clears a manual stop. After six hours of active train age the
-hub escalates a stalled train and does not freeze healthy landings.
+work at once. The frozen receipts are the ones that had already waited 24 hours
+when landings froze. Upkeep ends the freeze once those shipped, or have verified
+exclusions with repair owners, and the train reconciled. A receipt that was
+still on schedule when landings froze does not hold the freeze: it ships with a
+later train, and if it waits 24 hours in turn it declares a freeze of its own.
+It never clears a manual stop. After six hours of active train age the hub
+escalates a stalled train and does not freeze healthy landings.
 
 ### Reading the status
 
@@ -8648,20 +8648,21 @@ long without completing. A receipt that is old only because a promoted train
 excluded it (for example when its owner ticket closed before promotion, so
 confirmed exclusion left it pending) files a P0 justiciar ticket without
 freezing landings. On December 19, 2026 one receipt stuck on a closed exclusion
-owner reached the limit, then 12 hours, while release trains were still shipping on schedule, and
-freezing landings refused unrelated work for nothing. The freeze waits for the
-overdue unexcluded receipts in its original group (or the overdue active train,
-when no unexcluded receipt was overdue) to finish and reconcile. A later landing
-does not extend that group. Catching up never lifts a manual stop.
+owner reached the limit, then 12 hours, while release trains were still shipping
+on schedule, and freezing landings refused unrelated work for nothing. The
+freeze waits for the overdue unexcluded receipts in its original group (or the
+overdue active train, when no unexcluded receipt was overdue) to finish and
+reconcile. A later landing does not extend that group. Catching up never lifts a
+manual stop.
 
 ### The landings freeze
 
 > Superseded while `[train] enabled = true`: the freeze triggers on train
-> lateness after `[rules] freeze_after_hours` (24 live) — an unexcluded
-> waiting receipt or an active train reaching that threshold — never on a single
-> receipt excluded by a promoted train (which files a P0 justiciar ticket
-> without freezing). It ends when the overdue unexcluded receipts ship or have
-> verified exclusions and the train reconciles (or when an overdue active train
+> lateness after `[rules] freeze_after_hours` (24 live) — an unexcluded waiting
+> receipt or an active train reaching that threshold — never on a single receipt
+> excluded by a promoted train (which files a P0 justiciar ticket without
+> freezing). It ends when the overdue unexcluded receipts ship or have verified
+> exclusions and the train reconciles (or when an overdue active train
 > completes). See [Release trains](#release-trains).
 
 The justiciar tickets filed after two hours did not end long stalls by
