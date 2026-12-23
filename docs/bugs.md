@@ -6004,3 +6004,10 @@ fixed in the same session. Newest first.
   `a_budget_may_choose_no_mode` in
   `engine/crates/vellum_rules_tests/tests/all/mode_ranges.rs` casts one. The
   invariant check that caught it is the guard for every other memo.
+- A "you may exile it" prompt about another player's card said "Exile that card
+  from your graveyard?" (seen on `Koh, the Face Stealer`). The `Purpose::Move`
+  wording picked its words from the card's zone alone, and its destinations said
+  "your hand" or "your library" the same way. `Holes::others` now says when the
+  card is another player's, and the words are "its owner's". Guard:
+  `a_move_of_another_players_card_never_calls_it_yours` in
+  `vellum_view/src/prompt/wording/tests.rs`.

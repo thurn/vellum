@@ -18,6 +18,9 @@ pub struct Holes<'a> {
     pub what: Option<&'a str>,
     /// The zone the card asked about lies in.
     pub from: Option<Zone>,
+    /// The card asked about belongs to a player other than the one reading the prompt, so
+    /// no word of the prompt may call a place of that card's "your".
+    pub others: bool,
     /// What the spell or ability that asks does, where its prompt is worded after it.
     pub does: Does,
 }

@@ -2993,44 +2993,47 @@ recordings do not show them.
   your library?", "Put {what} into your graveyard.", "Put {what} into your
   graveyard?", "Put {what} onto the battlefield." A look at a graveyard that may
   return a card, where the filter has no words: "Return a card to your hand?" An
-  optional move of a card anywhere but to exile: "Put that card into your
-  hand{from}?", "Put that card into your graveyard{from}?", "Put that card onto
-  the battlefield{from}?", "Put that card on top of your library{from}?", "Put
-  that card on the bottom of your library{from}?", "Move that card{from}?". A
-  cost of no mana: "Pay {0}." A companion: "Put {name} into your hand". Optional
-  energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life paid
-  together so that an effect does not happen, as a ward of both asks: "Pay
-  {cost} and {count} life?" answered Auto Pay or Decline. Life paid so that an
-  effect does not happen, as cumulative upkeep asks: the land's question with
-  Decline for its no, "Pay {count} life?" answered "Pay {count} Life". Where the
-  no puts the card the question is about on an end of its library, as Sylvan
-  Library's does, the no says so as the land's "Enters Tapped" does: "Put on
-  Top", "Put on Bottom". The opening choices: "Play or draw?", answered Play or
-  Draw, and "Keep or mulligan?" over Arena's own buttons. Catalogs: "Choose
-  Creature Type", "Choose Word to Replace", "Choose New Word". A defeated
-  Siege's offer to cast its back face: "Cast it transformed without paying its
-  mana cost?". Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to
-  Improvise". An artifact sacrificed for its mana while improvising: "Sacrifice:
-  Add {mana}.". An exile cost counted by card types: "Choose Cards" over "Card
-  types {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
-  permanent.", "Sacrifice {most} permanents.", and, where it may be declined,
-  "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
-  creature?", and devour's picks: "Sacrifice any number of creatures",
-  "Sacrifice any number of artifacts", "Sacrifice any number of permanents",
-  each ended by Submit 0. Fabricate's answers under Arena's "Fabricate {most}":
-  "+1/+1 Counter" or "Servo", and for more than one, "+1/+1 Counters" or
-  "Servos". What a declared creature is aimed at: "Choose attack target",
-  "Choose what to block". Piles of a split: "Hand", "Exile", "Battlefield". The
-  pass button's captions for where Arena shows none: "To Untap", "To Upkeep",
-  "To Main 1", "To Main 2", "To Cleanup", "Nothing to play" under a halt "To
-  Opponent's Turn" under the player's own End Turn, "To My Turn" under their own
-  End Turn before an extra turn of theirs, and "Pass" over "To Opponent's Turn"
-  before an opponent's extra turn. The own-target warning (exception 7) asks
-  Arena's question less its end, "Do you want to target {name}?", and a spell
-  picked on the stack reads "Target {name}", or the warning's question where it
-  is the player's own. Only the opponent's manifest dread, fateseal and put-back
-  are seen, and games begin with the first player chosen (pE4XSNi-nZc 28:43.5,
-  pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
+  optional move of a card anywhere but to exile: "Put that card into {whose}
+  hand{from}?", "Put that card into {whose} graveyard{from}?", "Put that card
+  onto the battlefield{from}?", "Put that card on top of {whose}
+  library{from}?", "Put that card on the bottom of {whose} library{from}?",
+  "Move that card{from}?". In these, {whose} is "your", or "its owner's" for
+  another player's card, and {from} then says the same, or "from exile" or "from
+  the stack". A cost of no mana: "Pay {0}." A companion: "Put {name} into your
+  hand". Optional energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana
+  and life paid together so that an effect does not happen, as a ward of both
+  asks: "Pay {cost} and {count} life?" answered Auto Pay or Decline. Life paid
+  so that an effect does not happen, as cumulative upkeep asks: the land's
+  question with Decline for its no, "Pay {count} life?" answered "Pay {count}
+  Life". Where the no puts the card the question is about on an end of its
+  library, as Sylvan Library's does, the no says so as the land's "Enters
+  Tapped" does: "Put on Top", "Put on Bottom". The opening choices: "Play or
+  draw?", answered Play or Draw, and "Keep or mulligan?" over Arena's own
+  buttons. Catalogs: "Choose Creature Type", "Choose Word to Replace", "Choose
+  New Word". A defeated Siege's offer to cast its back face: "Cast it
+  transformed without paying its mana cost?". Convoke: "Tap creatures to
+  Convoke". Improvise: "Tap artifacts to Improvise". An artifact sacrificed for
+  its mana while improvising: "Sacrifice: Add {mana}.". An exile cost counted by
+  card types: "Choose Cards" over "Card types {have}/{need}". A sacrifice whose
+  filter has no name: "Sacrifice a permanent.", "Sacrifice {most} permanents.",
+  and, where it may be declined, "Sacrifice a permanent?" Exploit's pick of at
+  most one creature: "Sacrifice a creature?", and devour's picks: "Sacrifice any
+  number of creatures", "Sacrifice any number of artifacts", "Sacrifice any
+  number of permanents", each ended by Submit 0. Fabricate's answers under
+  Arena's "Fabricate {most}": "+1/+1 Counter" or "Servo", and for more than one,
+  "+1/+1 Counters" or "Servos". What a declared creature is aimed at: "Choose
+  attack target", "Choose what to block". Piles of a split: "Hand", "Exile",
+  "Battlefield". The pass button's captions for where Arena shows none: "To
+  Untap", "To Upkeep", "To Main 1", "To Main 2", "To Cleanup", "Nothing to play"
+  under a halt "To Opponent's Turn" under the player's own End Turn, "To My
+  Turn" under their own End Turn before an extra turn of theirs, and "Pass" over
+  "To Opponent's Turn" before an opponent's extra turn. The own-target warning
+  (exception 7) asks Arena's question less its end, "Do you want to target
+  {name}?", and a spell picked on the stack reads "Target {name}", or the
+  warning's question where it is the player's own. Only the opponent's manifest
+  dread, fateseal and put-back are seen, and games begin with the first player
+  chosen (pE4XSNi-nZc 28:43.5, pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0,
+  0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
   place of several: "Discard {what} or {most:words} cards." A look that may take

@@ -49,6 +49,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         source: Some("Subtlety"),
         what: Some("an artifact card"),
         from: Some(Zone::Graveyard),
+        others: false,
         does: Does::Nothing,
     };
     // What the asker does words some prompts apart, so each is tried with every one.
@@ -819,5 +820,38 @@ fn a_split_search_names_the_destination_of_the_chosen_card() {
     assert_eq!(
         english(&words.subtitle),
         "Put one of them onto the battlefield."
+    );
+}
+
+#[test]
+fn a_move_of_another_players_card_never_calls_it_yours() {
+    let asked = |to, zone, others| {
+        let holes = Holes {
+            from: Some(zone),
+            others,
+            ..Holes::default()
+        };
+        let prompt = Prompt::new(Purpose::Move).places(to, Place::None);
+        english(&holes.said(&prompt, Some(zone)).title)
+    };
+    assert_eq!(
+        asked(Place::Exile, Zone::Graveyard, false),
+        "Exile that card from your graveyard?"
+    );
+    assert_eq!(
+        asked(Place::Exile, Zone::Graveyard, true),
+        "Exile that card from its owner's graveyard?"
+    );
+    assert_eq!(
+        asked(Place::Hand, Zone::Battlefield, true),
+        "Put that card into its owner's hand?"
+    );
+    assert_eq!(
+        asked(Place::Bottom, Zone::Exile, true),
+        "Put that card on the bottom of its owner's library from exile?"
+    );
+    assert_eq!(
+        asked(Place::Battlefield, Zone::Hand, true),
+        "Put that card onto the battlefield from its owner's hand?"
     );
 }

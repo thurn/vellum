@@ -102,13 +102,19 @@ impl Said {
 }
 
 /// Where the card asked about lies, as the words that end "Exile that card from your
-/// graveyard?": none for the battlefield, which the question assumes.
-pub fn from_zone(zone: Option<Zone>) -> Msg {
+/// graveyard?": none for the battlefield, which the question assumes. `others` says that the
+/// card is another player's ([`Holes::others`]).
+pub fn from_zone(zone: Option<Zone>, others: bool) -> Msg {
     match zone {
+        Some(Zone::Graveyard) if others => Msg::prompt_from_owners_graveyard(),
         Some(Zone::Graveyard) => Msg::prompt_from_graveyard(),
+        Some(Zone::Hand) if others => Msg::prompt_from_owners_hand(),
         Some(Zone::Hand) => Msg::prompt_from_hand(),
+        Some(Zone::Library) if others => Msg::prompt_from_owners_library(),
         Some(Zone::Library) => Msg::prompt_from_library(),
+        Some(Zone::Exile) if others => Msg::prompt_from_shared_exile(),
         Some(Zone::Exile) => Msg::prompt_from_exile(),
+        Some(Zone::Stack) if others => Msg::prompt_from_shared_stack(),
         Some(Zone::Stack) => Msg::prompt_from_stack(),
         Some(Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Command) | None => {
             Msg::default()
@@ -676,14 +682,22 @@ impl Holes<'_> {
                 },
             },
             Purpose::Move => {
-                let from = from_zone(self.from);
+                let from = from_zone(self.from, self.others);
+                // A card goes to its owner's hand, graveyard or library (CR 400.3: "If an
+                // object would go to any library, graveyard, or hand other than its owner's,
+                // it goes to its owner's corresponding zone.").
+                let whose = if self.others {
+                    Msg::prompt_whose_owners()
+                } else {
+                    Msg::prompt_whose_yours()
+                };
                 Said::may(match to {
                     Place::Exile => Msg::prompt_move_exile(from),
-                    Place::Hand => Msg::prompt_move_hand(from),
-                    Place::Graveyard => Msg::prompt_move_graveyard(from),
+                    Place::Hand => Msg::prompt_move_hand(whose, from),
+                    Place::Graveyard => Msg::prompt_move_graveyard(whose, from),
                     Place::Battlefield => Msg::prompt_move_battlefield(from),
-                    Place::Top | Place::OnTop => Msg::prompt_move_top(from),
-                    Place::Bottom => Msg::prompt_move_bottom(from),
+                    Place::Top | Place::OnTop => Msg::prompt_move_top(whose, from),
+                    Place::Bottom => Msg::prompt_move_bottom(whose, from),
                     Place::None => Msg::prompt_move_none(from),
                 })
             }

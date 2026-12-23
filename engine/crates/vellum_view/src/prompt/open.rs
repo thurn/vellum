@@ -77,6 +77,12 @@ pub fn prompt_view<L: Layout>(
         source: asker,
         what,
         from: about.map(|slot| obs.object(slot).zone()),
+        // A card in a shared library or graveyard has no owner, so it stays "your".
+        others: about.is_some_and(|slot| {
+            obs.object(slot)
+                .owner()
+                .is_some_and(|owner| owner != d.decider)
+        }),
         does,
     };
     // A look that may take nothing is its sentence as a question, whether the run opens by

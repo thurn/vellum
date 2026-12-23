@@ -34,6 +34,22 @@ prompt-from-library = { " from your library" }
 prompt-from-exile = { " from your exile" }
 # Composed: as `prompt-from-graveyard`.
 prompt-from-stack = { " from your stack" }
+# Composed: as `prompt-from-graveyard`, for a card another player owns.
+prompt-from-owners-graveyard = { " from its owner's graveyard" }
+# Composed: as `prompt-from-owners-graveyard`.
+prompt-from-owners-hand = { " from its owner's hand" }
+# Composed: as `prompt-from-owners-graveyard`.
+prompt-from-owners-library = { " from its owner's library" }
+# Composed: as `prompt-from-owners-graveyard`. Exile and the stack are shared by all players.
+prompt-from-shared-exile = { " from exile" }
+# Composed: as `prompt-from-shared-exile`.
+prompt-from-shared-stack = { " from the stack" }
+
+# Composed: whose hand, graveyard or library a card is put into: the reader's own card, or
+# one another player owns.
+prompt-whose-yours = your
+# Composed: as `prompt-whose-yours`.
+prompt-whose-owners = its owner's
 
 # Arena: 0VsYGs88NXA 18:50.0, 3sEoP_s4DQE 17:48.0 (an arranging browser);
 # 4NAmeM3Eoj4 17:31.5 (the card-name catalog).
@@ -643,14 +659,15 @@ prompt-command-zone =
     .no-library = Library
 
 # Arena: 3sEoP_s4DQE 17:44.0, 5UHzpVvUkfI 25:00.5 ("Exile that card from your graveyard?").
-# Composed: the other places. `$from` is `prompt-from-*` or empty.
+# Composed: the other places. `$from` is `prompt-from-*` or empty, and `$whose` is
+# `prompt-whose-*`.
 prompt-move =
     .exile = Exile that card{ $from }?
-    .hand = Put that card into your hand{ $from }?
-    .graveyard = Put that card into your graveyard{ $from }?
+    .hand = Put that card into { $whose } hand{ $from }?
+    .graveyard = Put that card into { $whose } graveyard{ $from }?
     .battlefield = Put that card onto the battlefield{ $from }?
-    .top = Put that card on top of your library{ $from }?
-    .bottom = Put that card on the bottom of your library{ $from }?
+    .top = Put that card on top of { $whose } library{ $from }?
+    .bottom = Put that card on the bottom of { $whose } library{ $from }?
     .none = Move that card{ $from }?
 
 # Arena: vPdoSA5H5xU 19:31.0 ("Are You Sure?" over "Do you want to target Nadu, Winged Wisdom with
