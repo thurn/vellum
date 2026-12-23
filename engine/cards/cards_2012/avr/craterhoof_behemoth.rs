@@ -31,7 +31,7 @@ pub mod scenarios {
 
     const BEHEMOTH: &str = Card::CraterhoofBehemoth;
 
-    const fn behemoth_state(size: i8, keywords: Keywords) -> Action {
+    const fn behemoth_state(size: i16, keywords: Keywords) -> Action {
         Action::assert(Assertion::PermanentState {
             object: SnapshotRef {
                 zone: Zone::Battlefield,

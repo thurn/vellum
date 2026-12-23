@@ -481,7 +481,14 @@ impl Ctx {
                 objects,
                 kind,
                 count,
-            } => self.counters(objects, kind, count, true),
+            } => {
+                let said = self.counters(objects, kind, count, true);
+                // "Put a +1/+1 counter on each other creature you control. They gain flying."
+                if let Objects::Other(Objects::All { .. }) = objects {
+                    self.plural = true;
+                }
+                said
+            }
             Effect::DistributeCounters {
                 objects,
                 kind,

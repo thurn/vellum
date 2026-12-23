@@ -17,6 +17,8 @@ use crate::effect::Amount;
 use crate::effect::{Objects, Players, Quality};
 use crate::ids::Zone;
 
+mod doubled;
+
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
 enum Said {
     Clause(String),
@@ -107,6 +109,13 @@ impl Ctx {
         }
         if let Amount::Count(objects) = power {
             return format!("+1/+1 for each {}", self.one_of_counted(*objects));
+        }
+        if let Amount::Sum(Amount::Count(a), Amount::Count(b)) = power {
+            let first = self.one_of_counted(**a);
+            return format!(
+                "+1/+1 for each {first} and each {}",
+                self.one_of_counted(**b)
+            );
         }
         if let Amount::Counters(objects, kind) = power {
             return format!(
@@ -227,7 +236,7 @@ impl Ctx {
                 "{group} gain {gained} and get +X/+X, where X is the number of {group}"
             );
         }
-        if doubles_power(objects, modifications) {
+        if doubled::doubles_power(objects, modifications) {
             return format!("double the power of {}", self.objects(objects));
         }
         // "Gain control of target artifact" names its objects once, after the player: naming
@@ -365,6 +374,8 @@ impl Ctx {
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
+                | Modification::MultiplyPt { .. }
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
@@ -442,6 +453,8 @@ impl Ctx {
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
+                | Modification::MultiplyPt { .. }
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseLandTypes
@@ -578,6 +591,16 @@ impl Ctx {
             }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
+            Modification::ModifyPtLarge(p, t) => {
+                format!("{} {}", verb("gets", "get"), pt_change(p, t))
+            }
+            Modification::MultiplyPt {
+                factor,
+                power,
+                toughness,
+            } => {
+                return Said::Clause(doubled::multiplied(factor, (power, toughness), who));
+            }
             Modification::ModifyPtBy {
                 power,
                 toughness,
@@ -751,25 +774,4 @@ pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
         });
     }
     found
-}
-
-/// "Double the power of target creature you control": a bonus equal to its own power, and a
-/// second change that lowers a negative power by as much as it is below 0 (CR 701.10b,
-/// CR 701.10c). An amount is never negative (CR 107.1b), so only one of the two does anything.
-fn doubles_power(objects: Objects, modifications: &[Modification]) -> bool {
-    matches!(
-        modifications,
-        [
-            Modification::ModifyPtBy {
-                power,
-                toughness: Amount::Fixed(0),
-                signs: PtSigns::Plus,
-            },
-            Modification::ModifyPtBy {
-                power: Amount::Difference(Amount::Fixed(0), below),
-                toughness: Amount::Fixed(0),
-                signs: PtSigns::Minus,
-            },
-        ] if **power == Amount::Power(objects) && **below == Amount::Power(objects)
-    )
 }

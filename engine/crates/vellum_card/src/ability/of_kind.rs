@@ -110,6 +110,8 @@ pub(super) enum OfKind {
     /// A keyword that lets a card be one of two commanders, which works in no zone of a game
     /// of two players ([`Ability::commander_keyword`]).
     Commander(super::commander::CommanderKeyword),
+    /// "A deck can have any number of cards named [this]" ([`Ability::ANY_NUMBER_IN_DECK`]).
+    AnyNumberInDeck,
     /// Activated abilities: one of reconfigure's two abilities ([`Ability::reconfigure_attach`]
     /// and [`Ability::reconfigure_unattach`]), which no rule calls an equip ability.
     Reconfigure,
@@ -160,6 +162,7 @@ impl OfKind {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -227,6 +230,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -298,6 +302,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -401,6 +406,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::CastFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -459,6 +465,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::SpecialAction
@@ -524,6 +531,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -626,6 +634,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -666,6 +675,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -709,6 +719,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
@@ -752,6 +763,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
+            | OfKind::AnyNumberInDeck
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)

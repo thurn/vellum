@@ -442,6 +442,9 @@ pub enum CopyChange {
     Colors(ColorWords),
     /// "Except it's a [subtype] in addition to its other types" (CR 707.9b).
     AddSubtype(Subtype),
+    /// "Except it's a [creature type]", its only creature type
+    /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)). Ardyn, the Usurper.
+    CreatureType(Subtype),
     /// "Except its name is [name]" ([CR 707.9b]): "Some copy effects modify a characteristic as
     /// part of the copying process. The final set of values for that characteristic becomes
     /// part of the copiable values of the copy." So the legend rule reads this name, and a

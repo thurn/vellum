@@ -1,7 +1,7 @@
 //! Wording for static abilities and their conditions.
 
 use crate::{
-    Ability, Amount, Comparison, Condition, Governed, LayerSpec, Modification, Objects,
+    Ability, Amount, Comparison, Condition, Filter, Governed, LayerSpec, Modification, Objects,
     PlayerDesignation, Players, RuleChange, Types, When, Zone, ZoneSet,
 };
 
@@ -45,6 +45,23 @@ impl Ctx {
             );
         }
         (condition, text)
+    }
+
+    /// "Yuna and enchantment creatures you control", or "Dion and other Knights you control":
+    /// the object with the ability and a group, one filter that accepts either. Oracle text says
+    /// "other" where the object, as printed, is one of the group.
+    pub(super) fn this_and_group(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf([Filter::OneOf(Objects::This), group]),
+        } = objects
+        else {
+            return None;
+        };
+        let other = self.face.is_some_and(|face| printed_is(face, *group));
+        let group = self.every_object(Zone::Battlefield, *group, true);
+        let other = if other { "other " } else { "" };
+        Some(format!("{} and {other}{group}", self.this_word()))
     }
 
     /// "During your turn, you may cast cards exiled with Azula ... Mana of any type can be spent
@@ -103,6 +120,12 @@ impl Ctx {
         } else if let Some(quality) = ability.bands_with() {
             let noun = self.noun(*quality, Kind::Permanent).plural(Kind::Permanent);
             (None, format!("bands with other {noun}"))
+        } else if ability.is_any_number_in_deck() {
+            let name = self.face.map_or(self.this.as_str(), |face| face.name);
+            (
+                None,
+                format!("a deck can have any number of cards named {name}"),
+            )
         } else if ability.forbids_spending_mana() {
             (None, "you can't spend mana to cast this spell".to_owned())
         } else if ability.self_play_zone() == Some(Zone::Graveyard)
@@ -261,6 +284,21 @@ impl Ctx {
             },
         );
         format!("as long as {name} isn't on the battlefield, {text}")
+    }
+}
+
+/// Whether `face`, as printed, has the card types and subtypes `filter` asks for. Who controls
+/// it is no question: the object with the ability is yours.
+fn printed_is(face: &crate::Face, filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().all(|&filter| printed_is(face, filter))
+    } else if let Filter::Types(types) = filter {
+        face.types.intersects(types)
+    } else if let Filter::SubtypeWord(word) = filter {
+        let none = crate::Words::NONE;
+        face.subtypes.read(&none).contains(word.read(&none))
+    } else {
+        matches!(filter, Filter::Whose(Players::You))
     }
 }
 

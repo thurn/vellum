@@ -41,6 +41,7 @@ impl Ctx {
             | Amount::Half { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)

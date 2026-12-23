@@ -58,6 +58,7 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
             matches!(
                 m,
                 Modification::ModifyPt(..)
+                    | Modification::ModifyPtLarge(..)
                     | Modification::AddKeywords(_)
                     | Modification::AddProtection(_)
                     | Modification::AddSupertypes(_)

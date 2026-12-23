@@ -16,11 +16,12 @@ mod keyword;
 mod may;
 mod modal;
 mod named;
+mod own_amount;
 mod repeat;
 mod run;
 mod scene;
 
-use vellum_card::{Amount, Condition, Effect, Objects, Players, Zone};
+use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::memos::ObjectMarks;
 
 use crate::bodies::Bodies;
@@ -34,9 +35,10 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Tracker, TriggerInfo, ZoneKey};
+use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Tracker, TriggerInfo};
 use crate::table::GameTable;
 
+use own_amount::own_amount;
 pub use run::Run;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;
@@ -684,67 +686,6 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Not(_)
         | Condition::All(_)
         | Condition::Any(_) => None,
-    }
-}
-
-/// The value of `amount` for the player `you`, where it is a printed number or the number
-/// of cards in a zone of their own; none for any other. Counts have the same width as in
-/// [`Scene::value`].
-#[inline]
-fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64> {
-    match amount {
-        Amount::Fixed(n) => Some(i64::from(n)),
-        Amount::Count(&Objects::All {
-            zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard),
-            filter: Filter::Whose(&Players::You),
-        }) => {
-            let cards = s.zone(ZoneKey::Of(you, zone));
-            Some(vellum_kernel::Number::to_i64(s.count_objects(cards)))
-        }
-        Amount::X
-        | Amount::ThatMany
-        | Amount::Carried
-        | Amount::ThoseOf(_)
-        | Amount::Count(_)
-        | Amount::Times(..)
-        | Amount::DividedBy { .. }
-        | Amount::Half { .. }
-        | Amount::Plus(..)
-        | Amount::Difference(..)
-        | Amount::Power(_)
-        | Amount::Toughness(_)
-        | Amount::Devoured(_)
-        | Amount::Blockers { .. }
-        | Amount::Divided { .. }
-        | Amount::PlayersAttacked
-        | Amount::UnspentMana(_)
-        | Amount::ExcessDamage(_)
-        | Amount::GreatestSharingCreatureType(_)
-        | Amount::ManaValue(_)
-        | Amount::ColorsOf(_)
-        | Amount::CreatureTypesOf(_)
-        | Amount::AtMost(..)
-        | Amount::Counters(..)
-        | Amount::AllCounters(_)
-        | Amount::PlayerCounters(..)
-        | Amount::Life(_)
-        | Amount::Most(..)
-        | Amount::Fewest(..)
-        | Amount::PlayersWho(..)
-        | Amount::Devotion { .. }
-        | Amount::If { .. }
-        | Amount::Speed(_)
-        | Amount::StartingLife(_)
-        | Amount::Tally(..)
-        | Amount::TimesResolvedThisTurn
-        | Amount::SpellsCastBefore
-        | Amount::TimesReplicated
-        | Amount::TimesKicked
-        | Amount::ColorsSpent
-        | Amount::ManaSpent(_)
-        | Amount::Greatest(..)
-        | Amount::Distinct(..)
-        | Amount::Party(_) => None,
     }
 }
 

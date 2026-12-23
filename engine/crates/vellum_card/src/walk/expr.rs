@@ -183,7 +183,7 @@ impl Amount {
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.walk(visit),
-            Amount::Difference(from, less) => {
+            Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 from.walk(visit);
                 less.walk(visit);
             }

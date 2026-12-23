@@ -365,54 +365,11 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::Under),
             Effect::Dig { .. } => super::movement::dig(effect),
-            Effect::Fateseal { count, .. } => match count {
-                Amount::Fixed(1) => Ok(()),
-                Amount::Fixed(_)
-                | Amount::X
-                | Amount::ThatMany
-                | Amount::Carried
-                | Amount::ThoseOf(_)
-                | Amount::Count(_)
-                | Amount::Times(..)
-                | Amount::DividedBy { .. }
-                | Amount::Half { .. }
-                | Amount::Plus(..)
-                | Amount::Difference(..)
-                | Amount::Greatest(..)
-                | Amount::Distinct(..)
-                | Amount::Party(_)
-                | Amount::Power(_)
-                | Amount::Toughness(_)
-                | Amount::Devoured(_)
-                | Amount::Blockers { .. }
-                | Amount::Divided { .. }
-                | Amount::PlayersAttacked
-                | Amount::UnspentMana(_)
-                | Amount::ExcessDamage(_)
-                | Amount::GreatestSharingCreatureType(_)
-                | Amount::ManaValue(_)
-                | Amount::ColorsOf(_)
-                | Amount::CreatureTypesOf(_)
-                | Amount::AtMost(..)
-                | Amount::Counters(..)
-                | Amount::AllCounters(_)
-                | Amount::PlayerCounters(..)
-                | Amount::Life(_)
-                | Amount::Most(..)
-                | Amount::Fewest(..)
-                | Amount::PlayersWho(..)
-                | Amount::Devotion { .. }
-                | Amount::If { .. }
-                | Amount::Speed(_)
-                | Amount::StartingLife(_)
-                | Amount::Tally(..)
-                | Amount::TimesResolvedThisTurn
-                | Amount::SpellsCastBefore
-                | Amount::TimesReplicated
-                | Amount::TimesKicked
-                | Amount::ColorsSpent
-                | Amount::ManaSpent(_) => Err(Malformed::Fateseal),
-            },
+            Effect::Fateseal {
+                count: Amount::Fixed(1),
+                ..
+            } => Ok(()),
+            Effect::Fateseal { .. } => Err(Malformed::Fateseal),
             Effect::Delay {
                 ability, object, ..
             } => {

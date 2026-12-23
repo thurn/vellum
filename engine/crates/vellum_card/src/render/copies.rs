@@ -34,10 +34,27 @@ impl Ctx {
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::WithSupertypes(_)
+                | CopyChange::CreatureType(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => None,
             });
+            // "Except it's a 5/5 black Demon": power, toughness, colors and creature type in one.
+            let whole = match changes {
+                [
+                    CopyChange::PowerToughness(p, t),
+                    CopyChange::Colors(colors),
+                    CopyChange::CreatureType(subtype),
+                ] if count == Amount::Fixed(1) => {
+                    let colors = super::words::color_words(colors.read(&c.words));
+                    Some(with_article(&format!(
+                        "{p}/{t} {colors} {}",
+                        subtype.name()
+                    )))
+                }
+                _ => None,
+            };
+            let pt = if whole.is_some() { None } else { pt };
             let mut text = match (pt, count) {
                 (Some((p, t)), _) => {
                     format!("{} token copy of {of}", with_article(&format!("{p}/{t}")))
@@ -53,7 +70,10 @@ impl Ctx {
                 .filter(|change| !matches!(change, CopyChange::PowerToughness(..)))
                 .map(|&change| c.copy_change(change, count != Amount::Fixed(1)))
                 .peekable();
-            if exceptions.peek().is_some() {
+            if let Some(whole) = whole {
+                text.push_str(", except it's ");
+                text.push_str(&whole);
+            } else if exceptions.peek().is_some() {
                 text.push_str(", except ");
                 text.push_str(&exceptions.collect::<Vec<_>>().join(" and "));
             }
@@ -88,6 +108,7 @@ impl Ctx {
             | Amount::Half { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
@@ -146,6 +167,7 @@ impl Ctx {
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
             | CopyChange::WithSupertypes(_)
+            | CopyChange::CreatureType(_)
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => None,
@@ -155,6 +177,7 @@ impl Ctx {
             .fold(crate::Supertypes::NONE, |all, change| match *change {
                 CopyChange::WithoutSupertypes(set) => all.union(set),
                 CopyChange::WithSupertypes(_)
+                | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
@@ -228,6 +251,9 @@ impl Ctx {
                 with_article(subtype.name()),
                 other_types(subtype)
             ),
+            CopyChange::CreatureType(subtype) => {
+                format!("{is} {}", with_article(subtype.name()))
+            }
             CopyChange::Name(name) => format!("{possessive} name is {name}"),
             CopyChange::WithoutSupertypes(_) => if plural {
                 "they aren't legendary"
@@ -309,6 +335,7 @@ impl Ctx {
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
                     | CopyChange::WithSupertypes(_)
+                    | CopyChange::CreatureType(_)
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
                     | CopyChange::AddKeywords(_) => None,

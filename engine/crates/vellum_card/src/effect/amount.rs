@@ -68,6 +68,15 @@ pub enum Amount {
     /// [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b): "If a calculation that
     /// would determine the result of an effect yields a negative number, zero is used instead".
     Difference(&'static Amount, &'static Amount),
+    /// "[amount] plus [amount]", or "for each [object] and each [object]": the two numbers
+    /// added, each found on its own as the instruction is reached ([CR 608.2h]), so an object
+    /// both count is counted twice. An Equipment creature adds 2 to Slash of Light's "the number
+    /// of creatures you control plus the number of Equipment you control". Cid, Timeless
+    /// Artificer's "+1/+1 for each Artificer you control and each Artificer card in your
+    /// graveyard" is the other wording.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    Sum(&'static Amount, &'static Amount),
     /// "Half [amount], rounded up" (or "rounded down" when `round_up` is false).
     Half { of: &'static Amount, round_up: bool },
     /// "The greatest [stat] among [objects]": the largest of the objects' current power,
@@ -396,7 +405,7 @@ impl Amount {
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
             }
-            Amount::Difference(from, less) => {
+            Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 from.needs_a_resolution() || less.needs_a_resolution()
             }
             Amount::PlayersWho(players, condition) => {
@@ -449,7 +458,9 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.names_paid(),
-            Amount::Difference(from, less) => from.names_paid() || less.names_paid(),
+            Amount::Difference(from, less) | Amount::Sum(from, less) => {
+                from.names_paid() || less.names_paid()
+            }
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }

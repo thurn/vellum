@@ -21,6 +21,7 @@ mod control;
 mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
+mod multiply;
 pub mod rule_change;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
@@ -200,6 +201,13 @@ pub(crate) fn instruction<L: Layout>(
     if !control::change_control(run, permanents, modifications, duration)? {
         return Ok(Outcome::NOTHING);
     }
+    // Each permanent's power and toughness change by its own numbers.
+    if modifications
+        .iter()
+        .any(|m| matches!(m, Modification::MultiplyPt { .. }))
+    {
+        multiply::start(run, permanents, modifications, duration)?;
+    }
     let mut changes = [LayerChange::SwitchPt; MODIFY_PARTS];
     let mut parts = 0;
     let words = {
@@ -208,7 +216,9 @@ pub(crate) fn instruction<L: Layout>(
     };
     for &modification in modifications {
         let change = match modification {
-            Modification::Control | Modification::ControlBy(_) => continue,
+            Modification::Control
+            | Modification::ControlBy(_)
+            | Modification::MultiplyPt { .. } => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
             Modification::GrantOthers => {
                 for change in grants::others_of_the_card(run, words) {
@@ -253,6 +263,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::AddKeywords(_)
             | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
@@ -397,6 +408,7 @@ fn on_spells<L: Layout>(
                 Modification::SetBasePt(..)
                     | Modification::SetBasePower(_)
                     | Modification::ModifyPtBy { .. }
+                    | Modification::MultiplyPt { .. }
                     | Modification::AddProtection(Protection::ChosenColor)
                     | Modification::Chosen { .. }
             );

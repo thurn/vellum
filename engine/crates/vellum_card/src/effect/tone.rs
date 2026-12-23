@@ -435,19 +435,23 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     }
 }
 
+/// The tone of "gets +X/+Y": none when one number rises and the other falls.
+fn pt_tone(power: i16, toughness: i16) -> ToneAcc {
+    if power >= 0 && toughness >= 0 && (power > 0 || toughness > 0) {
+        ToneAcc::One(TargetTone::Beneficial)
+    } else if power <= 0 && toughness <= 0 && (power < 0 || toughness < 0) {
+        ToneAcc::One(TargetTone::Harmful)
+    } else {
+        ToneAcc::None
+    }
+}
+
 fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
     let mut acc = ToneAcc::None;
     for m in modifications {
         let tone = match *m {
-            Modification::ModifyPt(p, t) => {
-                if p >= 0 && t >= 0 && (p > 0 || t > 0) {
-                    ToneAcc::One(TargetTone::Beneficial)
-                } else if p <= 0 && t <= 0 && (p < 0 || t < 0) {
-                    ToneAcc::One(TargetTone::Harmful)
-                } else {
-                    ToneAcc::None
-                }
-            }
+            Modification::ModifyPt(p, t) => pt_tone(p.into(), t.into()),
+            Modification::ModifyPtLarge(p, t) => pt_tone(p, t),
             Modification::ModifyPtBy { signs, .. } => match signs {
                 PtSigns::Plus => ToneAcc::One(TargetTone::Beneficial),
                 PtSigns::Minus => ToneAcc::One(TargetTone::Harmful),
@@ -462,9 +466,10 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
                     ToneAcc::One(TargetTone::Beneficial)
                 }
             }
-            Modification::AddProtection(_) | Modification::Grant(_) | Modification::GrantOthers => {
-                ToneAcc::One(TargetTone::Beneficial)
-            }
+            Modification::AddProtection(_)
+            | Modification::Grant(_)
+            | Modification::GrantOthers
+            | Modification::MultiplyPt { .. } => ToneAcc::One(TargetTone::Beneficial),
             Modification::Control
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes

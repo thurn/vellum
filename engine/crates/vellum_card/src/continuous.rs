@@ -11,6 +11,7 @@ mod duration;
 mod lent;
 mod mana_change;
 mod player_rules;
+mod pt_signs;
 mod rule_change;
 
 pub use ability_cost::{AbilityCost, names_maker};
@@ -18,6 +19,7 @@ pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
+pub use pt_signs::PtSigns;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, GOADED, Governed, HandSize, Named,
     RuleChange, SpellCost, TriggerCause, When,
@@ -141,6 +143,27 @@ pub enum Modification {
     },
     /// Layer 7c: "gets +X/+Y".
     ModifyPt(i8, i8),
+    /// Layer 7c: "gets +X/+Y" of numbers past [`Modification::ModifyPt`]'s, as Jumbo Cactuar's
+    /// "+9999/+0" and Overkill's "-0/-9999". Beginning one moves the game to the layout with
+    /// room for the numbers (`vellum_kernel`'s `Large`).
+    ModifyPtLarge(i16, i16),
+    /// "Double [its] power and toughness" (`factor` 2) or "triple" them (`factor` 3), or one of
+    /// the two, of a resolving spell or ability ([CR 701.10b]): "To double a creature’s power, that
+    /// creature gets +X/+0, where X is that creature’s power as the spell or ability that
+    /// doubles its power resolves." Each
+    /// permanent changes by its own numbers, in layer 7c, and triple adds twice the number. One
+    /// below 0 falls further below it ([CR 701.10c]): "the creature gets
+    /// -X/-0, where X is the difference between 0 and its power." Tifa's Limit Break
+    /// doubles and triples both.
+    ///
+    /// [CR 701.10b]: https://yawgatog.com/resources/magic-rules/#R70110b
+    /// [CR 701.10c]: https://yawgatog.com/resources/magic-rules/#R70110c
+    MultiplyPt {
+        /// 2 to double.
+        factor: u8,
+        power: bool,
+        toughness: bool,
+    },
     /// Layer 7c: "gets +1/+1 for each [object]", "gets -X/-X", or "+N/+N" of any amount, each
     /// side raised or lowered as its [`PtSigns`] say ([CR 613.4c]): "Effects and counters that
     /// modify power and/or toughness (but don't set power and/or toughness to a specific
@@ -375,45 +398,6 @@ pub enum FlashbackCost {
 // take, so a signed change makes no `Modification` larger.
 const _: () = assert!(size_of::<Modification>() == 24);
 
-/// The signs of a [`Modification::ModifyPtBy`]: "+X/+X", "-X/-X", "+X/-X" or "-X/+X".
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum PtSigns {
-    /// "+X/+X": both raise, as Craterhoof Behemoth's.
-    Plus,
-    /// "-X/-X": both lower, as Death Wind's.
-    Minus,
-    /// "+X/-X": power raises and toughness lowers.
-    PlusMinus,
-    /// "-X/+X": power lowers and toughness raises.
-    MinusPlus,
-}
-
-impl PtSigns {
-    /// Whether power goes down.
-    #[must_use]
-    pub const fn lowers_power(self) -> bool {
-        matches!(self, PtSigns::Minus | PtSigns::MinusPlus)
-    }
-
-    /// Whether toughness goes down.
-    #[must_use]
-    pub const fn lowers_toughness(self) -> bool {
-        matches!(self, PtSigns::Minus | PtSigns::PlusMinus)
-    }
-
-    /// The changes to power and toughness of amounts read as `power` and `toughness`.
-    #[must_use]
-    pub const fn apply(self, power: i64, toughness: i64) -> (i64, i64) {
-        let power = if self.lowers_power() { -power } else { power };
-        let toughness = if self.lowers_toughness() {
-            -toughness
-        } else {
-            toughness
-        };
-        (power, toughness)
-    }
-}
-
 impl Modification {
     /// The name it gives the object it affects, if it sets one ([`Modification::SetName`]).
     pub const fn sets_name(&self) -> Option<&'static str> {
@@ -456,6 +440,8 @@ impl Modification {
             | Modification::Grant(_)
             | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
+            | Modification::MultiplyPt { .. }
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes
@@ -484,13 +470,14 @@ impl Modification {
     /// Whether this grants a keyword or increases power or toughness without reducing either.
     pub(crate) fn helps_target(&self) -> bool {
         match *self {
-            Modification::AddKeywords(_) => true,
+            Modification::AddKeywords(_) | Modification::MultiplyPt { .. } => true,
             // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
             // it does for most "+X/-X" pump spells.
             Modification::ModifyPtBy { signs, .. } => !signs.lowers_power(),
             Modification::ModifyPt(power, toughness) => {
                 power >= 0 && toughness >= 0 && (power, toughness) != (0, 0)
             }
+            Modification::ModifyPtLarge(power, toughness) => power >= 0 && toughness >= 0,
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -547,6 +534,8 @@ impl Modification {
             | Modification::AddKeywords(_)
             | Modification::Grant(_)
             | Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
+            | Modification::MultiplyPt { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)

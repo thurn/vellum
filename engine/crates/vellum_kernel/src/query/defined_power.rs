@@ -107,6 +107,8 @@ impl<L: Layout> State<L> {
                     | Modification::AddKeywords(_)
                     | Modification::Grant(_)
                     | Modification::ModifyPt(..)
+                    | Modification::ModifyPtLarge(..)
+                    | Modification::MultiplyPt { .. }
                     | Modification::ModifyPtBy { .. }
                     | Modification::LoseAllAbilities
                     | Modification::LoseLandTypes
@@ -164,6 +166,9 @@ impl<L: Layout> State<L> {
             // Card factors are `u8` and battlefield counts fit in `u16`, so `usize` cannot overflow.
             Amount::Times(n, amount) => usize::from(n) * self.defined(t, slot, amount, you, words),
             Amount::Plus(n, amount) => self.defined(t, slot, amount, you, words) + usize::from(n),
+            Amount::Sum(a, b) => {
+                self.defined(t, slot, a, you, words) + self.defined(t, slot, b, you, words)
+            }
             Amount::DividedBy { of, by } => self.defined(t, slot, of, you, words) / usize::from(by),
             Amount::Half { of, round_up } => {
                 let whole = self.defined(t, slot, of, you, words);

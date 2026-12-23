@@ -481,6 +481,30 @@ impl Ctx {
                 self.carried_exiled = false;
                 clauses
             }
+            // "Exile up to one target creature card from a graveyard. If you exiled a card this
+            // way, create ...": there may be no target, so Oracle says what "do" means.
+            (
+                Some(Effect::Exile(Objects::Target(n))),
+                Effect::If {
+                    condition: crate::Condition::Did,
+                    otherwise: None,
+                    ..
+                },
+            ) if (self.targets.get(n.index())).is_some_and(|spec| {
+                spec.kind == crate::TargetKind::GraveyardCard && spec.optional
+            }) =>
+            {
+                let mut clauses = self.effect(effect);
+                if let Some(first) = clauses.first_mut() {
+                    *first = first.replacen("if you do,", "if you exiled a card this way,", 1);
+                }
+                clauses
+            }
+            // "Exile Bahamut, then return it to the battlefield": a Saga that starts over says
+            // nothing of whose control it returns under.
+            (Some(Effect::Exile(Objects::This)), Effect::ReturnToBattlefield(Objects::Those)) => {
+                vec!["return it to the battlefield".to_owned()]
+            }
             // After a copy "that's tapped and attacking", "it" could be the creature copied, so
             // Oracle says "the token": "Exile the token at end of combat."
             (

@@ -32,6 +32,12 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::ModifyPt(p, t));
             }
         }
+        // One more or less than 9999 looks the same on any battlefield a scenario sets up.
+        M::ModifyPtLarge(p, t) => {
+            add(M::ModifyPtLarge(-p, -t));
+            add(M::ModifyPtLarge(t, p));
+        }
+        M::MultiplyPt { .. } => multiplied(modification, &mut add),
         M::DefinePt { power, toughness } => {
             if let Some(p) = power {
                 for (_, p) in operands::amounts(*p) {
@@ -103,6 +109,35 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         _ => {}
     }
     out
+}
+
+/// A [`Modification::MultiplyPt`] by one more or less, or of the other of power and toughness.
+fn multiplied(modification: Modification, add: &mut impl FnMut(Modification)) {
+    use Modification as M;
+    let M::MultiplyPt {
+        factor,
+        power,
+        toughness,
+    } = modification
+    else {
+        return;
+    };
+    for factor in costs::unsigned(factor).filter(|factor| matches!(factor, 2 | 3)) {
+        add(M::MultiplyPt {
+            factor,
+            power,
+            toughness,
+        });
+    }
+    for (power, toughness) in [(!power, toughness), (power, !toughness)] {
+        if power || toughness {
+            add(M::MultiplyPt {
+                factor,
+                power,
+                toughness,
+            });
+        }
+    }
 }
 
 /// Neighbours of replacement rewrites that place counters (`EntersWithCounters`,

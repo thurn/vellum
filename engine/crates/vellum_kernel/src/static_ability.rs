@@ -138,6 +138,7 @@ impl Settled {
             matches!(
                 modification,
                 Modification::ModifyPt(..)
+                    | Modification::ModifyPtLarge(..)
                     | Modification::ModifyPtBy { .. }
                     | Modification::SetBasePt(..)
                     | Modification::SwitchPt
@@ -161,6 +162,14 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         Objects::This | Objects::AttachedTo | Objects::Pair => true,
         // Everywhere: every permanent the filter accepts. The objects off the battlefield
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
+        // "Yuna and enchantment creatures you control": the permanent with the ability and a
+        // group, one set that has it once when the group accepts it too.
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf(filters),
+        } => filters.iter().all(|&filter| {
+            matches!(filter, Filter::OneOf(Objects::This)) || read_when(filter, settled)
+        }),
         Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -291,6 +300,8 @@ fn reads_member(amount: &Amount) -> bool {
     | Amount::Half { of: amount, .. } = amount
     {
         reads_member(amount)
+    } else if let Amount::Sum(a, b) = amount {
+        reads_member(a) || reads_member(b)
     } else {
         matches!(
             amount,
@@ -310,6 +321,9 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. } => read_as_the_layer_applies(amount),
+        Amount::Sum(a, b) => {
+            read_as_the_layer_applies(a).and_then(|()| read_as_the_layer_applies(b))
+        }
         // The permanents a filter accepts, the colors among them and the counters on them: a
         // counter's change marks the results stale while an amount counts them
         // ([`Inputs::ANY_COUNTERS`]).

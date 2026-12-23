@@ -105,6 +105,8 @@ pub(super) fn passes<L: Layout>(
             };
             host.is_some() && s.object(s.battlefield()[i]).attached_to() == host
         }),
+        // "Yuna and enchantment creatures you control": the permanent with the ability.
+        Filter::OneOf(vellum_card::Objects::This) => by.at == Some(i),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
