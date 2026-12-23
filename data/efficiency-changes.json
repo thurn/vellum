@@ -3140,5 +3140,10 @@
     "label": "A scheduled sweep finishes the build or check command under way when its 30-minute turn ends, for up to 90 minutes in all, instead of discarding its work.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just count-gate` serves waiting runs in the order they arrived, prints the stored count of a commit it has already counted, and says on a failure how much of the excess the base commit already had, where a run could lose its turn to a later one and workers measured the same base commits again. One worker on jarvis had waited 67 minutes with no result.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

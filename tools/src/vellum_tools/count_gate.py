@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -16,7 +17,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import bench, calibration, champion_counts, paths, system, vm_host
@@ -39,6 +40,8 @@ class Gate:
 class CalibratedGate:
     profile: calibration.Profile
     rollout: Gate
+    # The tools observed on the machine that counts, as `observe_runtime` reports them.
+    runtime: dict[str, str] = field(default_factory=dict)
 
 
 def load_gate(root: Path) -> CalibratedGate:
@@ -46,8 +49,14 @@ def load_gate(root: Path) -> CalibratedGate:
     try:
         text = (root / GATE_FILE).read_text(encoding="utf-8")
         data = tomllib.loads(text)
+        runtime: dict[str, str] = {}
+
+        def observe() -> dict[str, str]:
+            runtime.update(observe_runtime(root))
+            return runtime
+
         profile = calibration.select(
-            data.get("profile", {}), str(data["fixture"]), lambda: observe_runtime(root)
+            data.get("profile", {}), str(data["fixture"]), observe
         )
         if not profile.limits:
             # A profile whose verifier has not recorded its bar yet is incomplete.
@@ -61,7 +70,7 @@ def load_gate(root: Path) -> CalibratedGate:
         if not math.isfinite(tolerance) or tolerance < 0:
             raise ValueError("expected a nonnegative rollout tolerance")
         rollout = Gate(str(data["benchmark"]), instructions, tolerance)
-        return CalibratedGate(profile, rollout)
+        return CalibratedGate(profile, rollout, runtime)
     except calibration.SetupError:
         raise
     except (AttributeError, OSError, ValueError, KeyError, TypeError) as error:
@@ -149,6 +158,62 @@ def judge(gate: Gate, measured: int) -> tuple[bool, str]:
             f"{said}: lower `instructions` in {GATE_FILE.name} to keep the gain",
         )
     return True, said
+
+
+def measured_commit(root: Path) -> str | None:
+    """The commit a count in the checkout `root` measures, or `None` when files differ from it
+    or git cannot tell."""
+
+    def git(*args: str) -> str | None:
+        found = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return found.stdout.strip() if found.returncode == 0 else None
+
+    if git("status", "--porcelain") != "":
+        return None
+    return git("rev-parse", "--verify", "HEAD") or None
+
+
+def count_key(commit: str, setup: CalibratedGate) -> str:
+    """The name of a commit's stored count. Counts are deterministic, so the same commit
+    counted by the same tools (`setup.runtime` has the Rust, Valgrind and Gungraun versions)
+    under the same calibration gives the same count, and a change to any of them needs a new
+    one."""
+    parts = (commit, setup.runtime, setup.profile.digest)
+    digest = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+    return f"{commit[:12]}-{digest[:32]}"
+
+
+def base_share(setup: CalibratedGate, commit: str | None, measured: int) -> str | None:
+    """How much of a failing count the commit this work started from already had, from that
+    commit's stored count, so that nobody measures it again. `None` when git cannot tell which
+    commit that is or it is the one just counted."""
+    from . import count_relative
+
+    base = count_relative.started_from()
+    if base is None or base == commit:
+        return None
+    found = bench.read_stored(count_key(base, setup))
+    before = champion_total(found) if found else None
+    if before is None:
+        return (
+            f"no count of the base commit {base[:12]} is stored on this machine, so how much of"
+            " the excess it already had is unknown"
+        )
+    bar = setup.rollout.instructions
+
+    def share(n: int) -> str:
+        return f"{n:+,} instructions ({100.0 * n / bar:+.2f}% of the bar)"
+
+    return (
+        f"the base commit {base[:12]} already counted {before:,}, {share(before - bar)} against"
+        f" the bar; this checkout adds {share(measured - before)}. The base's count is stored,"
+        " so there is no need to measure it"
+    )
 
 
 def vm_ready() -> None:
@@ -382,9 +447,16 @@ def count_gate(args: argparse.Namespace) -> int:
     )
     bench.log(f"{sharing} at {setup.profile.revision[:12]}")
     gate = setup.rollout
-    code, out = bench.run_count(gate_cargo(gate), bench.GATE_NAME, then=tracked_cargo())
+    commit = measured_commit(paths.REPO)
+    key = count_key(commit, setup) if commit is not None else None
+    code, out = bench.run_count(
+        gate_cargo(gate), bench.GATE_NAME, then=tracked_cargo(), key=key
+    )
     if code != 0:
         return vm_host.vm_failed(code, bench.VM)
+    if key is not None and measured_commit(paths.REPO) != commit:
+        # A file edited while the run waited may be in the count.
+        bench.forget_stored(key)
     measured = champion_total(out)
     tracked = {
         series: n
@@ -396,6 +468,9 @@ def count_gate(args: argparse.Namespace) -> int:
         return 2
     ok, message = judge(gate, measured)
     bench.log(f"{gate.benchmark}: {message}")
+    if not ok and (share := base_share(setup, commit, measured)) is not None:
+        bench.log(share)
+        message = f"{message}. {share[0].upper()}{share[1:]}"
     for line in champion_lines(out, measured, tracked):
         bench.log(line)
     deck_values = champion_counts.per_step_by_deck(
