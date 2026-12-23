@@ -321,7 +321,9 @@ fn release(
 
 /// Gives back the ticket the hub claimed for `session` at its launch, while the session has not
 /// yet run `ignite start`, and revokes the session's credentials. Returns whether it did: a
-/// session that has started keeps its ticket.
+/// session that has started keeps its ticket, and so does a Claude session that has traded its
+/// code and is still building for `ignite start`. (A Codex thread is given back this way once its
+/// turn has ended, after which it builds nothing.)
 fn release_unstarted(
     conn: &mut Connection,
     ticket: &TicketId,
@@ -333,8 +335,16 @@ fn release_unstarted(
     let assignee: Option<String> = conn
         .query_row(
             "SELECT assignee FROM tickets
-             WHERE id = ?1 AND status = 'in_progress' AND machine = ?2 AND tree IS NULL",
-            params![ticket.as_str(), machine],
+             WHERE id = ?1 AND status = 'in_progress' AND machine = ?2 AND tree IS NULL
+               AND (?4 OR NOT EXISTS (SELECT 1 FROM cloud_tokens
+                                      WHERE ticket = ?1 AND session = ?3 AND scope = 'code'
+                                        AND used_at IS NOT NULL))",
+            params![
+                ticket.as_str(),
+                machine,
+                session.as_str(),
+                session.is_codex_thread()
+            ],
             |row| row.get(0),
         )
         .optional()

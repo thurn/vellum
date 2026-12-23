@@ -268,6 +268,30 @@ fn a_code_for_another_ticket_is_saved_and_named_and_a_retry_reuses_the_tokens() 
     assert!(other.text.contains("refused the code"), "{}", other.text);
 }
 
+/// A session that got its container after its ticket was given back holds a refused code. It is
+/// told to end at once, and nothing is claimed or saved.
+#[test]
+fn a_session_whose_code_was_ended_is_told_to_stop() {
+    let hubs = Hubs::start("ended");
+    let ticket = hubs.create("Given-back", None);
+    let dir = CloudDir {
+        path: hubs.dir.join("run-ignite-cloud"),
+    };
+    let ended = hubs.code_for(&ticket);
+    // Minting another code for the ticket ends the first.
+    hubs.code_for(&ticket);
+    let reply = start_with(&dir, &ticket, &ended, &hubs.listener(), |_| {
+        unreachable!("the ticket is not claimed")
+    });
+    assert_eq!(reply.exit, Exit::Usage);
+    assert!(
+        reply.text.contains("end this session now"),
+        "{}",
+        reply.text
+    );
+    assert!(dir.load().unwrap().is_none());
+}
+
 #[test]
 fn wake_notice_warns_cloud_sessions_before_long_verbs_block() {
     for verb in ["check", "land", "test"] {

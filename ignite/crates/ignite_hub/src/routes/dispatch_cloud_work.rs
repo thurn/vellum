@@ -260,6 +260,9 @@ pub fn claim_at_launch(
         &[
             ("session", Value::from(session.as_str())),
             ("provider", json!(provider)),
+            // A reopened ticket can still name an earlier worker's tree, and a tree is what
+            // says that this session has run `ignite start`.
+            ("tree", Value::Null),
         ],
         now,
     )

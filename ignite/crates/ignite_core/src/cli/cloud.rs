@@ -361,7 +361,8 @@ fn worker_prompt(
     format!(
         "{MESSAGE_PREFIX}\n\nYou are the Ignite worker for ticket {ticket}. {setup}Run \
          `{prefix}ignite start {ticket} --cloud-code {code} --cloud-hub {listener}` {how} \
-         without piping it through head or tail, and follow what it prints. \
+         without piping it through head or tail, and follow what it prints. If it says that \
+         the hub refused the code, stop at once: another worker gets the ticket. \
          {DELIVERY}\n\n{AUTHORITY}\n\n{opening}",
         ticket = launch.ticket,
         code = launch.code,

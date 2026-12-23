@@ -296,6 +296,8 @@ impl CloudLauncher {
             tell: 0,
             running_seen_at: None,
             claimed: false,
+            overdue: false,
+            crowded: false,
             launch: None,
         };
         self.update(|state| {

@@ -192,17 +192,20 @@ impl CloudLauncher {
 
     /// Human-readable summary of every provider currently in launch backoff, pre-claim backoff,
     /// pre-claim circuit breaker pause, or awaiting a half-open pre-claim probe.
+    /// Also says why Claude launches wait for a container (`cloud_launch_room.rs`).
     pub(super) fn active_backoff_summary(&self, now: Timestamp) -> Option<String> {
+        let no_room = self.no_room(now);
         let state = super::lock(&self.state);
-        let mut parts: Vec<String> = state
+        let mut parts: Vec<String> = no_room.into_iter().collect();
+        let launch_backoff = state
             .provider_backoff
             .iter()
             .filter(|(_, backoff)| backoff.retry_at > now)
             .map(|(provider, backoff)| {
                 let remaining = backoff.retry_at.seconds_since(now).ceil().max(1.0) as u64;
                 format!("{provider} in launch backoff ({remaining}s remaining)")
-            })
-            .collect();
+            });
+        parts.extend(launch_backoff);
         for (provider, backoff) in &state.preclaim_backoff {
             let suffix = backoff
                 .last_reason
@@ -263,7 +266,7 @@ impl CloudLauncher {
         };
         let now = self.now();
         let mut providers = Vec::new();
-        if !self.provider_suppressed(PROVIDER, now) {
+        if !self.provider_suppressed(PROVIDER, now) && self.no_room(now).is_none() {
             providers.push(offer);
         }
         if self.codex.is_some()

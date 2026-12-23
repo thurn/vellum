@@ -707,20 +707,15 @@ fn pool_line(settings: &FleetSettings) -> String {
 
 fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
     let state = if policy.enabled { "on" } else { "off" };
-    let open_claude = status
-        .sessions
-        .iter()
-        .filter(|session| session.provider == CloudProvider::Claude)
-        .count();
-    let open_codex = status
-        .sessions
-        .iter()
-        .filter(|session| session.provider == CloudProvider::Codex)
-        .count();
+    let counted = |provider, limit| {
+        let (working, starting) = status.counts(provider);
+        format!("{working} working, {starting} starting, limit {limit}")
+    };
     let _ = writeln!(
         text,
-        "  cloud: {state}, {open_claude} of at most {} sessions open; codex: {open_codex} of {} target",
-        policy.max_sessions, policy.codex_sessions
+        "  cloud: {state}, {}; codex: {}",
+        counted(CloudProvider::Claude, policy.max_sessions),
+        counted(CloudProvider::Codex, policy.codex_sessions)
     );
     for session in &status.sessions {
         let _ = write!(text, "    {} since {}", session.ticket, session.since);
@@ -728,22 +723,13 @@ fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
             Some(id) => {
                 let _ = write!(text, ", {}", session_url(id));
             }
-            None => text.push_str(", reserved"),
+            None if session.is_working() => text.push_str(", preparing its checkout"),
+            None => text.push_str(", starting"),
         }
         if let Some(at) = session.last_post {
             let _ = write!(text, ", last post {at}");
         }
         text.push('\n');
-    }
-    for (index, launch) in status.waiting.iter().enumerate() {
-        let _ = writeln!(
-            text,
-            "    waiting #{}: {} ({}) since {}",
-            index + 1,
-            launch.ticket,
-            launch.provider.as_str(),
-            launch.since
-        );
     }
     for (index, launch) in status.waiting.iter().enumerate() {
         let _ = writeln!(

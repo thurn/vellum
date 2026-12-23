@@ -59,27 +59,21 @@ fn controls(policy: CloudPolicy, status: &CloudStatus, editable: bool) -> String
             codex_sessions.to_string(),
         )
     };
-    let open_claude = status
-        .sessions
-        .iter()
-        .filter(|session| session.provider == CloudProvider::Claude)
-        .count();
-    let open_codex = status
-        .sessions
-        .iter()
-        .filter(|session| session.provider == CloudProvider::Codex)
-        .count();
+    let counted = |provider, limit| {
+        let (working, starting) = status.counts(provider);
+        format!("{working} working, {starting} starting, limit {limit}")
+    };
     c::meta(&[
         ("State".to_owned(), state),
         ("Session cap".to_owned(), cap),
         (
             "Open now".to_owned(),
-            format!("{open_claude} of {max_sessions}"),
+            counted(CloudProvider::Claude, max_sessions),
         ),
         ("Codex sessions".to_owned(), codex),
         (
             "Codex open".to_owned(),
-            format!("{open_codex} of {codex_sessions}"),
+            counted(CloudProvider::Codex, codex_sessions),
         ),
     ])
 }
@@ -97,7 +91,13 @@ fn sessions(root: &str, status: &CloudStatus, now: Timestamp) -> String {
                 "",
             );
             let link = session.session.as_deref().map_or_else(
-                || c::muted("Starting"),
+                || {
+                    c::muted(if session.is_working() {
+                        "Preparing its checkout"
+                    } else {
+                        "Starting"
+                    })
+                },
                 |id| c::link(&esc(&session_url(id)), &c::mono(id), None, ""),
             );
             let since = session.since.to_string();

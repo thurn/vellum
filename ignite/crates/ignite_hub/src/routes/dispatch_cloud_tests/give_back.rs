@@ -1,5 +1,7 @@
 use super::*;
-use crate::routes::dispatch::{CloudWorker, release_for_cloud};
+use ignite_core::protocol::cloud::CloudProvider;
+
+use crate::routes::dispatch::{CloudWorker, cloud_status, release_for_cloud};
 
 /// Puts `ticket` in progress for the cloud session `session`, as its claim does, and gives the
 /// session a work token, marked as having pushed a bundle when `pushed`.
@@ -283,4 +285,88 @@ fn a_cloud_release_body_carries_the_cause_and_hold() {
     );
     let older: CloudRelease = serde_json::from_str(r#"{"reason": "r"}"#).unwrap();
     assert_eq!((older.cause, older.hold), (ReleaseCause::GaveUp, None));
+}
+
+/// Launches a session for the cloud's next ticket at `now`, as the launcher does, and returns the
+/// ticket and its code.
+fn launched(conn: &mut Connection, session: &str, now: Timestamp) -> (TicketId, String) {
+    let reservation = ask(conn, "m-1", true, now);
+    let ticket: TicketId = reservation["ticket"].as_str().unwrap().parse().unwrap();
+    let request = json!({"ticket": ticket, "reservation": reservation["code"]});
+    let (status, launch) = launcher_call(conn, "m-1", "POST", "/cloud/launches", &request, now);
+    assert_eq!(status, 200, "{launch}");
+    let id: ignite_core::ids::CloudSessionId = session.parse().unwrap();
+    assert!(hub::cloud_tokens::register_session(conn, &ticket, &id, now).unwrap());
+    assert!(
+        crate::routes::dispatch::cloud_work::claim_at_launch(conn, &ticket, &id, now)
+            .is_ok_and(|claimed| claimed)
+    );
+    (ticket, launch["code"].as_str().unwrap().to_owned())
+}
+
+const LAUNCHED: &str = "cse_01AbCdEfGhIjKlMnOpQrStUv";
+
+/// A ticket whose cloud session never started goes to a local worker next, and the cloud is
+/// offered it again only if no local worker takes it for two hours.
+#[test]
+fn a_ticket_whose_launch_never_started_goes_to_a_local_worker_next() {
+    let mut conn = hub_with_cloud();
+    set_cloud(&mut conn, true, 2);
+    let filed = self::ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+    // An earlier worker's tree is still on the reopened ticket. It does not make the new
+    // session look started.
+    conn.execute(
+        "UPDATE tickets SET tree = 'tree-03' WHERE id = ?1",
+        [filed.as_str()],
+    )
+    .unwrap();
+    let (engine, _) = launched(&mut conn, LAUNCHED, at(1.0));
+    assert_eq!(engine, filed);
+    let status = cloud_status(&conn, at(2.0)).unwrap().unwrap();
+    assert_eq!(status.counts(CloudProvider::Claude), (0, 1), "{status:?}");
+
+    let release = json!({"ticket": engine, "session": LAUNCHED, "reason": "no container",
+                         "reservation_only": true});
+    let path = "/cloud/sessions/release";
+    let (_, reply) = launcher_call(&mut conn, "m-1", "POST", path, &release, at(700.0));
+    assert_eq!(reply, json!({"released": true}));
+
+    let reply = ask(&mut conn, "m-1", true, at(701.0));
+    assert!(reply["ticket"].is_null(), "{reply}");
+    let later = at(700.0 + 2.0 * 3600.0 + 1.0);
+    let ready = crate::routes::dispatch::queue::ready_one(&conn, &engine, "cloud", later)
+        .unwrap()
+        .unwrap();
+    let kept = |now| {
+        crate::routes::dispatch::machines::cloud::local_first(&conn, &ready, now)
+            .unwrap()
+            .is_some()
+    };
+    assert!(kept(at(701.0)) && !kept(later));
+    let reply = ask(&mut conn, "m-1", false, at(702.0));
+    assert_eq!(reply["ticket"], engine.as_str(), "{reply}");
+}
+
+/// A session that traded its code is working, though its `ignite start` still builds, so the
+/// launcher cannot give its ticket back as one that never started.
+#[test]
+fn a_session_that_traded_its_code_is_working_and_keeps_its_ticket() {
+    let mut conn = hub_with_cloud();
+    set_cloud(&mut conn, true, 2);
+    self::ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+    let (engine, code) = launched(&mut conn, LAUNCHED, at(1.0));
+    assert!(
+        hub::cloud_tokens::exchange(&mut conn, &code, at(30.0))
+            .unwrap()
+            .is_some()
+    );
+    let status = cloud_status(&conn, at(31.0)).unwrap().unwrap();
+    assert_eq!(status.counts(CloudProvider::Claude), (1, 0), "{status:?}");
+    assert_eq!(status.sessions[0].contacted_at, Some(at(30.0)));
+    assert_eq!(status.sessions[0].session, None);
+    let release = json!({"ticket": engine, "session": LAUNCHED, "reason": "no container",
+                         "reservation_only": true});
+    let path = "/cloud/sessions/release";
+    let (_, reply) = launcher_call(&mut conn, "m-1", "POST", path, &release, at(700.0));
+    assert_eq!(reply, json!({"released": false}));
 }

@@ -217,6 +217,7 @@ impl Rig {
             provider: CloudProvider::Codex,
             session: Some(THREAD.to_owned()),
             since: Timestamp::from_millis(START).plus_seconds(30.0),
+            contacted_at: None,
             last_post: Some(Timestamp::from_millis(START).plus_seconds(60.0)),
             last_progress: None,
             executable_commit: None,

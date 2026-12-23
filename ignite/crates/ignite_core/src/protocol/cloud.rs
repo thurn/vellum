@@ -727,6 +727,10 @@ pub fn session_url(session: &str) -> String {
     format!("https://claude.ai/code/session_{suffix}")
 }
 
+#[path = "cloud_open.rs"]
+mod open;
+pub use open::OpenCloudSession;
+
 /// The cloud's part of `GET /fleet`, for `ignite fleet` and the Fleet page: the sessions open
 /// now, the latest reason dispatch gave for starting none, and how often cloud work turned out
 /// to need something the cloud lacks.
@@ -750,33 +754,6 @@ pub struct WaitingCloudLaunch {
     pub provider: CloudProvider,
     pub since: Timestamp,
     pub expires_at: Timestamp,
-}
-
-/// A cloud session counted against the cap: reserved for the cloud and not yet launched, or
-/// in progress on a cloud machine (`cloud-<session>`), which the hub claims for the session when
-/// it launches.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct OpenCloudSession {
-    /// The session's self-reported executable version. Only for display in fleet status.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub executable_commit: Option<Commit>,
-    pub ticket: TicketId,
-    /// The cloud service running this session; defaults to Claude for older payloads.
-    #[serde(default, skip_serializing_if = "CloudProvider::is_claude")]
-    pub provider: CloudProvider,
-    /// The cloud session, once it has claimed the ticket itself with `ignite start`; `None` while
-    /// the ticket is only reserved, or held for a session that is still starting.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub session: Option<String>,
-    /// When the ticket was reserved, or claimed for its session at the launch.
-    pub since: Timestamp,
-    /// When the session last posted a line of its transcript.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_post: Option<Timestamp>,
-    /// When an attached long verb of the session last reported progress
-    /// (`POST /cloud/v1/progress`), by the hub's clock.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_progress: Option<Timestamp>,
 }
 
 /// Over the last [`MISROUTE_DAYS`] days: the tickets cloud sessions claimed, and the releases by

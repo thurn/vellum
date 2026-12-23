@@ -114,19 +114,14 @@ pub fn elapsed(seconds: f64) -> String {
 
 impl CloudLauncher {
     /// Records the worker's first contact with the hub for `session`, once: the earliest of its
-    /// claim, post and progress report that the hub reports in `open`.
-    pub(super) fn note_contact(&self, session: &Followed, open: &OpenCloudSession) {
-        let Some(times) = session.launch.as_ref().filter(|t| t.contact_s.is_none()) else {
-            return;
-        };
-        let claim = open.session.is_some().then_some(open.since);
-        let Some(at) = [claim, open.last_post, open.last_progress]
+    /// trade of the code (or its claim), post and progress report that the hub reports in `open`.
+    /// Returns the seconds to it when it records it.
+    pub(super) fn note_contact(&self, session: &Followed, open: &OpenCloudSession) -> Option<f64> {
+        let times = session.launch.as_ref().filter(|t| t.contact_s.is_none())?;
+        let at = [Self::contact(open), open.last_post, open.last_progress]
             .into_iter()
             .flatten()
-            .min()
-        else {
-            return;
-        };
+            .min()?;
         let mut times = times.clone();
         times.contact_s = Some(times.since(at));
         eprintln!(
@@ -135,7 +130,9 @@ impl CloudLauncher {
             elapsed(times.since(at)),
             times.summary()
         );
+        let contact_s = times.contact_s;
         self.change(session, |s| s.launch = Some(times));
+        contact_s
     }
 
     /// `reason` with the stages `session` reached, when the launcher recorded them.

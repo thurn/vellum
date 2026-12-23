@@ -43,12 +43,22 @@ pub fn provider() -> CloudProvider {
 }
 
 /// `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`.
+///
+/// The code is traded before anything is built. That tells the hub at once that the session has
+/// its container, so a build cannot outlast the code (on 2026-12-23 a session that built `ignite`
+/// three times took 27 of the code's 30 minutes), and a session whose code has expired ends
+/// without building. The newer `ignite` then finds the tokens this one saved.
 pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
     let env = |name: &str| std::env::var(name).ok();
+    let dir = CloudDir::from_env(env);
+    let traded = match trade(&dir, ticket, code, listener) {
+        Ok(traded) => traded,
+        Err(reply) => return reply,
+    };
     if let Some(reply) = crate::cloud_version::run_newest(&cwd) {
         return reply;
     }
-    start_with(&CloudDir::from_env(env), ticket, code, listener, |id| {
+    claim_with(&dir, &traded, ticket, |id| {
         let session = match session() {
             Ok(Some(session)) => session,
             Ok(None) => return Reply::text(Exit::Usage, "failed   the session was not saved"),
@@ -327,22 +337,23 @@ fn start_daemon(
     ignite_daemon::main::Daemon::start_cloud(options, session)
 }
 
-/// [`start`], saving in `dir` and then claiming the ticket with `claim`.
-pub fn start_with(
-    dir: &CloudDir,
-    ticket: &str,
-    code: &str,
-    listener: &str,
-    claim: impl FnOnce(&str) -> Reply,
-) -> Reply {
-    let (session, verb) = match exchange(listener, code) {
+/// The session's saved tokens, and how it came by them, for the first line `ignite start` prints.
+type Traded = (CloudSessionFile, &'static str);
+
+/// What a session whose code the hub refuses is told. Its launch was given back while it waited
+/// for a container, so it has no ticket, and it holds a container that another session needs.
+const REFUSED_CODE_NEXT: &str = "next     end this session now and run nothing else: it holds no \
+                                 ticket, and the ticket goes to another worker";
+
+/// Trades `code` for the session's tokens and saves them in `dir`, or finds those that an
+/// earlier start of the same ticket saved.
+fn trade(dir: &CloudDir, ticket: &str, code: &str, listener: &str) -> Result<Traded, Reply> {
+    match exchange(listener, code) {
         Ok(session) => {
             // Saved even when the code was for another ticket: it is spent, and the hub
             // accepts the tokens for the ticket they were minted for only.
-            if let Err(error) = dir.save(&session) {
-                return failed(&error);
-            }
-            (session, "saved its tokens in")
+            dir.save(&session).map_err(|error| failed(&error))?;
+            Ok((session, "saved its tokens in"))
         }
         // The code trades once, and an earlier start that failed after trading it, such as
         // one whose tree could not be leased, has already saved the tokens. A retry for the
@@ -355,12 +366,44 @@ pub fn start_with(
                     .as_str()
                     .eq_ignore_ascii_case(ticket.trim()) =>
             {
-                (saved, "uses the tokens an earlier start saved in")
+                Ok((saved, "uses the tokens an earlier start saved in"))
             }
-            _ => return failed(&error),
+            Ok(None) => {
+                let refused = failed(&error);
+                Err(Reply::text(
+                    refused.exit,
+                    format!("{}\n{REFUSED_CODE_NEXT}", refused.text),
+                ))
+            }
+            _ => Err(failed(&error)),
         },
-        Err(error) => return failed(&error),
-    };
+        Err(error) => Err(failed(&error)),
+    }
+}
+
+/// [`start`] without the newer build: trades the code, saving in `dir`, and then claims the
+/// ticket with `claim`.
+#[cfg(test)]
+pub fn start_with(
+    dir: &CloudDir,
+    ticket: &str,
+    code: &str,
+    listener: &str,
+    claim: impl FnOnce(&str) -> Reply,
+) -> Reply {
+    match trade(dir, ticket, code, listener) {
+        Ok(traded) => claim_with(dir, &traded, ticket, claim),
+        Err(reply) => reply,
+    }
+}
+
+/// Claims the ticket that the tokens `traded` are for with `claim`, when it is `ticket`.
+fn claim_with(
+    dir: &CloudDir,
+    (session, verb): &Traded,
+    ticket: &str,
+    claim: impl FnOnce(&str) -> Reply,
+) -> Reply {
     let granted = session.tokens.ticket.as_str();
     let saved = format!(
         "cloud    session {} {verb} {}",

@@ -130,6 +130,8 @@ pub(super) struct FakeCloudHub {
     pub(super) released: Mutex<Vec<CloudSessionRelease>>,
     pub(super) routines: Mutex<BTreeMap<String, CloudRoutine>>,
     pub(super) status: Mutex<CloudStatus>,
+    /// Answers that the session has started to every release.
+    pub(super) refuse_release: Mutex<bool>,
     pub(super) tickets: Mutex<BTreeMap<TicketId, TicketDetail>>,
 }
 
@@ -162,6 +164,9 @@ impl CloudHub for FakeCloudHub {
         })
     }
     fn release(&self, release: &CloudSessionRelease) -> Result<CloudSessionReleased> {
+        if *lock(&self.refuse_release) {
+            return Ok(CloudSessionReleased { released: false });
+        }
         lock(&self.released).push(release.clone());
         lock(&self.status)
             .sessions
@@ -340,6 +345,7 @@ impl Rig {
             provider: CloudProvider::Claude,
             session: claimed_after.map(|_| SESSION.to_owned()),
             since: at(claimed_after.unwrap_or(0.0)),
+            contacted_at: None,
             last_post: post.map(at),
             last_progress: None,
             executable_commit: None,

@@ -40,6 +40,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{Connection, params};
 
 use ignite_core::config::{CloudPool, Os};
+use ignite_core::dispatch::ReadyTicket;
 use ignite_core::dispatch_pressure::DispatchPressure;
 use ignite_core::fleet::FleetSettings;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
@@ -472,6 +473,45 @@ fn codex_released_recently(conn: &Connection, now: Timestamp) -> Result<HashSet<
         .collect())
 }
 
+/// How long a ticket whose cloud launch never started is kept for a local worker. It ends, so
+/// that a ticket no local worker takes is not kept off the cloud for good.
+const LOCAL_FIRST_SECONDS: f64 = 2.0 * 3600.0;
+
+/// Why the cloud leaves `ticket` to a local worker: its last Claude session was given back in the
+/// last [`LOCAL_FIRST_SECONDS`] without ever trading its code, so another would probably wait for
+/// a container too. A ticket that only the cloud may run (pinned to it) or that needs Linux,
+/// which often only the cloud offers, is not kept from it.
+pub(in crate::routes::dispatch) fn local_first(
+    conn: &Connection,
+    ticket: &ReadyTicket,
+    now: Timestamp,
+) -> Result<Option<String>> {
+    if ticket.pins.machine.is_some() || ticket.needs_os == Some(Os::Linux) {
+        return Ok(None);
+    }
+    let never_started: bool = conn.query_row(
+        "SELECT EXISTS (
+             SELECT 1 FROM cloud_tokens c
+             WHERE c.ticket = ?1 AND c.scope = 'code' AND c.used_at IS NULL
+               AND c.session LIKE 'cse!_%' ESCAPE '!' AND c.revoked_at >= ?2
+               AND NOT EXISTS (SELECT 1 FROM cloud_tokens later
+                               WHERE later.ticket = c.ticket AND later.scope = 'code'
+                                 AND later.used_at IS NOT NULL
+                                 AND later.created_at > c.created_at))",
+        params![
+            ticket.id.as_str(),
+            now.plus_seconds(-LOCAL_FIRST_SECONDS).to_string()
+        ],
+        |row| row.get(0),
+    )?;
+    Ok(never_started.then(|| {
+        format!(
+            "{} waits for a local worker because its last cloud session never started",
+            ticket.id
+        )
+    }))
+}
+
 /// The providers the launcher's ask offers sessions of: used to match waiting manual launches and
 /// to decide whether automatic Codex Cloud dispatch (`codex_sessions`) may run. Defaults to
 /// Claude alone for an ask without room, as every launcher asked before Codex was added.
@@ -539,6 +579,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             provider: CloudProvider::named(provider.as_deref()).unwrap_or(CloudProvider::Claude),
             session: None,
             since: since(&expires, lifetime, launched.as_deref())?,
+            contacted_at: None,
             last_post: None,
             last_progress: None,
             executable_commit: None,
@@ -555,7 +596,10 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 (SELECT c.executable_commit FROM cloud_tokens c
                  WHERE c.scope = 'work' AND c.ticket = t.id
                    AND c.session = substr(t.machine, length(?1) + 1)
-                 ORDER BY c.created_at DESC LIMIT 1)
+                 ORDER BY c.created_at DESC LIMIT 1),
+                (SELECT max(c.used_at) FROM cloud_tokens c
+                 WHERE c.scope = 'code' AND c.ticket = t.id
+                   AND c.session = substr(t.machine, length(?1) + 1))
          FROM tickets t
          WHERE t.status = 'in_progress' AND t.machine LIKE ?1 || '%' AND t.claimed_at IS NOT NULL",
     )?;
@@ -569,10 +613,11 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 row.get::<_, bool>(4)?,
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (ticket, machine, claimed_at, last_post, started, progress, version) in claimed {
+    for (ticket, machine, claimed_at, last_post, started, progress, version, traded) in claimed {
         let session = machine.strip_prefix(CLOUD_MACHINE_PREFIX);
         let provider = session
             .and_then(|id| CloudSessionId::new(id).ok())
@@ -582,6 +627,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             provider,
             session: session.filter(|_| started).map(str::to_owned),
             since: stamp(&claimed_at)?,
+            contacted_at: traded.as_deref().map(stamp).transpose()?,
             last_post: last_post.as_deref().map(stamp).transpose()?,
             executable_commit: version.and_then(|v| ignite_core::ids::Commit::new(v).ok()),
             last_progress: progress.as_deref().map(stamp).transpose()?,

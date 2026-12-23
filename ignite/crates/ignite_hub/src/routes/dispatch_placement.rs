@@ -175,6 +175,11 @@ impl<'a> Placement<'a> {
         now: Timestamp,
         snapshot: &queue::Snapshot,
     ) -> Result<Option<String>> {
+        if self.asker.cloud
+            && let Some(reason) = super::machines::cloud::local_first(conn, ready, now)?
+        {
+            return Ok(Some(reason));
+        }
         if held::holds_master(ready) {
             return self.fastest.defer(conn, ready, now, &self.deferred);
         }

@@ -139,9 +139,9 @@ fn the_cloud_section_shows_the_policy_sessions_refusal_and_misroutes_and_edits_t
     for expected in [
         r#"aria-label="Cloud enabled" checked>On"#,
         r#"data-fleet-field="max_sessions" aria-label="Cloud session cap" min="0" max="100" step="1" required value="2""#,
-        "<dd>2 of 2</dd>",
+        "<dd>1 working, 1 starting, limit 2</dd>",
         r#"data-fleet-field="codex_sessions" aria-label="Codex cloud sessions" min="0" max="100" step="1" required value="1""#,
-        "<dd>0 of 1</dd>",
+        "<dd>0 working, 0 starting, limit 1</dd>",
         "5 min old, no post yet",
         "Starting",
         r#"href="https://claude.ai/code/session_01AbCdEfGhIjKlMnOpQrStUv""#,

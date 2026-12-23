@@ -3275,5 +3275,10 @@
     "label": "Listing the card-scenarios checks asks for 4 cores, where it got one, and prints a hash of each card's generated scenarios, where it printed 252 MB of them for Python to parse. It also no longer scans every card once per card, and the threads that check cards share the scenarios and mutants inside a slow one. Before this, the family took 209 wall-minutes of landings on December 23 by 5:35 AM Pacific (a day in UTC), and 65 of its 90 cloud landing runs in the 24 hours to then took over a minute, for example 107 wall and 107 CPU seconds in a container.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The cloud launcher starts no session while another waits for a container, gives a waiting launch's ticket back after about 13 minutes instead of 30, and leaves that ticket to a local worker. On December 23 from 5:42 AM Pacific, up to 10 of 34 cloud sessions held a ticket without having run a command, because the account ran only about 29 at once. `ignite start` also trades its code before it builds.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

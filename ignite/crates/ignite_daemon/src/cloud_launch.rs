@@ -17,6 +17,8 @@
 //!    for two hours from that turn's start, or from when the launcher first saw it running when
 //!    the client reports no start. A new `ignite tell` on a claimed ticket is sent to the
 //!    session.
+//!    A launch that waits for a container the account has no room for has its ticket given back
+//!    sooner, and holds back further launches (`cloud_launch_room.rs`).
 //! 2. It asks `POST /next` with `cloud: true`, once for each free slot, until the hub gives no
 //!    ticket. A reservation becomes a launch:
 //!    - `POST /cloud/launches` mints the ticket's one-time code and names its model tier;
@@ -84,6 +86,11 @@ mod codex_turn_tests;
 mod messages;
 #[path = "cloud_launch_program.rs"]
 mod program;
+#[path = "cloud_launch_room.rs"]
+mod room;
+#[cfg(test)]
+#[path = "cloud_launch_room_tests.rs"]
+mod room_tests;
 #[cfg(test)]
 #[path = "cloud_launch_stage_tests.rs"]
 mod stage_tests;
@@ -163,6 +170,13 @@ pub struct Followed {
     /// backoff only once on claim, and is not counted as an unclaimed half-open probe afterward.
     #[serde(default)]
     pub claimed: bool,
+    /// Whether the launch has gone without contact for longer than launches usually need.
+    #[serde(default)]
+    pub overdue: bool,
+    /// Whether the launch is known to compete for a container: it went past the number of
+    /// sessions the account last had room for, or another launch was overdue with it.
+    #[serde(default)]
+    pub crowded: bool,
     /// How far the launch got, and when; `None` for a session followed before this was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launch: Option<LaunchTimes>,
@@ -195,6 +209,12 @@ struct State {
     /// Consecutive pre-claim failure cooldown and circuit-breaker state, by cloud provider name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     preclaim_backoff: BTreeMap<String, backoff::PreclaimBackoff>,
+    /// Seconds from the reservation to the first contact of the latest Claude launches.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    contacts: Vec<f64>,
+    /// How many Claude sessions ran when a launch last had to wait for a container.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    full: Option<room::Full>,
 }
 
 /// The launcher of the machine it runs on.
@@ -559,6 +579,8 @@ impl CloudLauncher {
             tell: 0,
             running_seen_at: None,
             claimed: false,
+            overdue: false,
+            crowded: self.launches_at_full(),
             launch: Some(times.clone()),
         };
         self.update(|state| state.sessions.push(followed.clone()));
@@ -622,6 +644,7 @@ impl CloudLauncher {
                 });
             }
         }
+        self.note_overdue();
         Ok(())
     }
 
@@ -629,8 +652,9 @@ impl CloudLauncher {
     fn follow_one(&self, session: &Followed, open: &OpenCloudSession) -> bool {
         let now = self.now();
         let provider = session.provider();
-        let claimed_at = open.session.is_some().then_some(open.since);
-        self.note_contact(session, open);
+        let started_at = open.session.is_some().then_some(open.since);
+        let claimed_at = Self::contact(open);
+        let contact_s = self.note_contact(session, open);
         // A give-back before the worker claimed names how far the launch got.
         let note = |reason: String| match claimed_at {
             None => self.stage_note(session, reason),
@@ -639,6 +663,7 @@ impl CloudLauncher {
         if claimed_at.is_some() && !session.claimed {
             self.change(session, |s| s.claimed = true);
             self.clear_preclaim_failure(provider);
+            self.note_started(session, contact_s);
         }
         let mut watched = Watched {
             prompted_at: session.prompted_at,
@@ -664,7 +689,7 @@ impl CloudLauncher {
                     }
                     return false;
                 }
-                Some(CodexTurn::Completed { summary }) if claimed_at.is_none() => {
+                Some(CodexTurn::Completed { summary }) if started_at.is_none() => {
                     let reason = note(codex::completed_before_claim_reason(
                         &session.session,
                         &session.ticket,
@@ -700,12 +725,20 @@ impl CloudLauncher {
                 _ => {}
             }
         }
+        if claimed_at.is_none()
+            && let Some(reason) = self.waited_too_long(session, now)
+        {
+            let id = Some(&session.session);
+            // The hub refuses when the session has made contact since the status was read, and
+            // the next round follows it as working.
+            return self.release_cloud_hold(&session.ticket, id, &note(reason), true) != Some(true);
+        }
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
                 let reason = note(reason);
                 self.give_back(&session.ticket, Some(&session.session), &reason);
                 if claimed_at.is_none() {
-                    self.record_preclaim_failure(provider, &reason);
+                    self.note_never_started(session, &reason);
                 }
                 return false;
             }
@@ -722,8 +755,8 @@ impl CloudLauncher {
             }
             Watch::Wait => {}
         }
-        if let Some(claimed_at) = claimed_at {
-            self.deliver_tell(session, claimed_at);
+        if let Some(started_at) = started_at {
+            self.deliver_tell(session, started_at);
         }
         true
     }
