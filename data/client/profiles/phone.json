@@ -18,8 +18,8 @@
     "strip": 48,
     "creatures": {
       "y": -69,
-      "left": -600,
-      "right": 600
+      "left": -180,
+      "right": 180
     },
     "lands": {
       "y": -228,
@@ -166,7 +166,8 @@
       "pool_align": [1, 0.5],
       "pool_width": 48,
       "rows": {
-        "least_width": 36,
+        "least_width": 38,
+        "uncrowded_width": 48,
         "outer_least": 0.15,
         "outer_width": 40,
         "outer_room": 70,

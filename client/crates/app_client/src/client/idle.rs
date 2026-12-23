@@ -32,6 +32,12 @@ impl Client {
         self.show.latest().map(|update| &update.view)
     }
 
+    /// The view the table shows at rest, behind `game_view` while a script plays.
+    #[must_use]
+    pub fn table_view(&self) -> Option<&vellum_protocol::PlayerView> {
+        self.show.shown().map(|update| &update.view)
+    }
+
     /// Swapping discards transient input state. A held press, an editor or a
     /// pending action must finish first. The menu's light and particles never
     /// make it busy, even when the display is drawing every frame.

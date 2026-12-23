@@ -4,7 +4,9 @@ use crate::camera::Camera;
 
 /// Find the narrowest strip whose projection contains a screen-aligned press square
 /// at either end of the row. Use the shortest item's depth so the same strip works
-/// for every item in the row.
+/// for every item in the row. An item too short on screen to hold the square needs a strip as
+/// wide as the square over its whole depth: no strip holds the square there, and asking for
+/// one made a single tucked item take the whole row.
 pub(super) fn least_strip(
     camera: &Camera,
     [left, right]: [f32; 2],
@@ -46,27 +48,25 @@ pub(super) fn least_strip(
 /// centred on `y`, holds a square `side` points on a side on screen. Each edge of the part is a
 /// straight line on screen, and points at one height of the table share a height on screen, so
 /// the width a band of the screen holds is the least gap between the edges at its top and its
-/// bottom.
+/// bottom. An item shorter than `side` is judged by a band of its own height.
 fn holds_square(camera: &Camera, (left, right): (f32, f32), y: f32, depth: f32, side: f32) -> bool {
     let point = |x: f32, along: f32| camera.to_screen(Vec3::new(x, y + along, 0.0));
     let half = depth / 2.0;
     let (near_left, far_left) = (point(left, -half), point(left, half));
     let (near_right, far_right) = (point(right, -half), point(right, half));
     let (top, bottom) = (far_left.y.min(near_left.y), far_left.y.max(near_left.y));
-    if bottom - top < side {
-        return false;
-    }
+    let tall = side.min(bottom - top);
     // Where the line from `from` to `to` crosses height `at` of the screen.
     let across =
         |from: Vec2, to: Vec2, at: f32| from.x + (to.x - from.x) * (at - from.y) / (to.y - from.y);
     let gap = |start: f32| {
-        let end = start + side;
+        let end = start + tall;
         let left = across(near_left, far_left, start).max(across(near_left, far_left, end));
         let right = across(near_right, far_right, start).min(across(near_right, far_right, end));
         right - left
     };
     (0..=SQUARE_BANDS)
-        .map(|band| top + (bottom - top - side) * f32::from(band) / f32::from(SQUARE_BANDS))
+        .map(|band| top + (bottom - top - tall) * f32::from(band) / f32::from(SQUARE_BANDS))
         .any(|start| gap(start) >= side)
 }
 

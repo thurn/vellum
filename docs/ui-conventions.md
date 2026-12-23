@@ -2975,33 +2975,33 @@ recordings do not show them.
   tucked under it. An emblem stands after its controller's other permanents, and
   its ability lifts from that card. Each player's permanents stand in three rows
   across the screen: creatures nearest the middle, then other permanents, then
-  lands. The creatures and other permanents may use the whole width of the
-  screen. Crowded rows shrink their cards to fit, as the desktop's do, and past
-  that stand as one pile ("A crowded row on a phone"). Lands are at most 40px
-  wide, less where a short phone has no room for them, and are read by pressing
-  them. Every other card stays at least 40px square to press, and shrinks no
-  further. A hand too large for one row takes further rows above it. Hand rows
-  are centered. An upper row that would cover the viewer's own piles moves
-  beside them so the piles can still be opened. The phone centers a board at
-  most 430px wide and scales a 375px board to fit narrower screens. Sounds
-  follow the same steps. What the desktop shows around its table is composed for
-  the phone from the same pieces. On a phone, Home and its pages fit the same
-  upright card within the safe area. Single Player's deck screens keep the deck
-  choices, AI effort, Fair deal and Start in one scrolling column. When the
-  keyboard opens, the focused field stays visible. The game result shows over
-  the board with its reason and any culprit card centered, and the full-width
-  result buttons stay above the bottom safe area when the result is shown or put
-  aside. The opening shows the coin above two centered rows of cards, with
-  bottom picks in slots beneath the hand and full-width actions above the bottom
-  safe area. The menu button opens the game menu, a card that also holds Log and
-  Report bug. Full control's mark stands at the end of the middle band. The
-  phase icon stands under the menu button, unlit; a touch on it opens both
-  players' stops in a panel under it. A touch outside the panel or on the phase
-  icon closes it. Unspent mana lies beside its player's life total, and the
-  combat damage on its way on the total's rim. A touch on a graveyard, or on a
-  library with a known card, lists its cards; a touch on a card shows it whole,
-  and a touch beside it puts it away. A finger resting on any card shows it
-  whole until the finger lifts or carries the card away. The turn's banner
+  lands. The creatures' row takes most of the screen's width, and the other
+  permanents' row runs to its right edge. Crowded rows shrink their cards to
+  fit, as the desktop's do, and past that stand as one pile ("A crowded row on a
+  phone"). Lands are at most 40px wide, less where a short phone has no room for
+  them, and are read by pressing them. Every other card stays at least 40px
+  square to press, and shrinks no further. A hand too large for one row takes
+  further rows above it. Hand rows are centered. An upper row that would cover
+  the viewer's own piles moves beside them so the piles can still be opened. The
+  phone centers a board at most 430px wide and scales a 375px board to fit
+  narrower screens. Sounds follow the same steps. What the desktop shows around
+  its table is composed for the phone from the same pieces. On a phone, Home and
+  its pages fit the same upright card within the safe area. Single Player's deck
+  screens keep the deck choices, AI effort, Fair deal and Start in one scrolling
+  column. When the keyboard opens, the focused field stays visible. The game
+  result shows over the board with its reason and any culprit card centered, and
+  the full-width result buttons stay above the bottom safe area when the result
+  is shown or put aside. The opening shows the coin above two centered rows of
+  cards, with bottom picks in slots beneath the hand and full-width actions
+  above the bottom safe area. The menu button opens the game menu, a card that
+  also holds Log and Report bug. Full control's mark stands at the end of the
+  middle band. The phase icon stands under the menu button, unlit; a touch on it
+  opens both players' stops in a panel under it. A touch outside the panel or on
+  the phase icon closes it. Unspent mana lies beside its player's life total,
+  and the combat damage on its way on the total's rim. A touch on a graveyard,
+  or on a library with a known card, lists its cards; a touch on a card shows it
+  whole, and a touch beside it puts it away. A finger resting on any card shows
+  it whole until the finger lifts or carries the card away. The turn's banner
   crosses the middle band, a combat step's lies under the opponent's strip and
   stands down while it would cover what a prompt asks, and a scry's pill beside
   its player's lands, past the end of their row; a coin is tossed just above the

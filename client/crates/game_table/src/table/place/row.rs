@@ -17,7 +17,7 @@ use crate::table::{
 };
 use glam::{Quat, Vec3};
 use kit_base::pose::Pose;
-use kit_scene::hit::CELL;
+use kit_scene::hit::{CELL, PRESS_MARGIN};
 use kit_space::arrange::row::{self as solver, Row};
 
 /// The limits of a row for one layout and camera, independent of its cards and scroll offset.
@@ -296,19 +296,45 @@ impl RowDecision {
 pub(super) fn battlefield_row(
     placement: &mut Placement,
     cards: &[&ObjectView],
+    place: (Side, RowName),
+    fitted: (&Layout, RowFit, &Camera),
+    offset: usize,
+    names: (Option<&NameIds<'_>>, Option<&[ObjectId]>),
+) {
+    let (layout, ..) = fitted;
+    let whole = lay_row(placement, cards, place, fitted, offset, names, false);
+    // The cards' widths can fit while one tucked under another keeps too little uncovered to
+    // press. Such a row collapses too, rather than leave its cards out.
+    if !whole && layout.row_zoom.is_some_and(|limits| limits.collapse) {
+        lay_row(placement, cards, place, fitted, offset, names, true);
+    }
+}
+
+/// Lays out `battlefield_row`, as one pile if `pile` or if its cards are too wide for it, and
+/// returns whether every card is in view.
+fn lay_row(
+    placement: &mut Placement,
+    cards: &[&ObjectView],
     (side, row): (Side, RowName),
     (layout, fit, camera): (&Layout, RowFit, &Camera),
     offset: usize,
     (ids, stack_slots): (Option<&NameIds<'_>>, Option<&[ObjectId]>),
-) {
+    pile: bool,
+) -> bool {
     let RowFit { area, y, .. } = fit;
     let (cards, under, names) = prepared(cards, row, ids);
     let beneath = Beneath::new(under, &cards);
     let groups = grouped((&cards, &beneath), (names, ids, stack_slots));
     let known = placement.zooms.get(side, row);
     let (zoom, fits) = laid_zoom(known, (layout, fit, side, row), (&groups, &beneath));
-    let crowded = !fits && layout.row_zoom.is_some_and(|limits| limits.collapse);
+    let crowded = pile || !fits && layout.row_zoom.is_some_and(|limits| limits.collapse);
     let (groups, beneath, top, spread) = collapse_crowded(crowded, groups, beneath);
+    // A pile has the whole row to itself, so it is drawn at the row's full size.
+    let zoom = match layout.row_zoom {
+        Some(limits) if top.is_some() && row == RowName::Lands => limits.lands_most.min(1.0),
+        _ if top.is_some() => 1.0,
+        _ => zoom,
+    };
     let (fitted, scale, container) = row_rules((layout, fit), (side, row), (zoom, spread));
     // Every card of a collapsed row's pile lies turned as its top card does, so that none
     // sticks out past the top card's edges and covers the margin a press on it reaches.
@@ -406,11 +432,16 @@ pub(super) fn battlefield_row(
         );
     };
     let mut decision = solver::Decision::default();
+    let press = solver::Press {
+        square: layout.strip,
+        target: layout.target,
+        margin: PRESS_MARGIN,
+    };
     let window = solver::arrange_inspected(
         container,
         &inputs,
         offset,
-        (camera, layout.strip),
+        (camera, press),
         project,
         restore,
         capture.then_some(&mut decision),
@@ -423,6 +454,7 @@ pub(super) fn battlefield_row(
     let rows = &mut placement.rows;
     rows.collapsed[side_index(side)][row_index(row)] = top.map(|top| top.slot);
     rows.battlefield[side_index(side)][row_index(row)] = window_of(&window);
+    window.before + window.after == 0
 }
 
 /// Which groups of a row the solver's `window` shows.

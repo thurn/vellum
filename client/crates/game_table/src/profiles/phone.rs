@@ -20,8 +20,8 @@
 //!   pressing them, so their row is thin. Each row shrinks its cards as far as it needs to fit
 //!   its room, as the desktop's do (`row_zoom`). A row that does not fit at its least size
 //!   stands as one pile, which a press opens in the viewer (`banded::Rows::collapse`). The
-//!   creatures' and other permanents' rows reach past the required rectangle to the
-//!   battlefield's edges, where `clearance::row_area` cuts them.
+//!   creatures' row reaches a little past the required rectangle on each side, and the other
+//!   permanents' row to the battlefield's right edge, where `clearance::row_area` cuts it.
 //! - The middle band, between the two creatures' rows, is 50 millimetres of table: 44 points at
 //!   375 by 647, as tall as the web's middle while the stack is empty. The stack's items stand
 //!   about its middle. In portrait the front card sits near the right edge. Its width
@@ -458,7 +458,7 @@ pub(crate) struct LandRows {
 /// Fits the phone's camera inside the battlefield `area` of `window`. The profile's required
 /// rectangle holds the creatures and the other permanents, and the lands' rows lie beyond it, in
 /// `banded::Rows::land_room` millimetres of table on each side. Where that room would leave a
-/// card of the farthest row narrower than `least_width` points, as on the shortest phones, the
+/// card of the farthest row narrower than `uncrowded_width` points, as on the shortest phones, the
 /// camera leaves the lands only as much room as keeps those cards that wide, down to none, and
 /// the lands are drawn as small as that room holds (`LandRows`). A profile whose rows do not
 /// shrink (`banded::Rows`), or whose lands take no room of their own (`land_room` 0, the
@@ -497,11 +497,12 @@ pub(crate) fn fit_camera(
     };
     let (mut camera, wide) = fit(rows.outer_room);
     let mut room = rows.outer_room;
-    if wide < rows.least_width {
+    let uncrowded = rows.uncrowded_width.unwrap_or(rows.least_width);
+    if wide < uncrowded {
         let (mut low, mut high) = (0.0, rows.outer_room);
         for _ in 0..12 {
             let middle = f32::midpoint(low, high);
-            if fit(middle).1 >= rows.least_width {
+            if fit(middle).1 >= uncrowded {
                 low = middle;
             } else {
                 high = middle;
