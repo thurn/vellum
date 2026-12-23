@@ -482,7 +482,7 @@ pub fn activation_mana<L: Layout>(
     let rules = ability_cost::reductions(s, t, player, slot, ability);
     let mut reduction = ability_cost::fixed_reduction(cost, own, rules);
     // Before a target is chosen, the cost is the least that some legal target leaves.
-    if ability.is_equip() {
+    if ability_cost::any_aimed(t) && ability.is_equip() {
         reduction = reduction.saturating_add(best_aimed_reduction(s, t, player, slot, ability));
     }
     Ok(cost.map_generic(|n| n.saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX))))

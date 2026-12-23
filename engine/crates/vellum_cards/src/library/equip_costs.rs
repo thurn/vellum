@@ -6,7 +6,7 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, Scenario};
+use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
@@ -15,6 +15,7 @@ const GREATSWORD: &str = names::DARK_KNIGHTS_GREATSWORD;
 const CLOUD: &str = names::CLOUD_PLANETS_CHAMPION;
 const SWORD: &str = names::WARRIORS_SWORD;
 const SCIMITAR: &str = names::LEONIN_SCIMITAR;
+const FIRION: &str = names::FIRION_WILD_ROSE_WARRIOR;
 const FREYA: &str = names::FREYA_CRESCENT;
 const GRIMOIRE: &str = names::SUMMONERS_GRIMOIRE;
 const COURSER: &str = names::COURSER_OF_KRUPHIX;
@@ -176,11 +177,69 @@ pub const FORMER: &[Scenario] =
             ]),
     ];
 
+/// "If that card is an enchantment card": another creature card enters untapped and does not
+/// attack.
+pub const UNATTACKING: &[Scenario] = &[Scenario::new(
+    "Summoner's Grimoire puts another creature onto the battlefield untapped and not attacking",
+)
+.battlefield(
+    P0,
+    &[
+        BEARS,
+        GRIMOIRE,
+        names::FOREST,
+        names::FOREST,
+        names::FOREST,
+    ],
+)
+.hand(P0, &[BEARS])
+.actions(&[
+    ME.activates(GRIMOIRE, 2),
+    Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(BEARS),
+    Resolve,
+    ME.picks_up_to(BEARS),
+    ME.controls(BEARS, 2),
+    ME.tapped(BEARS, 1),
+    THEM.life(18),
+])];
+
+/// "Except it has \"This Equipment's equip abilities cost {2} less to activate.\"" The one
+/// Plains casts the Scimitar, so only the token's equip, which costs {0}, can be paid for.
+pub const TOKEN: &[Scenario] = &[Scenario::new(
+    "Firion's token copy equips for {2} less and is sacrificed at the next upkeep",
+)
+.interaction(&[SCIMITAR])
+.battlefield(P0, &[FIRION, BEARS, names::PLAINS])
+.hand(P0, &[SCIMITAR])
+.library(P0, &[names::ISLAND, names::ISLAND])
+.library(P1, &[names::ISLAND, names::ISLAND])
+.actions(&[
+    ME.casts(SCIMITAR),
+    Resolve,
+    Resolve,
+    ME.controls(SCIMITAR, 2),
+    ME.activates(SCIMITAR, 1),
+    ME.targets(BEARS),
+    Resolve,
+    ME.pt(BEARS, 3, 3),
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.done_attacking(),
+    advance_to(2, TurnStep::Upkeep),
+    Resolve,
+    ME.controls(SCIMITAR, 1),
+])];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::DARK_KNIGHTS_GREATSWORD, LIFE),
     (names::CLOUD_PLANETS_CHAMPION, DISCOUNT),
     (names::FREYA_CRESCENT, MANA),
     (names::SUMMONERS_GRIMOIRE, ATTACKING),
+    (names::SUMMONERS_GRIMOIRE, UNATTACKING),
+    (names::FIRION_WILD_ROSE_WARRIOR, TOKEN),
     (names::GILGAMESH_MASTER_AT_ARMS, REMEMBERED),
     (names::ZACK_FAIR, FORMER),
 ];

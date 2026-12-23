@@ -33,6 +33,17 @@ pub(crate) fn reductions<L: Layout>(
     reductions_in_force(s, t, player, source, ability, None)
 }
 
+/// Whether a card of the game reduces a cost by what an activation targets, so that targets
+/// are looked through for it.
+pub(crate) fn any_aimed(t: &GameTable) -> bool {
+    t.rules_of(RuleKind::AbilityCost).iter().any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::AbilityCosts(cost) if cost.targeting.is_some()
+        )
+    })
+}
+
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
 /// take off activating `ability` of the object in `source` once `target` is chosen for it
 /// (see [CR 601.2f]): 0 for a target no filter accepts. [`reductions`] holds the others.
@@ -46,7 +57,7 @@ pub(crate) fn aimed_reduction<L: Layout>(
     ability: &Ability,
     target: L::Slot,
 ) -> u32 {
-    if t.rules_of(RuleKind::AbilityCost).is_empty() || !ability.is_equip() {
+    if !any_aimed(t) || !ability.is_equip() {
         return 0;
     }
     reductions_in_force(s, t, player, source, ability, Some(target)).less

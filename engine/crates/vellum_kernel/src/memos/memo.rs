@@ -177,7 +177,7 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
     Convoked(Link<L>),
     /// This permanent was attached to the object the link names as that object left the
-    /// battlefield (see [CR 400.7] and [CR 608.2h]), for
+    /// battlefield (see [CR 400.7] and see [CR 608.2h]), for
     /// [`vellum_card::Objects::WasAttachedToThis`]. Written only in a game with a card that
     /// reads it ([`crate::Capability::ReadsFormerAttachments`]), and removed at cleanup.
     ///
