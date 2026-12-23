@@ -38,6 +38,30 @@ fixed in the same session. Newest first.
   settles both questions. Guard: the tests in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
   have a player concede at each of them.
+- **An ability that triggers only once each turn triggered on every sacrifice.**
+  Tolls of War ("Whenever you sacrifice a permanent during your turn, create a
+  1/1 white Ally creature token. This ability triggers only once each turn.")
+  made an Ally for each fetch land its controller sacrificed in one turn.
+  Abilities that trigger on a permanent dying, leaving the battlefield or being
+  sacrificed are matched before the permanent moves (CR 603.10a), and
+  `look_back` in `engine/crates/vellum_rules/src/stack/trigger/look_back.rs`
+  queued them through `enqueue`, which never read the ability's `Limit`.
+  `enqueue` now holds every trigger it queues to "triggers only once each turn"
+  and "Do this only once each turn" (`within_limit`), so a new caller can't skip
+  the limits. Found by a random scenario that Forge played differently. Guard:
+  "a second sacrifice in the turn makes no second Ally" in
+  `engine/cards/cards_2025_h2/tla/tolls_of_war.rs`.
+
+- **A creature that entered with zero counters triggered "whenever counters are
+  put on" abilities.** Nimbus Swimmer cast with X = 0 triggered Enduring
+  Scalelord, though no counter was put on anything (CR 122.6).
+  `entered_with_counters` in
+  `engine/crates/vellum_rules/src/replacement/event/moved_triggers.rs` matched
+  one placement for each kind of counter the permanent's replacement effect
+  names, whatever the amount, where `counters::add` already ignored a placement
+  of zero. It now skips an amount of zero. Found by a random scenario that Forge
+  played differently. Guard: "a creature that enters with zero counters does not
+  trigger it" in `engine/cards/cards_2015/dtk/enduring_scalelord.rs`.
 
 - **An ability was offered when the permanent its cost taps had to make its
   mana.** With no other land than a second Heap Gate, Heap Gate's Treasure
@@ -5742,27 +5766,3 @@ fixed in the same session. Newest first.
   replaces no permanent entering. It now asks for `ReplacementKind::Entry`.
   Guard: `a_graveyard_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-- **An ability that triggers only once each turn triggered on every sacrifice.**
-  Tolls of War ("Whenever you sacrifice a permanent during your turn, create a
-  1/1 white Ally creature token. This ability triggers only once each turn.")
-  made an Ally for each fetch land its controller sacrificed in one turn.
-  Abilities that trigger on a permanent dying, leaving the battlefield or being
-  sacrificed are matched before the permanent moves (CR 603.10a), and
-  `look_back` in `engine/crates/vellum_rules/src/stack/trigger/look_back.rs`
-  queued them through `enqueue`, which never read the ability's `Limit`.
-  `enqueue` now holds every trigger it queues to "triggers only once each turn"
-  and "Do this only once each turn" (`within_limit`), so a new caller can't skip
-  the limits. Found by a random scenario that Forge played differently. Guard:
-  "a second sacrifice in the turn makes no second Ally" in
-  `engine/cards/cards_2025_h2/tla/tolls_of_war.rs`.
-
-- **A creature that entered with zero counters triggered "whenever counters are
-  put on" abilities.** Nimbus Swimmer cast with X = 0 triggered Enduring
-  Scalelord, though no counter was put on anything (CR 122.6).
-  `entered_with_counters` in
-  `engine/crates/vellum_rules/src/replacement/event/moved_triggers.rs` matched
-  one placement for each kind of counter the permanent's replacement effect
-  names, whatever the amount, where `counters::add` already ignored a placement
-  of zero. It now skips an amount of zero. Found by a random scenario that Forge
-  played differently. Guard: "a creature that enters with zero counters does not
-  trigger it" in `engine/cards/cards_2015/dtk/enduring_scalelord.rs`.

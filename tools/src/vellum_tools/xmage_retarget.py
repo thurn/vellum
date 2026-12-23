@@ -92,3 +92,16 @@ def cast_changer(exporter: Exporter, card: str, who: str) -> None:
     if answers:
         exporter.targeted[card] = cast(Json, answers[0].answer["pick"])
     exporter.changers.append((card, who))
+
+
+def target_controller(exporter: Exporter, seat: object, card: str) -> str:
+    """The controller of the spell that `card`, cast at hand by `seat`, targets."""
+    names = {
+        cast(Json, target.answer["pick"]).get("card")
+        for target in cast_targets(exporter.actions, exporter.trace, exporter.index)
+        if target.answer["player"] == seat and target.answer["kind"] == "Target"
+    }
+    for item in exporter.trace[exporter.index].stack:
+        if item["name"] in names:
+            return exporter.player(item["controller"])
+    raise Unsupported(f"{card} without a target spell on the stack")

@@ -1,0 +1,169 @@
+"""Where Forge has to stand, in turn, phase and stack, for a step of a Forge scenario.
+
+Vellum gives no priority to a player who could only pass, and it counts mana that Forge's
+`ComputerUtilCost.canPayCost` does not, such as a filter land's. The two therefore stop at
+different priorities unless the script says where Vellum stood.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import cast
+
+from .card_facts import Unsupported, payment_position
+from .forge_payment import payment
+
+JsonObject = dict[str, object]
+
+# Vellum's TurnStep variants as Forge's PhaseType names.
+PHASES: Mapping[str, str] = {
+    "Untap": "UNTAP",
+    "Upkeep": "UPKEEP",
+    "Draw": "DRAW",
+    "PrecombatMain": "MAIN1",
+    "BeginningOfCombat": "COMBAT_BEGIN",
+    "DeclareAttackers": "COMBAT_DECLARE_ATTACKERS",
+    "DeclareBlockers": "COMBAT_DECLARE_BLOCKERS",
+    "FirstStrikeDamage": "COMBAT_FIRST_STRIKE_DAMAGE",
+    "CombatDamage": "COMBAT_DAMAGE",
+    "EndOfCombat": "COMBAT_END",
+    "PostcombatMain": "MAIN2",
+    "End": "END_OF_TURN",
+    "Cleanup": "CLEANUP",
+}
+
+
+def advance_step(position: JsonObject) -> JsonObject:
+    return {
+        "op": "advance",
+        "turn": position["turn"],
+        "phase": PHASES[cast(str, position["step"])],
+    }
+
+
+def stack_size(position: JsonObject) -> int:
+    return len(cast(list[JsonObject], position.get("stack", [])))
+
+
+def advance_to_snapshot(
+    actions: Sequence[JsonObject],
+    trace: Sequence[JsonObject],
+    snapshot: int | None,
+) -> tuple[int, JsonObject] | None:
+    """The index of the first assertion at the final priority, and the step that takes Forge
+    to it: that turn and phase, a stack no larger than Vellum's, and the player Vellum asked.
+    """
+    if snapshot is None or snapshot >= len(trace):
+        return None
+    position = trace[snapshot]
+    if position["kind"] != "Priority":
+        return None
+    at = snapshot
+    for i in reversed(range(snapshot)):
+        if actions[i]["action"] != "Assert":
+            break
+        # Explicit assertions at this priority must wait for the same phase and
+        # stack as the generated snapshot. Choices earlier in the trace stay put.
+        if i + 1 == at and trace[i].get("kind") == "Priority":
+            at = i
+    step = advance_step(position) | {"stack": stack_size(position)}
+    if "decider" in position:
+        step["decider"] = position["decider"]
+    return at, step
+
+
+def place(step: JsonObject, position: JsonObject) -> None:
+    """Record on a step taken at a priority what Forge needs to take it at the same one."""
+    if position.get("kind") != "Priority":
+        return
+    op = step["op"]
+    if op in ("cast", "activate", "play_land"):
+        # Forge's affordability check can miss how the action is paid for, so give the
+        # recorded payment a chance at the priority where the action was taken.
+        if "turn" in position:
+            step["turn"] = position["turn"]
+            step["phase"] = PHASES[cast(str, position["step"])]
+        if stack_size(position) == 0:
+            # Vellum resolved any trigger of the action before without asking anyone.
+            step["empty_stack"] = True
+    elif op == "resolve" and position.get("decider") != position.get("active"):
+        # Another player held priority, for a choice that Forge may not see.
+        step["decider"] = position["decider"]
+    elif op == "answer" and position.get("step") in (
+        "FirstStrikeDamage",
+        "CombatDamage",
+    ):
+        # Forge gives no priority in a combat damage step in which no damage is dealt.
+        step["phase"] = PHASES[cast(str, position["step"])]
+
+
+def last_setup_choice(steps: Sequence[JsonObject], opening: JsonObject) -> int | None:
+    """The index of the last choice the script opens with for a trigger of the setup itself,
+    as when a creature with toughness 0 dies in the first check of state-based actions. Forge
+    can miss such a trigger as it loads the position, and then never asks."""
+    if stack_size(opening) == 0 and opening.get("purpose") != "trigger-order":
+        return None
+    leading = 0
+    while (
+        leading < len(steps)
+        and steps[leading]["op"] == "answer"
+        and steps[leading].get("kind") != "Priority"
+    ):
+        leading += 1
+    return leading - 1 if leading else None
+
+
+def payment_doubt(
+    action: JsonObject,
+    actions: Sequence[JsonObject],
+    trace: Sequence[JsonObject],
+    index: int,
+    tapped: Sequence[str | JsonObject],
+) -> str | None:
+    """Why Forge may be unable to pay for the legal cast or activation at `actions[index]`: a
+    source that paid for it is not among `tapped`, the sources the step replays, or a
+    permanent sacrificed to pay for it was its own target. None when neither is so.
+    """
+    at = payment_position(
+        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
+    )
+    if at is None:
+        return None
+    named = payment(action, actions, trace, index)
+    while actions[at].get("kind") == "ManaPayment" and at + 1 < len(trace):
+        # `payment_position` stops at a convoke or improvise question, so the step replays
+        # none of the taps that follow it.
+        at += 1
+        named = list(enumerate(cast(list[str], trace[at].get("taps", []))))
+    position = trace[at]
+    choices = [
+        (str(answer.get("purpose")), cast(JsonObject, answer["pick"]).get("card"))
+        for i in range(index, at + 1)
+        for answer in [
+            *cast(list[JsonObject], trace[i].get("forced", [])),
+            *(
+                [{**actions[i], "purpose": trace[i].get("purpose")}]
+                if index < i < at and "pick" in actions[i]
+                else []
+            ),
+        ]
+    ]
+    targets = {card for purpose, card in choices if purpose == "target"}
+    sacrificed = {card for purpose, card in choices if purpose == "sacrifice"}
+    burned = {
+        t["card"] for t in tapped if not isinstance(t, str) and t.get("sacrifice")
+    }
+    if lost := sorted(str(card) for card in burned & targets):
+        # The harness makes the mana before Forge asks for targets (CR 601.2c asks first).
+        raise Unsupported(f"mana from sacrificing the target {', '.join(lost)}")
+    if lost := sorted(str(card) for card in sacrificed & targets if card):
+        return f"a cost that sacrifices the target {', '.join(lost)}"
+    scripted = {t if isinstance(t, str) else t["card"] for t in tapped}
+    substitutes = {
+        card for purpose, card in choices if purpose in ("convoke", "improvise")
+    }
+    paid = {m["source"] for m in cast(list[JsonObject], position.get("mana", []))} | {
+        name for _, name in named
+    }
+    missing = sorted(str(name) for name in paid - scripted - substitutes)
+    return f"a payment with {', '.join(missing)}" if missing else None

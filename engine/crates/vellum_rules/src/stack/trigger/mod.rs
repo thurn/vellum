@@ -573,7 +573,12 @@ pub(crate) fn enqueue<L: Layout>(
     {
         return Ok(());
     }
-    for _ in 0..=times::additional(s, t, &pending.of) {
+    let again = if a.is_once_each_turn() {
+        0
+    } else {
+        times::additional(s, t, &pending.of)
+    };
+    for _ in 0..=again {
         queue(s, t, pending)?;
     }
     Ok(())

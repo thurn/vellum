@@ -7,9 +7,9 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import EFFECT_WORDS, Cards, Json
+from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
 from .mana_symbols import SELF_REFERENCE, cost_text, equip_line
-from . import xmage_classes
+from . import xmage_classes, xmage_guards
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -78,16 +78,33 @@ def granted_text(cards: Cards, card: str, how: str, ability: Json) -> str | None
     return " ".join([text, *first.split()[:EFFECT_WORDS]])
 
 
-def unasked_soulshift_yes(oracle: str) -> bool:
-    """Whether `oracle` has soulshift and no other `may` clause outside reminder text.
+def first_repeat(exporter: Exporter, who: str, resolving: str) -> list[str]:
+    """The yes to XMage's question before the first turn of a process that Vellum asks only
+    whether to repeat. Ad Nauseam's first reveal is mandatory, and XMage's class asks about
+    it as it asks about each repeat, with `while (controller.chooseUse(`."""
+    if not xmage_classes.uses(resolving, "while (controller.chooseUse("):
+        return []
+    before = exporter.index - 1
+    if before >= 0 and exporter.trace[before].purpose == "repeat":
+        return []
+    return [f"setChoice({who}, true);"]
 
-    XMage's `SoulshiftAbility` omits `optional = true`, so it never asks `chooseUse`
-    when returning the targeted Spirit card; skipping only `Yes` keeps `No` visible.
+
+def unasked_soulshift(exporter: Exporter, resolving: str, answer: str) -> bool:
+    """Whether `answer` is a yes to returning a card with soulshift, which XMage does not ask:
+    its `SoulshiftAbility` omits `optional = true`, so it always returns the targeted Spirit
+    card. A no is refused in a random scenario and stays visible in the others. Only where
+    `resolving` has soulshift and no other `may` clause outside reminder text.
     """
+    oracle = exporter.faces.oracle.get(resolving, "")
     if re.search(r"(?m)^Soulshift \d+\b", oracle) is None:
         return False
     rules = re.sub(r"\([^)]*\)", "", oracle).lower()
-    return re.search(r"\bmay\b", rules) is None
+    if re.search(r"\bmay\b", rules) is not None:
+        return False
+    if answer == "No" and xmage_guards.is_random(exporter):
+        raise Unsupported("declining soulshift, which XMage never asks about")
+    return answer == "Yes"
 
 
 def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
