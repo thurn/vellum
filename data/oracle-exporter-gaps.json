@@ -1827,5 +1827,11 @@
     "card": "Susurian Voidborn",
     "scenario": "generated 6: destroy a creature on the battlefield",
     "gap": "The harness casts Get Lost on turn 4 and it resolves, but the two lands the scenario taps for it are reported untapped. XMage plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lithobraking",
+    "scenario": "generated 5: cast from hand with a creature of toughness 10",
+    "gap": "XMage asks which artifact to sacrifice for the optional cost even when the Lander token is the only one. Vellum takes the only artifact without asking, so the exporter scripts no choice (\"Missing CHOICE def\")."
   }
 ]

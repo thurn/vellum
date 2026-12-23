@@ -6,6 +6,7 @@
 //! damage to each creature. (A Lander token is an artifact with "{2}, {T}, Sacrifice this token:
 //! Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::LANDER;
