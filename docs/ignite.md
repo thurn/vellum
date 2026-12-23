@@ -5698,7 +5698,13 @@ work.
   more checks than before (`stalled`) gets a 90-minute turn instead. In December
   2026, `client-windows-test` on cygnus compiled its Windows test binaries on
   one reserved core for longer than a turn. Every 30-minute turn ended
-  mid-command with nothing stored, and the sweep stayed a day overdue.
+  mid-command with nothing stored, and the sweep stayed a day overdue. A build
+  or check command that is under way when a turn ends also finishes before the
+  sweep is stopped, up to 90 minutes after the turn began. The sweep yields when
+  its next command starts, so a matrix of short commands gives way within a few
+  minutes. Before this, the turn after one that passed a suite was 30 minutes
+  again: it spent 23 of them on builds and discarded the start of the next
+  suite.
 - When a host's Linux sweep is a day overdue, no fleet Linux machine is active
   and the cloud can take work, upkeep files a `machine:cloud` ticket for that
   one family, if `[pool.cloud] skips` does not name it and `[pool.cloud] offers`

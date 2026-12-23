@@ -233,10 +233,24 @@ impl Coverage {
     pub fn turn_s(&self) -> f64 {
         if self.stalled { STALLED_TURN_S } else { TURN_S }
     }
-    /// Whether a running sweep has had its turn and should yield to another due family.
+    /// Whether a running sweep has had its turn.
     pub fn turn_over(&self, now: Timestamp) -> bool {
         self.claimed
             .is_some_and(|claimed| now.seconds_since(claimed) >= self.turn_s())
+    }
+    /// Whether a running sweep should stop now for another due family, when its current step (a
+    /// build or a check command) began at `step`. A stop discards that step's work, so a sweep
+    /// whose turn ends during a step finishes the step first, for at most [`STALLED_TURN_S`]
+    /// from its claim. A step that began after the turn ended is stopped, so a matrix of short
+    /// commands still yields. On cygnus in December 2026 a `client-windows-test` sweep that had
+    /// passed three of its five suites spent 23 minutes of its next turn on builds, and was
+    /// stopped seven minutes into compiling the fourth suite.
+    pub fn yields(&self, now: Timestamp, step: Option<Timestamp>) -> bool {
+        let Some(claimed) = self.claimed else {
+            return false;
+        };
+        let in_turn = step.is_some_and(|began| began.seconds_since(claimed) < self.turn_s());
+        self.turn_over(now) && (!in_turn || now.seconds_since(claimed) >= STALLED_TURN_S)
     }
 }
 
@@ -403,5 +417,32 @@ mod tests {
         assert!(!sweep.turn_over(at(TURN_S)));
         assert!(!sweep.turn_over(at(STALLED_TURN_S - 1.0)));
         assert!(sweep.turn_over(at(STALLED_TURN_S)));
+    }
+
+    /// A sweep that passed three of five suites was stopped seven minutes into the fourth, and
+    /// lost that work. A step under way when the turn ends now finishes, within a limit.
+    #[test]
+    fn a_step_under_way_when_the_turn_ends_finishes_before_the_sweep_yields() {
+        let schedule = Schedule {
+            family: "matrix".into(),
+            platform: Os::Linux,
+            host: Some("host".into()),
+            hours: 24,
+            cloud: false,
+            reserved: true,
+            cpu_minutes: None,
+        };
+        let mut sweep = Coverage::new(schedule, Timestamp::EPOCH);
+        let at = |seconds: f64| Timestamp::EPOCH.plus_seconds(seconds);
+        let during = Some(at(TURN_S - 420.0));
+        assert!(!sweep.yields(at(TURN_S), during), "nothing was claimed");
+        sweep.claimed = Some(Timestamp::EPOCH);
+        assert!(!sweep.yields(at(TURN_S - 1.0), None));
+        assert!(sweep.yields(at(TURN_S), None));
+        assert!(!sweep.yields(at(TURN_S), during));
+        assert!(!sweep.yields(at(STALLED_TURN_S - 1.0), during));
+        assert!(sweep.yields(at(STALLED_TURN_S), during));
+        // The step finished and the next one began after the turn.
+        assert!(sweep.yields(at(TURN_S + 60.0), Some(at(TURN_S + 30.0))));
     }
 }
