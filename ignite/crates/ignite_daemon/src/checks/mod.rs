@@ -364,6 +364,8 @@ pub(crate) struct OpenTree {
     /// Packages of the next claimed batch while the current batch runs in this tree.
     next_packages: Vec<String>,
     pending: Option<gate::drain::Pending>,
+    /// Set by the gate of a ticket that repairs a release train (see `gate::train`).
+    train: Option<gate::train::Narrowed>,
     pub id: TreeId,
     pub path: PathBuf,
     pub tracked: Vec<String>,
@@ -612,6 +614,7 @@ impl Checks {
         let tree = OpenTree {
             next_packages: Vec::new(),
             pending: None,
+            train: None,
             id: tree.clone(),
             path,
             tracked,

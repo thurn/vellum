@@ -549,6 +549,10 @@ pub enum Action {
         target: Option<Commit>,
         remote: Commit,
         reason: String,
+        /// The files that conflicted, or empty when staging kept moving. `None` when the
+        /// replay's gate failed, or when the verifier is too old to say.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        conflicts: Option<Vec<String>>,
     },
     /// The checked join could not be built or failed its staging gate.
     JoinBlocked {

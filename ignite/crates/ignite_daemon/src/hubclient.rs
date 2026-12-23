@@ -23,7 +23,7 @@ use ignite_core::protocol::hub::{
     RegressionRetire, RegressionRetired, ReportFiled, Reservation, ResultKey, RevertFiled,
     Reverted, SessionTitle, StoreRequest, StoredListing, TicketBrief, TipCheckFailures, TipClaim,
     TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled,
-    Verdict, VerdictKey,
+    TrainGate, Verdict, VerdictKey,
     landing_move::{LandingMove, LandingMoveReply},
 };
 use ignite_core::protocol::tickets::{
@@ -542,6 +542,10 @@ impl Hub for HubClient {
         let reply: OpenRegressions =
             self.get("/regressions/open", &[("gate", ticket.to_string())])?;
         Ok(reply.regressions)
+    }
+
+    fn train_gate(&self, ticket: &TicketId) -> Result<Option<TrainGate>> {
+        self.get("/regressions/train-gate", &[("ticket", ticket.to_string())])
     }
 
     fn restore_regressions(

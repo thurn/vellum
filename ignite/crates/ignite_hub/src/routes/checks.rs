@@ -63,6 +63,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         | "/checks/deletions"
         | "/checks/replay"
         | "/regressions/open"
+        | "/regressions/train-gate"
         | "/regressions/closed"
         | "/tips/candidate"
         | "/tips/coverage"
@@ -142,6 +143,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/regressions/open" => {
             super::check_page::open_regressions(conn, request.param("gate"), false)
         }
+        "/regressions/train-gate" => train_gate(conn, request, now),
         "/regressions/closed" => closed_regressions(conn),
         "/tips/candidate" => {
             let candidate = tips::candidate(conn).map_err(|e| store_failure(&e))?;
@@ -230,6 +232,19 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         }
         other => Err(failure(404, &format!("no route {other}"))),
     }
+}
+
+/// What the landing gate of `ticket` runs when it repairs a train or adapts a repair, or null.
+fn train_gate(conn: &Connection, request: &Request, now: Timestamp) -> Result<Response, Response> {
+    let ticket = request
+        .param("ticket")
+        .and_then(|ticket| ticket.parse().ok())
+        .ok_or_else(|| failure(400, "name the landing ticket"))?;
+    let gate = ignite_store::hub::train::gate::terms(conn, &ticket, now);
+    Ok(Response::json(
+        200,
+        &json!(gate.map_err(|e| store_failure(&e))?),
+    ))
 }
 
 /// `/tips/claim` claims one batch of a family at a tip; `/tips/unclaimed` says which of a

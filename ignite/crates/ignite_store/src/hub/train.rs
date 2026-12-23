@@ -21,6 +21,7 @@ use crate::{Result, StoreError};
 pub(super) mod adaptation;
 pub mod deadline;
 pub(super) mod deferral;
+pub mod gate;
 pub mod generations;
 pub(super) mod history;
 mod journal;

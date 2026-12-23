@@ -177,7 +177,7 @@ pub struct Reservation {
 mod claim;
 pub use claim::{
     Claim, DependencyNote, RepairTarget, StackAction, StackReply, StackRequest, TicketBrief,
-    TrainRepairTarget,
+    TrainGate, TrainRepairTarget,
 };
 
 /// A failed gate can outlive the worker that ran it. The current holder

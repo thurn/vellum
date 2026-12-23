@@ -31,6 +31,7 @@ pub(super) mod drain;
 mod economic_shadow;
 pub(super) mod notes;
 pub(super) mod pricing;
+pub(super) mod train;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
 pub(super) type Item = (Keyed, Option<CachedResult>);
@@ -166,6 +167,7 @@ impl Checks {
         match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
                 let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused);
+                self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
                 gated.opened(ctx, opening);
                 gated
             }
@@ -242,6 +244,7 @@ impl Checks {
         run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
         tree.select_gate_paths(ctx, &mut among, &changes, &required);
         run.out_of_scope = left_out;
+        let among = self.narrow_for_train(ctx, tree, changes.paths, &catches, options, among);
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();
         // `[gate] zero_extra_builds` limits what the gate may build, not what it may carry over.
         // From 2026-12-13 to 2026-12-22 it also turned carrying off, so every pass after a lost

@@ -159,7 +159,7 @@ pub(in crate::upkeep) fn register(conn: &Connection, machine: &str, now: Timesta
     .unwrap();
 }
 
-fn verdicts(
+pub(in crate::upkeep) fn verdicts(
     conn: &mut Connection,
     pin: &Pin,
     names: &[&str],

@@ -5276,8 +5276,34 @@ compile, so 12,527 checks had no verdict in every generation. The tickets filed
 for those incomplete checks were closed because staging already had the fix, and
 the train waited six hours for its escalation. Under the wait for every verdict,
 such a generation would never have been repaired at all. A release repair starts
-from the train's base, passes the gate, rebases and checks again on contention,
-and can only append to its own train, and a sealed or later train refuses it.
+from the train's base, passes the gate described below, rebases and checks again
+on contention, and can only append to its own train, and a sealed or later train
+refuses it.
+
+The gate of a repair leaves to the train's next generation whatever that
+generation proves anyway. `ignite check` and `ignite land` run these checks for
+the ticket of a repair:
+
+- The builds and lints of the always set, and every family with a check whose
+  own file the change edits, judged as an ordinary gate judges them. A family in
+  the always set that is neither a build nor a lint, because it runs what the
+  workspace compiles, is left to the generation.
+- By name, once those pass: the checks that failed on the train and belong to
+  this ticket or to a closed one, and what the next generation forces, which is
+  its displaced catches (until the train's deadline), its protected checks and
+  its other build checks.
+
+The named checks are listed with the commands and inputs that a train uses, so
+the next generation finds their results under the same keys and does not run
+them again. An ordinary gate resolves `{stage}` to another word, so a train
+cannot use its results for a family whose commands name the stage. The gate
+prints the families it left in its `train` line. The next generation runs their
+checks as it would for any commit: what it forces or selects runs before
+`master` moves, and what it defers runs in the sweep after that. A recent
+product catch that the gate left out is recorded as a displaced catch, so the
+generation forces it. On December 23 the gate of train 31's repair ran every
+client test and none of the checks that had failed on the train, so the next
+generation ran seven of those.
 
 When a train ships, upkeep closes a repair ticket that is still open only if
 each of its checks has a pass at the shipped head or on a later landing on
@@ -5293,7 +5319,14 @@ failure on train 28.
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
 exists. A conflict becomes a durable P0 adaptation task for the author, and
-shipment does not wait for it.
+shipment does not wait for it. The gate of an adaptation is the gate of a
+repair, with the checks that cover the conflicted files in place of the
+displaced catches: the tests of the packages that hold those files, the checks
+named after them, and up to 200 checks of each family that name one of them as
+an input. The next train verifies the rest. An adaptation filed because
+`staging` kept moving has no conflicted files to cover. One filed because the
+replay failed its gate passes the ordinary gate, since the fault can be in any
+check.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.

@@ -198,6 +198,19 @@ pub(crate) fn finish(
     update(tx, &decision)
 }
 
+/// Why a repair could not be copied to staging, as its adaptation ticket says it.
+pub(crate) struct Refusal<'a> {
+    reason: &'a str,
+    /// See [`ignite_core::tipround::shared::train::Action::ForwardFailed`].
+    conflicts: Option<&'a [String]>,
+}
+
+impl<'a> Refusal<'a> {
+    pub(crate) fn new(reason: &'a str, conflicts: Option<&'a [String]>) -> Self {
+        Self { reason, conflicts }
+    }
+}
+
 /// A different remote base fences a conditional push. Retire its lease too,
 /// so a delayed report cannot settle the next attempt under the same effect ID.
 pub(crate) fn failed(
@@ -206,7 +219,7 @@ pub(crate) fn failed(
     base: &Commit,
     target: Option<&Commit>,
     remote: &Commit,
-    reason: &str,
+    Refusal { reason, conflicts }: Refusal<'_>,
     now: Timestamp,
 ) -> Result<()> {
     let (train, op) = authorize(tx, lease, now)?;
@@ -258,7 +271,8 @@ pub(crate) fn failed(
         ADAPTATION_KEY.to_owned(),
         serde_json::json!({
             "author": author, "ticket": decision.owner, "source":source, "train":train.pin.train,
-            "commits": repair.work.commits, "base":base, "reason":reason
+            "commits": repair.work.commits, "base":base, "reason":reason,
+            "conflicts": conflicts
         }),
     )]);
     // A closed session cannot claim a new ticket. Prefer its retained

@@ -14,8 +14,22 @@ impl Checks {
         names: &[CheckName],
         options: &RunOptions,
     ) -> CheckRun {
+        self.run_listed_at(ctx, tree, names, options, options.manifest_stage())
+    }
+
+    /// [`Checks::run`] with the commands `listing` resolves. A family whose commands name
+    /// `{stage}` stores its results under the resolved command, so a run whose results another
+    /// stage must find lists its checks as that stage does.
+    pub(super) fn run_listed_at(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        names: &[CheckName],
+        options: &RunOptions,
+        listing: super::RunStage,
+    ) -> CheckRun {
         let mut run = CheckRun::default();
-        let (checks, mut tree) = match self.open_for(ctx, tree, options.manifest_stage()) {
+        let (checks, mut tree) = match self.open_for(ctx, tree, listing) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in names {

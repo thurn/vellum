@@ -19,7 +19,7 @@ use crate::protocol::hub::{
     Record, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired, ReportFiled,
     Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing, TicketBrief,
     TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting,
-    TipWaitingFiled, Verdict,
+    TipWaitingFiled, TrainGate, Verdict,
 };
 use crate::protocol::tickets::{
     BatchReply, BatchRequest, Comment, FeedBatch, FeedChange, ImportReply, ImportRequest, Lease,
@@ -91,6 +91,7 @@ pub struct FakeHub {
     /// The open regressions `open_regressions` answers; none set means the hub does not know the
     /// request (see `set_open_regressions`).
     open_regressions: Mutex<Option<Vec<OpenRegression>>>,
+    train_gates: Mutex<BTreeMap<TicketId, TrainGate>>,
     /// The checks `closed_regressions` answers (see `set_closed_regressions`).
     closed_regressions: Mutex<Vec<CheckName>>,
     tips_waiting: Mutex<Vec<TipWaiting>>,
@@ -246,6 +247,11 @@ impl FakeHub {
     /// Every tip state reported so far, in order.
     pub fn tip_states(&self) -> Vec<TipVerified> {
         lock(&self.tip_states).clone()
+    }
+
+    /// Sets what `train_gate` answers for `ticket`.
+    pub fn set_train_gate(&self, ticket: TicketId, gate: TrainGate) {
+        lock(&self.train_gates).insert(ticket, gate);
     }
 
     /// Sets what `open_regressions` answers.
@@ -691,6 +697,11 @@ impl Hub for FakeHub {
         failures: &crate::protocol::hub::TipCheckFailures,
     ) -> Result<Vec<crate::protocol::hub::RegressionRepair>> {
         self.fake_regression_repairs(failures)
+    }
+
+    fn train_gate(&self, ticket: &TicketId) -> Result<Option<TrainGate>> {
+        self.reachable()?;
+        Ok(lock(&self.train_gates).get(ticket).cloned())
     }
 
     fn open_regressions(&self) -> Result<Vec<OpenRegression>> {

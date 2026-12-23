@@ -708,6 +708,7 @@ fn round_trip_propagation(mutation: shared::train::Mutation) {
             target: Some(mutation.target.clone()),
             remote: Commit::new("eeee").unwrap(),
             reason: "Staging advanced.".into(),
+            conflicts: Some(vec!["src/a".into()]),
         },
         Action::Observed {
             lease: mutation.lease.clone(),

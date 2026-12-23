@@ -3290,5 +3290,10 @@
     "label": "Ignite resolves each distinct combination of package, digest and input list once when keying a listing. 3,556 of the 4,309 `pytest` checks name a directory, and they share 287 input lists.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate of a train's repair, and of its adaptation to staging, runs the builds and lints, the checks that failed on the train and what the next generation forces, and leaves the client's test families to the train. On December 23 the client-platform-test family alone took 16.6 minutes of the gate of train 31's repair, and the next generation still ran seven of the train's own failures.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

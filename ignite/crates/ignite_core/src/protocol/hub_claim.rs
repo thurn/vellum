@@ -1,5 +1,5 @@
 //! One persistent ticket tree can carry a bounded set of companions.
-use crate::ids::{MachineId, SessionId, TicketId, TreeId};
+use crate::ids::{CheckName, MachineId, SessionId, TicketId, TreeId};
 use crate::protocol::tickets::{LandedWork, Ticket};
 use serde::{Deserialize, Serialize};
 /// `POST /claims`: `ignite start` turning a reservation (or nothing) into a claim.
@@ -47,6 +47,22 @@ pub struct TrainRepairTarget {
     /// The original landing receipt when confirmed attribution covers a current failing input.
     pub source: Option<crate::ids::Commit>,
     pub defer_at: crate::time::Timestamp,
+}
+
+/// `GET /regressions/train-gate`: what the landing gate of a ticket that repairs a release train,
+/// or adapts such a repair to staging, runs besides the builds and lints of what it edits. The
+/// next generation or the next train verifies everything else.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrainGate {
+    /// The checks the ticket must fix: they failed on the train, or got no verdict there.
+    pub failed: Vec<CheckName>,
+    /// The displaced catches that the train's next generation forces. Empty for an adaptation,
+    /// and past the train's deadline, when a generation defers them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub witnesses: Vec<CheckName>,
+    /// The files in which the repair conflicted with staging. Empty for a repair.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<String>,
 }
 
 /// The reply to a claim.

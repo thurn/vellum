@@ -38,6 +38,7 @@ mod witnesses;
 pub(super) use attempt::canonical;
 pub(super) use trains::joined;
 pub use witnesses::accept_catches;
+pub(super) use witnesses::required as displaced;
 
 const KEY: &str = "shared_candidate";
 const POLICY: &str = "candidate_policy";

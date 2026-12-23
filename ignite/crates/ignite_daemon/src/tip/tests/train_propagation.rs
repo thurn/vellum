@@ -5,6 +5,7 @@ use ignite_core::protocol::tickets::Status;
 use ignite_core::tipround::shared::train::{Append, BranchDisposition as Branch};
 use ignite_core::traits::Rebase;
 use ignite_store::hub::tickets;
+use serde_json::json;
 
 const FIX: &str = "eeee004";
 const COPY: &str = "ffff005";
@@ -297,6 +298,14 @@ fn conflict_or_gate_failure_gets_one_staging_owner_and_the_train_can_ship() {
             let t = tickets::load(&db, owner.as_str()).unwrap().unwrap();
             assert_eq!(t.priority, 0);
             assert_eq!(t.status, Status::Open);
+            // The adaptation's gate covers the conflicted files. After a failed gate there are
+            // none to name, and the adaptation passes the ordinary gate.
+            let conflicts = if conflict {
+                json!(["src/a"])
+            } else {
+                json!(null)
+            };
+            assert_eq!(t.metadata["train_adaptation"]["conflicts"], conflicts);
             assert!(t.fallback && t.labels.iter().any(|label| label == "machine:local"));
             assert_eq!(
                 t.metadata["culprit_affinity"]["landing"]["provider"],
@@ -487,6 +496,7 @@ fn repeated_staging_moves_hand_off_to_adaptation_so_verification_runs() {
         assert_eq!(ticket.priority, 0);
         assert_eq!(ticket.status, Status::Open);
         assert!(ticket.body.contains("2 consecutive gate runs"));
+        assert_eq!(ticket.metadata["train_adaptation"]["conflicts"], json!([]));
     }
 
     // With propagation handed off, the next poll verifies the train head instead of looping.

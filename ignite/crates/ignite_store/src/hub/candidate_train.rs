@@ -777,8 +777,10 @@ fn execute(
             target,
             remote,
             reason,
+            conflicts,
         } => {
-            train::propagation::failed(tx, lease, base, target.as_ref(), remote, reason, now)?;
+            let why = train::propagation::Refusal::new(reason, conflicts.as_deref());
+            train::propagation::failed(tx, lease, base, target.as_ref(), remote, why, now)?;
         }
         Action::PortableQueue { .. }
         | Action::PortableTake { .. }

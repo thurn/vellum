@@ -21,7 +21,7 @@ use crate::protocol::hub::{
     RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
     ReportFiled, Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing,
     TicketBrief, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply,
-    TipVerified, TipWaiting, TipWaitingFiled, Verdict, VerdictKey,
+    TipVerified, TipWaiting, TipWaitingFiled, TrainGate, Verdict, VerdictKey,
 };
 use crate::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, ImportReply, ImportRequest, LeaseOp, LeaseReply, Ticket,
@@ -396,6 +396,11 @@ pub trait Hub: Send + Sync {
     /// Only the repair's own landing must run a scheduled native failure.
     fn gate_regressions(&self, _ticket: &TicketId) -> Result<Vec<OpenRegression>> {
         self.open_regressions()
+    }
+    /// What the landing gate of `ticket` runs when the ticket repairs a release train or adapts
+    /// such a repair to staging; `None` for every other ticket, whose gate is the ordinary one.
+    fn train_gate(&self, _ticket: &TicketId) -> Result<Option<TrainGate>> {
+        Ok(None)
     }
     /// Restores checks passed by a gate on the current staging commit.
     fn restore_regressions(&self, _proof: &crate::protocol::hub::RegressionRestore) -> Result<()> {

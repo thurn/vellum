@@ -730,5 +730,9 @@ fn requeue_abandoned(
 pub(in crate::upkeep) mod tests;
 
 #[cfg(test)]
+#[path = "train_gate_tests.rs"]
+mod gate_tests;
+
+#[cfg(test)]
 #[path = "train_settled_tests.rs"]
 mod settled_tests;

@@ -34,6 +34,28 @@ struct Gated {
     passes: Vec<ResultKey>,
 }
 
+/// Why a repair could not be copied to staging. `conflicts` is what the adaptation's gate must
+/// cover (see [`Action::ForwardFailed`]).
+struct Refusal {
+    reason: String,
+    conflicts: Option<Vec<String>>,
+}
+
+impl From<String> for Refusal {
+    fn from(reason: String) -> Self {
+        Self {
+            reason,
+            conflicts: None,
+        }
+    }
+}
+
+impl From<&str> for Refusal {
+    fn from(reason: &str) -> Self {
+        reason.to_owned().into()
+    }
+}
+
 impl TipVerifier {
     pub(super) fn propagate(
         &mut self,
@@ -158,6 +180,8 @@ impl TipVerifier {
                     target: None,
                     remote: base,
                     reason,
+                    // The replay applied each time, so no file needs its checks again.
+                    conflicts: Some(Vec::new()),
                 },
             )?;
             Ok(TipOutcome::Recovered)
@@ -174,17 +198,17 @@ impl TipVerifier {
         repair: &Append,
         base: &Commit,
         failures: &[ResultKey],
-    ) -> Result<std::result::Result<Gated, String>> {
+    ) -> Result<std::result::Result<Gated, Refusal>> {
         let start = &repair.target.pin.head;
         let target = match ctx
             .git
             .replay_range(&ctx.repo, base, start, &repair.work.commits)?
         {
             Rebase::Conflict { files } => {
-                return Ok(Err(format!(
-                    "The patch conflicted in {}.",
-                    files.join(", ")
-                )));
+                return Ok(Err(Refusal {
+                    reason: format!("The patch conflicted in {}.", files.join(", ")),
+                    conflicts: Some(files),
+                }));
             }
             Rebase::Clean { onto, head, .. } if onto == *base => head,
             Rebase::Clean { .. } => {
@@ -212,7 +236,8 @@ impl TipVerifier {
                     return Ok(Err(format!(
                         "The original check {} could not run on staging.",
                         failed.check
-                    )));
+                    )
+                    .into()));
                 };
                 if !names.contains(&check.check) {
                     names.push(check.check.clone());
@@ -225,7 +250,7 @@ impl TipVerifier {
                     .iter()
                     .find(|c| c.runnable && touches(std::slice::from_ref(path), &c.inputs))
                 else {
-                    return Ok(Err(format!("No runnable check covered {path}.")));
+                    return Ok(Err(format!("No runnable check covered {path}.").into()));
                 };
                 if !names.contains(&check.check) {
                     names.push(check.check.clone());
@@ -262,11 +287,11 @@ fn finish_propagate(
     operation: Operation,
     staging: &str,
     base: Commit,
-    gated: std::result::Result<Gated, String>,
+    gated: std::result::Result<Gated, Refusal>,
 ) -> Result<TipOutcome> {
     let gated = match gated {
         Ok(gated) => gated,
-        Err(reason) => {
+        Err(Refusal { reason, conflicts }) => {
             send(
                 ctx,
                 Action::ForwardFailed {
@@ -275,6 +300,7 @@ fn finish_propagate(
                     target: None,
                     remote: base,
                     reason,
+                    conflicts,
                 },
             )?;
             return Ok(TipOutcome::Recovered);
@@ -358,6 +384,7 @@ fn observe(
                 base: base.clone(),
                 target: Some(intent.target.clone()),
                 remote: head,
+                conflicts: refused.is_none().then(Vec::new),
                 reason: refused.unwrap_or_else(|| "Staging advanced before the push.".into()),
             },
         )?;

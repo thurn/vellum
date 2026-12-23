@@ -61,7 +61,10 @@ pub fn accept_catches(
     Ok(())
 }
 
-pub(super) fn required(conn: &Connection, commits: &[Commit]) -> Result<BTreeSet<CheckName>> {
+pub(in crate::hub) fn required(
+    conn: &Connection,
+    commits: &[Commit],
+) -> Result<BTreeSet<CheckName>> {
     let history = serde_json::to_string(commits).map_err(|e| StoreError::Invalid(e.to_string()))?;
     let mut select = conn.prepare_cached(
         "SELECT r.displaced_catches FROM json_each(?1) h
