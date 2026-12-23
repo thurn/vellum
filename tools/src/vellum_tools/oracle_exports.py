@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,6 +40,15 @@ class Exports:
         java = xmage_export.export_all(entries, faces, cards, indices)
         exported, skipped = forge.export(entries, card_store.STORE)
         return Exports(java, exported, skipped)
+
+    def only(self, entries: Iterable[dict[str, object]]) -> Exports:
+        """The exports of `entries`, which are some of those this was prepared from."""
+        labels = {label(e) for e in entries}
+        return Exports(
+            [e for e in self.xmage if f"{e.card} / {e.scenario}" in labels],
+            [e for e in self.forge if label(e) in labels],
+            [e for e in self.skipped if label(e) in labels],
+        )
 
     def keys(self) -> dict[str, str]:
         """Hash each method's Java class context and Forge input, or its refusal reason.

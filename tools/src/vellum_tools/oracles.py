@@ -569,8 +569,11 @@ def dump_scenarios(path: Path, log: Path, cards: list[str]) -> list[card_store.J
     return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
-def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object]:
-    """Plays the scenarios in Forge; the summary of `oracle_summary.summarize`."""
+def check_forge(
+    exports: oracle_exports.Exports, work: Path, log: Path | None = None
+) -> dict[str, object]:
+    """Plays the scenarios in Forge; the summary of `oracle_summary.summarize`. Runs at the same
+    time need a `work` directory and a `log` each."""
     scenarios = work / "forge-scenarios.json"
     scenarios.write_text(json.dumps(exports.forge, indent=1))
     classes = root() / "forge-harness"
@@ -582,7 +585,7 @@ def check_forge(exports: oracle_exports.Exports, work: Path) -> dict[str, object
         checkout(FORGE) / "forge-gui",
         scenarios,
         work / "forge-results.json",
-        log_dir() / "forge-oracle.log",
+        log or log_dir() / "forge-oracle.log",
         oracle_runner.cds_archive(root(), "forge", side),
     )
     return oracle_summary.summarize(

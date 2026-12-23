@@ -3235,5 +3235,10 @@
     "label": "A cloud landing of a change to Ignite's own source that has lost two passes to a moved tip holds the `staging` lease through its next pass, as a landing by verdict does. One such landing had lost four passes in a row, 42 minutes, while a commit reached `staging` about every two minutes.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The random scenario audit (`oracle-generated`) plays a batch in chunks on as many engines at once as it holds cores, and loads XMage's test classes from a jar so that the JVM can write its class archive. A batch used about 1.2 of a cloud container's 4 cores, and about 2.8 in a measured batch of 4,933 checks with this change.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

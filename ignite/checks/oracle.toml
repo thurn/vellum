@@ -139,6 +139,7 @@ digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["too
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
@@ -246,7 +247,9 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
-cores = 2
+# One command plays a whole nightly batch, and each engine it runs keeps one core busy. The
+# adapter runs as many engines at once as it holds cores, so all four of a cloud container's.
+cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-generated"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
@@ -261,6 +264,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/oracle.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card_facts.py",
   "tools/src/vellum_tools/card_images.py",
@@ -347,6 +351,7 @@ listing_ignores_comments = true
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
