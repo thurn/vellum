@@ -2648,7 +2648,9 @@ Some runs produce no verdict, and Ignite never guesses one:
   as in the example below.
 - Each command is told its class in `IGNITE_CLASS` (`land`, `agent`, `tip`,
   `batch` or `idle`), so a family whose checks wait on a slow tool can wait
-  longer outside the gate.
+  longer outside the gate. A scheduled sweep of `master` is told `tip`, because
+  it verifies a commit as a tip round does. The count gate stores a count only
+  for a verified commit.
 - Each `list` and `run` command is told its family in `IGNITE_FAMILY`. A tip
   round reads it to add what each family's check commands spent, for the
   family's `budget`.

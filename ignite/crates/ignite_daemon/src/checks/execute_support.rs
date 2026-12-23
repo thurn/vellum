@@ -1,5 +1,8 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use ignite_core::protocol::Class;
+use ignite_core::protocol::hub::RunStage;
+
 use crate::checks::Listed;
 
 use super::{Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
@@ -49,6 +52,18 @@ pub(in crate::checks) fn stopped(stop: Option<Stop<'_>>) -> bool {
 /// The variable that tells each check command its class, so a family can wait longer for a slow
 /// tool outside the landing gate.
 pub(super) const CLASS_ENV: &str = "IGNITE_CLASS";
+
+/// The class a check command is told. A scheduled sweep verifies `master` as a tip round does,
+/// so its commands are told `tip` although the sweep is planned as idle work. The count gate
+/// stores a count and files its trend's tickets only for a verified commit, and while it was
+/// told `idle` it dropped every sweep's count.
+pub(super) fn told_class(options: &RunOptions) -> Class {
+    if matches!(options.stage, RunStage::TipBefore | RunStage::TipAfter) {
+        Class::Tip
+    } else {
+        options.class
+    }
+}
 
 /// What a run's Cargo build said when it failed before any check ran (see
 /// [`repair::run_failure`]).
