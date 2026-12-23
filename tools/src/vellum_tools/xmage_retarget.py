@@ -22,12 +22,14 @@ def target_command(who: str, pick: Json, p: Position, exporter: Exporter) -> str
     return f"addTarget({who}, {java_string(p.object_name(cast(str, pick['card'])))});"
 
 
-def ability_target(exporter: Exporter, p: Position, source: str, card: str) -> str:
+def ability_target(
+    exporter: Exporter, p: Position, source: str | None, card: str
+) -> str:
     """How XMage's test player names `card`, the target of the ability of `source` on the stack.
     Where that ability targets an ability ("copy target activated or triggered ability you
     control"), it names the ability of `card` by its source and its name's prefix, which
     `VellumTestPlayer` matches; otherwise it names the object."""
-    aims_at_abilities = any(
+    aims_at_abilities = source is not None and any(
         cast(str, target["kind"]).endswith("Ability")
         for ability in exporter.cards.abilities(source)
         if ability["kind"] != "Spell"
