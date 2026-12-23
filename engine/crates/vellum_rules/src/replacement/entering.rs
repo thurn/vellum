@@ -21,7 +21,7 @@ use vellum_card::prompt::Purpose;
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects, Prompt};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::copiable::additions::Addition;
-use vellum_kernel::event::{EntersAs, LinkedCopy};
+use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::query::Copiable;
 
 use super::{Move, Source, answer, replacements};
@@ -269,7 +269,7 @@ pub(super) fn entering<L: Layout>(
         entry = others::counters_entering(s, t, sink, slot, entry, copied, controller)?;
     }
     if let Some(values) = copied {
-        sink.copies.push(EntersAs::new(slot, values))?;
+        sink.copies.push((slot, values))?;
         entry.face = values.record(t).1;
     }
     if t.can(Capability::DayNight) {
@@ -311,34 +311,17 @@ pub(super) fn entering_copy<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
-) -> Result<(Option<Copiable<L>>, Option<LinkedCopy<L>>), Full> {
+) -> Result<Option<Copiable<L>>, Full> {
     if !t.can(Capability::ChoosesAsEnters) {
-        return Ok((None, None));
+        return Ok(None);
     }
-    let Some((values, x, linked)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)?
-    else {
-        return Ok((None, None));
+    let Some((values, x)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? else {
+        return Ok(None);
     };
     if !vellum_kernel::Number::is_zero(x) {
         proposal.entry.x = x;
     }
-    Ok((Some(values), linked))
-}
-
-/// Keeps `linked`, the "When you do" ability of the choice of what the object in `slot` enters
-/// as a copy of, beside the values it chose, until it arrives and the ability triggers.
-#[inline]
-pub(super) fn link_copy<L: Layout>(
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    linked: Option<LinkedCopy<L>>,
-) {
-    if linked.is_some()
-        && let Some(entering) =
-            (sink.copies.as_mut_slice().iter_mut()).find(|entering| entering.copier == slot)
-    {
-        entering.linked = linked;
-    }
+    Ok(Some(values))
 }
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
@@ -470,19 +453,24 @@ fn copy_to_enter<L: Layout>(
     if let Some(except) = except {
         copy = copy.with_addition(Addition::new(card, face, except))?;
     }
-    let linked = when_you_do.map(|ability| LinkedCopy {
-        card,
-        face,
-        ability,
-        controller: player,
-        copied: s.object_ref(copied),
-    });
-    Ok(Some((copy, x, linked)))
+    // A choice made again, as when the move paused to ask, takes the earlier one's place.
+    sink.linked.retain(|linked| linked.copier != slot);
+    if let Some(ability) = when_you_do {
+        sink.linked.push(LinkedCopy {
+            copier: slot,
+            card,
+            face,
+            ability,
+            controller: player,
+            copied: s.object_ref(copied),
+        });
+    }
+    Ok(Some((copy, x)))
 }
 
-/// The copiable values a permanent chose to enter as a copy of, the X it takes with them, and
-/// the ability that triggers on the choice ([`copy_to_enter`]).
-type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count, Option<LinkedCopy<L>>);
+/// The copiable values a permanent chose to enter as a copy of, and the X it takes with them
+/// ([`copy_to_enter`]).
+type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count);
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
 /// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana
@@ -506,7 +494,7 @@ fn copy_filter_amount<L: Layout>(entry: Entry<L>, amount: Amount) -> u32 {
 pub(super) fn selected_copy<L: Layout>(sink: &Sink<L>, slot: L::Slot) -> Option<Copiable<L>> {
     sink.copies
         .iter()
-        .find_map(|entering| (entering.copier == slot).then_some(entering.values))
+        .find_map(|&(copier, values)| (copier == slot).then_some(values))
 }
 
 /// The copiable values the object in `slot` enters with as `entry` says: those of the

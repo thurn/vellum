@@ -418,13 +418,13 @@ fn check_shared_land(land: &'static CardDef, purpose: Purpose) {
         .library(Seat::P0)
         .iter()
         .copied()
-        .find(|&slot| s.definition(slot).name(&t) == land.name)
+        .find(|&slot| s.permanent_name(&t, slot) == land.name)
         .expect("a land that chooses as it enters in the shared library");
     let crucible = s
         .library(Seat::P0)
         .iter()
         .copied()
-        .find(|&slot| s.definition(slot).name(&t) == "Test Crucible")
+        .find(|&slot| s.permanent_name(&t, slot) == "Test Crucible")
         .expect("a Test Crucible in shared library");
     // Put the land into the shared graveyard (owner == None) and Crucible onto P1's battlefield.
     s.move_object(&mut x.events, gy_land, Zone::Graveyard, Place::Top)

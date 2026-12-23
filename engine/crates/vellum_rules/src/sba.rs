@@ -597,11 +597,9 @@ fn legendary<L: Layout>(s: &State<L>, t: &GameTable) -> Legendary<L> {
     by_controller
 }
 
-/// Whether the permanents in `a` and `b` have the same name. Two with the same
-/// copiable values do without comparing the names.
+/// Whether the permanents in `a` and `b` have the same name.
 fn same_name<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
-    let (ca, cb) = (s.copiable(a), s.copiable(b));
-    ca == cb || ca.name(t) == cb.name(t)
+    s.permanent_name(t, a) == s.permanent_name(t, b)
 }
 
 /// Whether some player controls two legendary permanents of `legendary` with the same name:
@@ -624,8 +622,8 @@ fn legend_group<L: Layout>(
 ) -> Bitboard<L::Slot> {
     // The name of a permanent is its face up's (see CR 712.6c, 712.6d), or the one its copy
     // effect's exception gives it (see CR 707.9b).
-    let name_of = s.copiable(slot).name(t);
-    legendary[s.controller(slot).index()].filter(|other| s.copiable(other).name(t) == name_of)
+    let name_of = s.permanent_name(t, slot);
+    legendary[s.controller(slot).index()].filter(|other| s.permanent_name(t, other) == name_of)
 }
 
 /// The choice for the next legend-rule group in APNAP order (see CR 704.5j).

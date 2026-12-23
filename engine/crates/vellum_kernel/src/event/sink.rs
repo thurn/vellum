@@ -19,31 +19,13 @@ use crate::relayout::Relayout;
 use crate::stack::StackEntry;
 use crate::state::Zone;
 
-/// What a permanent of the batch of moves under way enters as a copy of ([`Sink::copies`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct EntersAs<L: Layout = Small> {
-    pub copier: L::Slot,
-    pub values: Copiable<L>,
-    /// The "When you do" ability linked to the choice, if it has one.
-    pub linked: Option<LinkedCopy<L>>,
-}
-
-impl<L: Layout> EntersAs<L> {
-    /// The object in `copier` enters with `values`, and nothing triggers on the choice.
-    pub const fn new(copier: L::Slot, values: Copiable<L>) -> EntersAs<L> {
-        EntersAs {
-            copier,
-            values,
-            linked: None,
-        }
-    }
-}
-
 /// The "When you do" ability of a permanent that chose what to enter as a copy of
 /// ([`vellum_card::Rewrite::EnterAsCopy`]). The permanent has the copied values by the time
 /// the ability triggers, so this names the card and face that print it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LinkedCopy<L: Layout = Small> {
+    /// The permanent that chose.
+    pub copier: L::Slot,
     pub card: L::Card,
     pub face: FaceIx,
     pub ability: AbilityIx,
@@ -95,7 +77,11 @@ pub struct Sink<L: Layout = Small> {
     /// the choice until the permanent's copy effect starts as it arrives.
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
-    pub copies: L::Queue<EntersAs<L>, 4>,
+    pub copies: L::Queue<(L::Slot, Copiable<L>), 4>,
+    /// The "When you do" abilities linked to those choices, from the choice until the
+    /// permanent arrives and the ability triggers. Beside `copies`, and empty without
+    /// allocating, so that a game with no such card pays nothing for it.
+    pub linked: Vec<LinkedCopy<L>>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw
@@ -212,6 +198,7 @@ impl<L: Layout> Sink<L> {
             asking: Asking::default(),
             chosen: Default::default(),
             copies: Default::default(),
+            linked: Vec::new(),
             applied: Default::default(),
             taker: None,
             parted: Default::default(),

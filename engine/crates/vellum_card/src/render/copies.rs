@@ -294,7 +294,13 @@ impl Ctx {
                 .iter()
                 .map_while(|change| match *change {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
-                    _ => None,
+                    CopyChange::PowerToughness(..)
+                    | CopyChange::Colors(_)
+                    | CopyChange::Name(_)
+                    | CopyChange::WithoutSupertypes(_)
+                    | CopyChange::Has(_)
+                    | CopyChange::WithoutManaCost
+                    | CopyChange::AddKeywords(_) => None,
                 })
                 .collect();
             if let CopyChange::PowerToughness(p, t) = *first

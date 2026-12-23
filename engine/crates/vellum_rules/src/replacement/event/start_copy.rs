@@ -3,7 +3,7 @@
 //! Implements: none. Starts the copy chosen as the permanent entered.
 
 use vellum_kernel::Number as _;
-use vellum_kernel::event::{EntersAs, LinkedCopy, Sink};
+use vellum_kernel::event::{LinkedCopy, Sink};
 use vellum_kernel::layout::Queue as _;
 use vellum_kernel::reference::Permanent;
 
@@ -28,17 +28,13 @@ pub(super) fn start_copy<L: Layout>(
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    let Some(i) = sink
-        .copies
-        .iter()
-        .position(|entering| entering.copier == slot)
-    else {
+    let Some(i) = sink.copies.iter().position(|&(copier, _)| copier == slot) else {
         return Ok(());
     };
-    let EntersAs { values, linked, .. } = sink.copies.remove(i);
+    let (_, values) = sink.copies.remove(i);
     s.enter_as_copy(permanent, values)?;
-    match linked {
-        Some(linked) => when_you_do(s, t, slot, linked),
+    match sink.linked.iter().position(|linked| linked.copier == slot) {
+        Some(i) => when_you_do(s, t, sink.linked.swap_remove(i)),
         None => Ok(()),
     }
 }
@@ -51,13 +47,12 @@ pub(super) fn start_copy<L: Layout>(
 fn when_you_do<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    slot: L::Slot,
     linked: LinkedCopy<L>,
 ) -> Result<(), Full> {
     let player = linked.controller;
     let pending = PendingTrigger {
         of: AbilityRef {
-            source: Some(s.object_ref(slot)),
+            source: Some(s.object_ref(linked.copier)),
             card: linked.card,
             face: linked.face,
             ability: TriggeredAbility::own(linked.ability),
