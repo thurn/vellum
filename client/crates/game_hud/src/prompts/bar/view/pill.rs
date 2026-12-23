@@ -152,9 +152,10 @@ fn pill(
             })
         })
         .flatten();
-    height = between.map_or(height, |(_, tall, _)| tall);
-    let one_line = between.is_some_and(|(_, _, fit)| fit);
-    let between = between.map(|(gap, _, _)| gap);
+    height = between.map_or(height, |fit| fit.height);
+    let one_line = between.is_some_and(|fit| fit.one_line);
+    let mut squeezed = between.and_then(|fit| fit.squeezed);
+    let between = between.map(|fit| fit.gap);
     let (x, end) = between.map_or((x, end), |gap| (gap.x, gap.right()));
     let width = end - x;
     let centred = slots.middle.y + (slots.middle.height - height) / 2.0;
@@ -165,7 +166,6 @@ fn pill(
     let top = between.map_or(top, |gap| gap.y + (gap.height - height) / 2.0);
     let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
-    let mut squeezed = None;
     if between.is_none()
         && let Some(scene) = slots.scene
     {
@@ -324,52 +324,51 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
     }
 }
 
-/// Fit the instruction between vertical piles, clear of their cards and labels, and whether
-/// it stays on one line, shrunk to the gap's width (`Style::fit`). The words must fit in the
-/// space between the two piles' boxes, but the pill's padding, which holds no words, may run
-/// over the empty edges of the boxes. On a landscape phone the boxes of a shared library's top
-/// and bottom stand too close for two lines, and anywhere else the pill would cover the label
-/// of the lower pile or the viewer's life total, so there the words stay on one line, shrunk
-/// where they need to be, but never below the least text size the phone allows.
+/// How the pill stands in the gap between two piles.
+#[derive(Clone, Copy)]
+struct Between {
+    gap: Rect,
+    height: f32,
+    /// Whether the words stay on one line, shrunk to the gap's width (`Style::fit`).
+    one_line: bool,
+    /// The font scale the words take where the player's own leaves them too tall.
+    squeezed: Option<f32>,
+}
+
+/// Fit the instruction between vertical piles, clear of their cards and labels. The words must
+/// fit in the space between the two piles' boxes, but the pill's padding, which holds no words,
+/// may run over the empty edges of the boxes. Where enlarged text is too tall for the gap, the
+/// words take the largest smaller scale that fits (`pill_smaller_text`), as they do on the table
+/// (`on_table`). On a landscape phone the boxes of a shared library's top and bottom stand too
+/// close for two lines, and anywhere else the pill would cover the label of the lower pile or
+/// the viewer's life total, so there the words stay on one line, shrunk where they need to be,
+/// but never below the least text size the phone allows.
 fn fit_between(
     slots: &PromptSlots,
     gap: Rect,
     asks: &str,
     subtitle: Option<(&str, f32, f32)>,
     (line, padding): (f32, f32),
-) -> Option<(Rect, f32, bool)> {
-    // The boxes' own edges stand clear of their cards and labels, so the words may take the
-    // whole height between them.
-    let room = gap.height;
-    let inner = gap.width - 2.0 * padding;
-    if inner < slots.word_width(asks) {
+) -> Option<Between> {
+    let smaller = (slots.metrics.pill_smaller_text)
+        .into_iter()
+        .filter(|scale| *scale < slots.font_scale);
+    let wrapped = std::iter::once(slots.font_scale)
+        .chain(smaller)
+        .find_map(|scale| {
+            let text_height = wrapped_height(slots, gap, asks, subtitle, (line, padding), scale)?;
+            Some(Between {
+                gap,
+                height: text_height + padding,
+                one_line: false,
+                squeezed: (scale < slots.font_scale).then_some(scale),
+            })
+        });
+    if wrapped.is_some() || subtitle.is_some() {
+        return wrapped;
+    }
+    if gap.width - 2.0 * padding < slots.word_width(asks) {
         return None;
-    }
-    if let Some((sub_text, sub_size, sub_line)) = subtitle {
-        let sub_scaled = sub_size * slots.font_scale;
-        let sub_word = sub_text
-            .split_whitespace()
-            .map(|word| slots.metrics.text_width(word, sub_scaled))
-            .fold(0.0, f32::max);
-        if inner < sub_word {
-            return None;
-        }
-        let title_lines = (slots
-            .metrics
-            .text_width(asks, slots.metrics.pill_text * slots.font_scale)
-            / inner)
-            .ceil()
-            .max(1.0);
-        let sub_lines = (slots.metrics.text_width(sub_text, sub_scaled) / inner)
-            .ceil()
-            .max(1.0);
-        let scaled_line = (line - padding) * slots.font_scale;
-        let text_height = scaled_line * title_lines + sub_line * slots.font_scale * sub_lines;
-        return (text_height <= room).then_some((gap, text_height + padding, false));
-    }
-    let lines = (slots.pill_width(asks) / gap.width).ceil().max(1.0);
-    if line * lines - padding <= room {
-        return Some((gap, line * lines, false));
     }
     // A profile that sets no least text size lets the words shrink not at all.
     let least = if slots.text_points > 0.0 {
@@ -378,7 +377,45 @@ fn fit_between(
         1.0
     };
     let shrunk = (slots.pill_width(asks) - 2.0 * padding) * least + 2.0 * padding;
-    (line - padding <= room && shrunk <= gap.width).then_some((gap, line, true))
+    (line - padding <= gap.height && shrunk <= gap.width).then_some(Between {
+        gap,
+        height: line,
+        one_line: true,
+        squeezed: None,
+    })
+}
+
+/// How tall the words are at the font scale `scale`, wrapped to the width of `gap`, or none
+/// where a word is wider than the gap or the lines are taller. The boxes' own edges stand clear
+/// of their cards and labels, so the words may take the whole height between them.
+fn wrapped_height(
+    slots: &PromptSlots,
+    gap: Rect,
+    asks: &str,
+    subtitle: Option<(&str, f32, f32)>,
+    (line, padding): (f32, f32),
+    scale: f32,
+) -> Option<f32> {
+    let inner = gap.width - 2.0 * padding;
+    if inner < slots.word_width(asks) * scale / slots.font_scale {
+        return None;
+    }
+    let lines = |words: &str, size: f32| {
+        let wide = slots.metrics.text_width(words, size * scale);
+        (wide / inner).ceil().max(1.0)
+    };
+    let mut height = (line - padding) * scale * lines(asks, slots.metrics.pill_text);
+    if let Some((words, size, below_line)) = subtitle {
+        let longest = words
+            .split_whitespace()
+            .map(|word| slots.metrics.text_width(word, size * scale))
+            .fold(0.0, f32::max);
+        if inner < longest {
+            return None;
+        }
+        height += below_line * scale * lines(words, size);
+    }
+    (height <= gap.height).then_some(height)
 }
 
 /// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb
