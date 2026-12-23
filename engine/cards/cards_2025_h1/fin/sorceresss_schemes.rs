@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::SorceresssSchemes
         ))
         .effect(&sequence(&[
             return_to_hand(target()),
-            add_mana(you(), ManaSet::one(ManaColor::Red)),
+            add_mana_of_kind(you(), ManaColor::Red, Amount::Fixed(1)),
         ]))])
     .casting(&[CastingOption::Flashback {
         cost: mana("{4}{R}"),
