@@ -23,6 +23,13 @@ fixed in the same session. Newest first.
   and no entry can allow a card to name every opponent where Oracle names one.
   The `rulings` check refuses a ruling skipped as untestable because games have
   two players or no commander.
+- **A shortcut proposal ran without asking a player who could only pass.** The
+  session answered "Accept" for them, as if answering a proposal were a
+  priority, so a loop could end the game with nothing shown to the player it
+  killed. Every other human is now asked. The session test
+  `a_human_who_could_only_pass_is_asked_before_the_loop_runs` proposes the
+  Acererak and Aluren loop against a human with nothing to cast; no type says
+  which seats a proposal must wait for.
 
 - **A modal double-faced permanent ignored an instruction to transform it.** The
   engine turned over only cards with one mana cost, whose back face is always

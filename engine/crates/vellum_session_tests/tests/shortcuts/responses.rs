@@ -3,7 +3,8 @@
 //! proposal reaches the human the same way.
 
 use vellum_cards::names::{
-    BRAINSTORM, HELIOD_SUN_CROWNED, ISLAND, KIKI_JIKI_MIRROR_BREAKER, PLAINS, WALKING_BALLISTA,
+    ACERERAK_THE_ARCHLICH, ALUREN, BRAINSTORM, HELIOD_SUN_CROWNED, ISLAND,
+    KIKI_JIKI_MIRROR_BREAKER, PLAINS, WALKING_BALLISTA,
 };
 use vellum_cards::{CARDS, SHORTCUTS};
 use vellum_engine::card::ShortcutDef;
@@ -19,7 +20,9 @@ use vellum_session::save::Responded;
 use vellum_session::{CandidateIndex, Game, PlayerView, Prepared, SessionError, Status};
 
 use super::proposals::{answers_of, kiki_jiki};
-use super::{SESSION, decision, offer_of, propose, recorded_with, shortcut_entries, to_human_or};
+use super::{
+    SESSION, acererak, decision, offer_of, propose, recorded_with, shortcut_entries, to_human_or,
+};
 
 /// Kiki-Jiki and Pestermite for the first human, and Brainstorm with an Island to cast it for
 /// the second, a human too: a game of two humans, played to the first's priority where the
@@ -31,6 +34,64 @@ fn two_humans() -> (Game, PlayerView) {
     recorded_with(&scenario, &[0, 1], |view| {
         offer_of(view, KIKI_JIKI_MIRROR_BREAKER).is_some()
     })
+}
+
+/// Acererak and Aluren for the first human, and nothing to cast or activate for the second, a
+/// human too, at the first's priority where the shortcut is offered, which they propose.
+fn acererak_put_to_a_human_who_could_only_pass() -> (Game, PlayerView) {
+    let (mut game, view) = recorded_with(&acererak(ALUREN, 30), &[0, 1], |view| {
+        offer_of(view, ACERERAK_THE_ARCHLICH).is_some()
+    });
+    let offer = offer_of(&view, ACERERAK_THE_ARCHLICH).unwrap().offer;
+    propose(&mut game, &view, offer, 0);
+    (game, view)
+}
+
+/// A human who could only pass is still shown the proposal ([CR 733.2b] lets each other player
+/// accept or shorten it), and no iteration runs until they answer. Accepting runs the loop to
+/// its end.
+///
+/// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
+#[test]
+fn a_human_who_could_only_pass_is_asked_before_the_loop_runs() {
+    let (mut game, view) = acererak_put_to_a_human_who_could_only_pass();
+    let Status::Proposed { proposal } = game.view_for(Seat::P1).status else {
+        panic!("the second human sees the proposal");
+    };
+    assert_eq!(proposal.card, ACERERAK_THE_ARCHLICH);
+    let waiting = game.view_for(Seat::P0);
+    assert!(matches!(waiting.status, Status::AwaitingResponses { .. }));
+    assert_eq!(waiting.players.at(Side::OPPONENT).life, 20);
+    assert!(shortcut_entries(&game).is_empty());
+
+    game.respond_shortcut(Seat::P1, ShortcutResponse::Accept)
+        .unwrap();
+    let end = to_human_or(&mut game, view);
+    assert!(
+        matches!(end.status, Status::Over { outcome: OutcomeView::Win { winner, .. } } if winner == Side::YOU),
+        "{:?}",
+        end.status
+    );
+    assert!(shortcut_entries(&game)[0].ran > 0);
+}
+
+/// A seat that could only pass, handed to the agent or played by the stand-in while the
+/// proposal waits on it, accepts.
+#[test]
+fn a_seat_that_could_only_pass_is_accepted_for_once_no_human_answers_it() {
+    let accepted = [Responded {
+        seat: 1,
+        response: ShortcutResponse::Accept,
+    }];
+
+    let (mut game, _) = acererak_put_to_a_human_who_could_only_pass();
+    game.hand_to_agent(Seat::P1).unwrap();
+    assert_eq!(shortcut_entries(&game)[0].responses, accepted);
+
+    let (mut game, _) = acererak_put_to_a_human_who_could_only_pass();
+    game.set_stand_in("random").unwrap();
+    assert!(game.answer_by_stand_in());
+    assert_eq!(shortcut_entries(&game)[0].responses, accepted);
 }
 
 /// Proposes Kiki-Jiki for five iterations in [`two_humans`], and returns the choice log's
@@ -215,8 +276,8 @@ impl<L: Layout> Agent<L> for LendsLifelink {
 }
 
 /// The agent's Heliod and Walking Ballista with two counters, and two Plains, as its turn
-/// begins, against a human holding Brainstorm with an Island to cast it.
-fn agents_ballista() -> Scenario {
+/// begins, against a human with an Island and `hand`.
+fn agents_ballista(hand: &'static [&'static str]) -> Scenario {
     let permanents: &'static [Permanent] = Box::leak(Box::new([
         Permanent::new(HELIOD_SUN_CROWNED),
         Permanent::new(WALKING_BALLISTA).counters(CounterKind::PlusOne, 2),
@@ -231,15 +292,14 @@ fn agents_ballista() -> Scenario {
             &[HELIOD_SUN_CROWNED, WALKING_BALLISTA, ISLAND, ISLAND, ISLAND],
         )
         .battlefield(P0, &[ISLAND])
-        .hand(P0, &[BRAINSTORM])
+        .hand(P0, hand)
         .library(P0, &[ISLAND; 5])
 }
 
 /// With an agent's Ballista under Heliod and given lifelink, the agent proposes the Ballista
-/// shortcut, which a stub stands in for the search's proposal with. The human, who could cast
-/// Brainstorm, is asked; accepting it lets the run drain them, and the agent wins.
-#[test]
-fn an_agents_ballista_shortcut_is_proposed_to_the_human() {
+/// shortcut, which a stub stands in for the search's proposal with. The human is asked;
+/// accepting it lets the run drain them, and the agent wins.
+fn accept_the_agents_ballista(hand: &'static [&'static str]) {
     let ballista: &'static [&'static ShortcutDef] = Box::leak(
         (SHORTCUTS.iter().copied())
             .filter(|s| s.card == WALKING_BALLISTA)
@@ -247,7 +307,7 @@ fn an_agents_ballista_shortcut_is_proposed_to_the_human() {
             .into_boxed_slice(),
     );
     assert_eq!(ballista.len(), 1, "one shortcut repeats Walking Ballista");
-    let (table, state) = vellum_scenario::position(&CARDS, &agents_ballista()).unwrap();
+    let (table, state) = vellum_scenario::position(&CARDS, &agents_ballista(hand)).unwrap();
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
@@ -308,4 +368,16 @@ fn an_agents_ballista_shortcut_is_proposed_to_the_human() {
         end.status
     );
     assert_eq!(shortcut_entries(&game)[0].seat, 1);
+}
+
+/// An agent's proposal reaches a human who could cast Brainstorm.
+#[test]
+fn an_agents_ballista_shortcut_is_proposed_to_the_human() {
+    accept_the_agents_ballista(&[BRAINSTORM]);
+}
+
+/// An agent's proposal reaches a human who holds nothing, so could only pass.
+#[test]
+fn an_agents_ballista_shortcut_is_proposed_to_a_human_who_could_only_pass() {
+    accept_the_agents_ballista(&[]);
 }

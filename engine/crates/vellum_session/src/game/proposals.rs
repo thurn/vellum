@@ -3,9 +3,9 @@
 //! proposed sequence, or shorten it by naming a place where they will make a game choice
 //! that's different than what's been proposed."
 //!
-//! An agent answers through [`run::respond`], and so does a human who could only pass in the
-//! trial's first iteration, since a player is never asked where they could only pass. Each
-//! other human is asked in turn ([`Open::Proposal`]), sees [`Status::Proposed`], and answers
+//! An agent answers through [`run::respond`]. Every other human is asked in turn
+//! ([`Open::Proposal`]), even one who could only pass, since accepting or shortening a
+//! proposal is not a priority: they see [`Status::Proposed`], and answer
 //! through [`Game::respond_shortcut`], while the proposer sees [`Status::AwaitingResponses`]
 //! and may withdraw it ([`Game::cancel_proposal`]), which gives them back the same priority.
 //! Once every player has answered, the run starts ([`Game::start_shortcut`]).
@@ -30,6 +30,15 @@ use crate::{SessionError, journal};
 /// proposing seat.
 pub type AgentProposals = Box<dyn FnMut(Seat) -> Option<Proposal> + Send>;
 
+/// One other player's part in a proposal.
+struct Answer {
+    seat: Seat,
+    /// What [`run::respond`] says for the seat, its answer if no human gives one.
+    agent: ShortcutResponse,
+    /// Its answer, once given.
+    given: Option<ShortcutResponse>,
+}
+
 /// The proposal waiting on answers, as [`OpenDecision::respond`] and
 /// [`OpenDecision::withdraw`] check a command against it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,9 +52,9 @@ pub(crate) struct OpenProposal {
 pub(crate) struct Pending {
     number: u32,
     proposed: Proposed,
-    /// Each other player in turn order after the proposer, with their answer once they gave
-    /// it. The first without one is asked now.
-    answers: Vec<(Seat, Option<ShortcutResponse>)>,
+    /// Each other player in turn order after the proposer. The first without an answer is
+    /// asked now.
+    answers: Vec<Answer>,
     /// The proposer's priority, where the run starts or the proposer goes on if they withdraw.
     back: At,
 }
@@ -90,8 +99,8 @@ impl Game {
     /// priority, where the game stands. Each answers in turn order after the proposer
     /// ([CR 733.2b]: "Each other player, in turn order starting after the player who suggested
     /// the shortcut, may either accept the proposed sequence, or shorten it"). An agent answers
-    /// at once through [`run::respond`], and so does a human who could only pass; each other
-    /// human is asked. The run starts once all have answered.
+    /// at once through [`run::respond`]; each human is asked. The run starts once all have
+    /// answered.
     ///
     /// [CR 733.2b]: https://yawgatog.com/resources/magic-rules/#R7332b
     pub(super) fn put_proposal(&mut self, proposed: Proposed, trial: Trial) {
@@ -101,12 +110,12 @@ impl Game {
             .collect());
         let answers = (others.into_iter())
             .map(|seat| {
-                let response = match run::respond(&trial, seat) {
-                    Response::Accept => Some(ShortcutResponse::Accept),
-                    Response::RespondAt(_) if self.human_decides(seat) => None,
-                    Response::RespondAt(n) => Some(ShortcutResponse::RespondAt(n)),
+                let agent = match run::respond(&trial, seat) {
+                    Response::Accept => ShortcutResponse::Accept,
+                    Response::RespondAt(n) => ShortcutResponse::RespondAt(n),
                 };
-                (seat, response)
+                let given = (!self.human_decides(seat)).then_some(agent);
+                Answer { seat, agent, given }
             })
             .collect();
         self.shortcuts.proposals += 1;
@@ -121,15 +130,16 @@ impl Game {
 
     /// Asks the next player who has not answered the pending proposal, or starts its run once
     /// every player has. A seat handed to the agent since the proposal was made is answered
-    /// as the agent answers: it could act in the trial's first iteration, or it would have
-    /// been answered at once, so it decides for itself from there.
+    /// as the agent answers.
     fn ask_next(&mut self) {
         let handed = |game: &Game, seat: Seat| !game.human_decides(seat);
         loop {
             let Some(pending) = &self.shortcuts.pending else {
                 return;
             };
-            let Some(&(seat, _)) = pending.answers.iter().find(|(_, r)| r.is_none()) else {
+            let Some(&Answer { seat, agent, .. }) =
+                (pending.answers.iter()).find(|a| a.given.is_none())
+            else {
                 break;
             };
             if !handed(self, seat) {
@@ -137,10 +147,7 @@ impl Game {
                 self.at = At::Human(self.decision_id(), Open::Proposal(seat));
                 return;
             }
-            let pending = (self.shortcuts.pending.as_mut()).expect("a proposal waits");
-            if let Some((_, answer)) = pending.answers.iter_mut().find(|(s, _)| *s == seat) {
-                *answer = Some(ShortcutResponse::RespondAt(1));
-            }
+            self.give_answer(seat, agent);
         }
         let Some(Pending {
             mut proposed,
@@ -152,10 +159,10 @@ impl Game {
             return;
         };
         proposed.responses = (answers.into_iter())
-            .filter_map(|(seat, response)| {
+            .filter_map(|answer| {
                 Some(Responded {
-                    seat: seat.get(),
-                    response: response?,
+                    seat: answer.seat.get(),
+                    response: answer.given?,
                 })
             })
             .collect();
@@ -196,10 +203,7 @@ impl Game {
             ShortcutResponse::Accept => ShortcutResponse::Accept,
             ShortcutResponse::RespondAt(n) => ShortcutResponse::RespondAt(n.clamp(1, most)),
         };
-        let pending = (self.shortcuts.pending.as_mut()).expect("a proposal asks the seat");
-        if let Some((_, answer)) = pending.answers.iter_mut().find(|(s, _)| *s == seat) {
-            *answer = Some(response);
-        }
+        self.give_answer(seat, response);
         journal::info(
             "session",
             "shortcut answered",
@@ -207,6 +211,14 @@ impl Game {
         );
         self.ask_next();
         Ok(())
+    }
+
+    /// Records `response` as the answer of `seat` to the pending proposal.
+    fn give_answer(&mut self, seat: Seat, response: ShortcutResponse) {
+        let answers = (self.shortcuts.pending.iter_mut()).flat_map(|p| &mut p.answers);
+        for answer in answers.filter(|a| a.seat == seat) {
+            answer.given = Some(response);
+        }
     }
 
     /// Withdraws the proposal `seat` made while the other players answer it: the game stands
@@ -254,11 +266,16 @@ impl Game {
     }
 
     /// Answers for `seat`, which a stand-in plays, the proposal it is asked, as an agent
-    /// answers: the seat could act in the trial's first iteration, or it would not have been
-    /// asked, so it decides for itself from there.
+    /// answers ([`run::respond`]).
     pub(super) fn stand_in_responds(&mut self, seat: Seat) {
-        // The game asks `seat`, so the answer is taken.
-        let _ = self.respond_shortcut(seat, ShortcutResponse::RespondAt(1));
+        let agent = (self.shortcuts.pending.iter())
+            .flat_map(|p| &p.answers)
+            .find(|a| a.seat == seat)
+            .map(|a| a.agent);
+        if let Some(response) = agent {
+            // The game asks `seat`, so the answer is taken.
+            let _ = self.respond_shortcut(seat, response);
+        }
     }
 
     /// The status `viewer` sees of the proposal waiting on answers: asked to answer it, or

@@ -2957,11 +2957,11 @@ engine decision and the oracle harnesses need nothing.
   shortcut, the count, the picks for its options and the opponent. The session
   tries the proposal again with those, and refuses it if the trial fails. Each
   other player then answers in turn order after the proposer (CR 733.2b):
-  `Accept`, or `RespondAt(n)` to decide for themselves in iteration `n`. A
-  player who had nothing but passes and mana abilities at their priorities in
-  the trial's first iteration accepts, and one who had more responds at
-  iteration 1 (`vellum_search::shortcut::respond`). An agent answers so, and so
-  does a human who could only pass. Each other human is asked in turn
+  `Accept`, or `RespondAt(n)` to decide for themselves in iteration `n`. An
+  agent that had nothing but passes and mana abilities at its priorities in the
+  trial's first iteration accepts, and one that had more responds at iteration 1
+  (`vellum_search::shortcut::respond`). Every other human is asked in turn, even
+  one who could only pass, and nothing runs until they answer
   (`vellum_session/src/game/proposals.rs`): they see `Status::Proposed` with a
   `ProposalView` and answer with the `respond_shortcut` command, the client's
   responder modal with "Accept" and "Respond at" and a stepper from 1 to the

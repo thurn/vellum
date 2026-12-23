@@ -2460,21 +2460,21 @@ recordings do not show them.
   times it runs, or "Until you win". The body scrolls when they overflow it.
   "Propose" sends the proposal, and "Cancel" goes back to the priority. Pressing
   nothing leaves the loops to be offered again at the next priority. Each other
-  player who could do more than pass in the loop is then asked, in turn order,
-  in a responder modal of the same card style, titled "Opponent n proposes a
+  human player is then asked, in turn order, even one who could only pass, in a
+  responder modal of the same card style, titled "Opponent n proposes a
   shortcut" (n is the proposer's place in turn order). It shows the card, what
   one iteration does, the count ("Until they win" for a loop that runs until the
   game ends) and the alternatives the proposer chose. "Accept" takes the
   proposal as it is, and "Respond at" names the iteration, set with a stepper
   from 1 to the count, where that player will choose differently. It has no
-  close button, so it cannot be dismissed without answering. A player who could
-  only pass answers without being asked. While the others answer, the proposer's
-  bar reads "Waiting for opponents" with a "Cancel" button over it, which takes
-  the proposal back and returns to the same priority. The game log says "You
-  will respond at iteration n" or "Opponent will respond at iteration n" for
-  each player who named one, and one line with the card and the count once the
-  loop has run. An agent's proposal reaches a human through the same responder
-  modal. Arena has no shortcuts.
+  close button, so it cannot be dismissed without answering. The loop does not
+  start until each has answered. While the others answer, the proposer's bar
+  reads "Waiting for opponents" with a "Cancel" button over it, which takes the
+  proposal back and returns to the same priority. The game log says "You will
+  respond at iteration n" or "Opponent will respond at iteration n" for each
+  player who named one, and one line with the card and the count once the loop
+  has run. An agent's proposal reaches a human through the same responder modal.
+  Arena has no shortcuts.
 - **Single Player's format selector and Commander's opponent count.** Single
   Player opens a format selector with Draft, Dandân, Constructed and Commander,
   each a button that opens its own page. Draft has no game yet, so its page says
