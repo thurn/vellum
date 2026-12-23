@@ -15,9 +15,13 @@ use vellum_scenario_types::ME;
 
 use super::super::Opening;
 use super::super::opening::{lands_for_mana_spent, source_name};
-use super::contrasts::{admit_fodder, clear_other_creatures, clear_p0_non_source, sacrifice_token};
+use super::contrasts::{
+    admit_fodder, clear_other_creatures, clear_p0_non_source, pays_with_itself, sacrifice_part,
+    sacrifice_token,
+};
 use super::targeted::{one_short_lands, prepare_non_stack_targets};
 use crate::derive::play::Stimulus;
+use crate::derive::position::apart::opponents_artifact_apart;
 use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
 
@@ -84,17 +88,7 @@ pub(super) fn append_late_sacrifice_cost_openings(
             let Ok(index) = u8::try_from(index) else {
                 continue;
             };
-            let Some((chosen_filter, count)) = ability.cost().parts().iter().find_map(|part| {
-                if let CostPart::Chosen(CostAction::Sacrifice, chosen) = *part {
-                    let n = match chosen.measure {
-                        Measure::Count(n) if n > 0 => n,
-                        _ => 1,
-                    };
-                    Some((chosen.filter, n))
-                } else {
-                    None
-                }
-            }) else {
+            let Some((chosen_filter, count, other)) = sacrifice_part(ability) else {
                 continue;
             };
             let fixed = ManaCost {
@@ -109,7 +103,17 @@ pub(super) fn append_late_sacrifice_cost_openings(
                 continue;
             }
             emit_sacrifice_contrasts(
-                def, place, face.name, source, index, ability, fixed, &lands, count, &fodders,
+                def,
+                place,
+                face.name,
+                source,
+                index,
+                ability,
+                fixed,
+                &lands,
+                count,
+                pays_with_itself(def, place, chosen_filter, other),
+                &fodders,
                 openings,
             );
         }
@@ -127,6 +131,7 @@ fn emit_sacrifice_contrasts(
     fixed: ManaCost,
     lands: &[Permanent],
     count: u8,
+    own: u8,
     fodders: &[(Permanent, Option<&'static str>)],
     openings: &mut Vec<Opening>,
 ) {
@@ -147,6 +152,7 @@ fn emit_sacrifice_contrasts(
     if let Some(card) = admit_card {
         admit_fodder(&mut exact, def, fodder, card);
     }
+    exact.start = opponents_artifact_apart(def, ability, &exact.start);
     exact
         .stimuli
         .push(Stimulus::Try(Action::activate(P0, source, index)));
@@ -178,16 +184,17 @@ fn emit_sacrifice_contrasts(
         openings.push(short_mana);
     }
 
-    if count >= 1 {
+    if count > own {
+        let fodders = count - own - 1;
         let mut short = Opening::new(
             def,
             place,
-            format!("cannot sacrifice {} fodder for ability {index}", count - 1),
+            format!("cannot sacrifice {fodders} fodder for ability {index}"),
         );
         short.start = short.start.at(TURN, P0, TurnStep::PrecombatMain);
         clear_p0_non_source(&mut short, def);
         let mut res = lands.to_vec();
-        for _ in 0..(count - 1) {
+        for _ in 0..fodders {
             res.push(fodder);
         }
         short.fund(def, &res);

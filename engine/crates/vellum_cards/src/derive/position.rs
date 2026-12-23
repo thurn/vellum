@@ -15,6 +15,7 @@ use super::play::Stimulus;
 use super::witness::Witness;
 use crate::{names, props};
 
+pub(super) mod apart;
 pub(super) mod partners;
 pub(super) mod targets;
 
@@ -349,6 +350,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     if matches!(place, Place::Hand | Place::Graveyard | Place::Exile) {
         partners::add_return_costs(def, &mut battlefield);
     }
+    battlefield.extend(apart::candidates(def, place));
     let library = leak(without(LIBRARY, card));
     let sized = library_for(def, library);
     let own_library = with_witness_library(sized, witness);

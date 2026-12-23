@@ -15,6 +15,7 @@ use vellum_scenario_types::ME;
 use super::has_effect;
 use super::sequences::{add_mana_lands, find_safe_permanent};
 use crate::derive::play::{Stimulus, direct_action};
+use crate::derive::position::apart::opponents_artifact_apart;
 use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::{Opening, matches};
 use crate::{CARDS, names, props};
@@ -48,21 +49,26 @@ fn ensure_permanent(opening: &mut Opening, player: vellum_card::Seat, card: &'st
     }
 }
 
+/// The objects the first untap instruction of `ability` untaps.
+fn untapped_by(ability: &Ability) -> Option<Objects> {
+    let Behavior::Data(effect) = ability.body() else {
+        return None;
+    };
+    let objects = Cell::new(None);
+    effect.any(&|e| {
+        if let Effect::Untap(untapped) = *e {
+            objects.set(Some(untapped));
+        }
+        objects.get().is_some()
+    });
+    objects.get()
+}
+
 /// Put a tapped creature and a tapped noncreature permanent on player 0's battlefield before
 /// running an `Effect::Untap` ability so untapping changes tapped state and distinguishes types.
 fn untap_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     for (i, ability) in def.front().abilities.iter().enumerate() {
-        let untap_objects = Cell::new(None);
-        if let Behavior::Data(effect) = ability.body() {
-            effect.any(&|e| {
-                if let Effect::Untap(objects) = *e {
-                    untap_objects.set(Some(objects));
-                    return true;
-                }
-                false
-            });
-        }
-        let Some(objects) = untap_objects.get() else {
+        let Some(objects) = untapped_by(ability) else {
             continue;
         };
         let (place, action) = if let Some(pair) = direct_action(def, i) {
@@ -142,6 +148,7 @@ fn untap_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             ensure_tapped(&mut opening, P0, sub_card);
             opening.admit(def, sub_card);
         }
+        opening.start = opponents_artifact_apart(def, ability, &opening.start);
         opening.stimuli.push(Stimulus::Try(action));
         if let [target] = ability.targets()
             && target.kind == TargetKind::Permanent

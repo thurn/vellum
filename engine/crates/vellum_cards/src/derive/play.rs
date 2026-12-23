@@ -576,7 +576,11 @@ pub(super) fn walk(
                 walk.run.unordered = true;
             }
             if picks.is_empty() {
-                return Err(format!("no scripted answer to a {:?} decision", d.kind));
+                return Err(format!(
+                    "no scripted answer to a {:?} decision among {}",
+                    d.kind,
+                    candidates(&walk.live, &d)
+                ));
             }
             // Attackers are declared one question at a time, and the creatures left to
             // declare can be the same after the second as after the third (two Balduvian
@@ -633,6 +637,27 @@ pub(super) fn walk(
         }
     }
     Ok(walk)
+}
+
+/// The candidates of `d` that name an object, each with its controller and whether it is
+/// tapped: what tells apart the ones a script can't choose between by name.
+fn candidates(live: &Live, d: &Decision) -> String {
+    let s = live.state();
+    (0..d.len())
+        .map(vellum_engine::Choice::at)
+        .filter_map(|c| {
+            let slot = (d.candidates.object(c))
+                .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))?;
+            let tapped = if s.object(slot).is_tapped() {
+                " (tapped)"
+            } else {
+                ""
+            };
+            let player = s.controller(slot);
+            Some(format!("{player}'s {}{tapped}", live.name(slot)))
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Whether resolving the top of the stack stops to ask something.

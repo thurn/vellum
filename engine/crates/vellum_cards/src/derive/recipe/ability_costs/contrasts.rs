@@ -12,9 +12,10 @@ use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
 
 use super::super::Opening;
-use super::super::opening::{lands_for_mana_spent, source_name};
+use super::super::opening::{lands_for_mana_spent, matches, source_name};
 use super::{admit_spare, spare_sources};
 use crate::derive::play::Stimulus;
+use crate::derive::position::apart::opponents_artifact_apart;
 use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
 
@@ -281,6 +282,7 @@ fn emit_condition_openings(
         );
         tapped.start = tapped.start.at(TURN, P0, TurnStep::PrecombatMain);
         if apply(&mut tapped, true, lands) {
+            give_an_action(&mut tapped, kind);
             let mine = &mut tapped.start.setup.players[P0.index()];
             let mut board = mine.permanents.to_vec();
             for perm in board.iter_mut().filter(|p| p.card == def.name) {
@@ -303,11 +305,23 @@ fn emit_condition_openings(
     );
     violated.start = violated.start.at(TURN, P0, TurnStep::PrecombatMain);
     if apply(&mut violated, false, lands) {
+        give_an_action(&mut violated, kind);
         violated
             .stimuli
             .push(Stimulus::Act(ME.can_activate(face_name, false)));
         violated.stimuli.push(Stimulus::Keep);
         openings.push(violated);
+    }
+}
+
+/// Give player 0 an equip ability to activate where the condition is about an empty hand. The
+/// engine passes for a player who can do nothing, and an assertion that an ability can't be
+/// activated needs their priority.
+fn give_an_action(out: &mut Opening, kind: ActivatedCondition) {
+    if matches!(kind, ActivatedCondition::EmptyHand) {
+        for card in [props::EQUIPMENT.card, props::VANILLA.card, names::PLAINS] {
+            out.permanent(P0, card);
+        }
     }
 }
 
@@ -331,17 +345,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
             let Ok(index) = u8::try_from(index) else {
                 continue;
             };
-            let Some((chosen_filter, count)) = ability.cost().parts().iter().find_map(|part| {
-                if let CostPart::Chosen(CostAction::Sacrifice, chosen) = *part {
-                    let n = match chosen.measure {
-                        Measure::Count(n) if n > 0 => n,
-                        _ => 1,
-                    };
-                    Some((chosen.filter, n))
-                } else {
-                    None
-                }
-            }) else {
+            let Some((chosen_filter, count, other)) = sacrifice_part(ability) else {
                 continue;
             };
             let fixed = ManaCost {
@@ -371,21 +375,24 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
             if let Some(card) = admit_card {
                 admit_fodder(&mut exact, def, fodder, card);
             }
+            exact.start = opponents_artifact_apart(def, ability, &exact.start);
             exact
                 .stimuli
                 .push(Stimulus::Try(Action::activate(P0, source, index)));
             openings.push(exact);
 
-            // When `count >= 2`, supplying `count - 1` fodder cannot activate.
-            if count >= 2 {
+            // When `count >= 2`, one fodder too few cannot activate.
+            let own = pays_with_itself(def, place, chosen_filter, other);
+            if count >= 2 + own {
+                let fodders = count - own - 1;
                 let mut short = Opening::new(
                     def,
                     place,
-                    format!("cannot sacrifice {} fodder for ability {index}", count - 1),
+                    format!("cannot sacrifice {fodders} fodder for ability {index}"),
                 );
                 clear_p0_non_source(&mut short, def);
                 let mut res = lands.clone();
-                for _ in 0..(count - 1) {
+                for _ in 0..fodders {
                     res.push(fodder);
                 }
                 short.fund(def, &res);
@@ -423,6 +430,32 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
             }
         }
     }
+}
+
+/// The filter and the number of the permanents the cost of `ability` sacrifices, and whether
+/// they must be other than the card itself.
+pub(super) fn sacrifice_part(ability: &Ability) -> Option<(Filter, u8, bool)> {
+    ability.cost().parts().iter().find_map(|part| {
+        let CostPart::Chosen(CostAction::Sacrifice, chosen) = *part else {
+            return None;
+        };
+        let count = match chosen.measure {
+            Measure::Count(n) if n > 0 => n,
+            _ => 1,
+        };
+        Some((chosen.filter, count, chosen.other))
+    })
+}
+
+/// How many of the permanents a "sacrifice [number] [filter]" cost asks for the card itself can
+/// be: 1 where it is a permanent the filter accepts and the cost doesn't say "other", as Kuldotha
+/// Forgemaster can be one of the three artifacts it sacrifices.
+pub(super) fn pays_with_itself(def: &CardDef, place: Place, filter: Filter, other: bool) -> u8 {
+    u8::from(
+        matches!(place, Place::Battlefield(_))
+            && !other
+            && matches(filter, def, P0, Zone::Battlefield),
+    )
 }
 
 pub(super) fn admit_fodder(

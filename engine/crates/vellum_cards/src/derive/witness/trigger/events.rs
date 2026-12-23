@@ -12,6 +12,7 @@ use vellum_scenario::{Action, P0, P1, Pick};
 use vellum_scenario_types::ME;
 
 use crate::derive::play::Stimulus;
+use crate::derive::position::apart::more_to_copy;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
 use crate::derive::recipe::{self, Opening, cast_partner, players, source_name};
 use crate::{CARDS, names, props};
@@ -537,6 +538,10 @@ fn repeated_steps(def: &'static CardDef, place: Place, face: &Face, out: &mut Ve
             };
             let mut opening = Opening::new(def, place, "wait for a step twice");
             with_targets(def, place, &mut opening, face.abilities);
+            for &card in more_to_copy(ability) {
+                opening.permanent(P0, card);
+                opening.admit(def, card);
+            }
             opening
                 .stimuli
                 .extend([Stimulus::PassUntil(turn, step), Stimulus::Keep]);
