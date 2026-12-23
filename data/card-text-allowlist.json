@@ -983,5 +983,15 @@
     "diff": [
       "Iroh, Tea Master: at the beginning of combat on your turn , you may have target opponent gain control of target permanent you control . when you do , create a 1/1 white Ally creature token . put a +1/+1 counter [-on that token-] for each permanent you own [-that your opponents control-] {+an opponent controls on it+} ."
     ]
+  },
+  "Tellah, Great Sage": {
+    "reason": "wording",
+    "note": "\"That much damage\" is the amount of mana spent to cast the spell, which the renderer says in full.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

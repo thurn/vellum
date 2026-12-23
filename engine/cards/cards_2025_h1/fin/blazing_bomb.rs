@@ -7,6 +7,7 @@
 //! Blow Up — {T}, Sacrifice this creature: It deals damage equal to its power to target creature.
 //! Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

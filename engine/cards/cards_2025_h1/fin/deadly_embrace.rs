@@ -5,6 +5,7 @@
 //! Destroy target creature an opponent controls. Then draw a card for each creature that died this
 //! turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! At the beginning of your end step, if this creature didn't enter the battlefield this turn,
 //! return it to its owner's hand.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

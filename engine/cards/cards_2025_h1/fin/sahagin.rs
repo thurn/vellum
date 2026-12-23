@@ -5,6 +5,7 @@
 //! Whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a +1/+1
 //! counter on this creature and it can't be blocked this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

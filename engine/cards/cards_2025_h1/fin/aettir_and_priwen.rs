@@ -5,6 +5,7 @@
 //! Equipped creature has base power and toughness X/X, where X is your life total.
 //! Equip {5}
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
