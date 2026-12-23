@@ -2606,8 +2606,15 @@ public final class VellumForgeHarness {
             // The AI pays from the mana pool first, so the sources
             // Vellum tapped go there before Forge pays the spell's costs.
             boolean played;
+            List<Mana> floating = new ArrayList<>();
+            player.getManaPool().forEach(floating::add);
+            List<Mana> kept = new ArrayList<>();
             try {
+                boolean tapping = run.taps != null;
                 floatTaps(sa);
+                if (tapping) {
+                    keepFloating(sa, floating, kept);
+                }
                 if (sa.isTurnFaceUp() && sa.getPayCosts() != null
                         && run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
                     // Turning a card face up is a special action that Forge pays here, not through
@@ -2636,6 +2643,8 @@ public final class VellumForgeHarness {
                     throw new StepFailed("unused conspire picks for " + sa);
                 }
             } finally {
+                kept.forEach(player.getManaPool()::addManaNoEvent);
+                player.updateManaForView();
                 run.splicedCast = false;
                 run.exilePayment = null;
                 run.returnPayment = null;
@@ -2685,6 +2694,34 @@ public final class VellumForgeHarness {
                         + ", got " + chosen.size());
             }
             return chosen;
+        }
+
+        /**
+         * Where the taps of this payment made exactly its mana cost, Vellum paid with that mana
+         * and kept what floated before, as when its player chose to tap a land while {U} floated.
+         * Forge's AI pays from the pool in its own order, so take the older mana out, into
+         * `kept`, until the payment is done.
+         */
+        void keepFloating(SpellAbility paying, List<Mana> floating, List<Mana> kept) {
+            if (floating.isEmpty() || paying.getPayCosts() == null || paying.getPayCosts().hasXInAnyCostPart()) {
+                return;
+            }
+            int made = 0;
+            for (Mana mana : player.getManaPool()) {
+                if (floating.stream().noneMatch(old -> old == mana)) {
+                    made++;
+                }
+            }
+            if (made != paying.getPayCosts().getTotalMana().getCMC()) {
+                return;
+            }
+            for (var pool = player.getManaPool().iterator(); pool.hasNext();) {
+                Mana mana = pool.next();
+                if (floating.stream().anyMatch(old -> old == mana)) {
+                    kept.add(mana);
+                    pool.remove();
+                }
+            }
         }
 
         /**
@@ -2810,22 +2847,27 @@ public final class VellumForgeHarness {
                 Card card, List<Map.Entry<SpellAbility, String>> options, JsonObject made) {
             String color = made.get("color").getAsString();
             boolean restricted = made.get("restricted").getAsBoolean();
-            for (Map.Entry<SpellAbility, String> option : options) {
-                SpellAbility ability = option.getKey();
-                forge.game.spellability.AbilityManaPart part = ability.getManaPart();
-                boolean sacrifice = ability.getPayCosts().getCostParts().stream()
-                        .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
-                if (sacrifice != made.has("sacrifice")) {
-                    continue;
-                }
-                if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
-                        || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
-                        || !ability.getParamOrDefault("Amount", "1").equals(made.get("amount").getAsString()))) {
-                    continue;
-                }
-                boolean kind = part.getManaRestrictions().isEmpty() != restricted;
-                if (kind && (option.getValue().equals(color) || part.isAnyMana() && !color.equals("C"))) {
-                    return Map.entry(option.getKey(), color);
+            // The exporter can't always tell that a tap sacrificed its source: a grant such as
+            // Cryptolith Rite's makes any color too, but Forge gives it only to the permanents it
+            // applies to. So where no other ability makes the mana, one that sacrifices does.
+            for (boolean sacrificing : made.has("sacrifice") ? new boolean[] {true} : new boolean[] {false, true}) {
+                for (Map.Entry<SpellAbility, String> option : options) {
+                    SpellAbility ability = option.getKey();
+                    forge.game.spellability.AbilityManaPart part = ability.getManaPart();
+                    boolean sacrifice = ability.getPayCosts().getCostParts().stream()
+                            .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
+                    if (sacrifice != sacrificing) {
+                        continue;
+                    }
+                    if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
+                            || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
+                            || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
+                        continue;
+                    }
+                    boolean kind = part.getManaRestrictions().isEmpty() != restricted;
+                    if (kind && (option.getValue().equals(color) || part.isAnyMana() && !color.equals("C"))) {
+                        return Map.entry(option.getKey(), color);
+                    }
                 }
             }
             throw new StepFailed("Forge's " + card + " has no mana ability that makes " + made);
@@ -2837,15 +2879,23 @@ public final class VellumForgeHarness {
             SpellAbility mana = card.getManaAbilities().stream()
                     .filter(ability -> ability.toString().contains(selector))
                     .findFirst()
-                    .orElseThrow(() -> new StepFailed("Forge has no " + selector + " on " + card));
-            mana.setActivatingPlayer(player);
-            forge.game.spellability.AbilityManaPart part = mana.getManaPart();
-            if (part.isComboMana() || part.isAnyMana()) {
-                part.setExpressChoice(recorded.get("colors").getAsString());
+                    .orElse(null);
+            // A land that an effect made an Island has lost its printed abilities (CR 305.7), so
+            // without a recorded price it made the mana with the ability of the type it gained.
+            if (mana == null && recorded.has("spent")) {
+                throw new StepFailed("Forge has no " + selector + " on " + card);
             }
-            boolean paid = recorded.has("spent")
-                    ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
-                    : ComputerUtil.playNoStack(player, mana, getGame(), true);
+            boolean paid = false;
+            if (mana != null) {
+                mana.setActivatingPlayer(player);
+                forge.game.spellability.AbilityManaPart part = mana.getManaPart();
+                if (part.isComboMana() || part.isAnyMana()) {
+                    part.setExpressChoice(recorded.get("colors").getAsString());
+                }
+                paid = recorded.has("spent")
+                        ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
+                        : ComputerUtil.playNoStack(player, mana, getGame(), true);
+            }
             if (!paid) {
                 // The printed ability can't be paid, as Gemstone Mine with no mining counter left.
                 // Vellum made the mana with another ability of the card, such as the tap ability a
@@ -2866,7 +2916,7 @@ public final class VellumForgeHarness {
                         return;
                     }
                 }
-                throw new StepFailed("Forge could not activate " + mana + " after its prerequisite taps");
+                throw new StepFailed("Forge could not activate " + selector + " on " + card + " after its prerequisite taps");
             }
         }
 
@@ -2962,6 +3012,9 @@ public final class VellumForgeHarness {
             if (pick == null) {
                 return otherwise;
             }
+            if (pick.has("taps")) {
+                agreedTaps = pick.getAsJsonArray("taps");
+            }
             return switch (pick.get("pick").getAsString()) {
                 case "Yes" -> true;
                 case "No", "Done" -> false;
@@ -3033,6 +3086,10 @@ public final class VellumForgeHarness {
                     run.random.force(flip.get("won").getAsBoolean());
                 }
                 return true;
+            }
+            // "Tap or untap target permanent": Vellum untaps a tapped target and taps another.
+            if (kind == BinaryChoiceType.TapOrUntap && sa.getTargetCard() != null) {
+                return !sa.getTargetCard().isTapped();
             }
             if (kind == BinaryChoiceType.UntapOrLeaveTapped) {
                 return untapsOptional(sa, question, kind, defaultVal);
@@ -3324,6 +3381,12 @@ public final class VellumForgeHarness {
             return yes(YES_NO, "optional trigger " + wrapper, true);
         }
 
+        /**
+         * The mana sources Vellum tapped when its player agreed to pay a "may pay" trigger,
+         * which Forge asks about before it pays the cost as the trigger resolves.
+         */
+        private JsonArray agreedTaps;
+
         @Override
         public void playSpellAbilityNoStack(SpellAbility ability, boolean canSetupTargets) {
             // "You may pay {X}" as a trigger resolves: Vellum's player chooses X as they pay.
@@ -3332,6 +3395,10 @@ public final class VellumForgeHarness {
                 if (x != null) {
                     ability.setXManaCostPaid(x.get("n").getAsInt());
                 }
+            }
+            if (agreedTaps != null && ability.getPayCosts() != null && !ability.getPayCosts().getTotalMana().isZero()) {
+                floatTaps(ability, agreedTaps, true);
+                agreedTaps = null;
             }
             if (ability.getPayCosts() != null && run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
                 Cost payment = ability.getPayCosts().copy();

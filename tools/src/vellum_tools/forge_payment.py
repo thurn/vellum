@@ -509,11 +509,12 @@ def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject 
         ]
     }
     amount = made.get("amount", 1)
-    produces = {"colors": [made["color"]], "amount": amount}
     if name not in cards.modal_back and any(
         a["kind"] == "Mana"
         and a.get("cost") == cost
-        and a.get("produces") == produces
+        # "Add one mana of any color" lists every color it can make.
+        and made["color"] in cast(JsonObject, a["produces"]).get("colors", [])
+        and cast(JsonObject, a["produces"]).get("amount") == amount
         and bool(a.get("restricted")) == made["restricted"]
         for a in cards.abilities(name)
     ):

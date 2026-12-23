@@ -304,6 +304,23 @@ def priced_made_text(
     return matches[0] if len(matches) == 1 else None
 
 
+def before_short_name(text: str, card: str) -> str:
+    """`text` up to a legendary card's short name for itself, as "Marwyn" for Marwyn, the
+    Nurturer, which XMage's ability text writes as the card itself."""
+    short, comma, _ = card.partition(", ")
+    return re.split(rf"\b{re.escape(short)}\b", text)[0].rstrip() if comma else text
+
+
+def split_mana_ability(text: str, colors: list[str]) -> str:
+    """XMage offers a separate fixed activation for each product of a filter land."""
+    cost, _, _ = text.partition(": Add ")
+    return (
+        cost
+        + ": Add "
+        + "".join(symbol * colors.count(color) for color, symbol in SYMBOLS.items())
+    )
+
+
 def made_for_taps(taps: list[str], mana: list[Json]) -> list[list[Json]]:
     """Group production by tap. For repeated names, each earlier tap takes one entry."""
     remaining = list(mana)

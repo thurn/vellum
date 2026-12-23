@@ -6,8 +6,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
+from .mana_symbols import split_mana_ability
 from .xmage_java import COLORS
-from .xmage_payment import split_mana_ability
 
 if TYPE_CHECKING:
     from .xmage import Exporter

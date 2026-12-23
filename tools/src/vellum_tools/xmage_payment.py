@@ -16,6 +16,7 @@ from .card_facts import (
 )
 from .casting_facts import REPEATED_KEYWORDS
 from .mana_symbols import (
+    split_mana_ability,
     SYMBOLS,
     has_priced_mana,
     has_variable_mana_tap,
@@ -23,6 +24,7 @@ from .mana_symbols import (
     priced_mana_text,
     untapped_taps,
 )
+from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_trace import ObjectPayment, Position
 
@@ -155,6 +157,7 @@ class Payments:
                 untapped_taps(self.cards.abilities(cast(str, m["source"])), m)
             )
         ]
+        refuse_exhaust_mana(self.cards, taps)
         if any(map(self.cards.sacrificed_for_mana_of_any_color, taps)):
             raise Unsupported("a payment with mana whose color XMage asks")
         restricted = any(map(self.cards.restricted_mana, taps))
@@ -321,7 +324,10 @@ class Payments:
         for name, produced in _feeding_prices(taps, mana):
             made = made_by(name, list(produced))
             priced = self.cards.priced_made_text(name, produced)
-            if priced is not None and not land_types_change:
+            # A recorded price was paid to the card's own ability, whatever types lands gain.
+            if priced is not None and (
+                not land_types_change or any("spent" in m for m in produced)
+            ):
                 colors = [
                     cast(str, m["color"])
                     for m in produced
@@ -419,16 +425,6 @@ def _feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[J
                 ordered.append(feeder)
         ordered.append(pair)
     return ordered + waiting
-
-
-def split_mana_ability(text: str, colors: list[str]) -> str:
-    """XMage offers a separate fixed activation for each product of a filter land."""
-    cost, _, _ = text.partition(": Add ")
-    return (
-        cost
-        + ": Add "
-        + "".join(symbol * colors.count(color) for color, symbol in SYMBOLS.items())
-    )
 
 
 def _counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:

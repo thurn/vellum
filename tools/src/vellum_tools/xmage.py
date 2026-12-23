@@ -501,6 +501,7 @@ class Exporter:
             card = cast(str, action["card"])
             self.prepare(who, p)
             name = self.faces.land_back.get(card, card)
+            xmage_guards.refuse_tapped_land_under_type_change(self, name)
             self.emit(f"playLand({self.at(p)}, {who}, {java_string(name)});")
         elif kind == "Cast":
             self.cast(action, p)

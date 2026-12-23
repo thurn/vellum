@@ -118,6 +118,31 @@ def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
         )
 
 
+def refuse_exhaust_mana(cards: Cards, taps: Sequence[str]) -> None:
+    """Refuses a payment tapping for an exhaust mana ability, such as Loot, the
+    Pathfinder's. XMage's exhaust ability uses the stack and makes no mana for a payment."""
+    for card in taps:
+        if any(
+            a["kind"] == "Mana" and a.get("limit") == "Exhaust"
+            for a in cards.abilities(card)
+        ):
+            raise Unsupported(f"{card}'s exhaust mana ability, which XMage lacks")
+
+
+def refuse_tapped_land_under_type_change(exporter: Exporter, card: str) -> None:
+    """Refuses playing a land that enters tapped while "Nonbasic lands are Islands" or the
+    like is in the scenario. Setting its type removes that ability before it applies (CR
+    305.7, CR 614.12), so Vellum and Forge put it in untapped, and XMage taps it."""
+    cards = exporter.cards
+    if "enters tapped" in cards.oracle.get(card, "") and any(
+        "Nonbasic lands are " in cards.oracle.get(other, "") for other in cards.faces
+    ):
+        raise Unsupported(
+            f"{card} played where nonbasic lands lose their abilities, which XMage "
+            "still puts onto the battlefield tapped"
+        )
+
+
 def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
     """Refuses a stop at a step that a permanent in play has a targeted trigger for.
     XMage puts that trigger on the stack, and asks its controller for the target, as the

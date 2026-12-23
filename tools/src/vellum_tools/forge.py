@@ -635,7 +635,7 @@ def export(
                         steps.append({"op": "resolve"})
                     add_payment_details(converted, position)
                     add_mode_mana(converted, action, position)
-                    if purpose == "unless-pays" and i + 1 < len(trace):
+                    if purpose in ("unless-pays", "may-pay") and i + 1 < len(trace):
                         add_unless_payment(converted, trace[i + 1], described)
                     kind = converted.get("kind")
                     if kind == "TakeByType" and "take_by_type_limit" in position:

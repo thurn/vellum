@@ -2035,3 +2035,44 @@ def test_a_waterbend_cost_left_to_mana_is_paid_after_the_answer() -> None:
         {"action": "Resolve"},
     ]
     assert payment_position(actions, [[], [], ["Great Furnace"]], 0) == 2
+
+
+def test_forge_replays_a_sacrifice_that_made_mana_of_any_color() -> None:
+    # A land like Archaeological Dig has {T}: Add {C} and {T}, Sacrifice: any color, so
+    # white mana from it says it was sacrificed.
+    tap: Json = {"action": "Tap", "of": "This"}
+    sacrifice: Json = {"action": "Sacrifice", "of": "This"}
+    colors = ["White", "Blue", "Black", "Red", "Green"]
+    dig: Json = {
+        "faces": [
+            {
+                "name": "Dig",
+                "abilities": [
+                    {
+                        "kind": "Mana",
+                        "cost": {"parts": [tap]},
+                        "produces": {"colors": ["Colorless"], "amount": 1},
+                    },
+                    {
+                        "kind": "Mana",
+                        "cost": {"parts": [tap, sacrifice]},
+                        "produces": {"colors": colors, "amount": 1},
+                    },
+                ],
+            }
+        ]
+    }
+    action: Json = {"action": "Cast", "player": 0, "card": "Elk", "costs": 0}
+    white: Json = {"source": "Dig", "color": "White", "amount": 1, "restricted": False}
+    trace: list[Json] = [{"taps": []}, {"taps": ["Dig"], "mana": [white]}]
+    assert taps(
+        action, [action, {"action": "Resolve"}], trace, 0, Cards({"Dig": dig}), set()
+    ) == [
+        {
+            "card": "Dig",
+            "color": "W",
+            "restricted": False,
+            "amount": 1,
+            "sacrifice": True,
+        }
+    ]

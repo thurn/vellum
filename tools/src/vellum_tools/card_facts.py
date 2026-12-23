@@ -16,6 +16,7 @@ from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
 from .mana_symbols import (
+    before_short_name,
     cut_card_name,
     nonmana_paragraphs,
     SELF_REFERENCE,
@@ -185,15 +186,14 @@ class Cards:
         """Tell XMage to activate the mana ability on `card` that starts with `text`."""
         # XMage writes the source a cost removes a counter from as "{this}".
         text = re.sub(r"( counters? from) [Tt]his \w+:", r"\1 {this}:", text)
-        text = SELF_REFERENCE.sub(lambda _: f" {card}", text)
+        text = SELF_REFERENCE.sub(lambda _: f" {card}", before_short_name(text, card))
         quoted = [json.dumps(t, ensure_ascii=False) for t in (card, text)]
         return f"tapSource({at}, {who}, {quoted[0]}, {quoted[1]});"
 
     def instant_mana_text(self, card: str, how: str, index: int) -> str | None:
-        """The start of a mana ability's text in XMage where the ability is activated only at
-        priority, as Lion's Eye Diamond's "Discard your hand, Sacrifice this artifact: Add
-        three mana of any one color. Activate only as an instant." does: its first cost part.
-        None for any other ability."""
+        """The first cost part of a mana ability activated only at priority, as Lion's Eye
+        Diamond's "Discard your hand, Sacrifice this artifact: ... Activate only as an
+        instant.", which starts its text in XMage. None for any other ability."""
         ability = self.ability(card, how, index)
         if ability is None or ability["kind"] != "Mana":
             return None
