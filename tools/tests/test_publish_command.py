@@ -75,6 +75,7 @@ def _build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, Any]]:
         (out / "libvellum_game.so").write_bytes(ELF + facts)
         (out / "vellum_desktop").write_bytes(ELF + commit.encode())
         (out / "vellum_linux_launcher").write_bytes(ELF + b"launcher")
+        (out / release_build.LINUX_COPYRIGHT).write_bytes(b"notices")
     elif options.get("cross_windows"):
         (out / "vellum_game.dll").write_bytes(b"dll-" + commit.encode())
         (out / "vellum_desktop.exe").write_bytes(b"exe-" + commit.encode())

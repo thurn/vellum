@@ -375,9 +375,11 @@ would. If it cannot be loaded it is marked bad and the launch runs `current`.
 ### Linux package and user installation
 
 The x86-64 `.deb` installs the root-owned launcher (`vellum_linux_launcher`) at
-`/usr/bin/vellum`, the menu entry at `/usr/share/applications/vellum.desktop`
-and the icon at `/usr/share/icons/hicolor/256x256/apps/vellum.png`. Install a
-newer `.deb` to update those system files.
+`/usr/bin/vellum`, the menu entry at `/usr/share/applications/vellum.desktop`,
+the icon at `/usr/share/icons/hicolor/256x256/apps/vellum.png` and the license
+notices at `/usr/share/doc/vellum/copyright`. The release build writes the
+notices from the license files of the fonts and crates in the launcher, and
+stops if a crate has none. Install a newer `.deb` to update those system files.
 
 On first launch, the launcher offers `~/Games/Vellum`. The player can type a
 path or choose a folder with Browse (Zenity or KDialog), including a writable

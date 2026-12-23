@@ -474,6 +474,7 @@ def linux_build(commit: str, out: Path, **options: Any) -> dict[str, dict[str, A
     (out / "libvellum_game.so").write_bytes(ELF + facts)
     (out / "vellum_desktop").write_bytes(ELF + commit.encode())
     (out / "vellum_linux_launcher").write_bytes(ELF + b"launcher")
+    (out / release_build.LINUX_COPYRIGHT).write_bytes(b"notices")
     return {}
 
 

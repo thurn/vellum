@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import linux_cross
-from ..client import release_build
+from ..client import linux_notices, release_build
 from . import manifest
 
 PLATFORM: str = "linux-x64"
@@ -29,6 +29,7 @@ LAUNCHER_NAME: str = "vellum_linux_launcher"
 DEB_BIN_PATH: str = "./usr/bin/vellum"
 DEB_DESKTOP_PATH: str = "./usr/share/applications/vellum.desktop"
 DEB_ICON_PATH: str = "./usr/share/icons/hicolor/256x256/apps/vellum.png"
+DEB_COPYRIGHT_PATH: str = "./usr/share/doc/vellum/copyright"
 DEB_DEPENDS: str = (
     "libc6 (>= 2.31), libudev1, libasound2t64 | libasound2, "
     "libvulkan1 | libgl1, libx11-6, libxkbcommon0, libwayland-client0, zenity | kdialog"
@@ -428,6 +429,7 @@ def validate_deb(deb_path: Path) -> None:
         "Maintainer",
         "Depends",
         "Installed-Size",
+        "Homepage",
         "Description",
     )
     for key in required_fields:
@@ -441,7 +443,12 @@ def validate_deb(deb_path: Path) -> None:
         raise PackError(f"invalid Installed-Size field: {fields['Installed-Size']!r}")
 
     data_files = _read_deb_tar(members[2][1], "data.tar.gz")
-    expected_data = {DEB_BIN_PATH, DEB_DESKTOP_PATH, DEB_ICON_PATH}
+    expected_data = {
+        DEB_BIN_PATH,
+        DEB_COPYRIGHT_PATH,
+        DEB_DESKTOP_PATH,
+        DEB_ICON_PATH,
+    }
     if set(data_files) != expected_data:
         missing = sorted(expected_data - set(data_files))
         extra = sorted(set(data_files) - expected_data)
@@ -455,6 +462,9 @@ def validate_deb(deb_path: Path) -> None:
     icon_bytes, _ = data_files[DEB_ICON_PATH]
     if not icon_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         raise PackError(f"launcher icon is not a PNG: {DEB_ICON_PATH}")
+
+    if not data_files[DEB_COPYRIGHT_PATH][0].strip():
+        raise PackError(f"empty license notices: {DEB_COPYRIGHT_PATH}")
 
     try:
         md5_lines = control_files["./md5sums"][0].decode("utf-8").splitlines()
@@ -505,11 +515,16 @@ def pack_deb(
     launcher_bytes = launcher_src.read_bytes()
     check_glibc("linux launcher", launcher_bytes)
 
+    copyright_src = built / release_build.LINUX_COPYRIGHT
+    if not copyright_src.is_file():
+        raise PackError(f"missing launcher license notices: {copyright_src}")
+
     icon_bytes = release_build.LINUX_ICON.read_bytes()
 
     data_entries: list[tuple[str, bytes, int]] = sorted(
         [
             (DEB_BIN_PATH, launcher_bytes, 0o755),
+            (DEB_COPYRIGHT_PATH, copyright_src.read_bytes(), 0o644),
             (DEB_DESKTOP_PATH, _DESKTOP_ENTRY, 0o644),
             (DEB_ICON_PATH, icon_bytes, 0o644),
         ],
@@ -528,6 +543,7 @@ def pack_deb(
         f"Maintainer: Vellum <releases@playvellum.com>\n"
         f"Depends: {DEB_DEPENDS}\n"
         f"Installed-Size: {installed_kib}\n"
+        f"Homepage: {linux_notices.HOMEPAGE}\n"
         f"Description: Vellum - Magic: The Gathering tabletop client and AI\n"
     ).encode("utf-8")
 

@@ -29,7 +29,7 @@ from .. import (
     system,
     windows_cross,
 )
-from . import paths
+from . import linux_notices, paths
 
 # The developer-only variables `bugs.bundle_filing_env` adds to a local bundle's build. A release
 # build must not see them.
@@ -60,6 +60,8 @@ IMAGE_EXTENSIONS: frozenset[str] = frozenset(
 )
 # The Linux installer and game window embed the same PNG that the menu entry uses.
 LINUX_ICON: Path = paths.WORKSPACE / "crates" / "vellum_linux_launcher" / "icon.png"
+# The launcher's license notices, which `pack_linux` puts in the `.deb`.
+LINUX_COPYRIGHT = "vellum_linux_launcher.copyright"
 # The image files a release may hold, with the reason for each.
 IMAGE_ALLOWLIST: Path = Path(__file__).with_name("release_images.json")
 # Where the library reads the card store and the audio files in a version folder.
@@ -309,6 +311,23 @@ def debug_files(artifact: Path) -> list[Path]:
     return [path for path in candidates if path.exists()]
 
 
+def launcher_copyright(
+    run: Runner, env: Mapping[str, str], root: Path, workspace: Path
+) -> str:
+    """The license notices for the launcher in the `.deb`, from the crates cargo built it with."""
+    command = ["cargo", "metadata", "--locked", "--format-version", "1"]
+    command += ["--filter-platform", linux_cross.TARGET]
+    result = run(command, env, workspace)
+    if result.returncode != 0:
+        raise Refused(f"{' '.join(command)} failed:\n{result.stderr.strip()}")
+    try:
+        return linux_notices.render(
+            root, json.loads(result.stdout), LINUX_LAUNCHER_BUILD.package
+        )
+    except linux_notices.MissingLicense as error:
+        raise Refused(f"license notices: {error}") from error
+
+
 def copy_into(source: Path, destination: Path) -> list[Path]:
     """Copies a file or folder to `destination`; returns the files written."""
     if source.is_dir():
@@ -468,8 +487,13 @@ def build_release_artifacts(
             build, result.stdout, platform
         ) or build.artifact(artifact_dir, platform)
         artifacts.append((build, found))
+    notices = None
+    if LINUX_LAUNCHER_BUILD in builds:
+        notices = launcher_copyright(run, env, root, workspace)
     check_clean(commit, run, root, "after the build")
     out_dir.mkdir(parents=True, exist_ok=True)
+    if notices is not None:
+        (out_dir / LINUX_COPYRIGHT).write_text(notices, encoding="utf-8", newline="\n")
     written: list[Path] = []
     binaries: list[Path] = []
     for build, artifact in artifacts:

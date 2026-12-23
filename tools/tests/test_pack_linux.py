@@ -16,6 +16,7 @@ from vellum_tools.publish import manifest, pack_linux
 from vellum_tools.publish.manifest import FileEntry
 
 COMMIT = "b" * 40
+NOTICES = b"License: Apache-2.0\n"
 SIGNATURE = b"untrusted comment: test\nRWtest\ntrusted comment: test\nRWsig\n"
 
 
@@ -98,6 +99,7 @@ def _make_built(
     host.write_bytes(host_bytes)
     lib.write_bytes(lib_bytes)
     launcher.write_bytes(launcher_bytes)
+    (built / release_build.LINUX_COPYRIGHT).write_bytes(NOTICES)
     cards.write_bytes(b"cards-data")
     audio_file.write_bytes(b"audio-data")
 
@@ -247,6 +249,7 @@ def test_pack_deb_determinism_layout_and_metadata(tmp_path: Path) -> None:
     assert pkg1.files == (
         "./usr/bin/vellum",
         "./usr/share/applications/vellum.desktop",
+        "./usr/share/doc/vellum/copyright",
         "./usr/share/icons/hicolor/256x256/apps/vellum.png",
     )
 
@@ -276,6 +279,7 @@ def test_pack_deb_determinism_layout_and_metadata(tmp_path: Path) -> None:
     assert fields["Depends"] == pack_linux.DEB_DEPENDS
     assert "zenity | kdialog" in fields["Depends"]
     assert int(fields["Installed-Size"]) >= 1
+    assert fields["Homepage"] == "https://playvellum.com"
     assert "Vellum" in fields["Description"]
 
     # Verify data.tar.gz permissions, contents, and md5sums accuracy.
@@ -289,6 +293,8 @@ def test_pack_deb_determinism_layout_and_metadata(tmp_path: Path) -> None:
         dmembers["./usr/share/icons/hicolor/256x256/apps/vellum.png"].mode & 0o777
         == 0o644
     )
+    assert dmembers["./usr/share/doc/vellum/copyright"].mode & 0o777 == 0o644
+    assert dbytes["./usr/share/doc/vellum/copyright"] == NOTICES
     assert dbytes["./usr/bin/vellum"] == launcher
     assert (
         b"Exec=/usr/bin/vellum %u" in dbytes["./usr/share/applications/vellum.desktop"]
@@ -311,6 +317,13 @@ def test_pack_deb_refuses_glibc_above_2_31(tmp_path: Path) -> None:
         tmp_path, launcher_bytes=elf_needing("GLIBC_2.34")
     )
     with pytest.raises(pack_linux.PackError, match=r"GLIBC_2\.34.*GLIBC_2\.31"):
+        pack_linux.pack_deb(COMMIT, built, manifest_bytes)
+
+
+def test_pack_deb_refuses_a_build_without_license_notices(tmp_path: Path) -> None:
+    built, manifest_bytes = _make_built(tmp_path)
+    (built / release_build.LINUX_COPYRIGHT).unlink()
+    with pytest.raises(pack_linux.PackError, match="license notices"):
         pack_linux.pack_deb(COMMIT, built, manifest_bytes)
 
 

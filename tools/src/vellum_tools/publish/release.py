@@ -285,9 +285,10 @@ def _debug(path: Path, built: Path) -> bool:
 
 
 def version_files(built: Path) -> list[Path]:
-    """Exclude debug files, the size report, the separately updated host and the launcher."""
+    """Exclude debug files, the size report, the separately updated host, and the launcher with its
+    license notices."""
     hosts = {release_build.host_name(platform) for platform in ("linux", "win32")}
-    hosts.add(pack_linux.LAUNCHER_NAME)
+    hosts |= {pack_linux.LAUNCHER_NAME, release_build.LINUX_COPYRIGHT}
     return sorted(
         p
         for p in built.rglob("*")

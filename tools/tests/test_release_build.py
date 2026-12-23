@@ -12,11 +12,61 @@ from typing import Any
 import pytest
 
 from vellum_tools import linux_cross, windows_cross
-from vellum_tools.client import paths, release_build
+from vellum_tools.client import linux_notices, paths, release_build
 
 COMMIT = "a" * 40
 # The tree, a data file and the image allowlist.
 Setup = tuple[Path, Path, Path]
+
+
+def launcher_metadata(tree: Path) -> dict[str, Any]:
+    """`cargo metadata` for a launcher that links `shown` and `twin`, which share one license text,
+    and builds with `tool`, which has no license file. Writes the files it names."""
+    for name, files in {
+        "shown": {"LICENSE-MIT": "MIT text\n", "NOTICE": "Shown's notice\n"},
+        "twin": {"LICENSE": "MIT text\n"},
+        "tool": {},
+    }.items():
+        folder = tree / "registry" / name
+        folder.mkdir(parents=True, exist_ok=True)
+        for file, text in files.items():
+            (folder / file).write_text(text)
+    (tree / "LICENSE").write_text("Apache text\n")
+    (tree / "NOTICE").write_text("Vellum's notice\n")
+    fonts = tree / "client/crates/kit_base/fonts"
+    fonts.mkdir(parents=True, exist_ok=True)
+    (fonts / "Cinzel-OFL.txt").write_text("Font text\n")
+
+    def package(name: str, source: str | None) -> dict[str, Any]:
+        return {
+            "id": name,
+            "name": name,
+            "version": "1.0.0",
+            "source": source,
+            "license": "MIT",
+            "license_file": None,
+            "manifest_path": str(tree / "registry" / name / "Cargo.toml"),
+        }
+
+    def node(name: str, deps: dict[str, str | None]) -> dict[str, Any]:
+        edges = [{"pkg": d, "dep_kinds": [{"kind": k}]} for d, k in deps.items()]
+        return {"id": name, "deps": edges}
+
+    launcher = "vellum_linux_launcher"
+    return {
+        "packages": [
+            package(launcher, None),
+            *(package(name, "registry") for name in ("shown", "twin", "tool")),
+        ],
+        "resolve": {
+            "nodes": [
+                node(launcher, {"shown": None, "tool": "build"}),
+                node("shown", {"twin": None}),
+                node("twin", {}),
+                node("tool", {}),
+            ]
+        },
+    }
 
 
 class FakeRunner:
@@ -43,6 +93,8 @@ class FakeRunner:
             )
         elif command[:2] == ["git", "rev-parse"]:
             out = self.head + "\n"
+        elif command[:2] == ["cargo", "metadata"]:
+            out = json.dumps(launcher_metadata(self.tree))
         else:
             assert env is not None
             self.cargo.append((command, dict(env)))
@@ -260,6 +312,21 @@ def test_linux_build_targets_glibc_2_31_with_zigbuild(
     runner = FakeRunner(setup[0])
     report = build(setup, runner, cross_linux=True)
     assert set(report) == {*binaries, "data/store.tsv"}
+    copyright_file = setup[0] / "out" / release_build.LINUX_COPYRIGHT
+    assert copyright_file.exists() == ("vellum_linux_launcher" in binaries)
+    if copyright_file.exists():
+        text = copyright_file.read_text()
+        for expected in (
+            "License: Apache-2.0",
+            "Vellum's notice",
+            "Apache text",
+            "Font: Cinzel\n\nFont text",
+            "Used by: shown 1.0.0, twin 1.0.0\n\nMIT text",
+            "Used by: shown 1.0.0\n\nShown's notice",
+        ):
+            assert expected in text
+        assert text.count("MIT text") == 1
+        assert "tool 1.0.0" not in text
     for (command, env), subcommand in zip(runner.cargo, subcommands, strict=True):
         assert command[:4] == [
             "cargo-zigbuild",
@@ -274,6 +341,13 @@ def test_linux_build_targets_glibc_2_31_with_zigbuild(
         assert env["PKG_CONFIG_PATH"] == str(
             root / "usr/lib/x86_64-linux-gnu/pkgconfig"
         )
+
+
+def test_launcher_crate_without_a_license_text_is_refused(tmp_path: Path) -> None:
+    metadata = launcher_metadata(tmp_path)
+    (tmp_path / "registry/twin/LICENSE").unlink()
+    with pytest.raises(linux_notices.MissingLicense, match="twin 1.0.0"):
+        linux_notices.render(tmp_path, metadata, "vellum_linux_launcher")
 
 
 def test_linux_build_without_its_tools_is_refused(
