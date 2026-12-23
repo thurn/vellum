@@ -65,6 +65,8 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             if own is None:
                 return None
             rest, _, effect = own[len(oracle) :].partition(": ")
+            # XMage writes the card's reference to itself in a cost as "{this}".
+            rest = SELF_REFERENCE.sub(" {this}", rest)
             effect = SELF_REFERENCE.split(effect, maxsplit=1)[0]
             name = cards.printed_name(cards.written_on(card, how))
             first = cut_card_name(effect, name).split()[:EFFECT_WORDS]

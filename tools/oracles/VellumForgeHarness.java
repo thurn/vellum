@@ -1488,7 +1488,7 @@ public final class VellumForgeHarness {
                 Cost payment = chosen.getPayCosts().copy();
                 payment.getCostParts().replaceAll(part -> part instanceof CostExile exile
                         && exile.getFrom().equals(List.of(from)) && exile.zoneRestriction == 1
-                        ? new ScriptedExile(exile, from, picks) : part);
+                        ? new ScriptedExile(exile, picks) : part);
                 chosen.setPayCosts(payment);
                 exilePayment = new ExilePayment(escape ? new JsonArray() : null, picks);
             }
@@ -1554,17 +1554,16 @@ public final class VellumForgeHarness {
          */
         private final class ScriptedExile extends CostExile {
             private final ArrayDeque<JsonObject> picks;
-            private final ZoneType from;
 
-            ScriptedExile(CostExile cost, ZoneType from, ArrayDeque<JsonObject> picks) {
-                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), from);
-                this.from = from;
+            /** The cost may take cards of several zones, as craft's materials (CR 702.167a). */
+            ScriptedExile(CostExile cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), new ArrayList<>(cost.getFrom()));
                 this.picks = picks;
             }
 
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
-                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(from),
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getFrom()),
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canExiledBy(ability, effect));
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
@@ -1663,7 +1662,7 @@ public final class VellumForgeHarness {
                 // "Exile a creature you control": the AI would choose the creature.
                 ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
                 payment.getCostParts().replaceAll(part -> part instanceof CostExile exile && !exile.payCostFromSource()
-                        ? new ScriptedExile(exile, exile.getFrom().get(0), picks) : part);
+                        ? new ScriptedExile(exile, picks) : part);
             }
             if (hasDiscard) {
                 // "Discard a card": the AI would choose the card, or decline to discard one.

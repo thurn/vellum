@@ -706,9 +706,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             if ((choice.isManaColorChoice() || "Pick a mana type".equals(choice.getMessage()))
-                    && manaColor < 0 && !queuedAnswers(choice)) {
+                    && manaColor < 0 && !queuedAnswers(choice)
+                    && (outcome == Outcome.PutManaInPool || !queued(CHOICE_SKIP::equals))) {
                 // A source XMage chose to pay with asks a color the script does not know:
-                // XMage picks the one the cost needs, as in any payment left to it.
+                // XMage picks the one the cost needs, as in any payment left to it. A color
+                // chosen as a permanent enters is no such question: the setup skips it.
                 boolean strict = getStrictChooseMode();
                 setChooseStrictMode(false);
                 try {
@@ -1490,6 +1492,29 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .orElse(null);
             Assert.assertNotNull(who.getName() + " controls no untapped " + name, untapped);
             untapped.setTapped(true);
+        });
+    }
+
+    /**
+     * Taps a permanent named `name` that `player` controls and gives it `count` stun counters
+     * when `step` of turn 1 comes, without events. XMage puts a permanent that enters tapped
+     * with stun counters onto the battlefield with them, and its untap step removes one
+     * (CR 122.1d), so neither its counters nor whether it is tapped are the scenario's.
+     */
+    protected void stunAtStart(TestPlayer player, PhaseStep step, String name, int count) {
+        runCode("stun " + name + " at the start", 1, step, player, (info, who, game) -> {
+            Permanent stunned = controlled(who, name).stream()
+                    .filter(p -> !p.isTapped() || p.getCounters(game).getCount(CounterType.STUN) != count)
+                    .findFirst()
+                    .orElse(null);
+            if (stunned == null) {
+                return;
+            }
+            stunned.setTapped(true);
+            stunned.getCounters(game).remove(CounterType.STUN.getName());
+            if (count > 0) {
+                stunned.getCounters(game).addCounter(CounterType.STUN.createInstance(count));
+            }
         });
     }
 

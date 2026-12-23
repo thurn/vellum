@@ -41,6 +41,10 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         raise Unsupported("an ability the scenario's card descriptions do not list")
     cost = cast(JsonObject, ability.get("cost", {}))
     parts = cast(list[JsonObject], cost.get("parts", []))
+    if any("total_mana_value" in part for part in parts):
+        raise Unsupported(
+            "an activation that collects evidence with cards Forge chooses"
+        )
     if ability["kind"] == "Loyalty":
         amount = cast(int, parts[0]["amount"])
         return f"+{amount}:" if amount > 0 else f"{amount}:"

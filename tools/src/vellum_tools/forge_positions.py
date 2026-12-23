@@ -57,7 +57,7 @@ def advance_to_snapshot(
         return None
     position = trace[snapshot]
     if position["kind"] != "Priority":
-        return None
+        return advance_to_unfinished_search(actions, position, snapshot)
     at = snapshot
     for i in reversed(range(snapshot)):
         if actions[i]["action"] != "Assert":
@@ -70,6 +70,32 @@ def advance_to_snapshot(
     if "decider" in position:
         step["decider"] = position["decider"]
     return at, step
+
+
+def advance_to_unfinished_search(
+    actions: Sequence[JsonObject], position: JsonObject, snapshot: int
+) -> tuple[int, JsonObject] | None:
+    """The same for a scenario that ends in the search of an ability it activated, which
+    Vellum began to resolve with no priority in between. Forge gives priority with the ability
+    still on the stack, where the explicit assertions of its cost hold. With no choice left to
+    script, it would pass that priority and check them turns later."""
+    first = snapshot
+    while first > 0 and actions[first - 1]["action"] == "Assert":
+        first -= 1
+    paid = first - 1
+    while paid > 0 and actions[paid]["action"] == "Answer":
+        paid -= 1
+    if (
+        position.get("purpose") != "search"
+        or stack_size(position) == 0
+        or "decider" not in position
+        or first == snapshot
+        or paid < 0
+        or actions[paid]["action"] != "Activate"
+    ):
+        return None
+    step = advance_step(position) | {"stack": stack_size(position)}
+    return first, step | {"decider": position["decider"]}
 
 
 def place(step: JsonObject, position: JsonObject) -> None:

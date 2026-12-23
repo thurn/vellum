@@ -31,6 +31,7 @@ from vellum_tools import (
     xmage_order,
     xmage_payment,
     xmage_stack,
+    xmage_take,
     xmage_trace,
     xmage_trample,
 )
@@ -2230,6 +2231,35 @@ def test_player_as_tapped_permanents_are_tapped_after_xmages_untap_step() -> Non
     ]
 
 
+@pytest.mark.parametrize(
+    ("counters", "count"), [(None, 0), ({"kind": "Stun", "count": 7}, 7)]
+)
+def test_a_permanent_that_enters_stunned_starts_with_the_scenarios_counters(
+    counters: card_facts.Json | None, count: int
+) -> None:
+    # XMage's setup gave Baloth Prime its own six stun counters, and its untap step removed
+    # one, so "PlayerA controls no untapped Baloth Prime" failed the command that taps it.
+    card = "Baloth Prime"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    export = xmage_java.Export(card=card, scenario="setup", method="setup")
+    faces = xmage_java.Faces.load(card_store.STORE, [card])
+    writer = xmage.Exporter(entry, faces, export)
+    permanent: card_facts.Json = {
+        "card": card,
+        "face": False,
+        "tapped": True,
+        "counters": counters,
+    }
+    writer.permanent("playerA", permanent, "PrecombatMain", 0)
+    assert export.body == [
+        f'addCard(Zone.BATTLEFIELD, playerA, "{card}", 1, false);',
+        f'stunAtStart(playerA, PhaseStep.PRECOMBAT_MAIN, "{card}", {count});',
+    ]
+
+
 def test_setup_riot_answers_with_a_counter_and_clears_it_before_adding_fixture_counters() -> (
     None
 ):
@@ -4018,3 +4048,56 @@ def test_a_blocker_after_a_tapped_one_of_its_name_is_named_by_index() -> None:
     name = "Wetland Sambar"
     assert xmage_trample.blocking_name(setup(True, False), 1, name) == f"{name}:1"
     assert xmage_trample.blocking_name(setup(False, True), 1, name) == name
+
+
+def test_a_cost_xmage_words_differently_is_named_as_xmage_writes_it() -> None:
+    tap = {"action": "Tap", "of": "This"}
+    food = {"mana": "{2}", "parts": [tap, {"action": "Sacrifice", "of": "This"}]}
+    evidence = {
+        "action": "Exile",
+        "of": "Chosen",
+        "zone": "Graveyard",
+        "total_mana_value": 3,
+    }
+    name = "Made-Up Snack"
+    abilities = [
+        {"index": f"Own {i}", "kind": "Activated", "cost": cost}
+        for i, cost in enumerate((food, food, {"parts": [tap, evidence]}))
+    ]
+    cards = card_facts.Cards(
+        {name: {"faces": [{"name": name, "abilities": abilities}]}},
+        {
+            name: "{2}, {T}, Sacrifice this artifact: You gain 3 life.\n"
+            "{2}, {T}, Sacrifice this artifact: Target opponent loses 3 life.\n"
+            "{T}, Collect evidence 3: Tap target creature."
+        },
+    )
+    assert [cards.ability_text(name, "Own", i) for i in range(3)] == [
+        "{2}, {T}, Sacrifice {this}: You gain 3",
+        "{2}, {T}, Sacrifice {this}: Target opponent loses",
+        "{T}, Collect evidence 3",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "asks"),
+    [
+        ("{T}: Add one mana of any color", True),
+        ("{T}: Add X mana of any one color, where X is the greatest power", True),
+        ("{T}: Add {G}", False),
+    ],
+)
+def test_a_tap_for_mana_of_one_chosen_color_asks_which(text: str, asks: bool) -> None:
+    assert xmage_payment.asks_which_color(text) is asks
+
+
+def test_a_scenario_that_ends_with_a_discard_cost_unpaid_is_unsupported() -> None:
+    exporter = cast(
+        xmage.Exporter, SimpleNamespace(take_pending=None, rolled_takes=set())
+    )
+    last = cast(
+        xmage_trace.Position,
+        SimpleNamespace(kind="ChooseObject", purpose="discard", paying_objects=True),
+    )
+    with pytest.raises(card_facts.Unsupported, match="not fully paid"):
+        xmage_take.settle_unfinished(exporter, [last])

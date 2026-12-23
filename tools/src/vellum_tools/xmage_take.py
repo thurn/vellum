@@ -163,6 +163,8 @@ def settle_unfinished(exporter: Exporter, trace: list[Position]) -> None:
     last = trace[-1] if trace else None
     if last is not None and last.kind == "ChooseObject" and last.purpose == "arrange":
         raise Unsupported("a look at the top of a library left unordered at the end")
+    if last is not None and last.paying_objects and last.purpose == "discard":
+        raise Unsupported("an activation whose cost is not fully paid at the end")
     if last is not None and last.kind == "ChooseUpTo" and last.purpose == "search":
         who = exporter.player(last.decider)
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")

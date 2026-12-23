@@ -280,7 +280,7 @@ class Payments:
                         "sources of"
                     )
                 lines.append(self.cards.tap_source(at, who, name, text))
-                if text.endswith("any color"):
+                if asks_which_color(text):
                     # A priced source of any color, as Helionaut's, asks which.
                     color = next(
                         (m["color"] for m in mana if m["source"] == name), None
@@ -436,7 +436,7 @@ class Payments:
                 )
                 continue
             lines.append(self.cards.tap_source(at, who, name, text))
-            if text.endswith("any color") or (
+            if asks_which_color(text) or (
                 text.endswith("any type")
                 and _multiple_land_mana_types(
                     self.cards, self.player_cards.get(who, set())
@@ -449,6 +449,13 @@ class Payments:
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True
         return lines
+
+
+def asks_which_color(text: str) -> bool:
+    """Whether XMage asks the color once as it activates the mana ability of `text`, as
+    "{T}: Add one mana of any color" or "{T}: Add X mana of any one color, where X is".
+    """
+    return text.endswith("any color") or "mana of any one color" in text
 
 
 def _feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[Json]]]:

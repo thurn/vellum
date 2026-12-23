@@ -619,6 +619,38 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
     )
 
 
+@pytest.mark.parametrize(("purpose", "stops"), [("search", True), ("may", False)])
+def test_forge_checks_a_paid_cost_before_the_search_a_scenario_ends_in(
+    purpose: str, stops: bool
+) -> None:
+    # Forge passed the activation's priority and checked the asserts two turns later.
+    phase: Json = {"turn": 2, "step": "PrecombatMain", "decider": 1}
+    actions: list[Json] = [
+        {"action": "Activate"},
+        {"action": "Answer"},
+        {"action": "Assert"},
+        {"action": "Assert"},
+    ]
+    asked: Json = {**phase, "kind": "ChooseUpTo", "purpose": purpose, "stack": [{}]}
+    trace: list[Json] = [
+        {**phase, "kind": "Priority"},
+        {**phase, "kind": "ChooseObject", "stack": [{}]},
+        asked,
+        asked,
+    ]
+    step = {"op": "advance", "turn": 2, "phase": "MAIN1", "stack": 1, "decider": 1}
+    assert forge.advance_to_snapshot(actions, trace, 3) == (
+        (2, step) if stops else None
+    )
+
+
+def test_forge_does_not_replay_evidence_collected_for_an_activation() -> None:
+    evidence = {**chosen("Exile", "Graveyard"), "total_mana_value": 3}
+    cards = chosen_cost_cards((evidence, "Collect evidence 3: Draw a card."))
+    with pytest.raises(Unsupported, match="collects evidence"):
+        forge.ability_selector(cards, "Made-Up Altar", "Own", 0)
+
+
 def test_forge_waits_for_resolution_before_explicit_snapshot_assertions() -> None:
     entry = next(e for e in dumped() if e["card"] == "Jace, Vryn's Prodigy")
     activation = cast(list[Json], entry["actions"])[0]
