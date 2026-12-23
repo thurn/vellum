@@ -4,7 +4,7 @@
 //! cards that left a graveyard this turn.
 
 use vellum_engine::state::CounterKind;
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -213,9 +213,9 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
         .actions(&[
             ME.casts(ELK),
             THEM.casts(COUNTER),
-            stack(3),
-            Resolve,
+            // Nobody can respond to the draw, so it has resolved over the two spells.
             ME.has(Zone::Hand, names::SWAMP, 1),
+            stack(2),
             Resolve,
             ME.has(Zone::Graveyard, ELK, 1),
         ]),
@@ -228,8 +228,6 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
         .actions(&[
             ME.casts(props::ARTIFACT.card),
             THEM.casts(COUNTER),
-            stack(2),
-            Resolve,
             ME.has(Zone::Graveyard, props::ARTIFACT.card, 1),
             ME.has(Zone::Hand, names::SWAMP, 0),
         ]),
@@ -245,6 +243,7 @@ const SPELL_BECOMES_A_TARGET: &[Scenario] = &[
             THEM.target_count(2),
             THEM.targets(SURRAK),
             THEM.targets(ELK),
+            ME.chooses(DecisionKind::TriggerOrder, SURRAK),
             stack(3),
             Resolve,
             Resolve,
