@@ -757,5 +757,20 @@
     "extra": [
       "card"
     ]
+  },
+  "Avatar's Wrath": {
+    "reason": "wording",
+    "note": "The same instructions in the same order: every creature but the one chosen is airbent, and opponents can cast from hand only, said as the list of the other zones a spell can be cast from.",
+    "missing": [
+      "anywhere",
+      "hand"
+    ],
+    "extra": [
+      "command",
+      "graveyard",
+      "library",
+      "zone"
+    ],
+    "order": "airbend, exile -> airbend, exile, exile"
   }
 }
