@@ -470,7 +470,8 @@ fn over_slot(
 
 /// Tries the pill at `preferred` and then at the nearest quiet height. Off the middle band,
 /// where neither the phase icon, a shared pile nor a stacked button stands, the pill takes the
-/// prompt's full width. A pill narrower than `needed`, the width its words take on one line,
+/// prompt's full width, or the width left of the phase button in the corner where it stands on
+/// that button's lines. A pill narrower than `needed`, the width its words take on one line,
 /// wraps, so it must be clear of cards for all the lines of `words`, at least two. When cards fill the middle of the board
 /// from top to bottom, the pill can use the space to either side of those cards. `None` where
 /// every such place is taken.
@@ -527,11 +528,22 @@ fn pill_slot(
         } else {
             rect(slots.bar.x, y, slots.bar.width, height)
         };
-        let high = if bounds.width >= needed {
-            height
-        } else {
-            tall(bounds.width)
+        let high = |width: f32| {
+            if width >= needed { height } else { tall(width) }
         };
+        // The phase button in the column's corner is drawn over the pill, so a pill on the
+        // button's lines ends left of it and wraps there.
+        let bounds = (slots.phase_corner)
+            .filter(|button| {
+                button.x < bounds.right()
+                    && button.y < y + high(bounds.width)
+                    && y < button.bottom()
+            })
+            .map_or(bounds, |button| Rect {
+                width: button.x - gap - bounds.x,
+                ..bounds
+            });
+        let high = high(bounds.width);
         Some(Candidate {
             bounds,
             clearance: rect(slots.bar.x, y - gap, slots.bar.width, high + 2.0 * gap),

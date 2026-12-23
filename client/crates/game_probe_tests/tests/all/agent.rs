@@ -1,6 +1,6 @@
 //! The tree printout, locators, hit testing and the frame checks, on frames built by hand.
 
-use game_probe::agent::{FaceRetention, asking_card, blank_cards, heading_sizes};
+use game_probe::agent::{FaceRetention, asking_card, asking_control, blank_cards, heading_sizes};
 use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
@@ -1150,6 +1150,48 @@ fn a_question_over_the_front_card_of_the_stack_is_a_fault() {
         )
     );
     assert_eq!(asking_card(&question_by_the_stack(140.0), &context), []);
+}
+
+/// A prompt's question whose line ends at x 370, under a round button that starts at `x`.
+fn question_under_a_button(x: f32) -> Frame {
+    let mut frame = Frame::with_capacity(3, 4, 4096);
+    let mut builder = FrameBuilder::new(
+        &mut frame,
+        Tier::Baseline,
+        crate::test_data::data().card.size(),
+    );
+    let pill = rect(10.0, 100.0, 370.0, 28.0);
+    let specs = [
+        layer(Role::Region, "prompt", 100, rect(0.0, 0.0, 0.0, 0.0)),
+        layer(Role::Text, "Choose one.", 101, pill)
+            .parent(0)
+            .with(|e| e.state.0 |= StateBits::PAINTED | StateBits::PASSES),
+        layer(Role::Button, "Phase", 102, rect(x, 92.0, 44.0, 44.0))
+            .with(|e| e.state.0 |= StateBits::PAINTED),
+    ];
+    for spec in specs {
+        builder.resolved(spec.name, spec.element);
+    }
+    builder.line(1, rect(20.0, 104.0, 350.0, 20.0), 16.0, 0.0, false, "");
+    builder.finish();
+    frame
+}
+
+#[test]
+fn a_button_over_the_end_of_a_question_is_a_fault() {
+    let context = context(SizeClass::Compact);
+    assert_eq!(
+        summary(&asking_control(&question_under_a_button(340.0), &context)),
+        one(
+            Rule::TextOverlap,
+            &["text \"Choose one.\" #101", "button \"Phase\" #102"],
+        )
+    );
+    // The pill's padding holds no words, so a button may stand over it.
+    assert_eq!(
+        asking_control(&question_under_a_button(371.0), &context),
+        []
+    );
 }
 
 /// A prompt with a title over a second text `gap` points below it, each one line of the given
