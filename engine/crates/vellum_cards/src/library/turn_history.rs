@@ -39,6 +39,7 @@ const RHINO_ATTACKS: [Action; 4] = attacks(RHINO);
 /// [CR 702.35a]: https://yawgatog.com/resources/magic-rules/#R70235a
 const CARDS_DISCARDED: &[Scenario] = &[
     Scenario::new("Green Goblin, Revenant counts a card discarded earlier in the turn")
+        .interaction(&[names::THRILL_OF_POSSIBILITY])
         .battlefield(P0, &[GOBLIN, names::MOUNTAIN, names::MOUNTAIN])
         .hand(P0, &[names::THRILL_OF_POSSIBILITY, names::FOREST])
         .library(P0, &[names::SWAMP; 8])
@@ -54,6 +55,7 @@ const CARDS_DISCARDED: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 3),
         ]),
     Scenario::new("Green Goblin, Revenant counts a card that madness exiled")
+        .interaction(&[names::BASKING_ROOTWALLA])
         .battlefield(P0, &[GOBLIN])
         .hand(P0, &[names::BASKING_ROOTWALLA])
         .library(P0, &[names::SWAMP; 4])
@@ -76,6 +78,7 @@ const CARDS_DISCARDED: &[Scenario] = &[
 /// that has died since counts, and one creature is not enough.
 const CREATURES_ENTERED: &[Scenario] = &[
     Scenario::new("Spider-UK counts a creature that entered and died this turn")
+        .interaction(&[BOLT])
         .battlefield(P0, &[SPIDER_UK, names::FOREST, names::FOREST])
         .hand(P0, &[BEARS, THOPTER])
         .battlefield(P1, &[names::MOUNTAIN])
@@ -118,6 +121,7 @@ const CREATURES_ENTERED: &[Scenario] = &[
 /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
 const SPELLS_CAST: &[Scenario] = &[
     Scenario::new("A countered spell with mana value 4 counts for Rhino, Barreling Brute")
+        .interaction(&[names::JUGGERNAUT])
         .battlefield(
             P0,
             &[
@@ -144,6 +148,7 @@ const SPELLS_CAST: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 1),
         ]),
     Scenario::new("Blaze for 3 has mana value 4 for Rhino, Barreling Brute")
+        .interaction(&[names::BLAZE])
         .battlefield(
             P0,
             &[

@@ -65,7 +65,6 @@ pub const CHOOSE_ONE: &[Scenario] = &[
 /// Bumi enters from its controller's hand with these cards in their graveyard.
 const fn bumi_enters(title: &'static str, graveyard: &'static [&'static str]) -> Scenario {
     Scenario::new(title)
-        .interaction(&[LESSON])
         .battlefield(P0, &[names::FOREST; 6])
         .hand(P0, &[BUMI])
         .graveyard(P0, graveyard)
@@ -79,6 +78,7 @@ pub const UP_TO: &[Scenario] = &[
         "Two Lessons in the graveyard let Bumi's controller choose two modes",
         &[LESSON, LESSON],
     )
+    .interaction(&[LESSON])
     .actions(&[
         ME.casts(BUMI),
         Resolve,
@@ -93,6 +93,7 @@ pub const UP_TO: &[Scenario] = &[
         "Bumi's controller chooses one mode of the two they may",
         &[LESSON, LESSON],
     )
+    .interaction(&[LESSON])
     .actions(&[
         ME.casts(BUMI),
         Resolve,

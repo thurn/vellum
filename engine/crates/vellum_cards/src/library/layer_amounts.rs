@@ -178,6 +178,7 @@ const LAND_ENTERED: &[Scenario] = &[
 /// though it is a Villain itself, and nor does an opponent's.
 const ANOTHER: &[Scenario] = &[
     Scenario::new("Another Villain you control keeps Doc Ock from being a target")
+        .interaction(&[names::KRAVENS_CATS, names::DOOM_BLADE])
         .battlefield(P0, &[DOC_OCK, names::KRAVENS_CATS])
         .battlefield(P1, &[names::SWAMP, names::SWAMP])
         .hand(P1, &[names::DOOM_BLADE])
@@ -189,6 +190,7 @@ const ANOTHER: &[Scenario] = &[
             ME.controls(names::KRAVENS_CATS, 0),
         ]),
     Scenario::new("An opponent's Villain does not give Doc Ock hexproof")
+        .interaction(&[names::KRAVENS_CATS, names::DOOM_BLADE])
         .battlefield(P0, &[DOC_OCK])
         .battlefield(P1, &[names::KRAVENS_CATS, names::SWAMP, names::SWAMP])
         .hand(P1, &[names::DOOM_BLADE])
@@ -207,10 +209,12 @@ const ANOTHER: &[Scenario] = &[
 /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
 const GREATEST_MANA_VALUE: &[Scenario] = &[
     Scenario::new("Kraven's power is the greatest mana value among your permanents")
+        .interaction(&[names::HILL_GIANT_HERDGORGER])
         .battlefield(P0, &[KRAVEN, names::FOREST])
         .battlefield(P1, &[names::HILL_GIANT_HERDGORGER])
         .actions(&[ME.pt(KRAVEN, 3, 4)]),
     Scenario::new("Kraven's power counts the mana value of a token copy")
+        .interaction(&[names::SPITTING_IMAGE, names::JUGGERNAUT])
         .battlefield(
             P0,
             &[
