@@ -371,11 +371,7 @@ fn evidence(rows: &[&Repair], routes: &BTreeMap<String, FindingRoute>) -> String
     // One command starts the family's engines once, however many checks it names, so a ticket
     // with several checks asks for them together.
     let (check, outcome, together) = match rows {
-        [row] => (
-            row.failure.key.check.to_string(),
-            "the check passes",
-            "",
-        ),
+        [row] => (row.failure.key.check.to_string(), "the check passes", ""),
         _ => (
             "<check> <check>...".to_owned(),
             "every check passes",
