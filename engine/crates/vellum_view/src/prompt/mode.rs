@@ -373,10 +373,9 @@ impl Mode {
             .iter()
             .flat_map(|way| &way.captions)
             .any(|caption| {
-                caption
-                    .casting
-                    .as_ref()
-                    .is_some_and(|cost| matches!(cost.kind, CastingName::Kicker | CastingName::Gift))
+                caption.casting.as_ref().is_some_and(|cost| {
+                    matches!(cost.kind, CastingName::Kicker | CastingName::Gift)
+                })
             })
         {
             view.subtitle = Msg::prompt_way_options();

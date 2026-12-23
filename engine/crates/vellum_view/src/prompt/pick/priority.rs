@@ -11,8 +11,8 @@ use crate::prompt::wording::{PassLeads, pass_words};
 use crate::prompt::{ButtonId, Click, Marked, PromptButton, PromptView, ShapeBody, TapPreview};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    Candidate, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side, hand_face,
-    own_activated,
+    Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
+    hand_face, own_activated,
 };
 use crate::script::{Mark, Subject};
 
@@ -156,7 +156,7 @@ impl Priority {
         for card in &mut cards {
             card.ways = without_redundant_payment(decision, &card.ways);
             card.ways = in_face_order(table, decision, card.slot, std::mem::take(&mut card.ways));
-            card.ways = with_declined_gift(decision, std::mem::take(&mut card.ways));
+            card.ways = with_declined_gift(&decision.candidates, std::mem::take(&mut card.ways));
             card.taps = default_taps(decision, &card.ways);
         }
         // Either of two interchangeable cards uses the one the engine offers for both.
@@ -340,10 +340,10 @@ impl Priority {
 /// gives it a legal target, after the face that promises none, dimmed: so a click opens the
 /// choice, and the player sees that the cast promises a gift. Any other ways are as they were.
 /// A spell that can be cast only without the promise has one way, and a click casts it.
-fn with_declined_gift(decision: &DecisionView, mut ways: Vec<Way>) -> Vec<Way> {
+fn with_declined_gift(candidates: &[CandidateView], mut ways: Vec<Way>) -> Vec<Way> {
     let cast = |way: &Way| match *way {
         Way::Offered { index, .. } => {
-            let candidate = &decision.candidates[usize::from(index)];
+            let candidate = &candidates[usize::from(index)];
             match &candidate.option {
                 Candidate::Cast {
                     face,
@@ -487,4 +487,56 @@ fn in_face_order<L: Layout>(
     };
     ways.extend(offered.into_iter().filter(|way| !shown(way)));
     ways
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A cast of the card in slot 1, with its gift promised if `gives`.
+    fn cast(gives: bool) -> CandidateView {
+        let gift = CastingCost {
+            kind: CastingName::Gift,
+            mana: "a card".to_owned(),
+        };
+        CandidateView {
+            label: Msg::literal("Cast"),
+            option: Candidate::Cast {
+                slot: ObjectId(1),
+                face: 0,
+                costs: Vec::new(),
+                casting_costs: gives.then_some(gift).into_iter().collect(),
+                pays_nothing_more: false,
+            },
+            payments: Vec::new(),
+            blocks: Vec::new(),
+            nth: None,
+            text: None,
+            targets: Vec::new(),
+        }
+    }
+
+    /// The ways of the card where `candidates` are all its casts: for each, whether it can be
+    /// chosen.
+    fn choosable(candidates: &[CandidateView]) -> Vec<bool> {
+        let offered = (0..candidates.len())
+            .map(|index| Way::Offered {
+                index: u16::try_from(index).unwrap(),
+                level: None,
+                keyword: None,
+            })
+            .collect();
+        (with_declined_gift(candidates, offered).iter())
+            .map(|way| matches!(way, Way::Offered { .. }))
+            .collect()
+    }
+
+    /// Long River's Pull may target a noncreature spell only if its gift is promised, so with
+    /// no creature spell to counter its cast without the gift is shown dimmed.
+    #[test]
+    fn a_spell_castable_only_with_its_gift_shows_the_other_cast_dimmed() {
+        assert_eq!(choosable(&[cast(true)]), [false, true]);
+        assert_eq!(choosable(&[cast(false)]), [true]);
+        assert_eq!(choosable(&[cast(false), cast(true)]), [true, true]);
+    }
 }

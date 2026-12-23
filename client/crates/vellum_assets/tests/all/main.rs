@@ -9,6 +9,7 @@ mod cache_cap;
 mod card_glyph_coverage;
 mod faces;
 mod frame;
+mod gift_line;
 mod glyphs;
 mod leftovers;
 mod light;
