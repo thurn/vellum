@@ -507,7 +507,7 @@
     {
       "kind": "settled",
       "name": "A card you may cast from outside your hand",
-      "rule": "While you may cast a card from your graveyard (flashback, escape, or a permanent that lets you) or from exile (Ragavan, Elite Spellbinder, adventures, or warp), it lies at the right end of your hand's fan, after the cards in your hand and with exile cards after graveyard cards. A gap of about one card's spacing separates these cards from the cards in your hand, as in Arena; a crowded fan narrows the gap before it would scroll a card out of view or add a row. A card on an adventure wears an open-book badge in its top-left corner, and a warped card wears a warp badge; a warped card that cannot be cast until a later turn waits there without the playable outline. A graveyard card wears a solid purple outline just outside its edge in both tiers, with rising pale violet wisps in Enhanced and a breathing violet halo in Baseline. The player asked for the purple outline (Arena marks the card only with violet smoke, leaving the cyan outline for whether it can be played); dark wisps mark an exiled card in Enhanced (breathing halo in Baseline). The cyan outline still shows whether you can play it now. The card flies into the fan when it gains permission (or directly from the library when exiled with permission) and flies back onto its pile when it loses permission. An exiled card that cannot be cast, such as an exiled land, stays in the exile pile. A card stays in the fan without the outline while its permission lasts but it cannot be played now, as a graveyard land does once the turn's land plays are used. A card the opponent may cast or play from their own graveyard, such as a land under Icetill Explorer, lies face up at the end of their hand row, set apart by the same gap, with the same purple outline and violet wisps, and leaves from there when they play it. The opponent's castable exile cards stay on their pile. Hovering an exiled card shows \"Entered Exile this turn.\" when it entered exile on the current turn, and \"May Play Until End of Turn\" when an until-end-of-turn permission applies. Hovering a playable exiled card in your hand fan shows the permission in a tooltip above the raised card.",
+      "rule": "While you may cast a card from your graveyard (flashback, escape, or a permanent that lets you) or from exile (Ragavan, Elite Spellbinder, adventures, or warp), it lies at the right end of your hand's fan, after the cards in your hand and with exile cards after graveyard cards. A gap of about one card's spacing separates these cards from the cards in your hand, as in Arena; a crowded fan narrows the gap before it would scroll a card out of view or add a row. A card on an adventure wears an open-book badge in its top-left corner, a warped card wears a warp badge, and an airbent card wears an airbend badge; a warped card that cannot be cast until a later turn waits there without the playable outline. A graveyard card wears a solid purple outline just outside its edge in both tiers, with rising pale violet wisps in Enhanced and a breathing violet halo in Baseline. The player asked for the purple outline (Arena marks the card only with violet smoke, leaving the cyan outline for whether it can be played); dark wisps mark an exiled card in Enhanced (breathing halo in Baseline). The cyan outline still shows whether you can play it now. The card flies into the fan when it gains permission (or directly from the library when exiled with permission) and flies back onto its pile when it loses permission. An exiled card that cannot be cast, such as an exiled land, stays in the exile pile. A card stays in the fan without the outline while its permission lasts but it cannot be played now, as a graveyard land does once the turn's land plays are used. A card the opponent may cast or play from their own graveyard, such as a land under Icetill Explorer, lies face up at the end of their hand row, set apart by the same gap, with the same purple outline and violet wisps, and leaves from there when they play it. The opponent's castable exile cards stay on their pile. Hovering an exiled card shows \"Entered Exile this turn.\" when it entered exile on the current turn, and \"May Play Until End of Turn\" when an until-end-of-turn permission applies. Hovering a playable exiled card in your hand fan shows the permission in a tooltip above the raised card.",
       "arena": {
         "does": "When Past in Flames or Emry grants permission from the graveyard, the cards fly into the right end of the hand fan wrapped in drifting violet smoke over the cyan playable outline. A gap of about a card's width separates them from the cards in hand: with Icetill Explorer, Forest and Wasteland from the graveyard stand well right of Willowrush Verge. When Ragavan exiles a nonland card, it flies from the opponent's library directly to the right end of the hand row with dark wisps and the cyan outline; an exiled land stays in the opponent's exile pile; hovering a card exiled by the opponent's Ragavan shows \"Entered Exile this turn.\" and \"May Play Until End of Turn\". After Expressive Iteration, Inti sits at the right of the hand with dark wisps before being cast. A warped Quantum Riddler waits at the right end of the hand row in purple wisps until a later turn, and Brazen Borrower waits there after Petty Theft resolves with a yellow open-book badge at its top-left until its creature half is cast. With Icetill Explorer, the graveyard's lands (Wasteland, Forest) join the right end of the hand fan in violet wisps with the cyan outline, Wasteland returns there as soon as it is sacrificed, and once the turn's land plays are used the lands stay at the end of the fan in wisps without the outline. The opponent's playable graveyard lands lie face up in violet wisps among the face-down cards of their hand at the top of the table, and a land they play from the graveyard leaves from there, turns face up large near the middle and drops into their land row.",
         "evidence": [
@@ -1436,6 +1436,36 @@
           {
             "recording": "y1U1ASq94mY",
             "time": "17:45.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Airbend",
+      "rule": "As airbend resolves, rings of wind circle the permanent, which then turns up whole, lifts, tilts and flies off with a white streak behind it, in about 1.4 s. Several leave together. A card you own lands at the right end of your hand's fan, and an opponent's card on their exile pile, where Arena flies it to the edge of their hand. A token fades out at the top of its lift, and a land ends on the pile. A spell airbent from the stack leaves the same way, from its place there, and does not break up as a countered spell does. While the card may be cast from exile it wears a badge of two curling lines of wind in its top-left corner, shows its owner what casting it costs now, and in the fan its hover shows \"Airbend\" with its reminder above the raised card. An opponent sees the badge and no cost. It leaves for the stack with a short burst of the same wind.",
+      "arena": {
+        "does": "White rings close round the permanent, the whole card appears, lifts and swings to its owner's side of the table with a ribbon of wind behind it. The player's own Appa, Steadfast Guardian lands at the right end of the hand, wears a gold badge of three spirals, shows its cost above it, and leaves for the stack in a burst of white wind. The opponent's card ends beside their portrait. The reminder panel reads \"Airbend\" over \"To airbend a permanent or card, exile it. If a card is exiled this way, its owner may cast it from exile by paying {2} rather than paying its mana cost.\"",
+        "evidence": [
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "1:44.0"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:11.5"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:38.0"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:39.2"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "16:55.5"
           }
         ]
       }
@@ -5068,7 +5098,7 @@
   "verbs": [
     {
       "name": "fly",
-      "shows": "A card travels from where it is to its new place, and flashes as it lands on the battlefield, unless it is a land played from a hand: a land played, a spell cast, a permanent spell resolving, a draw, a discard, an aura onto its permanent. One whose face changes turns over on the way, top over bottom and seen in depth: a spell begins to tip away as it clears the hand, is edge-on about two fifths of the way along, leaning a little off level, lies flat with its face up about a sixth of a second after it began to tip, and flies the rest of its way face up, a drawn card turns over as it leaves the library and flies face up, and one that lay the other way up the table never spins round besides. A card you draw flies from the library across the table to a place beside the stack, where one drawn alone is held up large to be read, sinking a little, and then drops into the right end of the hand; each of several drawn together sweeps past that place without stopping and comes down into the hand, which has made room for them all as the first left. A card that comes to a hand joins its right end, and keeps its place there. The cards that stay in a hand as one joins or leaves it move to their new places in about a sixth of a second, slowing into them, as the change happens: as a drawn card leaves the library, and as a card cast or played leaves the hand. A card that lands face down the other way up the table, as the opponent's draw does, leaves the way up it will lie. A spell cast leaves the straight line in a shallow arc that bows toward its controller's edge of the table. A permanent resolving, either player's, is thrown up off the stack: it is smaller in its first frame, rises up the screen at once, crosses most of the way to its place at that height, half way across after a quarter of its time, and then drops onto its place, shrinking as it comes down. The player's own land glides straight to its place. The opponent's land leaves its slot face up, leans as it swings down and right past their life badge, then levels out and glides back into the land row. Its shadow separates during the swing and fades as the card settles. A permanent waits on the stack until the flare of the mana that paid for it has gone, and then leaves.",
+      "shows": "A card travels from where it is to its new place, and flashes as it lands on the battlefield, unless it is a land played from a hand: a land played, a spell cast, a permanent spell resolving, a draw, a discard, an aura onto its permanent. One whose face changes turns over on the way, top over bottom and seen in depth: a spell begins to tip away as it clears the hand, is edge-on about two fifths of the way along, leaning a little off level, lies flat with its face up about a sixth of a second after it began to tip, and flies the rest of its way face up, a drawn card turns over as it leaves the library and flies face up, and one that lay the other way up the table never spins round besides. A card you draw flies from the library across the table to a place beside the stack, where one drawn alone is held up large to be read, sinking a little, and then drops into the right end of the hand; each of several drawn together sweeps past that place without stopping and comes down into the hand, which has made room for them all as the first left. A card that comes to a hand joins its right end, and keeps its place there. The cards that stay in a hand as one joins or leaves it move to their new places in about a sixth of a second, slowing into them, as the change happens: as a drawn card leaves the library, and as a card cast or played leaves the hand. A card that lands face down the other way up the table, as the opponent's draw does, leaves the way up it will lie. A spell cast leaves the straight line in a shallow arc that bows toward its controller's edge of the table. A permanent resolving, either player's, is thrown up off the stack: it is smaller in its first frame, rises up the screen at once, crosses most of the way to its place at that height, half way across after a quarter of its time, and then drops onto its place, shrinking as it comes down. The player's own land glides straight to its place. The opponent's land leaves its slot face up, leans as it swings down and right past their life badge, then levels out and glides back into the land row. Its shadow separates during the swing and fades as the card settles. A permanent waits on the stack until the flare of the mana that paid for it has gone, and then leaves. An airbent card is held where it lies while wind circles it, turns up whole, lifts up the screen, tilts, and swings down to the right end of its owner's hand fan, or shrinks onto the opponent's exile pile, with a white streak behind it.",
       "arena": {
         "does": "A played land glides from where it is released to its slot in about 0.3 s, gathering speed, and lands with no flash. The opponent's land leaves their hand face up, leans as it moves down and right, and reaches about two thirds of the table's width and three tenths of its height after a quarter second. It levels out, and glides left and up into its slot about 0.6 s after it left, with no flash. The opponent's spell leaves their hand as a card back and is face up when it reaches the stack, about 0.4 s; the player's own flies from where it is released in about 0.35 s. A resolving permanent, either player's, is the smaller battlefield card one frame after it leaves the stack, rises up the screen by about a fifth of the table's height within 0.1 s, crosses to above its slot at that height and drops onto it, about 0.5 s in all, and the slot flashes. A drawn card leaves the library at the lower left leaning a little, turns face up within about 0.2 s at the size it had there, flies right across the table to a place beside the stack growing as it comes, holds there about 0.2 s and drops into the right end of the hand, about 1.1 s in all; three drawn by one spell leave a quarter second apart and fly the same way with no hold, about 0.7 s each. A discard drops to the graveyard at hand size in about 0.2 s.",
         "evidence": [
@@ -5218,6 +5248,18 @@
           "stagger": null,
           "curve": "ease-in-out"
         },
+        "airbent": {
+          "duration": 1400,
+          "delay": null,
+          "stagger": 0,
+          "curve": "none"
+        },
+        "airbent card cast": {
+          "duration": 800,
+          "delay": null,
+          "stagger": null,
+          "curve": "ease-in-out"
+        },
         "opponent exile from hand": {
           "duration": 833,
           "delay": null,
@@ -5342,6 +5384,26 @@
           "case": "exile to stack"
         },
         {
+          "effect": "airbend",
+          "when": "start",
+          "case": "airbent"
+        },
+        {
+          "effect": "airbend-trail",
+          "when": "start",
+          "case": "airbent"
+        },
+        {
+          "effect": "airbend-cast",
+          "when": "start",
+          "case": "airbent card cast"
+        },
+        {
+          "effect": "stack-enter",
+          "when": "end",
+          "case": "airbent card cast"
+        },
+        {
           "effect": "settle",
           "when": "end",
           "into": "battlefield",
@@ -5444,7 +5506,7 @@
     },
     {
       "name": "vanish",
-      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand (except for a web-slinging cost, which has a flight), or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together. In a run of more than two abilities resolving one after another, with no spell cast and no new step of the turn between them, every step after the second resolution plays faster, a quarter again faster with each resolution up to twice the usual pace (`chain`).",
+      "shows": "A card or an ability goes from where it is with no flight, and a card is at its new place as it is gone: destroyed, exiled, sacrificed, countered, returned to a hand (except for a web-slinging cost, which has a flight), or done resolving. Its step is its going alone; what it left room for closes up after, as one move even where the going is a cut, and where nothing does the next thing follows at once. A permanent that a resolving spell or ability targets and destroys is first struck by a bolt in that spell's colors, which flashes as it leaves the spell, flies to the permanent on a low arc with a trail of sparks, and flashes on it as it lands; the permanent then goes as a destroyed one does. A sweep dissolves the affected permanents in place together. In a run of more than two abilities resolving one after another, with no spell cast and no new step of the turn between them, every step after the second resolution plays faster, a quarter again faster with each resolution up to twice the usual pace (`chain`). An airbent token is held in the wind as a card is, lifts, and fades out in the air.",
       "arena": {
         "does": "A destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes, and a returned one glows and is gone; none flies to a pile or a hand. A countered spell crumbles on the stack. A resolved instant darkens and dissolves there, or shrinks into its graveyard. A finished ability is gone between two frames. A spell that targets and destroys a permanent first fires a bolt in its colors from the stack: a flash on the spell, about 0.28 s of flight, and a white flash with sparks and licks of light on the permanent, which then breaks up. Wrath of the Skies clears the affected cards together after the energy payment. In a long run of resolutions the later ones go quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack to its damage, and each of ten storm copies of Tendrils of Agony in a row about 1.2 to 1.5 s.",
         "evidence": [
@@ -5549,6 +5611,12 @@
           "stagger": null,
           "curve": "none"
         },
+        "airbent": {
+          "duration": 1400,
+          "delay": 0,
+          "stagger": 0,
+          "curve": "none"
+        },
         "bounced": {
           "duration": 300,
           "delay": null,
@@ -5644,6 +5712,11 @@
           "effect": "warp",
           "when": "start",
           "case": "warped"
+        },
+        {
+          "effect": "airbend",
+          "when": "start",
+          "case": "airbent"
         },
         {
           "effect": "web",
@@ -6827,6 +6900,71 @@
           {
             "recording": "EyXrltZ1IBE",
             "time": "5:48.83"
+          }
+        ]
+      }
+    },
+    {
+      "name": "airbend",
+      "shows": "Thin pale rings of wind race round an airbent card where it lies for about half a second, over faint mist, then close to one bright circle at its edge as it leaves the table. Baseline and reduced motion show no rings.",
+      "layer": "over",
+      "values": {
+        "duration": 560,
+        "delay": null,
+        "curve": "linear"
+      },
+      "arena": {
+        "does": "White rings of wind on wide tilted ellipses sweep round the permanent and close to a bright circle in about 0.4 s, and the whole card then appears in its place and lifts.",
+        "evidence": [
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:13.1"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:38.0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "airbend-trail",
+      "shows": "A white streak follows an airbent card from the table to its owner's hand fan or exile pile. Baseline and reduced motion show the flight without it.",
+      "layer": "over",
+      "values": {
+        "duration": 1400,
+        "delay": null,
+        "curve": "linear"
+      },
+      "arena": {
+        "does": "A white ribbon of wind follows the card's path across the table, a moment behind it.",
+        "evidence": [
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:14.1"
+          },
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:38.8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "airbend-cast",
+      "shows": "The same wind in a short burst round an airbent card as it leaves its owner's hand fan or exile pile to be cast. Baseline and reduced motion show no rings.",
+      "layer": "over",
+      "values": {
+        "duration": 320,
+        "delay": null,
+        "curve": "linear"
+      },
+      "arena": {
+        "does": "White wind bursts from the card as it leaves the hand for the stack.",
+        "evidence": [
+          {
+            "recording": "VD56jU2JIbo",
+            "time": "9:39.2"
           }
         ]
       }

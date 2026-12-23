@@ -670,6 +670,12 @@
       "at": "end",
       "shows": "(Stuffy Doll) Choose a player."
     },
+    "Airbend": {
+      "recording": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana",
+      "seat": "opponent",
+      "at": "view:4",
+      "shows": "card \"Serra Angel\" lies in its owner's hand fan with the airbend badge."
+    },
     "Firebending": {
       "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
       "at": "end",

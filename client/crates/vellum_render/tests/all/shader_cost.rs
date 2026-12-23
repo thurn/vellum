@@ -52,7 +52,7 @@ const ENHANCED_UNLIT_SHADERS: [&str; 8] = [
     "shade_box_shadow",
 ];
 /// The procedural Enhanced VFX functions, each with the name its counts go under.
-const VFX_MATERIALS: [(&str, &str); 64] = [
+const VFX_MATERIALS: [(&str, &str); 65] = [
     ("shade_attacker_chevron", "vfx_chevron"),
     ("shade_blocker_shield", "vfx_shield"),
     ("shade_line_ribbon", "vfx_line_ribbon"),
@@ -113,6 +113,7 @@ const VFX_MATERIALS: [(&str, &str); 64] = [
     ("shade_defeat", "vfx_defeat"),
     ("shade_player_protection", "vfx_player_protection"),
     ("shade_warp", "vfx_warp"),
+    ("shade_wind_rings", "vfx_wind_rings"),
     ("shade_art_loading", "vfx_art_loading"),
     ("shade_water_ring", "vfx_water_ring"),
     ("shade_water_wave", "vfx_water_wave"),

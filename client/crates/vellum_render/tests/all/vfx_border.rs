@@ -238,6 +238,7 @@ fn sweep(kind: Vfx) -> Option<Sweep> {
         | Vfx::MillEnd
         | Vfx::Shuffle
         | Vfx::Warp
+        | Vfx::WindRings
         | Vfx::FireBurst
         | Vfx::Web
         | Vfx::Cycle => Sweep::once(1, 1.0),

@@ -236,6 +236,10 @@
       "samples": 0,
       "expressions": 360
     },
+    "vfx_wind_rings": {
+      "samples": 0,
+      "expressions": 600
+    },
     "vfx_warp": {
       "samples": 0,
       "expressions": 420

@@ -6,7 +6,9 @@
 use crate::common::{MS, empty_frame, frame, show};
 use game_table::table::labels::ABILITY_ROLE;
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{ObjectId, PlayerView, Side, StackItem, Why, ZoneName};
+use vellum_protocol::protocol::{
+    ExileCastKind, ObjectId, PlayerView, Side, StackItem, Why, ZoneName,
+};
 
 use game_play::play::Show;
 use game_play::play::record::ScriptRecord;
@@ -475,4 +477,69 @@ fn a_hand_a_card_vanishes_from_closes_up_over_the_step() {
         );
     }
     assert_eq!(record.end, step.to, "nothing waits after the step");
+}
+
+/// Airbend: the card is held where it lies while wind circles it, rises up the window and ends
+/// where it rests in exile. A token is held as long, rises, and is gone.
+#[test]
+fn an_airbent_card_is_held_then_lifted_and_a_token_fades_in_the_air() {
+    use ZoneName::{Battlefield, Exile};
+    let start = table();
+    let angel = slot(&start.view, Battlefield, Side::YOU, "Serra Angel");
+    let mut token = leaves(&start, angel, Battlefield, Exile, Why::Airbent);
+    token.view.objects.retain(|object| object.slot != angel);
+    let mut card = token.clone();
+    let mut record = (start.view.objects.iter())
+        .find(|object| object.slot == angel)
+        .expect("the angel's record")
+        .clone();
+    record.zone = Exile;
+    record.exile_cast_kind = Some(ExileCastKind::Airbend);
+    record.castable_from_exile = true;
+    card.view.objects.push(record.clone());
+    let step = |update: &mut GameUpdate, act: Act| {
+        update.view.script.as_mut().expect("a script").beats[0][0].act = act;
+    };
+    step(
+        &mut card,
+        Act::Fly {
+            from: Battlefield,
+            why: Why::Airbent,
+            object: record,
+            at: None,
+            item: None,
+            origin: None,
+        },
+    );
+    step(
+        &mut token,
+        Act::Vanish {
+            subject: Subject::Object { slot: angel },
+            from: Battlefield,
+            why: Why::Airbent,
+            object: None,
+            at: None,
+        },
+    );
+    for (verb, update) in [(Verb::Fly, card), (Verb::Vanish, token)] {
+        assert_eq!(case_of(&start, &update).as_deref(), Some("airbent"));
+        let (show, moments) = play(&[start.clone(), update], Some(angel));
+        plays_cleanly(&show, verb, "airbent");
+        let script = last(&show);
+        let step = script.steps.last().expect("a step");
+        let began = script.start.expect("it started") + step.from;
+        let pose = |ms: u64| {
+            at(&moments, began + ms * MS)
+                .card
+                .expect("the card is drawn")
+        };
+        let lay = pose(0);
+        assert_eq!(pose(480).position, lay.position, "{verb:?} holds");
+        // Its height above the table: along the table it also moves by how near the camera is.
+        let up = |pose: Pose| pose.position.z - lay.position.z;
+        assert!(up(pose(850)) > 20.0, "{verb:?} rises: {}", up(pose(850)));
+        if verb == Verb::Vanish {
+            assert!(pose(1_300).opacity < 0.5, "the token fades");
+        }
+    }
 }

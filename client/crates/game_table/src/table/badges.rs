@@ -30,7 +30,7 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SADDLED, SHIELD, STUN, WARP, WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SADDLED, SHIELD, STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -105,6 +105,7 @@ pub struct Badges {
     book: Option<Sprite>,
     warp: Option<Sprite>,
     web: Option<Sprite>,
+    airbend: Option<Sprite>,
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
@@ -207,6 +208,7 @@ impl Badges {
             (BOOK, &mut self.book),
             (WARP, &mut self.warp),
             (WEB, &mut self.web),
+            (AIRBEND, &mut self.airbend),
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
             (SADDLED, &mut self.saddled),
@@ -352,6 +354,7 @@ impl Badges {
             let icon = match (object.zone, object.exile_cast_kind) {
                 (ZoneName::Exile, Some(ExileCastKind::Adventure)) => Some(self.book),
                 (ZoneName::Exile, Some(ExileCastKind::Warp)) => Some(self.warp),
+                (ZoneName::Exile, Some(ExileCastKind::Airbend)) => Some(self.airbend),
                 (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
                     Some(self.book)
                 }

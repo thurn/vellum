@@ -443,6 +443,9 @@ impl Builder<'_> {
         let goes = match from {
             ZoneName::Nowhere => false,
             _ if to == ZoneName::Stack || to == ZoneName::Battlefield => false,
+            // An airbent card is lifted by the wind and flies to where it lies in exile, from
+            // the battlefield and from the stack alike (`VD56jU2JIbo` 9:12.9, 9:38.0).
+            _ if to == ZoneName::Exile && why == Why::Airbent => false,
             // The creature a web-slinging cost returns flies to its owner's hand out of the web
             // (UI Conventions, "Web-slinging"); any other permanent returned to a hand vanishes.
             ZoneName::Battlefield if to == ZoneName::Hand => {

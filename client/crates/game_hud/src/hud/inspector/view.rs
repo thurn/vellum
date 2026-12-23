@@ -19,15 +19,15 @@ use vellum_messages::Msg;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{
-    CastDuration, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation, PlayerView,
-    RefusalView, Side as SeatSide, StackItem, ZoneName,
+    Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation, PlayerView, RefusalView,
+    Side as SeatSide, StackItem, ZoneName,
 };
 
 use game_table::{faces::FaceList, profiles::Profile, table::HudAnchor};
 use kit_base::data::Card;
 use kit_base::data::profiles::Inspector;
 use kit_base::tokens::{color, size, space, type_style};
-use kit_frame::frame::{Anchor, ElementId, Role};
+use kit_frame::frame::Role;
 use kit_ui::element::{Align, Direction, Element, Shown, column, floats, row, text};
 use kit_ui::input::{FaceId, FaceSize, Rect};
 use kit_ui::layout::{FloatLook, Layer};
@@ -89,31 +89,6 @@ pub(super) fn show_player_protection(layer: &mut Layer, profile: Profile<'_>, si
     );
 }
 
-/// Shows the play permission above a raised card without opening a second card face.
-pub(super) fn show_permission_tip(
-    layer: &mut Layer,
-    profile: Profile<'_>,
-    inspected: &Inspected,
-    words: &Words,
-) {
-    let label = words.format(&Msg::hud_inspector_may_play());
-    let half_width = profile.window().size.width / 2.0;
-    let mut tip = tip_label(label.clone())
-        .name(&label)
-        .max_width(half_width)
-        .passes(true);
-    tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
-    layer.float(floats::INSPECTOR, Some(tip));
-    let inward = if inspected.x >= half_width { 1.0 } else { 0.0 };
-    let anchor = Anchor::new(
-        ElementId(u32::from(inspected.slot.0)),
-        Vec2::new(0.5, 0.0),
-        Vec2::new(inward, 1.0),
-        -Vec2::Y * space::S,
-    );
-    layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
-}
-
 /// The card the pointer is over, which the inspector shows, and what decides where it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Inspected {
@@ -135,8 +110,8 @@ pub struct Inspected {
     /// Why the open decision refused the click on it, while the pointer has stayed on it
     /// since (`Client::refuse_click`).
     pub refusal: Option<RefusalView>,
-    /// The raised card in the hand fan only needs the permission line.
-    pub(super) permission_tip: bool,
+    /// The raised card in the hand fan only needs the words of its permission.
+    pub(super) permission_tip: Option<super::permission::PermissionTip>,
 }
 
 /// The word at the permanent that holds its controller's opponents to sorcery speed: the web's
@@ -623,15 +598,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         }
     }
     lines.extend((object.phased_out).then(|| words.format(&Msg::hud_inspector_phased_out())));
-    if object.zone == ZoneName::Exile {
-        lines.extend(
-            object
-                .entered_exile_this_turn
-                .then(|| words.format(&Msg::hud_inspector_entered_exile())),
-        );
-        let eot = object.exile_permission == Some(CastDuration::EndOfTurn);
-        lines.extend(eot.then(|| words.format(&Msg::hud_inspector_may_play())));
-    }
+    super::permission::add_lines(object, words, &mut lines);
     if object.zone == ZoneName::Battlefield {
         if object.owner != object.controller {
             let owner = match object.owner {

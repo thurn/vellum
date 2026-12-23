@@ -25,7 +25,7 @@ mod objects;
 pub(super) mod players;
 
 use objects::{
-    class_bars, combat_view, cost_in_hand, counter_views, designations, face_down_ward,
+    class_bars, combat_view, cost_to_cast, counter_views, designations, face_down_ward,
     saga_chapters,
 };
 use players::{companion_payer, player_state};
@@ -603,7 +603,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         }),
         devotion: objects::devotion(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
-        cost: cost_in_hand(t, obs, slot),
+        cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
         attached_to: o.attached_to().map(ObjectId::of),
         exiled_by: obs.memos(slot).exiled_until().map(ObjectId::of),

@@ -11,10 +11,9 @@ use kit_ui::layout::{FloatLook, Layer};
 use std::convert::Infallible;
 use vellum_protocol::DecisionId;
 use vellum_protocol::prompt::{PromptView, Purpose};
-use vellum_protocol::protocol::{
-    CastDuration, ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName,
-};
+use vellum_protocol::protocol::{ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName};
 
+mod permission;
 mod place;
 mod view;
 use place::place_inspector_corner;
@@ -146,7 +145,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             state.inspected_now(self.frame, (view, self.faces), self.prompt, self.decision)
         });
         if let Some(inspected) = &mut inspected
-            && !inspected.permission_tip
+            && inspected.permission_tip.is_none()
         {
             inspected.controls = gather_controls(&mut state.controls, self.frame, self.layer);
         }
@@ -156,8 +155,8 @@ impl StateUpdate<Inspector> for Draw<'_> {
         if !state.refresh(inspected) && !player_changed {
             return (false, [None, None]);
         }
-        if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip) {
-            view::show_permission_tip(self.layer, self.profile, inspected, self.words);
+        if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip.is_some()) {
+            permission::show_permission_tip(self.layer, self.profile, inspected, self.words);
             return (true, [None, None]);
         }
         if let Some((inspected, mut inputs)) =
@@ -369,14 +368,11 @@ impl Inspector {
         let face_down = element.state.has(StateBits::FACE_DOWN);
         let refusal = self.refusal_of(slot, decision).cloned();
         let object = view.objects.iter().find(|object| object.slot == slot);
-        let permission_tip = zone == ZoneName::Hand
-            && pinned.is_none()
-            && refusal.is_none()
-            && !face_down
-            && object.is_some_and(|object| {
-                object.zone == ZoneName::Exile
-                    && object.exile_permission == Some(CastDuration::EndOfTurn)
-            });
+        let permission_tip = object
+            .filter(|_| {
+                zone == ZoneName::Hand && pinned.is_none() && refusal.is_none() && !face_down
+            })
+            .and_then(permission::PermissionTip::of);
         let read = match zone {
             ZoneName::Battlefield | ZoneName::Stack => true,
             // An opponent's commander lies face up at the end of their hand row, and is read
@@ -384,7 +380,9 @@ impl Inspector {
             ZoneName::Hand if side != Some(Side::YOU) => {
                 !face_down && object.is_some_and(|object| object.zone == ZoneName::Command)
             }
-            ZoneName::Hand => face_down || pinned.is_some() || refusal.is_some() || permission_tip,
+            ZoneName::Hand => {
+                face_down || pinned.is_some() || refusal.is_some() || permission_tip.is_some()
+            }
             ZoneName::Graveyard | ZoneName::Exile | ZoneName::Library => {
                 element.state.has(StateBits::SHOWN) && !face_down
             }
@@ -400,13 +398,13 @@ impl Inspector {
             .or_else(|| faces.find(name))?;
         let card_x =
             || element.corners.iter().map(|corner| corner.x).sum::<f32>() / f32::from(4_u8);
-        let (x, origin, targets) = if permission_tip {
+        let (x, origin, targets) = if permission_tip.is_some() {
             // Keep the side chosen when hover began. The anchor follows the card's rise
             // without laying out the tooltip again.
             let x = self
                 .shown
                 .as_ref()
-                .filter(|shown| shown.permission_tip && shown.slot == slot)
+                .filter(|shown| shown.permission_tip.is_some() && shown.slot == slot)
                 .map_or_else(card_x, |shown| shown.x);
             (x, glam::Vec2::ZERO, Vec::new())
         } else {

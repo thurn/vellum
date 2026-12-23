@@ -2,7 +2,7 @@
 
 use vellum_protocol::protocol::{ObjectView, ZoneName};
 
-use crate::faces::{Faces, ListedFace};
+use crate::faces::{Faces, ListedFace, in_hand_fan};
 
 pub(super) struct CardLayers<'a> {
     pub listed: Option<&'a ListedFace>,
@@ -10,7 +10,8 @@ pub(super) struct CardLayers<'a> {
     pub full: Option<[u16; 2]>,
 }
 
-/// The hand and stack can show the full face. Look up the card only once when both
+/// The hand and stack can show the full face, and so can a card in the hand fan that lies in
+/// another zone, such as an airbent card, whose cost only the full face has. Look up the card only once when both
 /// sizes use its ordinary face. Changed faces and specific printings have their own
 /// fallback rules while the board layer loads.
 pub(super) fn card_layers<'a>(
@@ -19,7 +20,8 @@ pub(super) fn card_layers<'a>(
     stack_x: Option<u64>,
     full_size: bool,
 ) -> CardLayers<'a> {
-    let full_size = full_size && matches!(shown.zone, ZoneName::Hand | ZoneName::Stack);
+    let full_size =
+        full_size && (matches!(shown.zone, ZoneName::Hand | ZoneName::Stack) || in_hand_fan(shown));
     if full_size
         && shown.printing.is_none()
         && shown.token_printing.is_none()

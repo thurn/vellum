@@ -323,7 +323,7 @@ fn the_revealed_pill_stands_over_the_revealed_pile_and_its_cross_puts_it_away() 
 // cards in the hand fan.
 #[test]
 fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones() {
-    use vellum_protocol::protocol::CastDuration;
+    use vellum_protocol::protocol::{CastDuration, ExileCastKind};
 
     let mut view = table();
     let gy = view.card(ZoneName::Graveyard, Side::YOU, "Thirst for Discovery");
@@ -333,6 +333,9 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     exiled.exile_permission = Some(CastDuration::EndOfTurn);
     let later = view.card(ZoneName::Exile, Side::YOU, "Quantum Riddler");
     later.castable_from_exile_later = true;
+    let airbent = view.card(ZoneName::Exile, Side::YOU, "Delver of Secrets");
+    airbent.castable_from_exile = true;
+    airbent.exile_cast_kind = Some(ExileCastKind::Airbend);
     let theirs = view.card(ZoneName::Exile, Side::YOU, "Lightning Bolt");
     theirs.entered_exile_this_turn = true;
     theirs.exile_permission = Some(CastDuration::EndOfTurn);
@@ -351,6 +354,9 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
 
     hover(&mut page, "card \"Portable Hole\"");
     page.find("text \"May Play Until End of Turn\"");
+    assert!(inspector(&mut page).is_none());
+    hover(&mut page, "card \"Delver of Secrets\"");
+    page.find("region \"Airbend\"");
     assert!(inspector(&mut page).is_none());
 
     // An exiled card that the opponent may cast stays on the exile pile; opening the exile

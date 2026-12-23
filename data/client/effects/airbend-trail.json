@@ -1,0 +1,24 @@
+{
+  "name": "airbend-trail",
+  "target": "subject",
+  "layers": [
+    {
+      "kind": "streak",
+      "enhanced_only": true,
+      "lookback_ms": 300,
+      "width": 1.5,
+      "minimum": 0.5,
+      "tint": [176, 220, 240, 150],
+      "opacity": 0.8
+    },
+    {
+      "kind": "streak",
+      "enhanced_only": true,
+      "lookback_ms": 240,
+      "width": 0.7,
+      "minimum": 0.4,
+      "tint": [244, 252, 255, 235],
+      "opacity": 0.9
+    }
+  ]
+}

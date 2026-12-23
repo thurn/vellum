@@ -47,9 +47,10 @@ const SECTION_ICONS: [(&str, IconId); 6] = [
     ("Keyboard", icons::KEYBOARD),
 ];
 
-const MARK_ICONS: [(&str, IconId); 10] = [
+const MARK_ICONS: [(&str, IconId); 11] = [
     ("Lock", icons::LOCK),
     ("Book", icons::BOOK),
+    ("Airbend", icons::AIRBEND),
     ("Warp", icons::WARP),
     ("Earthbend", icons::EARTHBEND),
     ("Monstrous", icons::MONSTROUS),

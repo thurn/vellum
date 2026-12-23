@@ -5,8 +5,8 @@ use std::ptr;
 
 use super::{draws, draws_to_read};
 use crate::protocol::{
-    CardHandling, CardType, Counter, CounterAction, DesignationView, Facing, PaidCost, Side,
-    StackItem, Step as TurnStep, Why, ZoneName,
+    CardHandling, CardType, Counter, CounterAction, DesignationView, ExileCastKind, Facing,
+    PaidCost, Side, StackItem, Step as TurnStep, Why, ZoneName,
 };
 use crate::script::{
     Act, AffectTone, Arrow, Fact, Mark, Notice, Span, Stream, Subject, Table, Tally,
@@ -142,9 +142,17 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             } else {
                 "opponent spell cast"
             }),
+            // Read before the cast, while the card still lies in exile.
+            (ZoneName::Exile, ZoneName::Stack)
+                if (found.objects.get(&object.slot))
+                    .is_some_and(|card| card.exile_cast_kind == Some(ExileCastKind::Airbend)) =>
+            {
+                Some("airbent card cast")
+            }
             (ZoneName::Exile, ZoneName::Stack) => Some("exile to stack"),
             // Every other permanent returned to a hand vanishes and is at its new place at once.
             (ZoneName::Battlefield, ZoneName::Hand) => Some("web-slinging return"),
+            (_, ZoneName::Exile) if *why == Why::Airbent => Some("airbent"),
             (ZoneName::Stack, ZoneName::Battlefield) => Some("permanent resolves"),
             (ZoneName::Battlefield, ZoneName::Battlefield) => {
                 let before = found.objects.get(&object.slot)?.attached_to;
@@ -292,6 +300,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 Why::Counter => Some("countered"),
                 Why::Resolve => Some("resolved instant or sorcery"),
                 Why::Sacrifice => Some("sacrificed"),
+                Why::Airbent => Some("airbent"),
                 _ => None,
             }
         }

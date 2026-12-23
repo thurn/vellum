@@ -1,13 +1,14 @@
 //! What a verb writes for one step (`StepOut`), and what the verbs of a script have written so
 //! far (`Written`).
 
-use vellum_protocol::protocol::{PlayerDesignation, Side, StackItem};
+use vellum_protocol::protocol::{PlayerDesignation, Side, StackItem, Why, ZoneName};
 use vellum_protocol::script::{Act, Fact, Subject, Turn as TurnStep, Verb};
 
 use crate::hud::counts::{Count, CountChange};
 use crate::light::{SpanChange, StreakRun};
 use crate::notice::NoticeRun;
 use crate::play::{DesignationChange, TurnChange};
+use crate::verbs::vanish::lifts;
 use crate::verbs::{self, Interval};
 use game_table::table::{PileCount, Place, RecordAt, Turn, ZoneChange};
 use kit_base::pose::{Pose, Segment};
@@ -39,6 +40,11 @@ pub struct StepOut<'a> {
     pub(super) from: Option<Pose>,
     pub(super) to: Option<Pose>,
     pub(super) written: &'a mut Written,
+}
+
+/// Whether `act` is an airbent card going to exile.
+fn airbent(act: &Act) -> bool {
+    matches!(act, Act::Fly { why: Why::Airbent, object, .. } if object.zone == ZoneName::Exile)
 }
 
 impl StepOut<'_> {
@@ -188,6 +194,9 @@ impl StepOut<'_> {
             let slot = usize::from(object.slot.0);
             let at = match act.verb() {
                 Verb::Vanish | Verb::Streak => self.own.to,
+                // An airbent card lies as it was while wind circles it, and turns up, whole,
+                // as it leaves the table (`VD56jU2JIbo` 9:38.4).
+                Verb::Fly if airbent(act) => lifts(self.own),
                 _ => self.own.from,
             };
             self.written.turns.push(Turn {

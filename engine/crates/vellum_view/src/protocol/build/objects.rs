@@ -1,20 +1,27 @@
 //! Per-object subviews: hand costs, combat roles, and counters.
 
 use vellum_card::{Amount, Designation, Node, Players};
-use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object};
+use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object, Zone};
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId};
 
-pub(super) fn cost_in_hand<L: Layout>(
+/// What the card in `slot` would cost its caster now, when that differs from its printed cost:
+/// a card in the viewer's own hand, or one in exile that the viewer may cast. An opponent of
+/// the player who may cast it is shown no cost.
+pub(super) fn cost_to_cast<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
 ) -> Option<String> {
-    if obs.object(slot).owner() != Some(obs.viewer()) {
-        return None;
-    }
-    let cost = vellum_engine::cost_in_hand(obs.shown(), t, slot)?;
+    let object = obs.object(slot);
+    let cost = if object.zone() == Zone::Exile {
+        vellum_engine::cost_from_exile(obs.shown(), t, obs.viewer(), slot)
+    } else if object.owner() == Some(obs.viewer()) {
+        vellum_engine::cost_in_hand(obs.shown(), t, slot)
+    } else {
+        None
+    }?;
     Some(vellum_card::render::mana_text(
         cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
     ))
