@@ -5,6 +5,7 @@
 //! Target creature deals damage equal to its power to itself. If that creature is attacking,
 //! Wisecrack deals 2 damage to that creature's controller.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

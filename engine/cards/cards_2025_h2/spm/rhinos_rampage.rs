@@ -6,6 +6,7 @@
 //! controls. When excess damage is dealt to the creature an opponent controls this way, destroy up
 //! to one target noncreature artifact with mana value 3 or less.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
