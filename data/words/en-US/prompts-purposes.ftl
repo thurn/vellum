@@ -320,6 +320,16 @@ prompt-crew =
 prompt-saddle =
     .title = Saddle { $count }
 
+# Composed: no recording shows an attach choice. The words are the instruction's.
+prompt-attach =
+    .title = Attach { $what }.
+# Composed: as `prompt-attach`, where the filter is unknown.
+prompt-attach-unnamed = Attach an Equipment.
+prompt-attach-to =
+    .title = Attach { $name } to { $what }.
+# Composed: as `prompt-attach-to`, where the Equipment or the filter is unknown.
+prompt-attach-to-unnamed = Choose what to attach it to.
+
 # Arena: lD1ugQMKlDo 1:04:15.0, 1:06:08.0. One pick pays, with no Submit.
 prompt-station =
     .title = Tap a creature to add charge counters equal to its power.
