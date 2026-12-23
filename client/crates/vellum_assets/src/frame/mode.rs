@@ -166,8 +166,8 @@ pub(super) fn draw_declared_x(
 ) {
     let header = format!("X={x}");
     let mut lines = Vec::with_capacity(1 + printed.lines().count());
-    lines.push((header.as_str(), declared_x_style(style, paper)));
-    lines.extend(printed.lines().map(|line| (line, style)));
+    lines.push((header.as_str(), declared_x_style(style, paper), None));
+    lines.extend(printed.lines().map(|line| (line, style, None)));
     draw_lines(canvas, text, room, style.size, &lines);
 }
 
@@ -194,36 +194,38 @@ pub(super) fn draw_modes(
         .map(|line| line.strip_prefix("• ").unwrap_or(line))
         .collect();
     let header = declared_x.map(|x| format!("X={x}"));
-    let mut lines: Vec<_> = printed.lines().map(|line| (line, style)).collect();
-    let faint = mix(style.color, 0.38, paper);
+    let mut lines: Vec<_> = printed.lines().map(|line| (line, style, None)).collect();
+    let faint = mix(style.color, FADED, paper);
     if !(printed.lines()).any(|line| line.starts_with("• ") || line.starts_with("+ ")) {
         // No line is a mode, so `announced` is the printed text less the line of a gift that
         // was not promised, which Arena dims (`yL8aHeztXdY 20:17.0`).
         let mut said = announced.lines().peekable();
-        for (line, ink) in &mut lines {
+        for (line, ink, fade) in &mut lines {
             if said.next_if_eq(line).is_none() {
                 ink.color = faint;
+                *fade = Some(paper);
             }
         }
         if let Some(header) = header.as_deref() {
-            lines.insert(0, (header, declared_x_style(style, paper)));
+            lines.insert(0, (header, declared_x_style(style, paper), None));
         }
         draw_lines(canvas, text, room, style.size, &lines);
         return;
     }
     let mut matched = !picks.is_empty();
-    for (line, ink) in &mut lines {
+    for (line, ink, fade) in &mut lines {
         if line.starts_with("• ") || line.starts_with("+ ") {
             ink.color = faint;
+            *fade = Some(paper);
         }
     }
     for (index, pick) in picks.iter().enumerate() {
-        let mut candidates = lines.iter_mut().filter(|(line, _)| {
+        let mut candidates = lines.iter_mut().filter(|(line, ..)| {
             line.strip_prefix("• ")
                 .or_else(|| line.starts_with("+ ").then_some(*line))
                 == Some(*pick)
         });
-        let Some((_, ink)) = candidates.next() else {
+        let Some((_, ink, fade)) = candidates.next() else {
             matched = false;
             break;
         };
@@ -231,6 +233,7 @@ pub(super) fn draw_modes(
             matched = false;
             break;
         }
+        *fade = None;
         ink.weight = 750.0;
         ink.color = match (luminance(paper) > 128.0, index % 2) {
             (true, 0) => [0x0b, 0x43, 0x83],
@@ -242,8 +245,8 @@ pub(super) fn draw_modes(
     if !matched {
         if let Some(header) = header.as_deref() {
             let mut fallback = Vec::with_capacity(1 + announced.lines().count());
-            fallback.push((header, declared_x_style(style, paper)));
-            fallback.extend(announced.lines().map(|line| (line, style)));
+            fallback.push((header, declared_x_style(style, paper), None));
+            fallback.extend(announced.lines().map(|line| (line, style, None)));
             draw_lines(canvas, text, room, style.size, &fallback);
         } else {
             let set = text.set_block_to_fit(announced, style, (room.width, room.height), false);
@@ -255,24 +258,35 @@ pub(super) fn draw_modes(
         return;
     }
     if let Some(header) = header.as_deref() {
-        lines.insert(0, (header, declared_x_style(style, paper)));
+        lines.insert(0, (header, declared_x_style(style, paper), None));
     }
     draw_lines(canvas, text, room, style.size, &lines);
 }
 
+/// How much of its ink a faded line keeps over the paper.
+const FADED: f32 = 0.38;
+
+/// Draws `lines` one under another, each in its style. A faded line gives the paper its mana
+/// symbols fade into.
 fn draw_lines(
     canvas: &mut Canvas,
     text: &mut Typesetter,
     room: Box2,
     initial_size: f32,
-    lines: &[(&str, TextStyle)],
+    lines: &[(&str, TextStyle, Option<Rgb>)],
 ) {
     // All paragraphs shrink together, so wrapped lines keep the same weight and size.
     let mut size = initial_size;
     for attempt in 0..=8 {
         let blocks: Vec<_> = lines
             .iter()
-            .map(|(line, ink)| text.set(line, TextStyle { size, ..*ink }, Some(room.width), false))
+            .map(|(line, ink, fade)| {
+                let mut set = text.set(line, TextStyle { size, ..*ink }, Some(room.width), false);
+                if let Some(paper) = fade {
+                    set.fade_symbols(FADED, *paper);
+                }
+                set
+            })
             .collect();
         let height: f32 = blocks.iter().map(|block| block.height).sum();
         if height <= room.height + 0.5 || attempt == 8 {
