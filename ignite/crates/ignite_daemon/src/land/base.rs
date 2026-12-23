@@ -112,7 +112,7 @@ impl Landing {
                 turns.end();
             }
             // A check left out as known to fail still runs when the change edits its own
-            // file, and then its failure is the change's.
+            // file, and then its failure is the change's. One left to the replay never does.
             let Some(failed) = gated
                 .confirmed_failures()
                 .filter(|failed| !failed.iter().any(|c| excused.contains_key(c)))

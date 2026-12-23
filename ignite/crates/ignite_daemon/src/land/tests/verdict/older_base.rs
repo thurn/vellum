@@ -3,7 +3,8 @@
 
 use ignite_core::protocol::client::Exit;
 
-use super::{base_of, broken_b};
+use super::super::world_with_checks;
+use super::{base_of, broken_b, in_verdict_mode};
 
 /// The check is fixed at the tip, so it passes on the replay. Nothing is filed against the old
 /// base, and the rest of the gate is not run at another commit.
@@ -82,20 +83,93 @@ fn a_change_that_breaks_the_check_too_is_refused_at_the_replay() {
     assert!(world.hub.hub.regressions().is_empty());
 }
 
-/// The gate runs a check whose own file the change edits even when it is left out, so it fails
-/// again. Only a gate on the tip can judge the edit, and the landing rebases there.
+/// A change that edits the failing check's own file is judged the same way: the gate keeps its
+/// base and what it passed, and the edited check runs on the replay, whether or not another
+/// ticket already holds its regression.
 #[test]
-fn a_failing_check_that_the_change_edits_is_judged_by_a_gate_on_the_tip() {
+fn a_failing_check_that_the_change_edits_runs_on_the_replay_and_the_gate_is_kept() {
     let world = broken_b();
     world.gate.edited.lock().unwrap().push("unit:both");
     world.git.land_other(&[("b.txt", "broken")]);
+    let base = world.git.tip_now();
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
     world.git.land_other(&[("b.txt", "fixed")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(base_of(&world), base, "the ticket tree was not rebased");
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes.len(), 2, "{passes:?}");
+    assert!(
+        passes[1].is_empty(),
+        "the second gate takes every other check from the cache: {passes:?}"
+    );
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    let ran: Vec<_> = runs.iter().map(|(_, ran)| ran.clone()).collect();
+    assert_eq!(
+        ran,
+        vec![vec!["unit:both".to_owned()]; 2],
+        "base, then replay"
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// The edit itself breaks the check, which the base's fault hid. The replay runs the edited
+/// check, finds that it passes at the tip without the change, and refuses the landing.
+#[test]
+fn an_edited_check_that_fails_only_with_the_change_is_refused_at_the_replay() {
+    let world = broken_b();
+    world.gate.edited.lock().unwrap().push("unit:both");
+    let broken = ("unit:both", "a.txt", "bad");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "bad")]);
+    world.git.land_other(&[("b.txt", "fixed")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply.text.contains("unit:both: passes on staging"),
+        "{}",
+        reply.text
+    );
+    assert!(world.git.pushes().is_empty());
+}
+
+/// The gate leaves `unit:both` to the replay and then ends with an incomplete family, so the
+/// landing rebases onto the tip and never replays that gate. The gate at the tip judges
+/// `unit:both` again instead of carrying its family over as passed.
+#[test]
+fn a_check_left_to_a_replay_that_never_runs_is_judged_by_the_gate_on_the_tip() {
+    let world = in_verdict_mode(world_with_checks(vec![
+        ("unit:both", vec!["a.txt", "b.txt"]),
+        ("other:ok", vec!["d.txt"]),
+    ]));
+    let broken = ("unit:both", "b.txt", "broken");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world
+        .git
+        .land_other(&[("b.txt", "broken"), ("d.txt", "unready")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world.git.land_other(&[("d.txt", "ready")]);
     let tip = world.git.tip_now();
+    // The `other` family lists in the first gate, and not from the second one on.
+    let gate = world.gate.clone();
+    let mut hooks = world.gate.hooks.lock().unwrap();
+    hooks.push_back(Box::new(|| {}));
+    hooks.push_back(Box::new(move || {
+        let incomplete = ("other", "d.txt", "unready");
+        gate.incomplete_family_by.lock().unwrap().push(incomplete);
+    }));
+    drop(hooks);
 
     let reply = world.land_as("tree-01", "local_a");
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(base_of(&world), tip);
-    assert_eq!(world.git.pushes().len(), 1);
+    let regressions = world.hub.hub.regressions();
+    assert_eq!(regressions.len(), 1, "{regressions:?}");
+    assert_eq!(regressions[0].check.as_str(), "unit:both");
 }

@@ -385,7 +385,9 @@ impl Landing {
                             });
                             // `staging` may have moved while the failures were compared.
                             tip = ctx.git.tip(&staging).map_err(io)?;
-                            let failed = gated.confirmed_failures().unwrap_or_default();
+                            // No replay runs for this pass, so the next gate judges what it left.
+                            let failed =
+                                older_base::left_to_replay(&excused, Some(&ticket), off.open());
                             (without_failed_families(gated, &failed), why)
                         }
                     };

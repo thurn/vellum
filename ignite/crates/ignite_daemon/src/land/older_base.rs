@@ -59,7 +59,8 @@ impl Landing {
     /// Leaves `failed`, which fail at the landing's older base as well, out of the gate, by
     /// adding them to `excused` under the landing ticket. The landing runs them on the replayed
     /// commit before it pushes, which judges the change together with whatever fixed them (see
-    /// [`left_to_replay`]). `false` when the landing has no ticket.
+    /// [`left_to_replay`]). That holds for a check whose own file the change edits as well: the
+    /// replay holds the edit. `false` when the landing has no ticket.
     ///
     /// The landing used to rebase onto the tip instead and run its whole gate there, which
     /// built again every output that the commits landed since could change. In the two hours to
@@ -104,29 +105,11 @@ pub(super) fn left_to_replay(
 }
 
 /// Marks `gated`, a gate whose failures cannot be compared, when only a gate on the tip can say
-/// whether the change is at fault: its base is older than the tip, and either it hit incomplete
-/// checks, or a check of [`left_to_replay`] failed all the same. A gate runs a check whose own
-/// file the change edits even when it is left out.
+/// whether the change is at fault: it hit incomplete checks, and either its base is older than
+/// the tip or it left checks to the replay because the tip moved.
 pub(super) fn note_older_base(pass: &Pass<'_>, gated: &mut GateRun, excused: &Excused) {
     let left = left_to_replay(excused, pass.options.ticket.as_ref(), pass.own);
-    if (pass.onto_tip && left.is_empty()) || steps::stop_requested() {
-        return;
-    }
-    let failed: Vec<String> = gated
-        .confirmed_failures()
-        .unwrap_or_default()
-        .iter()
-        .filter(|check| left.contains(check))
-        .map(ToString::to_string)
-        .collect();
-    if failed.is_empty() {
+    if (!pass.onto_tip || !left.is_empty()) && !steps::stop_requested() {
         gated.fails_at_older_base |= gated.has_incomplete();
-        return;
     }
-    gated.fails_at_older_base = true;
-    gated.base = Some(format!(
-        "{} fails at the base {} as well, and runs in the gate because the change edits it",
-        failed.join(", "),
-        short(&pass.rebased.onto)
-    ));
 }

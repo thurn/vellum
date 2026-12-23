@@ -371,7 +371,7 @@ pub struct CacheGate {
     pub on_recheck: Mutex<Option<During>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
     pub fixes: Mutex<Vec<CheckFix>>,
-    /// Checks whose own file the change edits, which run even when they are left out.
+    /// Checks whose own file the change edits, which run unless they are left to the replay.
     pub edited: Mutex<Vec<&'static str>>,
     /// Families declared `builds = true`, which `build_families` answers.
     pub builds: Mutex<Vec<&'static str>>,
@@ -407,6 +407,7 @@ impl LandGate for CacheGate {
     /// judge again (see [`Carried::rejudges`]), is carried over.
     /// A check with an open regression is left out as known to fail unless the landing's own
     /// ticket holds it, switched off or not, as the real gate does.
+    #[allow(clippy::too_many_lines)] // The whole of a gate, stage by stage.
     fn run(
         &self,
         ctx: &Context,
@@ -462,15 +463,17 @@ impl LandGate for CacheGate {
                 ..GateRun::default()
             };
         }
+        let (own, others): (Vec<_>, Vec<_>) = (ctx.hub.open_regressions().unwrap_or_default())
+            .into_iter()
+            .partition(|regression| options.ticket.as_ref() == Some(&regression.ticket));
+        let left = |check: &CheckName| {
+            excused
+                .get(check)
+                .is_some_and(|t| options.ticket.as_ref() == Some(t))
+                && !own.iter().any(|regression| regression.check == *check)
+        };
         let mut known = excused.clone();
-        known.extend(
-            ctx.hub
-                .open_regressions()
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|regression| options.ticket.as_ref() != Some(&regression.ticket))
-                .map(|regression| (regression.check, regression.ticket)),
-        );
+        known.extend(others.into_iter().map(|open| (open.check, open.ticket)));
         let incomplete_families: HashSet<String> = judged
             .iter()
             .filter(|family| self.family_incomplete(ctx, &tree.path, family))
@@ -484,7 +487,8 @@ impl LandGate for CacheGate {
                 judged.contains(&family)
                     && !incomplete_families.contains(&family)
                     && (!known.contains_key(&CheckName::new(*name).unwrap())
-                        || self.edited.lock().unwrap().contains(name))
+                        || (self.edited.lock().unwrap().contains(name)
+                            && !left(&CheckName::new(*name).unwrap())))
                     && !self.left.contains(name)
                     && !self.cold.contains(&family.as_str())
             })

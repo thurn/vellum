@@ -89,8 +89,8 @@ pub struct GateRun {
     /// tell whether the change also breaks the check. The landing is refused with the advice to
     /// release the ticket to the fleet (see `crate::land::replies`).
     pub fleet_only: Vec<CheckName>,
-    /// The gate hit incomplete checks or incomplete families at a base older than the tip, or a
-    /// check that fails at that base too and that the change edits. A landing by verdict then
+    /// The gate hit incomplete checks or incomplete families at a base older than the tip. A
+    /// landing by verdict then
     /// rebases onto the tip and gates there, where a check fixed at the tip passes and a check
     /// failing at the tip too is filed as a regression and left out. Telling the worker to sync
     /// instead looped when `ignite sync` rebased onto an older commit than the tip: the worker

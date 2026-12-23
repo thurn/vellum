@@ -2975,7 +2975,9 @@ A check of the always set that already fails at the tip, because it has an open
 regression ticket or the landing found it failing at the tip it was rebased onto
 (see [Landing](#landing)), is `known-failing` like any other check. That tip
 already fails it, so the landing makes nothing worse. It still runs when the
-change edits its own file, and for the ticket that fixes it.
+change edits its own file, and for the ticket that fixes it. A landing by
+verdict that leaves a check to the replay does not run it in the gate in either
+case (see [Landing by verdict](#landing-by-verdict)).
 
 ### Scores
 
@@ -3255,10 +3257,15 @@ The steps, in order:
    whole gate there. In the two hours to 5:50 AM Pacific on 2026-12-23 that
    ended the first pass of five cloud landings, and each then compiled again
    whatever had landed since its base. It still does so when the gate leaves
-   checks incomplete at an older base, or when the change edits the failing
-   check's own file. While the gate runs, the landing watches the `staging` tip
-   (see [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When
-   no verdict matches the key, the landing looks for the last verdict that this
+   checks incomplete at an older base. A failing check whose own file the change
+   edits is left to the replay like any other, because the replayed commit holds
+   the edit. Until later that day the gate still ran every check it had left to
+   the replay when the check was in the always set or edited, so the landing
+   threw the pass away: the plan took a check listed under the landing's own
+   ticket for one the landing fixes. While the gate runs, the landing watches
+   the `staging` tip (see
+   [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
+   verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
    base, when all of these hold: the verdict is still fresh; its base is no
    older than `max_base_age_hours`; the change touches the same files before and
@@ -3276,35 +3283,36 @@ The steps, in order:
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
    touch a common file, run `[land] recheck_on_overlap` on the replayed commit
    in a landing tree. The checks that step 3 left to the replay run there on
-   every pass. The list defaults to empty. In this repository it contains
-   `source:file-length` because separate edits to one file can each pass the
-   line limit and exceed it when combined. With `[land] recheck_builds`, which
-   this repository sets, a replay onto any commit but the gated base also runs,
-   in the landing tree that built the most of their products, the checks of
-   every family declared `builds = true` that the gate judged whose inputs both
-   the change and the commits landed since its gated base touch. The gate
-   compiled the change only on its base, and two changes can each compile alone
-   and not together: on 2026-12-10 a landing that added an argument to a kernel
-   function was replayed over a commit that added a call with the old arguments
-   in another crate, and the tip did not compile until a tip round reverted the
-   landing. A check whose inputs on the replayed commit only the commits since
-   touch has the result it had on the gated commit, which passed, and one whose
-   inputs only the change touches has the tip's result, so neither runs. For a
-   `crate-closure` family that leaves the packages whose closure holds a crate
-   each side edits, which on 2026-12-10 was `vellum_scenario`. The inputs are
-   the paths each check's result key hashes on the replayed commit, plus the
-   check manifests, which hold every check's command. A path one side deleted
-   counts against each check that reads anything in the nearest directory above
-   it that is left. Running every check of each family cost about 42 core-hours
-   a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed
-   build counts as failed here. One that does not compile on the candidate's
-   parent either is named on a `known` line and does not hold the landing back,
-   because the tip round that finds it reverts the landing that broke it. A new
-   failure or an incomplete result refuses the push and names the check. A check
-   that also fails on the candidate's parent is attributed to staging as in the
-   regular gate. It can be filed only while `staging` has not moved in a way
-   that may have fixed it. When `staging` moves first, the pass is lost, and the
-   next passes run that check on the `staging` commit before the replay (see
+   every pass, whatever regression the hub has open for them. The list defaults
+   to empty. In this repository it contains `source:file-length` because
+   separate edits to one file can each pass the line limit and exceed it when
+   combined. With `[land] recheck_builds`, which this repository sets, a replay
+   onto any commit but the gated base also runs, in the landing tree that built
+   the most of their products, the checks of every family declared
+   `builds = true` that the gate judged whose inputs both the change and the
+   commits landed since its gated base touch. The gate compiled the change only
+   on its base, and two changes can each compile alone and not together: on
+   2026-12-10 a landing that added an argument to a kernel function was replayed
+   over a commit that added a call with the old arguments in another crate, and
+   the tip did not compile until a tip round reverted the landing. A check whose
+   inputs on the replayed commit only the commits since touch has the result it
+   had on the gated commit, which passed, and one whose inputs only the change
+   touches has the tip's result, so neither runs. For a `crate-closure` family
+   that leaves the packages whose closure holds a crate each side edits, which
+   on 2026-12-10 was `vellum_scenario`. The inputs are the paths each check's
+   result key hashes on the replayed commit, plus the check manifests, which
+   hold every check's command. A path one side deleted counts against each check
+   that reads anything in the nearest directory above it that is left. Running
+   every check of each family cost about 42 core-hours a week from 2026-12-14 to
+   2026-12-17. A check left incomplete by a failed build counts as failed here.
+   One that does not compile on the candidate's parent either is named on a
+   `known` line and does not hold the landing back, because the tip round that
+   finds it reverts the landing that broke it. A new failure or an incomplete
+   result refuses the push and names the check. A check that also fails on the
+   candidate's parent is attributed to staging as in the regular gate. It can be
+   filed only while `staging` has not moved in a way that may have fixed it.
+   When `staging` moves first, the pass is lost, and the next passes run that
+   check on the `staging` commit before the replay (see
    [A landing's turn](#a-landings-turn)). A check that fails on the replay and
    passes on the candidate's parent refuses the landing even when `staging` has
    moved since. When every landing tree is busy, the recheck waits for one,
