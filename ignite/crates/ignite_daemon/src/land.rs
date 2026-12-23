@@ -25,8 +25,8 @@
 //!    after the gate has passed. If the tip moved since step 2, the lease is let go and the
 //!    landing goes back to step 2. A lease held through a gate once made every other landing
 //!    wait for that gate, 15 minutes and more under load, even those that only needed to push.
-//!    So only a landing that has lost two passes takes it before step 2, and for 8 minutes at
-//!    most (see [`turn`]).
+//!    So only a landing that has lost one or two passes takes it before step 2, and for a
+//!    limited time (see [`turn`]).
 //!    The lease is renewed once more just before the push; if the hub says another landing
 //!    holds it now, the landing starts over. An emergency in force that does not allow the
 //!    ticket then refuses the push with exit code 6, keeping the gate's results ([`frozen`]).
@@ -275,7 +275,7 @@ impl Landing {
         let from_tree = || crate::emergency::ignite_only_tree(ctx, &held.path);
         self.refuse_if_frozen(ctx, held, &session, &ticket, false, &from_tree)?;
         let repairs = recovery::checked_repairs(ctx, &ticket)?;
-        let mut turns = turn::Turns::default();
+        let mut turns = self.turns_of(ctx, &ticket);
         let mut home = GateHome::new(self.trees.clone(), held);
         let mut last_passed: Option<Passed> = None;
         let mut last_expressed: Option<Expressed> = None;
@@ -306,6 +306,8 @@ impl Landing {
             // A pass that must run the whole gate would hold the lease too long for a turn.
             let limit = match (&last_passed, self.exact_tip_families(ctx)) {
                 (Some(last), Some(_)) if last.whole() => turns.limit(),
+                // The whole gate ran in time in this ticket's last `ignite land`.
+                (None, Some(_)) if turns.waited_before() => turns.limit(),
                 _ => turn::Limit::WholeGate,
             };
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
@@ -412,7 +414,7 @@ impl Landing {
                     None => None,
                 };
                 // The rebase changed the change's own files, so the whole gate runs.
-                if carried.is_none() {
+                if carried.is_none() && last_passed.is_some() {
                     turns.end();
                 }
                 steps::step(format!("running the gate in {}", gate_tree.tree));

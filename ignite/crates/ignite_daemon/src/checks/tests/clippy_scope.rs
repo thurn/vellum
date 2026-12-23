@@ -6,6 +6,7 @@
 use ignite_core::protocol::hub::RunStage;
 
 use super::*;
+use crate::checks::Carried;
 use crate::land::both_sides::Sides;
 use crate::land::env::{ChecksGate, GateTree, LandGate};
 
@@ -342,4 +343,60 @@ fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
     assert_eq!(ran, ["clippy:other"]);
     assert_eq!(builds, [vec!["other".to_owned()]]);
     assert_eq!(runners, ["clippy:other"]);
+}
+
+/// A landing that lost the race for the tip gates again on the commits landed since. A check is
+/// run again only when those commits and the change both reach it: the others have the result of
+/// the pass before, or that of the tip.
+#[test]
+fn a_later_pass_runs_only_the_checks_that_the_change_and_the_landed_commits_both_reach() {
+    let world = clippy_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
+    let checks = daemon(&world, memory(), trees(&world, &["rust/leaf/src/lib.rs"]));
+    let first = checks.gate(&world.ctx, &tree, &gate_options("land"));
+    assert!(first.run.passed(), "{first:?}");
+    assert_eq!(
+        ran_checks(&world.launcher.commands("runner")),
+        ["clippy:dep", "clippy:leaf"]
+    );
+
+    let later_pass = |package: &str, version: char| {
+        let moved = format!("rust/{package}/src/lib.rs");
+        for path in [moved.as_str(), &format!("rust/{package}"), "rust"] {
+            let object = Oid::new(version.to_string().repeat(40)).unwrap();
+            world.git.set_object(path, object);
+        }
+        let text = format!("pub fn {package}() -> char {{ '{version}' }}\n");
+        fs::write(world.dir.join(&moved), text).unwrap();
+        let builds = world.builds.requests().len();
+        let runs = world.launcher.commands("runner").len();
+        let carried = Carried {
+            families: first.scoped.clone(),
+            moved: vec![moved],
+            rejudged: Some(vec!["clippy".to_owned()]),
+        };
+        let gated = checks.gate_carrying(
+            &world.ctx,
+            &tree,
+            &gate_options("land"),
+            Some(&carried),
+            &crate::checks::Excused::new(),
+        );
+        assert!(gated.run.passed(), "{gated:?}");
+        assert!(gated.carried.is_empty(), "{gated:?}");
+        (
+            clippy_builds(&world.builds.requests()[builds..]),
+            ran_checks(&world.launcher.commands("runner")[runs..]),
+        )
+    };
+
+    // The change does not reach `other`, so nothing is built or run.
+    let (builds, ran) = later_pass("other", 'c');
+    assert!(builds.is_empty(), "{builds:?}");
+    assert!(ran.is_empty(), "{ran:?}");
+    // `dep` depends on the changed `leaf`, whose own check the landed commit does not reach.
+    let (builds, ran) = later_pass("dep", 'd');
+    assert_eq!(builds, [vec!["dep".to_owned()]]);
+    assert_eq!(ran, ["clippy:dep"]);
 }

@@ -3350,5 +3350,10 @@
     "label": "The commands of a repair ticket that a release train waits for get cores before other agent commands and landings. The commands of release train 32's repair waited 554 seconds for cores between 8:37 and 9:40 AM Pacific on December 23, while the train was over an hour past its deadline.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing of a change to Ignite holds the `staging` lease through its next pass after one lost pass, not two, when that pass was short enough to finish in a turn of 15 minutes. A lost pass also counts in the ticket's next `ignite land`, so a landing run again after a conflict begins with its turn. From 8:00 to 9:30 AM Pacific on December 23, three such landings lost 6 passes and 3,550 seconds in 90 minutes.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

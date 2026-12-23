@@ -350,10 +350,13 @@ fn tree_path() -> PathBuf {
     PathBuf::from("/ignite-test-trees/tree-01")
 }
 
+/// Who held the lease at each try of another machine to land, in order.
+type Holders = Arc<Mutex<Vec<Option<String>>>>;
+
 /// During each of the next `gates` gates, another machine tries once to land an edit of Ignite's
 /// own source, so each pass that it beats sends the exact-tip families back to be judged.
 /// Returns who held the lease at each try, in order.
-fn others_land_during(world: &Arc<World>, gates: usize) -> Arc<Mutex<Vec<Option<String>>>> {
+fn others_land_during(world: &Arc<World>, gates: usize) -> Holders {
     let held = Arc::new(Mutex::new(Vec::new()));
     for n in 0..gates {
         let (other, slot) = (world.clone(), held.clone());
@@ -434,7 +437,7 @@ fn an_exact_tip_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another
 
 /// Each of the next gates takes the given number of seconds, and another machine tries to land
 /// an edit of Ignite's own source at its start. Returns who held the lease at each try.
-fn slow_gates(world: &Arc<World>, seconds: &[f64]) -> Arc<Mutex<Vec<Option<String>>>> {
+fn slow_gates(world: &Arc<World>, seconds: &[f64]) -> Holders {
     let held = Arc::new(Mutex::new(Vec::new()));
     for (n, &seconds) in seconds.iter().enumerate() {
         let (other, slot) = (world.clone(), held.clone());
@@ -605,4 +608,84 @@ fn a_pass_that_runs_the_whole_gate_is_no_turn() {
     assert_eq!(*held.lock().unwrap(), [None, None]);
     let judged = judged(&world);
     assert_eq!(judged[2].1, ["rel", "bld", "src"], "{judged:?}");
+}
+
+/// Three cloud landings lost 6 passes of 9 to 11 minutes in 90 minutes, because each waited for
+/// a second lost pass before its turn.
+#[test]
+fn a_landing_whose_first_pass_fits_in_a_turn_takes_it_after_one_lost_pass() {
+    let world = cloud_ignite_change();
+    let held = slow_gates(&world, &[646.0, 545.0]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, Some(own())]);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
+}
+
+/// Loses a pass of 646 seconds, then finds a conflict in its next rebase, which the worker
+/// resolves. The next gate takes 545 seconds.
+fn conflict_after_a_lost_pass() -> (Arc<World>, Holders) {
+    let mut world = Arc::try_unwrap(cloud_ignite_change()).ok().unwrap();
+    let db = ignite_store::local::open_in_memory().unwrap();
+    Arc::get_mut(&mut world.landing).unwrap().emergency_db = Some(Arc::new(Mutex::new(db)));
+    let world = Arc::new(world);
+    let other = world.clone();
+    world.queue_hook(move || {
+        other.git.land_other(&[(CORE, "theirs")]);
+        other.clock.advance(646.0);
+        let mut repo = other.git.repo.lock().unwrap();
+        repo.conflicts.insert(tree_path(), vec![CORE.to_owned()]);
+    });
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+    world.git.repo.lock().unwrap().conflicts.clear();
+    let held = slow_gates(&world, &[545.0]);
+    (world, held)
+}
+
+/// One of those landings lost a pass in each of three `ignite land` commands, because every new
+/// command began counting again.
+#[test]
+fn a_landing_run_again_after_a_conflict_begins_with_its_turn() {
+    let (world, held) = conflict_after_a_lost_pass();
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [Some(own())]);
+    assert!(reply.text.contains("in pass 1 ("), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 2);
+    // The turn judged the whole change, because the conflict may have changed any of it.
+    assert_eq!(judged(&world)[1].1, ["rel", "bld", "src"]);
+}
+
+#[test]
+fn a_lost_pass_is_forgotten_after_an_hour_and_after_a_failed_gate() {
+    let (world, held) = conflict_after_a_lost_pass();
+    world.clock.advance(3700.0);
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None]);
+
+    let (world, _) = conflict_after_a_lost_pass();
+    let failing = |on: bool| {
+        let mut checks = world.gate.failing.lock().unwrap();
+        checks.clear();
+        checks.extend(on.then(|| "bld:core".to_owned()));
+    };
+    failing(true);
+    world.git.commit_on(&tree_path(), &[(CORE, "resolved")]);
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 2);
+    failing(false);
+    world.git.commit_on(&tree_path(), &[(CORE, "fixed")]);
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 2);
 }

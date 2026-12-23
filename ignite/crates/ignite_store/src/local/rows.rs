@@ -237,6 +237,17 @@ crate::tables! {
         at: i64,
     }
 
+    /// The passes a ticket's landing on the exact tip lost to a moved tip (see
+    /// `land_lost_passes`).
+    LandLostPass = "land_lost_passes" {
+        ticket: String,
+        lost: i64,
+        /// The seconds the longest of them took.
+        seconds: f64,
+        /// Milliseconds since the Unix epoch.
+        at: i64,
+    }
+
     /// The checks a change's last passing gate chose by score.
     GateChoice = "gate_choices" {
         /// The change's own files, sorted, one per line.

@@ -3316,12 +3316,27 @@ A landing gated on the exact tip takes a turn by the same rules (see
 [Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
 takes the lease before it rebases, and holds it through the gate and the push.
 Only a pass that carries over every family the exact tip is not for may be a
-turn, because a whole gate would hold the lease too long. So strict mode has no
-turns, and neither has a pass after a gate that did not pass. When the rebase
-changes the change's own files, the whole gate runs and the lease is given back
-before it. On 2026-12-23, before such landings had turns, one lost four passes
-in a row, 42 minutes, while a commit reached `staging` about every two minutes.
+turn, because a whole gate would hold the lease too long. The one exception is
+the first pass of a landing that is run again after a lost pass (see below). So
+strict mode has no turns, and neither has a pass after a gate that did not pass.
+When the rebase changes the change's own files, the whole gate runs and the
+lease is given back before it. On 2026-12-23, before such landings had turns,
+one lost four passes in a row, 42 minutes, while a commit reached `staging`
+about every two minutes.
 
+- A landing gated on the exact tip takes its first turn after one lost pass,
+  when 1.25 times its longest pass is at most 15 minutes. Nearly every package
+  of Ignite depends on `ignite_core` or `ignite_os`, so a commit to one of them
+  sends almost every check back to be judged, and no narrowing makes that pass
+  short. From 8:00 to 9:30 AM Pacific on December 23, 2026, three cloud landings
+  lost 6 passes of 9 to 11 minutes each, 3,550 seconds in all.
+- The passes such a landing lost count for an hour in the ticket's next
+  `ignite land` on the same machine, which may then begin with its turn. One of
+  those landings lost a pass in each of three commands: a rebase after a lost
+  pass found a conflict, and the worker resolved it and landed again. That first
+  pass runs the whole gate, which the pass before showed to be short enough. The
+  passes are forgotten when a gate fails, when a turn reaches its limit, and
+  when the ticket lands, is released or is closed.
 - The turn uses the tree of the pass before it. A landing by verdict keeps that
   landing tree leased from that pass on, and a landing gated on the exact tip
   gates every pass in one tree, so it builds only what the commits since
@@ -3405,7 +3420,7 @@ verdict would be. Those families answer the question a verdict answers for any
 other change, and each commit that landed meanwhile passed its own gate; tip
 verification checks the combination. When the files changed since touch none of
 the inputs of the families to judge again, the pass runs nothing and the landing
-pushes. After two lost passes such a pass is the landing's turn (see
+pushes. After one or two lost passes such a pass is the landing's turn (see
 [A landing's turn](#a-landings-turn)): it holds the `staging` lease from its
 rebase to its push, so the tip cannot move again. A build family judged again is
 scoped to the change's own packages, as in any gate, and each of its checks

@@ -77,6 +77,9 @@ impl Landing {
         head: &Commit,
         gated: &GateRun,
     ) {
+        if !gated.run.passed() {
+            self.forget_lost_passes(ticket);
+        }
         let Some(db) = &self.emergency_db else {
             return;
         };
@@ -112,8 +115,9 @@ impl Landing {
         }
     }
 
-    /// Forgets the failures recorded for `ticket`, once it has landed.
+    /// Forgets the failures and lost passes recorded for `ticket`, once it has landed.
     pub(super) fn forget_refusal(&self, ticket: &TicketId) {
+        self.forget_lost_passes(ticket);
         if let Some(db) = &self.emergency_db {
             let conn = db.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Err(error) = land_refusals::forget(&conn, ticket.as_str()) {

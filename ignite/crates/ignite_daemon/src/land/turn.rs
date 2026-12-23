@@ -25,6 +25,17 @@
 //! landing on the exact tip times its passes ([`Turns::measure`]), and its turn lasts as long as
 //! they say it needs, up to [`LONGEST_TURN_S`]. When even that is too short, it takes no turn.
 //!
+//! A landing on the exact tip takes its first turn after one lost pass when that pass was short
+//! enough to finish in a turn ([`Turns::fits`]). Nearly every package of Ignite depends on the
+//! same few crates, so a commit to one of them sends every check back to be judged. From 8:00 to
+//! 9:30 AM Pacific on 2026-12-23, three cloud landings lost 6 passes of 9 to 11 minutes each.
+//!
+//! One of them lost a pass in each of three `ignite land` commands: a rebase after a lost pass
+//! found a conflict, which the worker resolved before landing again. So the lost passes
+//! of a ticket are kept for [`REMEMBERED_S`] ([`Landing::turns_of`]), and the next `ignite land`
+//! may begin with its turn, although that pass runs the whole gate. A gate that fails, or a turn
+//! that ends without a push for any reason but a conflict, forgets them.
+//!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
 //! turn ended without a push goes on as before it, and has another turn after losing
@@ -39,6 +50,7 @@ use std::time::Duration;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
+use ignite_store::local::land_lost_passes;
 
 use super::Landing;
 use super::env::{GateTree, LandTrees};
@@ -49,8 +61,12 @@ use crate::checks::GateRun;
 use crate::server::Context;
 use crate::steps;
 
-/// The passes a landing loses before it takes a turn.
+/// The passes a landing loses before it takes a turn, unless [`Turns::fits`].
 const LOST_PASSES: u32 = 2;
+
+/// How long a ticket's lost passes count for its next `ignite land`: long enough to resolve a
+/// conflict in.
+const REMEMBERED_S: f64 = 60.0 * 60.0;
 
 /// How long a turn may last. Every other landing waits for it, so it must end even when the
 /// recheck does not. An incremental recheck took 4 minutes in the landing described above, and
@@ -151,10 +167,12 @@ pub(super) struct Turns {
     began: Option<Timestamp>,
     /// The last measure of how long a turn's checks take.
     measured: Option<Measured>,
+    /// The seconds of the longest pass measured, by this `ignite land` or the ticket's last one.
+    longest_s: f64,
     /// Whether a turn was cut off at its limit and no pass has completed since. The next one
     /// finds the checks that the turn finished in the result cache, so its time says nothing.
     cut_off: bool,
-    /// The limit of the last turn, in seconds.
+    /// The limit of the last turn, in seconds; 0 before the first.
     limit_s: f64,
     /// The turn, while the landing has one. Behind a lock so that the checks that run in it can
     /// end it as soon as one fails.
@@ -169,6 +187,17 @@ impl Turns {
 
     fn turn(&self) -> MutexGuard<'_, Option<Turn>> {
         self.turn.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether this landing has had no turn yet and its longest measured pass, with [`MARGIN`],
+    /// fits in one. It then takes its first turn after one lost pass.
+    fn fits(&self) -> bool {
+        self.limit_s == 0.0 && self.longest_s > 0.0 && self.longest_s * MARGIN <= LONGEST_TURN_S
+    }
+
+    /// Whether this `ignite land` has begun no pass yet and the ticket's last one lost a pass.
+    pub(super) fn waited_before(&self) -> bool {
+        self.began.is_none() && self.passes > 0
     }
 
     /// Whether this pass is the last before a turn, so that its landing tree is kept for it.
@@ -201,11 +230,10 @@ impl Turns {
             .iter()
             .filter(|family| !gated.carried.contains(*family))
             .all(|family| of_turn(&family));
+        let seconds = ctx.clock.now().seconds_since(began);
+        self.longest_s = self.longest_s.max(seconds);
         if same || !self.measured.is_some_and(|measured| measured.same) {
-            self.measured = Some(Measured {
-                seconds: ctx.clock.now().seconds_since(began),
-                same,
-            });
+            self.measured = Some(Measured { seconds, same });
         }
     }
 
@@ -285,8 +313,57 @@ impl Turns {
 }
 
 impl Landing {
+    /// The turns of a landing of `ticket` on the exact tip that begins now, with the passes the
+    /// ticket's last `ignite land` lost.
+    pub(super) fn turns_of(&self, ctx: &Context, ticket: &TicketId) -> Turns {
+        let since = ctx.clock.now().plus_seconds(-REMEMBERED_S).millis();
+        let known = self.emergency_db.as_ref().and_then(|db| {
+            let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+            land_lost_passes::get(&conn, ticket.as_str(), since).unwrap_or_else(|error| {
+                eprintln!("ignite: the lost passes of {ticket} were not read: {error}");
+                None
+            })
+        });
+        known.map_or_else(Turns::default, |(lost, seconds)| Turns {
+            passes: lost,
+            since_turn: lost,
+            longest_s: seconds,
+            measured: Some(Measured {
+                seconds,
+                same: false,
+            }),
+            ..Turns::default()
+        })
+    }
+
+    /// Keeps the passes this landing has lost for the ticket's next `ignite land`, when its next
+    /// pass may already be its turn.
+    fn remember_lost_passes(&self, ctx: &Context, ticket: &TicketId, turns: &Turns) {
+        if !turns.fits() {
+            self.forget_lost_passes(ticket);
+            return;
+        }
+        let Some(db) = &self.emergency_db else { return };
+        let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+        let at = ctx.clock.now().millis();
+        let (lost, seconds) = (turns.passes, turns.longest_s);
+        if let Err(error) = land_lost_passes::record(&conn, ticket.as_str(), lost, seconds, at) {
+            eprintln!("ignite: the lost passes of {ticket} were not kept: {error}");
+        }
+    }
+
+    /// Forgets the passes `ticket` has lost.
+    pub(super) fn forget_lost_passes(&self, ticket: &TicketId) {
+        let Some(db) = &self.emergency_db else { return };
+        let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Err(error) = land_lost_passes::forget(&conn, ticket.as_str()) {
+            eprintln!("ignite: the lost passes of {ticket} were not forgotten: {error}");
+        }
+    }
+
     /// Begins a pass of the push loop. A landing that has lost [`LOST_PASSES`] passes since it
-    /// began, or since its last turn, first takes the lease for its turn, which `timeline` notes.
+    /// began, or since its last turn, or one pass when [`Turns::fits`], first takes the lease
+    /// for its turn, which `timeline` notes.
     /// When `limit` says that this pass may not be a turn, the next one that may be is.
     pub(super) fn begin_pass(
         &self,
@@ -298,9 +375,13 @@ impl Landing {
         limit: Limit,
     ) -> Result<()> {
         turns.end();
+        if turns.began.is_some() {
+            self.remember_lost_passes(ctx, ticket, turns);
+        }
         turns.passes += 1;
         turns.began = Some(ctx.clock.now());
-        if turns.since_turn < LOST_PASSES {
+        let needed = if turns.fits() { 1 } else { LOST_PASSES };
+        if turns.since_turn < needed {
             turns.since_turn += 1;
             return Ok(());
         }
