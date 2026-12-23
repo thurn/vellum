@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::FlickerOfFate
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ]))])
     .card();

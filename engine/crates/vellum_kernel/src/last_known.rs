@@ -29,6 +29,7 @@ use crate::counters::KnownCounters;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
+use crate::memos::{Link, Memo};
 use crate::object::{Derived, ObjectRef};
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
@@ -235,7 +236,8 @@ impl Copy for DepartedSpell<Small> {}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 4] = [
+const DEPARTING_SOURCES: [Capability; 5] = [
+    Capability::ReadsFormerAttachments,
     Capability::Lifelink,
     Capability::Deathtouch,
     Capability::DamageKeywords,
@@ -291,6 +293,9 @@ impl<L: Layout> State<L> {
         slots: impl Iterator<Item = L::Slot>,
     ) -> Result<(), Full> {
         for slot in slots {
+            if t.can(Capability::ReadsFormerAttachments) {
+                self.record_attachments(slot)?;
+            }
             if t.can_any([
                 Capability::Deathtouch,
                 Capability::Lifelink,
@@ -300,6 +305,25 @@ impl<L: Layout> State<L> {
             }
             if t.can(Capability::Hexproof) {
                 self.record_target_source(t, slot)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Has each permanent attached to the permanent in `slot`, about to leave, remember it
+    /// ([`Memo::WasAttachedTo`]), for the abilities that ask what was attached to it (see
+    /// [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
+    #[cold]
+    #[inline(never)]
+    fn record_attachments(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.permanent_at(slot).is_none() {
+            return Ok(());
+        }
+        let host = Link::to(self.object_ref(slot));
+        for i in 0..self.battlefield.len() {
+            let other = self.battlefield.as_slice()[i];
+            if self.object(other).attached_to() == Some(slot) {
+                self.remember(other, Memo::WasAttachedTo(host))?;
             }
         }
         Ok(())

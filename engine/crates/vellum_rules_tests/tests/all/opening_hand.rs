@@ -36,6 +36,7 @@ const fn onto_battlefield(counters: Option<(CounterKind, u8)>) -> PutOnto {
         attacking: None,
         counters,
         changed: &[],
+        attacking_if: None,
     }
 }
 

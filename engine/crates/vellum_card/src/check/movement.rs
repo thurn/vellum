@@ -194,6 +194,7 @@ impl Moved {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::All { .. }
@@ -229,6 +230,7 @@ impl Moved {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
@@ -289,6 +291,7 @@ impl super::Scope<'_> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried

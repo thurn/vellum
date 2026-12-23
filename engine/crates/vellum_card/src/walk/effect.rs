@@ -404,6 +404,13 @@ impl Effect {
                 {
                     condition.walk(visit);
                 }
+                if let Effect::PutOntoBattlefield(crate::PutOnto {
+                    attacking_if: Some(filter),
+                    ..
+                }) = self
+                {
+                    filter.walk(visit);
+                }
                 for modification in self.modifications() {
                     modification.walk(visit);
                 }

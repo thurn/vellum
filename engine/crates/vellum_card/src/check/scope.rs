@@ -260,6 +260,7 @@ impl Scope<'_> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
@@ -455,6 +456,7 @@ impl Scope<'_> {
             | Objects::ExiledWithThis
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -481,7 +483,8 @@ impl Scope<'_> {
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked => Ok(()),
+            | Objects::Convoked
+            | Objects::WasAttachedToThis(_) => Ok(()),
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),

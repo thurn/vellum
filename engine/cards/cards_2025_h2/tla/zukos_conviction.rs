@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::ZukosConviction
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
             &return_to_hand(target()),
         ))])

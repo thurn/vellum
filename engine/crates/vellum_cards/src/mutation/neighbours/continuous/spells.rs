@@ -194,6 +194,27 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 ..cost
             },
         )))
+        .chain(std::iter::once((
+            if cost.equip_only {
+                "not of equip abilities alone"
+            } else {
+                "of equip abilities alone"
+            }
+            .to_owned(),
+            AbilityCost {
+                equip_only: !cost.equip_only,
+                ..cost
+            },
+        )))
+        .chain(cost.targeting.map(|_| {
+            (
+                "whatever they target".to_owned(),
+                AbilityCost {
+                    targeting: None,
+                    ..cost
+                },
+            )
+        }))
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();
     if let AbilitySources::Matching(sources) = cost.sources {

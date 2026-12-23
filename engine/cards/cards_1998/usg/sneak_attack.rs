@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::SneakAttack
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
             // With no creature put onto the battlefield there is nothing to give haste or
             // sacrifice, so no delayed trigger is created.

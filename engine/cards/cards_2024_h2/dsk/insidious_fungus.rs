@@ -19,6 +19,7 @@ const LAND_FROM_HAND: PutOnto = PutOnto {
     attacking: None,
     counters: None,
     changed: &[],
+    attacking_if: None,
 };
 
 pub static CARD: CardDef = Printed::InsidiousFungus

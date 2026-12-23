@@ -2,6 +2,7 @@
 
 use super::rule_change::{AbilitySources, Governed, RuleChange, When};
 use crate::effect::Players;
+use crate::filter::Filter;
 
 /// "[Sources'] activated abilities cost {N} less to activate": a cost reduction of `less`
 /// generic mana to each activated ability of the sources it names, which a static ability of
@@ -30,9 +31,19 @@ use crate::effect::Players;
 ///
 /// With `mana_abilities` false, mana abilities are not reduced.
 ///
+/// With `equip_only`, only equip abilities are reduced ([CR 702.6a]): "Equip is an activated
+/// ability of Equipment cards." `targeting` narrows that to the activations that target an
+/// object the filter accepts, as "Equip abilities you activate that target Cloud cost {2}
+/// less to activate." does. Targets are chosen before the total cost is found
+/// ([CR 601.2c], [CR 601.2f]), so such a reduction is read from the chosen targets. A source
+/// that says `Filter::OneOf(&Objects::This)`, here or in `sources`, names the permanent
+/// with the static ability. A `targeting` reduction has no `min_mana`.
+///
 /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+/// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AbilityCost {
     /// The sources whose activated abilities cost less.
@@ -43,6 +54,16 @@ pub struct AbilityCost {
     pub less: u8,
     /// The least mana the reduction leaves in a cost; 0 for no floor.
     pub min_mana: u8,
+    /// Whether only equip abilities cost less.
+    pub equip_only: bool,
+    /// The objects an activation must target to cost less; `None` for any activation.
+    pub targeting: Option<&'static Filter>,
+}
+
+/// "~" as a filter: the permanent with the static ability, in [`AbilityCost::targeting`] and
+/// [`AbilitySources::Matching`].
+pub const fn names_maker(filter: &Filter) -> bool {
+    matches!(filter, Filter::OneOf(crate::effect::Objects::This))
 }
 
 impl RuleChange {

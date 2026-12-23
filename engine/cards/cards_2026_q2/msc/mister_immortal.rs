@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::MisterImmortal
             attacking: None,
             counters: None,
             changed: &[],
+            attacking_if: None,
         }))])
     .card();
 

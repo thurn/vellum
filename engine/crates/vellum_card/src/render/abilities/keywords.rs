@@ -5,6 +5,7 @@ use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
 use crate::render::filters::Kind;
+use crate::Limit;
 use crate::render::words::{counted, supertypes};
 
 impl Ctx {
@@ -130,7 +131,9 @@ impl Ctx {
         // you control. Activate only as a sorcery."
         // With a quality (see CR 702.6c), as Dúnedain Blade's Equip Human {1} and Blackblade
         // Reforged's Equip legendary creature {3}.
-        if let Some(quality) = ability.equip_quality_filter() {
+        if let Some(quality) = ability.equip_quality_filter()
+            && cost.parts().is_empty()
+        {
             let mana = mana_text(cost.mana);
             return Some(match quality {
                 Some(Filter::SubtypeWord(word)) => {
@@ -141,6 +144,14 @@ impl Ctx {
                 }
                 _ => format!("Equip {mana}"),
             });
+        }
+        // "Equip—Pay 3 life." (CR 702.6a), a cost that is not mana alone.
+        if ability.equip_quality_filter() == Some(None) {
+            let mut line = format!("Equip—{}.", self.cost_text(cost));
+            if ability.limit() == Limit::OnceEachTurn {
+                line.push_str(" Activate only once each turn.");
+            }
+            return Some(line);
         }
         // Reconfigure's first ability, whose line says the second too (CR 702.151a).
         if ability.is_reconfigure() {

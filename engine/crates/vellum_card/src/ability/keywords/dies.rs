@@ -55,6 +55,7 @@ const fn return_with(kind: CounterKind) -> PutOnto {
         attacking: None,
         counters: Some((kind, 1)),
         changed: &[],
+        attacking_if: None,
     }
 }
 

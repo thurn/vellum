@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::CopperGnomes
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ])),
     ])

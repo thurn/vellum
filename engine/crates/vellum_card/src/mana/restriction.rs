@@ -62,6 +62,11 @@ pub enum AlsoPays {
     /// for an activated ability of an object in any zone, such as cycling, and for a cost an
     /// effect or rule asks for, such as ward's or "unless that player pays".
     Everything,
+    /// The equip abilities of any permanent ([CR 702.6a]): "Spend this mana only to cast an
+    /// Equipment spell or activate an equip ability." (Freya Crescent).
+    ///
+    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+    EquipAbilities,
 }
 
 impl AlsoPays {
@@ -70,7 +75,18 @@ impl AlsoPays {
     pub const fn ability_sources(self) -> Option<&'static Filter> {
         match self {
             AlsoPays::AbilitiesOf(filter) | AlsoPays::AbilitiesOfSources(filter) => Some(filter),
-            AlsoPays::Nothing | AlsoPays::Everything => None,
+            AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::EquipAbilities => None,
+        }
+    }
+
+    /// Whether the mana pays for some activated abilities, which the game says of each
+    /// activation.
+    pub const fn pays_abilities(self) -> bool {
+        match self {
+            AlsoPays::AbilitiesOf(_)
+            | AlsoPays::AbilitiesOfSources(_)
+            | AlsoPays::EquipAbilities => true,
+            AlsoPays::Nothing | AlsoPays::Everything => false,
         }
     }
 }

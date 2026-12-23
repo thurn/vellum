@@ -102,7 +102,9 @@ impl Objects {
             | Objects::CardsIn { players, .. } => {
                 players.walk(visit);
             }
-            Objects::All { filter, .. } | Objects::Everywhere(filter) => filter.walk(visit),
+            Objects::All { filter, .. }
+            | Objects::Everywhere(filter) => filter.walk(visit),
+            Objects::WasAttachedToThis(filter) => filter.walk(visit),
             Objects::InZoneOf {
                 players, filter, ..
             } => {

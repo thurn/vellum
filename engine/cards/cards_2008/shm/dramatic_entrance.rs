@@ -31,6 +31,7 @@ pub static CARD: CardDef = Printed::DramaticEntrance
             attacking: None,
             counters: None,
             changed: &[],
+            attacking_if: None,
         }),
     ]))])
     .card();

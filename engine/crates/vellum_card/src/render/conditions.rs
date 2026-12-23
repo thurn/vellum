@@ -239,6 +239,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
@@ -725,6 +726,7 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::Carried

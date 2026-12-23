@@ -117,6 +117,13 @@ pub enum Objects {
         players: &'static Players,
         count: &'static Amount,
     },
+    /// The permanents the filter accepts that were attached to this object as it last existed
+    /// on the battlefield: "an Equipment that was attached to Zack Fair", read after Zack Fair
+    /// was sacrificed for the ability's cost
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
+    /// that zone ... the effect uses the object's last known information." Only those still on
+    /// the battlefield are named. Nothing while this object has not left it.
+    WasAttachedToThis(&'static Filter),
     /// Objects in the set except those the preceding instruction acted on.
     ExceptThose(&'static Objects),
     /// The members of a set that pass a filter, read for the ability's controller: "a
@@ -262,6 +269,7 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::All { .. }
@@ -407,7 +415,8 @@ impl Objects {
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked => false,
+            | Objects::Convoked
+            | Objects::WasAttachedToThis(_) => false,
             Objects::Target(_)
             | Objects::Those
             | Objects::Each

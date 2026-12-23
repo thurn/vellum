@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::PrisonBreak
             attacking: None,
             counters: Some((CounterKind::PlusOne, 1)),
             changed: &[],
+            attacking_if: None,
         }))])
     .casting(&[CastingOption::keyed(CostKeyword::Mayhem, mana("{3}{B}"))])
     .card();

@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::PullThroughTheWeft
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ]))])
     .card();

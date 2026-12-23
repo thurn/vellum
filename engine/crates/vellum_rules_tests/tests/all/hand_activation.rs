@@ -27,6 +27,7 @@ static GATE: CardDef = CardDef {
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }))])],
     tokens: &[],
 };

@@ -33,6 +33,7 @@ impl Ctx {
                 attacking: None,
                 counters,
                 changed: &[],
+                attacking_if: None,
             }),
         ) = (choose, next)
         else {

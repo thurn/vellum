@@ -69,8 +69,11 @@ pub(super) fn affordable<L: Layout>(
     set: &mut TargetSet<L>,
 ) -> Result<(), Full> {
     let StackItem::Spell { .. } = entry.item else {
-        return Ok(());
+        return affordable_equip(s, t, c, entry, set);
     };
+    if !priced(t) {
+        return Ok(());
+    }
     let face = t.def(entry.card()).face(entry.face());
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
     let words = s.entry_words(entry);
@@ -145,6 +148,50 @@ pub(super) fn affordable<L: Layout>(
             set.abilities &= !(1 << place);
         }
     }
+    Ok(())
+}
+
+/// [`affordable`] for an equip ability whose cost some target lowers: a creature whose
+/// choice leaves the cost unpayable is not offered.
+#[cold]
+#[inline(never)]
+fn affordable_equip<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    set: &mut TargetSet<L>,
+) -> Result<(), Full> {
+    let (Some(ability), Some(source)) = (entry.ability_in(t), entry.source()) else {
+        return Ok(());
+    };
+    if !ability.is_equip() || !s.is_current(source) {
+        return Ok(());
+    }
+    let less = |target: L::Slot| {
+        crate::continuous::ability_cost::aimed_reduction(
+            s,
+            t,
+            c.player,
+            source.slot,
+            ability,
+            target,
+        )
+    };
+    if set.objects.sorted(|slot| slot).into_iter().all(|slot| less(slot) == 0) {
+        return Ok(());
+    }
+    let cost = super::super::costs::total_cost(s, t, entry, c)?;
+    let payability = super::super::costs::Payability::of(s, t, entry);
+    let mut objects = Bitboard::EMPTY;
+    for slot in set.objects.sorted(|slot| slot) {
+        let mut lowered = cost;
+        lowered.generic = add(lowered.generic, -i64::from(less(slot)));
+        if payability.covers(s, t, c, entry, lowered)? {
+            objects.insert(slot);
+        }
+    }
+    set.objects = objects;
     Ok(())
 }
 

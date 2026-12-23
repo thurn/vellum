@@ -142,7 +142,6 @@ impl Effect {
             | Effect::If { .. }
             | Effect::ChangeRule { .. }
             // Its condition is read where the instruction's branches are walked.
-            | Effect::Reflexive { .. }
             // Its ability's expressions are that ability's own.
             | Effect::GrantTrigger { .. }
             | Effect::AdditionalStep(_)
@@ -493,6 +492,15 @@ impl Effect {
             | Effect::RemoveCounters { objects, count, .. } => {
                 Operands::of_objects(objects).amount(count)
             }
+            Effect::Reflexive {
+                carrying, object, ..
+            } => Operands {
+                amount: carrying.as_ref().copied(),
+                ..match object {
+                    Some(object) => Operands::of_objects(object),
+                    None => Operands::NONE,
+                }
+            },
             Effect::Delay {
                 carrying, object, ..
             } => Operands {

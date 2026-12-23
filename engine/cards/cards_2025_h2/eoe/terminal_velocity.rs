@@ -31,6 +31,7 @@ pub static CARD: CardDef = Printed::TerminalVelocity
             attacking: None,
             counters: None,
             changed: &[],
+            attacking_if: None,
         }),
         modify(
             those(),

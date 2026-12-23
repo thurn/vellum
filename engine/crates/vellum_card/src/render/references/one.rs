@@ -38,6 +38,12 @@ impl Ctx {
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Those if self.plural => "one of them".to_owned(),
             Objects::Convoked => "a creature that convoked it".to_owned(),
+            Objects::WasAttachedToThis(&filter) => {
+                let noun = self
+                    .noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!("{noun} that was attached to {}", self.this)
+            }
             Objects::DrawnThisTurn(&players) => {
                 format!(
                     "a card in {} hand drawn this turn",

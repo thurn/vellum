@@ -44,6 +44,7 @@ pub static CARD: CardDef = Printed::AirbenderAscension
                     attacking: None,
                     counters: None,
                     changed: &[],
+                    attacking_if: None,
                 }),
             ])),
     ])

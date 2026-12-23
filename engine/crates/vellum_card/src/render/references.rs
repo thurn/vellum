@@ -99,6 +99,13 @@ impl Ctx {
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Convoked => "each creature that convoked it".to_owned(),
+            Objects::WasAttachedToThis(&filter) => {
+                let noun = self
+                    .noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                let this = self.objects(Objects::This);
+                format!("{noun} that was attached to {this}")
+            }
             Objects::DrawnThisTurn(&players) => self.drawn_this_turn(players),
             Objects::Carried
                 if self
@@ -223,6 +230,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::CardsIn { .. }
@@ -308,6 +316,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
@@ -343,6 +352,7 @@ impl Ctx {
             Objects::PutOntoBattlefieldWithThis
             | Objects::Pair
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::Each
             | Objects::This
             | Objects::AttachedTo

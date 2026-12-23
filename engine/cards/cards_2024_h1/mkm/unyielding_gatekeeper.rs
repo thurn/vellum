@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::UnyieldingGatekeeper
                     attacking: None,
                     counters: None,
                     changed: &[],
+                    attacking_if: None,
                 }),
                 &create_tokens(its_controller(), &crate::tokens::DETECTIVE, 1),
             ),

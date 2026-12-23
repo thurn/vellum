@@ -34,6 +34,7 @@ pub static CARD: CardDef = Printed::TerrainGenerator
                 attacking: None,
                 counters: None,
                 changed: &[],
+                attacking_if: None,
             }),
         ])),
     ])

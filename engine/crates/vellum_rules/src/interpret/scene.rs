@@ -417,6 +417,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::All { .. }
@@ -547,6 +548,12 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Convoked => (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| {
                 linked::convoked(s, self.t, s0, self.you())
             }),
+            Objects::WasAttachedToThis(&filter) => {
+                let named = (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| {
+                    s.linked(LinkKind::WasAttachedTo, s0)
+                });
+                self.passing(named & s.permanents().slots(), filter)
+            }
             // See CR 121.1: "A player draws a card by putting the top card of their library
             // into their hand." Each such card remembers it until it leaves the hand or the
             // turn ends.

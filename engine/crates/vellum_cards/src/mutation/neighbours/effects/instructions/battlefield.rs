@@ -84,6 +84,16 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             },
         );
     }
+    if onto.attacking_if.is_some() {
+        put(
+            Kind::PutTapped,
+            "whatever card it is".to_owned(),
+            PutOnto {
+                attacking_if: None,
+                ..*onto
+            },
+        );
+    }
     if let Some((kind, count)) = onto.counters {
         for (name, kind) in counters(kind) {
             put(

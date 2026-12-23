@@ -61,6 +61,7 @@ pub static CARD: CardDef = Printed::SotheraTheSupervoid
                     attacking: None,
                     counters: Some((CounterKind::PlusOne, 2)),
                     changed: &[],
+                    attacking_if: None,
                 }),
             ])),
     ])
