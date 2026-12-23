@@ -27,7 +27,7 @@ from . import (
     xmage_modes,
     xmage_piles,
 )
-from .xmage_choices import choose_keyword, choose_player, combination
+from .xmage_choices import choose_keyword, choose_player, color_choice
 from .xmage_optional import (
     forced_to_discard_next,
     may_discard,
@@ -51,7 +51,6 @@ from .xmage_costs import (
 from .xmage_java import (
     ANOTHER_CARD,
     CHOICE_KINDS,
-    COLORS,
     YES_NO_KINDS,
     creature_type,
     dungeon_choice,
@@ -563,22 +562,7 @@ def queue_answer(
         action.get("purpose", p.purpose) in ("color", "mana-color") and what == "Number"
     ):
         color = cast(int, pick["n"])
-        offered = exporter.cards.combination_colors(resolving)
-        if p.mana_choices_remaining is None:
-            if p.purpose == "mana-color":
-                exporter.emit(f"setManaColorChoice({who}, {color});")
-            else:
-                # XMage names an ordinary color choice; Vellum numbers it as CR 105.1 does.
-                exporter.emit(f"setChoice({who}, {java_string(COLORS[color])});")
-        elif (
-            not offered
-            and p.mana_choices_remaining == 1
-            and not exporter.mana_distribution
-        ):
-            exporter.emit(f"setManaColorChoice({who}, {color});")
-        else:
-            offered = offered or list(range(len(COLORS)))
-            combination(exporter, who, p, offered, color)
+        color_choice(exporter, who, p, resolving, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
         choose_player(exporter, who, pick["player"])
     elif purpose_of(action, p) == "parity" and what == "Named":

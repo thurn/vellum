@@ -25,6 +25,7 @@ mod players_who;
 mod tally;
 mod turn_history;
 mod without_you;
+use moved::cast_from_outside_the_hand;
 
 impl Ctx {
     fn is_a_spell(&self) -> bool {
@@ -805,14 +806,4 @@ fn first_of_turn(step: crate::TurnStep) -> String {
         super::words::step_noun(step)
     };
     format!("the first {what} of the turn")
-}
-
-/// Whether `parts` are the object being cast from each zone a card can be cast from other than
-/// a hand, which Oracle text says as "from anywhere other than your hand".
-fn cast_from_outside_the_hand(parts: &[Condition]) -> bool {
-    let zones = [Zone::Graveyard, Zone::Exile, Zone::Library, Zone::Command];
-    parts.len() == zones.len()
-        && zones
-            .iter()
-            .all(|&zone| parts.contains(&Condition::CastFrom(Objects::This, zone)))
 }

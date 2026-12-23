@@ -2,8 +2,10 @@
 
 mod casting;
 mod cleave;
+mod intrinsic;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
+use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
 
 use super::Ctx;
 use super::abilities::{mode_of_shared, part_of_keyword, permissions_using, sentences};
@@ -93,31 +95,6 @@ fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
         },
         None => text,
     }
-}
-
-/// Whether `ability` is the intrinsic "{T}: Add [mana]" of the basic land types in `lost_bits`,
-/// which changes with the subtype ([CR 305.6]).
-///
-/// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
-fn adds_lost_intrinsic_mana(ability: &Ability, lost_bits: u8) -> bool {
-    ability.kind() == AbilityKind::Mana
-        && ability.only_if_you_control().is_none()
-        && ability.spend().is_none()
-        && ability.produces().amount == 1
-        && ability.produces().colors == lost_bits
-}
-
-/// The line of that ability for the types gained instead.
-fn intrinsic_line(ctx: &mut Ctx, ability: &Ability, gained_bits: u8) -> String {
-    let gained = ManaSet {
-        colors: gained_bits,
-        amount: 1,
-    };
-    format!(
-        "{}: Add {}.",
-        ctx.cost_text(ability.cost()),
-        mana_set(gained)
-    )
 }
 
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {
