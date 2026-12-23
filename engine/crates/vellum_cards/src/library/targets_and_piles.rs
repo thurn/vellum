@@ -95,7 +95,7 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
 pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Qutrub Forayer exiles two cards from a single graveyard",
 )
-.interaction(&[BOLT, COUNTERSPELL, RING])
+.interaction(&[BOLT, RING])
 .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
 .hand(P0, &[FORAYER])
 .graveyard(P0, &[BOLT])
@@ -103,7 +103,6 @@ pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
 .actions(&[
     ME.casts(FORAYER),
     Resolve,
-    ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
     ME.target_count(2),
     ME.targets(COUNTERSPELL),
     ME.targets(RING),
@@ -167,7 +166,7 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
 pub const MEMORIES_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Memories Returning takes turns with the opponent over five cards",
 )
-.interaction(&[RING, BOLT, COUNTERSPELL, TOME])
+.interaction(&[RING, BOLT, TOME])
 .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
 .hand(P0, &[MEMORIES])
 .library(P0, &[RING, BOLT, COUNTERSPELL, TOME, PLAINS, SWAMP])
