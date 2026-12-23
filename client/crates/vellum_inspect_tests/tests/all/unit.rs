@@ -28,7 +28,7 @@ fn a_card_that_looks_like_another_keeps_one_name() {
 
 #[test]
 fn a_recording_named_only_by_a_convention_is_in_the_full_pack() {
-    vellum_inspect::internal_tests::corpus_tests::a_recording_named_only_by_a_convention_is_in_the_full_pack();
+    vellum_inspect::internal_tests::full_pack_tests::a_recording_named_only_by_a_convention_is_in_the_full_pack();
 }
 
 #[test]

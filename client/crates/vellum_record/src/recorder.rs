@@ -11,7 +11,7 @@ use vellum_cli::{Catalog, fixture};
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::{Seat, card_records};
 
-use vellum_inspect::corpus;
+use vellum_inspect::{corpus, full_pack};
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
 
@@ -47,7 +47,7 @@ pub enum Selection {
 impl Selection {
     pub fn parse(root: &Path, arguments: &[String]) -> Result<Self, String> {
         match arguments {
-            [] => corpus::full_pack_names(root).map(Self::Corpus),
+            [] => full_pack::names(root).map(Self::Corpus),
             [all] if all == "--all" => Ok(Self::All),
             [switch, prefix] if switch == "--prefix" && !prefix.is_empty() => Ok(Self::Prefix(
                 prefix.trim_start_matches("client:").to_owned(),

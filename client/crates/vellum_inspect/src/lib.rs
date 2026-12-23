@@ -7,6 +7,7 @@
 
 pub mod cli;
 pub mod corpus;
+pub mod full_pack;
 pub mod data;
 pub mod faults;
 pub mod fixture_file;
@@ -30,6 +31,7 @@ pub mod internal_tests {
     pub use crate::cli::moment_tests;
     pub use crate::cli::timeline_tests;
     pub use crate::corpus::internal_tests as corpus_tests;
+    pub use crate::full_pack::internal_tests as full_pack_tests;
     pub use crate::pack::sources::internal_tests as sources_tests;
     pub use crate::recordings::internal_tests as recordings_tests;
     pub use crate::runner::internal_tests as runner_tests;
