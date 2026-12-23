@@ -599,7 +599,11 @@ pub(super) fn total_now<L: Layout>(
         act.rider,
         &mut now,
     )?;
-    Ok(now.iter().map(RichActivation::total_mana).max().unwrap_or(0))
+    Ok(now
+        .iter()
+        .map(RichActivation::total_mana)
+        .max()
+        .unwrap_or(0))
 }
 
 /// Records one replacement outcome as an alternative activation of the same permanent.

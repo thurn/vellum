@@ -16,7 +16,8 @@ use crate::card::Amount;
 use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Timing, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::replacement::event::{self, Reason, Sink};
+use crate::state::{State, Zone};
 use crate::table::{GameTable, removed_counter};
 
 use super::{UNITS, controls, reference_pays, spendable};
@@ -46,6 +47,13 @@ pub(crate) static SKIPPED: AtomicU64 = AtomicU64::new(0);
 pub(crate) struct Activation {
     pub(crate) price: ManaCost,
     pub(crate) makes: Vec<(Vec<u8>, Vec<u8>)>,
+    /// Where a priced source's amount counts ([`counting`]), which permanent this is of, and
+    /// whether it sacrifices it.
+    source: u8,
+    sacrifices: bool,
+    /// For a counted amount: how many fewer units it makes once each of these permanents is
+    /// sacrificed.
+    less: Vec<(u8, usize)>,
 }
 
 impl Activation {
@@ -87,7 +95,13 @@ impl Activation {
         };
         push_terms(own_terms, restricted);
         push_terms(extra_terms, false);
-        Activation { price, makes }
+        Activation {
+            price,
+            makes,
+            source: 0,
+            sacrifices: false,
+            less: Vec::new(),
+        }
     }
 
     fn is_priced(&self) -> bool {
@@ -179,6 +193,7 @@ pub(super) fn reference_sequences_with<L: Layout>(
 /// ability with the tap symbol or the untap symbol in its activation cost can't be activated
 /// unless the creature has been under its controller's control continuously since their most
 /// recent turn began."
+#[allow(clippy::too_many_lines)]
 fn activations<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -187,6 +202,9 @@ fn activations<L: Layout>(
     exclude: Bitboard<L::Slot>,
 ) -> Option<Vec<Vec<Activation>>> {
     let mut permanents = Vec::new();
+    let counting = counting(s, t, player);
+    let mut gone = Vec::new();
+    let mut counted = Vec::new();
     for &slot in s.battlefield() {
         let (d, o) = (s.derived(slot), s.object(slot));
         if d.controller != player
@@ -214,6 +232,7 @@ fn activations<L: Layout>(
         let mut taps = intrinsic_activations(intrinsic, &changes)?;
         let mut sacrifices = Vec::new();
         let mut options = Vec::new();
+        let source = u8::try_from(permanents.len()).ok()?;
         for (ability, a) in s.abilities(t, slot) {
             let words = s.ability_words(slot, ability);
             if a.kind() != AbilityKind::Mana
@@ -249,7 +268,19 @@ fn activations<L: Layout>(
                     continue;
                 }
             }
-            let activation = activation_on(s, t, slot, a, &changes, words)?;
+            let mut activation = activation_on(s, t, slot, a, &changes, words)?;
+            if counting {
+                activation.source = source;
+                activation.sacrifices = sacrifices_source;
+                if sacrifices_source {
+                    gone.push((source, slot));
+                }
+                for term in a.product() {
+                    if !matches!(term.amount, vellum_card::Amount::Fixed(_)) {
+                        counted.push((source, slot, ability, term.amount));
+                    }
+                }
+            }
             // A cost of mana alone leaves the permanent's other abilities: another permanent
             // here, once, as its limit says (see CR 602.5b).
             if cost.parts().is_empty() {
@@ -275,6 +306,11 @@ fn activations<L: Layout>(
         // Sacrifice moves the permanent away (see CR 701.21a: "To sacrifice a permanent, its
         // controller moves it from the battlefield directly to its owner's graveyard."). A tap
         // ability can go first if it leaves the permanent available for the sacrifice.
+        if counting && !sacrifices.is_empty() && !taps.is_empty() {
+            // The sacrifice may wait until a source has counted its creature, so it is a
+            // choice of its own, after which the permanent taps no more.
+            permanents.push(std::mem::take(&mut sacrifices));
+        }
         if !sacrifices.is_empty() {
             for tap in &mut taps {
                 tap.include_free_sacrifices(&sacrifices);
@@ -297,7 +333,67 @@ fn activations<L: Layout>(
             permanents.push(options);
         }
     }
+    for (source, slot, ability, amount) in counted {
+        let less = without_each(s, t, slot, ability, amount, &gone)?;
+        for activation in permanents.iter_mut().flatten() {
+            if activation.source == source && activation.is_priced() {
+                activation.less.clone_from(&less);
+            }
+        }
+    }
     Some(permanents)
+}
+
+/// Whether a mana ability of a permanent `player` controls has a price and makes an amount
+/// counted from the game, so that a permanent sacrificed to pay that price is no longer counted.
+fn counting<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    s.battlefield().iter().any(|&slot| {
+        s.derived(slot).controller == player
+            && s.abilities(t, slot).any(|(_, a)| {
+                a.kind() == AbilityKind::Mana
+                    && !a.cost().mana.is_zero()
+                    && (a.product().iter())
+                        .any(|term| !matches!(term.amount, vellum_card::Amount::Fixed(_)))
+            })
+    })
+}
+
+/// How many fewer `amount` counts for the ability `ability` of the permanent in `slot` once
+/// each permanent of `sacrificed` alone has left the battlefield.
+fn without_each<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: crate::card::ObjectAbility,
+    amount: vellum_card::Amount,
+    sacrificed: &[(u8, L::Slot)],
+) -> Option<Vec<(u8, usize)>> {
+    let count = |s: &State<L>| {
+        let words = s.ability_words(slot, ability);
+        crate::interpret::amount_through(s, t, slot, amount, Some(words)).ok()
+    };
+    let now = count(s)?;
+    let mut less: Vec<(u8, usize)> = Vec::new();
+    for &(source, gone) in sacrificed {
+        if gone == slot || less.iter().any(|&(of, _)| of == source) {
+            continue;
+        }
+        let mut after = s.clone();
+        let sink = &mut Sink::off();
+        event::move_one(
+            &mut after,
+            t,
+            sink,
+            gone,
+            Zone::Graveyard,
+            Reason::Sacrifice,
+        )
+        .ok()?;
+        crate::continuous::layers::refresh(&mut after, t, sink).ok()?;
+        let fewer = usize::from(now.saturating_sub(count(&after)?));
+        less.push((source, fewer));
+    }
+    Some(less)
 }
 
 #[cfg(test)]
@@ -343,7 +439,10 @@ fn sequences_pay_with(
         .flatten()
         .filter(|a| a.is_priced())
         .count();
-    if priced > MOST_PRICED {
+    // A permanent that sacrifices where an amount is counted is tried in every order too.
+    let ordered =
+        |options: &&Vec<Activation>| options.iter().any(|a| a.is_priced() || a.sacrifices);
+    if priced > MOST_PRICED || permanents.iter().filter(ordered).count() > 16 {
         SKIPPED.fetch_add(1, Ordering::Relaxed);
         return None;
     }
@@ -352,9 +451,7 @@ fn sequences_pay_with(
     // activations makes one unit, that is one unit of any of their kinds. Each start is kept
     // once, sorted: under Mana Flare each land of two colors makes two units of either, and
     // a list of every order would double with each such land.
-    let (flexible, plain): (Vec<_>, Vec<_>) = permanents
-        .iter()
-        .partition(|options| options.iter().any(Activation::is_priced));
+    let (flexible, plain): (Vec<_>, Vec<_>) = permanents.iter().partition(ordered);
     // Every start holds the pool, the spare units and at least the fewest units each plain
     // permanent makes. Past `UNITS`, `search` answers `None` from every start, so answer it
     // here, before the starts are listed: with a hundred lands of two ways each, the list
@@ -405,7 +502,7 @@ fn sequences_pay_with(
     let mut seen = BTreeSet::new();
     let mut unknown = false;
     for (start_u, start_r) in starts {
-        match search(start_u, 0, &flexible, cost, &start_r, &mut seen) {
+        match search(start_u, (0, 0), &flexible, cost, &start_r, &mut seen) {
             Some(true) => return Some(true),
             Some(false) => {}
             None => unknown = true,
@@ -414,16 +511,19 @@ fn sequences_pay_with(
     (!unknown).then_some(false)
 }
 
+/// The tapped permanents and sacrificed sources, pool and spare units of a position tried.
+type Position = ((u16, u128), Vec<u8>, Vec<u8>);
+
 /// [`sequences_pay`] from `pool` once the permanents in `used`, a bit per place in `flexible`,
-/// were tapped: whether the cost is paid now, with the units of `spare` beside, or after
+/// were tapped, and those in `gone`, a bit per source, sacrificed: whether the cost is paid now, with the units of `spare` beside, or after
 /// tapping one more. `seen` holds the positions already tried.
 fn search(
     mut pool: Vec<u8>,
-    used: u16,
+    (used, gone): (u16, u128),
     flexible: &[&Vec<Activation>],
     cost: ManaCost,
     spare: &[u8],
-    seen: &mut BTreeSet<(u16, Vec<u8>, Vec<u8>)>,
+    seen: &mut BTreeSet<Position>,
 ) -> Option<bool> {
     if pool.len() + spare.len() > UNITS {
         return None;
@@ -439,7 +539,7 @@ fn search(
     pool.sort_unstable();
     let mut sorted_spare = spare.to_vec();
     sorted_spare.sort_unstable();
-    if !seen.insert((used, pool.clone(), sorted_spare)) {
+    if !seen.insert(((used, gone), pool.clone(), sorted_spare)) {
         return Some(false);
     }
     let mut unknown = false;
@@ -448,13 +548,27 @@ fn search(
             continue;
         }
         for activation in *options {
+            let source = 1u128.checked_shl(activation.source.into())?;
+            if gone & source != 0 {
+                continue;
+            }
+            let gone = if activation.sacrifices {
+                gone | source
+            } else {
+                gone
+            };
+            let less: usize = (activation.less.iter())
+                .filter(|&&(of, _)| gone & (1 << of) != 0)
+                .map(|&(_, n)| n)
+                .sum();
             for left in payments(&pool, activation.price) {
                 for (made_u, made_r) in &activation.makes {
                     let mut next = left.clone();
-                    next.extend(made_u);
+                    next.extend(&made_u[..made_u.len().saturating_sub(less)]);
                     let mut next_spare = spare.to_vec();
                     next_spare.extend(made_r);
-                    match search(next, used | (1 << i), flexible, cost, &next_spare, seen) {
+                    let next_used = (used | (1 << i), gone);
+                    match search(next, next_used, flexible, cost, &next_spare, seen) {
                         Some(true) => return Some(true),
                         Some(false) => {}
                         None => unknown = true,

@@ -94,7 +94,9 @@ pub(super) fn settle<L: Layout>(
                         return Ok(false);
                     }
                     if act.counted {
-                        let planned = act.total_mana();
+                        let planned = (step.made.iter().chain(&step.restricted_made))
+                            .map(|n| n.to_u64())
+                            .sum::<u64>();
                         let now = total_now(s, t, slot, act)?;
                         let mut less = planned.saturating_sub(now);
                         let mut more = now.saturating_sub(planned);
@@ -142,4 +144,63 @@ pub(super) fn settle<L: Layout>(
     plan.left = left;
     seq.final_spend = spend;
     Ok(true)
+}
+
+/// Whether `plan`, which pays `cost` with no restricted or remembered mana, still pays it with
+/// one of its activations left out.
+#[cold]
+#[inline(never)]
+pub(super) fn wasteful<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    sources: &Sources<L>,
+    plan: &Plan<L>,
+    seq: &Sequence<L::Mana>,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+) -> Result<bool, Full> {
+    if plan.remembered != 0 || seq.restricted_spend != [0; KINDS] {
+        return Ok(false);
+    }
+    let held: [u64; KINDS] =
+        std::array::from_fn(|k| plan.left[k].to_u64() + seq.final_spend[k].to_u64());
+    for at in 0..seq.plain.len() + seq.steps.len() {
+        let mut fewer = plan.clone();
+        let mut rest = seq.clone();
+        let mut pool = held;
+        if at < seq.plain.len() {
+            let (ci, color) = rest.plain.remove(at);
+            let c = &sources.classes()[usize::from(ci)];
+            if c.is_restricted() {
+                continue;
+            }
+            fewer.taps[usize::from(ci)] -= 1;
+            let k = usize::from(color);
+            let Some(n) = pool[k].checked_sub(c.amount.into()) else {
+                continue;
+            };
+            pool[k] = n;
+        } else {
+            let step = rest.steps.remove(at - seq.plain.len());
+            let mut short = false;
+            for (k, p) in pool.iter_mut().enumerate() {
+                let with_price = *p + u64::from(step.price_spend[k]);
+                match with_price.checked_sub(step.made[k].to_u64()) {
+                    Some(n) => *p = n,
+                    None => short = true,
+                }
+            }
+            if short {
+                continue;
+            }
+        }
+        for (k, &n) in pool.iter().enumerate() {
+            fewer.left[k] = L::Mana::try_from_u64(n).ok_or(Full::here())?;
+        }
+        rest.final_spend = [L::Mana::ZERO; KINDS];
+        if settle(s, t, player, sources, &mut fewer, &mut rest, cost)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }

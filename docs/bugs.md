@@ -12,8 +12,9 @@ fixed in the same session. Newest first.
   payment plans said it could: they counted the creature that the land's {1} had
   to sacrifice, and carrying out such a plan made mana that did not exist. Each
   plan of such a board is now run on a copy of the state, and the amount is read
-  as the source is activated. Guard: the board in `granted_sacrifice.rs`,
-  compared with `reference_sequences`.
+  as the source is activated. `reference_sequences` counted the same way and no
+  longer does. Guard: the board in `granted_sacrifice.rs`, compared with
+  `reference_sequences`.
 
 - **A daybound creature with no abilities still transformed at night.** Day and
   night read daybound from the printed face, so an effect that removed all
@@ -30,6 +31,7 @@ fixed in the same session. Newest first.
   collects the subtypes a game's cards can give read only continuous effects of
   a resolving instruction, not the changes a permanent enters with. Guard:
   Xu-Ifit's scenario, which checks the subtype.
+
 - **Manual payment reached a question with no option.** Paying by hand with
   Gaea's Cradle beside creatures that sacrifice themselves for mana, the player
   was offered the sacrifice while the rest of the cost still needed the Cradle

@@ -23,8 +23,8 @@ mod outlets;
 mod payability;
 mod plans;
 mod prune;
-mod recount;
 mod reach;
+mod recount;
 mod terms;
 mod walk;
 
