@@ -17,7 +17,8 @@ use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_instant_mana,
     is_life_price, is_outlet_mana, is_priced, is_sacrificed, is_simple, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, outlet_part, outlet_takes, removed_counter,
+    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, outlet_part, outlet_takes,
+    removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;

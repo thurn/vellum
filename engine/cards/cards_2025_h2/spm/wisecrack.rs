@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::Wisecrack
         .effect(&sequence(&[
             Effect::DealDamageFrom {
                 from: target(),
-                to: target(),
+                to: &Recipients::Permanents(target()),
                 amount: Amount::Power(target()),
             },
             if_then(
