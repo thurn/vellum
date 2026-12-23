@@ -14,4 +14,3 @@ pub static CARD: CardDef = Printed::SamiWildcatCaptain
     .keywords(Keywords::DOUBLE_STRIKE.union(Keywords::VIGILANCE))
     .abilities(&[Ability::rule_change(&AFFINITY_FOR_ARTIFACTS)])
     .card();
-

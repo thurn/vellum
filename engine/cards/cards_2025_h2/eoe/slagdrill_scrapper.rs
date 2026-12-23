@@ -18,4 +18,3 @@ pub static CARD: CardDef = Printed::SlagdrillScrapper
     ))
     .effect(&draw(you(), 1))])
     .card();
-

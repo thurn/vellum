@@ -29,4 +29,3 @@ pub static CARD: CardDef = Printed::RustHarvester
         },
     ]))])
     .card();
-

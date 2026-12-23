@@ -25,4 +25,3 @@ pub static CARD: CardDef = Printed::ZookeeperMechan
             )),
     ])
     .card();
-

@@ -48,4 +48,3 @@ pub static CARD: CardDef = Printed::RagostDeftGastronaut
             .effect(&gain_life(you(), 3)),
     ])
     .card();
-

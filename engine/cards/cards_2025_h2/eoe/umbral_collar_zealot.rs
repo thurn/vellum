@@ -17,4 +17,3 @@ pub static CARD: CardDef = Printed::UmbralCollarZealot
         .effect(&surveil(you(), 1)),
     ])
     .card();
-
