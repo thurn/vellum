@@ -330,6 +330,7 @@ pub enum Filter {
     HasFlashback,
 }
 
+mod colors;
 mod last_known;
 mod queries;
 pub mod stat;
