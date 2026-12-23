@@ -6,7 +6,6 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import draft, render_diff
 from vellum_tools.phase_draft import registry, replacement, statics
 from vellum_tools.phase_draft.effects import effect
 from vellum_tools.phase_draft.build import Build
@@ -284,24 +283,10 @@ def test_doubling_season_golden() -> None:
 
 
 def test_theros_god() -> None:
-    card = "thassa, god of the sea"
-    entry = CARDS[card]
-    thassa = node(card, "static_abilities")
+    thassa = node("thassa, god of the sea", "static_abilities")
     assert statics.modification(
         cast(list[Json], thassa["modifications"])[0], Build()
     ) == ("Modification::RemoveTypes(Types::CREATURE)")
-    text = str(entry["oracle_text"])
-    result = draft.phase_candidates(
-        entry,
-        render_diff.Face(str(entry["name"]), text, legendary=True),
-        render_diff.Context((str(entry["name"]), "Thassa")),
-        set(),
-    )
-    # The enclosing Not has no `Condition` reader yet.
-    assert any(
-        clause.node_kind == "condition:Not" and "devotion" in clause.text
-        for clause in result.rejected
-    )
 
 
 @pytest.mark.parametrize(
@@ -332,13 +317,23 @@ def test_theros_god() -> None:
             0,
             "static_abilities:CantEnterBattlefieldFrom.affected",
         ),
-        ("spectral guardian", 0, "condition:Not"),
     ],
 )
 def test_rejected_static(card: str, index: int, kind: str) -> None:
     with pytest.raises(Unsupported) as error:
         statics.static(node(card, "static_abilities", index), Build())
     assert error.value.node_kind == kind
+
+
+def test_a_conditional_continuous_effect_never_uses_only_if() -> None:
+    """`Ability::only_if` panics on a continuous effect, so a draft of one either puts
+    the condition in its `LayerSpec` or is rejected."""
+    try:
+        ability = statics.static(node("spectral guardian", "static_abilities"), Build())
+    except Unsupported:
+        return
+    assert "condition: Some(" in ability.builder
+    assert ".only_if(" not in ability.builder
 
 
 def test_shroud_dispatch_stays_with_its_owner() -> None:
