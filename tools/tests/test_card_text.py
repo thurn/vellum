@@ -282,6 +282,24 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "into your hand.",
             "Mill four cards. You may put a land card from among them into your hand.",
         ),
+        (
+            "If a creature you control would deal damage, it deals twice that much "
+            "damage instead.",
+            "If a creature you control would deal damage to a permanent or player, it "
+            "deals double that damage to that permanent or player instead.",
+        ),
+        (
+            "If a creature you controlled died this turn, draw a card.",
+            "If a creature died under your control this turn, draw a card.",
+        ),
+        (
+            "II — Until end of turn, whenever a creature you control enters, draw a card.",
+            "II — Whenever a creature you control enters this turn, draw a card.",
+        ),
+        (
+            "II — Until end of turn, whenever you cast a noncreature spell, draw a card.",
+            "II — Whenever you cast a noncreature spell this turn, draw a card.",
+        ),
     ],
 )
 def test_two_wordings_of_one_instruction_have_the_same_words(

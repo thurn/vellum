@@ -191,7 +191,10 @@ impl Ctx {
                 if you { "were" } else { "was" }
             ),
             Tally::CreaturesDied if who == "a player" => format!("{many} creatures died {when}"),
-            Tally::CreaturesDied => format!("{many} creatures {who} controlled died {when}"),
+            Tally::CreaturesDied => format!(
+                "{many} creatures died under {} control {when}",
+                whose(who, you)
+            ),
             Tally::Descended => format!("{who} descended {many} times {when}"),
             Tally::Crimes if you && span == Span::ThisTurn => {
                 format!("you've committed {many} crimes {when}")
@@ -273,7 +276,9 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::LifeLost => format!("{who} lost life {when}"),
         Tally::LifeGained => format!("{who} gained life {when}"),
         Tally::CreaturesDied if who == "a player" => format!("a creature died {when}"),
-        Tally::CreaturesDied => format!("a creature {who} controlled died {when}"),
+        Tally::CreaturesDied => {
+            format!("a creature died under {} control {when}", whose(who, you))
+        }
         Tally::Descended => format!("{who} descended {when}"),
         Tally::Crimes if you && span == Span::ThisTurn => {
             format!("you've committed a crime {when}")

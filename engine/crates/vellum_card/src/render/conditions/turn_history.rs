@@ -1,12 +1,41 @@
 //! Conditions that ask what happened earlier in the turn.
 
-use crate::{ColorWords, Colors, Filter, Players, Zone};
+use crate::{Amount, ColorWords, Colors, Condition, Filter, Objects, Players, Zone};
 
 use super::super::filters::Kind;
 use super::super::words::{colors as color_names, list};
 use super::Ctx;
 
 impl Ctx {
+    /// "You've cast both a creature spell and a noncreature spell this turn."
+    pub(super) fn both_cast(&mut self, conditions: &[Condition]) -> Option<String> {
+        let &[
+            Condition::CastSpellThisTurn(players, first),
+            Condition::CastSpellThisTurn(others, second),
+        ] = conditions
+        else {
+            return None;
+        };
+        (players == Players::You && others == players).then(|| {
+            let first = self.noun(*first, Kind::Spell).indefinite(Kind::Spell);
+            let second = self.noun(*second, Kind::Spell).indefinite(Kind::Spell);
+            format!("you've cast both {first} and {second} this turn")
+        })
+    }
+
+    /// "Creatures you control have total toughness 10 or greater", or total power.
+    pub(super) fn total_at_least(&mut self, stat: Amount, objects: Objects, n: u8) -> String {
+        let what = self.objects(objects);
+        // "Creatures you control have", not "all creatures you control have".
+        let what = what.strip_prefix("all ").unwrap_or(&what);
+        let stat = if matches!(stat, Amount::Power(_)) {
+            "power"
+        } else {
+            "toughness"
+        };
+        format!("{what} have total {stat} {n} or greater")
+    }
+
     /// A cast of any spell of one of the supplied colors this turn.
     pub(super) fn cast_spell_of_color(
         &mut self,

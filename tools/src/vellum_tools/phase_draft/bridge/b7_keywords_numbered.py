@@ -249,7 +249,7 @@ def mobilize(value: object, build: Build) -> Ability:
     index = build.next_index()
     build.following.append("Ability::mobilize_sacrifice()")
     return Ability.with_relative_index(
-        f"Ability::mobilize(&sequence(&Ability::mobilize_steps({count}, $INDEX, &WARRIOR)))",
+        f"Ability::mobilize(&sequence(&Ability::mobilize_steps(Amount::Fixed({count}), $INDEX, &WARRIOR)))",
         index,
         1,
     )

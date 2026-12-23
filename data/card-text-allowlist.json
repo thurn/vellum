@@ -223,14 +223,6 @@
       "otherwise"
     ]
   },
-  "Suki, Courageous Rescuer": {
-    "reason": "wording",
-    "note": "\"If it's your turn\" for \"during your turn\": the turn cannot change while the ability is on the stack, so it triggers and resolves in the same cases.",
-    "missing": [
-      "during"
-    ],
-    "extra": []
-  },
   "Surgical Extraction": {
     "reason": "wording",
     "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
@@ -506,14 +498,6 @@
       "graveyard"
     ]
   },
-  "Tolls of War": {
-    "reason": "wording",
-    "note": "Oracle limits the trigger event with \"during your turn\"; the renderer says it as \"if it's your turn\". A trigger of your turn resolves during that turn, so the second check of the condition changes nothing.",
-    "missing": [
-      "during"
-    ],
-    "extra": []
-  },
   "Otter-Penguin": {
     "reason": "wording",
     "note": "Oracle joins the pump and \"can't be blocked this turn\" with \"and\"; the renderer says them as two sentences naming ~. Both apply to the same creature as the trigger resolves.",
@@ -526,13 +510,6 @@
     "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
     "diff": [
       "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
-    ]
-  },
-  "Watery Grasp": {
-    "reason": "wording",
-    "note": "Oracle says the enchanted creature's owner shuffles it into their library; the renderer says \"shuffle enchanted creature into its owner's library\" with the owner as the shuffling player.",
-    "diff": [
-      "Watery Grasp: waterbend {5} : {+shuffle+} enchanted [-creature's owner shuffles it-] {+creature+} into [-their-] {+its owner's+} library ."
     ]
   },
   "Wolfbat": {
@@ -751,15 +728,6 @@
       "Avatar Destiny: when enchanted creature dies , mill {+a number of+} cards equal to its power {+. you may put a creature card from among them onto the battlefield under your control+} . return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
     ]
   },
-  "Prison Break": {
-    "reason": "wording",
-    "note": "The renderer says a card returned with a counter is returned \"in your graveyard\" \"under its owner's control\". The target is a card in your own graveyard, so it is returned from there and you control it.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
   "Rocket-Powered Goblin Glider": {
     "reason": "wording",
     "note": "The renderer says \"if you cast it\" where Oracle says \"if it was cast\". Only its controller casts it from their own graveyard.",
@@ -807,14 +775,6 @@
     "extra": [
       "any",
       "battlefield"
-    ]
-  },
-  "Dual-Sun Technique": {
-    "reason": "wording",
-    "note": "The renderer says \"if that creature is a permanent with a +1/+1 counter on it\" for Oracle's \"if it has a +1/+1 counter on it\". Same object, same counter.",
-    "missing": [],
-    "extra": [
-      "permanent"
     ]
   },
   "Focus Fire": {
@@ -868,19 +828,6 @@
       "{1}"
     ]
   },
-  "Starport Security": {
-    "reason": "wording",
-    "note": "The renderer words the conditional discount of {2} as {X} less, where X is 2 with such a creature and 0 otherwise.",
-    "missing": [
-      "{2}"
-    ],
-    "extra": [
-      "0",
-      "2",
-      "otherwise",
-      "{x}"
-    ]
-  },
   "Cryoshatter": {
     "reason": "wording",
     "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
@@ -919,15 +866,6 @@
       "least"
     ]
   },
-  "Xu-Ifit, Osteoharmonist": {
-    "reason": "wording",
-    "note": "The renderer says the returned card enters under its owner's control, which is who returns it, since the target is a card of your own graveyard.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
   "Hymn of the Faller": {
     "reason": "wording",
     "note": "\"Draw another card\" after the card just drawn is one more card, which the renderer calls \"a card\".",
@@ -941,13 +879,6 @@
     "note": "Oracle joins the two instructions with \"and\" and says \"it\" for the creature; the renderer says them as two sentences and names the enchanted creature again. Same creature, same order.",
     "diff": [
       "Honest Work: when ~ enters , tap enchanted creature [-and-] {+.+} remove all counters from [-it-] {+enchanted creature+} ."
-    ]
-  },
-  "Iroh, Tea Master": {
-    "reason": "wording",
-    "note": "Oracle puts the counter \"on that token\" before the count and says \"permanent you own that your opponents control\"; the renderer says \"on it\" after the count and \"you own an opponent controls\". Same token, and the same permanents counted.",
-    "diff": [
-      "Iroh, Tea Master: at the beginning of combat on your turn , you may have target opponent gain control of target permanent you control . when you do , create a 1/1 white Ally creature token . put a +1/+1 counter [-on that token-] for each permanent you own [-that your opponents control-] {+an opponent controls on it+} ."
     ]
   },
   "Tellah, Great Sage": {
@@ -978,17 +909,6 @@
     "extra": [
       "you",
       "your"
-    ]
-  },
-  "Galuf's Final Act": {
-    "reason": "wording",
-    "note": "The renderer spells out \"dies\" as being put into a graveyard from the battlefield, which is what it means for the creature that gains the ability.",
-    "missing": [
-      "die"
-    ],
-    "extra": [
-      "battlefield",
-      "graveyard"
     ]
   },
   "Prishe's Wanderings": {
@@ -1072,14 +992,6 @@
       "+1/+1"
     ],
     "extra": []
-  },
-  "Lightning, Security Sergeant": {
-    "reason": "wording",
-    "note": "\"You may play the exiled card\" for as long as you control Lightning is the permission the Oracle text words as \"you may play that card\".",
-    "missing": [],
-    "extra": [
-      "exiled"
-    ]
   },
   "Shantotto, Tactician Magician": {
     "reason": "wording",
@@ -1183,14 +1095,6 @@
     "missing": [],
     "extra": [
       "source"
-    ]
-  },
-  "Sidequest: Hunt the Mark // Yiazmat, Ultimate Mark": {
-    "reason": "wording",
-    "note": "The renderer says \"a creature an opponent controlled died\" for \"a creature died under an opponent's control\".",
-    "missing": [],
-    "extra": [
-      "controlled"
     ]
   },
   "Dreamdew Entrancer": {

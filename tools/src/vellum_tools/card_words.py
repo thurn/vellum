@@ -61,6 +61,10 @@ PHRASES: list[tuple[str, str]] = [
         r"\b(if|when) (?:you|they|(?:that|the|a) player|its controller) do(?:es)?\b",
         r"\1-done",
     ),
+    # Damage that any recipient may be dealt is named by Oracle or left out.
+    (r" to (?:a|that) permanent or player\b", ""),
+    (r"\btwice that much damage\b", "double that damage"),
+    (r"\ba creature you controlled died\b", "a creature died under your control"),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
     # "They lose 3 life" names a player again: only players lose life.
     (r"\bthey lose (?=(?:\d+|x) life\b)", "that player loses "),
@@ -71,7 +75,7 @@ PHRASES: list[tuple[str, str]] = [
     # A granted trigger that lasts the turn says so before or after its event. Only the
     # leading form is read: a trailing "until end of turn" may belong to what the trigger does.
     (
-        r"(^|[.—] ?)until end of turn ?, (whenever [^.]*?\b(?:attacks?|dies?))\b",
+        r"(^|[.—] ?)until end of turn ?, (whenever [^.]*?\b(?:attacks?|dies?|enters?|casts?))\b",
         r"\1\2 this turn",
     ),
     # An artifact creature keeps its other types (CR 205.1b), said or not.

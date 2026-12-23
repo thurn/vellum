@@ -279,8 +279,10 @@ impl Ctx {
         let source = if matching.source == Filter::Any {
             "a source".to_owned()
         } else {
+            // "A creature you control", not "a creature source you control".
             self.noun(matching.source, Kind::Source)
                 .indefinite(Kind::Source)
+                .replace(" creature source", " creature")
         };
         let damage = damage_kind(matching.combat);
         let to = matching.to.map_or_else(
