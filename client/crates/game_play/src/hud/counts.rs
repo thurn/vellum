@@ -48,8 +48,6 @@ pub struct PlayerCounts {
     pub counters: CounterRow,
     /// How much the last change to `life` changed it by, which a `loss` or `gain` shows.
     pub change: i64,
-    /// Whether the player's orb shows a combat damage badge (`incoming`).
-    pub incoming: bool,
 }
 
 /// HUD counts at the current playback time.
@@ -99,7 +97,6 @@ impl Counts {
                         pool: player.mana,
                         counters: counter_row(&player.named_counters),
                         change: 0,
-                        incoming: incoming(view, side).is_some(),
                     };
                     seats += 1;
                 }

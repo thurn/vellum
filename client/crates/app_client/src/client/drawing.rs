@@ -312,6 +312,7 @@ fn update_hud_features(
     features.totals(counts::Draw {
         layer,
         counts: show.counts(),
+        latest: show.latest().map(|update| &update.view),
         effects: show.effects(),
         now: table_now,
         table,

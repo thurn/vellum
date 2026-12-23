@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use vellum_protocol::prompt::Click;
-use vellum_protocol::protocol::{ManaPool, NamedCounter, Side};
+use vellum_protocol::protocol::{ManaPool, NamedCounter, PlayerView, Side};
 use vellum_protocol::script::Subject;
 
 use game_table::profiles::Profile;
@@ -20,6 +20,7 @@ use std::convert::Infallible;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
 
+use game_play::hud::counts::incoming;
 pub use game_play::hud::counts::{Count, CountChange, Counts, PlayerCounts, index};
 
 use super::steps;
@@ -209,6 +210,9 @@ where
 pub struct Draw<'a> {
     pub layer: &'a mut Layer,
     pub counts: &'a Counts,
+    /// The newest view received, which the orbs and their combat damage badges are built from
+    /// (`players::players`). Playback, and so `counts`, can still be behind it.
+    pub latest: Option<&'a PlayerView>,
     pub effects: &'a [EffectRun],
     pub now: u64,
     pub table: &'a Table,
@@ -228,7 +232,7 @@ impl StateUpdate<CountFloats> for Draw<'_> {
     fn apply(self, state: &mut CountFloats) -> (bool, ()) {
         state.write(
             self.layer,
-            self.counts,
+            (self.counts, self.latest),
             self.effects,
             self.now,
             (self.table, self.tier, self.words),
@@ -478,7 +482,7 @@ impl CountFloats {
     fn write(
         &mut self,
         layer: &mut Layer,
-        counts: &Counts,
+        (counts, latest): (&Counts, Option<&PlayerView>),
         effects: &[EffectRun],
         now: u64,
         (table, tier, words): (&Table, Tier, &Words),
@@ -582,7 +586,9 @@ impl CountFloats {
             );
             self.shown[at] = want;
             if let Some(number) = effect.number {
-                let incoming = counts.is_some_and(|counts| counts.incoming);
+                // The badge comes from the newest view, so it can stand on the orb while an
+                // earlier script's life change still plays.
+                let incoming = latest.is_some_and(|view| incoming(view, side).is_some());
                 let placed = (number, effect.tint, offset);
                 self.place_change(layer, side, (table, by, incoming), placed);
             }
