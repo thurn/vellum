@@ -625,6 +625,8 @@ def queue_answer(
         )
         if discard_together:
             command = "addTarget"
+        elif purpose == "discard" and p.discards_hand is not None:
+            return  # XMage discards a whole hand without asking.
         elif purpose in ("discard", "sacrifice"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"

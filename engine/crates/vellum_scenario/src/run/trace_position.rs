@@ -4,7 +4,7 @@ use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
 use vellum_engine::state::{CastStep, Pending};
-use vellum_engine::{Choice, DecisionKind, GameTable, Layout, State, Step, view};
+use vellum_engine::{Choice, DecisionKind, GameTable, Layout, State, Step, Zone, ZoneKey, view};
 
 use super::{Runner, answer};
 use crate::{CoinFlip, Combatant, DieRoll, ManaMade, ManaTapPayment, Position};
@@ -123,6 +123,7 @@ impl<L: Layout> Runner<L> {
         let shown_pending = shown.pending().clone();
         let (mode_costs, modes_gone) = answer::modes(shown, &self.t, prompt.map(|p| p.purpose));
         let surveil_look = Self::surveil_look(shown, &self.t, step);
+        let discards_hand = Self::discards_hand(shown, step);
         let kept = match step {
             Step::Decide(d)
                 if d.kind == DecisionKind::Target
@@ -140,17 +141,7 @@ impl<L: Layout> Runner<L> {
             .filter(|p| p.terms.is_flashback())
             .map(|p| self.name(p.card.slot))
             .collect();
-        let face_down = self
-            .s
-            .battlefield()
-            .iter()
-            .filter(|&&slot| self.s.object(slot).face().is_face_down())
-            .map(|&slot| self.name(slot))
-            .collect();
-        let morphed = (self.s.battlefield().iter())
-            .filter(|&&slot| self.s.object(slot).face().is_face_down() && self.s.morphed(slot))
-            .map(|&slot| self.name(slot))
-            .collect();
+        let (face_down, morphed) = self.face_down_names();
         let creatures = self.creature_counts(step);
         Position {
             combatants: self.combatants(step),
@@ -172,6 +163,7 @@ impl<L: Layout> Runner<L> {
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
+            discards_hand,
             take_by_type_limit: take_by_type_limit(prompt),
             hand_picks_remaining: prompt.and_then(answer::hand_picks_remaining),
             keep_tapped: most_kept_tapped(prompt),
@@ -255,6 +247,33 @@ impl<L: Layout> Runner<L> {
             }
             _ => None,
         }
+    }
+
+    /// At a pick of a resolving effect's discard of the whole hand (CR 701.9b: "By default,
+    /// effects that cause a player to discard a card allow the affected player to choose which
+    /// card to discard."), how many cards are left: as many discards as cards there.
+    fn discards_hand(shown: &State<L>, step: &Step<L>) -> Option<u16> {
+        let Step::Decide(d) = step else {
+            return None;
+        };
+        let left = d.prompt.most;
+        let whole = !matches!(shown.pending(), Pending::Casting(_))
+            && d.kind == DecisionKind::ChooseObject
+            && d.prompt.purpose == Purpose::Discard
+            && left > 1
+            && u32::from(left) == shown.zone(ZoneKey::Of(d.player, Zone::Hand)).count();
+        whole.then_some(left)
+    }
+
+    /// The names of the face-down permanents, and of those among them cast as morphs.
+    fn face_down_names(&self) -> (Vec<&'static str>, Vec<&'static str>) {
+        let face_down = (self.s.battlefield().iter())
+            .filter(|&&slot| self.s.object(slot).face().is_face_down());
+        let morphed = (face_down.clone())
+            .filter(|&&slot| self.s.morphed(slot))
+            .map(|&slot| self.name(slot))
+            .collect();
+        (face_down.map(|&slot| self.name(slot)).collect(), morphed)
     }
 
     fn graveyard_counts(&self) -> Vec<usize> {

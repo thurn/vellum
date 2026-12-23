@@ -70,6 +70,11 @@ pub struct Position {
     /// The only object offered for a payment that an affirmative answer takes automatically.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sole_unless_candidate: Option<&'static str>,
+    /// At a pick of a resolving effect's discard of the player's whole hand, how many cards
+    /// are left: Vellum asks the order of the picks, and an oracle may discard the hand without
+    /// asking.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discards_hand: Option<u16>,
     /// The maximum number of cards in a distinct-type pick. Reaching it ends the pick
     /// without a Done answer, even if another prompt of the same purpose follows.
     #[serde(skip_serializing_if = "Option::is_none")]

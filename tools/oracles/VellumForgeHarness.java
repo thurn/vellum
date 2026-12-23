@@ -3964,8 +3964,9 @@ public final class VellumForgeHarness {
         private <T> List<T> pickMany(List<T> options, int min, int max, String question,
                                     Set<String> firstKinds, Set<String> followingKinds) {
             if (options.size() == min && min == max) {
-                lastPicks.addAll(options);
-                return new ArrayList<>(options);
+                List<T> settled = question.equals("discard") ? settledDiscards(options) : new ArrayList<>(options);
+                lastPicks.addAll(settled);
+                return settled;
             }
             JsonObject firstStep = run.peekPastAsserts();
             String purpose = firstStep != null && firstStep.has("purpose") && !firstStep.get("purpose").isJsonNull()
@@ -4030,6 +4031,25 @@ public final class VellumForgeHarness {
                 picked.addAll(settled);
                 lastPicks.addAll(settled);
             }
+            return picked;
+        }
+
+        /**
+         * A discard of every card there, which Forge does not ask about. Vellum asks which goes
+         * next while two or more are left: those answers are taken here, and give the order.
+         */
+        private <T> List<T> settledDiscards(List<T> options) {
+            List<T> remaining = new ArrayList<>(options);
+            List<T> picked = new ArrayList<>();
+            JsonObject pick = remaining.size() > 1 ? run.takeFor(player, "discard") : null;
+            while (pick != null) {
+                @SuppressWarnings("unchecked")
+                T chosen = (T) run.resolvePick(pick, (List<? extends GameObject>) remaining);
+                remaining.remove(chosen);
+                picked.add(chosen);
+                pick = remaining.size() > 1 ? run.takeFollowingFor(player, "discard") : null;
+            }
+            picked.addAll(remaining);
             return picked;
         }
 
