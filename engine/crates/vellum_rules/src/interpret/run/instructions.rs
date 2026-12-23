@@ -300,7 +300,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 filter,
                 count,
                 found,
-            } => search::zones_instruction(self, searcher, *owner, zones, filter, count, found)?,
+                either,
+            } => search::zones_instruction(
+                self, searcher, *owner, zones, filter, count, found, either,
+            )?,
             Effect::Wish { filter } => zones::outside::wish(self, filter)?,
             Effect::Draw { player, count } => drawing::instruction(self, player, count)?,
             Effect::Discard { player, count } => discard::instruction(self, player, count)?,

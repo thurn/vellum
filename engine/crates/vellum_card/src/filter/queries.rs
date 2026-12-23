@@ -72,6 +72,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -136,6 +137,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -196,6 +198,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -247,6 +250,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -310,6 +314,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -351,6 +356,7 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -461,6 +467,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -521,6 +528,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -584,6 +592,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -647,6 +656,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -729,6 +739,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -789,6 +800,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::Targets { .. }
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

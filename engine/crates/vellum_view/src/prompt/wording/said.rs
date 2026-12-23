@@ -245,6 +245,12 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_remove_counter_kind_subtitle(),
                 ..Said::default()
             },
+            // Choose One over "Select a zone to search." (`TxBsHuzGkzQ` 32:51.5).
+            Purpose::SearchZone => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_search_zone_subtitle(),
+                ..Said::default()
+            },
             Purpose::Learn => Said {
                 title: Msg::prompt_learn_title(),
                 ..Said::default()
@@ -262,6 +268,12 @@ impl Holes<'_> {
                 Msg::prompt_remove_counters_among_unnamed(),
             )),
             Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),
+            // Composed: the recordings show no card that takes turns with a pile.
+            Purpose::DigAlternate => Said::picks(if to == Place::Bottom {
+                Msg::prompt_dig_alternate_bottom(Msg::hud_notices_opponent())
+            } else {
+                Msg::prompt_dig_alternate_hand()
+            }),
             // A card of the chooser's own hand to exile, as Gemstone Caverns' and Karn
             // Liberated's, is worded as a hand cost is: "(Gemstone Caverns) Exile a card."
             // (`Jid9FrYiQSs 23:28.0`, `Jid9FrYiQSs 29:17.5`), less the asker's name.

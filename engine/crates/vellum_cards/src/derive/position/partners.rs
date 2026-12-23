@@ -492,6 +492,7 @@ pub(in crate::derive) fn printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

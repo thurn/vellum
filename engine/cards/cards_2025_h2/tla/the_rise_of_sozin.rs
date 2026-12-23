@@ -30,6 +30,7 @@ static SEARCH: Effect = Effect::SearchZones {
     filter: Filter::Chosen(ChosenKind::CardName),
     count: Amount::Fixed(4),
     found: Found::Exile,
+    either: false,
 };
 
 pub static CARD: CardDef = card_with_shape(

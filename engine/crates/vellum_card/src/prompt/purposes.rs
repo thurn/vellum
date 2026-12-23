@@ -506,4 +506,11 @@ purposes! {
     /// CR 701.12c). The prompt's count is the deciding player's life total, and its most the
     /// other player's, each 0 for a total below it.
     MayExchangeLife = "may-exchange-life" => YesNo,
+    /// Which zones to search for "search your library and/or graveyard" (see CR 608.2d):
+    /// [`Purpose::SEARCH_LIBRARY`], [`Purpose::SEARCH_GRAVEYARD`] or [`Purpose::SEARCH_BOTH`].
+    SearchZone = "search-zone" => Mode,
+    /// One card of the revealed ones taken in turns: into your hand, or, with a place of
+    /// [`Place::Bottom`](super::Place::Bottom), put by your opponent on the bottom of your
+    /// library.
+    DigAlternate = "dig-alternate" => Pick,
 }

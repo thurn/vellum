@@ -82,6 +82,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

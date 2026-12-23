@@ -503,61 +503,15 @@ pub enum Taken {
     /// owner does not see it. Shelldock Isle, Mosswort Bridge, Fight Rigging and Rabble Rousing
     /// exile one, and Black Cat, Cunning Thief two.
     FaceDown(u8),
-}
-
-/// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Found {
-    /// Find one card of each of two kinds in the search filter's disjunction.
-    /// Reveal the cards and put them into hand before shuffling.
-    RevealOneOfEachToHand,
-    /// Reveal cards with different names. An opponent chooses the indicated number
-    /// for the graveyard and the rest enter tapped before the shuffle.
-    DifferentNamesOpponentSplit { to_graveyard: u8 },
-    /// The following instruction handles the shuffle, even if the search found nothing.
-    OntoBattlefieldTappedWithoutShuffle,
-    /// "Put that card into your hand", without revealing it
-    /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
-    /// contains the search instruction doesn't also contain instructions to reveal the found
-    /// card(s), then they're not revealed."
-    ToHand,
-    /// "Put it into your hand", as [`Found::ToHand`] does: the card is not revealed. Newer
-    /// Oracle text says "it" where older text says "that card", as Sidisi, Undead Vizier and
-    /// Wishclaw Talisman do beside Demonic Tutor's "put that card into your hand".
-    ItToHand,
-    /// "Reveal it, put it into your hand"
-    /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)).
-    RevealToHand,
-    /// "Put it onto the battlefield", under the control of the player searching
-    /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
-    OntoBattlefield,
-    /// "Put that card onto the battlefield", as [`Found::OntoBattlefield`] does. Oracle text
-    /// says "that card" on some cards and "it" on others with no rule between them: Magda,
-    /// Brazen Outlaw and Steelshaper's Gift say "that card" beside Natural Order's "it".
-    ThatCardOntoBattlefield,
-    /// "Put it onto the battlefield tapped", under the control of the player searching
-    /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
-    OntoBattlefieldTapped,
-    /// "Put that card into your graveyard, then shuffle."
-    IntoGraveyard,
-    /// "Then shuffle and put that card on top." The card stays hidden and is set
-    /// aside from the shuffle (see CR 701.24b).
-    OnTopAfterShuffle,
-    /// "Reveal it, then shuffle and put that card on top" (see CR 701.23e and CR 701.24b).
-    RevealOnTopAfterShuffle,
-    /// "Exile them", face up, as Ugin, Eye of the Storms' "Search your library for any
-    /// number of colorless nonland cards, exile them, then shuffle" and Surgical Extraction's
-    /// search.
-    Exile,
-    /// "Put one [first] and the other [rest]", as Cultivate's "put one onto the battlefield
-    /// tapped and the other into your hand": the searcher chooses which found card goes to
-    /// `first`, and the others go to `rest`. One card found goes to `first`.
-    Split { first: PutTo, rest: PutTo },
-    /// "Exile it face down", as Beseech the Mirror's search does
-    /// ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)): "if a player is
-    /// instructed to look at a card and then exile it face down, ... that player may continue
-    /// to look at that card until it leaves the exile zone".
-    ExileFaceDown,
+    /// "Reveal the top [n] cards. Put one of them into your hand. Then choose an opponent. They
+    /// put one on the bottom of your library. Then you put one into your hand", and so on in
+    /// turn until the last goes to your hand, as Memories Returning says (see CR 608.2c: "The
+    /// controller of the spell or ability follows its instructions in the order written").
+    /// `other` is who takes turns with you. With fewer cards the order is the same and stops
+    /// when none is left (CR 609.3).
+    Alternate {
+        other: Players,
+    },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

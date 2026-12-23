@@ -424,6 +424,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     filter: Filter,
     count: Amount,
     found: Found,
+    either: bool,
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().count_amount(count)?;
     let (Some(searcher), Some(owner)) = (run.one(searcher), run.one(owner)) else {
@@ -432,6 +433,11 @@ pub(crate) fn zones_instruction<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
+    let zones = if either {
+        zones_to_search(run, searcher, zones)?
+    } else {
+        zones
+    };
     let mut looked_through = Bitboard::EMPTY;
     for &zone in zones {
         looked_through |= run.state().zone(ZoneKey::Of(owner, zone));
@@ -505,6 +511,38 @@ pub(crate) fn zones_instruction<L: Layout>(
         shuffle::shuffle(game, owner)?;
     }
     Ok(Outcome::acted_on(game.state, cards))
+}
+
+/// "Search your library and/or graveyard": the searcher says where before looking (see
+/// [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
+/// these while applying the effect." Every choice is offered, since the library is hidden.
+/// Only a library searched is shuffled (see CR 701.23).
+#[cold]
+#[inline(never)]
+fn zones_to_search<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    searcher: Seat,
+    zones: &[Zone],
+) -> Result<&'static [Zone], Stop> {
+    debug_assert_eq!(zones, [Zone::Library, Zone::Graveyard]);
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::SearchZone);
+    let chosen = choices::number_among(
+        game,
+        resolution,
+        searcher,
+        [
+            Purpose::SEARCH_LIBRARY,
+            Purpose::SEARCH_GRAVEYARD,
+            Purpose::SEARCH_BOTH,
+        ],
+        prompt,
+    )?;
+    Ok(match chosen {
+        Purpose::SEARCH_LIBRARY => &[Zone::Library],
+        Purpose::SEARCH_GRAVEYARD => &[Zone::Graveyard],
+        _ => &[Zone::Library, Zone::Graveyard],
+    })
 }
 
 /// The revealed cards remain in the library until the opponent finishes choosing

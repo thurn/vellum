@@ -39,6 +39,8 @@ mod dice;
 mod draws;
 mod enters;
 mod face_down;
+mod found;
+pub use found::Found;
 mod instruction;
 mod keyword;
 mod operands;
@@ -67,7 +69,7 @@ pub use tally::{Span, Tally};
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
     Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, Defenders, ExileMatch,
-    Found, LibraryOrder, LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention,
+    LibraryOrder, LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention,
     PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, PutTo, Revealed};

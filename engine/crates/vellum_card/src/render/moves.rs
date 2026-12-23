@@ -414,6 +414,7 @@ impl Ctx {
         filter: Filter,
         count: Amount,
         found: Found,
+        either: bool,
     ) -> Vec<String> {
         let several = !matches!(count, Amount::Fixed(1));
         let library = zones.contains(&Zone::Library);
@@ -486,6 +487,13 @@ impl Ctx {
                 }
             };
             let zones = list(&names, "and");
+            if either {
+                let shuffle = c.verb("shuffle", "shuffles");
+                return format!(
+                    "{whose} library and/or graveyard for {cards}, {found}. If you search \
+                     your library this way, {shuffle}"
+                );
+            }
             if own && library {
                 let shuffle = c.verb("shuffle", "shuffles");
                 format!("{whose} {zones} for {cards}, {found}, then {shuffle}")

@@ -126,6 +126,9 @@ impl Ctx {
             });
             return vec![looks];
         }
+        if matches!(take, Taken::Alternate { .. }) {
+            return self.dig_alternate(player, look);
+        }
         let reveals = matches!(take, Taken::OneOfEachType | Taken::MayTakeRevealed(_));
         let looks = if reveals {
             self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
@@ -197,6 +200,7 @@ impl Ctx {
                 })
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
+            Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
         };
         // "Put any number of land cards from among them onto the battlefield tapped, then
         // shuffle."
@@ -222,6 +226,34 @@ impl Ctx {
             })
         };
         vec![looks, takes, rest_clause]
+    }
+
+    /// "Reveal the top five cards of your library. Put one of them into your hand. Then choose
+    /// an opponent. They put one on the bottom of your library. Then you put one into your
+    /// hand. Then they put one on the bottom of your library. Put the other into your hand."
+    fn dig_alternate(&mut self, player: Players, look: Amount) -> Vec<String> {
+        let Amount::Fixed(cards) = look else {
+            unreachable!("cards are taken in turns from a fixed number");
+        };
+        let mut clauses = vec![
+            self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look)),
+            "put one of them into your hand".to_owned(),
+            "then choose an opponent".to_owned(),
+        ];
+        for turn in 1..cards {
+            let yours = turn % 2 == 0;
+            let last = turn + 1 == cards;
+            clauses.push(match (yours, last) {
+                (true, true) => "put the other into your hand".to_owned(),
+                (false, true) => "they put the other on the bottom of your library".to_owned(),
+                (true, false) => "then you put one into your hand".to_owned(),
+                (false, false) if turn == 1 => {
+                    "they put one on the bottom of your library".to_owned()
+                }
+                (false, false) => "then they put one on the bottom of your library".to_owned(),
+            });
+        }
+        clauses
     }
 
     /// The piles of a dig that takes no card into the hand.

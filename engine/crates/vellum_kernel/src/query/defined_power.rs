@@ -563,6 +563,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

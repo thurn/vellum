@@ -70,6 +70,7 @@ impl Scope<'_> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -165,6 +166,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

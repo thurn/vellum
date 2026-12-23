@@ -70,7 +70,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::Amount, format!("exiling {n}"), exiles);
             }
         }
-        Taken::None | Taken::FaceDown(_) | Taken::OneOfEachType => {}
+        Taken::None | Taken::FaceDown(_) | Taken::OneOfEachType | Taken::Alternate { .. } => {}
     }
     if let Some(&whose) = library {
         for (name, whose) in recipients(whose) {

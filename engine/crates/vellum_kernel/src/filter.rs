@@ -236,6 +236,7 @@ impl Evaluate for Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -398,6 +399,8 @@ fn matches_printed(
         Filter::ManaCostIs(costs) => {
             back.is_none() && front.has_mana_cost && costs.contains(&front.cost)
         }
+        Filter::HasFlashback => (front.casting.iter())
+            .any(|option| matches!(option, vellum_card::CastingOption::Flashback { .. })),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -593,6 +596,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

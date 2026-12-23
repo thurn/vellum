@@ -210,6 +210,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

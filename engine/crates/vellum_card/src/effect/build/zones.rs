@@ -394,6 +394,7 @@ pub const fn search_zones(
         filter,
         count: Amount::Fixed(u8::MAX),
         found,
+        either: false,
     }
 }
 
@@ -460,6 +461,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

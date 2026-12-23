@@ -305,10 +305,9 @@ pub enum Effect {
         count: Amount,
         found: Found,
     },
-    /// "[Searcher] searches [owner]'s [zones] for [count] [filter] cards", one pick over every
-    /// zone, as Surgical Extraction searches "its owner's graveyard, hand, and library"
-    /// (CR 701.23a). `Amount::Fixed(u8::MAX)` is "any number". The searcher looks at the cards
-    /// of a hidden zone, and nobody else does. A library searched is shuffled by its owner.
+    /// "[Searcher] searches [owner]'s [zones] for [count] [filter] cards", one pick over them
+    /// all (CR 701.23a); `Fixed(u8::MAX)` is "any number". A library searched is shuffled.
+    /// With `either`, "library and/or graveyard": the searcher first says which.
     SearchZones {
         searcher: Players,
         owner: &'static Players,
@@ -316,6 +315,7 @@ pub enum Effect {
         filter: Filter,
         count: Amount,
         found: Found,
+        either: bool,
     },
     /// "[Player] draws [count] cards"
     /// ([CR 121.1](https://yawgatog.com/resources/magic-rules/#R1211)): "A player draws a

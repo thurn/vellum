@@ -28,6 +28,7 @@ mod face_down;
 mod on_stack;
 pub(super) mod paid;
 mod protected;
+pub(super) mod restricted;
 mod takes;
 pub(super) mod together;
 pub(super) mod x;
@@ -202,6 +203,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -222,6 +224,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent
         | TargetKind::GraveyardCard
+        | TargetKind::GraveyardOrExiledCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility
@@ -357,6 +360,7 @@ fn domain_of_kind<L: Layout>(
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent
         | TargetKind::GraveyardCard
+        | TargetKind::GraveyardOrExiledCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility
@@ -369,6 +373,7 @@ fn domain_of_kind<L: Layout>(
         TargetKind::Spell => s.in_zone(Zone::Stack),
         TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
         TargetKind::GraveyardCard => s.in_zone(Zone::Graveyard),
+        TargetKind::GraveyardOrExiledCard => s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Exile),
         TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
             return ability_domain(s, spec, you, itself);
         }
@@ -753,6 +758,9 @@ pub(super) fn target_options<L: Layout>(
     }
     if let Some(quality) = spec.different {
         different::narrow(s, t, entry, c.spec, None, quality, &mut set);
+    }
+    if restricted::restricts(spec) {
+        restricted::narrow(s, entry, spec, c.spec, None, &mut set);
     }
     if costs::priced(t) {
         // A table too small to try a choice offers the targets as they are.

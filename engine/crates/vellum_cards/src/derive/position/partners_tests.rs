@@ -74,6 +74,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SharesCreatureTypeWithThis
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

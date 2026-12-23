@@ -130,18 +130,26 @@ impl Scope<'_> {
 
     /// Whether each target that is an ability on the stack has no filter but whose it is,
     /// "target activated or triggered ability you control": what any other filter says is
-    /// about objects and players, and no rule reads it of an ability.
+    /// about objects and players, and no rule reads it of an ability. A spec that may also be
+    /// a spell reads its filter of spells alone, as "noncreature spell" does.
     pub(super) const fn ability_targets(self) -> Checked {
         let targets = self.ability.targets();
         let mut i = 0;
         while i < targets.len() {
             if targets[i].required() > targets[i].count
                 || (targets[i].kind.abilities().is_some()
-                    && !matches!(targets[i].kind, TargetKind::SpellOrTriggeredAbility)
+                    && !matches!(
+                        targets[i].kind,
+                        TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility
+                    )
                     && !matches!(
                         targets[i].filter,
                         Filter::Any | Filter::Whose(Players::You | Players::EachOpponent)
                     ))
+                || (targets[i].same_owner
+                    && !(matches!(targets[i].kind, TargetKind::GraveyardCard)
+                        && targets[i].required() == 0))
+                || (targets[i].per_opponent && !matches!(targets[i].kind, TargetKind::Permanent))
             {
                 return Err(Malformed::Target);
             }
@@ -150,7 +158,10 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
-            let filter = if matches!(targets[i].kind, TargetKind::Spell) {
+            let filter = if matches!(
+                targets[i].kind,
+                TargetKind::Spell | TargetKind::SpellOrAbility
+            ) {
                 self.spell_filter(&targets[i].filter)
             } else {
                 self.filter(&targets[i].filter)
@@ -688,6 +699,7 @@ impl Scope<'_> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

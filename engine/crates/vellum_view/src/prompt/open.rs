@@ -135,6 +135,7 @@ pub fn prompt_view<L: Layout>(
         Purpose::Room
             | Purpose::Dungeon
             | Purpose::Learn
+            | Purpose::SearchZone
             | Purpose::CostChoice
             | Purpose::RemoveCounterKind
     ) {
@@ -316,6 +317,8 @@ fn show_choices<L: Layout>(
             // complete it, the length of each path from its topmost room to its bottommost.
             let label = if d.prompt.purpose == Purpose::Learn {
                 crate::prompt::wording::learn_option(number)
+            } else if d.prompt.purpose == Purpose::SearchZone {
+                crate::prompt::wording::search_zone_option(number)
             } else if d.prompt.purpose == Purpose::RemoveCounterKind {
                 let kind = crate::protocol::Counter::from_index(u64::from(number))?;
                 Msg::prompt_remove_counter_kind_option(kind.name())

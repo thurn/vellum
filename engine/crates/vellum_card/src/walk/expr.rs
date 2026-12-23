@@ -38,6 +38,7 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

@@ -283,6 +283,7 @@ pub fn dig<L: Layout>(
             taken = revealed::take_by_type(game, resolution, player, looked)?;
         }
         Taken::FaceDown(n) => taken = hide(game, resolution, player, looked, n, rest_place)?,
+        Taken::Alternate { .. } => unreachable!("dig_instruction takes turns"),
     }
     // What is still in the library: not a card hidden in exile.
     let mut left = looked & !taken & game.state.in_zone(Zone::Library);
@@ -719,6 +720,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     } else {
         take
     };
+    if let Taken::Alternate { other } = take {
+        return revealed::alternate(run, players, look, other);
+    }
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let owner = match library {
