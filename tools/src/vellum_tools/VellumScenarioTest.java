@@ -363,6 +363,20 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
         }
 
+        /** Whether the next queued choice fits, passing over optional ones that do not, as `withOptional` does. */
+        private boolean queued(Predicate<String> fits) {
+            for (String choice : getChoices()) {
+                boolean optional = choice.startsWith(OPTIONAL);
+                if (fits.test(optional ? optionalValue(choice) : choice)) {
+                    return true;
+                }
+                if (!optional) {
+                    return false;
+                }
+            }
+            return false;
+        }
+
         private static String optionalValue(String choice) {
             return choice.split(":", 5)[4];
         }
@@ -652,14 +666,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         /** Whether the next queued choice answers `choice`. */
         private boolean queuedAnswers(Choice choice) {
-            if (getChoices().isEmpty()) {
-                return false;
-            }
-            String next = getChoices().get(0);
-            next = next.startsWith(OPTIONAL) ? optionalValue(next) : next;
-            return choice.isKeyChoice()
+            return queued(next -> choice.isKeyChoice()
                     ? choice.getKeyChoices().containsKey(next) || choice.getKeyChoices().containsValue(next)
-                    : choice.getChoices().contains(next);
+                    : choice.getChoices().contains(next));
         }
 
         @Override
@@ -806,16 +815,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     }
                 }
             }
-            String next = getChoices().isEmpty() ? "" : getChoices().get(0);
-            next = next.startsWith(OPTIONAL) ? optionalValue(next) : next;
-            if (!next.equals("Yes") && !next.equals("No")) {
+            Predicate<String> yesOrNo = answer -> answer.equals("Yes") || answer.equals("No");
+            if (!queued(yesOrNo)) {
                 // Vellum asks no yes or no where the player cannot pay or has nothing to
                 // choose (CR 118.3), where XMage asks anyway. The scenario's assertions catch
                 // a Vellum that did the thing without asking.
                 return false;
             }
             return withOptional(
-                    answer -> answer.equals("Yes") || answer.equals("No"),
+                    yesOrNo,
                     () -> super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game));
         }
 

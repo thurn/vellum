@@ -3056,6 +3056,39 @@ def test_a_response_reserves_the_any_color_land_for_the_next_payment() -> None:
     ]
 
 
+def test_a_tap_for_a_commanders_color_names_the_color_it_made() -> None:
+    # With two or more colors among the player's commanders, XMage asks which one Command
+    # Tower makes. Left without an answer, it picks one at random and the cast can fail.
+    text = "{T}: Add one mana of any color in your commander's color identity"
+    ability = {
+        "kind": "Mana",
+        "index": "Own 0",
+        "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+        "produces": {"colors": [], "amount": 0},
+        "instructions": [{"kind": "AddProduct", "player": "You"}],
+    }
+    cards = card_facts.Cards(
+        {
+            "Command Tower": {
+                "faces": [{"name": "Command Tower", "abilities": [ability]}]
+            }
+        },
+        {"Command Tower": text + "."},
+    )
+    payments = xmage_payment.Payments(cards, {"playerA": {"Command Tower"}})
+    made: card_facts.Json = {
+        "source": "Command Tower",
+        "color": "Green",
+        "amount": 1,
+        "restricted": False,
+    }
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    assert payments.pay("playerA", at, False, ["Command Tower"], [made], None) == [
+        f'tapSource({at}, playerA, "Command Tower", "{text}");',
+        f'setOptionalChoice(playerA, {at}, "Green");',
+    ]
+
+
 def test_a_payment_xmage_chooses_is_unsupported_with_a_source_that_asks_a_color() -> (
     None
 ):

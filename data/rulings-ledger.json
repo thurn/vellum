@@ -7556,9 +7556,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "caab31ec5786",
-      "scenario": [
-        "controlling one of two commanders is controlling your commander"
-      ]
+      "covered": "phrases::YOU_CONTROL_YOUR_COMMANDER"
     },
     {
       "published_at": "2022-06-10",
@@ -7583,9 +7581,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "ac88924a25b0",
-      "scenario": [
-        "each of two commander creatures you own is a 10/10 Giant"
-      ]
+      "covered": "Filter::Commander"
     },
     {
       "published_at": "2022-06-10",
@@ -7595,16 +7591,12 @@
     {
       "published_at": "2022-06-10",
       "hash": "f84ac3898572",
-      "scenario": [
-        "the owner of two commanders chooses which one Command Beacon takes"
-      ]
+      "covered": "phrases::PUT_YOUR_COMMANDER_INTO_YOUR_HAND"
     },
     {
       "published_at": "2022-06-10",
       "hash": "544fe9e73de8",
-      "scenario": [
-        "each of two commander creatures you own is a 10/10 Giant"
-      ]
+      "covered": "Filter::Commander"
     },
     {
       "published_at": "2022-06-10",

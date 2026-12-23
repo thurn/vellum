@@ -1797,17 +1797,5 @@
     "card": "Command Beacon",
     "scenario": "the owner of two commanders chooses which one Command Beacon takes",
     "gap": "XMage asks which of the two commanders to return as a yes/no question about the first of a set in no fixed order, so the exporter cannot say which answer names the card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Command Tower",
-    "scenario": "Command Tower makes the first commander's color",
-    "gap": "XMage asks which color Command Tower adds when two commanders have different colors. The exporter has no answer to this extra choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Command Tower",
-    "scenario": "Command Tower makes the second commander's color",
-    "gap": "XMage asks which color Command Tower adds when two commanders have different colors. The exporter has no answer to this extra choice."
   }
 ]

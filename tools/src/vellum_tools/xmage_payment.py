@@ -26,10 +26,15 @@ from .mana_symbols import (
 )
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
+from .xmage_tap_colors import MANA_SYMBOLS, extra_any_color_choices, extra_type_choices
 from .xmage_trace import ObjectPayment, Position
 
 if TYPE_CHECKING:
     from .xmage import Exporter
+
+
+# How the ability of a source that makes mana of a commander's colors ends.
+COMMANDER_IDENTITY = "in your commander's color identity"
 
 
 class Payments:
@@ -243,6 +248,17 @@ class Payments:
             self.left_to_xmage.add(who)
             return []
         lines: list[str] = []
+        colors = {
+            name: iter(
+                [
+                    cast(str, m["color"])
+                    for m in mana
+                    if m["source"] == name
+                    for _ in range(cast(int, m.get("amount", 1)))
+                ]
+            )
+            for name in taps
+        }
         for name in taps:
             text = self.cards.mana_text(name)
             if text is None and name not in self.cards.modal_back:
@@ -259,10 +275,15 @@ class Payments:
                         "sources of"
                     )
                 lines.append(self.cards.tap_source(at, who, name, text))
-                for choice in _extra_type_choices(name, text, mana):
+                for choice in extra_type_choices(name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
-                for choice in _extra_any_color_choices(self.cards, name, text, mana):
+                for choice in extra_any_color_choices(self.cards, name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
+                if text.endswith(COMMANDER_IDENTITY):
+                    # XMage asks which color only where the player's commanders have two or
+                    # more between them.
+                    color = java_string(next(colors[name]))
+                    lines.append(f"setOptionalChoice({who}, {at}, {color});")
         return lines
 
     def asks_color_unscripted(self, taps: list[str], mana: list[Json]) -> bool:
@@ -400,7 +421,7 @@ class Payments:
                 lines.append(
                     f"setChoice({who}, {java_string(cast(str, made['color']))});"
                 )
-            for choice in _extra_any_color_choices(self.cards, name, text, mana):
+            for choice in extra_any_color_choices(self.cards, name, text, mana):
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True
         return lines
@@ -477,20 +498,12 @@ def _multiple_land_mana_types(cards: Cards, names: set[str]) -> bool:
             colors.update(cast(list[str], produces.get("colors", [])))
         for p in cards.paragraphs(name):
             if "{T}: Add " in p:
-                for sym, col in _MANA_SYMBOLS.items():
+                for sym, col in MANA_SYMBOLS.items():
                     if sym in p:
                         colors.add(col)
     return len(colors) > 1
 
 
-_MANA_SYMBOLS = {
-    "{W}": "White",
-    "{U}": "Blue",
-    "{B}": "Black",
-    "{R}": "Red",
-    "{G}": "Green",
-    "{C}": "Colorless",
-}
 _BASIC_LAND_COLORS = {
     "Plains": "White",
     "Island": "Blue",
@@ -531,31 +544,6 @@ def _added_basic_land_colors(cards: Cards) -> set[str]:
     return colors
 
 
-def _extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
-    """Colors chosen for an `Added::TypeProduced` trigger (e.g. Mana Flare) when tapping a
-    permanent whose mana ability produces more than one type of mana (e.g. `{T}: Add {W}{U}`).
-    """
-    _, _, tail = text.partition("Add ")
-    printed: dict[str, int] = {}
-    for sym, color in _MANA_SYMBOLS.items():
-        count = tail.count(sym)
-        if count > 0:
-            printed[color] = count
-    if len(printed) <= 1:
-        return []
-    produced: dict[str, int] = {}
-    for entry in mana:
-        if entry.get("source") == name:
-            color = cast(str, entry["color"])
-            produced[color] = produced.get(color, 0) + cast(int, entry.get("amount", 1))
-    choices: list[str] = []
-    for color, base in printed.items():
-        extra = produced.get(color, 0) - base
-        if extra > 0:
-            choices.extend([color] * extra)
-    return choices
-
-
 def _has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
     """Whether any card in the scenario has a non-mana trigger that tapping `taps` for mana
     could set off (e.g. Burning Earth, Manabarbs). A land that triggers only on its own tap,
@@ -573,45 +561,6 @@ def _has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
         ):
             return True
     return False
-
-
-def _has_any_color_mana_change(cards: Cards) -> bool:
-    """Whether any card in the scenario has an `Added::AnyColor` triggered mana ability
-    (e.g. Fertile Ground, Market Festival), which makes XMage ask for the color(s) when the
-    enchanted permanent is tapped for mana."""
-    for name in cards.faces:
-        if any(a.get("kind") == "ManaChange" for a in cards.abilities(name)) and any(
-            "of any color" in p or "in any combination of colors" in p
-            for p in cards.paragraphs(name)
-        ):
-            return True
-    return False
-
-
-def _extra_any_color_choices(
-    cards: Cards, name: str, text: str, mana: list[Json]
-) -> list[str]:
-    """Colors chosen for an `Added::AnyColor` trigger (e.g. Fertile Ground) when tapping a
-    permanent for mana."""
-    if not _has_any_color_mana_change(cards):
-        return []
-    _, _, tail = text.partition("Add ")
-    printed: dict[str, int] = {}
-    for sym, color in _MANA_SYMBOLS.items():
-        count = tail.count(sym)
-        if count > 0:
-            printed[color] = count
-    produced: dict[str, int] = {}
-    for entry in mana:
-        if entry.get("source") == name:
-            color = cast(str, entry["color"])
-            produced[color] = produced.get(color, 0) + cast(int, entry.get("amount", 1))
-    choices: list[str] = []
-    for color, total in produced.items():
-        extra = total - printed.get(color, 0)
-        if extra > 0:
-            choices.extend([color] * extra)
-    return choices
 
 
 # Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire
