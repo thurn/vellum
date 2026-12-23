@@ -121,6 +121,7 @@ const fn keyword(option: OptionKind) -> &'static str {
             crate::CostKeyword::WebSlinging => "web-slinging",
             crate::CostKeyword::Sneak => "sneak",
             crate::CostKeyword::JumpStart => "jump-start",
+            crate::CostKeyword::Mayhem => "mayhem",
         },
     }
 }

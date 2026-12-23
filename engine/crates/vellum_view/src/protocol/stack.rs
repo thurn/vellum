@@ -52,6 +52,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 CostKeyword::WebSlinging => PaidCost::WebSlinging,
                 CostKeyword::Sneak => PaidCost::Sneak,
                 CostKeyword::JumpStart => PaidCost::JumpStart,
+                CostKeyword::Mayhem => PaidCost::Mayhem,
             }),
             CastingOption::Reduced {
                 keyword: ReducingKeyword::Harmonize,

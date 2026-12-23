@@ -12393,6 +12393,18 @@
       "covered": "Ability::dash"
     }
   ],
+  "Raging Goblinoids": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "51fdea500453",
+      "covered": "CostKeyword::Mayhem"
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "09b8a976acb2",
+      "covered": "CostKeyword::Mayhem"
+    }
+  ],
   "Rampaging Ferocidon": [
     {
       "published_at": "2017-09-29",

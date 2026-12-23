@@ -196,10 +196,12 @@ pub(super) fn casting_line(
         // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
         CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),
         CastingOption::Aftermath => (true, "Aftermath".to_owned()),
-        // Jump-start's line is the last of the text, and the other keyed ways' the first.
-        CastingOption::Keyed { keyword, cost } => {
-            (!keyword.exiles_on_leave(), keyed_line(keyword, cost))
-        }
+        // The line of a way to cast the card from a graveyard, jump-start's or mayhem's, is
+        // the last of the text, and the other keyed ways' the first.
+        CastingOption::Keyed { keyword, cost } => (
+            keyword.zone() != crate::Zone::Graveyard,
+            keyed_line(keyword, cost),
+        ),
     };
     (line.0 == first).then_some(line.1)
 }

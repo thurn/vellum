@@ -498,7 +498,10 @@ fn graveyard_options<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let def_face = s.copiable(slot).turned(t, face).face(t);
-    for costs in ways.graveyard_sets(def_face) {
+    let meets_condition = |condition: &crate::card::Condition| {
+        crate::interpret::holds_for(s, t, slot, now.player, condition)
+    };
+    for costs in ways.graveyard_sets(def_face, &meets_condition) {
         if refused(s, t, now, slot, face, costs, From::Priority, 0).is_none() {
             out.push(Opt::Cast { slot, face, costs })?;
         }

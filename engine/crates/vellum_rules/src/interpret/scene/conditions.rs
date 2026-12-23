@@ -79,6 +79,14 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.cast_from(slot) == Some(zone))
             }
+            // "You discarded it this turn": a discarded card remembers its discarder while it
+            // stays in the graveyard (see CR 702.187b), in a game with a card that asks
+            // (`vellum_kernel`'s `Capability::Mayhem`).
+            Condition::YouDiscarded(names) => {
+                let (objects, you) = (self.objects(names), self.you());
+                !objects.is_empty()
+                    && objects.all(|slot| self.s.discarded_this_turn_by(slot) == Some(you))
+            }
             Condition::EchoDue => self.echo_due(),
             // See CR 702.104b: true unless the source entered with its tribute counters. A
             // source that has left the battlefield remembers nothing, and its trigger still

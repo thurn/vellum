@@ -106,12 +106,13 @@ fn numbers() {
         (Capability::KeepsUnspentMana, 134),
         (Capability::ExcessDamage, 135),
         (Capability::ReadsUnspentMana, 136),
+        (Capability::Mayhem, 137),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
+    assert!((Capability::Mayhem as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -163,6 +164,8 @@ fn numbers() {
     assert_eq!(code(CastingKind::Madness), 11);
     assert_eq!(code(CastingKind::Blitz), 12);
     assert_eq!(code(CastingKind::Foretell), 13);
+    assert_eq!(code(CastingKind::Mayhem), 14);
+    assert_eq!(CastingKind::Mayhem.index(), 25);
     assert_eq!(CastingKinds::NONE.with(CastingKind::Bargain).packed(), 0);
     assert_eq!(CastingKinds::NONE.with(CastingKind::Gift).packed(), 0);
 
@@ -187,6 +190,13 @@ fn numbers() {
         (Memo::TributePaid, 44),
         (Memo::Resolutions(0, 1), 45),
         (Memo::Damaged, 46),
+        (
+            Memo::DiscardedOn {
+                turn: 1,
+                by: Seat::P0,
+            },
+            47,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -43,6 +43,12 @@ pub enum CostKeyword {
     /// else any time it would leave the stack.”" Chemister's Insight and Radical Idea have it. Its
     /// option's mana cost is [`crate::mana::ManaCost::NONE`]: the face's own mana cost is paid.
     JumpStart,
+    /// Mayhem ([CR 702.187b](https://yawgatog.com/resources/magic-rules/#R702187b)): "“Mayhem
+    /// [cost]” means “As long as you discarded this card this turn, you may cast it from your
+    /// graveyard by paying [cost] rather than paying its mana cost.”" Raging Goblinoids and
+    /// Electro's Bolt have it. The card keeps its own timing, and the spell is not exiled as it
+    /// leaves the stack.
+    Mayhem,
 }
 
 /// When a keyword's cost may be paid besides when its spell could be cast anyway.
@@ -83,29 +89,32 @@ static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
 
 impl CostKeyword {
     /// Every keyword, in the order of the list.
-    pub const ALL: [CostKeyword; 5] = [
+    pub const ALL: [CostKeyword; 6] = [
         CostKeyword::Spectacle,
         CostKeyword::Surge,
         CostKeyword::WebSlinging,
         CostKeyword::Sneak,
         CostKeyword::JumpStart,
+        CostKeyword::Mayhem,
     ];
 
     /// The condition under which the keyword's cost may be paid, read for the caster as the
-    /// cost is proposed (see CR 601.2b): spectacle's "an opponent lost life this turn" and
-    /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`].
+    /// cost is proposed (see CR 601.2b): spectacle's "an opponent lost life this turn",
+    /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`] and mayhem's
+    /// [`Condition::DISCARDED_THIS_TURN`].
     pub const fn condition(self) -> Option<&'static Condition> {
         match self {
             CostKeyword::Spectacle => Some(&OPPONENT_LOST_LIFE),
             CostKeyword::Surge => Some(&Condition::CAST_ANOTHER_SPELL_THIS_TURN),
+            CostKeyword::Mayhem => Some(&Condition::DISCARDED_THIS_TURN),
             CostKeyword::WebSlinging | CostKeyword::Sneak | CostKeyword::JumpStart => None,
         }
     }
 
-    /// The zone its card is cast from: the graveyard for jump-start, else the hand.
+    /// The zone its card is cast from: the graveyard for jump-start and mayhem, else the hand.
     pub const fn zone(self) -> Zone {
         match self {
-            CostKeyword::JumpStart => Zone::Graveyard,
+            CostKeyword::JumpStart | CostKeyword::Mayhem => Zone::Graveyard,
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
@@ -119,7 +128,7 @@ impl CostKeyword {
             CostKeyword::WebSlinging => &WEB_SLINGING_PARTS,
             CostKeyword::Sneak => &SNEAK_PARTS,
             CostKeyword::JumpStart => &JUMP_START_PARTS,
-            CostKeyword::Spectacle | CostKeyword::Surge => &[],
+            CostKeyword::Spectacle | CostKeyword::Surge | CostKeyword::Mayhem => &[],
         }
     }
 
@@ -141,13 +150,15 @@ impl CostKeyword {
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
-            | CostKeyword::JumpStart => None,
+            | CostKeyword::JumpStart
+            | CostKeyword::Mayhem => None,
         }
     }
 
     /// The kind a card asks about later: "if this spell's spectacle cost was paid" (Rix Maadi
     /// Reveler), "if this spell's surge cost was paid" (Crush of Tentacles), "if it was cast
-    /// using web-slinging" and "if its sneak cost was paid" (Turncoat Kunoichi). Nothing asks
+    /// using web-slinging", "if its sneak cost was paid" (Turncoat Kunoichi) and "if this
+    /// spell's mayhem cost was paid" (Sandman's Quicksand). Nothing asks
     /// whether jump-start was used.
     pub const fn kind(self) -> Option<CastingKind> {
         match self {
@@ -156,6 +167,7 @@ impl CostKeyword {
             CostKeyword::WebSlinging => Some(CastingKind::WebSlinging),
             CostKeyword::Sneak => Some(CastingKind::Sneak),
             CostKeyword::JumpStart => None,
+            CostKeyword::Mayhem => Some(CastingKind::Mayhem),
         }
     }
 
@@ -187,6 +199,11 @@ impl CostKeyword {
                 "Jump-start",
                 "You may cast this card from your graveyard by discarding a card in addition \
                  to paying its other costs. Then exile this card.",
+            ),
+            CostKeyword::Mayhem => (
+                "Mayhem",
+                "You may cast this card from your graveyard for {cost} if you discarded it \
+                 this turn. Timing rules still apply.",
             ),
         }
     }

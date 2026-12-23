@@ -288,6 +288,15 @@ pub enum Memo<L: Layout = Small> {
     Resolutions(u8, L::Count),
     /// The permanent was dealt damage this turn, including damage from a source with infect.
     Damaged,
+    /// The card in a graveyard was discarded by this player this turn: what mayhem asks (see
+    /// CR 702.187b). `turn` is the low byte of the number of the turn it was discarded on, so
+    /// that the memo stays within the store's room for one; the start of each turn ends the
+    /// memos of earlier ones ([`State::forget_used_this_turn`]), so no two turns that share a
+    /// byte are ever confused. Written once the card has reached the graveyard, only in a game
+    /// with [`crate::Capability::Mayhem`], and ended as the card leaves the graveyard, after
+    /// which it is a new object that nobody discarded (see CR 400.7). It names the player
+    /// because a card in a shared graveyard has no owner.
+    DiscardedOn { turn: u8, by: Seat },
 }
 
 impl<L: Layout> Memo<L> {
@@ -319,7 +328,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
-            | Memo::AbilityUsedOnce(_) => Kinds::USED_THIS_TURN,
+            | Memo::AbilityUsedOnce(_)
+            | Memo::DiscardedOn { .. } => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_) | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) => Kinds::MODES,
@@ -373,6 +383,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid => Zone::Battlefield,
             Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
+            Memo::DiscardedOn { .. } => Zone::Graveyard,
             Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
@@ -453,6 +464,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedOnce(_)
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
             | Memo::TributePaid => false,
         }
     }
@@ -499,6 +511,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
             | Memo::TributePaid => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
@@ -564,6 +577,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -631,6 +645,7 @@ impl<L: Layout> Memo<L> {
             Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
+            Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
         }
     }
 

@@ -2,9 +2,11 @@
 # stack: Six grants retrace to the permanent cards in its controller's graveyard during their
 # turn, Lunarch Veteran // Luminous Phantom is cast transformed from a graveyard with disturb,
 # Cut // Ribbons casts its second half from a graveyard with aftermath, and Mammoth Bellow is
-# cast from a graveyard with harmonize, tapping a creature to reduce its cost. The partners are a
-# creature to retrace (Grizzly Bears), a creature that makes mana for the costs (Llanowar
-# Elves) and an instant to kill or counter with (Lightning Bolt).
+# cast from a graveyard with harmonize, tapping a creature to reduce its cost. Raging
+# Goblinoids is cast with mayhem in the turn it is discarded, as to jump-start's cost
+# (Chemister's Insight). The partners are a creature to retrace (Grizzly Bears), a creature that
+# makes mana for the costs (Llanowar Elves) and an instant to kill or counter with (Lightning
+# Bolt).
 cards = [
     "Six",
     "Lunarch Veteran",
@@ -12,6 +14,7 @@ cards = [
     "Mammoth Bellow",
     "Chemister's Insight",
     "Channeled Dragonfire",
+    "Raging Goblinoids",
     "Llanowar Elves",
     "Grizzly Bears",
     "Lightning Bolt",

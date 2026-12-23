@@ -64,6 +64,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "WebSlinging",
     "Sneak",
     "JumpStart",
+    "Mayhem",
     # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
     "Cleave",
     "Squad",
@@ -74,7 +75,16 @@ OPTION_KEYWORDS: tuple[str, ...] = (
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).
 GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
-    {"Escape", "Flashback", "Disturb", "Retrace", "Aftermath", "JumpStart", "Harmonize"}
+    {
+        "Escape",
+        "Flashback",
+        "Disturb",
+        "Retrace",
+        "Aftermath",
+        "JumpStart",
+        "Mayhem",
+        "Harmonize",
+    }
 )
 
 # The options that cast a card face down, each turned face up for its cost.

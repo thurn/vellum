@@ -62,11 +62,13 @@ pub enum CastingKind {
     /// An additional cost no keyword names, as "this spell's additional cost was paid" asks
     /// ([`CastingOption::Additional`]).
     Additional,
+    /// Mayhem, as "this spell's mayhem cost was paid" asks (Sandman's Quicksand).
+    Mayhem,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 25] = [
+    pub const ALL: [CastingKind; 26] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -92,6 +94,7 @@ impl CastingKind {
         CastingKind::Sneak,
         CastingKind::Evidence,
         CastingKind::Additional,
+        CastingKind::Mayhem,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -133,6 +136,7 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::Madness => Encoding::Alternative(11),
         CastingKind::Blitz => Encoding::Alternative(12),
         CastingKind::Foretell => Encoding::Alternative(13),
+        CastingKind::Mayhem => Encoding::Alternative(14),
         CastingKind::Bargain => Encoding::Extra(0),
         CastingKind::Gift => Encoding::Extra(1),
         CastingKind::Spectacle => Encoding::Extra(2),
@@ -309,7 +313,7 @@ impl CastingKinds {
 mod tests {
     use super::*;
 
-    const ALTERNATIVES: [CastingKind; 13] = [
+    const ALTERNATIVES: [CastingKind; 14] = [
         CastingKind::Impending,
         CastingKind::Overload,
         CastingKind::Evoke,
@@ -323,6 +327,7 @@ mod tests {
         CastingKind::Madness,
         CastingKind::Blitz,
         CastingKind::Foretell,
+        CastingKind::Mayhem,
     ];
 
     /// The kinds of the second byte, which a spell may have beside the first byte's.

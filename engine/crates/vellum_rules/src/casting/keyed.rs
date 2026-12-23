@@ -1,7 +1,7 @@
 //! The ways to cast a spell that a keyword of `vellum_card`'s `CostKeyword` table names: when
 //! each may be offered, read from the table's condition, zone and window.
 //!
-//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.188a, CR 702.190a
+//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.187b, CR 702.188a, CR 702.190a
 //!
 //! [CR 702.137a](https://yawgatog.com/resources/magic-rules/#R702137a): "“Spectacle [cost]”
 //! means “You may pay [cost] rather than pay this spell’s mana cost if an opponent lost life
@@ -22,6 +22,12 @@
 //! was cast using its jump-start ability, exile this card instead of putting it anywhere else
 //! any time it would leave the stack.”" The exile is started as the spell is put on the stack
 //! (`stack::begin_graveyard_cast`).
+//!
+//! [CR 702.187b](https://yawgatog.com/resources/magic-rules/#R702187b): "“Mayhem [cost]”
+//! means “As long as you discarded this card this turn, you may cast it from your graveyard by
+//! paying [cost] rather than paying its mana cost.”" Its condition is read for the caster, so
+//! in a game whose players share a graveyard only the player who discarded the card may cast
+//! it. It changes no timing: a creature card is cast only when a creature could be.
 //!
 //! [CR 702.190a](https://yawgatog.com/resources/magic-rules/#R702190a): "“Sneak [cost]” means
 //! “Any time you could cast an instant during your declare blockers step, you may cast this
@@ -49,8 +55,11 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     meets_condition: impl Fn(&crate::card::Condition) -> bool,
 ) -> bool {
     let zone_holds = match keyword.zone() {
-        // "if the resulting spell is an instant or sorcery spell"
-        Zone::Graveyard => GRAVEYARD && face.is_instant_or_sorcery(),
+        // Jump-start: "if the resulting spell is an instant or sorcery spell". Mayhem casts
+        // a card of any type.
+        Zone::Graveyard => {
+            GRAVEYARD && (keyword != CostKeyword::JumpStart || face.is_instant_or_sorcery())
+        }
         Zone::Library
         | Zone::Hand
         | Zone::Battlefield

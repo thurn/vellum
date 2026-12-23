@@ -54,6 +54,7 @@ impl Ctx {
             CastingKind::Spectacle => "spectacle",
             CastingKind::Surge => "surge",
             CastingKind::Sneak => "sneak",
+            CastingKind::Mayhem => "mayhem",
             CastingKind::WebSlinging => {
                 let verb = if paid { "was" } else { "wasn't" };
                 return format!("{it} {verb} cast using web-slinging");

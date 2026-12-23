@@ -425,6 +425,7 @@ fn option_words(option: CastingOption) -> &'static str {
             vellum_engine::card::CostKeyword::WebSlinging => " with web-slinging",
             vellum_engine::card::CostKeyword::Sneak => " for sneak",
             vellum_engine::card::CostKeyword::JumpStart => " with jump-start",
+            vellum_engine::card::CostKeyword::Mayhem => " with mayhem",
         },
     }
 }

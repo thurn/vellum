@@ -100,6 +100,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     }
                     CostKeyword::Sneak => Msg::prompt_candidate_with_sneak(mana(cost)),
                     CostKeyword::JumpStart => Msg::prompt_candidate_with_jump_start(),
+                    CostKeyword::Mayhem => Msg::prompt_candidate_with_mayhem(mana(cost)),
                 },
                 CastingOption::Reduced {
                     keyword: ReducingKeyword::Harmonize,

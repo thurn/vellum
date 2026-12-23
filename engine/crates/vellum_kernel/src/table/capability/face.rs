@@ -526,7 +526,7 @@ fn cost_choice_capabilities(face: &Face) -> Capabilities {
 }
 
 /// The capabilities of a way to cast that a keyword of the `CostKeyword` table names:
-/// jump-start casts its card from a graveyard, as flashback does, and sneak is offered in its
+/// jump-start and mayhem cast their card from a graveyard, as flashback does, and sneak is offered in its
 /// caster's declare blockers step, outside the usual timing of its spell.
 fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
     if keyword.zone() == Zone::Graveyard {
@@ -576,7 +576,8 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         {
             found |= facts_read_by_condition(condition);
         }
-        // Spectacle's and surge's conditions read the life lost and the spells cast this turn.
+        // Spectacle's and surge's conditions read the life lost and the spells cast this turn,
+        // and mayhem's whether its card was discarded this turn.
         if let CastingOption::Keyed { keyword, .. } = option
             && let Some(condition) = keyword.condition()
         {

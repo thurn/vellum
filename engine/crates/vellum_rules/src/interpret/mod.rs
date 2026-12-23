@@ -630,6 +630,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Token(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
+        | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)

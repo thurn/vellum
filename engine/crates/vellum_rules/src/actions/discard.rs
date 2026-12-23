@@ -14,7 +14,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
-use crate::state::{Zone, ZoneKey};
+use crate::state::{State, Zone, ZoneKey};
 use crate::zones;
 use vellum_kernel::reference::{CardIn, Hand};
 
@@ -37,6 +37,31 @@ pub fn discard<L: Layout>(game: &mut Game<'_, L>, card: CardIn<Hand, L>) -> Resu
         Zone::Graveyard,
         Reason::Discard,
     )
+}
+
+/// Has each card of a discard that reached a graveyard remember who discarded it this turn, for
+/// mayhem to ask (see CR 702.187b). `discarded` are the cards that went from a hand to a
+/// graveyard: one that a replacement effect sent elsewhere, as madness does into exile, is not
+/// among them and remembers nothing. `putters` names the discarder of each card in a game whose
+/// players share a graveyard, where the card has no owner any more; in any other game a card's
+/// discarder is its owner. Out of line: only a game with a card that asks comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn remember<L: Layout>(
+    s: &mut State<L>,
+    discarded: impl Iterator<Item = L::Slot>,
+    putters: Option<&[(L::Slot, Seat)]>,
+) -> Result<(), Full> {
+    for slot in discarded {
+        let by = match putters {
+            Some(putters) => (putters.iter()).find_map(|&(card, by)| (card == slot).then_some(by)),
+            None => s.object(slot).owner(),
+        };
+        if let Some(by) = by {
+            s.remember_discarded(slot, by)?;
+        }
+    }
+    Ok(())
 }
 
 /// `player` discards `n` cards of their choice, or their whole hand if it has fewer

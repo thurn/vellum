@@ -53,6 +53,9 @@ fn parts_with(
         Condition::CastFrom(which, zone) => {
             object_condition(which, |o| Condition::CastFrom(o, zone), rebuild, valid)
         }
+        Condition::YouDiscarded(which) => {
+            object_condition(which, Condition::YouDiscarded, rebuild, valid)
+        }
         Condition::Monstrous(which) => {
             object_condition(which, Condition::Monstrous, rebuild, valid)
         }

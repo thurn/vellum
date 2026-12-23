@@ -58,6 +58,7 @@ impl<L: Layout> State<L> {
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
                 | Memo::Drawn
+                | Memo::DiscardedOn { .. }
                 | Memo::Solved
                 | Memo::Monstrous
                 | Memo::Marks(_)

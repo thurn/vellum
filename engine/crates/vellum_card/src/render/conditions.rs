@@ -62,6 +62,12 @@ impl Ctx {
                 let what = self.condition_subject(objects);
                 format!("you cast {what} from {}", cast_zone(zone))
             }
+            Condition::YouDiscarded(objects) => {
+                format!(
+                    "you discarded {} this turn",
+                    self.condition_subject(objects)
+                )
+            }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", true),
             Condition::Renowned(objects) => self.designated(objects, "renowned", true),
             Condition::Paired(objects) => self.paired(objects, true),
@@ -275,6 +281,12 @@ impl Ctx {
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);
                 format!("you didn't cast {what} from {}", cast_zone(zone))
+            }
+            Condition::YouDiscarded(objects) => {
+                format!(
+                    "you didn't discard {} this turn",
+                    self.condition_subject(objects)
+                )
             }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", false),
             Condition::Renowned(objects) => self.designated(objects, "renowned", false),

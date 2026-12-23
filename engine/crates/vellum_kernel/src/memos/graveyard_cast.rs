@@ -3,6 +3,7 @@
 
 use std::hash::{Hash, Hasher};
 
+use crate::ids::Seat;
 use crate::layout::Number;
 use vellum_card::ObjectAbility;
 
@@ -210,6 +211,35 @@ impl<L: Layout> State<L> {
         self.remember(source.slot, Memo::Resolutions(key, n))
     }
 
+    /// Has the card in `slot`, which `by` just discarded into a graveyard, remember it
+    /// ([`Memo::DiscardedOn`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub fn remember_discarded(
+        &mut self,
+        slot: L::Slot,
+        by: Seat,
+    ) -> Result<(), crate::fixed::Full> {
+        let turn = turn_byte(self.turn.number);
+        self.remember(slot, Memo::DiscardedOn { turn, by })
+    }
+
+    /// The player who discarded the card in `slot` this turn, if one did and it has stayed in
+    /// the graveyard since ([`Memo::DiscardedOn`]). With no card in the game that remembers
+    /// something of its turn, one AND.
+    #[inline]
+    pub fn discarded_this_turn_by(&self, slot: L::Slot) -> Option<Seat> {
+        self.memos.find(Kinds::USED_THIS_TURN, slot, |memo| {
+            if let Memo::DiscardedOn { turn, by } = memo {
+                (turn == turn_byte(self.turn.number)).then_some(by)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Clears each object’s turn history as the next turn begins.
     pub(crate) fn forget_used_this_turn(&mut self) {
         if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
@@ -220,9 +250,15 @@ impl<L: Layout> State<L> {
                         | Memo::Damaged
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
+                        | Memo::DiscardedOn { .. }
                 )
             });
             self.settle_ended(done);
         }
     }
+}
+
+/// The low byte of a turn's number, as [`Memo::DiscardedOn`] keeps it.
+const fn turn_byte(number: u16) -> u8 {
+    number.to_le_bytes()[0]
 }

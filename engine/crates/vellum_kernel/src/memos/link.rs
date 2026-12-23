@@ -196,6 +196,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::Drawn
+            | Memo::DiscardedOn { .. }
             | Memo::Solved
             | Memo::Monstrous
             | Memo::Marks(_)

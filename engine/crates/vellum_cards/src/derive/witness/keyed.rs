@@ -5,6 +5,7 @@
 
 use vellum_engine::card::{CardDef, CastingOption, Colors, CostKeyword, ReducingKeyword};
 use vellum_scenario::Permanent;
+use vellum_scenario::prelude::{ME, Resolve};
 
 use super::{DAMAGED_OPPONENT, Witness};
 use crate::{names, props};
@@ -33,6 +34,20 @@ const CARD_TO_DISCARD: Witness = Witness {
     mine_graveyard: &[],
     mine_library: &[],
     prelude: &[],
+};
+
+/// Mayhem with the card discarded this turn (CR 702.187b): One with Nothing discards player 0's
+/// hand, so the card, dealt to that hand, is in the graveyard as the opening begins. A card
+/// that starts in the graveyard was not discarded, so its own scenarios never cast it.
+const HAND_DISCARDED: Witness = Witness {
+    words: "after discarding the hand",
+    mine: &[Permanent::new(names::SWAMP)],
+    theirs: &[],
+    hand: &[names::ONE_WITH_NOTHING],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[ME.casts(names::ONE_WITH_NOTHING), Resolve],
 };
 
 /// Squad with two of each basic land of player 0's on top of what the opening pays the spell
@@ -160,7 +175,8 @@ fn conspire_witnesses(def: &CardDef) -> Vec<&'static Witness> {
 
 /// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
 /// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
-/// web-slinging, a card to discard for jump-start, a creature to tap for harmonize, squad's
+/// web-slinging, a card to discard for jump-start, a discarded hand for
+/// mayhem, a creature to tap for harmonize, squad's
 /// mana and conspire's creatures.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found: Vec<&'static Witness> = conspire_witnesses(def);
@@ -201,6 +217,7 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,
             CostKeyword::WebSlinging => &TAPPED_CREATURE,
             CostKeyword::JumpStart => &CARD_TO_DISCARD,
+            CostKeyword::Mayhem => &HAND_DISCARDED,
             // Sneak is cast in its own recipe, in its caster's declare blockers step
             // (`recipe::window_recipes`).
             CostKeyword::Sneak => continue,

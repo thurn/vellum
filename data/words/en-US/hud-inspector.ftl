@@ -77,6 +77,8 @@ hud-inspector-paid-sneak = sneak
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-jump-start = jump-start
 # Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-mayhem = mayhem
+# Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-cleave = cleave
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-squad = squad

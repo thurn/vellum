@@ -228,6 +228,15 @@ pub enum Condition {
     ///
     /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
     TributeNotPaid,
+    /// "You discarded this card this turn", as mayhem asks of its card
+    /// ([`crate::CostKeyword::Mayhem`]): there is such an object, and every one is a card in a
+    /// graveyard that this ability's controller discarded this turn and that has not left the
+    /// graveyard since ([CR 400.7]): "An object that moves from one zone to another becomes a
+    /// new object with no memory of, or relation to, its previous existence." Kept only in a
+    /// game with a card that asks (`vellum_kernel`'s `Memo::DiscardedOn`).
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    YouDiscarded(Objects),
 }
 
 impl Condition {
@@ -272,6 +281,7 @@ impl Condition {
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
+            | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
@@ -325,6 +335,7 @@ impl Condition {
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
+            | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
@@ -368,6 +379,7 @@ impl Condition {
                 | Condition::Token(_)
                 | Condition::Cast(_)
                 | Condition::CastFrom(..)
+                | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
                 | Condition::Renowned(_)
                 | Condition::Paired(_)
@@ -391,6 +403,9 @@ impl Condition {
 }
 
 impl Condition {
+    /// "You discarded this card this turn", as mayhem asks ([`crate::CostKeyword::Mayhem`]).
+    pub const DISCARDED_THIS_TURN: Condition = Condition::YouDiscarded(Objects::This);
+
     /// "If you've cast another spell this turn", as surge asks of its caster (see
     /// [`crate::CostKeyword::Surge`]): the caster cast at least one spell this turn. It is read
     /// as the spell's costs are proposed, before the spell becomes cast

@@ -35,6 +35,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::WebSlinging => Msg::prompt_way_web_slinging(),
         CastingName::Sneak => Msg::prompt_way_sneak(),
         CastingName::JumpStart => Msg::prompt_way_jump_start(),
+        CastingName::Mayhem => Msg::prompt_way_mayhem(),
         CastingName::Harmonize => Msg::prompt_way_harmonize(),
         CastingName::Cleave => Msg::prompt_way_cleave(),
         CastingName::Conspire => Msg::prompt_way_conspire(),

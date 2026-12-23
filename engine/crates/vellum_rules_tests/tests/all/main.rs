@@ -181,6 +181,7 @@ mod mana_stacks;
 mod manifest;
 mod many_layers;
 mod may_pay;
+mod mayhem;
 mod mill_costs;
 mod miracle;
 mod mobilize;

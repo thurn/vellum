@@ -589,6 +589,7 @@ impl Scope<'_> {
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
+            | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),

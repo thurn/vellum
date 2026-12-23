@@ -683,13 +683,20 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !arrived.is_empty() && crate::zones::counters::listened(t) {
         moved_triggers::entered_with_counters(s, t, moves.as_slice())?;
     }
-    if t.can(Capability::CastResolutionTriggers)
-        && matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
-    {
-        for &(slot, from, dest, _, _) in moves.iter() {
-            if from == Zone::Hand && dest == Zone::Exile {
-                madness::trigger(s, t, slot)?;
+    if matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard) {
+        if t.can(Capability::CastResolutionTriggers) {
+            for &(slot, from, dest, _, _) in moves.iter() {
+                if from == Zone::Hand && dest == Zone::Exile {
+                    madness::trigger(s, t, slot)?;
+                }
             }
+        }
+        if t.can(Capability::Mayhem) {
+            let putters = putters.as_ref().map(Queue::as_slice);
+            let discarded = moves.iter().filter_map(|&(slot, from, dest, _, _)| {
+                (from == Zone::Hand && dest == Zone::Graveyard).then_some(slot)
+            });
+            crate::actions::discard::remember(s, discarded, putters)?;
         }
     }
     if t.can(Capability::BatchedZoneTriggers) {

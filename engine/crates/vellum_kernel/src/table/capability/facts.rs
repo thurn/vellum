@@ -176,6 +176,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
+        Node::Condition(Condition::YouDiscarded(_)) => Capability::Mayhem.bit(),
         Node::Filter(Filter::Stat {
             value: StatValue::SourcePower,
             ..

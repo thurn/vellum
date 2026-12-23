@@ -32,6 +32,7 @@ pub mod indestructible;
 pub mod landwalk;
 pub mod lifelink;
 pub mod madness;
+pub mod mayhem;
 pub mod morph;
 pub mod permanent_costs;
 pub mod provoke;
@@ -79,6 +80,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     landwalk::BY_CARD,
     lifelink::BY_CARD,
     madness::BY_CARD,
+    mayhem::BY_CARD,
     morph::BY_CARD,
     permanent_costs::BY_CARD,
     provoke::BY_CARD,

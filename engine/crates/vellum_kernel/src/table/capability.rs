@@ -543,9 +543,12 @@ pub enum Capability {
     /// A card reads how much unspent mana a player has ([`Amount::UnspentMana`]), so a payment
     /// brings the layer results up to date after each change to the pool.
     ReadsUnspentMana,
+    /// A card asks whether a player discarded it this turn ([`Condition::YouDiscarded`]), as
+    /// mayhem does, so each discarded card remembers its discarder ([`crate::Memo::DiscardedOn`]).
+    Mayhem,
 }
 
-const _: () = assert!((Capability::ReadsUnspentMana as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::Mayhem as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

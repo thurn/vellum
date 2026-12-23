@@ -50,6 +50,7 @@ pub enum CastingName {
     WebSlinging,
     Sneak,
     JumpStart,
+    Mayhem,
     Cleave,
     Squad,
     Harmonize,
@@ -111,6 +112,7 @@ impl From<CastingOption> for CastingName {
                 CostKeyword::WebSlinging => CastingName::WebSlinging,
                 CostKeyword::Sneak => CastingName::Sneak,
                 CostKeyword::JumpStart => CastingName::JumpStart,
+                CostKeyword::Mayhem => CastingName::Mayhem,
             },
         }
     }
