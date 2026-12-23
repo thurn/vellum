@@ -117,7 +117,7 @@ pub(crate) fn leave<L: Layout>(
     // permanents owned by a player who leaves the game also leave the game."
     //
     // [CR 702.26k]: https://yawgatog.com/resources/magic-rules/#R70226k
-    owned |= (s.phased_out()).filter(|slot| s.object(*slot).owner() == Some(player));
+    owned |= (s.phased_out()).filter(|slot| s.object(slot).owner() == Some(player));
     event::move_batch(
         s,
         t,
