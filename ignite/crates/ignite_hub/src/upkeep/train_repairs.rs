@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use ignite_core::ids::{CheckName, MachineId, TicketId};
+use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
 use ignite_core::protocol::tickets::{
     BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
@@ -13,7 +13,7 @@ use ignite_core::tipround::shared::train::{
 };
 use ignite_store::hub::{
     batch::{self, BatchOutcome},
-    candidate_round, fleet, fleet_settings, tickets, train,
+    candidate_round, fleet, tickets, train,
     train::repairs::{self, Cause, Repair, Sighting},
     train::settled::{self, complete},
 };
@@ -22,7 +22,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::{Value, json};
 
 use super::filing::{self, Author, Change, Filed, UPKEEP};
-use super::{offline, train_provisional};
+use super::train_provisional;
+use super::train_silent::{self, Fleet};
 use crate::routes::dispatch::set_columns;
 
 pub(super) fn file(
@@ -141,10 +142,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     }
     train_provisional::tell_joined(&mut tx, &train, &before, &owners, now)?;
 
-    let machines = fleet::machines(&tx)?;
-    let settings = fleet_settings::settings(&tx)?;
-    let stuck = fleet_settings::storage_stuck_map(&tx)?;
-    let available = |m| fleet_settings::machine_online_and_active(m, &settings, &stuck, now);
+    let fleet = Fleet::load(&tx)?;
     for (platform, host) in candidate_round::policy(&tx)?
         .into_iter()
         .flat_map(|policy| policy.train_verifiers())
@@ -155,10 +153,10 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         {
             continue;
         }
-        let online = machines.iter().any(|machine| {
+        let online = fleet.machines.iter().any(|machine| {
             machine.name.eq_ignore_ascii_case(&host)
                 && machine.os == platform.as_str()
-                && available(machine)
+                && fleet.available(machine, now)
         });
         if !online {
             let sighting = Sighting {
@@ -175,12 +173,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             }
         }
     }
-    let available: BTreeSet<_> = machines
-        .iter()
-        .filter(|m| available(m))
-        .map(|m| m.id.as_str())
-        .collect();
-    reconcile_owners(&mut tx, &owners, &evidence, &switched_off, &available, now)?;
+    reconcile_owners(&mut tx, &owners, &evidence, &switched_off, &fleet, now)?;
     tx.commit()?;
     let mut reported = BTreeSet::new();
     filed.retain(|change| reported.insert(change.ticket.clone()));
@@ -192,7 +185,7 @@ fn reconcile_owners(
     owners: &[(TicketId, Repair)],
     evidence: &[Evidence],
     switched_off: &BTreeSet<CheckName>,
-    available: &BTreeSet<&str>,
+    fleet: &Fleet,
     now: Timestamp,
 ) -> Result<()> {
     for (owner, repair) in owners {
@@ -217,12 +210,12 @@ fn reconcile_owners(
                     now,
                 )? && let Some(ticket) = tickets::load(tx, owner.as_str())?
                 {
-                    requeue_abandoned(tx, &ticket, available, now)?;
+                    train_silent::requeue_abandoned(tx, &ticket, fleet, now)?;
                 }
             }
             Clearance::Active => {
                 if let Some(ticket) = tickets::load(tx, owner.as_str())? {
-                    requeue_abandoned(tx, &ticket, available, now)?;
+                    train_silent::requeue_abandoned(tx, &ticket, fleet, now)?;
                 }
             }
         }
@@ -699,32 +692,6 @@ fn clear_claim(tx: &Transaction<'_>, id: &str, now: Timestamp) -> Result<()> {
     set_columns(tx, id, UPKEEP.actor, &columns, now)
 }
 
-fn requeue_abandoned(
-    tx: &mut Transaction<'_>,
-    ticket: &Ticket,
-    available: &BTreeSet<&str>,
-    now: Timestamp,
-) -> Result<()> {
-    if ticket.status != Status::InProgress
-        || ticket
-            .machine
-            .as_ref()
-            .is_some_and(|machine| available.contains(machine.as_str()))
-        || now.seconds_since(ticket.claimed_at.unwrap_or(ticket.updated_at))
-            < fleet_settings::ONLINE_SECONDS
-    {
-        return Ok(());
-    }
-    offline::give_back(tx, offline::Claim {
-        id: ticket.id.as_str(),
-        assignee: ticket.assignee.as_deref(),
-        machine: ticket.machine.as_ref().map(MachineId::as_str),
-        record: None,
-        text: "The release repair's worker is unavailable. The ticket is back in the queue with its original deadline.".into(),
-    }, now)?;
-    Ok(())
-}
-
 #[cfg(test)]
 #[path = "train_repair_tests.rs"]
 pub(in crate::upkeep) mod tests;
@@ -732,6 +699,10 @@ pub(in crate::upkeep) mod tests;
 #[cfg(test)]
 #[path = "train_gate_tests.rs"]
 mod gate_tests;
+
+#[cfg(test)]
+#[path = "train_silent_tests.rs"]
+mod silent_tests;
 
 #[cfg(test)]
 #[path = "train_settled_tests.rs"]

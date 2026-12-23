@@ -61,6 +61,7 @@ fn hub_until(
                 defer_after_minutes: 30,
                 switch_off_unattributed: false,
                 repair_after_verdicts: wait,
+                repair_silent_minutes: 0,
                 deadline_minutes,
                 helpers: Vec::new(),
             }),

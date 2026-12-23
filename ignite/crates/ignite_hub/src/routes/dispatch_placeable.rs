@@ -18,7 +18,7 @@ use ignite_core::protocol::cloud::CloudProvider;
 use ignite_core::protocol::tickets::{Status, Ticket, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{fleet, tickets};
+use ignite_store::hub::{fleet, rows, tickets};
 
 use super::super::families::{self, routing::CLOUD_MACHINE};
 use super::{Snapshot, landed_files, pins, resolved_files};
@@ -54,11 +54,23 @@ pub struct Placement {
 }
 
 impl Placement {
+    /// Every registered machine in any state, and the cloud if the configuration has one.
     pub fn load(conn: &Connection, now: Timestamp) -> Result<Self> {
+        Self::load_among(conn, |_| true, true, now)
+    }
+
+    /// Only the registered machines that `keep` accepts, and the cloud if `cloud` is set.
+    pub fn load_among(
+        conn: &Connection,
+        keep: impl Fn(&rows::Machine) -> bool,
+        cloud: bool,
+        now: Timestamp,
+    ) -> Result<Self> {
         let snapshot = Snapshot::load(conn, now)?;
         let routing = &snapshot.requirements.routing;
         let machines = fleet::machines(conn)?
             .into_iter()
+            .filter(|machine| keep(machine))
             .filter_map(|machine| {
                 let os = [Os::Macos, Os::Windows, Os::Linux]
                     .into_iter()
@@ -72,7 +84,7 @@ impl Placement {
                 })
             })
             .collect();
-        let cloud = match &routing.cloud {
+        let cloud = match routing.cloud.as_ref().filter(|_| cloud) {
             Some(pool) => {
                 let platforms = families::platforms(conn)?;
                 Some(Cloud {

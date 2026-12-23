@@ -45,6 +45,7 @@ fn hub_with_work() -> (Connection, TicketId) {
                 defer_after_minutes: 120,
                 switch_off_unattributed: false,
                 repair_after_verdicts: true,
+                repair_silent_minutes: 0,
                 deadline_minutes: 150,
                 helpers: Vec::new(),
             }),

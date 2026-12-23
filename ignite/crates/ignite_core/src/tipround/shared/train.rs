@@ -39,6 +39,11 @@ pub struct Settings {
     /// repairing from the first failure.
     #[serde(default)]
     pub repair_after_verdicts: bool,
+    /// `[train] repair_silent_minutes`: how long the machine that holds a repair may go without
+    /// a heartbeat before the hub gives the repair to another. Zero, and absent from an older
+    /// daemon's policy, waits as long as for any machine to count as offline.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub repair_silent_minutes: u32,
     /// `[train] deadline_minutes`: the minutes from the cut after which the train ships what it
     /// has proved (see [`Settings::past_deadline`]). Zero, and absent from an older daemon's
     /// policy, sets no deadline.
@@ -724,6 +729,7 @@ impl super::Policy {
     /// Whether evidence listed under `self` still verifies a train under `other`. They may
     /// differ only in the train's schedule and helpers: `interval_hours` says when the next
     /// train is cut, `repair_after_verdicts` says when a generation's failures start a repair,
+    /// `repair_silent_minutes` says when a repair leaves a machine that stopped reporting,
     /// `defer_after_minutes` and `switch_off_unattributed` say what happens when a repair window
     /// ends, `deadline_minutes` says when the train stops waiting for checks beyond the mandatory
     /// ones, and `helpers` says which machines may run portable batches. They may also differ in
@@ -798,6 +804,7 @@ impl super::Policy {
                 defer_after_minutes,
                 switch_off_unattributed,
                 repair_after_verdicts,
+                repair_silent_minutes,
                 deadline_minutes,
                 helpers,
             } = settings;
@@ -805,6 +812,7 @@ impl super::Policy {
             *defer_after_minutes = 0;
             *switch_off_unattributed = false;
             *repair_after_verdicts = false;
+            *repair_silent_minutes = 0;
             *deadline_minutes = 0;
             helpers.clear();
         }

@@ -436,6 +436,7 @@ fn train_hub(clock: &FakeClock) -> rusqlite::Connection {
             defer_after_minutes: 120,
             switch_off_unattributed: false,
             repair_after_verdicts: false,
+            repair_silent_minutes: 0,
             deadline_minutes: 0,
             helpers: Vec::new(),
         }),

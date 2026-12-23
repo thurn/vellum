@@ -375,7 +375,9 @@ fn train_repair_reassignment_keeps_owner_and_deadline_on_the_new_head() {
         file_report(&mut conn, "/regressions/train", &previous, "m-1", first).0,
         409
     );
-    clock.advance(fleet_settings::ONLINE_SECONDS);
+    clock.advance(ignite_store::hub::fleet_settings::ONLINE_SECONDS);
+    // The hub gives the repair back only while another machine can take it.
+    register(&conn, "m-2", clock.now());
     let changed = train::status(&conn).unwrap().active.unwrap();
     let (new_lease, keys) = verdicts(&mut conn, &changed.pin, &["unit:one"], false, clock.now());
     let mut upkeep = crate::upkeep::Upkeep::new(None).unwrap();
@@ -385,7 +387,6 @@ fn train_repair_reassignment_keeps_owner_and_deadline_on_the_new_head() {
     assert_eq!(requeued.status, Status::Open);
     assert!(requeued.session.is_none());
     assert!(requeued.machine.is_none());
-    register(&conn, "m-2", clock.now());
     let mut request = claim(&owner, "local_second");
     request["machine"] = json!("m-2");
     let (status, brief) = post(&mut conn, "/claims", &request, clock.now());
@@ -583,6 +584,7 @@ fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadl
                 defer_after_minutes: 30,
                 switch_off_unattributed: true,
                 repair_after_verdicts: false,
+                repair_silent_minutes: 0,
                 deadline_minutes: 150,
                 helpers: Vec::new(),
             }),

@@ -61,6 +61,7 @@ fn hub_with_deadline(
                 defer_after_minutes: 30,
                 switch_off_unattributed: true,
                 repair_after_verdicts: false,
+                repair_silent_minutes: 0,
                 deadline_minutes: deadline,
                 helpers: Vec::new(),
             }),

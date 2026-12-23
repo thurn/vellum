@@ -41,6 +41,7 @@ fn hub(clock: &FakeClock, train: bool) -> Connection {
                 defer_after_minutes: 30,
                 switch_off_unattributed: true,
                 repair_after_verdicts: true,
+                repair_silent_minutes: 0,
                 deadline_minutes: 150,
                 helpers: vec!["helper".into()],
             }),
