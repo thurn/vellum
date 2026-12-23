@@ -779,6 +779,7 @@ fn choosing_up_to_a_number_of_modes_stops_at_the_number() {
         panic!("Bumi should ask for its modes: {}", play.prompt());
     };
     assert!(selection.optional && selection.range);
+    assert_eq!(crate::common::english(&prompt.title), "Choose Up To Two");
     let modes: Vec<_> = (selection.options.iter())
         .map(|o| o.candidate.expect("every mode is legal"))
         .collect();

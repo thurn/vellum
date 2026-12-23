@@ -1944,7 +1944,7 @@
     {
       "kind": "settled",
       "name": "Choosing a range of modes",
-      "rule": "When several modes can be chosen, Choose Options appears above Choose options. The player toggles the modes in place and presses Done. Done is disabled until the first pick. When only one mode is legal, Choose One appears with Cancel and picking the available mode goes straight to targets. Only the caster sees the chooser.",
+      "rule": "When several modes can be chosen, Choose Options appears above Choose options. An ability that chooses \"up to\" a number says the number in the heading instead, as in Choose Up To Two. The player toggles the modes in place and presses Done. Done is disabled until the first pick. When only one mode is legal, Choose One appears with Cancel and picking the available mode goes straight to targets. Only the caster sees the chooser.",
       "arena": {
         "does": "Farewell offers four modes with Done and Cancel. Overwhelming Surge shows a dimmed artifact mode and a glowing creature mode. The caster goes straight to targeting a creature. The other seat sees the spell on the stack.",
         "evidence": [

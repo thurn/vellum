@@ -92,7 +92,10 @@ prompt-ring-bearer =
 # Arena: gIhJjyoJ0_M 25:26.5, krskVfn2v5Q 16:53.0, 38:51.5 ("Choose One", over "Choose options."); iRr-GeSF0lI 1:04:35.5
 # ("Choose 3"); E5Hzcz9AWLk 25:44.5 ("Choose Options", over "Choose options.", Farewell's "Choose
 # one or more"). The line under a chooser that takes several is composed from the repeated
-# chooser's "You may choose the same option more than once, N options remaining".
+# chooser's "You may choose the same option more than once, N options remaining". `.up-to`, over
+# the modes of an ability that chooses "up to" a number, is composed: no recording shows one, so
+# it takes Arena's heading over a pick of up to that many cards (E5Hzcz9AWLk 4:26.0, "Choose Up To
+# One", 24:30.5, "Choose Up To Two"; krskVfn2v5Q 23:44.5, "Choose Up To 4").
 prompt-modes =
     .title =
         { $count ->
@@ -100,6 +103,12 @@ prompt-modes =
            *[other] Choose { $count }
         }
     .range = Choose Options
+    .up-to =
+        { $most ->
+            [1] Choose Up To One
+            [2] Choose Up To Two
+           *[other] Choose Up To { $most }
+        }
     .single = Choose options.
     .remaining = { $most } options remaining
     .repeat = You may choose the same option more than once, { $most } options remaining

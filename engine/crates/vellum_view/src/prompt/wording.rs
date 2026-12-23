@@ -75,8 +75,13 @@ pub(super) fn tiered_words() -> (Msg, Msg) {
 
 /// The heading and instruction when several modes can be toggled (`E5Hzcz9AWLk` 25:44.5).
 /// With only one legal option the ordinary Choose One heading applies (`krskVfn2v5Q` 16:53.0).
-pub(super) fn range_words() -> (Msg, Msg) {
-    (Msg::prompt_modes_range(), Msg::prompt_modes_single())
+/// `up_to` is the most modes an ability that chooses "up to" a number may take, which its
+/// heading says, because the number can come from the game and not from the card.
+pub(super) fn range_words(up_to: Option<u16>) -> (Msg, Msg) {
+    let title = up_to.map_or_else(Msg::prompt_modes_range, |most| {
+        Msg::prompt_modes_up_to(i64::from(most))
+    });
+    (title, Msg::prompt_modes_single())
 }
 
 /// The heading and instruction of modes chosen within a budget of pawprints

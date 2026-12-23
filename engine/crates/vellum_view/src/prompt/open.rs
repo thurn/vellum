@@ -278,7 +278,7 @@ fn show_modes<L: Layout>(
         view.title = Msg::prompt_modes_title(1);
         view.subtitle = Msg::prompt_modes_single();
     } else if range {
-        (view.title, view.subtitle) = range_words();
+        (view.title, view.subtitle) = range_words(modal.choose.up_to.map(|_| holes.count));
     } else {
         view.subtitle = mode_subtitle(holes.count > 1, modal.repeat, holes.most);
     }
