@@ -68,3 +68,13 @@ fn spell_target_predicates_and_optionality_killed_under_oracles() {
         assert!(checked > 0, "{card}: expected at least one {kind:?} mutant");
     }
 }
+
+/// "Target attacking or blocking creature" aimed at a creature that only blocks.
+#[test]
+fn generated_targets_include_a_blocker_as_well_as_an_attacker() {
+    assert_no_generated_survivors(&[
+        ("Puncturing Light", Kind::TargetFilter),
+        ("Heavy Ballista", Kind::TargetFilter),
+        ("Divine Verdict", Kind::TargetFilter),
+    ]);
+}

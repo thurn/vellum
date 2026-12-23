@@ -59,3 +59,26 @@ fn generated_exact_cost_and_option_witnesses_cover_each_node() {
         assert!(checked > 0, "{card}: no {kind:?} mutant at {node}");
     }
 }
+
+/// Ward's price: a spell aimed at the source by a player who can pay it exactly, and by one who
+/// is one mana short.
+#[test]
+fn generated_ward_payments_show_the_exact_price() {
+    for card in ["Hoverstone Pilgrim", "Hexbane Tortoise"] {
+        assert_no_generated_survivors(&[(card, Kind::ActivatedGeneric)]);
+        let def = CARDS.get(card).expect("the card has a definition");
+        assert!(
+            mutants(def)
+                .iter()
+                .any(|m| m.kind == Kind::ActivatedGeneric),
+            "{card}: ward's generic mana has no mutant"
+        );
+    }
+}
+
+/// "Activate only if you gained life this turn", from the graveyard: enough life gained and
+/// exactly the mana the ability costs, and one mana more.
+#[test]
+fn generated_activations_gain_the_life_their_condition_asks_for() {
+    assert_no_generated_survivors(&[("Brackish Trudge", Kind::ActivatedGeneric)]);
+}

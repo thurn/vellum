@@ -126,11 +126,66 @@ pub(super) fn append_power_and_condition_openings(
     }
 }
 
+/// The openings of each activated ability whose condition `classify` accepts: the condition met
+/// with exactly the mana the ability costs and with one more, and the condition not met.
+pub(super) fn append_condition_openings(
+    def: &'static CardDef,
+    classify: fn(&Condition) -> Option<ActivatedCondition>,
+    openings: &mut Vec<Opening>,
+) {
+    for place in Place::of(def) {
+        let (face, zone) = match place {
+            Place::Hand => (def.front(), Zone::Hand),
+            Place::Graveyard => (def.front(), Zone::Graveyard),
+            Place::Exile => (def.front(), Zone::Exile),
+            Place::Battlefield(f) => (def.face(f), Zone::Battlefield),
+            Place::Mana(..) => continue,
+        };
+        let activated =
+            |a: &Ability| a.kind() == AbilityKind::Activated && a.zones().contains(zone);
+        let all_battlefield_tap = zone == Zone::Battlefield
+            && face
+                .abilities
+                .iter()
+                .filter(|a| activated(a))
+                .all(|a| a.cost().does(CostAction::Tap));
+        for (index, ability) in face.abilities.iter().enumerate() {
+            let Some(kind) = ability.condition().and_then(classify) else {
+                continue;
+            };
+            let fixed = ManaCost {
+                x: 0,
+                ..ability.cost().mana
+            };
+            if let (true, Ok(index), Some(lands)) = (
+                activated(ability),
+                u8::try_from(index),
+                lands_for_mana_spent(fixed, ManaCost::NONE),
+            ) {
+                emit_condition_openings(
+                    def,
+                    place,
+                    face.name,
+                    source_name(def, place),
+                    index,
+                    ability,
+                    fixed,
+                    &lands,
+                    all_battlefield_tap,
+                    kind,
+                    openings,
+                );
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
-enum ActivatedCondition {
+pub(super) enum ActivatedCondition {
     EmptyHand,
     SnowAtLeast(u8),
     CreaturesDied,
+    LifeGained(u8),
 }
 
 fn classify_condition(cond: &Condition) -> Option<ActivatedCondition> {
@@ -190,6 +245,33 @@ fn snow_land_name(def: &CardDef) -> Option<&'static str> {
         .map(|c| c.name)
 }
 
+/// Player 0 exiles a creature of theirs whose power is `n`, or one less where the condition is
+/// not to be met, and gains that much life. False where the position would show nothing.
+fn gain_life(
+    out: &mut Opening,
+    def: &'static CardDef,
+    n: u8,
+    satisfied: bool,
+    mut resources: Vec<Permanent>,
+) -> bool {
+    // Only a permanent's abilities have an assertion that they are not offered.
+    if !satisfied && !matches!(out.place, Place::Battlefield(_)) {
+        return false;
+    }
+    let gain = if satisfied { n } else { n - 1 };
+    let creature =
+        Permanent::new(props::COLORLESS_CREATURE.card).counters(CounterKind::PlusOne, gain);
+    if gain > 0 {
+        resources.extend([creature, Permanent::new(names::PLAINS)]);
+    }
+    out.fund(def, &resources);
+    if gain > 0 {
+        out.cast(def, P0, names::SWORDS_TO_PLOWSHARES);
+        out.aim(P0, creature.card);
+    }
+    true
+}
+
 #[allow(clippy::too_many_arguments)]
 fn emit_condition_openings(
     def: &'static CardDef,
@@ -238,6 +320,7 @@ fn emit_condition_openings(
                     out.aim(P0, props::GREEN_CREATURE.card);
                 }
             }
+            ActivatedCondition::LifeGained(n) => return gain_life(out, def, n, satisfied, res),
         }
         true
     };

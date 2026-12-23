@@ -549,6 +549,23 @@ pub(in crate::derive) fn candidate(
     })
 }
 
+/// An untapped permanent of `seat`'s that `filter` accepts once it blocks.
+pub(in crate::derive) fn blocker(
+    source: &CardDef,
+    seat: Seat,
+    filter: Filter,
+) -> Option<Permanent> {
+    let accepts = |&(permanent, face): &(Permanent, &Face)| {
+        face.types.contains(Types::CREATURE)
+            && matches(filter, seat, &|part| match part {
+                Filter::Attacking | Filter::Blocked | Filter::Unblocked => Some(false),
+                Filter::Blocking => Some(true),
+                part => printed(part, permanent, face, Zone::Battlefield),
+            }) == Some(true)
+    };
+    pick(source, &|_| false, false, accepts).map(|(permanent, _)| permanent)
+}
+
 /// A tapped permanent that changes the controller's count. An enchantment
 /// creature would increase both an enchantment count and a creature count,
 /// so choose a card that changes only the printed filter's count.
