@@ -131,7 +131,7 @@ impl<L: Layout> Scene<'_, L> {
                     && moved.all(|known| known.damaged)
             }
             // "If it was attacking", asked of a permanent the effect has since moved
-            // ([CR 506.4]): "A permanent is removed from combat if it leaves the battlefield".
+            // (see [CR 506.4]): "A permanent is removed from combat if it leaves the battlefield".
             // See CR 608.2h: "the effect uses the object’s last known information."
             //
             // [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064

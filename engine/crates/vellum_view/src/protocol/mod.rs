@@ -11,6 +11,7 @@ mod event;
 mod hand_keyword;
 mod handling;
 mod outcome;
+mod parity;
 mod progress;
 pub mod rules_text;
 mod stack;

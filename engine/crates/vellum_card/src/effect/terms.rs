@@ -10,7 +10,10 @@ use crate::index::GrantIx;
 use crate::mana::ManaCost;
 use crate::words::ColorWords;
 
+mod library;
 mod put;
+
+pub use library::{LibraryOrder, LibraryRest};
 
 pub(crate) use put::INTO_HAND;
 pub use put::{Choose, PutTo, Revealed};
@@ -188,11 +191,10 @@ pub struct CastTerms {
     pub worded_this_turn: bool,
     /// "You may play it if you control a Kavu": read for the player each time the card is
     /// offered, and not again once they have begun to cast it
-    /// ([CR 601.3e]): "Some rules and effects state that an alternative set of characteristics
-    /// or a subset of an object's characteristics are considered to determine if a card or copy
-    /// of a card is legal to cast". Without it the card stays where it is, permitted and unusable.
+    /// ([CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
+    /// player to cast it". Without it the card stays where it is, permitted and unusable.
     ///
-    /// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     pub only_if: Option<&'static Condition>,
 }
 
@@ -501,38 +503,6 @@ pub enum Taken {
     /// owner does not see it. Shelldock Isle, Mosswort Bridge, Fight Rigging and Rabble Rousing
     /// exile one, and Black Cat, Cunning Thief two.
     FaceDown(u8),
-}
-
-/// The order cards put on the bottom of a library at the same time go there in
-/// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two or
-/// more cards in a specific position in a library at the same time, the owner of those cards
-/// may arrange them in any order. That library's owner doesn't reveal the order in which the
-/// cards go into the library."
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum LibraryOrder {
-    /// "In any order": the player chooses.
-    Any,
-    /// "In a random order".
-    Random,
-}
-
-/// Where the remaining cards of an [`Effect::Dig`] go and in what order (CR 401.4).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum LibraryRest {
-    /// "On the bottom of [their] library in [order]".
-    Bottom(LibraryOrder),
-    /// Back on top of their library in any order.
-    Top,
-    /// Into their graveyard.
-    Graveyard,
-    /// "Exile the rest": into exile, face up, together.
-    Exile,
-    /// "Then shuffle": they stay in the library, which is shuffled once, also when nothing
-    /// was taken ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize
-    /// the cards within it". Only beside a [`Taken::Choose`].
-    ///
-    /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
-    Shuffled,
 }
 
 /// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).
