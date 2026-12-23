@@ -120,16 +120,23 @@ def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
     at = exporter.index + 1
     picked = False
     while at < len(exporter.actions):
+        position = exporter.trace[at]
+        # A pick with one possible answer, which Vellum makes without asking (CR 702.122a),
+        # belongs to the position after it.
+        picks = [f for f in position.forced if f.get("purpose") in ("crew", "saddle")]
         answer = exporter.actions[at]
-        if answer["action"] != "Answer" or answer.get("kind") != "ChooseObject":
+        scripted = answer["action"] == "Answer" and answer.get("kind") == "ChooseObject"
+        if scripted:
+            picks.append(answer)
+        for pick in picks:
+            card = cast(Json, pick["pick"]).get("card")
+            if isinstance(card, str):
+                name = java_string(position.object_name(card))
+                exporter.emit(f"setChoice({who}, {name});")
+                exporter.taken.add(id(pick))
+                picked = True
+        if not scripted:
             break
-        card = cast(Json, answer["pick"]).get("card")
-        if not isinstance(card, str):
-            break
-        name = java_string(exporter.trace[at].object_name(card))
-        exporter.emit(f"setChoice({who}, {name});")
-        exporter.taken.add(id(answer))
-        picked = True
         at += 1
     if picked:
         exporter.emit(

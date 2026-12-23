@@ -914,7 +914,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
                         .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
                     // XMage leaves `{this}` in the text of a conditional mana ability.
-                    if (ability.toString().replace("{this}", name).startsWith(text)) {
+                    if (ability.toString().replace("{this}", name).startsWith(text.replace("{this}", name))) {
                         return activateAbility(ability.copy(), game);
                     }
                 }

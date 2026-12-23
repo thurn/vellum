@@ -3595,12 +3595,21 @@ def test_crewing_ends_with_an_optional_skip() -> None:
         "kind": "ChooseObject",
         "pick": {"pick": "Card", "card": "Graceful Adept"},
     }
+    # Vellum makes the last pick without asking where only one creature will do.
+    forced: card_facts.Json = {
+        "purpose": "crew",
+        "pick": {"pick": "Card", "card": "Ox"},
+    }
     lines: list[str] = []
     taken: set[int] = set()
     exporter = SimpleNamespace(
         index=0,
         actions=[{"action": "Activate"}, pick, {"action": "Resolve"}],
-        trace=[None, SimpleNamespace(object_name=str), None],
+        trace=[
+            None,
+            SimpleNamespace(object_name=str, forced=[]),
+            SimpleNamespace(object_name=str, forced=[forced]),
+        ],
         emit=lines.append,
         taken=taken,
         at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
@@ -3608,6 +3617,7 @@ def test_crewing_ends_with_an_optional_skip() -> None:
     xmage_costs.crew_picks(cast(Any, exporter), "playerA", cast(Any, None))
     assert lines == [
         'setChoice(playerA, "Graceful Adept");',
+        'setChoice(playerA, "Ox");',
         "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
     ]
     assert taken == {id(pick)}
